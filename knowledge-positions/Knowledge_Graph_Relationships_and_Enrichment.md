@@ -181,6 +181,10 @@ The two key distinctions are **knowledge versus index** (original knowledge pers
 
 [Open Knowledge Format (OKF)](https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md) is a portable way to exchange knowledge using Markdown with YAML frontmatter, concepts, and links. It is not itself a mandatory graph database or a prescribed list of edge types.
 
+**Cross-Wiki interoperability is inherent in the common format, not a shared domain schema.** Each Wiki may define and evolve its own schema, concept types, properties, and relationship vocabulary while remaining OKF-compatible. The meaning of standard fields such as `type`, `title`, `description`, and `tags` is shared across Wikis; their values need not be. Only `type` is mandatory for an ordinary concept, and its values are not centrally registered. Consumers accept unfamiliar types and preserve unfamiliar extension fields.
+
+A Wiki is a boundary of knowledge organization and governance, not a boundary of knowledge relationships. For example, a books Wiki may contain a `Book`, a plumbing Wiki a `Valve`, and a code Wiki a `Function`. A book may describe the valve, and a function may calculate its operating pressure. Their standard OKF fields support shared discovery and presentation, while explicit URI references can connect the original documents across bundle boundaries. Consumers with authorized access may resolve these external references and traverse the resulting relationships without merging schemas, duplicating knowledge, or centralizing storage. OKF compatibility enables this interoperability; it does not by itself discover, resolve, or verify external relationships. Preserve unresolved targets and qualify semantic relationships using actual evidence.
+
 A simple portable knowledge note might look like:
 
 ```markdown
