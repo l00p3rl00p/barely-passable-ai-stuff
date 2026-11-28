@@ -5,8 +5,8 @@ title: "Knowledge Asset Evolution: An OKF-Compatible Extension Profile"
 # Knowledge Asset Evolution: An OKF-Compatible Extension Profile
 ## Markdown knowledge assets that remain portable, enrich themselves safely, and propose schema changes under human control
 
-**Version:** 1.6.3
-**Date:** July 7, 2026 (1.6-draft) — revised July 9, 2026 (1.6.2) — revised July 9, 2026 (1.6.3)
+**Version:** 1.6.4
+**Date:** July 7, 2026 (1.6-draft) — revised July 9, 2026 (1.6.2) — revised July 9, 2026 (1.6.3) — revised November 28, 2026 (1.6.4)
 **Status:** Proposal
 **Audience:** Developers, knowledge engineers, tool builders
 
@@ -37,6 +37,8 @@ title: "Knowledge Asset Evolution: An OKF-Compatible Extension Profile"
 > after the runtime packet example points to Loomyn roadmap V12.4 §21.2.4,
 > which states the same minting-rule principle as a standalone rule with
 > `admitted_read_file` as its first concrete instance.
+
+> **1.6.4 changelog (2026-11-28).** Clarifies the original purpose and native Wiki output of AI enrichment, its distinction from deterministic discovery, and its relationship to the established Knowledge Positions touch lifecycle. Records the same-note gate-state refinement.
 
 > **This is not a competing format to OKF.** It is an OKF-compatible lifecycle
 > profile. OKF defines the portable document shape. This specification defines
@@ -158,6 +160,22 @@ Requirements, not suggestions:
 ## Layer 3: Enrichment — The Proven Foundation (the two-hash mechanism)
 
 Already built and tested. The evolution layer (Layer 4) rides on this one.
+
+### Purpose and content of AI enrichment
+
+The purpose of AI enrichment is to add knowledge without corrupting the author's content or triggering an endless enrichment loop. It makes discoveries accumulated during actual use available to the next human or agent, rather than requiring the same reasoning again.
+
+The LLM contributes only when it has something useful to add:
+
+- **Discovery:** identify previously unrecorded, meaningful connections between knowledge assets.
+- **Critical insights:** explain significant implications, contradictions, gaps or other findings that become apparent through reasoning across the available knowledge.
+- **Investigations:** record worthwhile questions, evidence to examine, and useful discoveries from subsequent investigation.
+
+The output is native Wiki knowledge: concise Markdown prose explaining the discovery or insight, with explicit, human-followable Markdown links to the relevant notes, source documents, or specific locations. Use the approved Wiki schema and existing OKF frontmatter to identify, compare and relate assets across Wikis; do not invent metadata or overwrite author-owned frontmatter. Use the shared [Knowledge Positions relationship ontology](CORE_VOCABULARY.md#1-relationships) where a typed relationship is established. A human should be able to follow the same connections as an agent, from knowledge to source and back, or between domain entities, without requiring a graph database or Knowledge Positions descriptors. The Markdown notes and their links retain the knowledge independently of any derived graph or catalog.
+
+Distinguish deterministic discovery of existing links, frontmatter, structure and explicitly stated relationships from AI enrichment that contributes new semantic knowledge. The former belongs to deterministic tools; the latter belongs below the sentinel and should explain the relationship or insight and its supporting evidence. Do not restate known facts merely to populate the section, manufacture links or treat an investigative possibility as an established fact.
+
+Apply the established [Knowledge Positions touch lifecycle](core/lifecycle.md) to bound repeated enrichment: touch 0 admits existing knowledge, touch 1 adds deterministic structure, and touches 2 and 3 permit qualified intelligence enrichment. Ordinary retrieval and traversal do not consume touches. After touch 3, leave that knowledge payload stable and grow outward through new knowledge and supported links; a verified source change opens a new epoch. A native Wiki can follow this enrichment principle without implementing the full Knowledge Positions representation.
 
 ### The Sentinel: an ownership boundary inside every note
 
