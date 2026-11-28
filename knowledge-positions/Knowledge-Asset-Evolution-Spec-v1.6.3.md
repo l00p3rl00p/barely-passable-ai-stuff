@@ -179,9 +179,9 @@ Apply the established [Knowledge Positions touch lifecycle](core/lifecycle.md) t
 
 ### Deterministic machine writer and resonance lookup
 
-A native Wiki is graphable without Knowledge Positions descriptors: Markdown paths, headings, anchors, frontmatter and actual links already supply locations and relationships. A deterministic machine writer MAY add computable access values below the sentinel in the same note, including observed typed links, derived backlinks and computed proximity vectors identified by their method and dimensions. Native graph algorithms (see [graph contract](methods/graph-contract.md)) and fuzzy, structural and vector retrieval operate over available knowledge, independently of a graph engine or LLM. Preserve author bytes, existing intelligence discoveries and evidence; do not manufacture semantic edges or embeddings. Derived navigation must not inflate authored graph measures. A compatible vector can be computed on demand; none is mandatory.
+A native Wiki is graphable without Knowledge Positions descriptors: Markdown paths, headings, anchors, frontmatter and actual links already supply locations and relationships. A deterministic machine writer MAY add computable access values below the sentinel in the same note, including observed typed links, derived backlinks and computed proximity vectors identified by their method and dimensions. Display relationships and backlinks as clickable standard Markdown links and machine metadata as visible fenced blocks; do not hide machine-written information in HTML comments. Derived link displays are not additional authored evidence. Unchanged writer output MUST NOT rewrite a note. Native graph algorithms (see [graph contract](methods/graph-contract.md)) and fuzzy, structural and vector retrieval operate over available knowledge, independently of a graph engine or LLM. Preserve author bytes, existing intelligence discoveries and evidence; do not manufacture semantic edges or embeddings. Derived navigation must not inflate authored graph measures. A compatible vector can be computed on demand; none is mandatory.
 
-**Resonance is ephemeral learned use, not authored or enriched knowledge.** The machine writer initializes a separate Markdown HTML comment `<!-- resonance` below the sentinel. It stores observed independent knowledge retrieval counts by activity cue and date; missing means no recorded experience. The writer increments it only on successful independent knowledge retrieval, never on resonance lookup or retrieval activated solely by resonance. Ordinary retrieval touches are not enrichment touches. Erasing this metadata leaves all knowledge and knowledge hashes intact. No separate catalog, graph, mandatory Obsidian integration, or recurring LLM maintenance is required.
+**Resonance is ephemeral learned use, not authored or enriched knowledge.** The machine writer initializes a separate visible Markdown fenced block with the info string `resonance` below the sentinel. It stores observed independent knowledge retrieval counts by activity cue and date; missing means no recorded experience. The writer increments it only on successful independent knowledge retrieval, never on resonance lookup or retrieval activated solely by resonance. Ordinary retrieval touches are not enrichment touches. Erasing this metadata leaves all knowledge and knowledge hashes intact. No separate catalog, graph, mandatory Obsidian integration, or recurring LLM maintenance is required.
 
 **Resonance lookup is a separate read-only operation.** An implementer may invoke it on an activity boundary (for example, a hook before coding); it never writes or reinforces itself. It can use ACT-R-inspired base activation, `B = ln(sum(count * (1 + elapsed_days)^(-0.5)))`, and activity-cue similarity to rank existing associations. The daily bucket and cue similarity are experimental adaptations, not a certified ACT-R model. Return relevant note locations and observed counts; empty results are valid. Independently perform ordinary knowledge discovery and combine its results with resonance rather than allowing historical activation to exclude unfamiliar evidence. Repeated relevant pathways can suggest a skill, not automatically certify one. No inference or semantic enrichment is required for routine recording or lookup.
 
@@ -207,11 +207,11 @@ This is closer to wanderloots than to OKF: OKF separates *human-readable* from *
 
 ### Durable gate state in the note
 
-The last successfully evaluated `author_hash[]` and the recorded `machine_hash[]` MUST be stored in the same Markdown note, in a single machine-owned HTML comment immediately below the sentinel and before `## AI Enrichment`. Use a delimited `<!-- knowledge-asset-gates` comment containing a YAML mapping of section IDs to SHA-256 digests, with keys `author_hashes` and `machine_hashes`. The comment is metadata, not enrichment content or a new knowledge record. The sentinel, entire gate-state comment and resonance comment are excluded from knowledge-hash inputs. A separate physical file digest may be used for exact source evidence, but is not a knowledge gate. Frontmatter remains author-owned. Preserve independently evaluated author-section baselines and independently tracked machine-section hashes as already specified.
+The last successfully evaluated `author_hash[]` and the recorded `machine_hash[]` MUST be stored in the same Markdown note, in a single visible machine-owned fenced block immediately below the sentinel and before `## AI Enrichment`. Use a fenced block with the info string `knowledge-asset-gates` containing a YAML mapping of section IDs to SHA-256 digests, with keys `author_hashes` and `machine_hashes`. The block is metadata, not enrichment content or a new knowledge record. The sentinel, entire gate-state block and resonance block are excluded from knowledge-hash inputs. A separate physical file digest may be used for exact source evidence, but is not a knowledge gate. Frontmatter remains author-owned. Preserve independently evaluated author-section baselines and independently tracked machine-section hashes as already specified.
 
-The logical knowledge hash combines the author and machine hashes in canonical order; the author component includes frontmatter. It may be calculated directly from the note. No physical whole-file hash or persistent catalog is required for enrichment. A missing gate comment means no completed evaluation is recorded, not that the note is current. Missing, malformed or ambiguous state must be handled explicitly; never infer a successful assessment from current hashes alone.
+The logical knowledge hash combines the author and machine hashes in canonical order; the author component includes frontmatter. It may be calculated directly from the note. No physical whole-file hash or persistent catalog is required for enrichment. A missing gate block means no completed evaluation is recorded, not that the note is current. Missing, malformed or ambiguous state must be handled explicitly; never infer a successful assessment from current hashes alone.
 
-When author content is successfully assessed, update only its evaluated baseline entries; when affected enrichment is actually changed, recompute its machine hashes. Write the enrichment and gate comment together through the existing atomic validated note-write mechanism. Failed or unresolved assessments must not advance their evaluated baseline; the watchdog must not suppress pending reassessment. Recompute the logical knowledge hash from the committed author and machine sections. A machine-only change (including a gate-comment update) cannot retrigger author enrichment.
+When author content is successfully assessed, update only its evaluated baseline entries; when affected enrichment is actually changed, recompute its machine hashes. Write the enrichment and gate block together through the existing atomic validated note-write mechanism. Failed or unresolved assessments must not advance their evaluated baseline; the watchdog must not suppress pending reassessment. Recompute the logical knowledge hash from the committed author and machine sections. A machine-only change (including a gate-block update) cannot retrigger author enrichment.
 
 ### The two-hash mechanism (why the enricher never loops)
 
@@ -225,7 +225,7 @@ machine_hash[id] = hash(enrichment_section[id]) # independent machine sections b
 def maybe_enrich(note, state):
     if current_knowledge_hash(note) == state.knowledge_hash and not pending_assessment(note, state):
         return 'unchanged knowledge'
-    gates = read_embedded_gate_comment(note)
+    gates = read_embedded_gate_block(note)
     author_delta = compare_stable_sections(note.author_sections, gates.author_hashes)
     machine_delta = compare_stable_sections(note.machine_sections, gates.machine_hashes)
     for section in author_delta:
@@ -492,7 +492,7 @@ The boundary *is* the safety model. A conformant implementation MUST:
 - Ensure machine-written suggestions **never mutate** approved `schema.yaml`.
 - Require enrichment claims to **cite** source notes or external references where possible.
 - Require **human approval** for any destructive write.
-- **Machine writes MUST be atomic:** write the note and its embedded gate-state comment together to a temporary file, validate, then rename/replace. A failed enrichment MUST NOT update the stored `author_hash` baseline — otherwise a half-written enrichment could be mistaken for a completed one.
+- **Machine writes MUST be atomic:** write the note and its embedded gate-state block together to a temporary file, validate, then rename/replace. A failed enrichment MUST NOT update the stored `author_hash` baseline — otherwise a half-written enrichment could be mistaken for a completed one.
 - Ensure consumers do **not** treat AI enrichment as authoritative unless a human has promoted it above the sentinel.
 - For runtime packets, treat every packet as a **proposed state transition** until schema validation, idempotency checks, and required canaries pass.
 - Runtime capture SHOULD use a staging directory pattern: write to `Events/tmp/`, validate, then rename into `Events/inbox/`. Failed or partial writes MUST NOT be admitted into the KG/index projection.
@@ -527,18 +527,18 @@ schema_origin: human_authored
 
 ## End Index Hash
 
-<!-- knowledge-asset-gates
+~~~knowledge-asset-gates
 author_hashes:
   example-author-section: "<last successfully evaluated SHA-256>"
 machine_hashes:
   example-enrichment-section: "<recorded SHA-256>"
--->
+~~~
 
 ## AI Enrichment
 [machine content]
 ```
 
-A profile-unaware OKF consumer sees a valid OKF note. A profile-aware maintainer sees the full stack, including the machine-owned gate comment (illustrative digest placeholders above are not valid persisted hashes). An optional physical digest may verify source bytes; no catalog is required.
+A profile-unaware OKF consumer sees a valid OKF note. A profile-aware maintainer sees the full stack, including the machine-owned gate block (illustrative digest placeholders above are not valid persisted hashes). An optional physical digest may verify source bytes; no catalog is required.
 
 ---
 
