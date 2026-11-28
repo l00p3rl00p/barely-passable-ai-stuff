@@ -57,29 +57,31 @@ The heading index above is an **earlier stage** of the method. The completed liv
 
 - [Python common-record reconstruction](reconstruct-enrichment.py), using the existing \`research/jit_index.py\` section parser and lexical-hash implementation.
 - [Independent JavaScript reconstruction](reconstruct-enrichment.mjs), using the source parser in \`rebuild-paper-index.mjs\`.
-- [Shared full-paper test](../../tests/test_paper_reconstruction.py) and [CI run definition](../../../.github/workflows/paper-reconstruction.yml), which execute both on the actual paper.
+- [Shared full-paper test](../../tests/test_paper_reconstruction.py) which executes both on the actual paper.
 
-Both languages construct one logical \`ukc/1\` record per paper section containing **identity, authoritative source version, verified byte/line location, observed native heading fields, qualified graph relationships, lexical vector, and evidence**. The old \`paper.md#EKC:NN\` tag is preserved as a native source anchor, while the \`ukc:v1:...\` canonical identity is derived from repository source key, section tag and verified section digest. This allows unchanged sections to retain canonical identity when other parts of the paper move.
+Both languages construct one logical \`ukc/1\` record per paper section containing **identity, authoritative source version, verified byte/line location, observed native heading fields, qualified graph relationships, lexical vector, and evidence**. The old \`paper.md#EKC:NN\` tag is preserved as a native source anchor, while the \`ukc:v1:...\` canonical identity is derived using UKC-ID-1 from six strings: schema, authority, repository source key, section-scoped source version, native kind and section tag. The whole-paper version remains separate for verifying exact document bytes and offsets. The previous four-input ID is retained as a legacy alias. This allows unchanged sections to retain canonical identity when other parts of the paper move.
 
 **Actual current-paper record example:**
 
 \`\`\`yaml
 schema: ukc/1
-id: ukc:v1:b9fa995de1a79bb5ee7be349a588f06585a14d50c84e399dab8dd8107467b72f
+id: ukc:v1:2a262fe54a16b7e3969265d6790eb61bb1c2e3995fc806c680c3e5feb9eb315f
 kind: markdown_section
 source:
   authority: repo:l00p3rl00p/barely-passable-ai-stuff
   key: knowledge-positions/research/paper.md
   realm: public_repository
   access: public
-  # whole-paper and section-scoped SHA-256 versions are stored separately
+  version: sha256:11c9b6134de4f447a39c353abb36093b7b3601eb248b65af3b05f0af165fdbc4
+  version_scope: section
+  document_version: sha256:28b93a4cf5c1fbc24c0d206aeead4107d1797699780d15ff3a9c2af8939b2c78
 location:
   status: known
   basis: ekc_heading_parser
   anchor: EKC:14
-  spans: [{unit: utf8_byte, start: 43428, end: 45359}]
-  start_line: 271
-  end_line: 302
+  spans: [{unit: utf8_byte, start: 44115, end: 46046}]
+  start_line: 273
+  end_line: 304
 values:
   title: "5. Reference implementation: Knowledge Positions"
   tag: EKC:14
@@ -118,11 +120,11 @@ node SDF/examples/reconstruct-enrichment.mjs neighbors EKC:14 \
   research/paper.md research/evolving-knowledge-context.json /tmp/paper-ukc-js.json
 python SDF/examples/reconstruct-enrichment.py resolve EKC:14 --output /tmp/paper-ukc-python.json
 
-# Self-contained parity, source resolution, stale-source rejection and OKF x_ukc checks:
+# Self-contained parity, source resolution, stale-source rejection and OKF x-ukc checks:
 python tests/test_paper_reconstruction.py
 \`\`\`
 
-The live-paper test verifies: **29 current UKC/1 section records**, **15 matching historical section hashes**, **15 matching previously stored lexical vectors**, **38 current observed structural edges**, **eight recovered historical editorial navigation edges**, and **22 historical editorial edges held inactive**. The recovered edges keep their original \`navigation only\` qualification; a hash match is not a fresh semantic review. The two languages agree on common-record fields, canonical identities, original resolved bytes and portable \`x_ukc\` frontmatter values. Source bytes and the archived companion are unchanged.
+The live-paper test verifies: **29 current UKC/1 section records**, **15 matching historical section hashes**, **15 matching previously stored lexical vectors**, **38 current observed structural edges**, **eight recovered historical editorial navigation edges**, and **22 historical editorial edges held inactive**. The recovered edges keep their original \`navigation only\` qualification; a hash match is not a fresh semantic review. The two languages agree on common-record fields, canonical identities, original resolved bytes and portable \`x-ukc\` frontmatter values. Source bytes and the archived companion are unchanged.
 
 ### Touch behavior and limits
 

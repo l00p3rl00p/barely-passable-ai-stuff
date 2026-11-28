@@ -27,8 +27,11 @@ const AUTHORITY = 'repo:l00p3rl00p/barely-passable-ai-stuff';
 const SOURCE_KEY = 'knowledge-positions/research/paper.md';
 
 function canonical(tag, digest) {
-  const input = JSON.stringify([AUTHORITY, SOURCE_KEY, tag, digest]);
+  const input = JSON.stringify(["ukc/1", AUTHORITY, SOURCE_KEY, "sha256:" + digest, "markdown_section", tag]);
   return 'ukc:v1:' + SHA(Buffer.from(input));
+}
+function legacyId(tag, digest) {
+  return "ukc:v1:" + SHA(Buffer.from(JSON.stringify([AUTHORITY, SOURCE_KEY, tag, digest])));
 }
 function recover(paperBytes, history) {
   const {index} = rebuild(paperBytes);
@@ -46,9 +49,11 @@ function recover(paperBytes, history) {
   const records = index.nodes.map((n, order) => ({
     schema: 'ukc/1',
     id: canonical(n.tag, n.source_version_sha256),
+    legacy_id: legacyId(n.tag, n.source_version_sha256),
     source: {
       authority: AUTHORITY, key: SOURCE_KEY, realm: 'public_repository',
-      version: 'sha256:' + index.paper_sha256,
+      version: 'sha256:' + n.source_version_sha256,
+      version_scope: 'section', document_version: 'sha256:' + index.paper_sha256,
       unit_version: 'sha256:' + n.source_version_sha256,
       access: 'public'
     },
@@ -64,9 +69,10 @@ function recover(paperBytes, history) {
     proximity: [{space: 'lexical-hash-512', status: 'known', vector: n.vector}],
     values: {title: n.heading, tag: n.tag, order, terms: n.terms},
     native: {parser: 'ekc_heading_regex', heading_level: n.heading_level,
-      source_ref: n.id, source_bytes_retained: false},
+      source_ref: n.id, unit_key: n.tag, normalization_version: "ekc-section-v1", source_bytes_retained: false},
     evidence: {source_sha256: index.paper_sha256,
-      span_sha256: n.source_version_sha256, precision: 'verified_utf8_span'}
+      span_sha256: n.source_version_sha256, precision: 'verified_utf8_span'},
+    lifecycle: {admission_touch: 0, historical_touch: null, reconstruction_consumes_touch: false}
   }));
   const recordsByTag = new Map(records.map(r => [r.values.tag, r]));
   const oldToCurrent = new Map([...valid].map(([id,n]) => [id, recordsByTag.get(n.tag)]));
@@ -147,6 +153,8 @@ function check(paperBytes, result) {
     const p = r.location.spans[0];
     if (r.schema !== 'ukc/1' ||
         r.id !== canonical(r.values.tag, r.evidence.span_sha256) ||
+        r.source.version !== "sha256:" + r.evidence.span_sha256 ||
+        r.source.document_version !== "sha256:" + result.source_sha256 ||
         SHA(paperBytes.subarray(p.start, p.end)) !== r.evidence.span_sha256)
       throw new Error('corrupt_record: ' + r.values.tag);
     if (!Array.isArray(r.proximity[0].vector) || r.proximity[0].vector.length !== 512)
@@ -157,16 +165,16 @@ function check(paperBytes, result) {
   return true;
 }
 function lookup(data, key) {
-  const r = data.records.find(x => x.id === key || x.values.tag === key);
+  const r = data.records.find(x => [x.id, x.legacy_id, x.values.tag, x.native.source_ref].includes(key));
   if (!r) throw new Error('Unknown section or knowledge identity: ' + key);
   return r;
 }
 function exportOkf(record) {
-  // JSON is a valid YAML 1.2 flow mapping: preserve every x_ukc value literally.
+  // JSON is a valid YAML 1.2 flow mapping: preserve every x-ukc value literally.
   return '---\n' + JSON.stringify({type: 'SourceUnit', title: record.values.title,
-    x_ukc: record}, null, 2) + '\n---\n\n' +
+    "x-ukc": record}, null, 2) + '\n---\n\n' +
     '# ' + record.values.title + '\n\n' +
-    'Source-backed knowledge position; resolve original bytes through x_ukc.source and x_ukc.location.\n';
+    'Source-backed knowledge position; resolve original bytes through x-ukc.source and x-ukc.location.\n';
 }
 const [command = 'build', arg1, arg2, arg3, arg4] = process.argv.slice(2);
 const isQuery = ['get','neighbors','resolve','export-okf'].includes(command);

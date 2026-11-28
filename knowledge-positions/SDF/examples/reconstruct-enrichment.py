@@ -34,6 +34,13 @@ def sha(raw):
 
 
 def canonical(tag, digest):
+    raw = json.dumps(["ukc/1", AUTHORITY, SOURCE_KEY, "sha256:" + digest,
+                      "markdown_section", tag],
+                     ensure_ascii=False, separators=(",", ":")).encode()
+    return "ukc:v1:" + sha(raw)
+
+
+def legacy_id(tag, digest):
     raw = json.dumps([AUTHORITY, SOURCE_KEY, tag, digest],
                      ensure_ascii=False, separators=(",", ":")).encode()
     return "ukc:v1:" + sha(raw)
@@ -68,10 +75,13 @@ def reconstruct(paper_bytes, history):
         records.append({
             "schema": "ukc/1",
             "id": canonical(n["tag"], digest),
+            "legacy_id": legacy_id(n["tag"], digest),
             "source": {
                 "authority": AUTHORITY, "key": SOURCE_KEY,
                 "realm": "public_repository",
-                "version": "sha256:" + index["paper_sha256"],
+                "version": "sha256:" + digest,
+                "version_scope": "section",
+                "document_version": "sha256:" + index["paper_sha256"],
                 "unit_version": "sha256:" + digest,
                 "access": "public"
             },
@@ -90,10 +100,13 @@ def reconstruct(paper_bytes, history):
                        "order": order, "terms": n["terms"]},
             "native": {"parser": "ekc_heading_regex",
                        "heading_level": n["heading_level"],
-                       "source_ref": n["id"], "source_bytes_retained": False},
+                       "source_ref": n["id"], "unit_key": n["tag"],
+                       "normalization_version": "ekc-section-v1", "source_bytes_retained": False},
             "evidence": {"source_sha256": index["paper_sha256"],
                          "span_sha256": digest,
-                         "precision": "verified_utf8_span"}
+                         "precision": "verified_utf8_span"},
+            "lifecycle": {"admission_touch": 0, "historical_touch": None,
+                          "reconstruction_consumes_touch": False}
         })
     record_by_tag = {r["values"]["tag"]: r for r in records}
     old_to_current = {oid: record_by_tag[n["tag"]] for oid, n in matching.items()}
@@ -183,6 +196,8 @@ def verify(paper_bytes, result):
         span = paper_bytes[p["start"]:p["end"]]
         if (r["schema"] != "ukc/1"
                 or r["id"] != canonical(r["values"]["tag"], r["evidence"]["span_sha256"])
+                or r["source"]["version"] != "sha256:" + r["evidence"]["span_sha256"]
+                or r["source"]["document_version"] != "sha256:" + result["source_sha256"]
                 or sha(span) != r["evidence"]["span_sha256"]):
             raise ValueError("corrupt_record: " + r["values"]["tag"])
         if len(r["proximity"][0]["vector"]) != 512:
@@ -194,21 +209,21 @@ def verify(paper_bytes, result):
 
 def lookup(data, key):
     for r in data["records"]:
-        if r["id"] == key or r["values"]["tag"] == key:
+        if key in (r["id"], r["legacy_id"], r["values"]["tag"], r["native"]["source_ref"]):
             return r
     raise KeyError(key)
 
 
 def export_okf(record):
-    # JSON is valid YAML 1.2 flow syntax; preserve all x_ukc fields exactly.
+    # JSON is valid YAML 1.2 flow syntax; preserve all x-ukc fields exactly.
     frontmatter = json.dumps({"type": "SourceUnit",
                               "title": record["values"]["title"],
-                              "x_ukc": record},
+                              "x-ukc": record},
                              ensure_ascii=False, indent=2)
     return ("---\n" + frontmatter + "\n---\n\n"
             + "# " + record["values"]["title"] + "\n\n"
             + "Source-backed knowledge position; resolve original bytes through "
-              "x_ukc.source and x_ukc.location.\n")
+              "x-ukc.source and x-ukc.location.\n")
 
 
 def main():

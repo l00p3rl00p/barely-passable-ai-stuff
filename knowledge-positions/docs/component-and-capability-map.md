@@ -1,3 +1,5 @@
+
+For the logical architecture rather than this implementation inventory, see [Understanding JITK](jitk-architecture-and-ingestion.md). Ordinary deterministic operations are usable without a generative LLM; optional host background integration is distinct from installed library functionality.
 ---
 type: MarkdownDocument
 title: "UKC SDK component and capability map"

@@ -1,3 +1,5 @@
+
+Retrieval is not an LLM-only operation. A human, script or application may invoke a supported lookup, traversal, ranking or count directly and receive structured results without any model inference. See [LLM-independent retrieval in the JITK architecture guide](../docs/jitk-architecture-and-ingestion.md#example-answering-without-an-llm).
 ---
 type: MarkdownDocument
 title: "9. Retrieval and investigative loop"

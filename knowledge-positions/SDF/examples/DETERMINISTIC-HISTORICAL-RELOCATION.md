@@ -29,7 +29,7 @@ python SDF/examples/relocate-historical-edges.py \
 
 The default historical-source fetch requires GitHub API access. In CI, the caller supplies the ordinary read-scoped \`GITHUB_TOKEN\` to avoid unauthenticated rate limits; this is **not** a database/LLM dependency. For fully offline reruns, pass \`--old-paper /path/to/exact-historical-paper.md\`; the program refuses that file unless its bytes match the companion's historical full-source SHA-256 and byte count. The program refuses to overwrite the input source/history/index. The generated JSON report is disposable.
 
-The [\`paper-reconstruction.yml\` workflow](../../../.github/workflows/paper-reconstruction.yml) executes the real-program assertions alongside the prior Python/JavaScript common-record reconstruction and three-touch tests. A [successful historical-relocation run](https://github.com/l00p3rl00p/barely-passable-ai-stuff/actions/runs/45046720454) confirms the result; later runs also added a read-only GitHub token for reliable blob access.
+The local relocation command executes the real-program assertions; the [paper reconstruction test](../../tests/test_paper_reconstruction.py) and [three-touch tests](../../tests/test_enrichment_budget.py) can also be run locally. A [successful historical-relocation run](https://github.com/l00p3rl00p/barely-passable-ai-stuff/actions/runs/45046720454) confirms the result; later runs also added a read-only GitHub token for reliable blob access.
 
 ## What the program does
 

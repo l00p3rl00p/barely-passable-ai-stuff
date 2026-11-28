@@ -48,6 +48,16 @@ def main():
         python_data = json.loads(outpy.read_text())
         js_data = json.loads(outjs.read_text())
         equivalent(python_data, js_data)
+        for record in python_data["records"]:
+            source = record["source"]
+            identity_inputs = ["ukc/1", source["authority"], source["key"],
+                               source["version"], record["kind"], record["native"]["unit_key"]]
+            expected = hashlib.sha256(json.dumps(identity_inputs, ensure_ascii=False,
+                                      separators=(",", ":")).encode()).hexdigest()
+            assert record["id"] == "ukc:v1:" + expected
+            assert source["version"] == "sha256:" + record["evidence"]["span_sha256"]
+            assert source["document_version"] == "sha256:" + before[SOURCE]
+            assert record["lifecycle"]["historical_touch"] is None
         r = python_data["report"]
         assert r["current_sections"] == 29, r
         assert r["source_hash_matches"] == 15, r
@@ -73,12 +83,12 @@ def main():
         equivalent(pyrecord, jsrecord)
         assert any(e["qualification"] == "historical_editorial_navigation"
                    for r in python_data["records"] for e in r["relations"])
-        # OKF x_ukc frontmatter preserves every common-record field.
+        # OKF x-ukc frontmatter preserves every common-record field.
         for cmd in ((sys.executable, PY, "export-okf", "EKC:14", "--output", outpy),
                     ("node", JS, "export-okf", "EKC:14", SOURCE, HISTORY, outjs)):
             front = call(*cmd).split("---\n", 2)[1]
             parsed = json.loads(front.strip())
-            equivalent(parsed["x_ukc"], pyrecord)
+            equivalent(parsed["x-ukc"], pyrecord)
         # Read from a changed source must reject stale record before returning bytes.
         modified = Path(work) / "modified.md"
         modified.write_bytes(SOURCE.read_bytes() + b"\nNEW\n")
@@ -90,7 +100,7 @@ def main():
         assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, "source mutated"
     print("PASS: 29 records; 15 matching sections and vectors; 38 structural "
           "+ 8 qualified editorial edges; 22 editorial edges held inactive; "
-          "Python/JavaScript records, reads, OKF x_ukc export and failure mode agree.")
+          "Python/JavaScript records, reads, OKF x-ukc export and failure mode agree.")
 
 
 if __name__ == "__main__":
