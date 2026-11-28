@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Check your work"
+---
 # Check your work
 [Back to the SDF guide](../SDF/README.md)
 

@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Just-in-Time Knowledge — research manuscript"
+---
 # Just-in-Time Knowledge — research manuscript
 
 **Working research paper, not submitted or peer reviewed.**

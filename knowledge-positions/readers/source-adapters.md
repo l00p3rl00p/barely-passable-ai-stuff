@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "6. Deterministic source acquisition and adapters"
+---
 ## 6. Deterministic source acquisition and adapters
 
 Input is allowed from **any source with an honest adapter**. Examples:

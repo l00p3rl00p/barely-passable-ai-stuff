@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Knowledge Positions examples and expected results"
+---
 # Knowledge Positions examples and expected results
 
 The examples below already exist. This page is a reading order and an output-comparison index; it does **not** add fixtures, implementations, or new claims of execution.

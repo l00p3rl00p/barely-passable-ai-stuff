@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "3. One logical record: the representation contract"
+---
 ## 3. One logical record: the representation contract
 
 [SDF guide](../SDF/README.md) · Next: [lifecycle and grouping](../core/lifecycle.md) · Build: [writer recipe](../docs/implementer-guide.md#recipe-c--target-kp-writer)

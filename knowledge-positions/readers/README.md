@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Readers and parser mappings"
+---
 # Readers and parser mappings
 [Back to the SDF guide](../SDF/README.md)
 

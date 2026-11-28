@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "TypeScript SDK — contract entry point"
+---
 # TypeScript SDK — contract entry point
 
 No existing UKC TypeScript SDK library was verified in the inspected Knowledge Positions repository. This folder is the **designated language location**, not an installable NPM package or a claim of implemented bindings.

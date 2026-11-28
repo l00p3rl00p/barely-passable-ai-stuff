@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "The paper"
+---
 # The paper
 
 > **Paper lock — research baseline.** The manuscript is the completed research artifact, not the running log for new specifications, implementation discoveries, or framework additions.

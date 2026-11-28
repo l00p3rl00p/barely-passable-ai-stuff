@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Core Knowledge Vocabulary"
+---
 # Core Knowledge Vocabulary
 
 [SDF guide](SDF/README.md) · [Capture reference](contracts/common-record.md) · [Graph contract](methods/graph-contract.md). This is vocabulary and algorithm guidance, not a second record definition.

@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Knowledge Graph Relationships: The Useful 80%"
+---
 # Knowledge Graph Relationships: The Useful 80%
 
 *A practical description of a knowledge graph that connects software, human understanding, evidence, and evolving decisions.*

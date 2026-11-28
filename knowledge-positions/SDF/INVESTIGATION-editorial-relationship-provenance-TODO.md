@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Public checklist — historical relationship provenance"
+---
 # Public checklist — historical relationship provenance
 
 > **PUBLIC REPOSITORY NOTICE:** This checklist is public. Do not publish private conversations, model-session excerpts, local file paths, internal infrastructure, unpublished investigative notes, or personal details.

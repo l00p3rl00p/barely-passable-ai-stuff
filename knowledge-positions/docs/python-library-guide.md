@@ -1,4 +1,10 @@
+---
+type: MarkdownDocument
+title: "Knowledge Positions"
+---
 # Knowledge Positions
+
+> **Legacy compatibility/reference API.** This guide documents the historical Python implementation, retained for research reproduction and existing users. It is not the current SDF touch-0 admission/touch-1 grouping implementation and is not UKC/1-certified. New kit implementations follow the [SDF lifecycle](../core/lifecycle.md) and [cookbook](implementer-guide.md).
 
 **Experimental / pre-standard.** A small Python library for just-in-time knowledge navigation: one identity, three positions (source, vector, graph). Keep original evidence accessible and let the intelligence construct and navigate its own graph using NetworkX.
 

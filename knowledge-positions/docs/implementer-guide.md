@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "12. Implementer's cookbook"
+---
 ## 12. Implementer's cookbook
 
 Use the [SDF guide](../SDF/README.md) for navigation. The [First Law](../contracts/first-law.md), [complete capture reference](../contracts/common-record.md), [lifecycle](../core/lifecycle.md), [operations](../contracts/public-operations.md) and [conformance suite](../conformance/requirements.md) define correctness. This cookbook is assembly guidance, not a second specification.

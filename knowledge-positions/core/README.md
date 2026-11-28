@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Core behavior"
+---
 # Core behavior
 [Back to the SDF guide](../SDF/README.md)
 

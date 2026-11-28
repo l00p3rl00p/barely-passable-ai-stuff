@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Mission"
+---
 # Mission
 
 [SDF guide](SDF/README.md) · [Broader JITK context](docs/jitk-architecture-and-ingestion.md). This mission describes the original conversational-knowledge use case, not a limit on the framework.

@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "4. Identity, exact source positions and deterministic equality"
+---
 ## 4. Identity, exact source positions and deterministic equality
 
 [SDF guide](../SDF/README.md) · Return to [capture reference](../contracts/common-record.md)

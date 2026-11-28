@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "3.4 Same stored values, different algorithms — implementation crosswalk"
+---
 ### 3.4 Same stored values, different algorithms — implementation crosswalk
 
 | Method | Recorded values it directly consumes | Example and behavior |

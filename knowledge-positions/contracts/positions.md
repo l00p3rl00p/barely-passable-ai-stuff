@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "2. The three positions and fourth-position extension"
+---
 ## 2. The three positions and fourth-position extension
 
 | Position | Literal or computed values | Direct operations |

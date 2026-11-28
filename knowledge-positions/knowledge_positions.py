@@ -1,4 +1,10 @@
-"""Three positions, one identity. Original sources are never modified."""
+"""Legacy compatibility implementation: three positions, one identity.
+
+Original sources are never modified. This historical API and its persisted
+touch-1 admission budgets remain available for reproducible examples. It is
+not an implementation of the current SDF touch-0/touch-1 lifecycle or a
+certified UKC/1 writer. New kits follow core/lifecycle.md.
+"""
 import ast
 import json
 import hashlib

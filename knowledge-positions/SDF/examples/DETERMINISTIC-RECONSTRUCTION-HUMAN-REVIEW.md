@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Reconstructing enrichment state — source and evidence survive; the database does not have to"
+---
 # Reconstructing enrichment state — source and evidence survive; the database does not have to
 
 > **PUBLIC REPOSITORY NOTICE:** This is a technical workflow based on publicly committed Knowledge Positions examples. Do not publish private conversations, unpublished evidence, local host details, or private project records.

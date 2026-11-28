@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "GPS experiment: cold-context retrieval"
+---
 # GPS experiment: cold-context retrieval
 
 This is the 28-line representative fixture used in the original trial, not a full transcript. Install the parent library first, then from this directory run:

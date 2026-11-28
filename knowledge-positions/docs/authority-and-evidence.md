@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "1. Purpose, sources of authority and normative language"
+---
 ## 1. Purpose, sources of authority and normative language
 
 UKC is an executable-language-independent SDK specification. Python, Rust, TypeScript, JavaScript, Java, Go, C/C++, C#, Swift, WASM or any other executable environment can implement it. A language, database, parser, framework, network service, model provider or UI is never an intrinsic requirement.

@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "3.2.2 Recovered native-to-common translation contract (mandatory; from working code and original research)"
+---
 ### 3.2.2 Recovered native-to-common translation contract (mandatory; from working code and original research)
 
 **Do not stop at "use OKF."** Every declared reader/parser MUST publish its field crosswalk into the same UKC common-record vocabulary **before** advertising that reader as supported. The crosswalk is implemented at the existing input boundary: no per-search retranslation, no AST→graph→vector knowledge pipeline, no mandatory global ontology. Preserve **all native fields** even when only a subset is directly indexed. A missing recognized field is represented as unsupported or unknown, never invented.

@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Python SDK — existing library"
+---
 # Python SDK — existing library
 
 The existing installable **experimental** Knowledge Positions Python distribution is at [`../../pyproject.toml`](../../pyproject.toml). Its implementation is [`knowledge_positions.py`](../../knowledge_positions.py); **this directory does not contain a second Python implementation**.

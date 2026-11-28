@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Environment"
+---
 # Environment
 
 [SDF guide](SDF/README.md) · [Current inspected Rust components](languages/rust/README.md) · [Capability map](docs/component-and-capability-map.md). The environment below is for the existing Python reference library.

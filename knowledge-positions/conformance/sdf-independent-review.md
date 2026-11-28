@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Independent SDF improvement review"
+---
 # Independent SDF improvement review
 
 Review the baseline and resulting commit directly. For each item record PASS / FAIL / BLOCKED, path/section or command, expected/observed result and evidence. Do not certify on prose or edit count.
@@ -76,3 +80,13 @@ Review outcome: documentation improves discoverability and preserves existing co
 The local link audit examined 107 Markdown files (repository README plus all Knowledge Positions Markdown files, including seven new folder navigation indexes), ignoring fenced illustrative source and excluding the separately archived and version-matched upstream skill bundle from active framework validation. All active local links/heading anchors resolved after correcting the historical quick-start entry and two relative investigation links. The bundled upstream skill references require its official companion directory, as the bundle README already explains; its upstream content was not modified. External Rust source references were inspected at the pinned revision. This is a navigation/readability check, not evidence of a new runtime implementation or full certification.
 
 Measured navigation: from the repository root, the SDF guide is one click away and capture, lifecycle, cookbook, conformance and Rust source guide are each at most two. From the SDF guide, each is a direct link. Existing local reference-library tests passed 20/20; no code changed.
+
+## Follow-up source review — published branch a5b8fccc
+
+The earlier execution tables above are historical observations at their stated revisions. A fresh published-branch review found the generated documentation index stale (404 displayed links versus 406 observed links), an unmarked admission-at-touch-1 instruction in the operational runbook, and the unchanged historical Python compatibility lifecycle. Corrected the runbook to reference the authoritative touch model; explicitly retired the existing Python API as a model for new kits without changing its API, persisted budgets or IDs. Added framework/kit ownership and continuous compliance requirements. The current Rust kit source has subsequently advanced to quatrus-scratchpad 60a751dc: adaptive native read pagination and Markdown grouping now exist; complete admission, alias/field preservation, relationship commit recovery and actual OKF round trip remain unverified. This is source review, not a new live database run.
+
+The documentation graph now applies minimal native OKF v0.3 concept metadata deterministically to active Markdown and leaves the locked paper, archived/packaged skills, and alpha source/output fixtures unchanged. No new UKC records, type ontology, generated semantic relationships, verification claims or invented descriptions are created. Two pre-existing malformed historical YAML manifests prevent a claim that the entire physical root is a strictly conformant OKF bundle.
+
+NetworkX was executed against the same 106 source documents both before and after correction using the same updated native link parser. Directed native document links increased from 406 to 417; weak components decreased from 7 to 5 and isolates from 4 to 2. The README and SDF guide each reach 82 source documents (including the respective starting document) through observed directed author links, leaving 24 outside those paths; the generated navigation index covers all 106 separately and is not included as source evidence. OKF concepts increased from 3 to 87 and native concept-to-concept links from 1 to 370. These counts distinguish existing source relationships, native OKF headers and the derived navigation view; they do not certify the SDK, complete OKF path-field graph traversal, or semantic correctness. Local Markdown anchors are checked as observations.
+
+Verification: 22/22 local tests passed, including new deterministic metadata/body preservation and graph tests. The existing paper reconstruction still returned 29 records, 15 matching sections/vectors, 38 structural and 8 qualified editorial edges, 22 inactive editorial edges, and Python/JavaScript parity. No archived or source fixture was rewritten.

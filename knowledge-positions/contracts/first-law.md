@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "0. FIRST LAW — the entire mechanism before any implementation detail"
+---
 # 0. FIRST LAW — the entire mechanism before any implementation detail
 
 [SDF guide](../SDF/README.md) · Next: [complete capture reference](common-record.md)

@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "OmniGraph-first discovery policy (non-normative profile)"
+---
 # OmniGraph-first discovery policy (non-normative profile)
 
 This is an agent deployment preference for hosts that select OmniGraph, not a requirement for other SDK consumers, languages or storage engines.

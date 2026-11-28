@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "SDK reference use in an OmniGraph agent (non-normative)"
+---
 # SDK reference use in an OmniGraph agent (non-normative)
 
 The [Unified Knowledge Context (UKC) SDK index](../unified-knowledge-context.md) links the **full set of component documents**. It is a reference collection, not a prerequisite for ordinary knowledge retrieval or an instruction to implement the SDK inside an agent.

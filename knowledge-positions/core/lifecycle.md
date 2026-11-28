@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "11. Lifecycles, updates, concurrency, storage and performance"
+---
 ## 11. Lifecycles, updates, concurrency, storage and performance
 
 [SDF guide](../SDF/README.md) · Previous: [capture reference](../contracts/common-record.md) · Next: [implementation cookbook](../docs/implementer-guide.md)

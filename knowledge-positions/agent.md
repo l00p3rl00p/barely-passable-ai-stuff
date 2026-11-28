@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Agent reference — Knowledge Positions library"
+---
 # Agent reference — Knowledge Positions library
 
 This is a capability reference, not a project assignment. Read the [Quick Start](README.md#quick-start--capture-working-conversations), [Core Vocabulary](CORE_VOCABULARY.md) and [Runbook](RUNBOOK.md). Use the actual library and [capture.py](capture.py).

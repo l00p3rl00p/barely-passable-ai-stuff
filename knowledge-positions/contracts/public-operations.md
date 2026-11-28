@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "8. Public SDK operations — required semantics, arbitrary language syntax"
+---
 ## 8. Public SDK operations — required semantics, arbitrary language syntax
 
 [SDF guide](../SDF/README.md) · [Retrieval and optional MCP recipe](../docs/implementer-guide.md#recipe-e--retrieval-and-optional-mcp) · [Conformance](../conformance/requirements.md)

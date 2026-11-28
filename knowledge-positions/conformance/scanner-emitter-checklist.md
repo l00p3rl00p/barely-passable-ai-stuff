@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Scanner-to-Neuron Connector validation checklist"
+---
 # Scanner-to-Neuron Connector validation checklist
 
 Conformance checklist for the link between a **Scanner** (parses every native output without filtering) and a **Neuron Connector** (the emitter, which serializes and writes those outputs through the destination's native interface). Use it for any destination. A result is only a result when the real path was run: a real input, the real destination, and the real failure modes. Mocks do not count.

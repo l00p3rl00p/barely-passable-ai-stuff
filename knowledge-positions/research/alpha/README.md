@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Section-addressed JIT Knowledge — alpha"
+---
 # Section-addressed JIT Knowledge — alpha
 
 **A working two-section test of the method, not a substitute for the manuscript.** The original `../paper.md` remains read-only. The committed `fixture/paper.md` contains verbatim excerpts from its EKC:27 and EKC:28 sections to make the cold alpha deterministic and small. The actual paper is the intended source for real usage.

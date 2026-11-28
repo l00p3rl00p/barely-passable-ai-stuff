@@ -13,6 +13,8 @@ Find, connect and reuse knowledge without having to rediscover it each time.
 
 Knowledge Positions makes the same source-backed knowledge accessible through **Location, Relation and Proximity**. A knowledge graph can exist independently of Knowledge Positions; the method can also be applied to that graph.
 
+The existing Python library is **legacy compatibility/reference only**: it retains its historical lifecycle and IDs. For a current target implementation follow the [SDF lifecycle](core/lifecycle.md) and cookbook, not the legacy admission defaults.
+
 ## Requirements
 
 | What must be true | Where to learn more |
@@ -51,6 +53,7 @@ You do not need to read the whole directory.
 | Use knowledge tools as an agent | [JITK skill](skills/knowledge-positions/README.md) — independent of whether KP is available. |
 | Run the historical Python reference example | [Python getting started](#install-and-run-your-first-example). |
 | Read the research and experiments | [The paper](paper/README.md) — separate from the implementation contract. |
+| Explore an optional storage research projection | [LadybugDB native projection](research/ladybug/README.md) — not a certified kit. |
 
 **Not sure? Open the SDF guide first.** The rest of this README explains the existing Python reference library; it is not a prerequisite for Rust or another kit.
 

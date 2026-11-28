@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "5. Relationship rules and enrichment boundary"
+---
 ## 5. Relationship rules and enrichment boundary
 
 A relation record MUST contain **subject ID, predicate, object ID or unresolved target locator, origin, qualification, evidence**, and preserve native direction/order/attributes. A source-supplied parent/child edge, sibling order, declared URI/link, import, dependency or literal “related_to” is an **observed fact of the source**, not AI enrichment. Record and index it immediately. No mandatory ontology normalization or invented “meaning layer.”

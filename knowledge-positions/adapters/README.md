@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "SDK adapters — existing integrations"
+---
 # SDK adapters — existing integrations
 
 Adapters bind the language-neutral [UKC/1 public contract](../contracts/public-operations.md) to an existing source, parser, graph engine or application. **They do not own or redefine the knowledge record.**

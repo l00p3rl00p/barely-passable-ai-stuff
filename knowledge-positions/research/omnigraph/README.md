@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "OmniGraph representation of Knowledge Positions"
+---
 # OmniGraph representation of Knowledge Positions
 
 **Knowledge = { Position. Relation. Proximity. Resonance. }**

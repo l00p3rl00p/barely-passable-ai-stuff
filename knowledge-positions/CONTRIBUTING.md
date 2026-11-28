@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Contributing"
+---
 # Contributing
 
 This is an experimental framework with a historical reference library, not a finalized universal standard. Start with the [SDF guide](SDF/README.md). Contributions should serve the [mission](MISSION.md) and preserve the [architecture](ARCHITECTURE.md).

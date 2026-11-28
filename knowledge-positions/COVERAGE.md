@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Coverage, evidence and warnings"
+---
 # Coverage, evidence and warnings
 
 [SDF guide](SDF/README.md) · [Current kit verification and gaps](conformance/sdf-independent-review.md). The historical reference coverage below is not certification of the active Rust kit.

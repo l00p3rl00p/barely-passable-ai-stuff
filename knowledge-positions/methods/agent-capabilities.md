@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Agent capability selection and composable traversal (non-normative profile)"
+---
 # Agent capability selection and composable traversal (non-normative profile)
 
 This section helps an agent select available algorithms; it does not mandate a specific library, engine, graph radius or ranking policy for a UKC/1 SDK implementation.

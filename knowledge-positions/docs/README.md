@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Implementation and operational guidance"
+---
 # Implementation and operational guidance
 [Back to the SDF guide](../SDF/README.md)
 

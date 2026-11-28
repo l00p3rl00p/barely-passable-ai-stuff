@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Implementations by language"
+---
 # Implementations by language
 [Back to the SDF guide](../SDF/README.md)
 

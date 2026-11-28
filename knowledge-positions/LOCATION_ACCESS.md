@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Precise location and access signals"
+---
 # Precise location and access signals
 
 [SDF guide](SDF/README.md) · Return to [capture reference](contracts/common-record.md) for field requirements.

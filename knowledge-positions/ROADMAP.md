@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Roadmap"
+---
 # Roadmap
 
 [SDF guide](SDF/README.md) · [Current conformance gaps](conformance/sdf-independent-review.md). The roadmap below includes historical library plans; it is not the current Rust implementation status.

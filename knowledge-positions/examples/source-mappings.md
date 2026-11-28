@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "3.3 Source → common OKF record → Location / Relation / Proximity: executable examples"
+---
 ### 3.3 Source → common OKF record → Location / Relation / Proximity: executable examples
 
 **These examples illustrate the normative [capture contract](../contracts/common-record.md).** Historical snippets use the old x_ukc spelling; current interchange uses x-ukc. Examples do not establish additional requirements. An implementation in any language must recognize what the source actually supplies, copy useful values into *one* source-backed record, retain the original, and make its methods consume those common values. **The method is a reader, not the author of another knowledge representation.** Example identities prefixed fixture: below are human-readable test IDs; they are **not** a substitute for the canonical hash IDs defined in §4. Each x_ukc mapping below is an **OKF producer-defined extension**, not an upstream standard field. The actual asset bytes, SHA and native parser output must be preserved/referenced even when only selected fields are shown here.

@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Original GPS experiment: evidence and replay"
+---
 # Original GPS experiment: evidence and replay
 
 ## Source and artifact identity

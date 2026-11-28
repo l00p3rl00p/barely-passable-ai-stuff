@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Contracts"
+---
 # Contracts
 [Back to the SDF guide](../SDF/README.md)
 

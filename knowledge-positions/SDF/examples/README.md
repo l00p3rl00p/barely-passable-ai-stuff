@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Reconstructing Knowledge Positions in another language"
+---
 # Reconstructing Knowledge Positions in another language
 
 ## What actually happened

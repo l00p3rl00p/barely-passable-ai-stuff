@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Architecture"
+---
 # Architecture
 
 [SDF guide](SDF/README.md) · [Current native-ingestion architecture](docs/jitk-architecture-and-ingestion.md). This page describes the original library perspective; use the SDF contracts for current kit requirements.

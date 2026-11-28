@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Knowledge Positions — Software Development Framework (SDF)"
+---
 # Knowledge Positions — Software Development Framework (SDF)
 
 [Knowledge Positions home](../README.md)
@@ -32,6 +36,11 @@ Each step has one primary document. Follow its supporting links only when needed
 | 5. Verify | [Conformance requirements](../conformance/requirements.md) | You can report actual pass, fail, blocked and unsupported results. |
 
 ## Reference map — open only as needed
+
+**Framework ownership:** `contracts/`, `core/` and `CORE_VOCABULARY.md` define the language-neutral foundation. `methods/` and `conformance/` support that framework, and `docs/` provides implementation guidance. **Kit ownership:** `readers/`, `adapters/` and `languages/` contain native mappings and implementations; target-specific requirements must not silently redefine the framework. Use the universal scanner across kits and choose the emitter, writer, enricher and optional MCP integration for each target.
+
+The installed Python package is **legacy compatibility/reference only** for the historical API and research proofs. It does not implement the current touch-0 admission / touch-1 grouping lifecycle. Do not model a new kit on its mutation defaults; use the lifecycle contract and cookbook instead.
+
 
 | Folder | First document | Purpose |
 |---|---|---|

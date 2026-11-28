@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Knowledge Positions — LinkML implementation"
+---
 # Knowledge Positions — LinkML implementation
 
 The architecture is defined by [the paper](../paper.md), [Core](../../CORE_VOCABULARY.md), [location/access](../../LOCATION_ACCESS.md) and [evolution profile](../../Knowledge-Asset-Evolution-Spec-v1.6.3.md). The [LinkML schema](knowledge-positions.linkml.yaml) is a machine-readable implementation, not a competing architecture. OKF remains the portable representation; producer-defined extensions are not normative OKF fields.

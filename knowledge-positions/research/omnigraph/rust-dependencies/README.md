@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Rust build prerequisites (separate from the OmniGraph representation)"
+---
 # Rust build prerequisites (separate from the OmniGraph representation)
 
 Install once on a machine that builds the Rust ingester. The running OmniGraph engine does not need Rust or Cargo installed just to read/write the graph.

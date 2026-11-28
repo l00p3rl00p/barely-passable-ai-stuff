@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Deterministic recovery of historical Knowledge Positions"
+---
 # Deterministic recovery of historical Knowledge Positions
 
 > **Public technical evidence.** This document and its program use only the public manuscript, the committed historical companion, and a public Git blob. No private conversations, local-machine records or unpublished agent execution histories are part of this example.

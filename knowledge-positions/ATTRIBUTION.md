@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Attribution"
+---
 # Attribution
 
 This document credits intellectual contributions that shaped the design. Technical dependencies and components are documented in [Environment](ENVIRONMENT.md), not listed here as contributions.

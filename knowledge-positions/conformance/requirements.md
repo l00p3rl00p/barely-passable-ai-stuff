@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "10. Mandatory conformance suite: no claims without execution"
+---
 ## 10. Mandatory conformance suite: no claims without execution
 
 [SDF guide](../SDF/README.md) · [Cookbook](../docs/implementer-guide.md) · [Known verification gaps](sdf-independent-review.md)
@@ -53,3 +57,9 @@ A claimed UKC SDK **fails** when:
 Apply the existing IDs, not a replacement numbering scheme. For UKC-05 and UKC-19, verify native preservation and writer touch 0 with bounded queries, including malformed streams and oversized inputs. For UKC-02 and UKC-07, verify supplied native edges remain available, required block grouping reuses or improves native hierarchy with evidence, preserves original observations, and reports unsupported/not-applicable cases and later qualified deltas are idempotent. Verify touch 3 freezes the payload and reads do not consume the budget. For UKC-03 verify import/export against the pinned OKF version in the common-record contract; for UKC-10 and UKC-11 verify source-change rejection and recovery. Record the legacy reference-library behavior separately where it differs; do not claim an unexecuted transition passes.
 
 Use separate fixtures for supplied parent/child edges immediately queryable at touch 0 and ungrouped Start/End observations whose supported derived block edges appear only at touch 1. Verify original events and evidence persist in both. Also exercise native already-grouped input and a justified additional grouping without replacing the original topology.
+
+### Maintain compliance on every write
+
+The [common-record minimum](../contracts/common-record.md) and the pinned OKF interchange version are ongoing requirements, not a one-time certification. Every writer and enricher MUST maintain the applicable logical record requirements on each write; every export MUST satisfy the pinned OKF version and producer extension. Validate storage independently from interchange and do not require YAML storage. Verify with the existing requirement IDs and target tests, reconcile input and output, and surface incomplete writes and compliance failures explicitly.
+
+Before changing either the UKC/OKF version pin or a writer/enricher output shape, record the proposed change, compatibility consequences and verification in the existing change/handoff record. Do not silently change the identity tuple or migrate persisted records. Run applicable fixtures and report failures before claiming the revised implementation complies.

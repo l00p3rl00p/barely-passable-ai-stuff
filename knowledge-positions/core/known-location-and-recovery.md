@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "3.2.4 Existing location, evolution and recovery: selective behavior, not another ingestion phase"
+---
 ### 3.2.4 Existing location, evolution and recovery: selective behavior, not another ingestion phase
 
 **Location:** Preserve the distinct source locator/authority/version and *internal item* position from LOCATION_ACCESS.md. Reuse existing method priority native_structure → stable_anchor → source_span → observed_locator; preserve complementary verified coordinates. The first three need real reader/parser confirmation; observed_locator is an investigational lead. An exact coordinate is not proof of access. The original class exposes register_location_method(), location_method_catalog(), and record_item_position(), including parser/reader-vs-observation precision. These are capabilities of the existing Python implementation, not requirements to expose identical function spellings in Rust/TS.

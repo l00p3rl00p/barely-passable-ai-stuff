@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Historical Neuron Connector experiment — receive, map, emit"
+---
 # Historical Neuron Connector experiment — receive, map, emit
 
 **Not the current native-ingestion contract.** This experiment receives admitted KP records. For the current scanner → native emitter boundary and independent KP writer, start at [native ingestion](../../contracts/native-ingestion.md) and the [SDF cookbook](../../docs/implementer-guide.md).

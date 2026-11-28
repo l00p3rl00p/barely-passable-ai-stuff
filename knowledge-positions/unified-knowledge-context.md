@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Knowledge Positions SDF — specification and developer guide"
+---
 # Knowledge Positions SDF — specification and developer guide
 
 **Experimental / pre-standard.** Language- and target-independent framework for source-backed knowledge navigation. The existing universal Rust scanner and target kits are implementations; the historical Python library is a reference, not a framework dependency.

@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Runbook — install by copying files"
+---
 # Runbook — install by copying files
 
 Prerequisites: an ordinary OmniGraph installation (reference API/CLI 0.15), Python 3.10+, and an authorized native target. See https://www.omnigraph.dev/docs/cli and https://github.com/ModernRelay/omnigraph-cookbooks. No embedding provider.

@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Public technical note — historical paper navigation"
+---
 # Public technical note — historical paper navigation
 
 > **PUBLIC REPOSITORY NOTICE:** This document is intended for public release. Include only evidence available in this public repository. Do not add private conversations, agent transcripts, local machine paths, session IDs, unpublished data, personal details, or internal project notes.

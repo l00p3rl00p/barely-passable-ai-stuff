@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Methods"
+---
 # Methods
 [Back to the SDF guide](../SDF/README.md)
 

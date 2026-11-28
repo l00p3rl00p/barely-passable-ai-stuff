@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Native ingestion contract — Parse → Emit"
+---
 # Native ingestion contract — Parse → Emit
 
 [SDF guide](../SDF/README.md) · Build: [scanner/emitter recipes](../docs/implementer-guide.md#recipe-a--universal-scanner) · Verify: [scanner/emitter checklist](../conformance/scanner-emitter-checklist.md)

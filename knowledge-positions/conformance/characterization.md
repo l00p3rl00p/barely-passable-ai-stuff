@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "3.5 Executed characterization — seven real inputs and one shared record per source"
+---
 ### 3.5 Executed characterization — seven real inputs and one shared record per source
 
 The seven literal fixtures above were run locally through real Python ast.parse, html.parser.HTMLParser, csv.DictReader, direct Markdown heading/link parsing, source-byte SHA-256 and a **set-based Jaccard token search over captured filename/text**. Each record retained its original source key, full-file byte position, observed hierarchy/links and available proximity text. This was **not** a mocked LLM, fabricated edge, transformer embedding, semantic explanation or claim of full SDK implementation.

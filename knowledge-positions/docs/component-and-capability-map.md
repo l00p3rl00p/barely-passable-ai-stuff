@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "UKC SDK component and capability map"
+---
 # UKC SDK component and capability map
 
 **Purpose:** Package and expose existing capabilities under the [UKC/1 contract](../unified-knowledge-context.md). This is a **source inventory and integration map**, not a runtime, a new knowledge implementation, or a certification claim. No component changes authority merely by appearing here.
@@ -8,13 +12,13 @@ The [public operations](../contracts/public-operations.md) define the language-n
 
 | Component | Actual existing entry point | Exposed responsibility | Integration status |
 |---|---|---|---|
-| Python library | [`knowledge_positions.py`](../knowledge_positions.py), [`pyproject.toml`](../pyproject.toml) | `KnowledgePositions.add`, `link`, `neighbors`, `search`, `record_item_position`, `fill_vector`, `graph_view`, `core_algorithms`, `save`, `load`; source-backed graph and positions | Existing installable experimental Python package; **not a certified UKC/1 implementation** |
+| Python library | [`knowledge_positions.py`](../knowledge_positions.py), [`pyproject.toml`](../pyproject.toml) | `KnowledgePositions.add`, `link`, `neighbors`, `search`, `record_item_position`, `fill_vector`, `graph_view`, `core_algorithms`, `save`, `load`; source-backed graph and positions | Existing installable legacy compatibility/reference package; preserves historical admission-at-touch-1 semantics; **not a current or certified UKC/1 implementation** |
 | Python graph/vector tools | [`core_operations.py`](../core_operations.py) | Existing NetworkX algorithms and vector analysis over existing graph data | Existing tool, not a new SDK service |
 | Python capture workflow | [`capture.py`](../capture.py) | Reviewed-record capture, lexical-hash encoding, verification and CLI operations | Application workflow; not a required SDK transport |
 | Historical Python OmniGraph adapter | [`research/omnigraph/adapter.py`](../research/omnigraph/adapter.py) | Map existing Knowledge Positions operations to native OmniGraph persistence and queries | Existing adapter; engine behavior remains the official OmniGraph skill's responsibility |
 | Historical OmniGraph schema and queries | [`schema.pg`](../research/omnigraph/schema.pg), [`queries/kp.gq`](../research/omnigraph/queries/kp.gq) | Graph types, retrieval and mutations | Existing engine-specific artifacts, **not the common UKC schema** |
 | Historical OmniGraph query encoder | [`encoder.py`](../research/omnigraph/encoder.py) | Scanner-compatible lexical vector calculation | Existing declared space; do not conflate with the different historical `capture.py` lexical-hash profile |
-| Rust universal scanner and target kit | [Current inspected Rust sources](../languages/rust/README.md) | Native extraction, emitter, touch-0 writer, legacy re-key enricher | Separate development workspace; see source links and known gaps. Not UKC/1 certified. |
+| Rust universal scanner and target kit | [Current inspected Rust sources](../languages/rust/README.md) | Native extraction, emitter, touch-0 writer, deterministic touch-1 Markdown grouping enricher | Separate development workspace; see source links and known gaps. Not UKC/1 certified. |
 | TypeScript | [TypeScript language location](../languages/typescript/README.md) | Future language-idiomatic consumer of the same contract | No existing TypeScript SDK binding verified; do not advertise one |
 
 ## UKC/1 operation exposure versus existing Python code

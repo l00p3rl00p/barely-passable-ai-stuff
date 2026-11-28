@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Knowledge Asset Evolution: An OKF-Compatible Extension Profile"
+---
 # Knowledge Asset Evolution: An OKF-Compatible Extension Profile
 ## Markdown knowledge assets that remain portable, enrich themselves safely, and propose schema changes under human control
 

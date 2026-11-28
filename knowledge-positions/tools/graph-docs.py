@@ -11,10 +11,91 @@ from urllib.parse import quote, unquote, urlsplit
 
 from markdown_it import MarkdownIt
 from ruamel.yaml import YAML
+import networkx as nx
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = "index.md"
-PARSER = MarkdownIt("commonmark", {"html": True})
+PARSER = MarkdownIt("commonmark", {"html": True}).enable("table")
+OKF_VERSION = "0.3"
+BUNDLE_FRONTMATTER = b'---\nokf_version: "0.3"\ntitle: "Knowledge Positions documentation"\n---\n\n'
+RESERVED = {"index.md", "log.md"}
+
+
+def frontmatter(text):
+    """Return original frontmatter, decoded body and parsed mapping; never rewrite existing keys."""
+    if not text.startswith(("---\n", "---\r\n")):
+        return "", text, None
+    lines = text.splitlines(keepends=True)
+    end = next((i for i, line in enumerate(lines[1:], 1)
+                if line.rstrip("\r\n") == "---"), None)
+    if end is None:
+        raise ValueError("unclosed frontmatter")
+    fm = YAML(typ="safe").load("".join(lines[1:end]))
+    if not isinstance(fm, dict):
+        raise ValueError("frontmatter is not a mapping")
+    return "".join(lines[:end+1]), "".join(lines[end+1:]), fm
+
+
+def observed_heading(body):
+    tokens = PARSER.parse(body)
+    for i, tok in enumerate(tokens[:-1]):
+        if tok.type == "heading_open":
+            return tokens[i+1].content.strip()
+    return None
+
+
+def eligible_for_okf(rel):
+    """Preserve locked manuscript, archived/packaged skills and alpha source/output fixtures."""
+    return (rel.name not in RESERVED and
+            not any(p.startswith(".") for p in rel.parts) and
+            not {"archive", "skills"}.intersection(rel.parts) and
+            rel.as_posix() != "research/paper.md" and
+            not rel.as_posix().startswith(("research/alpha/fixture/", "research/alpha/example/")))
+
+
+def adopt_okf(root, *, write=False):
+    """Prepend minimal observed-native type/title metadata only to active Markdown lacking frontmatter."""
+    pending = []
+    for path in sorted(root.rglob("*.md")):
+        if path.is_symlink() or not eligible_for_okf(path.relative_to(root)):
+            continue
+        raw = path.read_bytes()
+        body = raw.decode("utf-8")
+        # Preserve any existing frontmatter, even malformed; report through scan().
+        if body.startswith(("---\n", "---\r\n")):
+            continue
+        heading = observed_heading(body)
+        # OKF permits a producer-chosen generic type. A title is copied only if the source has one.
+        lines = ["---", "type: MarkdownDocument"]
+        if heading:
+            lines.append("title: " + json.dumps(heading, ensure_ascii=False))
+        lines += ["---"]
+        prefix = ("\n".join(lines) + "\n").encode("utf-8")
+        pending.append((path, prefix + raw))
+    if write:
+        for path, content in pending:
+            path.write_bytes(content)
+    return [path.relative_to(root).as_posix() for path, _ in pending]
+
+
+def heading_anchors(headings):
+    """Observed GitHub-style heading targets, including repeated headings."""
+    result = set()
+    for heading in headings:
+        slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+        target, count = slug, 0
+        while target in result:
+            count += 1
+            target = f"{slug}-{count}"
+        result.add(target)
+    return result
+
+
+def networkx_graph(docs, edges):
+    graph = nx.DiGraph()
+    graph.add_nodes_from(docs)
+    graph.add_edges_from((s, t) for s, t, _ in edges)
+    return graph
 
 def scan(root):
     """Return source document locations and observed directed hyperlinks."""
@@ -27,20 +108,18 @@ def scan(root):
         name = rel.as_posix()
         raw = path.read_bytes()
         body = raw.decode("utf-8")
-        if body.startswith(("---\n", "---\r\n")):
-            lines = body.splitlines(keepends=True)
-            end = next((i for i, line in enumerate(lines[1:], 1)
-                        if line.rstrip("\r\n") == "---"), None)
-            if end is not None:
-                try:
-                    fm = YAML(typ="safe").load("".join(lines[1:end]))
-                    if not isinstance(fm, dict):
-                        warnings.append(f"{name}: frontmatter is not a mapping")
-                except Exception as exc:
-                    warnings.append(f"{name}: invalid existing YAML ({type(exc).__name__})")
-                body = "".join(lines[end+1:])
-            else:
-                warnings.append(f"{name}: unclosed frontmatter")
+        fm = None
+        try:
+            _, body, fm = frontmatter(body)
+        except Exception as exc:
+            warnings.append(f"{name}: invalid existing YAML ({type(exc).__name__})")
+            # Keep malformed historical frontmatter byte-identical; parse its Markdown body if bounded.
+            if body.startswith(("---\n", "---\r\n")):
+                lines = body.splitlines(keepends=True)
+                end = next((i for i, line in enumerate(lines[1:], 1)
+                            if line.rstrip("\r\n") == "---"), None)
+                if end is not None:
+                    body = "".join(lines[end+1:])
         tokens = PARSER.parse(body)
         headings, links = [], []
         for i, tok in enumerate(tokens):
@@ -50,7 +129,10 @@ def scan(root):
                 for child in tok.children or []:
                     if child.type == "link_open":
                         links.append(child.attrGet("href"))
-        docs[name] = {"title": headings[0] if headings else path.stem,
+        concept = bool(fm and isinstance(fm.get("type"), str) and fm["type"].strip() and path.name not in RESERVED)
+        docs[name] = {"title": (fm or {}).get("title") or (headings[0] if headings else path.stem),
+                      "okf_concept": concept,
+                      "okf_type": (fm or {}).get("type") if concept else None,
                       "sha256": hashlib.sha256(raw).hexdigest(),
                       "headings": headings, "links": links}
     for source, doc in docs.items():
@@ -67,6 +149,11 @@ def scan(root):
                 name = target.relative_to(root).as_posix()
             except ValueError:
                 continue
+            if name in docs and uri.fragment and unquote(uri.fragment) not in heading_anchors(docs[name]["headings"]):
+                # Explicit HTML IDs are legitimate alternate anchors; inspect native HTML.
+                raw_target = (root / name).read_text(encoding="utf-8")
+                if not re.search(r'\b(?:id|name)=[\'"]' + re.escape(unquote(uri.fragment)) + r'[\'"]', raw_target):
+                    warnings.append(f"{source}: unverified local anchor {link}")
             if name in docs and name != source:
                 edges.add((source, name, uri.fragment))
             elif name != INDEX and not target.exists():
@@ -87,7 +174,8 @@ def render(docs, edges):
              "This is the generated navigation view of the source documents, not a separate knowledge record store.",
              "Each document is its own entity; Markdown links are observed directed relationships. Folder membership is structural, not semantic.",
              "Open the existing [human guide](README.md) or [SDF assembly guide](SDF/README.md).",
-             "", f"**{len(docs)} source documents · {len(set((s,t) for s,t,_ in edges))} directed document links**",
+             "The active documents have native OKF concept headers; historical and locked sources remain unchanged. This navigation view includes ordinary Markdown files as well as concepts. It is not a claim of whole-bundle or UKC conformance.",
+             "", f"**{len(docs)} source documents · {len(set((s,t) for s,t,_ in edges))} directed document links · {sum(d['okf_concept'] for d in docs.values())} OKF concepts**",
              "", "## Browse by area", ""]
     node_ids = {name: f"node-{i:03d}" for i, name in enumerate(docs, 1)}
     groups = {}
@@ -95,9 +183,9 @@ def render(docs, edges):
         group = name.rsplit("/", 1)[0] if "/" in name else "Overview"
         groups.setdefault(group, []).append(name)
     for group in sorted(groups, key=lambda g: (g != "Overview", g.lower())):
-        lines.extend([f"### {group}", "", "| Source document | Links to | Linked from |", "|---|---:|---:|"])
+        lines.extend([f"### {group}", ""])
         for name in groups[group]:
-            lines.append(f"| {link(name)} | [{len(outgoing[name])}](#{node_ids[name]}) | [{len(incoming[name])}](#{node_ids[name]}) |")
+            lines.append(f"* {link(name)} — [{len(outgoing[name])} outgoing / {len(incoming[name])} incoming](#{node_ids[name]})")
         lines.append("")
     lines.extend(["## Relationship browser", "",
                   "These are native links, not inferred semantic relationships. A backlink is a reverse view of an observed link, not a new source assertion.", ""])
@@ -109,12 +197,27 @@ def render(docs, edges):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="update generated index.md only")
+    parser.add_argument("--write", action="store_true", help="update generated index.md; concept headers require --adopt-okf separately")
+    parser.add_argument("--adopt-okf", action="store_true", help="prepend minimal native OKF concept headers to eligible active source files; dry run unless --write")
     parser.add_argument("--graph-json", type=Path, help="optional derived graph for another tool (not an authoritative store)")
     args = parser.parse_args()
+    adoption = adopt_okf(ROOT, write=args.write) if args.adopt_okf else []
     docs, edges, warnings = scan(ROOT)
-    content = render(docs, edges).encode("utf-8")
+    graph = networkx_graph(docs, edges)
+    concepts = [n for n, doc in docs.items() if doc["okf_concept"]]
+    concept_graph = graph.subgraph(concepts)
     index = ROOT / INDEX
+    # Preserve existing index frontmatter verbatim as required by OKF section 8.1.
+    existing = index.read_bytes() if index.exists() else b""
+    try:
+        fm_raw, _, fm = frontmatter(existing.decode("utf-8"))
+    except Exception as exc:
+        parser.error(f"invalid existing root index frontmatter: {exc}")
+    if fm_raw:
+        header = fm_raw.encode("utf-8") + b"\n"
+    else:
+        header = BUNDLE_FRONTMATTER
+    content = header + render(docs, edges).encode("utf-8")
     changed = not index.exists() or index.read_bytes() != content
     if args.write and changed:
         index.write_bytes(content)
@@ -128,8 +231,14 @@ def main():
             "warnings": warnings}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"documents": len(docs), "directed_document_links": len(set((s,t) for s,t,_ in edges)),
                       "distinct_link_targets_including_fragments": len(edges),
-                      "index_changed": changed, "existing_source_warnings": warnings}, indent=2))
-    return int(changed and not args.write)
+                      "index_changed": changed, "okf_headers_pending_or_written": len(adoption),
+                      "native_graph_weak_components": nx.number_weakly_connected_components(graph),
+                      "native_graph_isolates": len(list(nx.isolates(graph))),
+                      "reachable_from_readme": len(nx.descendants(graph, "README.md")) + 1 if "README.md" in graph else 0,
+                      "reachable_from_sdf_guide": len(nx.descendants(graph, "SDF/README.md")) + 1 if "SDF/README.md" in graph else 0,
+                      "okf_concepts": len(concepts), "okf_native_link_edges": concept_graph.number_of_edges(),
+                      "existing_source_warnings": warnings}, indent=2))
+    return int(bool(changed or adoption) and not args.write)
 
 if __name__ == "__main__":
     raise SystemExit(main())
