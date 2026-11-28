@@ -149,7 +149,7 @@ OKF requires only a non-empty `type`. `title`, `description`, `resource`, `tags`
 Requirements, not suggestions:
 
 - **Markdown is truth; JSON is a derived cache** (rebuildable anytime, never authoritative).
-- **Refresh-on-read currency:** check each file's `file_hash` as a watchdog. Unchanged files stop there; changed files are section-compared. Reindex only changed sections and affected dependencies, preserving unchanged identities, vectors, and enrichment. A changed file does not imply all its knowledge changed.
+- **Refresh-on-read currency:** check each file's `file_hash` as a watchdog. Unchanged files with no pending assessment stop there; changed files are section-compared. Reindex only changed sections and affected dependencies, preserving unchanged identities, vectors, and enrichment. A changed file does not imply all its knowledge changed.
 - **Deterministic gates:** `build`, `lint`, `doctor` run before commits.
 - **Catalog contract:** one derived JSON record per note.
 
@@ -179,6 +179,14 @@ notes. The machine owns everything below the sentinel.]
 
 This is closer to wanderloots than to OKF: OKF separates *human-readable* from *agent-readable* (readability). The sentinel separates *human-maintained* from *machine-maintained* (**ownership**). That difference is the point.
 
+### Durable gate state in the note
+
+The last successfully evaluated `author_hash[]` and the recorded `machine_hash[]` MUST be stored in the same Markdown note, in a single machine-owned HTML comment immediately below the sentinel and before `## AI Enrichment`. Use a delimited `<!-- knowledge-asset-gates` comment containing a YAML mapping of section IDs to SHA-256 digests, with keys `author_hashes` and `machine_hashes`. The comment is metadata, not enrichment content or a new knowledge record. The sentinel and entire gate-state comment are excluded from section-hash inputs; the whole-file hash still covers every byte, including the comment. Frontmatter remains author-owned. Preserve independently evaluated author-section baselines and independently tracked machine-section hashes as already specified.
+
+Keep the literal whole-file `file_hash` only in the existing derived catalog; it cannot be embedded in the bytes it hashes. The catalog may cache the note's gate state but is not its authority. Reconstruct the catalog from the notes without losing evaluated baselines; no additional persistent JSON file is required. A missing gate comment means no completed evaluation is recorded, not that the note is current. Missing, malformed or ambiguous state must be handled explicitly; never infer a successful assessment from current hashes alone.
+
+When author content is successfully assessed, update only its evaluated baseline entries; when affected enrichment is actually changed, recompute its machine hashes. Write the enrichment and gate comment together through the existing atomic validated note-write mechanism. Failed or unresolved assessments must not advance their evaluated baseline; the watchdog must not suppress pending reassessment. Refresh the cached whole-file hash from the committed bytes. A machine-only change (including a gate-comment update) cannot retrigger author enrichment.
+
 ### The two-hash mechanism (why the enricher never loops)
 
 ```text
@@ -189,29 +197,32 @@ machine_hash[id] = hash(enrichment_section[id]) # independent machine sections b
 
 ```python
 def maybe_enrich(note, state):
-    if hash_file(note) == state.file_hash:
+    if hash_file(note) == state.file_hash and not pending_assessment(note, state):
         return 'unchanged file'
-    author_delta = compare_stable_sections(note.author_sections, state.author_hashes)
-    machine_delta = compare_stable_sections(note.machine_sections, state.machine_hashes)
+    gates = read_embedded_gate_comment(note)
+    author_delta = compare_stable_sections(note.author_sections, gates.author_hashes)
+    machine_delta = compare_stable_sections(note.machine_sections, gates.machine_hashes)
     for section in author_delta:
         impact = assess_materiality(section, related_enrichment(note, section))
         if impact == 'material':
             revise_only_affected_enrichment(section, impact)
         elif impact == 'uncertain':
             flag_for_review(section)  # do not silently affirm unsupported claims
+            continue  # keep the last successfully evaluated baseline
         else:
             preserve_existing_enrichment(section)
         # Advance the evaluated author baseline only after successful assessment.
         record_evaluated_baseline(section)
-    persist_changed_machine_hashes(machine_delta)
-    commit_watchdog_after_success(note)  # persist atomically; never cross ownership boundary
+    # Recompute affected machine hashes from final enrichment bytes.
+    persist_note_and_gate_state_atomically(note)  # only successfully evaluated author baselines
+    commit_watchdog_after_success(note)  # catalog hashes final bytes; do not suppress pending work
 ```
 
 **The precise proof (three cases):**
 
 1. **Enricher writes below the sentinel** → `author_hash` is unchanged (it only covers *above*) → the enricher does **not** run again. *No loop.* Note: this write **does** change `file_hash`, so it MAY trigger catalog re-indexing — which is correct and desired. The guarantee is narrow and exact: **machine edits below the sentinel may trigger re-indexing, but never trigger another enrichment run.**
 2. **Human edits content above the sentinel** → only affected `author_hash[]` entries change. Each changed section is assessed once; an immaterial formatting or presentation edit leaves the enrichment text and `machine_hash[]` untouched. Material evidence changes revise only the affected enrichment; unresolved validity is flagged for review.
-3. **No edits** → `file_hash` remains stable and the watchdog skips section inspection.
+3. **No edits and no pending assessment** → `file_hash` remains stable and the watchdog skips section inspection.
 
 The original three no-self-retrigger cases passed in the historical whole-author-region reference implementation. The section-scoped refinement extends the mechanism and requires distinct acceptance tests for stable section identities, insertions/reordering, formatting-only edits, meaningful changes, multi-section enrichment, dependency invalidation, and failed/uncertain evaluations. A file-level hash remains a watchdog, never a signal to regenerate the entire file's knowledge.
 
@@ -455,7 +466,7 @@ The boundary *is* the safety model. A conformant implementation MUST:
 - Ensure machine-written suggestions **never mutate** approved `schema.yaml`.
 - Require enrichment claims to **cite** source notes or external references where possible.
 - Require **human approval** for any destructive write.
-- **Machine writes MUST be atomic:** write to a temporary file, validate, then rename/replace. A failed enrichment MUST NOT update the stored `author_hash` baseline — otherwise a half-written enrichment could be mistaken for a completed one.
+- **Machine writes MUST be atomic:** write the note and its embedded gate-state comment together to a temporary file, validate, then rename/replace. A failed enrichment MUST NOT update the stored `author_hash` baseline — otherwise a half-written enrichment could be mistaken for a completed one.
 - Ensure consumers do **not** treat AI enrichment as authoritative unless a human has promoted it above the sentinel.
 - For runtime packets, treat every packet as a **proposed state transition** until schema validation, idempotency checks, and required canaries pass.
 - Runtime capture SHOULD use a staging directory pattern: write to `Events/tmp/`, validate, then rename into `Events/inbox/`. Failed or partial writes MUST NOT be admitted into the KG/index projection.
@@ -483,10 +494,6 @@ source_count: 1
 schema_version: 2
 schema_origin: human_authored
 
-# Gate state (lives in derived JSON; shown here for clarity)
-# author_hashes:  <per-stable-section hashes above ## End Index Hash>
-# file_hash:      <whole-file watchdog hash>
-# machine_hashes: <per-enrichment-section hashes below sentinel; required>
 ---
 
 # Refactor the API?
@@ -494,11 +501,18 @@ schema_origin: human_authored
 
 ## End Index Hash
 
+<!-- knowledge-asset-gates
+author_hashes:
+  example-author-section: "<last successfully evaluated SHA-256>"
+machine_hashes:
+  example-enrichment-section: "<recorded SHA-256>"
+-->
+
 ## AI Enrichment
 [machine content]
 ```
 
-A profile-unaware OKF consumer sees a valid OKF note. A profile-aware maintainer sees the full stack.
+A profile-unaware OKF consumer sees a valid OKF note. A profile-aware maintainer sees the full stack, including the machine-owned gate comment (illustrative digest placeholders above are not valid persisted hashes). The whole-file watchdog remains in the derived catalog.
 
 ---
 
