@@ -1002,7 +1002,7 @@ For Level 4, runtime packets are the unit of execution-history portability. KG/i
 
 ## Out of Scope (future extensions)
 
-- **Relationship typing.** OKF links are intentionally untyped; relationship meaning is conveyed by surrounding prose, and graph consumers treat links as directed untyped edges. This profile keeps links as OKF-compatible markdown links in v1.5. Future versions may propose *optional* relationship metadata (`depends_on`, `contradicts`, `supports`, `refines`, `duplicates`, `derived_from`, `cites`) **without changing the underlying link format**.
+- **Relationship typing.** Native OKF links remain untyped; this profile does not define a separate vocabulary or change the link format. Use the shared [Knowledge Positions relationship ontology](CORE_VOCABULARY.md#1-relationships) for typed enrichment, with standard Markdown references and the existing UKC extension where structured qualification is needed. The ownership and lifecycle rules in this profile govern maintenance of that enrichment.
 - **Mandatory graph database.** This profile does not require Kuzu, Neo4j, Graphiti, NetworkX, SQLite, or any other graph/index engine. Runtime projection is required for Level 4; the storage engine is not.
 - **A hidden agent workspace.** A private source-controlled `knowledgebase/` may expose `Events/`, `Graph/`, `Runtime/`, and `Evidence/` as normal folders. Hidden folders are an implementation choice, not a requirement.
 

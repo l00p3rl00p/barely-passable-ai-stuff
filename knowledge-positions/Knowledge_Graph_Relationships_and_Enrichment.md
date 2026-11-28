@@ -20,22 +20,7 @@ An *entity* may be a function, document, system, person, observation, requiremen
 
 ## 1. The foundation: relationships that answer most questions
 
-These are the core relationship families worth recognizing first. Their names are descriptive labels, not a mandatory universal ontology.
-
-| Basic relationship | Direction | Why it exists |
-|---|---|---|
-| **CONTAINS / DEFINES** | Container → component | Locate what exists and where it belongs. |
-| **IS_A / INHERITS** | Specific type → broader type | Understand classification and specialization. |
-| **PART_OF** | Component → whole | Follow composition and ownership of structure. |
-| **CALLS / USES** | Consumer → function or service | Trace how components interact. |
-| **DEPENDS_ON / REQUIRES** | Dependent → prerequisite | Assess impact and prerequisites. |
-| **PRODUCES** | Activity → output | Connect work to results. |
-| **READS / WRITES** | Actor → information or artifact | Understand information flow and side effects. |
-| **IMPLEMENTS** | Implementation → requirement | Connect the actual system to its intended behavior. |
-| **TESTS / VERIFIES** | Test or evidence → subject | Find what has been checked and by what means. |
-| **DOCUMENTS / DESCRIBES** | Knowledge asset → subject | Link human explanation to its subject. |
-| **REFERENCES / RELATED_TO** | Entity → another entity | Provide navigation when a more precise relationship is not yet warranted. |
-| **DERIVED_FROM / SUPPORTED_BY** | Assertion → originating source | Make claims traceable rather than merely plausible. |
+The [Knowledge Positions relationship ontology](CORE_VOCABULARY.md#1-relationships) is the single authoritative vocabulary for the foundation and extended relationship families. Begin with the core and use the appropriate shared predicates for structure, classification, dependencies, information flow, implementation, evidence and provenance. Domain extensions remain available.
 
 These relationships provide a practical starting set, **not a statistically measured 80% coverage claim**. Their purpose is to answer everyday questions such as:
 
@@ -52,19 +37,7 @@ Once the foundation works, additional edges are useful for particular domains. T
 
 ### Software structure, routing, and dependencies
 
-| Enriched relationship | Meaning | Why it is useful |
-|---|---|---|
-| `OVERRIDES` | Child method → inherited method | Understand changes to inherited behavior. |
-| `DECORATES` | Decorator → decorated function | Understand wrapping and interception. |
-| `DEPENDS_ON` | Manifest/component → package/service | Trace dependencies and impact. |
-| `reads_config` | Code → configuration | Explain where behavior is configured. |
-| `writes_artifact` | Code → produced artifact | Identify externally visible effects. |
-| `launches_script` | Launcher → script | Trace execution across process boundaries. |
-| `dispatches_to` | Command/flag → execution target | Determine what a user command actually invokes. |
-| `wraps_module` | Wrapper → underlying module | See indirection instead of confusing wrapper with implementation. |
-| `registers_command` | Program → exposed command | Connect interface to available actions. |
-| `planned_in` | Feature/configuration → planning document | Connect planned intent with implementation. |
-| `TESTS` | Test → code under test | Identify verification coverage. |
+Use the ontology's software and engineering predicates to navigate calls, inheritance, routing, configuration, artifacts and verification coverage.
 
 ### Gaps and unresolved relationships
 
@@ -81,35 +54,13 @@ An unresolved edge is **not proof of a missing dependency**. It may reflect dyna
 
 ### Execution, evidence, and intent
 
-| Enriched relationship | Meaning | Why it is useful |
-|---|---|---|
-| `GOVERNS` | Intent or rule → activity | Keep the purpose visible. |
-| `PROPOSES` | Actor → proposed action | Separate suggestion from authorization. |
-| `AUTHORIZES` | Decision → permitted action | Record who or what admitted the action. |
-| `EXECUTES` | Action → execution | Distinguish a plan from something that ran. |
-| `EMITS` | Execution → event | Connect runtime activity to observable evidence. |
-| `OBSERVES` | Sensor or source → event | Identify independent observations. |
-| `CORROBORATES` | Evidence → consistent evidence | Establish support across sources. |
-| `CONTRADICTS` | Assertion/evidence → conflicting assertion/evidence | Preserve disagreement instead of hiding it. |
-| `EXPECTED_BY` | Expected event → requirement | Make missing expected events investigable. |
-| `ALIGNS_WITH / DEVIATES_FROM` | Observed behavior → intended behavior | Explain whether results served the purpose. |
-| `EVALUATES` | Assessment → evidence or predicate | Make a conclusion inspectable. |
-| `INTERVENES_IN` | Corrective action → execution | Preserve what was done to redirect behavior. |
-| `STOPS / CONTINUES` | Decision → execution | Record control outcomes. |
+Use the ontology's execution, evidence and intent predicates to distinguish proposals, authorization, execution, observation, assessment and intervention.
 
 These do not make the graph itself a judge. **An evaluation is a separate operation** that consumes relationships and evidence, then records its result with provenance. A code path that *could* write a file is not proof that a file *was* written.
 
 ### Human knowledge, decisions, and learning
 
-| Enriched relationship | Meaning | Why it is useful |
-|---|---|---|
-| `SUPPORTS / REFUTES` | Evidence → claim | Distinguish substantiated claims from assertions. |
-| `ASSUMES` | Conclusion → assumption | Reveal what an answer depends upon. |
-| `REFINES` | New understanding → previous understanding | Preserve improvement without erasing history. |
-| `SUPERSEDES` | Current decision → earlier decision | Retrieve the current position while retaining why it changed. |
-| `INVALIDATES` | Evidence → previous conclusion | Expose knowledge that no longer holds. |
-| `AFFECTS` | Change → impacted entity | Support impact analysis across technical and human domains. |
-| `DERIVED_FROM` | Knowledge record → source passage/event | Return to the original rather than reinterpreting a summary indefinitely. |
+Use the ontology's evidence and human-knowledge predicates to trace support, refutation, assumptions, refinements, outdated conclusions, impact and source derivation.
 
 ## 3. How intersections become knowledge
 
@@ -204,7 +155,7 @@ The service centralizes settings for the application.
 - DERIVED_FROM: [Architecture discussion](../sessions/architecture-discussion.md)
 ```
 
-**Typed labels above are an application convention in the Markdown body**, not required OKF relationship syntax. A graph indexer can read them and build navigable relationships while the underlying notes remain ordinary, portable Markdown. If a system uses machine-readable typed edges in additional YAML fields, those fields should be documented as an extension rather than attributed to the base specification.
+**Typed labels above are an application convention in the Markdown body**, not required OKF relationship syntax. Use the canonical ontology predicates (inverse labels in this example are presentation forms). A graph indexer can read them and build navigable relationships while the underlying notes remain ordinary, portable Markdown. If a system uses machine-readable typed edges in additional YAML fields, those fields should be documented as an extension rather than attributed to the base specification.
 
 An extended **Knowledge Asset Evolution** profile (version **1.6.3**) describes additions for living knowledge: human/machine ownership boundaries, a whole-file freshness watchdog plus independently hashed author sections and required machine enrichment sections, materiality-sensitive updates, human-reviewed schema evolution, and the separation of durable execution truth from derived meaning. The historical two-hash reference tests establish its original ownership boundary, not yet the generalized section-scoped refinement. Its version number belongs to that extension profile, **not to Google's OKF specification**.
 

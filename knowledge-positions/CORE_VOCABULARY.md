@@ -6,11 +6,11 @@ title: "Core Knowledge Vocabulary"
 
 [SDF guide](SDF/README.md) · [Capture reference](contracts/common-record.md) · [Graph contract](methods/graph-contract.md). This is vocabulary and algorithm guidance, not a second record definition.
 
-The minimum common vocabulary for named references, graph structures and algorithms, and vector operations. This is an enabling vocabulary, not an exhaustive ontology, mandated workflow, or independent instruction system. Existing domain relationships remain available as extensions.
+The authoritative shared relationship ontology and enabling vocabulary for named references, graph structures, algorithms and vector operations. The relationship ontology is extensible, not a mandatory closed set, workflow or independent instruction system.
 
 ## 1. Relationships
 
-Core defines permitted relationships between named references.
+The ontology defines shared relationship meanings between named references for Knowledge Positions, Wiki enrichment and other consumers. The original core is retained; extended relationships below belong to the same ontology. Independent Wiki schemas may add genuinely domain-specific predicates without redefining shared ones.
 
 | Layer | Relationship | Direction and ordinary meaning |
 |---|---|---|
@@ -29,7 +29,64 @@ Core defines permitted relationships between named references.
 
 Relations are directional unless their ordinary meaning is reciprocal. Reciprocal relationships may be represented by one undirected edge or explicitly paired directed edges in a derived view. Do not infer symmetry or transitivity for arbitrary relations. The labels retain their ordinary meanings; they do not introduce independent instructions, modify original human intent, or bypass verification and approval gates.
 
-Core does not prohibit domain extensions. [Knowledge Graph Relationships](Knowledge_Graph_Relationships_and_Enrichment.md) describes the richer software, evidence and decision vocabulary. A similarity lead is not an established cause, dependency or factual relationship.
+### Extended relationships
+
+| Family | Canonical relationship | Direction and meaning | Purpose |
+|---|---|---|---|
+| Structural | contains | container → contained entity | Locate what exists; inverse of part_of only for actual composition. |
+| Structural | defines | definition or container → defined entity | Locate declarations and definitions. |
+| Structural | inherits | specific type → inherited type | Trace actual inheritance; narrower than is_a. |
+| Software | calls | caller → callable | Trace execution routing. |
+| Practical context | uses | consumer → used entity | Trace use without necessarily asserting a call or prerequisite. |
+| Process | produces | activity → output | Connect work to results. |
+| Information flow | reads | actor → information or artifact | Identify inputs. |
+| Information flow | writes | actor → information or artifact | Identify side effects. |
+| Engineering | implements | implementation → requirement or specification | Connect implementation with intent. |
+| Evidence | tests | test → subject | Identify test coverage, not necessarily a passing result. |
+| Evidence | verifies | verification or evidence → subject | Identify what was actually verified. |
+| Knowledge | documents | knowledge asset → subject | Locate an explanation or documentation. |
+| Knowledge | describes | description → subject | Describe a subject without necessarily documenting an implementation. |
+| Knowledge | references | entity → referenced entity | Preserve directed explicit references. |
+| Provenance | derived_from | assertion or knowledge record → originating source | Trace origin rather than merely support. |
+| Software | overrides | child method → inherited method | Understand changed inherited behavior. |
+| Software | decorates | decorator → decorated function | Understand wrapping and interception. |
+| Software | reads_config | code → configuration | Trace configuration inputs; specialization of reads. |
+| Software | writes_artifact | code → produced artifact | Trace externally visible effects; specialization of writes. |
+| Software | launches_script | launcher → script | Trace execution across process boundaries. |
+| Software | dispatches_to | command or flag → execution target | Determine actual command routing. |
+| Software | wraps_module | wrapper → underlying module | Distinguish wrapper from implementation. |
+| Software | registers_command | program → exposed command | Connect interface to available actions. |
+| Planning | planned_in | feature or configuration → planning document | Connect implementation with planned intent. |
+| Execution and intent | governs | intent or rule → activity | Keep purpose visible. |
+| Execution and intent | proposes | actor → proposed action | Separate suggestion from authorization. |
+| Execution and intent | authorizes | decision → permitted action | Record admission or permission. |
+| Execution and intent | executes | action → execution | Distinguish planned action from execution. |
+| Execution and intent | emits | execution → event | Connect execution to observed evidence. |
+| Execution and intent | observes | sensor or source → event | Identify independent observations. |
+| Evidence | corroborates | evidence → consistent evidence | Establish support across sources. |
+| Evidence | contradicts | assertion or evidence → conflicting assertion or evidence | Retain disagreement. |
+| Execution and intent | expected_by | expected event → requirement | Make missing expected events investigable. |
+| Execution and intent | aligns_with | observed behavior → intended behavior | Record alignment with purpose. |
+| Execution and intent | deviates_from | observed behavior → intended behavior | Record deviation from purpose. |
+| Evaluation | evaluates | assessment → evidence or predicate | Make a conclusion inspectable. |
+| Execution and intent | intervenes_in | corrective action → execution | Record redirection of behavior. |
+| Execution and intent | stops | decision → execution | Record a stop outcome. |
+| Execution and intent | continues | decision → execution | Record a continuation outcome. |
+| Evidence | supports | evidence → claim | Distinguish substantiated claims from assertions. |
+| Evidence | refutes | evidence → claim | Record evidence against a claim. |
+| Human knowledge | assumes | conclusion → assumption | Identify what an answer depends upon. |
+| Human knowledge | refines | new understanding → previous understanding | Preserve improvement and history. |
+| Human knowledge | supersedes | current decision → earlier decision | Retrieve current decisions while retaining history. |
+| Human knowledge | invalidates | evidence → previous conclusion | Expose knowledge that no longer holds. |
+| Human knowledge | affects | change → impacted entity | Support impact analysis. |
+| Knowledge | duplicates | entity ↔ equivalent duplicate entity | Record evidenced duplication, not similarity. |
+| Provenance | cites | citing entity → cited source | Record citation without asserting derivation or support. |
+
+### Naming, aliases and interchange
+
+Use lower snake case for shared canonical predicates. Case variants of a defined predicate refer to the same predicate. `depends_on` is an alias of `requires` when it expresses an actual prerequisite. `implemented_by`, `tested_by`, `verified_by` and `supported_by` are inverse presentations of `implements`, `tests`, `verifies` and `supports` respectively; normalize direction, not just spelling. Do not treat derivation as support, a reference as reciprocal relatedness, or inheritance as an arbitrary classification. Preserve native labels, direction, attributes and evidence; normalize only where equivalence is established. Unknown or domain-specific predicates remain valid source observations, not forced matches.
+
+The [UKC record contract](contracts/common-record.md) defines the qualified representation in `x-ukc.relations`; standard OKF Markdown links provide portable references, with optional application-defined typed labels. These are representations of the same logical relationship, not independent assertions. OKF itself does not define this ontology. The [Knowledge Graph Relationships](Knowledge_Graph_Relationships_and_Enrichment.md) companion explains how to use it; the [Knowledge Asset Evolution profile](Knowledge-Asset-Evolution-Spec-v1.6.3.md) governs ownership and enrichment. A similarity lead is not an established cause, dependency or factual relationship.
 
 ## 2. Graph structures
 
@@ -92,11 +149,11 @@ Sentence Transformers supplies semantic embeddings; NumPy supports basic vector 
 
 ## 5. Working rule
 
-Choose the graph, relationship types, direction, weights and algorithm that answer the question. Use vector discovery to find candidates, graph operations to investigate connections, and source positions to verify original evidence. Save useful qualified discoveries; preserve history and deprecate outdated knowledge. No custom graph engine, mandatory ontology, or new database is required.
+Choose the graph, relationship types, direction, weights and algorithm that answer the question. Use vector discovery to find candidates, graph operations to investigate connections, and source positions to verify original evidence. Save useful qualified discoveries; preserve history and deprecate outdated knowledge. No custom graph engine, closed mandatory ontology, or new database is required.
 
 ## First pass: Core + three required positions
 
-The [complete capture reference](contracts/common-record.md) owns the required record fields and missing-value behavior. The [positions contract](contracts/positions.md) explains location, relation, proximity and the reserved resonance extension. The twelve relationship types above are a shared vocabulary; only source-supported or appropriately qualified relationships may be recorded.
+The [complete capture reference](contracts/common-record.md) owns the required record fields and missing-value behavior. The [positions contract](contracts/positions.md) explains location, relation, proximity and the reserved resonance extension. The shared ontology above includes the original twelve core relationships and the extended relationships; only source-supported or appropriately qualified relationships may be recorded.
 
 **Location is not access or ownership.** A source record retains its owner, observed version and verified coordinates separately from possible access realms/routes. Current discover/read/write rights must be checked by the current environment; a graph reference to a private provider chat or an SSH-only source is not an access grant. See the [portable location guidance](LOCATION_ACCESS.md). Structural indexing may cover many sources cheaply, but **LLM enrichment is performed only when work has already touched and read relevant source content**. The [touch lifecycle](core/lifecycle.md) governs admission and enrichment. After touch 3 its payload freezes until verified source mutation starts a new epoch; later discoveries link outward as new knowledge/relationships.
 

@@ -10,7 +10,7 @@ Each document is its own entity; Markdown links are observed directed relationsh
 Open the existing [human guide](README.md) or [SDF assembly guide](SDF/README.md).
 The active documents have native OKF concept headers; historical and locked sources remain unchanged. This navigation view includes ordinary Markdown files as well as concepts. It is not a claim of whole-bundle or UKC conformance.
 
-**106 source documents · 417 directed document links · 87 OKF concepts**
+**106 source documents · 421 directed document links · 87 OKF concepts**
 
 ## Browse by area
 
@@ -20,11 +20,11 @@ The active documents have native OKF concept headers; historical and locked sour
 * [Attribution](ATTRIBUTION.md) — [4 outgoing / 4 incoming](#node-002)
 * [Backlog](BACKLOG.md) — [5 outgoing / 3 incoming](#node-003)
 * [Contributing](CONTRIBUTING.md) — [3 outgoing / 2 incoming](#node-004)
-* [Core Knowledge Vocabulary](CORE_VOCABULARY.md) — [8 outgoing / 9 incoming](#node-005)
+* [Core Knowledge Vocabulary](CORE_VOCABULARY.md) — [9 outgoing / 12 incoming](#node-005)
 * [Coverage, evidence and warnings](COVERAGE.md) — [9 outgoing / 6 incoming](#node-006)
 * [Environment](ENVIRONMENT.md) — [9 outgoing / 7 incoming](#node-007)
-* [Knowledge Asset Evolution: An OKF-Compatible Extension Profile](Knowledge-Asset-Evolution-Spec-v1.6.3.md) — [0 outgoing / 11 incoming](#node-008)
-* [Knowledge Graph Relationships: The Useful 80%](Knowledge_Graph_Relationships_and_Enrichment.md) — [1 outgoing / 10 incoming](#node-009)
+* [Knowledge Asset Evolution: An OKF-Compatible Extension Profile](Knowledge-Asset-Evolution-Spec-v1.6.3.md) — [1 outgoing / 12 incoming](#node-008)
+* [Knowledge Graph Relationships: The Useful 80%](Knowledge_Graph_Relationships_and_Enrichment.md) — [2 outgoing / 10 incoming](#node-009)
 * [Precise location and access signals](LOCATION_ACCESS.md) — [6 outgoing / 9 incoming](#node-010)
 * [Mission](MISSION.md) — [2 outgoing / 5 incoming](#node-011)
 * [Knowledge Positions](README.md) — [33 outgoing / 10 incoming](#node-012)
@@ -73,7 +73,7 @@ The active documents have native OKF concept headers; historical and locked sour
 * [3.2.4 Existing location, evolution and recovery: selective behavior, not another ingestion phase](core/known-location-and-recovery.md) — [1 outgoing / 2 incoming](#node-042)
 * [11. Lifecycles, updates, concurrency, storage and performance](core/lifecycle.md) — [3 outgoing / 18 incoming](#node-043)
 * [3.6 On-touch enrichment and cold reconstruction — essential operational example](core/on-touch-recovery.md) — [0 outgoing / 2 incoming](#node-044)
-* [5. Relationship rules and enrichment boundary](core/relations-and-enrichment.md) — [1 outgoing / 3 incoming](#node-045)
+* [5. Relationship rules and enrichment boundary](core/relations-and-enrichment.md) — [2 outgoing / 3 incoming](#node-045)
 
 ### docs
 
@@ -267,8 +267,8 @@ These are native links, not inferred semantic relationships. A backlink is a rev
 
 **[Core Knowledge Vocabulary](CORE_VOCABULARY.md)**
 
-- Links to: [Knowledge Graph Relationships: The Useful 80%](Knowledge_Graph_Relationships_and_Enrichment.md), [Precise location and access signals](LOCATION_ACCESS.md), [Knowledge Positions — Software Development Framework (SDF)](SDF/README.md), [3. One logical record: the representation contract](contracts/common-record.md), [2. The three positions and fourth-position extension](contracts/positions.md), [11. Lifecycles, updates, concurrency, storage and performance](core/lifecycle.md), [Knowledge Positions](docs/python-library-guide.md), [3.2.3 Recovered graph contract: ten algorithms, two additional operations, ten views](methods/graph-contract.md)
-- Linked from: [Architecture](ARCHITECTURE.md), [Coverage, evidence and warnings](COVERAGE.md), [Precise location and access signals](LOCATION_ACCESS.md), [Runbook](RUNBOOK.md), [Agent reference — Knowledge Positions library](agent.md), [3. One logical record: the representation contract](contracts/common-record.md), [Knowledge Positions](docs/python-library-guide.md), [Knowledge Positions — LinkML implementation](research/linkml/README.md), [Just-in-Time Knowledge: Beyond the Context Window](research/paper.md)
+- Links to: [Knowledge Asset Evolution: An OKF-Compatible Extension Profile](Knowledge-Asset-Evolution-Spec-v1.6.3.md), [Knowledge Graph Relationships: The Useful 80%](Knowledge_Graph_Relationships_and_Enrichment.md), [Precise location and access signals](LOCATION_ACCESS.md), [Knowledge Positions — Software Development Framework (SDF)](SDF/README.md), [3. One logical record: the representation contract](contracts/common-record.md), [2. The three positions and fourth-position extension](contracts/positions.md), [11. Lifecycles, updates, concurrency, storage and performance](core/lifecycle.md), [Knowledge Positions](docs/python-library-guide.md), [3.2.3 Recovered graph contract: ten algorithms, two additional operations, ten views](methods/graph-contract.md)
+- Linked from: [Architecture](ARCHITECTURE.md), [Coverage, evidence and warnings](COVERAGE.md), [Knowledge Asset Evolution: An OKF-Compatible Extension Profile](Knowledge-Asset-Evolution-Spec-v1.6.3.md), [Knowledge Graph Relationships: The Useful 80%](Knowledge_Graph_Relationships_and_Enrichment.md), [Precise location and access signals](LOCATION_ACCESS.md), [Runbook](RUNBOOK.md), [Agent reference — Knowledge Positions library](agent.md), [3. One logical record: the representation contract](contracts/common-record.md), [5. Relationship rules and enrichment boundary](core/relations-and-enrichment.md), [Knowledge Positions](docs/python-library-guide.md), [Knowledge Positions — LinkML implementation](research/linkml/README.md), [Just-in-Time Knowledge: Beyond the Context Window](research/paper.md)
 
 ### node-006
 
@@ -288,14 +288,14 @@ These are native links, not inferred semantic relationships. A backlink is a rev
 
 **[Knowledge Asset Evolution: An OKF-Compatible Extension Profile](Knowledge-Asset-Evolution-Spec-v1.6.3.md)**
 
-- Links to: —
-- Linked from: [Architecture](ARCHITECTURE.md), [Attribution](ATTRIBUTION.md), [Coverage, evidence and warnings](COVERAGE.md), [Knowledge Graph Relationships: The Useful 80%](Knowledge_Graph_Relationships_and_Enrichment.md), [Knowledge Positions](README.md), [Knowledge Positions — Software Development Framework (SDF)](SDF/README.md), [1. Purpose, sources of authority and normative language](docs/authority-and-evidence.md), [Understanding Just-in-Time Knowledge — architecture, ingestion and independent retrieval](docs/jitk-architecture-and-ingestion.md), [Knowledge Positions](docs/python-library-guide.md), [Knowledge Positions — LinkML implementation](research/linkml/README.md), [Just-in-Time Knowledge: Beyond the Context Window](research/paper.md)
+- Links to: [Core Knowledge Vocabulary](CORE_VOCABULARY.md)
+- Linked from: [Architecture](ARCHITECTURE.md), [Attribution](ATTRIBUTION.md), [Core Knowledge Vocabulary](CORE_VOCABULARY.md), [Coverage, evidence and warnings](COVERAGE.md), [Knowledge Graph Relationships: The Useful 80%](Knowledge_Graph_Relationships_and_Enrichment.md), [Knowledge Positions](README.md), [Knowledge Positions — Software Development Framework (SDF)](SDF/README.md), [1. Purpose, sources of authority and normative language](docs/authority-and-evidence.md), [Understanding Just-in-Time Knowledge — architecture, ingestion and independent retrieval](docs/jitk-architecture-and-ingestion.md), [Knowledge Positions](docs/python-library-guide.md), [Knowledge Positions — LinkML implementation](research/linkml/README.md), [Just-in-Time Knowledge: Beyond the Context Window](research/paper.md)
 
 ### node-009
 
 **[Knowledge Graph Relationships: The Useful 80%](Knowledge_Graph_Relationships_and_Enrichment.md)**
 
-- Links to: [Knowledge Asset Evolution: An OKF-Compatible Extension Profile](Knowledge-Asset-Evolution-Spec-v1.6.3.md)
+- Links to: [Core Knowledge Vocabulary](CORE_VOCABULARY.md), [Knowledge Asset Evolution: An OKF-Compatible Extension Profile](Knowledge-Asset-Evolution-Spec-v1.6.3.md)
 - Linked from: [Architecture](ARCHITECTURE.md), [Attribution](ATTRIBUTION.md), [Core Knowledge Vocabulary](CORE_VOCABULARY.md), [Coverage, evidence and warnings](COVERAGE.md), [Knowledge Positions](README.md), [Knowledge Positions — Software Development Framework (SDF)](SDF/README.md), [1. Purpose, sources of authority and normative language](docs/authority-and-evidence.md), [Understanding Just-in-Time Knowledge — architecture, ingestion and independent retrieval](docs/jitk-architecture-and-ingestion.md), [Knowledge Positions](docs/python-library-guide.md), [Just-in-Time Knowledge: Beyond the Context Window](research/paper.md)
 
 ### node-010
@@ -547,7 +547,7 @@ These are native links, not inferred semantic relationships. A backlink is a rev
 
 **[5. Relationship rules and enrichment boundary](core/relations-and-enrichment.md)**
 
-- Links to: [11. Lifecycles, updates, concurrency, storage and performance](core/lifecycle.md)
+- Links to: [Core Knowledge Vocabulary](CORE_VOCABULARY.md), [11. Lifecycles, updates, concurrency, storage and performance](core/lifecycle.md)
 - Linked from: [3. One logical record: the representation contract](contracts/common-record.md), [Core behavior](core/README.md), [Knowledge Positions SDF — specification and developer guide](unified-knowledge-context.md)
 
 ### node-046
