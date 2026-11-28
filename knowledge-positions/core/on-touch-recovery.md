@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "3.6 On-touch enrichment and cold reconstruction — essential operational example"
+---
 ### 3.6 On-touch enrichment and cold reconstruction — essential operational example
 
 **Question: “What's wrong with SOUP?”** A cold intelligence need not be handed the answer, and ingestion need not have extracted every entity. It can locate a likely source using any available value; follow recorded source, containment or conversation references; and read the exact relevant section. An imperfect first hit can be sufficient if it supplies a useful place to look.

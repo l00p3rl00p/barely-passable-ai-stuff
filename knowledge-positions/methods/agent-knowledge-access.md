@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Agent knowledge-access decisions (non-normative profile)"
+---
 # Agent knowledge-access decisions (non-normative profile)
 
 These are optional agent workflow gates, not additional UKC/1 methods or mandatory SDK calls.

@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Load and use"
+---
 # Load and use
 
 Install native CLI if needed: https://docs.ladybugdb.com/installation/ (macOS: brew install ladybug). Copy this folder anywhere. From the folder:
@@ -18,7 +22,7 @@ Use your existing native client or the official Ladybug MCP:
 uvx mcp-server-ladybug --db-path /path/to/knowledge.lbdb
 ```
 
-Configure your existing agent host with that command and real path, or use the existing shared connection. Do not start competing write processes. Copy the whole skills/knowledge-positions-ladybug directory to the host's skills directory. See ACCESS.md for read-only access.
+Configure your existing agent host with that command and real path, or use the existing shared connection. Do not start competing write processes. Copy the whole skills/knowledge-positions-ladybug directory to the host's skills directory. See [native access](ACCESS.md) for read-only access.
 
 After admitting nonzero compatible vectors, build the native index once, with other database owners closed:
 

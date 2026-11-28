@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Native access"
+---
 # Native access
 
 LadybugDB is embedded. Do not manufacture equivalents to OmniGraph policy YAML, identities or branches. Use native opening modes and OS permissions.

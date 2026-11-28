@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Agent knowledge workflow — optional OmniGraph profile"
+---
 # Agent knowledge workflow — optional OmniGraph profile
 
 This is descriptive SDK integration guidance extracted from the original Knowledge Positions skill; it is **not** part of the language-neutral UKC/1 conformance contract.

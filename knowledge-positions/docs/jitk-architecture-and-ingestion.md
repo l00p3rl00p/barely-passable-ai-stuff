@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Understanding Just-in-Time Knowledge — architecture, ingestion and independent retrieval"
+---
 # Understanding Just-in-Time Knowledge — architecture, ingestion and independent retrieval
 
 ## Purpose

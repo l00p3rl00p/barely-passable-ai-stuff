@@ -1,8 +1,12 @@
+---
+type: MarkdownDocument
+title: "Knowledge Asset Evolution: An OKF-Compatible Extension Profile"
+---
 # Knowledge Asset Evolution: An OKF-Compatible Extension Profile
 ## Markdown knowledge assets that remain portable, enrich themselves safely, and propose schema changes under human control
 
-**Version:** 1.6.3
-**Date:** July 7, 2026 (1.6-draft) — revised July 9, 2026 (1.6.2) — revised July 9, 2026 (1.6.3)
+**Version:** 1.6.4
+**Date:** July 7, 2026 (1.6-draft) — revised July 9, 2026 (1.6.2) — revised July 9, 2026 (1.6.3) — revised November 28, 2026 (1.6.4)
 **Status:** Proposal
 **Audience:** Developers, knowledge engineers, tool builders
 
@@ -33,6 +37,8 @@
 > after the runtime packet example points to Loomyn roadmap V12.4 §21.2.4,
 > which states the same minting-rule principle as a standalone rule with
 > `admitted_read_file` as its first concrete instance.
+
+> **1.6.4 changelog (2026-11-28).** Clarifies the original purpose and native Wiki output of AI enrichment, its distinction from deterministic discovery, and its relationship to the established Knowledge Positions touch lifecycle. Records the same-note gate-state refinement, deterministic machine access metadata, logical knowledge hashing, and independent read-only resonance lookup.
 
 > **This is not a competing format to OKF.** It is an OKF-compatible lifecycle
 > profile. OKF defines the portable document shape. This specification defines
@@ -94,9 +100,9 @@ The system uses several independent hash gates. The note-level enrichment case u
 
 | Gate | Hashes | Fires / controls | When it runs | Status |
 |------|--------|------------------|--------------|--------|
-| **`author_hash[]`** | independently addressable author-owned sections above the sentinel | compare each section against its last successfully evaluated baseline; evaluate materiality before changing enrichment | after a changed `file_hash` | **section-scoped refinement; original proof was whole-author-region** |
-| **`file_hash`** | the **whole file** | cheap watchdog: if unchanged, stop; if changed, inspect section hashes without automatically regenerating knowledge | on refresh-on-read, per note | **existing watchdog; unchanged purpose** |
-| **`machine_hash[]`** | each independently addressable AI enrichment section below the sentinel | detect actual machine changes, retain unaffected tags, relationships, and conclusions | after changed `file_hash` and successful machine writes | **required in section-scoped refinement; not part of original two-hash tests** |
+| **`author_hash[]`** | independently addressable author-owned sections above the sentinel | compare each section against its last successfully evaluated baseline; evaluate materiality before changing enrichment | when authored knowledge changes | **section-scoped refinement; original proof was whole-author-region** |
+| **`knowledge_hash`** | canonical combination of frontmatter, author and machine section hashes | logical knowledge integrity; excludes operational metadata | on knowledge inspection | **not a physical file digest** |
+| **`machine_hash[]`** | each independently addressable AI enrichment section below the sentinel | detect actual machine changes, retain unaffected tags, relationships, and conclusions | after changed machine knowledge and successful machine writes | **required in section-scoped refinement; not part of original two-hash tests** |
 | **`schema_hash`** | approved `schema.yaml` | whether schema state changed (governs the evolution loop) | on observer run | **adding** (evolution layer) |
 | **`suggestion_fingerprint`** | `schema_version` + `note_type` + `observed_field_or_type` + `suggestion_kind` | suppresses **duplicate** suggestions (don't re-file a suggestion already pending/approved/rejected) | before appending to `schema_suggestions/` | **adding** (evolution layer) |
 | **`event_hash`** | one immutable runtime event packet | idempotency and replay safety for high-volume blossom outputs | on event ingestion | **adding** (runtime layer) |
@@ -145,15 +151,39 @@ OKF requires only a non-empty `type`. `title`, `description`, `resource`, `tags`
 Requirements, not suggestions:
 
 - **Markdown is truth; JSON is a derived cache** (rebuildable anytime, never authoritative).
-- **Refresh-on-read currency:** check each file's `file_hash` as a watchdog. Unchanged files stop there; changed files are section-compared. Reindex only changed sections and affected dependencies, preserving unchanged identities, vectors, and enrichment. A changed file does not imply all its knowledge changed.
+- **Refresh-on-read currency:** inspect the affected authored and machine sections when knowledge changes. Git or another native change detector MAY identify files needing inspection. A physical file change alone does not imply knowledge changed; resonance-only writes must not trigger enrichment. Reindex only affected knowledge where an index is used.
 - **Deterministic gates:** `build`, `lint`, `doctor` run before commits.
-- **Catalog contract:** one derived JSON record per note.
+- **Optional derived views:** a catalog or native index may be used, but no persistent catalog is required; the Markdown documents are sufficient.
 
 ---
 
 ## Layer 3: Enrichment — The Proven Foundation (the two-hash mechanism)
 
 Already built and tested. The evolution layer (Layer 4) rides on this one.
+
+### Purpose and content of AI enrichment
+
+The purpose of AI enrichment is to add knowledge without corrupting the author's content or triggering an endless enrichment loop. It makes discoveries accumulated during actual use available to the next human or agent, rather than requiring the same reasoning again.
+
+The LLM contributes only when it has something useful to add:
+
+- **Discovery:** identify previously unrecorded, meaningful connections between knowledge assets.
+- **Critical insights:** explain significant implications, contradictions, gaps or other findings that become apparent through reasoning across the available knowledge.
+- **Investigations:** record worthwhile questions, evidence to examine, and useful discoveries from subsequent investigation.
+
+The output is native Wiki knowledge: concise Markdown prose explaining the discovery or insight, with explicit, human-followable Markdown links to the relevant notes, source documents, or specific locations. Use the approved Wiki schema and existing OKF frontmatter to identify, compare and relate assets across Wikis; do not invent metadata or overwrite author-owned frontmatter. Use the shared [Knowledge Positions relationship ontology](CORE_VOCABULARY.md#1-relationships) where a typed relationship is established. A human should be able to follow the same connections as an agent, from knowledge to source and back, or between domain entities, without requiring a graph database or Knowledge Positions descriptors. The Markdown notes and their links retain the knowledge independently of any derived graph or catalog.
+
+Distinguish deterministic discovery of existing links, frontmatter, structure and explicitly stated relationships from AI enrichment that contributes new semantic knowledge. The former belongs to deterministic tools; the latter belongs below the sentinel and should explain the relationship or insight and its supporting evidence. Do not restate known facts merely to populate the section, manufacture links or treat an investigative possibility as an established fact.
+
+Apply the established [Knowledge Positions touch lifecycle](core/lifecycle.md) to bound repeated enrichment: touch 0 admits existing knowledge, touch 1 adds deterministic structure, and touches 2 and 3 permit qualified intelligence enrichment. The budget is a ceiling, never a target. Touches 2 and 3 are opportunistic during actual work, or when changed evidence materially warrants assessment; there is no recurring obligation to enrich a stable note. Ordinary retrieval and traversal do not consume touches. After touch 3, leave that knowledge payload stable and grow outward through new knowledge and supported links; a verified source change opens a new epoch. A native Wiki can follow this enrichment principle without implementing the full Knowledge Positions representation.
+
+### Deterministic machine writer and resonance lookup
+
+A native Wiki is graphable without Knowledge Positions descriptors: Markdown paths, headings, anchors, frontmatter and actual links already supply locations and relationships. A deterministic machine writer MAY add computable access values below the sentinel in the same note, including observed typed links, derived backlinks and computed proximity vectors identified by their method and dimensions. Keep compact visible End Matter: qualify only obvious existing links using the shared ontology (for example, `requires: [standard](standard.md)`); do not copy the frontmatter, repeat ordinary untyped links, or persist backlinks solely to reproduce the graph. Ordinary links from author and AI sections are already graphable. Fuzzy and vector proximity may identify leads but must not establish semantic predicates without supporting evidence. Compute proximity over author and AI knowledge, excluding generated End Matter and operational state. On an explicitly touched note, detect author or AI section changes and refresh affected deterministic values; unchanged output MUST NOT rewrite a note. Do not enrich the entire graph on a scheduled sweep or merely because the writer changes. Read-only graph traversal may inspect the corpus. Visible fenced numerical metadata is permitted; do not hide enrichment in HTML comments. Native graph algorithms (see [graph contract](methods/graph-contract.md)) and fuzzy, structural and vector retrieval operate over available knowledge, independently of a graph engine or LLM. Preserve author bytes, existing intelligence discoveries and evidence; do not manufacture semantic edges or embeddings. Derived navigation must not inflate authored graph measures. A compatible vector can be computed on demand; none is mandatory.
+
+**Resonance is ephemeral learned use, not authored or enriched knowledge.** The machine writer initializes a separate visible Markdown fenced block with the info string `resonance` below the sentinel. It stores observed independent knowledge retrieval counts by activity cue and date; missing means no recorded experience. The writer increments it only on successful independent knowledge retrieval, never on resonance lookup or retrieval activated solely by resonance. Ordinary retrieval touches are not enrichment touches. Erasing this metadata leaves all knowledge and knowledge hashes intact. No separate catalog, graph, mandatory Obsidian integration, or recurring LLM maintenance is required.
+
+**Resonance lookup is a separate read-only operation.** An implementer may invoke it on an activity boundary (for example, a hook before coding); it never writes or reinforces itself. It can use ACT-R-inspired base activation, `B = ln(sum(count * (1 + elapsed_days)^(-0.5)))`, and activity-cue similarity to rank existing associations. The daily bucket and cue similarity are experimental adaptations, not a certified ACT-R model. Return relevant note locations and observed counts; empty results are valid. Independently perform ordinary knowledge discovery and combine its results with resonance rather than allowing historical activation to exclude unfamiliar evidence. Repeated relevant pathways can suggest a skill, not automatically certify one. No inference or semantic enrichment is required for routine recording or lookup.
 
 ### The Sentinel: an ownership boundary inside every note
 
@@ -175,41 +205,52 @@ notes. The machine owns everything below the sentinel.]
 
 This is closer to wanderloots than to OKF: OKF separates *human-readable* from *agent-readable* (readability). The sentinel separates *human-maintained* from *machine-maintained* (**ownership**). That difference is the point.
 
+### Durable gate state in the note
+
+The last successfully evaluated `author_hash[]` and the recorded `machine_hash[]` MUST be stored in the same Markdown note, in a single visible machine-owned fenced block immediately below the sentinel and before `## AI Enrichment`. Use a fenced block with the info string `knowledge-asset-gates` containing a YAML mapping of section IDs to SHA-256 digests, with keys `author_hashes` and `machine_hashes`. The block is metadata, not enrichment content or a new knowledge record. The sentinel, entire gate-state block and resonance block are excluded from knowledge-hash inputs. A separate physical file digest may be used for exact source evidence, but is not a knowledge gate. Frontmatter remains author-owned. Preserve independently evaluated author-section baselines and independently tracked machine-section hashes as already specified.
+
+The logical knowledge hash combines the author and machine hashes in canonical order; the author component includes frontmatter. It may be calculated directly from the note. No physical whole-file hash or persistent catalog is required for enrichment. A missing gate block means no completed evaluation is recorded, not that the note is current. Missing, malformed or ambiguous state must be handled explicitly; never infer a successful assessment from current hashes alone.
+
+When author content is successfully assessed, update only its evaluated baseline entries; when affected enrichment is actually changed, recompute its machine hashes. Write the enrichment and gate block together through the existing atomic validated note-write mechanism. Failed or unresolved assessments must not advance their evaluated baseline; the watchdog must not suppress pending reassessment. Recompute the logical knowledge hash from the committed author and machine sections. A machine-only change (including a gate-block update) cannot retrigger author enrichment.
+
 ### The two-hash mechanism (why the enricher never loops)
 
 ```text
-file_hash        = hash(WHOLE file)             # watchdog: was the file touched?
+knowledge_hash   = hash(canonical(author_hashes, machine_hashes, frontmatter_hash))
 author_hash[id]  = hash(author_section[id])    # independent author sections above sentinel
 machine_hash[id] = hash(enrichment_section[id]) # independent machine sections below sentinel
 ```
 
 ```python
 def maybe_enrich(note, state):
-    if hash_file(note) == state.file_hash:
-        return 'unchanged file'
-    author_delta = compare_stable_sections(note.author_sections, state.author_hashes)
-    machine_delta = compare_stable_sections(note.machine_sections, state.machine_hashes)
+    if current_knowledge_hash(note) == state.knowledge_hash and not pending_assessment(note, state):
+        return 'unchanged knowledge'
+    gates = read_embedded_gate_block(note)
+    author_delta = compare_stable_sections(note.author_sections, gates.author_hashes)
+    machine_delta = compare_stable_sections(note.machine_sections, gates.machine_hashes)
     for section in author_delta:
         impact = assess_materiality(section, related_enrichment(note, section))
         if impact == 'material':
             revise_only_affected_enrichment(section, impact)
         elif impact == 'uncertain':
             flag_for_review(section)  # do not silently affirm unsupported claims
+            continue  # keep the last successfully evaluated baseline
         else:
             preserve_existing_enrichment(section)
         # Advance the evaluated author baseline only after successful assessment.
         record_evaluated_baseline(section)
-    persist_changed_machine_hashes(machine_delta)
-    commit_watchdog_after_success(note)  # persist atomically; never cross ownership boundary
+    # Recompute affected machine hashes from final enrichment bytes.
+    persist_note_and_gate_state_atomically(note)  # only successfully evaluated author baselines
+    # No catalog write is required; do not suppress pending work.
 ```
 
 **The precise proof (three cases):**
 
-1. **Enricher writes below the sentinel** → `author_hash` is unchanged (it only covers *above*) → the enricher does **not** run again. *No loop.* Note: this write **does** change `file_hash`, so it MAY trigger catalog re-indexing — which is correct and desired. The guarantee is narrow and exact: **machine edits below the sentinel may trigger re-indexing, but never trigger another enrichment run.**
+1. **Enricher writes below the sentinel** → `author_hash` is unchanged (it only covers *above*) → the enricher does **not** run again. *No loop.* The logical knowledge hash changes when machine knowledge changes; any optional derived index may refresh. The guarantee is narrow and exact: **machine edits below the sentinel may trigger re-indexing, but never trigger another enrichment run.**
 2. **Human edits content above the sentinel** → only affected `author_hash[]` entries change. Each changed section is assessed once; an immaterial formatting or presentation edit leaves the enrichment text and `machine_hash[]` untouched. Material evidence changes revise only the affected enrichment; unresolved validity is flagged for review.
-3. **No edits** → `file_hash` remains stable and the watchdog skips section inspection.
+3. **No edits and no pending assessment** → `knowledge_hash` remains stable; no enrichment runs.
 
-The original three no-self-retrigger cases passed in the historical whole-author-region reference implementation. The section-scoped refinement extends the mechanism and requires distinct acceptance tests for stable section identities, insertions/reordering, formatting-only edits, meaningful changes, multi-section enrichment, dependency invalidation, and failed/uncertain evaluations. A file-level hash remains a watchdog, never a signal to regenerate the entire file's knowledge.
+The original three no-self-retrigger cases passed in the historical whole-author-region reference implementation. The section-scoped refinement extends the mechanism and requires distinct acceptance tests for stable section identities, insertions/reordering, formatting-only edits, meaningful changes, multi-section enrichment, dependency invalidation, and failed/uncertain evaluations. A physical source digest is evidence only, never a signal to regenerate the entire file's knowledge.
 
 
 **Repository-wide JIT positions:** Each source file has its own stable section identities and section hashes. A single derived repository JSON index can collect those file-local positions and qualified cross-file edges for NetworkX traversal and compatible vector search. Section identities do not rotate when unrelated file content moves. Explicit citations and observed dependencies remain distinct from lexical suggestions; only verified affected dependencies are invalidated. This shared index is a derived navigation artifact, never a replacement for source files or the existing paper-specific JIT index.
@@ -377,11 +418,11 @@ Level 0 — OKF Bundle
   Valid OKF (non-empty `type` on every concept document).
 
 Level 1 — Governed Knowledge Asset
-  Level 0 + markdown-as-truth + derived catalog + lint/build/doctor gates
+  Level 0 + markdown-as-truth + lint/build/doctor gates (optional derived views)
   + refresh-on-read.
 
 Level 2 — Enriched Knowledge Asset
-  Level 1 + sentinel boundary + author_hash + file_hash
+  Level 1 + sentinel boundary + author and machine hashes
   + the no-self-retrigger proof (the two-hash mechanism).
 
 Level 3 — Evolving Knowledge Asset
@@ -403,12 +444,12 @@ Requirements are scoped by conformance level, so an OKF-only adopter is not accu
 1. **Emit valid OKF.** Every concept document MUST include a non-empty `type` and SHOULD include `title`, `description`, `tags`, and `timestamp` when known.
 
 **A Level 1+ implementation MUST also:**
-2. **Enforce wanderloots governance** — markdown-as-truth, derived catalog, refresh-on-read, gates (`build`/`lint`/`doctor`).
+2. **Enforce wanderloots governance** — markdown-as-truth, optional derived views, refresh-on-read, gates (`build`/`lint`/`doctor`).
 
 **A Level 2+ implementation MUST also:**
 3. **Implement the sentinel + two-hash enricher:**
    - A sentinel divides human-owned (above) from machine-owned (below).
-   - `file_hash` remains the whole-file watchdog; it does not by itself force re-enrichment.
+   - `knowledge_hash` is the logical combination of author and machine hashes; operational metadata is excluded.
    - `author_hash[]` independently covers stable author sections above the sentinel, each compared with its last successfully evaluated baseline.
    - `machine_hash[]` independently covers machine enrichment sections below the sentinel and is required for section-scoped enrichment.
    - The enricher writes ONLY below the sentinel and only for materially affected knowledge; mere formatting may require no enrichment change.
@@ -451,7 +492,7 @@ The boundary *is* the safety model. A conformant implementation MUST:
 - Ensure machine-written suggestions **never mutate** approved `schema.yaml`.
 - Require enrichment claims to **cite** source notes or external references where possible.
 - Require **human approval** for any destructive write.
-- **Machine writes MUST be atomic:** write to a temporary file, validate, then rename/replace. A failed enrichment MUST NOT update the stored `author_hash` baseline — otherwise a half-written enrichment could be mistaken for a completed one.
+- **Machine writes MUST be atomic:** write the note and its embedded gate-state block together to a temporary file, validate, then rename/replace. A failed enrichment MUST NOT update the stored `author_hash` baseline — otherwise a half-written enrichment could be mistaken for a completed one.
 - Ensure consumers do **not** treat AI enrichment as authoritative unless a human has promoted it above the sentinel.
 - For runtime packets, treat every packet as a **proposed state transition** until schema validation, idempotency checks, and required canaries pass.
 - Runtime capture SHOULD use a staging directory pattern: write to `Events/tmp/`, validate, then rename into `Events/inbox/`. Failed or partial writes MUST NOT be admitted into the KG/index projection.
@@ -479,10 +520,6 @@ source_count: 1
 schema_version: 2
 schema_origin: human_authored
 
-# Gate state (lives in derived JSON; shown here for clarity)
-# author_hashes:  <per-stable-section hashes above ## End Index Hash>
-# file_hash:      <whole-file watchdog hash>
-# machine_hashes: <per-enrichment-section hashes below sentinel; required>
 ---
 
 # Refactor the API?
@@ -490,11 +527,18 @@ schema_origin: human_authored
 
 ## End Index Hash
 
+~~~knowledge-asset-gates
+author_hashes:
+  example-author-section: "<last successfully evaluated SHA-256>"
+machine_hashes:
+  example-enrichment-section: "<recorded SHA-256>"
+~~~
+
 ## AI Enrichment
 [machine content]
 ```
 
-A profile-unaware OKF consumer sees a valid OKF note. A profile-aware maintainer sees the full stack.
+A profile-unaware OKF consumer sees a valid OKF note. A profile-aware maintainer sees the full stack, including the machine-owned gate block (illustrative digest placeholders above are not valid persisted hashes). An optional physical digest may verify source bytes; no catalog is required.
 
 ---
 
@@ -767,7 +811,7 @@ artifact_hash   = hash(emitted artifact payload)
 projection_hash = hash(KG/index mutation derived from the accepted event)
 ```
 
-These gates extend the same boundary idea used by `author_hash`, `file_hash`, and `schema_hash`: each gate controls one boundary and does not wake unrelated loops.
+These gates extend the same boundary idea used by `author_hash`, `knowledge_hash`, and `schema_hash`: each gate controls one boundary and does not wake unrelated loops.
 
 ---
 
@@ -998,7 +1042,7 @@ For Level 4, runtime packets are the unit of execution-history portability. KG/i
 
 ## Out of Scope (future extensions)
 
-- **Relationship typing.** OKF links are intentionally untyped; relationship meaning is conveyed by surrounding prose, and graph consumers treat links as directed untyped edges. This profile keeps links as OKF-compatible markdown links in v1.5. Future versions may propose *optional* relationship metadata (`depends_on`, `contradicts`, `supports`, `refines`, `duplicates`, `derived_from`, `cites`) **without changing the underlying link format**.
+- **Relationship typing.** Native OKF links remain untyped; this profile does not define a separate vocabulary or change the link format. Use the shared [Knowledge Positions relationship ontology](CORE_VOCABULARY.md#1-relationships) for typed enrichment, with standard Markdown references and the existing UKC extension where structured qualification is needed. The ownership and lifecycle rules in this profile govern maintenance of that enrichment.
 - **Mandatory graph database.** This profile does not require Kuzu, Neo4j, Graphiti, NetworkX, SQLite, or any other graph/index engine. Runtime projection is required for Level 4; the storage engine is not.
 - **A hidden agent workspace.** A private source-controlled `knowledgebase/` may expose `Events/`, `Graph/`, `Runtime/`, and `Evidence/` as normal folders. Hidden folders are an implementation choice, not a requirement.
 

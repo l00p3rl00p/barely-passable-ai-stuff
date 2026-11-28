@@ -1,12 +1,71 @@
-# Knowledge Positions SDK
+---
+type: Guide
+title: Knowledge Positions
+description: Start here to understand, use or implement Knowledge Positions.
+tags: [topic]
+---
+
+# Knowledge Positions
+
+## Purpose
+
+Find, connect and reuse knowledge without having to rediscover it each time.
+
+Knowledge Positions makes the same source-backed knowledge accessible through **Location, Relation and Proximity**. A knowledge graph can exist independently of Knowledge Positions; the method can also be applied to that graph.
+
+The existing Python library is **legacy compatibility/reference only**: it retains its historical lifecycle and IDs. For a current target implementation follow the [SDF lifecycle](core/lifecycle.md) and cookbook, not the legacy admission defaults.
+
+## Requirements
+
+| What must be true | Where to learn more |
+|---|---|
+| The same knowledge has one identity across access methods. | [First Law](contracts/first-law.md) |
+| Preserve what the source knows; do not invent missing values. | [Common record](contracts/common-record.md) |
+| Location, Relation and Proximity work against the same record. | [Framework contract](unified-knowledge-context.md) |
+| Implementations demonstrate their behavior with evidence. | [Conformance requirements](conformance/requirements.md) |
+
+## Related knowledge
+
+| I want to understand… | Continue here |
+|---|---|
+| What Just-in-Time Knowledge means | [Research paper](paper/README.md) |
+| How to build an implementation | [SDF developer guide](SDF/README.md) |
+| How to construct and enrich a knowledge graph | [Knowledge Graph Relationships and Enrichment](Knowledge_Graph_Relationships_and_Enrichment.md) |
+| How knowledge and schemas evolve safely | [Knowledge Asset Evolution](Knowledge-Asset-Evolution-Spec-v1.6.3.md) |
+| How an agent can use available knowledge | [JITK skill](skills/knowledge-positions/README.md) |
+| How the components fit together | [Implementation cookbook](docs/implementer-guide.md) |
+| How the documentation itself is connected | [Documentation knowledge graph](index.md) |
+
+---
+
+<details>
+<summary><strong>Existing reference documentation, examples and API — expand when needed</strong></summary>
+
+## Start here — choose one goal
+You do not need to read the whole directory.
+
+**[Browse the documentation knowledge graph](index.md)** — all source documents and their native links and backlinks.
+
+| I want to… | Open this next |
+|---|---|
+| Understand Knowledge Positions or build a kit | **[SDF developer guide](SDF/README.md)** — one reading path, with assembly and verification instructions. |
+| See what the existing Rust implementation does | [Current inspected Rust components](languages/rust/README.md) — source and known gaps. |
+| Use knowledge tools as an agent | [JITK skill](skills/knowledge-positions/README.md) — independent of whether KP is available. |
+| Run the historical Python reference example | [Python getting started](#install-and-run-your-first-example). |
+| Read the research and experiments | [The paper](paper/README.md) — separate from the implementation contract. |
+| Explore an optional storage research projection | [LadybugDB native projection](research/ladybug/README.md) — not a certified kit. |
+
+**Not sure? Open the SDF guide first.** The rest of this README explains the existing Python reference library; it is not a prerequisite for Rust or another kit.
 
 **One knowledge identity. Many ways to find, traverse, verify and reuse it—without losing the source or starting over.**
 
-Knowledge Positions is an experimental, source-backed knowledge library and a language-neutral SDK contract (UKC/1 candidate). It is for software that needs to preserve and retrieve knowledge from code, documents, conversations, structured data, and other sources **without repeatedly interpreting what the source already says**.
+Knowledge Positions is an experimental, source-backed knowledge library and a language-neutral framework contract (UKC/1 candidate). It is for software that needs to preserve and retrieve knowledge from code, documents, conversations, structured data, and other sources **without repeatedly interpreting what the source already says**.
 
 It is **not** an agent, LLM, database, ingestion service, or required application framework. An application calls the library or plugs existing implementations into the same contract. The application chooses its source readers, storage, search methods, and access policy.
 
 ![Knowledge Positions: original source, shared record, navigation, and evidence](diagrams/knowledge-loop.svg)
+
+For the existing universal Rust scanner, target-specific emitter, KP writer, KP enricher and optional MCP integration, use the [SDF implementation cookbook](docs/implementer-guide.md).
 
 ## Where this fits in Just-in-Time Knowledge
 
@@ -16,9 +75,9 @@ The canonical [native ingestion contract](contracts/native-ingestion.md) defines
 
 **Just-in-Time Knowledge (JITK) is the larger research and engineering effort** to make accumulated knowledge available, reusable and able to evolve through work. Direct lookup, AST/tree navigation, graph algorithms, lexical search, vector similarity and database queries already provide different ways to reach knowledge. **Knowledge Positions is the optional, cross-method representation that lets these methods operate on the *same source-backed identity*, with its known values available for the next method to use.** It is not one more search engine alongside those methods. A search result can become a graph traversal, a structural read, a ranking or a source verification without creating a new knowledge object or prescribed conversion chain. Each usable method requires its corresponding recorded values and a compatible mapping to that identity; unavailable values remain unknown.
 
-The Knowledge Positions SDK documents how to implement this shared-identity method. The [JITK skill](skills/knowledge-positions/SKILL.md) helps an agent use available knowledge capabilities with or without Knowledge Positions, and without reading the SDK as a prerequisite. Files, codebase tools, OmniGraph, search engines and other systems provide access and execution, not competing knowledge identities by default.
+The Knowledge Positions framework documents how to implement this shared-identity method. The [JITK skill](skills/knowledge-positions/SKILL.md) helps an agent use available knowledge capabilities with or without Knowledge Positions, and without reading the framework as a prerequisite. Files, codebase tools, OmniGraph, search engines and other systems provide access and execution, not competing knowledge identities by default.
 
-For the research framing and how the paper, method, SDK, skill and storage systems relate, see [§1.2 of the canonical JITK paper](research/paper.md#12-the-larger-endeavor-jitk-knowledge-positions-and-practical-use).
+For the research framing and how the paper, method, framework, skill and storage systems relate, see [§1.2 of the canonical JITK paper](research/paper.md#12-the-larger-endeavor-jitk-knowledge-positions-and-practical-use).
 
 ## What problem does this solve?
 
@@ -26,9 +85,13 @@ Imagine an application has already encountered a source file, a paragraph, and a
 
 **Knowledge Positions keeps a lightweight navigational record—one identity, source/version locator, known positions and native links—rather than copying the source or pre-enriching every conceivable relationship.** Location resolves exact evidence; Relation makes observed or qualified connections traversable; Proximity offers lexical, fuzzy and compatible-vector candidates. These are three addressable aspects of the *same record*, not three methods that must be executed in order. For example, a lexical hit can resolve a record ID, a graph traversal can follow its real edges, a structural reader can inspect its native node, and a query can filter its recorded attributes—all without changing the identity. A method that lacks the required recorded values cannot fabricate them; new verified findings enrich that same identity with provenance.
 
-**Why use this kit rather than build it from scratch?** The existing Python library already supplies source-position records, deterministic repeat admission within its legacy identity scheme, directed relationships, graph traversal/algorithms, deferred vectors, persistence, and lifecycle operations. The SDK contract specifies how independent implementations should preserve identity, native values, provenance, failure states, and portability. Its examples and conformance requirements make results inspectable instead of merely plausible.
+**Why use this reference library rather than build it from scratch?** The existing Python library already supplies source-position records, deterministic repeat admission within its legacy identity scheme, directed relationships, graph traversal/algorithms, deferred vectors, persistence, and lifecycle operations. The framework contract specifies how independent implementations should preserve identity, native values, provenance, failure states, and portability. Its examples and conformance requirements make results inspectable instead of merely plausible.
 
 The contract is language-neutral. **The currently installable implementation here is Python; Rust scanner/ingester source exists in a separate workspace; a complete TypeScript binding is not yet supplied.** Do not mistake the existing Python library's historical record IDs for certified UKC/1 canonical IDs.
+
+## Quick start — capture working conversations
+
+For the existing Python capture workflow, open the [Python reference guide](docs/python-library-guide.md#quick-start--capture-working-conversations). For the current Rust kit, use [Rust components](languages/rust/README.md).
 
 ## Install and run your first example
 
@@ -91,7 +154,7 @@ The [full example collection](examples/README.md) groups the original inputs, pr
 
 ## Use the API you actually have
 
-The current Python distribution exposes `KnowledgePositions` from [`knowledge_positions.py`](knowledge_positions.py). These are **real existing entry points**, not speculative SDK functions:
+The current Python distribution exposes `KnowledgePositions` from [`knowledge_positions.py`](knowledge_positions.py). These are **real existing entry points**, not speculative framework functions:
 
 | Task | Existing Python API |
 |---|---|
@@ -121,7 +184,7 @@ The [capability map](docs/component-and-capability-map.md) separates implemented
 
 The [UKC/1 contract](unified-knowledge-context.md) defines the common record, canonical IDs, API semantics, supported method families, and import/export requirements. [Conformance](conformance/requirements.md) describes the required behavior for a conforming implementation, including source-fidelity, cross-language comparison, and failure states. A contract specification or successful Python example is **not a claim of full UKC/1 certification**.
 
-## SDK reference, maintenance, and origins
+## Framework reference, maintenance, and origins
 
 - [UKC/1 specification and API reference](unified-knowledge-context.md)
 - [First Law: one identity, one common knowledge record](contracts/first-law.md)
@@ -130,3 +193,5 @@ The [UKC/1 contract](unified-knowledge-context.md) defines the common record, ca
 - [Original Python project guide](docs/python-library-guide.md)
 
 **Status:** Experimental Python library (`0.1.0` in `pyproject.toml`) and UKC/1 candidate specification. The original sources and accepted discoveries are authoritative; graph and search indexes are reconstructable projections. Other implementations may use any suitable language, parser, or database as long as they meet and demonstrate the shared contract.
+
+</details>

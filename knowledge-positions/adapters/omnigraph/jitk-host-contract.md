@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "OmniGraph automatic JITK host integration (non-normative profile)"
+---
 # OmniGraph automatic JITK host integration (non-normative profile)
 
 These prompt-triggered behavior rules apply only when an OmniGraph agent host opts into this integration; they are not required of every UKC/1 SDK implementation.

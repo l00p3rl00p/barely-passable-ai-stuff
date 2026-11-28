@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "3.2.3 Recovered graph contract: ten algorithms, two additional operations, ten views"
+---
 ### 3.2.3 Recovered graph contract: ten algorithms, two additional operations, ten views
 
 The original CORE_VOCABULARY.md records **ten graph algorithms** from the user-supplied reference picture, **plus** Ancestors/Descendants and Neighborhood/Subgraph. The actual Python KnowledgePositions.GRAPH_VIEWS provides the ten named views below. This SDK MUST make every algorithm **invocable on the appropriate view** of the same graph records, using ordinary algorithms, without reconstructing new knowledge or fabricating missing edges.

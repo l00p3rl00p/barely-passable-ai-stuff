@@ -1,8 +1,14 @@
-# Runbook
 
 For an explanation of the same architecture across execution paths, including direct non-LLM retrieval and background host operation, see [Understanding JITK](docs/jitk-architecture-and-ingestion.md).
 
-For native ingestion, execute the Scanner with the appropriate Neuron Connector and destination, following the [Parse → Emit contract](contracts/native-ingestion.md). A successful native storage acknowledgement ends ingestion. The examples below describe direct SDK usage and historical host workflows, not mandatory stages of native ingestion.
+For native ingestion, execute the Scanner with the appropriate Neuron Connector and destination, following the [Parse → Emit contract](contracts/native-ingestion.md). A successful native storage acknowledgement ends ingestion. The examples below describe direct library usage and historical host workflows, not mandatory stages of native ingestion.
+---
+type: MarkdownDocument
+title: "Runbook"
+---
+# Runbook
+
+[SDF guide](SDF/README.md) · [Rust components](languages/rust/README.md). This runbook serves the historical Python library and its optional host integrations, not the current Rust deployment.
 
 A human-facing guide to installing, running, using and experimenting with Knowledge Positions.
 
@@ -41,9 +47,9 @@ The first embedding run needs access to the configured model.
 
 ```bash
 python -m pip install jupyterlab marimo
-jupyter lab knowledge_positions_demo.ipynb
+jupyter lab examples/knowledge_positions_demo.ipynb
 # Alternatively:
-marimo edit knowledge_positions_demo.py
+marimo edit examples/knowledge_positions_demo.py
 ```
 
 Run the cells to inspect source positions, vectors, graph persistence and the GPS fixture. The notebooks have not been validated end-to-end with the real model.
@@ -78,7 +84,7 @@ See [Environment](ENVIRONMENT.md) for actual components and [Coverage](COVERAGE.
 ## 6. Verify lifecycle behavior
 
 ```bash
-python -m unittest -v test_lifecycle test_graph_views test_chat_context
+python -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
 The library supports `mark_source_changed(source, new_version)`, `invalidate(node_id, reason)`, `deprecate(node_id, reason, replacement_id=...)`, and explicit `revalidate(node_id, evidence)`. Default search excludes stale and deprecated nodes; `include_historical=True` includes them. Source hashes and review evidence must be supplied by the caller. No automatic monitoring or automatic fact verification is implied.
@@ -178,7 +184,7 @@ session append / tool result / clear boundary
 3. **Index independently of model decisions.** A bounded single-writer worker consumes journal offsets, verifies source spans, invokes Knowledge Positions to persist source positions and graph structures, and records completed offsets. Idempotency means an event retry does not duplicate its source identity. Indexing may defer vectors and optional model-derived interpretation.
 4. **Keep optional inference optional.** A later LLM may add qualified semantic relationships using evidence; such enrichment is separate from the mandatory event-capture path. Unknown vectors remain unknown. Do not turn model-generated hypotheses into original evidence.
 
-**Do not confuse initial ingestion with enrichment:** a fast AST/schema pass may index whole repositories without LLM interpretation. The default host integration enriches only what has already been provided to the intelligence during real work. Initial admission is touch 1; a node or explicit cluster may receive only touches 2 and 3 as later semantic mutation passes. After touch 3, freeze its payload and grow outward through new nodes/relationships. Verified source mutation starts a new epoch. This hard write budget is separate from retrieval, which uses graph-theoretic attenuation rather than a fixed hop ceiling. An explicit offline full-corpus enrichment request is a different workload, not the default architecture. See [location and application pattern](LOCATION_ACCESS.md#recommended-application-pattern).
+**Do not confuse initial ingestion with enrichment:** a fast AST/schema pass may index whole repositories without LLM interpretation. The default host integration enriches only what has already been provided to the intelligence during real work. Writer admission is touch 0. Deterministic enrichment, including supported block grouping, is touch 1. A node or explicit cluster may receive only touches 2 and 3 as later intelligence enrichment passes. See the [authoritative lifecycle](core/lifecycle.md). The legacy Python API retains its historical admission-at-touch-1 behavior and is not the current lifecycle implementation. After touch 3, freeze its payload and grow outward through new nodes/relationships. Verified source mutation starts a new epoch. This hard write budget is separate from retrieval, which uses graph-theoretic attenuation rather than a fixed hop ceiling. An explicit offline full-corpus enrichment request is a different workload, not the default architecture. See [location and application pattern](LOCATION_ACCESS.md#recommended-application-pattern).
 5. **Make lookup observable and enforceable.** A host-managed task-entry tool/MCP boundary can request the relevant navigational context and source evidence rather than relying on an optional reminder to run search. Record the tool call, retrieved evidence, model-visible context and any bypass reason. Ordinary model-directed lookup is still allowed, but it is not evidence that mandatory lookup ran.
 6. **Audit failure and recovery.** Compare observed source events to durable journal entries, accepted graph nodes and committed checkpoints. A failed write must remain visible and retryable; do not report success solely because a hook was invoked. Preserve ordering across session clear/rotation and use a bounded queue/backpressure policy that protects user work. If a runtime cannot expose a usable event seam, report that integration gap rather than claiming automatic capture.
 

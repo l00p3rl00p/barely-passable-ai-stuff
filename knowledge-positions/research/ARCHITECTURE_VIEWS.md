@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "Architecture in motion — companion to the research paper"
+---
 # Architecture in motion — companion to the research paper
 
 We started by trying to save tokens. Then we found the bigger bill: paying to learn what we already know. We are not indexing all human knowledge. We are working with conversations: the decisions, evidence and relationships that make the next investigation possible.

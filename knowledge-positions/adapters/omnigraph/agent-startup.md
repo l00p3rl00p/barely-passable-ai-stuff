@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "OmniGraph agent startup and delegation (non-normative profile)"
+---
 # OmniGraph agent startup and delegation (non-normative profile)
 
 This is a host integration recommendation, not a required SDK initialization step.

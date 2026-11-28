@@ -1,3 +1,7 @@
+---
+type: MarkdownDocument
+title: "3.2.1 Parser fidelity is mandatory: raw input → native parser output → copied OKF values"
+---
 ### 3.2.1 Parser fidelity is mandatory: raw input → native parser output → copied OKF values
 
 **NEVER skip the middle column.** A source example followed by hand-written metadata is not an executable parser specification. An SDK author MUST see (1) the exact source bytes, (2) the actual selected parser and its raw returned values, (3) the mechanical field-to-field mapping into the ONE shared OKF-compatible record, and (4) which retrieval methods consume those fields. This section records a real local parser audit of the seven examples below. It is **not** a claim that the original OpenKC script itself implements every adapter. The complete native parser-output snapshot from this audit is independently saved as an artifact; any implementation MUST be able to regenerate its own test evidence from the literal fixture bytes.
