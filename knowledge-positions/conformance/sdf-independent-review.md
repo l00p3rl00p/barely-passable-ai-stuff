@@ -90,20 +90,3 @@ The documentation graph now applies minimal native OKF v0.3 concept metadata det
 NetworkX was executed against the same 106 source documents both before and after correction using the same updated native link parser. Directed native document links increased from 406 to 417; weak components decreased from 7 to 5 and isolates from 4 to 2. The README and SDF guide each reach 82 source documents (including the respective starting document) through observed directed author links, leaving 24 outside those paths; the generated navigation index covers all 106 separately and is not included as source evidence. OKF concepts increased from 3 to 87 and native concept-to-concept links from 1 to 370. These counts distinguish existing source relationships, native OKF headers and the derived navigation view; they do not certify the SDK, complete OKF path-field graph traversal, or semantic correctness. Local Markdown anchors are checked as observations.
 
 Verification: 22/22 local tests passed, including new deterministic metadata/body preservation and graph tests. The existing paper reconstruction still returned 29 records, 15 matching sections/vectors, 38 structural and 8 qualified editorial edges, 22 inactive editorial edges, and Python/JavaScript parity. No archived or source fixture was rewritten.
-
-
-## Older checkout reconciliation — 2026-11-28
-
-Compared the earlier local SDF commits `ba5cbaa` (capture contract and cookbook) and `b89435d` (field consolidation and framework block grouping), plus the uncommitted Knowledge Positions README draft, against published navigation revision `d039df67`. The two commits changed 17 documents (213 insertions / 81 deletions); the draft added 33 lines. Reviewed their actual diff and the corresponding published documents rather than replacing the current tree.
-
-| Earlier work | Where preserved in published revision |
-|---|---|
-| Capture table, six-string canonical identity, native field fidelity and conditional proximity | contracts/common-record.md; readers/native-to-common.md; core/identity.md. The published table additionally retains aliases, normalization version and declared vector-profile metadata. |
-| Touch 0 admission, deterministic touch 1, block grouping, touch-3 freeze and source-version recovery | core/lifecycle.md; core/relations-and-enrichment.md; CORE_VOCABULARY.md; conformance/requirements.md. |
-| Universal scanner and target-dependent native SIPOC assembly, native capability reuse, checks and oversized-input reconciliation | docs/implementer-guide.md; contracts/native-ingestion.md; conformance/requirements.md. |
-| Internal staleness versus OKF lifecycle and pinned interchange | contracts/common-record.md; core/lifecycle.md. Published mapping is more explicit; actual runtime export remains unverified. |
-| Native graph views, algorithm choice and working-context retrieval examples | docs/python-library-guide.md; CORE_VOCABULARY.md. Current documentation marks the existing Python implementation legacy compatibility/reference, preserving its examples and avoiding obsolete normative lifecycle claims. |
-| Original independent review checklist and E1–E28 handoff disposition | This document; published execution results and remaining gaps supplement the earlier checklist. |
-| README purpose, requirements, related knowledge and separation of research from implementation | knowledge-positions/README.md; SDF/README.md; unified-knowledge-context.md. The published entry points supersede the draft and avoid duplicate guidance. |
-
-No distinct substantive requirement from the compared older work was identified as missing. Do not cherry-pick the obsolete commits or replace the published README. The default main and SDF navigation histories are divergent: main at `f3dc42e` has its own published research and history changes. This reconciliation does not authorize merging them, changing research artifacts or treating the navigation branch as a replacement for main.
