@@ -211,7 +211,7 @@ The last successfully evaluated `author_hash[]` and the recorded `machine_hash[]
 
 The logical knowledge hash combines the author and machine hashes in canonical order; the author component includes frontmatter. It may be calculated directly from the note. No physical whole-file hash or persistent catalog is required for enrichment. A missing gate comment means no completed evaluation is recorded, not that the note is current. Missing, malformed or ambiguous state must be handled explicitly; never infer a successful assessment from current hashes alone.
 
-When author content is successfully assessed, update only its evaluated baseline entries; when affected enrichment is actually changed, recompute its machine hashes. Write the enrichment and gate comment together through the existing atomic validated note-write mechanism. Failed or unresolved assessments must not advance their evaluated baseline; the watchdog must not suppress pending reassessment. Refresh the cached whole-file hash from the committed bytes. A machine-only change (including a gate-comment update) cannot retrigger author enrichment.
+When author content is successfully assessed, update only its evaluated baseline entries; when affected enrichment is actually changed, recompute its machine hashes. Write the enrichment and gate comment together through the existing atomic validated note-write mechanism. Failed or unresolved assessments must not advance their evaluated baseline; the watchdog must not suppress pending reassessment. Recompute the logical knowledge hash from the committed author and machine sections. A machine-only change (including a gate-comment update) cannot retrigger author enrichment.
 
 ### The two-hash mechanism (why the enricher never loops)
 
@@ -811,7 +811,7 @@ artifact_hash   = hash(emitted artifact payload)
 projection_hash = hash(KG/index mutation derived from the accepted event)
 ```
 
-These gates extend the same boundary idea used by `author_hash`, `file_hash`, and `schema_hash`: each gate controls one boundary and does not wake unrelated loops.
+These gates extend the same boundary idea used by `author_hash`, `knowledge_hash`, and `schema_hash`: each gate controls one boundary and does not wake unrelated loops.
 
 ---
 
