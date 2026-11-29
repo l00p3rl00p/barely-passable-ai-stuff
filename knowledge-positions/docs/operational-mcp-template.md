@@ -6,7 +6,7 @@ title: "JITK operational MCP template — target kits"
 
 [Back to SDF](../SDF/README.md) · [Implementation cookbook](implementer-guide.md) · [Lifecycle](../core/lifecycle.md)
 
-This is reusable SDF **implementation guidance**, not an additional UKC/1 requirement, storage schema, research-paper amendment or fifth ingestion stage. A JITK kit may expose operations via MCP, CLI or a native library. The operational MCP is an interface to outcomes, not an inventory of parser functions or implementation languages. Each destination owns its backend.
+The [public MCP contract](../contracts/mcp-operations.md) is normative for every SDF MCP; this document is reusable SDF **implementation guidance**, not an additional UKC/1 requirement, storage schema, research-paper amendment or fifth ingestion stage. A JITK kit may expose operations via MCP, CLI or a native library. The operational MCP is an interface to outcomes, not an inventory of parser functions or implementation languages. Each destination owns its backend.
 
 ## Reference pattern: Codebase Memory MCP
 
@@ -15,7 +15,6 @@ Primary source: [DeusData/codebase-memory-mcp](https://github.com/DeusData/codeb
 | Reference capability | Reusable JITK pattern |
 |---|---|
 | `index_repository` | One operation owns the complete ingestion/indexing outcome and reports actual completion; incremental updates reuse existing valid state. |
-| `capabilities` | Return the actual framework implementation identity, advertised operations and supported/unsupported capabilities without mutation. |
 | `list_projects` | Discover actual configured scopes instead of guessing names or destinations. |
 | `index_status` | Read indexing state and freshness, distinguish never run, running, complete and failed; report actual data/coverage rather than tool availability. |
 | `delete_project` | Explicit destructive operation with well-defined scope and effects. JITK separates reset kinds because knowledge and enrichment have independent lifecycles. |
@@ -48,10 +47,11 @@ Only OmniGraph is an inspected implementation candidate below. Other rows are na
 
 ## Operation catalog
 
-Use the following logical names with the destination suffix. Expose supported operations with typed scope and inputs; report an unavailable operation explicitly rather than substituting a different outcome.
+The normative [complete operation catalog and wire fields](../contracts/mcp-operations.md) controls every MCP call, including retrieval, interchange and optional resonance. The table below is an operational explanation, not a competing interface.
 
 | Operation | Complete outcome |
 |---|---|
+| `capabilities` | Return framework identity and operation availability without mutation. |
 | `list_projects` | Resolve existing source/project/realm and target scope using native inventory. |
 | `status` | Return one coherent fresh graph/target status, including native service/storage/branch state as applicable and maintenance health. Invoke the same read-only maintenance health checks for the requested target/scope (native and independent verification); return actual target, scope, check time/coverage, schema, source freshness, completeness, enrichment, health/diagnosis findings and repair candidates where supported. Distinguish missing, unsupported, failed and unknown; do not substitute a cached report. An explicit operation-ID poll instead reads that job's state, without starting another audit. |
 | `enrich` | Controlled optional intelligence enrichment: submit target identity/expected version, proposed discovery/critical insight/investigation delta (human-readable explanation and resolvable references) and evidence/qualification; shared writer validates and atomically admits one eligible touch, or reports no-op/rejection/unresolved. No consumer direct record or counter writes. See [enrichment call](../core/lifecycle.md#intelligence-enrichment-call). |

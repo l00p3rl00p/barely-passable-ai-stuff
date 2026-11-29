@@ -1,0 +1,70 @@
+# JITK SDF public MCP contract (1.2.0)
+
+Normative for all MCP implementations claiming SDF 1.2.0 or later. [SDF](../SDF/README.md) · [Public operations](public-operations.md) · [Lifecycle](../core/lifecycle.md) · [Operational template](../docs/operational-mcp-template.md). This defines the interface, not the implementation. It does not require MCP for a library-only kit or change UKC/1.
+
+## Identity and discovery
+
+Server name is `just-in-time-knowledge-<destination>`; tool names are `<operation>_<destination>` with a stable ASCII lower-case destination slug (hyphens normalized to underscores for tools). Declare actual identity per the public operations contract. `capabilities` MUST enumerate every canonical operation below with availability (supported, unsupported, blocked), reason when unavailable, and separately named native extensions. Expose supported operations under their exact canonical names; unavailable optional operations may be absent or return typed `unsupported_operation`. Required operations absent or unsupported are explicit conformance gaps, not a certification. A native external tool may remain available, but the framework MCP retains the canonical call boundary (delegation is sufficient). No mandatory duplicate native engine.
+
+## Common wire conventions
+
+MCP tools declare JSON object input schemas and structured JSON object results. The table lists **required** fields and optional fields marked `?`; omission is distinct from null. Unless specified, IDs, names, versions, cues, URIs and operation IDs are nonempty strings; IDs are canonical KP IDs where referring to knowledge. Lists are JSON arrays; objects are JSON objects; limits are positive integers. Scope is an object with required `project` (stable inventory identifier) and optional `partition` (native working scope identifier). Scope is required for every call except capabilities and list_projects. Scope resolves only within the server's destination; never infer another target. A source selection is an array of authoritative source locator strings; omission means the complete explicitly selected scope where allowed, never the whole server. Empty selections are not implicit wildcards.
+
+Every result contains `operation` (canonical unsuffixed name), `destination`, `scope` (object or null for unscoped discovery), `outcome` (completed, no_op, accepted, running, partial, failed, blocked, unsupported, unknown), `data` (object), `errors` (array of objects with string code and message), and `operation_id` (string or null). Data contains the operation-specific fields on completed/no_op; failures report available evidence without inventing success. Async receipts identify the job; status polling returns its actual state. Each mutation accepts optional `request_id` (stable retry key); repeated acknowledged requests must not duplicate effects. An uncertain mutation requires reconciliation before retry. Principal/authorization is derived from the authenticated execution context, never a caller-supplied name alone.
+
+## Canonical calls
+
+In addition to common scope and mutation request_id, the following inputs and successful result data fields are required unless marked optional. Field names and types are shared, not language-specific. R = required for a full operational kit; C = conditional on advertised applicable capability; A = privileged adapter/administrative call, never exposed to unprivileged consumers. The existing public operations and lifecycle contracts govern exact records, evidence, ownership and behavior.
+
+| Operation | Class | Inputs | Successful data |
+|---|---|---|---|
+| capabilities | R | none | identity (object), operations (object keyed by canonical name with availability and reason?), extensions (array), methods (array), profiles (array) |
+| list_projects | R | none | projects (array of scope objects) |
+| status | R | operation_id? | identity (object), status (object: actual state, health, freshness, coverage, checked_at for fresh scope audit; job state for poll) |
+| scan | R | sources? | receipt (object: emitted/admitted counts, source completion and failures) |
+| rescan | R | sources? | receipt (object: changed, unchanged, removed, completion, unresolved findings) |
+| enrich_deterministic | R | ids? (array), sources? | receipt (object: affected counts, access coverage, no-op and failures) |
+| enrich | R | target (object: id, expected_source_version), delta (object: category, human-readable explanation, proposed facts/relationships or investigation), evidence (array of resolvable references/qualification objects) | receipt (object: accepted/no-op/rejected, id, touch, evidence, visibility) |
+| maintain | R | apply? (boolean, default false) | health (object), findings (array), repairs (array), verification (object) |
+| reset_knowledge | R | confirm (boolean), sources? | receipt (object: scope, removed/rebuilt counts, retained/relinked/unresolved findings) |
+| reset_enrichment | R | confirm (boolean), ids? (array) | receipt (object: scope, removed derived state, retained knowledge/discoveries, resonance effect) |
+| reset_all | R | confirm (boolean) | receipt (object: scope, cleared counts/state, retained sources and durable findings) |
+| reset_schema | C/A | confirm (boolean) | receipt (object: affected resources, native schema state and recovery) |
+| get | R | id | record (UKC logical record object) |
+| resolve | R | id | source (object: original span, locator, version and integrity evidence) |
+| neighbors | R | id, filters? (object: relation types?, direction?, limit?) | edges (array of qualified/observed edge objects with canonical IDs and evidence) |
+| search | R | query (string), method (string from advertised exact/structural/graph/lexical/fuzzy/vector methods), options? (object: limit?, method-specific documented parameters?) | results (array of objects: id, method, source pointer, evidence/score where applicable) |
+| export_okf | R | ids (array) | assets (array of portable OKF assets with verifiable native payloads) |
+| import_okf | C/A | assets (array) | receipt (object: admitted identities, preservation checks, conflicts) |
+| verify | R | ids (array) | findings (array), valid (boolean) |
+| rebuild | R/A | sources (array), accepted_findings (array of durable evidence-backed discovery records), confirm (boolean) | receipt (object: reconstructed counts, preservation and unresolved evidence) |
+| admit | C/A | source (object), observations (array of native observations) | receipt (object: canonical IDs, admitted counts, native preservation) |
+| put_vector | C/A | id, descriptor (object: declared vector profile), values (array of numbers) | receipt (object: id, profile, outcome) |
+| upsert_relation | C/A | edge (object), evidence (array) | receipt (object: canonical edge identity, provenance, outcome) |
+| resonance_activate | C | cue, date? (UTC ISO date; default current UTC date), limit? | results (array: id, location, winning cue, count, score) |
+| resonance_reinforce | C | id, cue, retrieval_id (independent successful retrieval evidence identifier) | receipt (object: id, UTC date, cue, count) |
+| resonance_reset | C | confirm (boolean), ids? (array) | receipt (object: cleared learned-use state, unchanged knowledge) |
+
+Arrays of IDs and sources in deterministic enrichment are scope restrictions; when both are supplied both apply. Optional resonance operations follow the [profile](../docs/resonance.md) without affecting touches. Privileged calls are only exposed if legitimately supported and access-controlled; internal writer calls need not be made public. Consumers submit intelligence only through enrich, not privileged low-level writes. Confirmation must be true for destructive calls and never replaces actual authorization. Reset-all clears projections, not original sources or separately durable accepted discoveries; their disposal is not implicit. Maintenance apply requires explicit authorization. A fresh status is read-only unless polling existing jobs, which is also read-only. No LLM call is compulsory for any operation.
+
+## Failure semantics and extension rules
+
+Use existing UKC typed failures plus `unsupported_operation`, `invalid_input`, `invalid_scope`, `unauthorized`, `confirmation_required`, `operation_conflict`, `native_failure`, and `unknown_outcome` when applicable. Return explicit partial/unknown state, never fabricate successful data or switch destination. Native error details may be included without exposing secrets.
+
+Target-specific extension tools use `native_<extension>_<destination>` and are listed with schemas, purposes and effects in capabilities. Additional optional fields may extend common objects without changing existing meanings or required fields; incompatible wire changes require a major SDF version. The framework dictates the public contract; native queries, languages, schema, concurrency, storage layout and execution mechanism are implementation choices.
+
+## Generic request example
+
+For a target slug `example`, call `scan_example` with:
+
+```json
+{"scope":{"project":"documents"},"sources":["file:///documents/notes.md"],"request_id":"scan-001"}
+```
+
+An illustrative synchronous successful result (not native execution evidence):
+
+```json
+{"operation":"scan","destination":"example","scope":{"project":"documents"},"outcome":"completed","data":{"receipt":{"emitted":1,"admitted":1,"sources_completed":1,"failures":[]}},"errors":[],"operation_id":"scan-001"}
+```
+
+The same request shape applies to any destination. Actual runtime results and supported native capabilities must be verified under SDF-MCP-01.

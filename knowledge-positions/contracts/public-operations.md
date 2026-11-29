@@ -46,5 +46,7 @@ An SDK MAY use idiomatic names, but must supply a conformance adapter offering t
 
 Typed failures include **unsupported_adapter, unsupported_method, source_inaccessible, source_changed, unresolved_location, incomplete_native_payload, invalid_identity, vector_space_mismatch, unqualified_relation, corrupt_record, duplicate_conflict, version_conflict**. Never turn a failed read into a fabricated successful result.
 
+For MCP exposure, the normative [public MCP contract](mcp-operations.md) defines the names, common input/output fields, availability and error semantics. Internal SDK methods remain idiomatic and privileged write methods are not consumer mutation paths.
+
 The operations define **what** must happen, not **which package** implements it. An HTTP server, MCP plugin, CLI, UI, graph database, Python process or Rust binary is a deployment choice.
 

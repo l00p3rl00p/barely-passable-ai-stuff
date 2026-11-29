@@ -6,11 +6,11 @@ title: "Knowledge Positions — Software Development Framework (SDF)"
 
 [Knowledge Positions home](../README.md)
 
-## Framework release: 1.1.0
+## Framework release: 1.2.0
 
-Stable framework identifier: `jitk-kp-sdf`. This is the first explicitly numbered SDF release, superseding the previously unnumbered framework at commit `ef80c4049d0fecd153160aac1173fb20bae0d056`. It incorporates the generic native lifecycle, controlled enrichment, maintenance and operational identity requirements. The UKC/1 record, pinned OKF interchange version, Evolution profile and research paper retain their independent versions. No record migration is implied.
+Stable framework identifier: `jitk-kp-sdf`. This release supersedes SDF 1.1.0 at commit `86f4bbb7df8d81674a07365fd6c67ba506ec68c2` by defining the complete shared MCP interface as a normative contract. It incorporates the generic native lifecycle, controlled enrichment, maintenance and operational identity requirements. The UKC/1 record, pinned OKF interchange version, Evolution profile and research paper retain their independent versions. No record migration is implied.
 
-Every SDF implementation and component must declare its framework affiliation, exact specification revision, role, implementation revision and actual conformance status. See the normative [implementation identity contract](../contracts/public-operations.md#framework-implementation-identity) and [verification requirements](../conformance/requirements.md#framework-identity-verification). New compatible requirements increment the SDF minor version; corrections increment patch; incompatible contract changes require a major version. Pin the actual immutable specification revision in every implementation; do not claim compatibility solely from a name or version number.
+Every SDF implementation and component must declare its framework affiliation, exact specification revision, role, implementation revision and actual conformance status. See the normative [implementation identity contract](../contracts/public-operations.md#framework-implementation-identity) and [verification requirements](../conformance/requirements.md#framework-identity-verification). The [public MCP contract](../contracts/mcp-operations.md) defines the shared wire interface; the operational template is assembly guidance. New compatible requirements increment the SDF minor version; corrections increment patch; incompatible contract changes require a major version. Pin the actual immutable specification revision in every implementation; do not claim compatibility solely from a name or version number.
 
 ## Start here
 
