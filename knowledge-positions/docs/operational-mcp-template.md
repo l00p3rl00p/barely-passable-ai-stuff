@@ -51,11 +51,13 @@ Use the following logical names with the destination suffix. Expose supported op
 |---|---|
 | `list_projects` | Resolve existing source/project/realm and target scope using native inventory. |
 | `status` | Read actual target, scope, schema, source freshness, completeness, enrichment and in-flight operation state where supported. Distinguish missing, unsupported, failed and unknown. |
+| `enrich_deterministic` | Add missing native deterministic access after admission, zero LLM calls; background where appropriate. Expose actual supported location/relation/proximity and hash capabilities. Never delete or overwrite accepted knowledge. |
+| `maintain` | Read-only native health/currency/ownership audit; explicit scoped reconcile/rebuild or separate reset operations, no implicit mutation or additional touch. |
 | `scan` | Universal extractor → native emitter acknowledgment → deterministic KP writer admission at touch 0. No implied enrichment; record actual completion evidence. |
 | `rescan` | Compare authoritative source inventory and digests with completed ingestion state. Skip unchanged complete sources, admit new/changed sources, reconcile deleted sources. Preserve valid accepted findings and relations through evidence-based logical hashes, not file names alone. |
 | `reset_knowledge` | Reconstruct native knowledge and touch-0 projections in the selected scope, then reconnect independently verified valid accepted enrichment. Preserve unaffected findings; report invalid/unresolved evidence without guessing. |
-| `reset_enrichment` | Clear enrichment-owned fields/relations and reset enrichment lifecycle without re-ingesting source-native knowledge or removing authored fields. If the kit includes resonance, declare its reset scope explicitly; independent resonance reset must remain possible without altering knowledge. |
-| `reset_all` | Clear native/derived knowledge, enrichment and learned-use state in the selected scope. No implicit rebuild; scan is separately requested. Original sources remain intact. |
+| `reset_enrichment` | Clear scoped enrichment-owned fields/relations in the target and reset enrichment lifecycle without re-ingesting source-native knowledge or removing authored fields. Preserve durable accepted discoveries outside the targeted projection unless a separate explicit authorization discards them. If the kit includes resonance, declare its reset scope explicitly; independent resonance reset must remain possible without altering knowledge. |
+| `reset_all` | Clear native/derived knowledge, enrichment and learned-use state in the selected scope. No implicit rebuild; scan is separately requested. Original sources remain intact; retain accepted discoveries outside the reset unless the explicit reset scope discards them. |
 | `reset_schema` | Administrative schema reset or deployment using native mechanisms; may require service shutdown, branch removal/recreation, restart and relinking. Enumerate impacted resources and preserve unrelated targets. Rebuild is separate unless explicitly requested. |
 
 The [native ingestion contract](../contracts/native-ingestion.md), [common record](../contracts/common-record.md), [lifecycle](../core/lifecycle.md) and [resonance profile](resonance.md) govern data semantics. Schema reset and service administration are target-specific and require the actual administrative authorization. A confirmation string is not authorization.
@@ -73,6 +75,8 @@ The [native ingestion contract](../contracts/native-ingestion.md), [common recor
 
 The existing separate Rust kit is inventoried in [Rust sources](../languages/rust/README.md). Operational MCP hardening candidate revision 04d4da7 follows the original 7d8607a implementation and red-team review. The target-specific adapter delegates to Rust maintenance and the existing native schema administration script. The universal extractor and native emitter remain unchanged. Local protocol/naming, async worker failure/lock release and schema-plan validator tests passed. Rust compilation, installed CLI compatibility and live target behavior were not verified in the authoring environment.
 
+The subsequent source-only candidate [239ae8c](https://github.com/l00p3rl00p/quatrus-scratchpad/commit/239ae8c082ffa63de417a2a4208b04725d23d461) exposes `group_omnigraph` and `maintain_omnigraph` (grouping dry-run audit). These are partial capabilities, not the complete native enrichment or maintenance contract; Rust compilation and live target tests remain unverified.
+
 Second review and implementation dispositions:
 
 | Prior finding | Implemented candidate change | Remaining verification or gap |
@@ -88,6 +92,6 @@ Do not equate source hardening or passing protocol tests with a measured >95% st
 
 ## Acceptance checklist for every target
 
-Record the installed version and actual source, exact tool inputs, native receipts and observed results. Check tool discovery and destination naming; CLI/MCP parity; authorization, scope and destructive confirmations; scan and partial-failure behavior; unchanged/changed/deleted rescan; reset ownership isolation, preservation and relinking; schema scope; recovery/no blind replay; and measured latency on representative sources. Run against the intended target, not a substitute. Report pass, fail, blocked or justified not-applicable. A tool definition or protocol test alone does not establish native behavior or UKC/1 conformance.
+Record the installed version and actual source, exact tool inputs, native receipts and observed results. Check tool discovery and destination naming; CLI/MCP parity; authorization, scope and destructive confirmations; scan and partial-failure behavior; native deterministic enrichment and no-op repeat; read-only maintenance and explicit scoped reconciliation without touch advance; unchanged/changed/deleted rescan; reset ownership isolation, preservation and relinking; schema scope; recovery/no blind replay; and measured latency on representative sources. Run against the intended target, not a substitute. Report pass, fail, blocked or justified not-applicable. A tool definition or protocol test alone does not establish native behavior or UKC/1 conformance.
 
 No changes to the research paper, core identity or touch model are implied.

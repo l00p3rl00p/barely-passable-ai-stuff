@@ -3,6 +3,8 @@ type: MarkdownDocument
 title: "Knowledge Asset Evolution: An OKF-Compatible Extension Profile"
 ---
 # Knowledge Asset Evolution: An OKF-Compatible Extension Profile
+
+> Historical version 1.6.4 (legacy filename v1.6.3). Superseded by the [current v1.6.5 specification](Knowledge-Asset-Evolution-Spec-v1.6.5.md). Retained for historical links and evidence, not a second current contract.
 ## Markdown knowledge assets that remain portable, enrich themselves safely, and propose schema changes under human control
 
 **Version:** 1.6.4

@@ -31,7 +31,7 @@ The existing Python library is **legacy compatibility/reference only**: it retai
 | What Just-in-Time Knowledge means | [Research paper](paper/README.md) |
 | How to build an implementation | [SDF developer guide](SDF/README.md) |
 | How to construct and enrich a knowledge graph | [Knowledge Graph Relationships and Enrichment](Knowledge_Graph_Relationships_and_Enrichment.md) |
-| How knowledge and schemas evolve safely | [Knowledge Asset Evolution](Knowledge-Asset-Evolution-Spec-v1.6.3.md) |
+| How knowledge and schemas evolve safely | [Knowledge Asset Evolution](Knowledge-Asset-Evolution-Spec-v1.6.5.md) |
 | How an agent can use available knowledge | [JITK skill](skills/knowledge-positions/README.md) |
 | How the components fit together | [Implementation cookbook](docs/implementer-guide.md) |
 | How the documentation itself is connected | [Documentation knowledge graph](index.md) |

@@ -103,16 +103,18 @@ flowchart TB
     D -->|"Already stored information"| W
     subgraph K["Independent Knowledge Positions processing"]
         W["KP Writer: Deterministic representative record"]
-        W --> E["KP Enricher: Independent maintenance and enrichment"]
+        W --> E["KP Deterministic Enricher"]
+        W --> M["KP Maintainer"]
     end
 ```
 
 Native ingestion is complete when storage acknowledges its write. It does not wait for Knowledge Positions.
 
 - **KP Writer:** independently creates a representative Knowledge Positions record from information already stored. Initial projection is deterministic; it does not reparse the original source, introduce inference or require an LLM.
-- **KP Enricher:** independently maintains and enriches records. Deterministic work uses existing source-backed values, relationships and algorithms. Optional human or model discoveries can be admitted with evidence, but neither is required to execute ordinary maintenance.
+- **KP Deterministic Enricher:** independently improves location, relation and proximity access using actual target-native capabilities and source-backed evidence. No LLM or deletion.
+- **KP Maintainer:** independently checks native consistency/currency and explicitly reconciles or rebuilds disposable access using native capabilities. No LLM. Later qualified human or model discoveries are separate optional intelligence touches. See [lifecycle](../core/lifecycle.md).
 
-These four application components (Scanner, Neuron Connector, KP Writer, KP Enricher) are separated by native storage. The SDK is not itself a mandatory ingestion service or scheduler.
+These five responsibilities (Scanner, Neuron Connector, KP Writer, KP Deterministic Enricher, KP Maintainer) are separated by native storage. They need not be separate processes or packages. The SDF is not itself a mandatory ingestion service or scheduler.
 
 ### One identity, many usable positions
 
@@ -123,7 +125,7 @@ Knowledge Positions preserves one source-backed identity and its available value
 | Location / structural position | Resolve original source, version, path, span, native hierarchy and coordinates. |
 | Relation | Traverse observed or qualified relationships, containment, dependencies and other recorded edges. |
 | Proximity | Find or rank candidates using available lexical, fuzzy or compatible vector values. |
-| Resonance | Research extension for usage and touch signals; not a prerequisite to retrieval or a claim of implemented conformance. |
+| Resonance | Optional independent learned-use profile; not a prerequisite to retrieval or a claim of implemented conformance. |
 
 These are complementary aspects of one record, not separate knowledge stores or sequential processing stages. Unknown values remain unknown. A method may use the values it needs without requiring the other methods to run.
 
@@ -136,8 +138,10 @@ flowchart TB
     N --> D["Native storage"]
     D --> W["KP Writer"]
     W --> K["Shared knowledge identity and positions"]
-    K --> M["KP Enricher / maintenance"]
-    M -->|"Qualified updates"| K
+    K --> E["KP Deterministic Enricher"]
+    E -->|"Evidence-backed access"| K
+    K --> M["KP Maintainer"]
+    M -->|"Explicit scoped repair / rebuild"| K
     K --- L["Exact / structural lookup"]
     K --- G["Graph traversal"]
     K --- F["Lexical / fuzzy search"]
@@ -196,7 +200,7 @@ Background automation is a deployment responsibility, not proof that a standalon
 | Knowledge Positions [SDK](../README.md) | Define the portable shared-identity representation and operations, with implementation evidence distinguished from the contract. |
 | [Native ingestion contract](../contracts/native-ingestion.md) | Establish Parse → Emit and the separation from downstream processing. |
 | [JITK skill](../skills/knowledge-positions/SKILL.md) | Optional instructions for agents using available capabilities; not a prerequisite for execution. |
-| [Evolution specification](../Knowledge-Asset-Evolution-Spec-v1.6.3.md) and [relationships and enrichment](../Knowledge_Graph_Relationships_and_Enrichment.md) | Govern portable assets, lifecycle and qualified enrichment rather than native ingestion. |
+| [Evolution specification](../Knowledge-Asset-Evolution-Spec-v1.6.5.md) and [relationships and enrichment](../Knowledge_Graph_Relationships_and_Enrichment.md) | Govern portable assets, lifecycle and qualified enrichment rather than native ingestion. |
 
 ## Permanent mission
 

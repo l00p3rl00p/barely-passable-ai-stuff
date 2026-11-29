@@ -18,7 +18,8 @@ You do not need to read every Markdown file. Pick the task you want to complete 
 | Expose target-specific operational tools | [Operational MCP template](../docs/operational-mcp-template.md) |
 | Check a kit or its implementation status | [Conformance](../conformance/requirements.md) |
 | Find the existing Rust components | [Rust component guide](../languages/rust/README.md) |
-| Run an existing example | [Examples](../examples/README.md) |
+| Run a native deterministic enrichment/maintenance example | [Native lifecycle example](../examples/native-lifecycle/README.md) |
+| Run other examples | [Examples](../examples/README.md) |
 | Use JITK as an agent | [JITK skill](../skills/knowledge-positions/README.md) |
 | Read the research | [The paper](../paper/README.md) |
 
@@ -32,15 +33,15 @@ Each step has one primary document. Follow its supporting links only when needed
 |---|---|---|
 | 1. Understand | [First Law](../contracts/first-law.md) | You understand one identity, one logical record and independent access methods. |
 | 2. Capture | [Common record](../contracts/common-record.md) | You can list required/conditional fields and unknown-value behavior. |
-| 3. Process | [Lifecycle](../core/lifecycle.md) | You can distinguish touch 0–3 and block grouping; native ingestion is independently defined in the [native ingestion contract](../contracts/native-ingestion.md). |
+| 3. Process | [Lifecycle](../core/lifecycle.md) | You can distinguish touch 0–3, deterministic access enrichment and independent native maintenance; native ingestion is independently defined in the [native ingestion contract](../contracts/native-ingestion.md). |
 | 4. Assemble | [SIPOC cookbook](../docs/implementer-guide.md) | You know the supplier, input, process, output, customer, native capabilities and checks for each selected component. |
 | 5. Verify | [Conformance requirements](../conformance/requirements.md) | You can report actual pass, fail, blocked and unsupported results. |
 
 ## Reference map — open only as needed
 
-**Framework ownership:** `contracts/`, `core/` and `CORE_VOCABULARY.md` define the language-neutral foundation. `methods/` and `conformance/` support that framework, and `docs/` provides implementation guidance. **Kit ownership:** `readers/`, `adapters/` and `languages/` contain native mappings and implementations; target-specific requirements must not silently redefine the framework. Use the universal scanner across kits and choose the emitter, writer, enricher and optional MCP integration for each target.
+**Framework ownership:** `contracts/`, `core/` and `CORE_VOCABULARY.md` define the language-neutral foundation. `methods/` and `conformance/` support that framework, and `docs/` provides implementation guidance. **Kit ownership:** `readers/`, `adapters/` and `languages/` contain native mappings and implementations; target-specific requirements must not silently redefine the framework. Use the universal scanner across kits and choose the emitter, writer, enricher, maintainer and optional MCP integration for each target.
 
-The installed Python package is **legacy compatibility/reference only** for the historical API and research proofs. It does not implement the current touch-0 admission / touch-1 grouping lifecycle. Do not model a new kit on its mutation defaults; use the lifecycle contract and cookbook instead.
+The installed Python package is **legacy compatibility/reference only** for the historical API and research proofs. It does not implement the current touch-0 admission / touch-1 deterministic access lifecycle. Do not model a new kit on its mutation defaults; use the lifecycle contract and cookbook instead.
 
 
 | Folder | First document | Purpose |
@@ -58,7 +59,7 @@ For the complete section-by-section normative index, see [UKC specification](../
 
 These existing specifications extend the practical guidance beyond the introductory paper and core method; neither is rewritten or treated as a new foundational identity:
 
-- [Knowledge Asset Evolution — OKF-compatible extension profile](../Knowledge-Asset-Evolution-Spec-v1.6.3.md): independent source/author/machine/schema hash gates, controlled enrichment, and lifecycle/event boundaries (proposal status in the existing document). The native-kit [lifecycle](../core/lifecycle.md), [enricher recipe](../docs/implementer-guide.md#recipe-d--target-kp-enricher) and [resonance profile](../docs/resonance.md) carry the portable behavior and validation; the Wiki file layout is not a kit requirement.
+- [Knowledge Asset Evolution — OKF-compatible extension profile](../Knowledge-Asset-Evolution-Spec-v1.6.5.md): independent source/author/machine/schema hash gates, controlled enrichment, and lifecycle/event boundaries (proposal status in the existing document). The native-kit [lifecycle](../core/lifecycle.md), [enricher recipe](../docs/implementer-guide.md#recipe-d--target-kp-enricher) and [resonance profile](../docs/resonance.md) carry the portable behavior and validation; the Wiki file layout is not a kit requirement.
 - [Knowledge Graph Relationships and Enrichment](../Knowledge_Graph_Relationships_and_Enrichment.md): useful directional relationship families, evidence distinctions, and qualified enrichment. Its vocabulary is descriptive, not a compulsory universal ontology.
 
 The framework points to the specifications as authored; it does not collapse their separate rules into a rewritten summary or claim that all proposals are implemented.

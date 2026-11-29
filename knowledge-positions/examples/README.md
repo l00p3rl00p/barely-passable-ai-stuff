@@ -4,7 +4,7 @@ title: "Knowledge Positions examples and expected results"
 ---
 # Knowledge Positions examples and expected results
 
-The examples below already exist. This page is a reading order and an output-comparison index; it does **not** add fixtures, implementations, or new claims of execution.
+This is a reading order and an output-comparison index. The [native lifecycle example](native-lifecycle/README.md) is a separately runnable, limited target demonstration; earlier historical examples retain their original evidence and qualifications.
 
 ## Start with one real, runnable example
 

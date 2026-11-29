@@ -68,6 +68,14 @@ Extend existing UKC-05/07/10/11/16 cases with the following native-kit assertion
 - Change one authoritative section; assess only affected evidence and preserve valid unaffected discoveries. Simulate a failed write only by exercising an actual native failure; verify no successful baseline or touch advance. Reconcile uncertain outcomes before retry. Verify machine-only and resonance-only writes do not wake their own enrichment.
 - Rebuild disposable projections using unchanged source bytes and accepted discovery records; preserve identity/evidence and test stale source resolution rejection.
 
+For deterministic enrichment and native maintenance, record the tested target capability, actual native operation or deliberate gap implementation, and expected/observed results under the existing IDs. In particular:
+
+- UKC-02/07: native group traversal and evidence-backed relations, no duplicate topology when native structure suffices; additive grouping and no accepted-content rewrite. Repeat identical input and verify no native mutation or touch advance.
+- UKC-08/16: compatible deterministic proximity and other supported access values from authoritative plus accepted-machine knowledge, with declared profile and input digest; unsupported/unknown values remain honest. Verify zero generative LLM calls.
+- UKC-05/07/10 (evolution profile): separate source/author and accepted-machine inputs, canonical logical digest, operational-state exclusion and independently successful assessment baselines. Test isolated changes and native concurrency/write failure. Do not confuse a native payload fingerprint with the logical knowledge gate.
+- UKC-10/11/20: read-only native integrity/currency audit, then explicit scoped repair or rebuild of known derived state; preserve accepted knowledge and evidence, reject stale source resolution, keep touches unchanged. Test complete reset/reconstruction where advertised, retaining durable originals and accepted discoveries independently.
+- Record native capabilities used and limitations honestly; a generic example, dry-run-only grouping audit or mock backend does not establish target conformance. See [runtime example](../examples/native-lifecycle/README.md).
+
 For optional resonance claims run the numerical fixture in [Resonance](../docs/resonance.md), with real persisted counts, independent retrieval and activation, no-op admission, invalid observations, independent reset and no self-reinforcement. Compare demonstrated profile results across languages only when both implementations have actually executed the fixture. These checks extend UKC/1; they do not create a new version or claim certification of untested native kits. Record pass, fail, blocked or unsupported per behavior.
 
 ### Maintain compliance on every write

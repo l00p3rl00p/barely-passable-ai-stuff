@@ -42,7 +42,7 @@ At scoring date 2026-11-28, query `rust graph`, use three independently identifi
 
 For A, query `rust` instead: cosine is 1/sqrt(2), activation is ln(sqrt(2)) = 0.34657359028. Adding a second eligible cue with lower activation must not change A's winning score. Compare to tolerance 1e-9; assert rank A before B, counts, empty-state behavior, deterministic tie ordering, and that activation leaves knowledge, hashes, touches and counts unchanged. Then record a successful independent retrieval of A; only A's matching date bucket increments. A resonance-only retrieval leaves all state unchanged. Reject invalid/future observations; test repeated admission and independent reset.
 
-Reference evidence: the human-readable native Wiki laboratory uses a deterministic machine writer and separate read-only resonance lookup. These rules transfer the demonstrated semantics, not its Python package, Markdown fences or storage layout. See the [evolution profile](../Knowledge-Asset-Evolution-Spec-v1.6.3.md), [lifecycle](../core/lifecycle.md) and [conformance](../conformance/requirements.md).
+Reference evidence: the human-readable native Wiki laboratory uses a deterministic machine writer and separate read-only resonance lookup. These rules transfer the demonstrated semantics, not its Python package, Markdown fences or storage layout. See the [evolution profile](../Knowledge-Asset-Evolution-Spec-v1.6.5.md), [lifecycle](../core/lifecycle.md) and [conformance](../conformance/requirements.md).
 
 ---
 
