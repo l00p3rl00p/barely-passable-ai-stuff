@@ -8,6 +8,8 @@ title: "11. Lifecycles, updates, concurrency, storage and performance"
 
 **Sources and accepted discoveries are durable. Projections are disposable.** An implementation MAY use JSON, SQLite, LadybugDB, OmniGraph, NetworkX, Rust containers, distributed storage or a vector DB. Its physical layout is immaterial provided the logical record and observable operations remain exact.
 
+**JITK is operational at acknowledged touch-0 KP admission.** A source-backed record can be consumed immediately through any available location, relation, proximity and optional resonance capability; no background grouping, enrichment, maintenance or LLM step is a prerequisite. Consumers may retrieve already admitted records while other sources are scanned or background work runs. Existing resonance activation and eligible reinforcement remain independent of enrichment; an empty learned-use state is valid. Source currency, authorization and evidence checks still apply.
+
 ### Authoritative touch lifecycle
 
 | Stage | Touch | Required behavior |
@@ -32,6 +34,12 @@ The optional [knowledge asset evolution profile](../Knowledge-Asset-Evolution-Sp
 - **Resonance:** independent optional learned-use metadata; activation is read-only and successful independent retrieval alone reinforces it. See the [profile](../docs/resonance.md).
 
 The Wiki's exact section-level materiality gating and schema-evolution proposal remain separately qualified; these rules define the native-kit behavior, not proof that all proposed gates were implemented or certified.
+
+### Intelligence enrichment call
+
+Human, agent and application consumers must submit qualified new knowledge through the same controlled enrichment-write boundary, never directly edit KP payloads, relationship records or touch counters. This is a logical operation of the writer (MCP, CLI, library or native service), not another ingestion stage or a required additional process. A request identifies **(1) the target canonical knowledge position and expected source/version, (2) the proposed substantive delta, (3) supporting source evidence and qualification**. Actor/authorization and operation identity are bound by the execution boundary; the caller cannot assign or increment its touch budget. The full relation and record contracts remain applicable.
+
+The writer checks current identity/version, authorization, evidence, ownership, duplicate/conflicting proposals and eligible touch state; rejects or retains unresolved proposals without claiming accepted knowledge. Commit an accepted substantive delta and exactly one applicable intelligence touch atomically using native facilities; retries, failed writes, no-ops and reads do not increment. Touches 2/3 remain the established intelligence stages, with freeze at 3 and qualified outward growth as already specified. A request for a one-touch enrichment is one eligible accepted intelligence delta, not a request to relabel deterministic touch 1 or force unnecessary enrichment. No initial LLM enrichment is required, and the caller need not wait for whole-corpus background processing. Existing native observed relationships and deterministic maintenance remain their own authorized paths. See [relationship admission](relations-and-enrichment.md) and [public operations](../contracts/public-operations.md).
 
 ### Native deterministic enrichment
 

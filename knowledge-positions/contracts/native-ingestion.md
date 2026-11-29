@@ -23,7 +23,7 @@ Scanner ────────> Neuron Connector ────────> Sto
 - **Neuron Connector:** destination-specific. The emitter itself, not a container for a separate mapper, writer or receiver. Serializes supplied information losslessly as required by the destination's native interface and emits it.
 - **Storage:** stores information using its native capabilities and acknowledges its own writes.
 
-Different destinations can use different Neuron Connectors with the same Scanner.
+Different destinations can use different Neuron Connectors with the same Scanner. The calling host may supply a file, collection of sources, directory, repository or configured full-source scope through the same scan entry point; native watchdogs or host write events can aggregate/deduplicate requests without an LLM. The scanner accepts the requested source scope and faithfully parses it, rather than investigating which knowledge positions a consumer changed. Batch/scope selection belongs to the application; it is not a new ingestion stage.
 
 ## Functional contract: Parse → Emit
 

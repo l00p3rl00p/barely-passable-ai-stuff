@@ -17,7 +17,8 @@ An SDK MAY use idiomatic names, but must supply a conformance adapter offering t
 | **neighbors(id, filters)** | Return observed and qualified edges with original type, direction/order, evidence and canonical neighbor IDs. |
 | **search(query, method, options)** | Support exact literal/structural, graph, lexical/fuzzy or vector access as advertised; results carry canonical IDs, method and source pointers. No mandatory semantic pipeline. |
 | **put_vector(id, descriptor, values)** | Store a named vector position without changing the record identity or original edges. |
-| **upsert_relation(edge, evidence)** | Idempotently add an observed edge or an admitted, qualified newly discovered edge; preserve provenance. |
+| **upsert_relation(edge, evidence)** | Idempotently add an observed edge or an admitted, qualified newly discovered edge; preserve provenance. New intelligence discoveries must pass the enrichment-write boundary below; this operation may delegate to it. |
+| **enrich(target, delta, evidence)** | Controlled optional intelligence-enrichment write: target identity/expected source version, proposed substantive delta, supporting evidence and qualification. Bind caller authority and operation identity; validate current state, deduplicate and atomically admit an eligible delta with one touch. Reject stale, unqualified, frozen or unauthorized changes without advancing the touch; qualified outward growth follows existing lifecycle rules. No direct consumer mutation of record or counter. |
 | **export_okf(ids)** | Portable OKF assets with complete x-ukc records and included/verifiable native payloads. |
 | **import_okf(assets)** | Recreate same identities, fields, positions, relations, vector descriptors and source-backed payloads with no inference. |
 | **verify(ids)** | Check integrity, source and edge references, vector-space coherency, version consistency and round-trip preservation. |

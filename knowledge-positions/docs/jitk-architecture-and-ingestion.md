@@ -108,7 +108,7 @@ flowchart TB
     end
 ```
 
-Native ingestion is complete when storage acknowledges its write. It does not wait for Knowledge Positions.
+Native ingestion is complete when storage acknowledges its write. It does not wait for Knowledge Positions. **At acknowledged KP Writer admission, JITK is operational:** consumers can retrieve using available positions and optional resonance while independent background enrichment and maintenance run. No initial LLM work is required. Later intelligence discoveries enter only through the [controlled enrichment call](../core/lifecycle.md#intelligence-enrichment-call), not direct consumer edits.
 
 - **KP Writer:** independently creates a representative Knowledge Positions record from information already stored. Initial projection is deterministic; it does not reparse the original source, introduce inference or require an LLM.
 - **KP Deterministic Enricher:** independently improves location, relation and proximity access using actual target-native capabilities and source-backed evidence. No LLM or deletion.
