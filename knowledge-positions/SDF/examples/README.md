@@ -4,6 +4,8 @@ title: "Reconstructing Knowledge Positions in another language"
 ---
 # Reconstructing Knowledge Positions in another language
 
+**Historical proof-of-concept evidence only.** These experiments demonstrate reconstruction/relinking semantics. No SDF implementation may reference these executables as operational components, install, import, link, wrap, spawn or depend on them. Implement the method independently in the selected implementation language under the [normative runtime boundary](../../contracts/public-operations.md#implementation-runtime-boundary). JavaScript is permitted as an explicitly selected implementation language, not as an accidental runtime or historical script dependency.
+
 ## What actually happened
 
 While checking the completed JITK paper, we discovered that its **derived** section-scoped Knowledge Positions index no longer matched its **authoritative** Markdown source. We had an existing Python indexer (`research/jit_index.py`) and instructions, but the assistant's connected GitHub execution environment did not provide a way to run that Python program against the repository.

@@ -21,7 +21,7 @@ You do not have to implement every component from scratch.
 
 ### 12.1 Select the implementation path
 
-The universal scanner is reusable across targets. For a new destination, assess its native capabilities before developing a target-specific emitter, KP writer, KP enricher, KP maintainer and, where applicable, MCP integration. Standalone KP implementations need not implement native ingestion. Do not rebuild native operations or introduce wrappers solely to satisfy an implementation naming convention.
+The universal scanner is reusable across targets. For a new destination, assess its native capabilities before developing a target-specific emitter, KP writer, KP enricher, KP maintainer and, where applicable, MCP integration. Standalone KP implementations need not implement native ingestion. Do not rebuild native operations or introduce wrappers solely to satisfy an implementation naming convention. Choose and declare the implementation runtime before assembly. Implement lifecycle and all exposed interfaces in that runtime; never integrate experimental reconstruction/relinking scripts or introduce a JavaScript bridge into a non-JavaScript kit. Verify [SDF-RUNTIME-01](../conformance/requirements.md#implementation-runtime-verification).
 
 Record a coverage matrix for the target: requirement ID, actual native capability (with evidence), gap/custom work if needed, verification command, expected and observed result. A native capability satisfies a requirement only when verified; unsupported capabilities are reported honestly. See existing [adapters](../adapters/README.md), [language implementations](../languages/) and [source examples](../examples/source-mappings.md) for useful native approaches, not mandated dependencies.
 
