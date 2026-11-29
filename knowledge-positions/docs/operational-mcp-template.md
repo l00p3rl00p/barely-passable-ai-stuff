@@ -71,16 +71,20 @@ The [native ingestion contract](../contracts/native-ingestion.md), [common recor
 
 ## First implementation: OmniGraph (inspected, not certified)
 
-The existing separate Rust kit is inventoried in [Rust sources](../languages/rust/README.md). Operational MCP candidate revision 7d8607a uses a thin stdio/CLI adapter and Rust maintenance backend; its schema reset delegates to the existing native administration script. The four implementation components remain independent. The MCP protocol/naming tests passed in the authoring environment; Rust compile, installed CLI compatibility and live target behavior were not verified there.
+The existing separate Rust kit is inventoried in [Rust sources](../languages/rust/README.md). Operational MCP hardening candidate revision 04d4da7 follows the original 7d8607a implementation and red-team review. The target-specific adapter delegates to Rust maintenance and the existing native schema administration script. The universal extractor and native emitter remain unchanged. Local protocol/naming, async worker failure/lock release and schema-plan validator tests passed. Rust compilation, installed CLI compatibility and live target behavior were not verified in the authoring environment.
 
-Red-team findings to carry into subsequent implementations, not copy as requirements:
+Second review and implementation dispositions:
 
-1. The candidate stages all lifecycle operations. Prefer direct atomic reset-all and targeted mutations where feasible; retain staging for multi-step reconstruction or when native atomic capability cannot meet the outcome.
-2. Rescan currently reparses all supplied files and launches the scanner per file because durable source-completion receipts are missing. This is not the intended incremental rescan; use a completion ledger/hash gate and bounded native batches.
-3. Removing an older source-version identity can cascade useful links even where logical knowledge survives. Implement accepted-finding evidence reconciliation before claiming enrichment preservation for changed sources.
-4. Enrichment reset recognizes deterministic touch-1 ownership and refuses unattributed/higher-touch records; complete ownership attribution is still needed. Preserve ambiguous author fields, and report incomplete reset rather than certify it.
-5. Schema-reset plans must protect all unrelated resources, not just a known neighboring graph. Native administration remains separate from ordinary agent privileges.
-6. Long synchronous MCP calls can time out while the target continues; use the reference's independent status pattern when measured necessary. Verify native receipts and concurrency before deployment.
+| Prior finding | Implemented candidate change | Remaining verification or gap |
+|---|---|---|
+| Unnecessary branch staging | Direct conditional atomic reset-all; skip a staging branch when rescan is a verified no-op; stage multi-step reconstruction and ownership-sensitive reset | Native commit/precondition and isolation checks required |
+| Rescan reparses all files | Receipt gate scoped by target, branch, root, authority and source scope; physical digest, executable fingerprint, native IDs, payload hash, published head and KP coverage; scan only missing/changed/unverified receipts | Native performance and partial-failure tests; initial legacy receipt establishment |
+| Changed physical source can destroy valid discoveries | Separate source-unit digest at admission; reject deletion of accepted/unattributed items and incident relations before active writes | Full logical knowledge hash and cross-version accepted-finding reconciliation/relinking remain open; safe refusal is not completed rescan |
+| Enrichment reset lacks ownership | Touch-1 records exact before/after machine-owned field deltas; reset only still-matching machine values; independent resonance reset and empty state at touch 0 | Legacy touch-1 and unattributed touches 2/3 fail closed; resonance activation and reinforcement not implemented |
+| Schema reset can affect unrelated resources | Restrict affected resources to knowledge and its policy; re-plan offline before removal | Actual native plan shapes and destructive schema reset not verified |
+| Long synchronous MCP calls exceed timeout | Optional asynchronous local worker, independent operation ID/status and local mutation lock; unknown outcome not blindly retried | Native long-run and concurrency tests; lock coordinates this host only |
+
+Do not equate source hardening or passing protocol tests with a measured >95% stability rate or UKC/1 conformance. Before deployment require native compilation and representative actual-target tests with zero data-loss, wrong-target and protected-main regressions; count unknown, missing and unsupported outcomes separately from successful operations. Safe refusal is valuable safety behavior but does not prove normal-operation availability.
 
 ## Acceptance checklist for every target
 
