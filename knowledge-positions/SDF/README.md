@@ -15,6 +15,7 @@ You do not need to read every Markdown file. Pick the task you want to complete 
 | Understand the method | [First Law](../contracts/first-law.md) |
 | Build or improve a kit | [Implementation cookbook](../docs/implementer-guide.md) |
 | Know what data to capture | [Complete capture reference](../contracts/common-record.md) |
+| Expose target-specific operational tools | [Operational MCP template](../docs/operational-mcp-template.md) |
 | Check a kit or its implementation status | [Conformance](../conformance/requirements.md) |
 | Find the existing Rust components | [Rust component guide](../languages/rust/README.md) |
 | Run an existing example | [Examples](../examples/README.md) |

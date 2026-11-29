@@ -68,7 +68,7 @@ Native ingestion ends upon native acknowledgement. The writer and enricher opera
 
 ### Recipe E — Retrieval and optional MCP
 1. Map supported native exact, structural, graph, lexical and compatible vector capabilities to the [public operations](../contracts/public-operations.md).
-2. Reuse existing native endpoints or MCP tools if sufficient. Expose actual capabilities and permissions, not speculative wrappers.
+2. Reuse existing native endpoints or MCP tools if sufficient. Expose actual capabilities and permissions, not speculative wrappers. For an operational MCP, use the [target-specific MCP template](operational-mcp-template.md), including Codebase Memory MCP's outcome-oriented interface pattern, destination naming, shared CLI dispatch and reset/recovery semantics.
 3. Return shared canonical IDs, evidence pointers and typed failures; resolve original evidence under current authorization.
 4. Use native graph algorithms where available; the [graph contract](../methods/graph-contract.md) lists all twelve required operations and appropriate views. Exercise those operations using the same IDs and real edges; no mandatory NetworkX dependency. Declare and test a compatible deterministic vector profile for core certification (UKC-08); vector generation is not an admission prerequisite.
 

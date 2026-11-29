@@ -21,6 +21,7 @@ The [public operations](../contracts/public-operations.md) define the language-n
 | Historical OmniGraph schema and queries | [`schema.pg`](../research/omnigraph/schema.pg), [`queries/kp.gq`](../research/omnigraph/queries/kp.gq) | Graph types, retrieval and mutations | Existing engine-specific artifacts, **not the common UKC schema** |
 | Historical OmniGraph query encoder | [`encoder.py`](../research/omnigraph/encoder.py) | Scanner-compatible lexical vector calculation | Existing declared space; do not conflate with the different historical `capture.py` lexical-hash profile |
 | Rust universal scanner and target kit | [Current inspected Rust sources](../languages/rust/README.md) | Native extraction, emitter, touch-0 writer, deterministic touch-1 Markdown grouping enricher | Separate development workspace; see source links and known gaps. Not UKC/1 certified. |
+| Operational MCP (OmniGraph candidate) | [SDF MCP template and inspected implementation status](operational-mcp-template.md) | Destination-scoped operations, native status, scan and lifecycle orchestration | Protocol/naming tests passed; Rust compilation, live runtime, incremental reconciliation and full enrichment reset remain open. |
 | TypeScript | [TypeScript language location](../languages/typescript/README.md) | Future language-idiomatic consumer of the same contract | No existing TypeScript SDK binding verified; do not advertise one |
 
 ## UKC/1 operation exposure versus existing Python code
