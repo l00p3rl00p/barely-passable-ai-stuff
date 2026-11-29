@@ -4,13 +4,13 @@ title: "1. Purpose, sources of authority and normative language"
 ---
 ## 1. Purpose, sources of authority and normative language
 
-UKC is an executable-language-independent SDK specification. Python, Rust, TypeScript, JavaScript, Java, Go, C/C++, C#, Swift, WASM or any other executable environment can implement it. A language, database, parser, framework, network service, model provider or UI is never an intrinsic requirement.
+UKC is the language-independent record and operation contract within the Knowledge Positions SDF. The [whole-framework specification index](../unified-knowledge-context.md#contract-sections), [SDF release](../SDF/README.md) and [normative MCP contract](../contracts/mcp-operations.md) distinguish framework authority, implementation guidance and experimental evidence. Python, Rust, TypeScript, JavaScript, Java, Go, C/C++, C#, Swift, WASM or any other executable environment can implement it. A language, database, parser, framework, network service, model provider or UI is never an intrinsic requirement.
 
 **MUST**, **MUST NOT**, **SHOULD** and **MAY** are normative. The first law and all Core requirements are mandatory. Advertised optional functions must pass their relevant conformance tests. Unsupported features must be reported, not faked.
 
 The [SDF guide](../SDF/README.md) is the starting point. The linked UKC contracts own normative requirements; the following sources provide research evidence, optional profiles or the external interchange standard. Read them when needed, not as a prerequisite for building a kit:
 - [Canonical JITK paper](../research/paper.md): origin, principle and the original cold-context GPS experiment.
-- [Knowledge Asset Evolution v1.6.3](../Knowledge-Asset-Evolution-Spec-v1.6.3.md): portable OKF-compatible ownership, lifecycle, schema governance and durable events, when those profiles are selected.
+- [Knowledge Asset Evolution v1.6.5](../Knowledge-Asset-Evolution-Spec-v1.6.5.md): portable OKF-compatible ownership, lifecycle, schema governance and durable events, when those profiles are selected.
 - [Knowledge Graph Relationships and Enrichment](../Knowledge_Graph_Relationships_and_Enrichment.md): observed versus qualified discovered relations and provenance.
 - [OpenKC architecture](https://github.com/l00p3rl00p/quatrus-scratchpad/blob/main/experiments/openkc-ast-okf-yanp/ARCHITECTURE.md), [deterministic mapping](https://github.com/l00p3rl00p/quatrus-scratchpad/blob/main/experiments/openkc-ast-okf-yanp/MAPPING.md), [working code](https://github.com/l00p3rl00p/quatrus-scratchpad/blob/main/experiments/openkc-ast-okf-yanp/openkc_etl.py), [proof](https://github.com/l00p3rl00p/quatrus-scratchpad/blob/main/experiments/openkc-ast-okf-yanp/EVIDENCE.md).
 - [Original GPS experiment and replay](../research/EXPERIMENT.md).

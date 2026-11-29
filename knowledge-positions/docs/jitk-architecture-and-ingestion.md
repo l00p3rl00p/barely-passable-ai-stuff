@@ -167,7 +167,7 @@ Suppose an application needs to find where a function is defined and which recor
 3. A source locator returns the exact file and span if requested.
 4. Return the matching names, paths, count and relationships directly as structured data.
 
-The answer is the result of ordinary computation. No model needs to interpret a prompt, invent a relationship or generate prose. The same principle applies to a recipe count, dependency list, document link lookup or exact source-span retrieval. A free-form question that requires semantic interpretation may benefit from an optional model, but that is a consumer capability, not a requirement of the knowledge system.
+The answer is the result of ordinary computation. The [public answer operation](../contracts/mcp-operations.md#deterministic-answer) makes that behavior callable across targets; counts must be complete within their authorized scope and evidence must remain navigable. No model needs to interpret a prompt, invent a relationship or generate prose. The same principle applies to a recipe count, dependency list, document link lookup or exact source-span retrieval. A free-form question that requires semantic interpretation may benefit from an optional model, but that is a consumer capability, not a requirement of the knowledge system.
 
 Available retrieval mechanisms include:
 
@@ -197,7 +197,7 @@ Background automation is a deployment responsibility, not proof that a standalon
 | Part | Purpose |
 |---|---|
 | JITK research and [paper](../research/paper.md) | Explain and test the broader method of making knowledge available just in time. |
-| Knowledge Positions [SDK](../README.md) | Define the portable shared-identity representation and operations, with implementation evidence distinguished from the contract. |
+| Knowledge Positions [SDF](../unified-knowledge-context.md) | Define the portable shared-identity representation and operations, with implementation evidence distinguished from the contract. |
 | [Native ingestion contract](../contracts/native-ingestion.md) | Establish Parse → Emit and the separation from downstream processing. |
 | [JITK skill](../skills/knowledge-positions/SKILL.md) | Optional instructions for agents using available capabilities; not a prerequisite for execution. |
 | [Evolution specification](../Knowledge-Asset-Evolution-Spec-v1.6.5.md) and [relationships and enrichment](../Knowledge_Graph_Relationships_and_Enrichment.md) | Govern portable assets, lifecycle and qualified enrichment rather than native ingestion. |

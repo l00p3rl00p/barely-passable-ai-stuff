@@ -13,11 +13,15 @@ title: "Knowledge Positions SDF — specification and developer guide"
 
 ![Knowledge Positions: source-backed knowledge navigation](diagrams/knowledge-loop.svg)
 
-**Normative contract:** UKC/1 candidate. **Target:** any execution language. **Authority:** the linked normative UKC contract sections own their requirements. Research and experiments supply context and evidence; optional companion profiles apply only when selected.
+**Framework release:** SDF 1.3.0 (`jitk-kp-sdf`). **Normative record contract:** UKC/1 candidate. **Target:** any execution language. **Authority:** the linked normative UKC contract sections own their requirements. Research and experiments supply context and evidence; optional companion profiles apply only when selected.
 
 ## Start here
 
 Use the [SDF developer guide and TOC](SDF/README.md) for the natural reading order, capture reference, SIPOC cookbook and conformance path. This page is the detailed UKC specification index, not a competing introductory guide.
+
+## Normative framework first
+
+The [contract sections](#contract-sections) below are the authoritative specification. Read the [native ingestion contract](contracts/native-ingestion.md), [lifecycle](core/lifecycle.md), [retrieval contract](methods/retrieval.md), [public operations](contracts/public-operations.md), [MCP wire contract](contracts/mcp-operations.md) and [conformance](conformance/requirements.md) as applicable. The [cookbook](docs/implementer-guide.md) is assembly guidance. Examples and historical implementation inventories are not normative.
 
 ## Existing examples and shortcuts
 
@@ -59,20 +63,25 @@ This index and the contract documents **do not themselves implement an executabl
 - [3.2.2 Recovered native-to-common translation contract (mandatory; from working code and original research)](readers/native-to-common.md)
 - [3.2.3 Recovered graph contract: ten algorithms, two additional operations, ten views](methods/graph-contract.md)
 - [3.2.4 Existing location, evolution and recovery: selective behavior, not another ingestion phase](core/known-location-and-recovery.md)
-- [3.3 Source → common OKF record → Location / Relation / Proximity: executable examples](examples/source-mappings.md)
-- [3.4 Same stored values, different algorithms — implementation crosswalk](methods/algorithm-crosswalk.md)
-- [3.5 Executed characterization — seven real inputs and one shared record per source](conformance/characterization.md)
-- [3.6 On-touch enrichment and cold reconstruction — essential operational example](core/on-touch-recovery.md)
 - [4. Identity, exact source positions and deterministic equality](core/identity.md)
 - [5. Relationship rules and enrichment boundary](core/relations-and-enrichment.md)
 - [6. Deterministic source acquisition and adapters](readers/source-adapters.md)
 - [7. Proximity: useful even when imperfect; never blocking](methods/proximity.md)
 - [8. Public SDK operations — required semantics, arbitrary language syntax](contracts/public-operations.md)
+- [8.1 Public MCP operations — canonical names, inputs, results and failures](contracts/mcp-operations.md)
+- [Native ingestion — scanner and emitter contract](contracts/native-ingestion.md)
 - [9. Retrieval and investigative loop](methods/retrieval.md)
 - [10. Mandatory conformance suite: no claims without execution](conformance/requirements.md)
 - [11. Lifecycles, updates, concurrency, storage and performance](core/lifecycle.md)
-- [12. Implementer's SIPOC cookbook](docs/implementer-guide.md)
 - [13. Resonance — UKC/1 optional learned-use profile](docs/resonance.md)
+
+## Implementation guidance and worked examples (non-normative)
+
+- [3.3 Source → common OKF record → Location / Relation / Proximity: executable examples](examples/source-mappings.md)
+- [3.4 Same stored values, different algorithms — implementation crosswalk](methods/algorithm-crosswalk.md)
+- [3.5 Executed characterization — seven real inputs and one shared record per source](conformance/characterization.md)
+- [3.6 On-touch enrichment and cold reconstruction — essential operational example](core/on-touch-recovery.md)
+- [12. Implementer's SIPOC cookbook — implementation guidance](docs/implementer-guide.md)
 
 ## Agent and Host Integration — optional, non-normative guidance
 

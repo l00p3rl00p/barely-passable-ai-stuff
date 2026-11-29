@@ -9,5 +9,6 @@ Start with [the First Law](first-law.md), then [the complete capture reference](
 
 - For the meaning of positions: [Positions](positions.md).
 - For the scanner/emitter boundary: [Native ingestion](native-ingestion.md).
-- For supported operations and failures: [Public operations](public-operations.md).
+- For framework identity, deterministic answers, supported operations and failures: [Public operations](public-operations.md).
+- For the canonical MCP interface: [MCP operations](mcp-operations.md).
 - Next, read the [lifecycle](../core/lifecycle.md) or go directly to the [cookbook](../docs/implementer-guide.md).

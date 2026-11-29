@@ -90,6 +90,22 @@ For SDF 1.1.0 and later, verify the [framework identity contract](../contracts/p
 
 For SDF 1.2.0 and later, SDF-MCP-01 verifies the entire [public MCP contract](../contracts/mcp-operations.md). Discover actual tools and compare canonical names, required and optional common JSON fields/types, output envelope, operation availability, authorization and typed failures against the contract. Exercise supported calls against real native state, optional unsupported calls or declared absence, read-only behavior, scope isolation, reset confirmation and idempotent retries. Verify that native extensions are separately declared and cannot redefine canonical calls. Test the same common requests across independently available targets when feasible; report missing targets as unverified, not equivalent. No protocol-only or mock result proves native conformance.
 
+### Deterministic answer conformance (SDF 1.3.0)
+
+Apply UKC-05, UKC-09 and UKC-18 plus SDF-MCP-01 when exposed through MCP. On actual admitted source data, before background enrichment finishes, execute the public answer operation for a known count, record lookup, original span and observed neighbors as applicable. Use a corpus larger than the ordinary search limit; independently verify the exact count against the complete authorized selector, not the first page. Test zero matches, unsupported methods, incomplete coverage, source version changes and wrong-scope access. Verify answer values and evidence/lead identities agree with the corresponding primitives and no source/native write, touch or resonance increment occurs. No generative model is needed; do not require natural-language interpretation. If a target cannot demonstrate a required behavior, record fail, blocked or unsupported, not a pass.
+
+### Whole-framework acceptance checklist
+
+Use the normative contracts, not example fidelity or implementation labels, as the acceptance authority. Account for each applicable requirement ID and each of the following mission areas with actual execution evidence, including failures and justified non-applicability:
+
+- Framework identity and exact SDF/record/profile revision; roles and actual conformance (SDF-ID-01).
+- Native parser and emitter preservation, immediate touch-0 KP, same identity through usable methods, no compulsory LLM (UKC-01–06, 14, 19, 20).
+- Native deterministic access/grouping, controlled on-demand evidence-backed discoveries, immediate visibility, touch cap/freeze, independent optional resonance (UKC-07, 08, 16, 18 and lifecycle/profile checks).
+- Native health plus independent verification, diagnosis and repair, fresh status, whole-source rescan, isolated reset and recovery from durable evidence (UKC-10, 11, 20).
+- Deterministic answers plus evidence-backed investigation, current original-source authorization and portability (UKC-03, 05, 09, 10, 13, 18).
+- All 27 canonical MCP operations accounted for, shared schemas, outcomes, scoped authorization, native extensions and configuration (SDF-MCP-01).
+- Native implementation specification, one operational entry point/status/log, no unnecessary alternate store, representative performance, native regression evidence and independent review. No certification solely from protocol tests or examples.
+
 ### Maintain compliance on every write
 
 The [common-record minimum](../contracts/common-record.md) and the pinned OKF interchange version are ongoing requirements, not a one-time certification. Every writer and enricher MUST maintain the applicable logical record requirements on each write; every export MUST satisfy the pinned OKF version and producer extension. Validate storage independently from interchange and do not require YAML storage. Verify with the existing requirement IDs and target tests, reconcile input and output, and surface incomplete writes and compliance failures explicitly.
