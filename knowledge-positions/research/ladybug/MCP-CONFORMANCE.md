@@ -1,4 +1,6 @@
-# SDF 1.2.0 — Ladybug MCP seam verification
+# SDF 1.2.0 — historical Ladybug MCP seam verification
+
+For the current SDF 1.3.0 implementation, 27 operations, deterministic answer, and actual corpus investigation see [REAL-CORPUS-TEST.md](REAL-CORPUS-TEST.md).
 
 Pinned specification: 64f57918ddb6cf4fc0f3baf4f07608229a4f8bf8, contracts/mcp-operations.md. Implementation release 0.2.0-mcp.2. The machine-readable identity is implementation.json; runtime capabilities and status use it directly.
 

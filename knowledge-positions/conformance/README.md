@@ -3,6 +3,8 @@ type: MarkdownDocument
 title: "Check your work"
 ---
 # Check your work
+
+The [whole-framework acceptance checklist](requirements.md#whole-framework-acceptance-checklist) and [normative requirements](requirements.md) govern SDF 1.3.0. Recorded examples and historical reviews are evidence, not certification of current implementations.
 [Back to the SDF guide](../SDF/README.md)
 
 Start with [the mandatory UKC conformance requirements](requirements.md). Do not treat an unexecuted test as passing.

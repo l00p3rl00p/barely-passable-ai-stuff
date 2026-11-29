@@ -52,6 +52,7 @@ The normative [complete operation catalog and wire fields](../contracts/mcp-oper
 | Operation | Complete outcome |
 |---|---|
 | `capabilities` | Return framework identity and operation availability without mutation. |
+| `answer` | Return deterministic scoped computation, evidence, leads and actual coverage; no generative LLM or implicit writes. See the normative answer contract. |
 | `list_projects` | Resolve existing source/project/realm and target scope using native inventory. |
 | `status` | Return one coherent fresh graph/target status, including native service/storage/branch state as applicable and maintenance health. Invoke the same read-only maintenance health checks for the requested target/scope (native and independent verification); return actual target, scope, check time/coverage, schema, source freshness, completeness, enrichment, health/diagnosis findings and repair candidates where supported. Distinguish missing, unsupported, failed and unknown; do not substitute a cached report. An explicit operation-ID poll instead reads that job's state, without starting another audit. |
 | `enrich` | Controlled optional intelligence enrichment: submit target identity/expected version, proposed discovery/critical insight/investigation delta (human-readable explanation and resolvable references) and evidence/qualification; shared writer validates and atomically admits one eligible touch, or reports no-op/rejection/unresolved. No consumer direct record or counter writes. See [enrichment call](../core/lifecycle.md#intelligence-enrichment-call). |
@@ -77,7 +78,11 @@ The [native ingestion contract](../contracts/native-ingestion.md), [common recor
 - Use stable operation IDs and native receipts when long or asynchronous operations require them; return stage, outcome, errors, affected counts and recovery details. A lost reply is unknown, not a failure known to have no effect. Reconcile before retry. Do not label partially completed work successful.
 - Keep native data and original sources authoritative. Do not introduce mock stores or a secondary search engine merely to implement a tool.
 
-## First implementation: OmniGraph (inspected, not certified)
+## Implementation evidence — historical OmniGraph reviews (not framework requirements)
+
+Current published candidate at [6a69935](https://github.com/l00p3rl00p/quatrus-scratchpad/commit/6a699355a861eb4cdbc1a1dc5765e4d3a2ca855d): SDF 1.2.0 adapter, 26 canonical operations accounted for, explicit unsupported operations, identity, structured responses, protocol and legacy regression tests passed; independent review corrected scope/retry/privilege and repair issues. Native repair-only source and canonical native tests are not yet compiled/executed at that revision. Earlier [08203ee](https://github.com/l00p3rl00p/quatrus-scratchpad/commit/08203ee191d641023e401855d360c5f13ca1d9cc) records 16 Rust library tests and a real isolated OmniGraph 0.15 fixture for discovery, shared retrieval, repair and replay. These results are historical evidence, not proof of current complete UKC or SDF conformance. The new 1.3.0 answer operation has not been verified for this kit.
+
+The following earlier reviews remain pinned historical evidence.
 
 The existing separate Rust kit is inventoried in [Rust sources](../languages/rust/README.md). Operational MCP hardening candidate revision 04d4da7 follows the original 7d8607a implementation and red-team review. The target-specific adapter delegates to Rust maintenance and the existing native schema administration script. The universal extractor and native emitter remain unchanged. Local protocol/naming, async worker failure/lock release and schema-plan validator tests passed. Rust compilation, installed CLI compatibility and live target behavior were not verified in the authoring environment.
 
@@ -98,6 +103,6 @@ Do not equate source hardening or passing protocol tests with a measured >95% st
 
 ## Acceptance checklist for every target
 
-Record the installed version and actual source, exact tool inputs, native receipts and observed results. Check tool discovery and destination naming; CLI/MCP parity; authorization, scope and destructive confirmations; scan and partial-failure behavior; native deterministic enrichment and no-op repeat; read-only maintenance and explicit scoped reconciliation without touch advance; unchanged/changed/deleted rescan; reset ownership isolation, preservation and relinking; schema scope; recovery/no blind replay; and measured latency on representative sources. Run against the intended target, not a substitute. Report pass, fail, blocked or justified not-applicable. A tool definition or protocol test alone does not establish native behavior or UKC/1 conformance.
+Record the installed version and actual source, exact tool inputs, native receipts and observed results. Check all 27 canonical operations in SDF 1.3.0, deterministic answer coverage and evidence, tool discovery and destination naming; CLI/MCP parity; authorization, scope and destructive confirmations; scan and partial-failure behavior; native deterministic enrichment and no-op repeat; read-only maintenance and explicit scoped reconciliation without touch advance; unchanged/changed/deleted rescan; reset ownership isolation, preservation and relinking; schema scope; recovery/no blind replay; and measured latency on representative sources. Run against the intended target, not a substitute. Report pass, fail, blocked or justified not-applicable. A tool definition or protocol test alone does not establish native behavior or UKC/1 conformance.
 
 No changes to the research paper, core identity or touch model are implied.

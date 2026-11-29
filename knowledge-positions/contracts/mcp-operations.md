@@ -1,6 +1,6 @@
-# JITK SDF public MCP contract (1.2.0)
+# JITK SDF public MCP contract (1.3.0)
 
-Normative for all MCP implementations claiming SDF 1.2.0 or later. [SDF](../SDF/README.md) · [Public operations](public-operations.md) · [Lifecycle](../core/lifecycle.md) · [Operational template](../docs/operational-mcp-template.md). This defines the interface, not the implementation. It does not require MCP for a library-only kit or change UKC/1.
+Normative for all MCP implementations claiming SDF 1.3.0 or later. SDF 1.2.0 has its own pinned 26-operation contract; 1.3.0 adds the read-only answer operation (27 total) without changing existing call meanings. [SDF](../SDF/README.md) · [Public operations](public-operations.md) · [Lifecycle](../core/lifecycle.md) · [Operational template](../docs/operational-mcp-template.md). This defines the interface, not the implementation. It does not require MCP for a library-only kit or change UKC/1.
 
 ## Identity and discovery
 
@@ -30,6 +30,7 @@ In addition to common scope and mutation request_id, the following inputs and su
 | reset_enrichment | R | confirm (boolean), ids? (array) | receipt (object: scope, removed derived state, retained knowledge/discoveries, resonance effect) |
 | reset_all | R | confirm (boolean) | receipt (object: scope, cleared counts/state, retained sources and durable findings) |
 | reset_schema | C/A | confirm (boolean) | receipt (object: affected resources, native schema state and recovery) |
+| answer | R | question (object; see [deterministic answer](#deterministic-answer)) | answer (object), evidence (array), leads (array), coverage (object) |
 | get | R | id | record (UKC logical record object) |
 | resolve | R | id | source (object: original span, locator, version and integrity evidence) |
 | neighbors | R | id, filters? (object: relation types?, direction?, limit?) | edges (array of qualified/observed edge objects with canonical IDs and evidence) |
@@ -46,6 +47,28 @@ In addition to common scope and mutation request_id, the following inputs and su
 | resonance_reset | C | confirm (boolean), ids? (array) | receipt (object: cleared learned-use state, unchanged knowledge) |
 
 Arrays of IDs and sources in deterministic enrichment are scope restrictions; when both are supplied both apply. Optional resonance operations follow the [profile](../docs/resonance.md) without affecting touches. Privileged calls are only exposed if legitimately supported and access-controlled; internal writer calls need not be made public. Consumers submit intelligence only through enrich, not privileged low-level writes. Confirmation must be true for destructive calls and never replaces actual authorization. Reset-all clears projections, not original sources or separately durable accepted discoveries; their disposal is not implicit. Maintenance apply requires explicit authorization. A fresh status is read-only unless polling existing jobs, which is also read-only. No LLM call is compulsory for any operation.
+
+## Deterministic answer
+
+The `answer` operation returns the result of a supported question without requiring a generative model. Its required `question` object is one of:
+
+| kind | Required fields | Optional fields | Result value |
+|---|---|---|---|
+| count | kind, query (string), method (advertised method) | options (documented method parameters; no limit) | Nonnegative integer count of distinct matching canonical IDs across the entire selected scope |
+| list | kind, query (string), method | options (documented method parameters including limit) | Array of matching canonical IDs with recorded values or pointers needed for the question |
+| get | kind, id | none | Same logical record as get |
+| resolve | kind, id | none | Same exact verified original-source span as resolve |
+| neighbors | kind, id | filters (same fields as neighbors) | Same evidence-backed relationships as neighbors |
+
+All variants are scoped and authorized like the corresponding primitive. The target may use direct native computation or compose existing supported read operations; it is not required to implement natural-language parsing or another retrieval engine. Free-form question interpretation is a consumer capability or separately advertised extension. An unsupported method/question returns a typed failure, not an invented answer.
+
+Successful data has `answer:{kind,value}` (the value type above), `evidence` (array of evidence references or actual query/aggregation provenance), `leads` (array of canonical IDs with source pointers and applicable method/evidence; empty when none), and `coverage:{complete:boolean,limitations:array}` (limitations are strings; a bounded list declares its bound). Return an exact count only when the full matching set is known; otherwise use partial/unknown and explain the limitation, never extrapolate or count a top-k result as the complete population. Leads are not asserted facts. A genuinely empty complete query is a valid answer; absence of access is not a zero result. Reads do not advance touches or reinforce resonance implicitly.
+
+Generic illustrative request (not runtime evidence):
+
+```json
+{"scope":{"project":"documents"},"question":{"kind":"count","query":"turkey recipes","method":"lexical"}}
+```
 
 ## Failure semantics and extension rules
 

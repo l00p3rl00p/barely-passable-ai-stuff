@@ -39,6 +39,79 @@ class NativeTest(unittest.TestCase):
    finally: k.close()
    other=p/'other';other.mkdir()
    with self.assertRaises(ValueError): Kit(p/'data.lbdb',other,'fixture')
+ def test_native_js_and_owner(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=pathlib.Path(d); root=p/'src';root.mkdir()
+   raw=b'export function hello(x) { return x; }'
+   (root/'a.mjs').write_bytes(raw)
+   k=Kit(p/'db.lbdb',root,'fixture')
+   try:
+    self.assertEqual(k.scan()['status'],'complete')
+    hit=k.search('hello','exact')[0]['id']
+    self.assertEqual(k.get(hit)['lifecycle']['touch'],0)
+    self.assertEqual(k.resolve(hit)['text'],'function hello(x) { return x; }')
+    obs=k.native_observation(hit)
+    self.assertEqual(obs['payload']['type'],'program')
+    self.assertEqual(obs['payload']['end_byte'],len(raw))
+    self.assertIn('tree-sitter',obs['parser'])
+    with self.assertRaisesRegex(ValueError,'database_busy'): Kit(p/'db.lbdb',root,'fixture')
+   finally:k.close()
+   k=Kit(p/'db.lbdb',root,'fixture')
+   try:self.assertEqual(k.resolve(hit)['status'],'exact')
+   finally:k.close()
+ def test_chunked_native_preservation(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=pathlib.Path(d); root=p/'src';root.mkdir()
+   raw=('export function hello(x) { return x; }\n'*100).encode()
+   (root/'a.mjs').write_bytes(raw)
+   k=Kit(p/'db.lbdb',root,'fixture',True)
+   try:
+    self.assertEqual(k.scan()['status'],'complete')
+    hit=k.search('a.mjs','location',1)[0]['id']
+    obs=k.native_observation(hit)
+    self.assertEqual(obs['payload']['end_byte'],len(raw))
+    self.assertGreater(k.q('MATCH (c:JNativeChunk) RETURN count(c)')[0][0],0)
+    self.assertEqual(k.verify_record(hit),[])
+    k.reset_all('.','reset_all_ladybug')
+    self.assertEqual(k.q('MATCH (c:JNativeChunk) RETURN count(c)')[0][0],0)
+   finally:k.close()
+ def test_cooperative_cli(self):
+  import subprocess,sys,os
+  with tempfile.TemporaryDirectory() as d:
+   p=pathlib.Path(d); root=p/'src'; root.mkdir()
+   for i in range(12): (root/f'{i:02}.md').write_text(f'# Source {i}\n\nEvidence.')
+   base=[sys.executable,str(pathlib.Path(__file__).with_name('jitk_ladybug.py')),'--db',str(p/'db.lbdb'),'--root',str(root),'--authority','fixture']
+   blocked=json.loads(subprocess.check_output(base+['--cooperative','scan']))
+   self.assertEqual(blocked['code'],'unauthorized')
+   proc=subprocess.Popen(base+['--admin','--cooperative','scan'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env={**os.environ,'JITK_SCAN_PROGRESS':'1'})
+   try:
+    receipt=json.loads(proc.stderr.readline())
+    rows=json.loads(subprocess.check_output(base+['--wait-lock','search',json.dumps({'query':receipt['key'],'method':'location','limit':1})]))
+    self.assertEqual(rows[0]['currency'],'exact')
+    self.assertIsNone(proc.poll())
+    out,err=proc.communicate(timeout=45)
+    self.assertEqual(proc.returncode,0,err)
+    self.assertEqual(json.loads(out)['status'],'complete')
+   finally:
+    if proc.poll() is None: proc.kill();proc.communicate()
+   self.assertEqual(json.loads(subprocess.check_output(base+['search','{"query":"Source 0","method":"exact"}']))[0]['currency'],'exact')
+ def test_public_session_no_mcp(self):
+  import subprocess,sys
+  with tempfile.TemporaryDirectory() as d:
+   p=pathlib.Path(d); root=p/'src'; root.mkdir();(root/'a.txt').write_text('alpha evidence')
+   base=[sys.executable,str(pathlib.Path(__file__).with_name('jitk_ladybug.py')),'--db',str(p/'db.lbdb'),'--root',str(root),'--authority','fixture']
+   subprocess.check_output(base+['--admin','scan'])
+   proc=subprocess.Popen(base+['session'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+   def call(op,**a):
+    proc.stdin.write(json.dumps({'operation':op,'args':{'scope':{'project':'fixture'},**a}})+'\n');proc.stdin.flush()
+    return json.loads(proc.stdout.readline())
+   try:
+    id=call('search',query='alpha',method='lexical')['data']['results'][0]['id']
+    source=call('resolve',id=id)['data']['source']
+    self.assertEqual(call('resonance_reinforce',id=id,cue='alpha',retrieval_id=source['retrieval_id'])['outcome'],'completed')
+    self.assertEqual(call('resonance_reinforce',id=id,cue='alpha',retrieval_id=source['retrieval_id'])['outcome'],'no_op')
+    self.assertEqual(call('get',id=id)['data']['record']['lifecycle']['touch'],0)
+   finally:proc.stdin.close();proc.wait(timeout=15);proc.stdout.close()
  def test_journal_abort_retry(self):
   with tempfile.TemporaryDirectory() as d:
    p=pathlib.Path(d); root=p/'src';root.mkdir();(root/'a.txt').write_text('alpha')

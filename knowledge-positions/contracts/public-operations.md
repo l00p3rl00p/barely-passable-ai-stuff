@@ -32,6 +32,7 @@ An SDK MAY use idiomatic names, but must supply a conformance adapter offering t
 |---|---|
 | **capabilities()** | Report actual supported adapters, methods, vector profiles, source resolvers, storage, export/import and unsupported features. |
 | **admit(source, observations)** | Deterministic idempotent admission: one common record containing all observed native values and relationships alongside source information; no method-to-method conversion and **zero compulsory LLM calls**. |
+| **answer(question)** | Read-only deterministic answer to a supported, explicitly structured question, returning the actual computed value, evidence/coverage, and canonical leads for continued investigation. Exact counts cover the whole selected query, not a truncated candidate list. Unavailable methods or insufficient evidence return an explicit limitation and grounded leads; no generative LLM is required and no mutation or touch occurs. See the [retrieval contract](../methods/retrieval.md#deterministic-answer-boundary) and [MCP request contract](mcp-operations.md#deterministic-answer). |
 | **get(id)** | Return the same complete logical record across any search route; explicit unknown positions. |
 | **resolve(id, principal)** | Return exact original source span after source-version/integrity and current permission checks, otherwise typed failure. |
 | **neighbors(id, filters)** | Return observed and qualified edges with original type, direction/order, evidence and canonical neighbor IDs. |
@@ -46,7 +47,7 @@ An SDK MAY use idiomatic names, but must supply a conformance adapter offering t
 
 Typed failures include **unsupported_adapter, unsupported_method, source_inaccessible, source_changed, unresolved_location, incomplete_native_payload, invalid_identity, vector_space_mismatch, unqualified_relation, corrupt_record, duplicate_conflict, version_conflict**. Never turn a failed read into a fabricated successful result.
 
-For MCP exposure, the normative [public MCP contract](mcp-operations.md) defines the names, common input/output fields, availability and error semantics. Internal SDK methods remain idiomatic and privileged write methods are not consumer mutation paths.
+For the framework's 1.3.0 release, `answer` is an additive public operation; existing 1.2.0 declarations remain valid only against their pinned revision. For MCP exposure, the normative [public MCP contract](mcp-operations.md) defines the names, common input/output fields, availability and error semantics. Internal SDK methods remain idiomatic and privileged write methods are not consumer mutation paths.
 
 The operations define **what** must happen, not **which package** implements it. An HTTP server, MCP plugin, CLI, UI, graph database, Python process or Rust binary is a deployment choice.
 

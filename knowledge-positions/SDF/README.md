@@ -6,9 +6,9 @@ title: "Knowledge Positions — Software Development Framework (SDF)"
 
 [Knowledge Positions home](../README.md)
 
-## Framework release: 1.2.0
+## Framework release: 1.3.0
 
-Stable framework identifier: `jitk-kp-sdf`. This release supersedes SDF 1.1.0 at commit `86f4bbb7df8d81674a07365fd6c67ba506ec68c2` by defining the complete shared MCP interface as a normative contract. It incorporates the generic native lifecycle, controlled enrichment, maintenance and operational identity requirements. The UKC/1 record, pinned OKF interchange version, Evolution profile and research paper retain their independent versions. No record migration is implied.
+Stable framework identifier: `jitk-kp-sdf`. This release supersedes SDF 1.2.0 at commit `64f57918ddb6cf4fc0f3baf4f07608229a4f8bf8`. It reconciles the complete framework with its mission, adds an explicit deterministic answer operation to the shared MCP contract, and harmonizes the normative index, implementation guidance and conformance checks. Existing 1.2.0 implementations retain their declared version until verified against this release. It incorporates the generic native lifecycle, controlled enrichment, maintenance and operational identity requirements. The UKC/1 record, pinned OKF interchange version, Evolution profile and research paper retain their independent versions. No record migration is implied.
 
 Every SDF implementation and component must declare its framework affiliation, exact specification revision, role, implementation revision and actual conformance status. See the normative [implementation identity contract](../contracts/public-operations.md#framework-implementation-identity) and [verification requirements](../conformance/requirements.md#framework-identity-verification). The [public MCP contract](../contracts/mcp-operations.md) defines the shared wire interface; the operational template is assembly guidance. New compatible requirements increment the SDF minor version; corrections increment patch; incompatible contract changes require a major version. Pin the actual immutable specification revision in every implementation; do not claim compatibility solely from a name or version number.
 
@@ -21,7 +21,7 @@ You do not need to read every Markdown file. Pick the task you want to complete 
 | Understand the method | [First Law](../contracts/first-law.md) |
 | Build or improve a kit | [Implementation cookbook](../docs/implementer-guide.md) |
 | Know what data to capture | [Complete capture reference](../contracts/common-record.md) |
-| Expose target-specific operational tools | [Operational MCP template](../docs/operational-mcp-template.md) |
+| Expose target-specific operational tools | [Normative MCP contract](../contracts/mcp-operations.md); [assembly template](../docs/operational-mcp-template.md) |
 | Check a kit or its implementation status | [Conformance](../conformance/requirements.md) |
 | Find the existing Rust components | [Rust component guide](../languages/rust/README.md) |
 | Run a native deterministic enrichment/maintenance example | [Native lifecycle example](../examples/native-lifecycle/README.md) |
@@ -30,6 +30,10 @@ You do not need to read every Markdown file. Pick the task you want to complete 
 | Read the research | [The paper](../paper/README.md) |
 
 JITK is an approach to making knowledge available when needed. KP represents knowledge through Location, Relation, Proximity and Resonance (optional learned-use profile; [contract and fixture](../docs/resonance.md)). UKC is the common record contract; OKF is the external interoperability format; the SDF is the development framework; kits implement it against native targets. The paper is an independent research perspective.
+
+## Authoritative framework (not examples)
+
+The [complete specification index](../unified-knowledge-context.md#contract-sections) leads to the normative contracts, core lifecycle, retrieval/method requirements, reader fidelity and conformance. The cookbook, generic runtime examples, research and target implementation inventories are separately labeled guidance or evidence; they cannot replace the requirements. A framework release identifies this entire set, not only this folder or the MCP contract.
 
 ## Build a kit: read in this order
 
@@ -41,7 +45,7 @@ Each step has one primary document. Follow its supporting links only when needed
 | 2. Capture | [Common record](../contracts/common-record.md) | You can list required/conditional fields and unknown-value behavior. |
 | 3. Process | [Lifecycle](../core/lifecycle.md) | You can distinguish touch 0–3, deterministic access enrichment and independent native maintenance; native ingestion is independently defined in the [native ingestion contract](../contracts/native-ingestion.md). |
 | 4. Assemble | [SIPOC cookbook](../docs/implementer-guide.md) | You know the supplier, input, process, output, customer, native capabilities and checks for each selected component. |
-| 5. Verify | [Conformance requirements](../conformance/requirements.md) | You can report actual pass, fail, blocked and unsupported results. |
+| 5. Verify | [Conformance requirements and whole-framework checklist](../conformance/requirements.md) | You can account for every applicable requirement with actual pass, fail, blocked, unsupported or unverified results. |
 
 ## Reference map — open only as needed
 

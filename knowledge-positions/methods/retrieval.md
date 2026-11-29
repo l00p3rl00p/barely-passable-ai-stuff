@@ -8,6 +8,10 @@ title: "9. Retrieval and investigative loop"
 
 **Answer first; preserve the path forward.** A successful JITK response MUST address the original query with an answer or the best evidence-supported likely answer, explicitly qualifying uncertainty. It also returns enough relevant identity, source location, known relationships or other navigational positions to verify, expand, narrow, rank or continue the investigation. Do not return positions alone when the available evidence supports an answer, and do not load whole sources merely to supply navigational context. If the evidence cannot support even a provisional answer, state that limitation and return the strongest grounded leads rather than inventing one.
 
+### Deterministic answer boundary
+
+A JITK consumer can ask a supported structured question through the [public answer operation](../contracts/public-operations.md) and [MCP contract](../contracts/mcp-operations.md#deterministic-answer). The application returns the actual result and a reusable evidence path: counts, matching records/fields, native relations, or exact original spans. Answer from touch 0 as soon as the necessary values are present; do not wait for enrichment. Counts must reflect the complete authorized selector, never just a bounded ranked list. Unknown or incomplete coverage is not zero. A question requiring interpretation or unsupported computation can be handled by the consumer using returned grounded leads; no mandatory model, universal query engine, or new data store is introduced. The primitive search/get/resolve/neighbors operations remain independently callable and need not be sequenced through answer.
+
 An agent may choose any route:
 1. Exact location known → read that original span.
 2. Name/title known → literal search resolves a record ID.

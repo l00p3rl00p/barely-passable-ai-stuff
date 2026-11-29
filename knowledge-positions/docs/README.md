@@ -3,6 +3,8 @@ type: MarkdownDocument
 title: "Implementation and operational guidance"
 ---
 # Implementation and operational guidance
+
+The [normative specification index](../unified-knowledge-context.md#contract-sections) and [public MCP contract](../contracts/mcp-operations.md) own the requirements. These documents explain assembly or record historical implementation evidence.
 [Back to the SDF guide](../SDF/README.md)
 
 Start with [the implementation cookbook](implementer-guide.md) if building or improving a kit.

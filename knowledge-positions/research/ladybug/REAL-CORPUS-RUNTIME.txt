@@ -1,0 +1,19 @@
+SDF 1.3.0 restored pin 1e9a3a88dd721d3dad9e617f1cbaf831260ec034; Ladybug 0.3.0; Python 3.12.14; real-ladybug 0.15.3
+Fresh isolated Python environment, Node absent on PATH, only declared kit files and dependencies installed.
+Ran 6 tests in 6.478s
+OK
+scan {"status": "complete", "results": [{"key": "a.md", "status": "admitted", "count": 7}, {"key": "b.md", "status": "admitted", "count": 7}], "seconds": 0.11432925799999794, "llm_calls": 0}
+health {"target": "ladybug", "scope": ".", "checked_at": "2026-11-29T21:56:17.168845+00:00", "records": 14, "issues": [], "health": "ok"}
+reset {"scan": {"status": "complete", "results": [{"key": "a.md", "status": "admitted", "count": 7}, {"key": "b.md", "status": "admitted", "count": 7}], "seconds": 0.12257146299998567, "llm_calls": 0}, "unresolved_findings": []}
+Ran 2 tests in 14.666s
+OK
+Native adversarial: multi-evidence atomicity, structured search, cross-DB rebuild, stale-edge exclusion, OKF roundtrip and corruption rejection PASS
+SDF-ID-01: identity fields, discovery/status consistency PASS
+SDF-MCP-01 seam: 27 operation declarations, typed envelopes, scope, privilege, retry, selected reset, evidence, retrieval, and real stdio behavior PASS; unsupported backend features remain explicit.
+DSH corpus: 194 sources, 26866 positions, 0 failed, 196.554 s, 0 LLM calls; reopened.
+DSH full status: completed ok, 26866 records, 0 issues, 36.260 s.
+Actual DSH large source: 681895 bytes, 3272 positions, 39.109 s, exact native read after reopen 5.55 s.
+Actual SOUP: public CLI exact emit source, graph contains, lexical/vector same canonical ID, explicit two-source discovery touch2, reset 582 removed/148 rebuilt/1 relinked, verify valid.
+Cooperative real contract scan: first source query during scan 0.662 s; seven sources completed in 3.124 s.
+Independent red-team: native chunk round-trip/corruption, exact and partial counts, session resonance, cooperative visibility/authorization, missing native edge/vector repair and independent post-repair validity PASS.
+Barely Passable corpus: 189 unchanged receipts, 65083 positions, 0 failures, 0 LLM calls; final reconciliation 58.12 s at buffer 1536 MB; no pending WAL. Fresh public CLI reopened; answer count First Law = 68, complete 189/189 coverage, zero missing/absent/stale/unavailable/count mismatch.

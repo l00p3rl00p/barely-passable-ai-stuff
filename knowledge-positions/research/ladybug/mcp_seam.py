@@ -1,4 +1,4 @@
-"""SDF 1.2.0 wire adapter for the existing Ladybug kit.
+"""SDF 1.3.0 wire adapter for the existing Ladybug kit.
 
 Single bound project; no partition support. Native storage and algorithms stay
 in Kit. Incomplete backend capabilities are reported rather than invented.
@@ -13,7 +13,7 @@ from mcp.types import Tool
 from jitk_ladybug import dump, sha, SPACE
 
 DEST='ladybug'
-REV='64f57918ddb6cf4fc0f3baf4f07608229a4f8bf8'
+REV='1e9a3a88dd721d3dad9e617f1cbaf831260ec034'
 TEXT={'type':'string','minLength':1,'pattern':r'\S'}
 ID={'type':'string','pattern':'^ukc:v1:[a-f0-9]{64}$'}
 BOOL={'type':'boolean'}
@@ -37,6 +37,12 @@ FIELDS={
  'maintain':({'apply':BOOL},[]),'verify':({'ids':IDS},['ids']),
  'get':({'id':ID},['id']),'resolve':({'id':ID},['id']),
  'neighbors':({'id':ID,'filters':obj({'relation_types':arr(TEXT),'direction':{'enum':['incoming','outgoing','both']},'limit':LIMIT})},['id']),
+ 'answer':({'question':{'oneOf':[
+     obj({'kind':{'const':'count'},'query':TEXT,'method':{'enum':['exact','lexical','structural','vector']},'options':obj({})},['kind','query','method']),
+     obj({'kind':{'const':'list'},'query':TEXT,'method':{'enum':['exact','lexical','structural','vector']},'options':obj({'limit':LIMIT})},['kind','query','method']),
+     *[obj({'kind':{'const':kind},'id':ID},['kind','id']) for kind in ('get','resolve')],
+     obj({'kind':{'const':'neighbors'},'id':ID,'filters':obj({'relation_types':arr(TEXT),'direction':{'enum':['incoming','outgoing','both']},'limit':LIMIT})},['kind','id'])
+ ]}},['question']),
  'search':({'query':TEXT,'method':{'enum':['exact','lexical','structural','vector']},'options':obj({'limit':LIMIT})},['query','method']),
  'reset_knowledge':({'confirm':BOOL,'sources':SOURCES},['confirm']),
  'reset_enrichment':({'confirm':BOOL,'ids':IDS},['confirm']),
@@ -56,7 +62,7 @@ UNSUPPORTED={'admit':'External scanner observation admission not wired', 'put_ve
 OUTCOMES=['completed','no_op','accepted','running','partial','failed','blocked','unsupported','unknown']
 ENVELOPE=obj({'operation':TEXT,'destination':{'const':DEST},'scope':{'anyOf':[SCOPE,{'type':'null'}]},'outcome':{'enum':OUTCOMES},'data':OBJ,'errors':{'type':'array','items':obj({'code':TEXT,'message':TEXT},['code','message'])},'operation_id':{'type':['string','null']}},['operation','destination','scope','outcome','data','errors','operation_id'])
 # Operation-specific successful data requirements.
-DATA_FIELDS={'capabilities':['identity','operations','extensions','methods','profiles'],'list_projects':['projects'],'status':['identity','status'],'maintain':['health','findings','repairs','verification'],'verify':['findings','valid'],'get':['record'],'resolve':['source'],'neighbors':['edges'],'search':['results'],'export_okf':['assets'],'resonance_activate':['results'],'native_observation':['observation']}
+DATA_FIELDS={'capabilities':['identity','operations','extensions','methods','profiles'],'list_projects':['projects'],'status':['identity','status'],'maintain':['health','findings','repairs','verification'],'verify':['findings','valid'],'get':['record'],'resolve':['source'],'neighbors':['edges'],'search':['results'],'answer':['answer','evidence','leads','coverage'],'export_okf':['assets'],'resonance_activate':['results'],'native_observation':['observation']}
 def schema(op):
     fields,required=(FIELDS.get(op) or EXTENSIONS[op][:2]); fields=dict(fields); required=list(required)
     if op not in UNSCOPED: fields['scope']=SCOPE; required.append('scope')
@@ -65,7 +71,7 @@ def schema(op):
 def output_schema(op):
     result=json.loads(json.dumps(ENVELOPE)); result['properties']['operation']={'const':op}
     fields=DATA_FIELDS.get(op,['receipt'])
-    data_types={'extensions':'array','methods':'array','profiles':'array','projects':'array','findings':'array','repairs':'array','valid':'boolean','edges':'array','results':'array','assets':'array'}
+    data_types={'evidence':'array','leads':'array','extensions':'array','methods':'array','profiles':'array','projects':'array','findings':'array','repairs':'array','valid':'boolean','edges':'array','results':'array','assets':'array'}
     result['allOf']=[{'if':{'properties':{'outcome':{'enum':['completed','no_op']}}},'then':{'properties':{'data':{'required':fields,'properties':{k:{'type':data_types.get(k,'object')} for k in fields}}}}}]
     return result
 class Fault(Exception):
@@ -226,6 +232,37 @@ class Seam:
             self.get(a['id']); f=a.get('filters',{}); edges=k.neighbors(a['id'])
             edges=[e for e in edges if (not f.get('relation_types') or e['predicate'] in f['relation_types']) and (f.get('direction','both')=='both' or (e['subject'] if f['direction']=='outgoing' else e['target'])==a['id'])]
             return done,{'edges':edges[:f.get('limit',20)]}
+        if op=='answer':
+            question=a['question']; kind=question['kind']; leads=[]; limitations=[]
+            coverage=k.admission_coverage() if kind in ('count','list') else {}
+            if any(coverage.get(key) for key in ('missing_sources','absent_sources','stale_sources','unavailable_sources','count_mismatch_sources')): limitations.append('Project admission incomplete or reconciliation required')
+            if kind=='count':
+                method=question['method']; query=question['query']
+                value=k.count_matches(query,'location' if method=='structural' else method)
+                if limitations:
+                    return 'partial',{'answer':{'kind':kind,'value':None},'evidence':[{'method':method,'query':query,'admitted_matches':value}],'leads':[],'coverage':{'complete':False,'limitations':limitations,**coverage}}
+                if method=='vector' and k.q('MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL RETURN count(n)')[0][0]:
+                    return 'partial',{'answer':{'kind':kind,'value':None},'evidence':[{'method':method,'query':query,'indexed_matches':value}],'leads':[],'coverage':{'complete':False,'limitations':['Unenriched positions lack vectors; full population count unknown']}}
+            elif kind=='list':
+                method=question['method']; query=question['query']; limit=question.get('options',{}).get('limit',20); coverage['limit']=limit
+                _,data=self.execute('search',{'query':query,'method':method,'options':{'limit':limit}},oid)
+                value=data['results']; leads=value
+                if k.count_matches(query,'location' if method=='structural' else method)>limit: limitations.append('Bounded list limit='+str(limit))
+                if method=='vector' and k.q('MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL RETURN count(n)')[0][0]: limitations.append('Unenriched positions lack vectors')
+            else:
+                if kind=='resolve':
+                    rec=self.get(question['id']); resolved=k.resolve(question['id'])
+                    if resolved['status']!='exact': raise Fault(resolved['status'],'Original span could not be resolved')
+                    value={'id':question['id'],'locator':rec['source'],'version':rec['source']['version'],'integrity':rec['evidence'],'span':rec['location'],'bytes_base64':resolved['bytes_base64'],'text':resolved['text']}
+                else:
+                    _,data=self.execute(kind,{key:v for key,v in question.items() if key!='kind'},oid)
+                    value=data[{'get':'record','neighbors':'edges'}[kind]]
+                if kind=='neighbors':
+                    f=question.get('filters',{}); limit=f.get('limit',20); coverage['limit']=limit
+                    all_edges=[e for e in k.neighbors(question['id']) if (not f.get('relation_types') or e['predicate'] in f['relation_types']) and (f.get('direction','both')=='both' or (e['subject'] if f['direction']=='outgoing' else e['target'])==question['id'])]
+                    if len(all_edges)>limit: limitations.append('Bounded neighbors limit='+str(limit))
+                leads=[{'id':question['id'],'source':k.get(question['id'])['source']}]
+            return ('partial' if limitations else done),{'answer':{'kind':kind,'value':value},'evidence':[{'operation':kind,'question':question,'scope':self.project()}],'leads':leads,'coverage':{'complete':not limitations,'limitations':limitations,**coverage}}
         if op=='search':
             method=a['method']; out=k.search(a['query'],'location' if method=='structural' else method,a.get('options',{}).get('limit',20))
             for row in out: row['method']=method; row['source']=self.get(row['id'])['source']
@@ -255,7 +292,9 @@ class Seam:
             return done,{'health':health,'findings':before['issues'],'repairs':repairs,'verification':{'applied':apply,'remaining':remaining,'valid':not remaining}}
         if op=='verify':
             ids=set(a['ids']); records=[self.get(i) for i in ids]
-            h=k.maintain(); findings=[x for x in h['issues'] if 'id' not in x or x['id'] in ids]
+            findings=[]
+            try: k.events()
+            except ValueError as e: findings.append({'issue':'journal_pending','detail':str(e)})
             for r in records:
                 id=r['id']
                 for issue in k.verify_record(id):
@@ -292,7 +331,7 @@ class Seam:
                         k.append_event(event); k.append_event({'commit':event['finding']['operation_id']}); existing.add(event['finding']['operation_id'])
                 findings=k.events()
             if op=='reset_all':
-                counts={table:k.q(f'MATCH (n:{table}) RETURN count(n)')[0][0] for table in ('JItem','JNative','JReceipt','JUse')}
+                counts={table:k.q(f'MATCH (n:{table}) RETURN count(n)')[0][0] for table in ('JItem','JNative','JNativeChunk','JReceipt','JUse')}
                 k.reset_all('.','reset_all_ladybug')
                 after_counts={table:k.q(f'MATCH (n:{table}) RETURN count(n)')[0][0] for table in counts}
                 cleared={table:counts[table]-after_counts[table] for table in counts}
@@ -333,7 +372,7 @@ class Seam:
         raise Fault('unsupported_operation','Operation not implemented','unsupported')
 
 def serve(kit):
-    seam=Seam(kit); server=Server('just-in-time-knowledge-ladybug',version='0.2.0-mcp.2')
+    seam=Seam(kit); server=Server('just-in-time-knowledge-ladybug',version='0.3.0')
     @server.list_tools()
     async def tools(): return seam.tools()
     @server.call_tool(validate_input=False)

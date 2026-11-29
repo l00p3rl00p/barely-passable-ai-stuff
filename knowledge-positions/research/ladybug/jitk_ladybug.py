@@ -1,12 +1,16 @@
 """Independent Ladybug native kit. No consumer Cypher interface."""
+import fcntl, zlib
 import argparse, ast, base64, csv, hashlib, io, json, math, os, re, sys, time
 from pathlib import Path
 from contextlib import contextmanager
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
 import real_ladybug as lb
 from markdown_it import MarkdownIt
 import yaml
+from tree_sitter import Language, Parser
+import tree_sitter_javascript as tsjs
+import tree_sitter_typescript as tsts
 
 def dump(x): return json.dumps(x, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
 def sha(x): return hashlib.sha256(x if isinstance(x,bytes) else x.encode()).hexdigest()
@@ -26,9 +30,27 @@ def token_native(t):
 def parse(raw,key):
     """Limited local native reader, not the universal Rust scanner."""
     ext=Path(key).suffix.lower()
-    if ext not in {'.py','.md','.txt','.csv','.json'}:
+    if ext in {'.js','.mjs','.cjs','.jsx','.ts','.tsx'}:
+        language=Language(tsts.language_tsx() if ext=='.tsx' else tsts.language_typescript() if ext=='.ts' else tsjs.language())
+        parser=Parser(language)
+        tree=parser.parse(raw)
+        def encode(n):
+            return {'type':n.type,'grammar_name':n.grammar_name,'start_byte':n.start_byte,'end_byte':n.end_byte,'start_point':list(n.start_point),'end_point':list(n.end_point),'named':n.is_named,'extra':n.is_extra,'error':n.is_error,'missing':n.is_missing,'has_error':n.has_error,'children':[{'field':n.field_name_for_child(i),'node':encode(c)} for i,c in enumerate(n.children)]}
+        payload=encode(tree.root_node)
+        def walk(n,path,parent):
+            selected=n.is_named and n.type in ('function_declaration','generator_function_declaration','class_declaration','method_definition','interface_declaration','type_alias_declaration','enum_declaration','variable_declarator','import_statement','export_statement')
+            if selected:
+                name=n.child_by_field_name('name')
+                index=len(units)
+                units.append({'key':path,'kind':n.type,'name':raw[name.start_byte:name.end_byte].decode('utf-8','replace') if name else None,'span':[n.start_byte,n.end_byte],'parent':parent,'native':{'type':n.type,'start_byte':n.start_byte,'end_byte':n.end_byte,'has_error':n.has_error,'tree_path':path}})
+                parent=index
+            for i,c in enumerate(n.children): walk(c,path+'/'+str(i),parent)
+        units=[]
+        walk(tree.root_node,'tree',None)
+        return {'parser':'tree-sitter/'+('typescript-0.23.2' if ext in ('.ts','.tsx') else 'javascript-0.25.0'),'payload':payload,'units':units}
+    try: s=raw.decode('utf-8')
+    except UnicodeDecodeError:
         return {'parser':'opaque','payload':None,'units':[]}
-    s=raw.decode('utf-8')
     lines=s.splitlines(keepends=True); offsets=[0]
     for line in lines: offsets.append(offsets[-1]+len(line.encode()))
     units=[]
@@ -59,15 +81,25 @@ def parse(raw,key):
     return {'parser':parser,'payload':payload,'units':[]}
 
 class Kit:
-    def __init__(self,db,root,authority,admin=False):
+    def __init__(self,db,root,authority,admin=False,wait_lock=False):
         self.retrieved=set(); self.root=Path(root).resolve(strict=True); self.authority=authority; self.admin=admin
         self.dbpath=Path(db).resolve()
         if self.dbpath.is_relative_to(self.root): raise ValueError('database must be outside source scope')
         self.dbpath.parent.mkdir(parents=True,exist_ok=True)
+        self.lock=self.dbpath.with_suffix(self.dbpath.suffix+'.lock').open('a')
+        try: fcntl.flock(self.lock,fcntl.LOCK_EX | (0 if wait_lock else fcntl.LOCK_NB))
+        except BlockingIOError:
+            self.lock.close()
+            raise ValueError('database_busy: one Ladybug database owner at a time')
         self.journal=self.dbpath.with_suffix('.discoveries.jsonl')
-        self.db=lb.Database(str(self.dbpath),buffer_pool_size=128*1024*1024); self.c=lb.Connection(self.db)
+        try:
+            self.db=lb.Database(str(self.dbpath),buffer_pool_size=int(os.environ.get("JITK_LADYBUG_BUFFER_MB","1024"))*1024*1024,max_num_threads=2,checkpoint_threshold=128*1024*1024); self.c=lb.Connection(self.db)
+        except BaseException:
+            self.lock.close()
+            raise
         for q in [
             'CREATE NODE TABLE IF NOT EXISTS JNative(id STRING PRIMARY KEY, sourceKey STRING, version STRING, payload STRING)',
+            'CREATE NODE TABLE IF NOT EXISTS JNativeChunk(id STRING PRIMARY KEY, observationId STRING, ordinal INT64, payload STRING)',
             'CREATE NODE TABLE IF NOT EXISTS JItem(id STRING PRIMARY KEY, sourceKey STRING, version STRING, active BOOL, record STRING, searchable STRING, vec FLOAT[512])',
             'CREATE REL TABLE IF NOT EXISTS JEdge(FROM JItem TO JItem, edgeKey STRING, data STRING)',
             'CREATE NODE TABLE IF NOT EXISTS JReceipt(sourceKey STRING PRIMARY KEY, version STRING, count INT64)',
@@ -82,7 +114,9 @@ class Kit:
             if self.q('MATCH (n:JItem) RETURN count(n)')[0][0]:
                 self.close(); raise ValueError('unbound existing kit requires explicit migration')
             self.q("CREATE (n:JConfig {id:'scope',value:$v})",v=binding)
-    def close(self): self.c.close(); self.db.close()
+    def close(self):
+        try: self.c.close(); self.db.close()
+        finally: self.lock.close()
     def q(self,query,**p):
         # The 0.15.x binding crashes on long string parameters; serialize
         # only typed values into fixed internal Cypher templates.
@@ -146,6 +180,29 @@ class Kit:
             p=0 if u['parent'] is None else u['parent']+1
             out[p]['relations'].append({'subject':out[p]['id'],'target':out[i]['id'],'predicate':'contains','origin':'native-parser','qualification':'observed','evidence':{'source_version':version,'child_key':u['key']},'order':i})
         return out
+    def store_observation(self,id,key,version,obs):
+        payload=dump(obs)
+        with self.tx():
+            self.q('MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c',id=id)
+            if len(payload.encode())>128*1024:
+                encoded=base64.b64encode(zlib.compress(payload.encode(),level=6)).decode()
+                parts=[encoded[i:i+65536] for i in range(0,len(encoded),65536)]
+                for i,part in enumerate(parts):
+                    self.q('CREATE (c:JNativeChunk {id:$key,observationId:$id,ordinal:$i,payload:$p})',key=id+':'+str(i),id=id,i=i,p=part)
+                payload=dump({'storage':'zlib-base64-chunks-v1','sha256':sha(payload),'count':len(parts)})
+            self.q('MERGE (n:JNative {id:$id}) SET n.sourceKey=$k,n.version=$v,n.payload=$p',id=id,k=key,v=version,p=payload)
+    def read_observation(self,id):
+        rows=self.q('MATCH (n:JNative {id:$id}) RETURN n.payload',id=id)
+        if not rows: raise ValueError('incomplete_native_payload')
+        meta=json.loads(rows[0][0])
+        if meta.get('storage')!='zlib-base64-chunks-v1': return meta
+        parts=self.q('MATCH (c:JNativeChunk) WHERE c.observationId=$id RETURN c.ordinal,c.payload ORDER BY c.ordinal',id=id)
+        if [x[0] for x in parts]!=list(range(meta['count'])): raise ValueError('incomplete_native_payload')
+        try:
+            raw=zlib.decompress(base64.b64decode(''.join(x[1] for x in parts),validate=True))
+            if sha(raw)!=meta['sha256']: raise ValueError('corrupt_record')
+            return json.loads(raw)
+        except (ValueError,zlib.error,KeyError): raise ValueError('corrupt_record') from None
     def scan_one(self,p):
         key=self.key(p); raw=p.read_bytes(); version='sha256:'+sha(raw)
         receipt=self.q('MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count',k=key)
@@ -153,8 +210,8 @@ class Kit:
         if receipt==[[version,count]] and count>0: return {'key':key,'status':'unchanged','count':count}
         obs=parse(raw,key); native_id=identity(self.authority,key,version,'native','source')
         # Independent native emission transaction; writer reads stored observation afterwards.
-        self.q('MERGE (n:JNative {id:$id}) SET n.sourceKey=$k,n.version=$v,n.payload=$p',id=native_id,k=key,v=version,p=dump(obs))
-        obs=json.loads(self.q('MATCH (n:JNative {id:$id}) RETURN n.payload',id=native_id)[0][0])
+        self.store_observation(native_id,key,version,obs)
+        obs=self.read_observation(native_id)
         records=self.make_records(key,raw,obs)
         with self.tx():
             self.q('MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version<>$v SET n.active=false',k=key,v=version)
@@ -165,10 +222,22 @@ class Kit:
                 for e in r['relations']: self.edge(e)
             self.q('MERGE (r:JReceipt {sourceKey:$k}) SET r.version=$v,r.count=$n',k=key,v=version,n=len(records))
         return {'key':key,'status':'admitted','count':len(records)}
+    def checkpoint_if_needed(self,force=False):
+        wal=self.dbpath.with_suffix(self.dbpath.suffix+'.wal')
+        if wal.exists() and (force or wal.stat().st_size>2*1024*1024): self.q('CHECKPOINT')
     def link_sources(self,scope):
-        records=self.records(scope)
-        allroots={r['source']['key']:r['id'] for r in self.records() if r['unit_key']=='source' and self.resolve(r['id'])['status']=='exact'}
-        for r in records:
+        scopekey=self.key(self.path(scope))
+        allroots={}
+        for key,version in self.q('MATCH (r:JReceipt) RETURN r.sourceKey,r.version'):
+            try:
+                if 'sha256:'+sha(self.path(key).read_bytes())==version:
+                    allroots[key]=identity(self.authority,key,version,'source','source')
+            except OSError: continue
+        rows=self.q('MATCH (n:JItem) WHERE n.active=true AND n.record CONTAINS $needle RETURN n.sourceKey,n.record',needle='"kind":"inline"')
+        for key,record in rows:
+            if scopekey!='.' and key!=scopekey and not key.startswith(scopekey+'/'): continue
+            r=json.loads(record)
+            if r['kind']!='inline': continue
             if r['source']['key'] not in allroots: continue
             obsolete=[e for e in r['relations'] if e['predicate']=='links_to' and e['origin']=='native-parser' and e['target'] not in allroots.values()]
             if obsolete:
@@ -190,12 +259,19 @@ class Kit:
                 if edge not in r['relations']:
                     with self.tx():
                         r['relations'].append(edge); self.save(r); self.edge(edge)
+                    self.checkpoint_if_needed()
     def scan(self,scope: str='.'):
         start=time.monotonic(); results=[]
         for p in self.files(scope):
-            try: results.append(self.scan_one(p))
-            except Exception as e: results.append({'key':self.key(p),'status':'failed','error':str(e)})
+            try: result=self.scan_one(p)
+            except Exception as e: result={'key':self.key(p),'status':'failed','error':str(e)}
+            # Native checkpoint failure is not an ordinary per-source rejection.
+            # Stop rather than continue writing into an uncertain projection.
+            self.checkpoint_if_needed()
+            results.append(result)
+            if os.environ.get('JITK_SCAN_PROGRESS'): print(dump(result),file=sys.stderr,flush=True)
         self.link_sources('.')
+        self.checkpoint_if_needed(force=True)
         return {'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':time.monotonic()-start,'llm_calls':0}
     def rescan(self,scope: str='.'):
         # Explicit deleted source locator can be reconciled without scanning an absent file.
@@ -290,9 +366,32 @@ class Kit:
             return [{'id':i,'score':s,'method':method,'currency':self.resolve(i)['status']} for i,s in rows if s>0]
         if method not in ('lexical','exact','location'): raise ValueError('unsupported_method')
         if method=='exact':
-            return [{'id':r['id'],'method':method,'currency':self.resolve(r['id'])['status']} for r in self.records() if query in (r['id'],r['source']['key'],r['values'].get('name'))][:limit]
+            return [{'id':r['id'],'method':method,'currency':self.resolve(r['id'])['status']} for r in self.exact_matches(query)[:limit]]
         rows=self.q('MATCH (n:JItem) WHERE n.active=true AND '+('n.sourceKey=$q' if method=='location' else '(n.sourceKey=$q OR n.searchable=$q)' if method=='exact' else 'lower(n.searchable) CONTAINS lower($q)')+' RETURN n.id LIMIT $l',q=query,l=limit)
         return [{'id':i,'method':method,'currency':self.resolve(i)['status']} for i, in rows]
+    def exact_matches(self,query):
+        rows=self.q('MATCH (n:JItem) WHERE n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.record CONTAINS $needle) RETURN n.record',q=query,needle='"name":'+dump(query))
+        return [r for r in (json.loads(row[0]) for row in rows) if query in (r['id'],r['source']['key'],r['values'].get('name'))]
+    def admission_coverage(self):
+        expected={self.key(p):p for p in self.files('.')}
+        admitted={k:(v,n) for k,v,n in self.q('MATCH (r:JReceipt) RETURN r.sourceKey,r.version,r.count')}
+        active_counts=dict(self.q('MATCH (n:JItem) WHERE n.active=true RETURN n.sourceKey,count(n)'))
+        common=expected.keys() & admitted.keys()
+        stale=unavailable=0
+        for key in common:
+            try: stale+=('sha256:'+sha(expected[key].read_bytes())!=admitted[key][0])
+            except OSError: unavailable+=1
+        return {'expected_sources':len(expected),'admitted_sources':len(common),'missing_sources':len(expected.keys()-admitted.keys()),'absent_sources':len(admitted.keys()-expected.keys()),'stale_sources':stale,'unavailable_sources':unavailable,'count_mismatch_sources':sum(active_counts.get(k,0)!=admitted[k][1] for k in common)}
+    def count_matches(self,query,method):
+        if method=='exact':
+            return len(self.exact_matches(query))
+        if method=='vector':
+            v=vector(query)
+            if v is None: return 0
+            return self.q('MATCH (n:JItem) WHERE n.active=true AND n.vec IS NOT NULL AND array_cosine_similarity(n.vec,CAST($v AS FLOAT[512]))>0 RETURN count(DISTINCT n.id)',v=v)[0][0]
+        if method not in ('lexical','location'): raise ValueError('unsupported_method')
+        condition='n.sourceKey=$q' if method=='location' else 'lower(n.searchable) CONTAINS lower($q)'
+        return self.q('MATCH (n:JItem) WHERE n.active=true AND '+condition+' RETURN count(DISTINCT n.id)',q=query)[0][0]
     def refresh(self,r):
         text=self.search_text(r); v=vector(text)
         r['proximity']={'status':'known' if v else 'unknown','space':SPACE,'dimensions':512,'encoder':'sha256 signed counts; Unicode casefold word runs; L2; float32 storage','input_sha256':sha(text),'vector':v}
@@ -410,33 +509,62 @@ class Kit:
             r['lifecycle']['touch']=max(2,r['lifecycle']['touch']+1); self.refresh(r)
         if not existing: self.append_event({'commit':op})
         return {'status':'complete','touch':r['lifecycle']['touch'],'id':id,'finding':f}
-    def vector_ok(self,r):
+    @staticmethod
+    def vector_matches(r,actual):
         expected=r['proximity'].get('vector')
-        actual=self.q('MATCH (n:JItem {id:$id}) RETURN n.vec',id=r['id'])[0][0]
         return (actual is None if expected is None else actual is not None and len(actual)==len(expected) and all(abs(a-b)<1e-6 for a,b in zip(actual,expected)))
+    def vector_ok(self,r):
+        actual=self.q('MATCH (n:JItem {id:$id}) RETURN n.vec',id=r['id'])[0][0]
+        return self.vector_matches(r,actual)
+    def audit_snapshot(self):
+        rows=self.q('MATCH (n:JItem) WHERE n.active=true RETURN n.id,n.record,n.vec')
+        records={id:json.loads(record) for id,record,_ in rows}
+        vectors={id:vec for id,_,vec in rows}
+        links=defaultdict(set)
+        for a,b,edge in self.q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.active=true AND b.active=true RETURN a.id,b.id,e.data'):
+            # Native materialized edges are stored as canonical JSON.
+            canonical=dump(json.loads(edge));links[a].add(canonical);links[b].add(canonical)
+        return {'records':records,'vectors':vectors,'links':links,'raw':{}}
+    def snapshot_state(self,r,snapshot):
+        key=r['source']['key']; rawcache=snapshot['raw']
+        if key not in rawcache:
+            try:
+                raw=self.path(key).read_bytes();rawcache[key]=(raw,'sha256:'+sha(raw))
+            except (OSError,ValueError):rawcache[key]=(None,None)
+        raw,version=rawcache[key]
+        if raw is None:return 'source_inaccessible'
+        if version!=r['source']['version']:return 'source_changed'
+        span=r['location']['span']
+        if span is None:return 'unresolved_location'
+        start,end=span
+        if not 0<=start<=end<=len(raw) or sha(raw[start:end])!=r['evidence']['span_sha256']:return 'corrupt_record'
+        return 'exact'
     def maintain(self,scope: str='.',apply: bool=False):
         if apply and not self.admin: raise PermissionError('admin required')
-        issues=[]; records=self.records(scope)
+        issues=[]; snapshot=self.audit_snapshot(); key=self.key(self.path(scope))
+        records=[r for r in snapshot['records'].values() if key=='.' or r['source']['key']==key or r['source']['key'].startswith(key+'/')]
         try: self.events()
         except ValueError as e: issues.append({'issue':'journal_pending','detail':str(e)})
+        verification_cache={}; already=set()
         for r in records:
-            state=self.resolve(r['id'])['status']
-            if state not in ('exact','unresolved_location'): issues.append({'id':r['id'],'issue':state})
-            if not self.vector_ok(r):
-                issues.append({'id':r['id'],'issue':'missing_or_invalid_vector'})
+            id=r['id']; state=self.snapshot_state(r,snapshot)
+            if state not in ('exact','unresolved_location'): issues.append({'id':id,'issue':state})
+            if not self.vector_matches(r,snapshot['vectors'][id]):
+                issues.append({'id':id,'issue':'missing_or_invalid_vector'})
                 if apply and state=='exact':
-                    self.q('MATCH (n:JItem {id:$id}) SET n.vec=CAST($v AS FLOAT[512])',id=r['id'],v=r['proximity'].get('vector'))
-            actual=self.neighbors(r['id'])
+                    self.q('MATCH (n:JItem {id:$id}) SET n.vec=CAST($v AS FLOAT[512])',id=id,v=r['proximity'].get('vector'))
+            actual=snapshot['links'][id]
             for edge in r['relations']:
-                if edge not in actual:
+                if dump(edge) not in actual:
                     if edge['origin']=='accepted-discovery' and (any(f['operation_id']==edge['evidence'].get('operation_id') and any(not self.current(ref['id']) for ref in self.finding_refs(f)) for f in r['findings']) or not self.current(edge['target']) or edge['evidence'].get('reference_version')!=self.get(edge['target'])['source']['version']):
-                        issues.append({'id':r['id'],'issue':'unresolved_discovery_evidence','edge':edge})
+                        issues.append({'id':id,'issue':'unresolved_discovery_evidence','edge':edge})
                         continue
-                    issues.append({'id':r['id'],'issue':'missing_edge','edge':edge})
+                    issues.append({'id':id,'issue':'missing_edge','edge':edge})
                     if apply and state=='exact': self.edge(edge)
+        already={(x.get('id'),x['issue']) for x in issues}
         for r in records:
-            for issue in self.verify_record(r['id']):
-                if not any(x.get('id')==r['id'] and x.get('issue')==issue for x in issues): issues.append({'id':r['id'],'issue':issue})
+            for issue in self.verify_record(r['id'],verification_cache,snapshot):
+                if (r['id'],issue) not in already: issues.append({'id':r['id'],'issue':issue});already.add((r['id'],issue))
         if apply: return {'before':issues,'after':self.maintain(scope)['issues']}
         return {'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':len(records),'issues':issues,'health':'issues' if issues else 'ok'}
     def status(self,scope: str='.'): return self.maintain(scope)
@@ -468,7 +596,9 @@ class Kit:
                     self.retrieved={pair for pair in self.retrieved if pair[0]!=id}
                     self.q('MATCH (n:JItem {id:$i}) DETACH DELETE n',i=id)
             for id,k in self.q('MATCH (n:JNative) RETURN n.id,n.sourceKey'):
-                if selected(k): self.q('MATCH (n:JNative {id:$i}) DELETE n',i=id)
+                if selected(k):
+                    self.q('MATCH (c:JNativeChunk) WHERE c.observationId=$i DELETE c',i=id)
+                    self.q('MATCH (n:JNative {id:$i}) DELETE n',i=id)
             for k, in self.q('MATCH (n:JReceipt) RETURN n.sourceKey'):
                 if selected(k): self.q('MATCH (n:JReceipt {sourceKey:$k}) DELETE n',k=k)
         return {'status':'complete','durable_findings_retained':True}
@@ -507,48 +637,55 @@ class Kit:
         return {'scan':result,'unresolved_findings':sorted(set(unresolved))}
     def native_observation(self,id: str):
         r=self.get(id)
-        rows=self.q('MATCH (n:JNative {id:$id}) RETURN n.payload',id=r['native']['observation_id'])
-        if not rows: raise ValueError('incomplete_native_payload')
-        return json.loads(rows[0][0])
+        return self.read_observation(r['native']['observation_id'])
     def verify(self,scope: str='.'):
         return self.maintain(scope)
     def capabilities(self):
-        return {'target':'ladybug','runtime':'real-ladybug 0.15.3','local_readers':['python AST','CommonMark tokens','CSV','JSON','UTF8 text','opaque bytes'],'vector_space':SPACE,'unsupported':['universal Rust scanner integration','schema reset','cross-version finding relocation','OKF import','native HNSW extension','complete resonance conformance']}
-    def verify_record(self,id):
-        r=self.get(id); issues=[]
-        status=self.resolve(id)['status']
-        rows=self.q('MATCH (n:JItem {id:$id}) RETURN n.active',id=id)
-        if not rows or not rows[0][0]: issues.append('inactive_record')
+        return {'target':'ladybug','runtime':'real-ladybug 0.15.3','local_readers':['python AST','CommonMark tokens','Tree-sitter JavaScript/TypeScript','CSV','JSON','UTF8 text','opaque bytes'],'vector_space':SPACE,'unsupported':['universal Rust scanner integration','schema reset','cross-version finding relocation','OKF import','native HNSW extension','complete resonance conformance']}
+    def verify_record(self,id,cache=None,snapshot=None):
+        r=snapshot['records'][id] if snapshot is not None else self.get(id); issues=[]
+        status=self.snapshot_state(r,snapshot) if snapshot is not None else self.resolve(id)['status']
+        if snapshot is None:
+            rows=self.q('MATCH (n:JItem {id:$id}) RETURN n.active',id=id)
+            if not rows or not rows[0][0]: issues.append('inactive_record')
         if status not in ('exact','unresolved_location'): return issues+[status]
-        raw=self.path(r['source']['key']).read_bytes()
-        obs=parse(raw,r['source']['key'])
-        try: stored=self.native_observation(id)
-        except ValueError: stored=None
-        if obs!=stored: issues.append('native_payload_mismatch')
-        expected=next((x for x in self.make_records(r['source']['key'],raw,obs) if x['id']==id),None)
+        if cache is None: cache={}
+        key=(r['source']['key'],r['source']['version'])
+        if key not in cache:
+            raw=snapshot['raw'][key[0]][0] if snapshot is not None else self.path(r['source']['key']).read_bytes()
+            obs=parse(raw,r['source']['key'])
+            try: stored=self.read_observation(r['native']['observation_id'])
+            except ValueError: stored=None
+            cache[key]=(obs==stored,{x['id']:x for x in self.make_records(r['source']['key'],raw,obs)})
+        native_matches,expected_records=cache[key]
+        if not native_matches: issues.append('native_payload_mismatch')
+        expected=expected_records.get(id)
         if expected is None: return issues+['invalid_identity']
         for field in ('schema','id','source','kind','unit_key','normalization','location','values','native','evidence'):
             if r.get(field)!=expected.get(field): issues.append('record_field_mismatch:'+field)
+        actual_edges=snapshot['links'][id] if snapshot is not None else {dump(e) for e in self.neighbors(id)}
+        stored_edges={dump(e) for e in r['relations']}
         for edge in expected['relations']:
-            if edge not in r['relations'] or edge not in self.neighbors(id): issues.append('missing_observed_edge')
+            if dump(edge) not in stored_edges or dump(edge) not in actual_edges: issues.append('missing_observed_edge')
         for f in r['findings']:
             if f.get('status')=='unresolved':
                 issues.append('unresolved_discovery_evidence'); continue
             try:
                 self.validate_finding(id,r['source']['version'],f)
-                if any(e not in r['relations'] or e not in self.neighbors(id) for e in self.finding_edges(id,r['source']['version'],f)): issues.append('missing_discovery_edge')
+                if any(dump(e) not in stored_edges or dump(e) not in actual_edges for e in self.finding_edges(id,r['source']['version'],f)): issues.append('missing_discovery_edge')
             except (ValueError,KeyError): issues.append('unresolved_discovery_evidence')
         for edge in r['relations']:
             if edge['subject']!=id: issues.append('relation_subject_mismatch')
             try:
-                other=self.get(edge['target'])
+                other=snapshot['records'].get(edge['target']) if snapshot is not None else self.get(edge['target'])
+                if other is None: raise ValueError('unknown_id')
                 if edge.get('evidence',{}).get('reference_version') not in (None,other['source']['version']): issues.append('relation_version_mismatch')
-                if edge not in self.neighbors(id): issues.append('missing_edge')
+                if dump(edge) not in actual_edges: issues.append('missing_edge')
             except ValueError: issues.append('unresolved_relation')
         if r['proximity'].get('status')=='known':
             text=self.search_text(r)
             if r['proximity'].get('space')!=SPACE or r['proximity'].get('input_sha256')!=sha(text) or r['proximity'].get('vector')!=vector(text): issues.append('vector_profile_mismatch')
-        if not self.vector_ok(r): issues.append('missing_or_invalid_vector')
+        if not (self.vector_matches(r,snapshot['vectors'][id]) if snapshot is not None else self.vector_ok(r)): issues.append('missing_or_invalid_vector')
         return sorted(set(issues))
     def export_okf(self,id: str):
         r=self.get(id)
@@ -592,11 +729,64 @@ class Kit:
     def reset_schema(self): return {'status':'unsupported','reason':'preserve existing schema; administrative deployment not implemented'}
 
 OPERATIONS=['scan','rescan','get','resolve','neighbors','search','enrich_deterministic','enrich','maintain','status','list_projects','reset_enrichment','reset_all','reset_knowledge','reset_schema','capabilities','export_okf','retrieve','reinforce','activation','reset_resonance','native_observation','verify','reconcile_journal']
-def main():
-    p=argparse.ArgumentParser(); p.add_argument('--db',required=True); p.add_argument('--root',required=True); p.add_argument('--authority',required=True); p.add_argument('--admin',action='store_true'); p.add_argument('operation'); p.add_argument('args',nargs='?',default='{}'); a=p.parse_args()
-    kit=Kit(a.db,a.root,a.authority,a.admin)
+def cooperative_scan(db,root,authority,admin,scope='.'):
+    """One native owner at a time; publish each source before the next opens.
+    No secondary server/store. A pending consumer can read between sources.
+    """
+    start=time.monotonic(); results=[]
+    k=Kit(db,root,authority,admin,wait_lock=True)
+    try: sources=[k.key(p) for p in k.files(scope)]
+    finally: k.close()
+    for key in sources:
+        k=Kit(db,root,authority,admin,wait_lock=True)
+        try:
+            try: result=k.scan_one(k.path(key))
+            except Exception as e: result={'key':key,'status':'failed','error':str(e)}
+            k.checkpoint_if_needed(force=True)
+            results.append(result)
+        finally: k.close()
+        # A receipt is visible after the owning database closes, before the
+        # next source opens. Waiting CLI readers can acquire the same lock.
+        if os.environ.get('JITK_SCAN_PROGRESS'): print(dump(result),file=sys.stderr,flush=True)
+    k=Kit(db,root,authority,admin,wait_lock=True)
     try:
+        k.link_sources('.')
+        k.checkpoint_if_needed(force=True)
+    finally: k.close()
+    return {'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':time.monotonic()-start,'llm_calls':0}
+def main():
+    p=argparse.ArgumentParser(); p.add_argument('--db',required=True); p.add_argument('--root',required=True); p.add_argument('--authority',required=True); p.add_argument('--admin',action='store_true'); p.add_argument('--cooperative',action='store_true',help='release native owner after each scanned source'); p.add_argument('--wait-lock',action='store_true',help='wait for current native owner'); p.add_argument('operation'); p.add_argument('args',nargs='?',default='{}'); a=p.parse_args()
+    legacy_op=a.operation.removesuffix('_ladybug')
+    legacy_admin={'scan','rescan','enrich_deterministic','reset_enrichment','reset_all','reset_knowledge','reset_schema','reset_resonance','reconcile_journal'}
+    if legacy_op in legacy_admin and not a.admin:
+        print(json.dumps({'status':'blocked','code':'unauthorized','message':'Administrative execution context required'})); return
+    if a.cooperative:
+        if legacy_op!='scan': p.error('--cooperative applies to the standalone scan operation')
+        print(json.dumps(cooperative_scan(a.db,a.root,a.authority,a.admin,**json.loads(a.args)),ensure_ascii=False)); return
+    try: kit=Kit(a.db,a.root,a.authority,a.admin,wait_lock=a.wait_lock)
+    except ValueError as e:
+        if str(e).startswith('database_busy:'):
+            if a.operation=='mcp':
+                print(str(e),file=sys.stderr); raise SystemExit(1)
+            print(json.dumps({'status':'blocked','code':'database_busy','message':str(e)})); return
+        raise
+    except RuntimeError as e:
         if a.operation=='mcp':
+            print('native database unavailable: '+str(e),file=sys.stderr); raise SystemExit(1)
+        print(json.dumps({'status':'failed','code':'native_failure','message':'Native database open failed; preserve source and discovery journal, reconstruct derived projection','detail':str(e)})); return
+    try:
+        if a.operation in ('request','session'):
+            from mcp_seam import Seam
+            seam=Seam(kit)
+            lines=sys.stdin if a.operation=='session' else [a.args]
+            for line in lines:
+                try:
+                    request=json.loads(line)
+                    result=seam.invoke(request['operation'].removesuffix('_ladybug'),request['args'])
+                except (ValueError,KeyError,TypeError,AttributeError):
+                    result={'status':'failed','code':'invalid_input','message':'Expected JSON operation and args'}
+                print(json.dumps(result,ensure_ascii=False),flush=True)
+        elif a.operation=='mcp':
             from mcp_seam import serve
             serve(kit)
         else:

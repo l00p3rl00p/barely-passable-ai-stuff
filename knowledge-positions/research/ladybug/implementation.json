@@ -1,10 +1,10 @@
 {
   "framework_id": "jitk-kp-sdf",
-  "sdf_version": "1.2.0",
-  "spec_revision": "64f57918ddb6cf4fc0f3baf4f07608229a4f8bf8",
+  "sdf_version": "1.3.0",
+  "spec_revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
   "record_contract": "ukc/1",
   "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug",
-  "implementation_version": "0.2.0-mcp.2",
+  "implementation_version": "0.3.0",
   "destination": "ladybug",
   "roles": [
     "scanner",
@@ -19,11 +19,11 @@
   "conformance": {
     "SDF-ID-01": {
       "status": "pass",
-      "evidence": "test_mcp_seam.py identity and discovery/status assertions; MCP-CONFORMANCE.md"
+      "evidence": "test_mcp_seam.py; pinned 1.3.0 revision and discovery/status identity agree."
     },
     "SDF-MCP-01": {
       "status": "unverified",
-      "evidence": "All 26 declarations and exercised mandatory wire operations pass stdio and independent native adversarial tests; universal scanner coverage, inbound structured relation and arbitrary uncertain mutation reconciliation not certified; MCP-CONFORMANCE.md"
+      "evidence": "27 operation declarations; actual stdio tests including deterministic answers; real CLI corpus investigation. Full universal-reader coverage and concurrent visibility not certified; see REAL-CORPUS-TEST.md."
     },
     "UKC-01": {
       "status": "unverified",
@@ -105,5 +105,14 @@
       "status": "fail",
       "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
     }
+  },
+  "implementation_language": "Python 3.12",
+  "runtime_dependencies": {
+    "python": "3.12",
+    "native_destination": "real-ladybug==0.15.3",
+    "python_packages": "requirements.txt",
+    "platform": "POSIX (fcntl file ownership lock)",
+    "javascript_runtime": false,
+    "verification": "Fresh Python virtual environment; Node unavailable on PATH; no historical proof-of-concept artifacts installed. Native and wire tests executed."
   }
 }

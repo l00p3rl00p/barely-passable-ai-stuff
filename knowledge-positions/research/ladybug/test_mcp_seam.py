@@ -101,7 +101,7 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(set(caps['operations']),set(FIELDS))
                     self.assertEqual(caps['identity']['spec_revision'],REV)
                     self.assertEqual(caps['identity']['framework_id'],'jitk-kp-sdf')
-                    self.assertEqual(caps['identity']['sdf_version'],'1.2.0')
+                    self.assertEqual(caps['identity']['sdf_version'],'1.3.0')
                     self.assertEqual(caps['identity'],(await call(s,'status','completed'))['data']['identity'])
                     self.assertEqual((await call(s,'list_projects','completed'))['data']['projects'],[scope])
                     for op,a in [('admit',dict(source={},observations=[])),('put_vector',dict(id='ukc:v1:'+'a'*64,descriptor={},values=[1])),('upsert_relation',dict(edge={},evidence=[])),('import_okf',dict(assets=[{}])),('reset_schema',dict(confirm=True))]:
@@ -113,6 +113,18 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     await call(s,'scan','failed','invalid_input',scope='.')
                     scan=await call(s,'scan','completed',request_id='scan1')
                     self.assertEqual(scan['data']['receipt']['admitted'],14)
+                    count=(await call(s,'answer','completed',question={'kind':'count','query':'a.md','method':'structural'}))['data']
+                    self.assertEqual(count['answer']['value'],7); self.assertTrue(count['coverage']['complete'])
+                    bounded=(await call(s,'answer','partial',question={'kind':'list','query':'a.md','method':'structural','options':{'limit':2}}))['data']
+                    self.assertEqual(len(bounded['answer']['value']),2); self.assertFalse(bounded['coverage']['complete']); self.assertEqual(bounded['coverage']['limit'],2)
+                    await call(s,'answer','failed','invalid_input',question={'kind':'count','query':'a.md','method':'lexical','options':{'limit':1}})
+                    unknown=(await call(s,'answer','partial',question={'kind':'count','query':'graph','method':'vector'}))['data']
+                    self.assertIsNone(unknown['answer']['value'])
+                    exact=(await call(s,'answer','completed',question={'kind':'get','id':bounded['leads'][0]['id']}))['data']
+                    self.assertEqual(exact['answer']['value']['lifecycle']['touch'],0)
+                    empty=(await call(s,'answer','completed',question={'kind':'count','query':'does-not-exist','method':'lexical'}))['data']
+                    self.assertEqual(empty['answer']['value'],0)
+
                     self.assertEqual(scan,await call(s,'scan','completed',request_id='scan1'))
                     await call(s,'scan','failed','operation_conflict',request_id='scan1',sources=['a.md'])
                     await call(s,'scan','no_op',sources=['a.md'])
@@ -163,6 +175,8 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     await call(s,'reset_all','failed','invalid_input',confirm='true')
                     original_a=(root/'a.md').read_text()
                     (root/'a.md').write_text('# New alpha')
+                    stale=(await call(s,'answer','partial',question={'kind':'count','query':'Alpha','method':'lexical'}))['data']
+                    self.assertIsNone(stale['answer']['value']); self.assertEqual(stale['coverage']['stale_sources'],1)
                     await call(s,'rescan','completed',sources=['a.md'])
                     (root/'a.md').write_text(original_a)
                     self.assertFalse((await call(s,'verify','completed',ids=[a]))['data']['valid'])
@@ -192,5 +206,5 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     caps=await call(s,'capabilities','completed')
                     self.assertEqual(caps['data']['operations']['reset_all']['availability'],'blocked')
             print('SDF-ID-01: identity fields, discovery/status consistency PASS')
-            print('SDF-MCP-01 seam: 26 operation declarations, typed envelopes, scope, privilege, retry, selected reset, evidence, retrieval, and real stdio behavior PASS; unsupported backend features remain explicit.')
+            print('SDF-MCP-01 seam: 27 operation declarations, typed envelopes, scope, privilege, retry, selected reset, evidence, retrieval, and real stdio behavior PASS; unsupported backend features remain explicit.')
 if __name__=='__main__': unittest.main()
