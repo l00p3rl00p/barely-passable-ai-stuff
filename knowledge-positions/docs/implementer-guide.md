@@ -68,6 +68,34 @@ Native ingestion ends upon native acknowledgement. The writer, deterministic enr
 
 **Check your work:** run a real target with grouped and incomplete input; compare original records, hashes, access fields and edges; repeat without changing data or advancing touches. Test unchanged native structure, unsupported capabilities, failed native writes, and preservation of accepted discoveries. Applicable UKC-02, 07, 08, 10, 11 and 16. See the [language-neutral pseudocode and runnable native example](../examples/native-lifecycle/README.md).
 
+#### Native seams for reusable findings
+
+These are implementation mappings, not mandated storage layouts or claims of live certification. Use a single logical identity and preserve evidence and qualification in every mapping.
+
+| Target | Whole-source overview and membership | Accepted finding and discovery |
+|---|---|---|
+| OmniGraph | Reuse a native source/file KnowledgeItem or source/version grouping query; if an addressable overview is missing and useful, one keyed KnowledgeItem with evidenced `part_of` links from constituents. | One keyed KnowledgeItem for a substantive finding, qualified native Relationship edges to originating evidence and resolved subjects; index its authorized knowledge terms and compatible vectors. Reuse native BM25/nearest/RRF search and incoming/outgoing traversal. |
+| LadybugDB or another property graph | Existing node keys and group paths/edges; native match and aggregation. | Keyed finding node, existing qualified edge types, native graph queries and supported lexical/vector retrieval. |
+| SQLite or other relational store | Source key/version and foreign keys; group by source with ordered member query; store one overview only if necessary. | One finding row, evidence and relationship joins, native full-text indexing where available; query by relevance and join evidence by ID. |
+| Wiki/OKF | Existing document and resolvable links/backlinks. | One independently useful concept with explanatory content and source links; native backlink/search; do not duplicate it in other notes. |
+| Vector-capable or document store | Source/version metadata and native filtered search/grouping. | One finding document with evidence IDs and compatible index entries; resolve the links by native lookup, report unsupported traversal rather than fabricate edges. |
+
+Generic execution example (pseudocode; use native operations and controlled writes):
+
+```text
+admit(source)                          # immediately retrievable
+group = native_group(source.identity, source.version)
+expose_missing_supported_access(group) # zero LLM calls
+finding = enrich(target, delta, evidence) # accepted qualified intelligence only
+refresh_affected_access(finding)       # no further intelligence touch
+results = native_search(question)
+return relevant(results, native_neighbors(results), evidence)
+```
+
+For example, a finding derived during investigation of one recipe about cooking temperature, time and moisture can be retrieved alongside a second recipe through shared lexical/proximity access and supported links. The second recipe is not automatically enriched, and applicability of the finding remains evidence-dependent. For a codebase, a discovered compatibility constraint may be similarly reused alongside other source files without adding unsupported dependency edges. Check actual retrieval from a previously untouched source, no repeated finding or touch increment on refresh, and successful reconstruction from retained accepted knowledge.
+
+OmniGraph's native capabilities are documented in the [pinned upstream README](https://github.com/ModernRelay/omnigraph/blob/v0.15.0/README.md). Implementers must map the actual configured schema and stored queries, and validate against the running target; a documented mapping is not a runtime pass.
+
 ### Recipe E — Retrieval and optional MCP
 1. Map supported native exact, structural, graph, lexical and compatible vector capabilities to the [public operations](../contracts/public-operations.md).
 2. Reuse existing native endpoints or MCP tools if sufficient. Expose actual capabilities and permissions, not speculative wrappers. For an operational MCP, use the [target-specific MCP template](operational-mcp-template.md), including Codebase Memory MCP's outcome-oriented interface pattern, destination naming, shared CLI dispatch and reset/recovery semantics.
