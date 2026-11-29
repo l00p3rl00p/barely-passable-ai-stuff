@@ -6,7 +6,7 @@ description: Reuse, coordinate, discover and contribute source-backed knowledge 
 
 **Knowledge = { Position. Relation. Proximity. Resonance. }**
 
-Position is where and within where; relation is qualified association; proximity is clustering in a declared space; resonance is importance learned through use (research, not implemented).
+Position is where and within where; relation is qualified association; proximity is clustering in a declared space; resonance is independently observed learned use; the candidate implements the daily-bucket profile with verification limits.
 
 ## 1. Knowledge access escalation
 
@@ -47,6 +47,6 @@ Use other local tools to verify, read, or extend initially discovered knowledge,
 
 ## 4. Contribution and progressive disclosure
 
-Read and verify relevant original evidence before relying on it. After meaningful work, preserve useful findings and qualified relationships without waiting for the human to request writeback. Do not manufacture a contribution. Admission is touch 1; two refinements are permitted, then grow outward. Do not use synthetic semantic inference or an embedding provider.
+Read and verify relevant original evidence before relying on it. After meaningful work, preserve useful findings and qualified relationships without waiting for the human to request writeback. Do not manufacture a contribution. Admission is touch 0; deterministic access is touch 1, qualified intelligence contributions are touches 2 and 3, then grow outward. Do not use synthetic semantic inference or an embedding provider.
 
-Use [native operations](references/operations.md) for Cypher access and [capture and contribution](references/capture.md) for writes. Use the bundle RUNBOOK.md only for installation or repair. Respect actual connection and OS access restrictions; do not assume branch policies or native coordination.
+Use the public just-in-time-knowledge-ladybug MCP/CLI described in IMPLEMENTATION.md for consumer operations. The native Cypher references describe the historical schema and are administrator-only, not a consumer write interface. Respect actual connection and OS access restrictions; do not assume branch policies or native coordination.

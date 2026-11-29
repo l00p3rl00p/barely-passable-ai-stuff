@@ -1,0 +1,196 @@
+"""Actual stdio contract acceptance. No mock Ladybug engine."""
+import asyncio, json, pathlib, sys, tempfile, unittest
+import jsonschema
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from mcp_seam import FIELDS, REV, ENVELOPE
+
+class NativeMCP(unittest.IsolatedAsyncioTestCase):
+    async def test_multievidence_rebuild_export(self):
+        from jitk_ladybug import Kit
+        import base64
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp); root=p/'src'; root.mkdir()
+            for name,body in [('a.txt','Alpha'),('b.txt','Beta'),('c.txt','Gamma')]:
+                (root/name).write_text(body)
+            def server(db):
+                return StdioServerParameters(command=sys.executable,args=['jitk_ladybug.py','--db',str(db),'--root',str(root),'--authority','fixture','--admin','mcp'])
+            async def call(s,op,outcome='completed',**args):
+                res=await s.call_tool(op+'_ladybug',{'scope':{'project':'fixture'},**args})
+                self.assertFalse(res.isError,res)
+                r=res.structuredContent; jsonschema.validate(r,ENVELOPE)
+                self.assertEqual(r['outcome'],outcome,r)
+                return r['data']
+            db=p/'initial.lbdb'; recovery=p/'recovery.lbdb'
+            async with stdio_client(server(db)) as (r,w):
+                async with ClientSession(r,w) as s:
+                    await s.initialize(); await call(s,'scan')
+                    ids=[]
+                    for name in ('a.txt','b.txt','c.txt'):
+                        ids.append((await call(s,'search',query=name,method='structural'))['results'][0]['id'])
+                    a,b,c=ids; rec=(await call(s,'get',id=a))['record']
+                    target={'id':a,'expected_source_version':rec['source']['version']}
+                    delta={'category':'discovery','explanation':'Two source discovery','facts':[{'text':'zircon unique term'}],'relationships':[{'subject':a,'target':b,'predicate':'supports','qualification':'Beta source'}]}
+                    evidence=[{'id':b,'qualification':'Beta source','quote':'Beta'},{'id':c,'qualification':'Gamma source','quote':'wrong'}]
+                    await call(s,'enrich','failed',target=target,delta=delta,evidence=evidence)
+                    self.assertEqual((await call(s,'get',id=a))['record']['lifecycle']['touch'],0)
+                    evidence[1]['quote']='Gamma'
+                    f=(await call(s,'enrich',target=target,delta=delta,evidence=evidence,request_id='multi'))['receipt']
+                    self.assertEqual(f['touch'],2); self.assertEqual(len(f['evidence']),2)
+                    self.assertTrue(any(x['id']==a for x in (await call(s,'search',query='zircon',method='lexical'))['results']))
+                    self.assertTrue((await call(s,'verify',ids=[a]))['valid'])
+                    asset=(await call(s,'export_okf',ids=[a]))['assets'][0]
+                    bundle=asset['bundle']; self.assertEqual(base64.b64decode(bundle['files'][bundle['source_asset']]),b'Alpha')
+                    self.assertIn('# Knowledge',bundle['files']['index.md'])
+                    event={'id':a,'version':target['expected_source_version'],'finding':f['finding']}
+            async with stdio_client(server(recovery)) as (r,w):
+                async with ClientSession(r,w) as s:
+                    await s.initialize()
+                    receipt=(await call(s,'rebuild',sources=['a.txt','b.txt','c.txt'],accepted_findings=[event],confirm=True))['receipt']
+                    self.assertEqual(receipt['relinked'],1)
+                    self.assertEqual((await call(s,'get',id=a))['record']['lifecycle']['touch'],2)
+                    edges=(await call(s,'neighbors',id=a))['edges']
+                    self.assertEqual({e['target'] for e in edges if e['predicate']=='derived_from'},{b,c})
+                    await call(s,'reset_enrichment',ids=[a],confirm=True)
+                    await call(s,'enrich','failed',target=target,delta=delta,evidence=evidence)
+                    await call(s,'rebuild',sources=['a.txt','b.txt','c.txt'],accepted_findings=[event],confirm=True)
+                    (root/'c.txt').write_text('Changed')
+                    await call(s,'rescan',sources=['c.txt'])
+                    self.assertFalse(any(e.get('evidence',{}).get('operation_id')=='multi' for e in (await call(s,'neighbors',id=a))['edges']))
+                    self.assertFalse((await call(s,'verify',ids=[a]))['valid'])
+            k=Kit(db,root,'fixture',True)
+            try:
+                native=k.get(b)['native']['observation_id']
+                k.q('MATCH (n:JNative {id:$id}) SET n.payload=$p',id=native,p='{"fake":true}')
+                self.assertTrue(any(i['issue']=='native_payload_mismatch' for i in k.status()['issues']))
+            finally: k.close()
+            async with stdio_client(server(db)) as (r,w):
+                async with ClientSession(r,w) as s:
+                    await s.initialize()
+                    self.assertFalse((await call(s,'verify',ids=[b]))['valid'])
+                    self.assertEqual((await call(s,'export_okf','partial',ids=[b]))['assets'],[])
+            print('Native adversarial: multi-evidence atomicity, structured search, cross-DB rebuild, stale-edge exclusion, OKF roundtrip and corruption rejection PASS')
+    async def test_wire(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp); root=p/'src'; root.mkdir()
+            (root/'a.md').write_text('# Alpha\n\n[Beta](b.md)\n')
+            (root/'b.md').write_text('# Beta\n\nGraph evidence.\n')
+            db=p/'db.lbdb'; scope={'project':'fixture'}
+            base=['jitk_ladybug.py','--db',str(db),'--root',str(root),'--authority','fixture']
+            async def call(s,op,expected=None,code=None,**args):
+                if op not in ('capabilities','list_projects') and 'scope' not in args: args['scope']=scope
+                response=await s.call_tool(op+'_ladybug',args)
+                self.assertFalse(response.isError, response)
+                r=response.structuredContent
+                self.assertIsNotNone(r); jsonschema.validate(r,ENVELOPE)
+                self.assertEqual(r['operation'],op)
+                if expected: self.assertEqual(r['outcome'],expected,r)
+                if code: self.assertEqual(r['errors'][0]['code'],code,r)
+                return r
+            admin=StdioServerParameters(command=sys.executable,args=base+['--admin','mcp'])
+            consumer=StdioServerParameters(command=sys.executable,args=base+['mcp'])
+            async with stdio_client(admin) as (r,w):
+                async with ClientSession(r,w) as s:
+                    self.assertEqual((await s.initialize()).serverInfo.name,'just-in-time-knowledge-ladybug')
+                    tools={t.name:t for t in (await s.list_tools()).tools}
+                    self.assertTrue(all(op+'_ladybug' in tools for op in FIELDS))
+                    for t in tools.values():
+                        jsonschema.Draft202012Validator.check_schema(t.inputSchema)
+                        jsonschema.Draft202012Validator.check_schema(t.outputSchema)
+                    caps=(await call(s,'capabilities','completed'))['data']
+                    self.assertEqual(set(caps['operations']),set(FIELDS))
+                    self.assertEqual(caps['identity']['spec_revision'],REV)
+                    self.assertEqual(caps['identity']['framework_id'],'jitk-kp-sdf')
+                    self.assertEqual(caps['identity']['sdf_version'],'1.2.0')
+                    self.assertEqual(caps['identity'],(await call(s,'status','completed'))['data']['identity'])
+                    self.assertEqual((await call(s,'list_projects','completed'))['data']['projects'],[scope])
+                    for op,a in [('admit',dict(source={},observations=[])),('put_vector',dict(id='ukc:v1:'+'a'*64,descriptor={},values=[1])),('upsert_relation',dict(edge={},evidence=[])),('import_okf',dict(assets=[{}])),('reset_schema',dict(confirm=True))]:
+                        await call(s,op,'unsupported','unsupported_operation',**a)
+                    await call(s,'status','failed','invalid_scope',scope={'project':'wrong'})
+                    await call(s,'status','failed','invalid_scope',scope={'project':'fixture','partition':'wrong'})
+                    await call(s,'scan','failed','invalid_input',sources=[])
+                    await call(s,'scan','failed','invalid_scope',sources=['a.md','../outside'])
+                    await call(s,'scan','failed','invalid_input',scope='.')
+                    scan=await call(s,'scan','completed',request_id='scan1')
+                    self.assertEqual(scan['data']['receipt']['admitted'],14)
+                    self.assertEqual(scan,await call(s,'scan','completed',request_id='scan1'))
+                    await call(s,'scan','failed','operation_conflict',request_id='scan1',sources=['a.md'])
+                    await call(s,'scan','no_op',sources=['a.md'])
+                    await call(s,'status','completed',operation_id='scan1')
+                    await call(s,'status','failed','invalid_input',operation_id='bogus')
+                    await call(s,'search','failed','invalid_input',query='Alpha',method='exact',options={'limit':0})
+                    await call(s,'search','failed','invalid_input',query='Alpha',method='exact',unknown=True)
+                    a=(await call(s,'search','completed',query='Alpha',method='exact',options={'limit':1}))['data']['results'][0]['id']
+                    b=(await call(s,'search','completed',query='b.md',method='structural',options={'limit':1}))['data']['results'][0]['id']
+                    self.assertEqual(len((await call(s,'search','completed',query='Graph',method='lexical',options={'limit':1}))['data']['results']),1)
+                    rec=(await call(s,'get','completed',id=a))['data']['record']
+                    self.assertEqual(rec['lifecycle']['touch'],0)
+                    await call(s,'neighbors','completed',id=a,filters={'direction':'outgoing','limit':1})
+                    source=(await call(s,'resolve','completed',id=b))['data']['source']
+                    self.assertIn('bytes_base64',source)
+                    await call(s,'verify','completed',ids=[b])
+                    await call(s,'enrich_deterministic','completed',ids=[b],sources=['b.md'])
+                    await call(s,'enrich_deterministic','no_op',ids=[b],sources=['a.md'])
+                    await call(s,'search','completed',query='Graph',method='vector',options={'limit':1})
+                    await call(s,'maintain','completed',apply=False)
+                    await call(s,'maintain','completed',apply=True)
+                    target={'id':a,'expected_source_version':rec['source']['version']}
+                    ev=[{'id':b,'qualification':'Exact source evidence','quote':'Graph evidence.'}]
+                    delta={'category':'discovery','explanation':'Graph example connects two sources'}
+                    en=await call(s,'enrich','completed',target=target,delta=delta,evidence=ev,request_id='e1')
+                    self.assertEqual(en['data']['receipt']['touch'],2)
+                    self.assertEqual(en,await call(s,'enrich','completed',target=target,delta=delta,evidence=ev,request_id='e1'))
+                    await call(s,'enrich','failed','operation_conflict',target=target,delta={**delta,'category':'critical_insight'},evidence=ev)
+                    await call(s,'enrich','failed','operation_conflict',target=target,delta={**delta,'facts':[]},evidence=ev)
+                    await call(s,'resonance_reinforce','failed','invalid_input',id=b,cue='graph',retrieval_id='fake')
+                    use=dict(id=b,cue='graph',retrieval_id=source['retrieval_id'])
+                    self.assertEqual((await call(s,'resonance_reinforce','completed',**use))['data']['receipt']['count'],1)
+                    self.assertEqual((await call(s,'resonance_reinforce','no_op',**use))['data']['receipt']['count'],1)
+                    await call(s,'resonance_activate','completed',cue='graph')
+                    await call(s,'resonance_reset','completed',confirm=True,ids=[b])
+                    await call(s,'resonance_reinforce','failed','invalid_input',**use)
+                    ex=await call(s,'export_okf','completed',ids=[b])
+                    self.assertIn('native_payload',ex['data']['assets'][0])
+                    await call(s,'reset_enrichment','completed',confirm=True,ids=[a])
+                    self.assertEqual((await call(s,'get','completed',id=a))['data']['record']['lifecycle']['touch'],0)
+                    self.assertEqual((await call(s,'get','completed',id=b))['data']['record']['lifecycle']['touch'],1)
+                    await call(s,'reset_knowledge','completed',confirm=True,sources=['a.md','b.md'])
+                    edges=(await call(s,'neighbors','completed',id=a))['data']['edges']
+                    self.assertTrue(any(e['predicate']=='derived_from' and e['target']==b for e in edges),edges)
+                    self.assertEqual((await call(s,'get','completed',id=a))['data']['record']['lifecycle']['touch'],2)
+                    await call(s,'rebuild','completed',sources=['a.md'],accepted_findings=[],confirm=True)
+                    await call(s,'reset_all','failed','confirmation_required',confirm=False)
+                    await call(s,'reset_all','failed','invalid_input',confirm='true')
+                    original_a=(root/'a.md').read_text()
+                    (root/'a.md').write_text('# New alpha')
+                    await call(s,'rescan','completed',sources=['a.md'])
+                    (root/'a.md').write_text(original_a)
+                    self.assertFalse((await call(s,'verify','completed',ids=[a]))['data']['valid'])
+                    await call(s,'enrich_deterministic','failed','version_conflict',ids=[a])
+                    self.assertFalse((await call(s,'get','completed',id=a))['data']['active'])
+                    await call(s,'rescan','completed',sources=['a.md'])
+                    (root/'b.md').unlink()
+                    await call(s,'rescan','completed',sources=['b.md'])
+                    self.assertFalse((await call(s,'verify','completed',ids=[b]))['data']['valid'])
+                    await call(s,'resolve','failed','source_inaccessible',id=b)
+                    reset=await call(s,'reset_all','completed',confirm=True,request_id='reset1')
+                    await call(s,'scan','completed',sources=['a.md'])
+            async with stdio_client(admin) as (r,w):
+                async with ClientSession(r,w) as s:
+                    await s.initialize()
+                    self.assertEqual(reset,await call(s,'reset_all','completed',confirm=True,request_id='reset1'))
+                    self.assertTrue((await call(s,'search','completed',query='Alpha',method='exact'))['data']['results'])
+            async with stdio_client(consumer) as (r,w):
+                async with ClientSession(r,w) as s:
+                    await s.initialize()
+                    names={t.name for t in (await s.list_tools()).tools}
+                    self.assertNotIn('reset_all_ladybug',names)
+                    self.assertNotIn('admit_ladybug',names)
+                    await call(s,'reset_all','blocked','unauthorized',confirm=True)
+                    await call(s,'maintain','blocked','unauthorized',apply=True)
+                    await call(s,'status','failed','invalid_input',operation_id='reset1')
+                    caps=await call(s,'capabilities','completed')
+                    self.assertEqual(caps['data']['operations']['reset_all']['availability'],'blocked')
+            print('SDF-ID-01: identity fields, discovery/status consistency PASS')
+            print('SDF-MCP-01 seam: 26 operation declarations, typed envelopes, scope, privilege, retry, selected reset, evidence, retrieval, and real stdio behavior PASS; unsupported backend features remain explicit.')
+if __name__=='__main__': unittest.main()

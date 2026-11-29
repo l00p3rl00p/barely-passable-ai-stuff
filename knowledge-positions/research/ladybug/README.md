@@ -6,6 +6,10 @@ title: "Knowledge Positions — LadybugDB"
 
 **Knowledge = { Position. Relation. Proximity. Resonance. }**
 
+For SDF 1.2.0 MCP interface verification, see [MCP conformance](MCP-CONFORMANCE.md) and [implementation identity](implementation.json).
+
+For the executable independent target candidate, see [Implementation and MCP runbook](IMPLEMENTATION.md) and [Conformance results](CONFORMANCE.md). The statements below describe the original experimental schema, which is retained unchanged.
+
 Native declarative storage projection of the [research](../paper.md). Independent of OmniGraph. No application code, custom service, MCP implementation, embedding provider, or ingester is included. LadybugDB owns persistence, Cypher, transactions and indexing. The [UKC contract](../../contracts/common-record.md), [lifecycle specification](../../core/lifecycle.md) and research govern admission and lifecycle; writers must conform. Resonance remains research.
 
 - schema.cypher — native tables.

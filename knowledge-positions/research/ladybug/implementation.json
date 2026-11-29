@@ -1,0 +1,109 @@
+{
+  "framework_id": "jitk-kp-sdf",
+  "sdf_version": "1.2.0",
+  "spec_revision": "64f57918ddb6cf4fc0f3baf4f07608229a4f8bf8",
+  "record_contract": "ukc/1",
+  "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug",
+  "implementation_version": "0.2.0-mcp.2",
+  "destination": "ladybug",
+  "roles": [
+    "scanner",
+    "emitter",
+    "writer",
+    "enricher",
+    "maintainer",
+    "retrieval",
+    "interchange",
+    "operational interface"
+  ],
+  "conformance": {
+    "SDF-ID-01": {
+      "status": "pass",
+      "evidence": "test_mcp_seam.py identity and discovery/status assertions; MCP-CONFORMANCE.md"
+    },
+    "SDF-MCP-01": {
+      "status": "unverified",
+      "evidence": "All 26 declarations and exercised mandatory wire operations pass stdio and independent native adversarial tests; universal scanner coverage, inbound structured relation and arbitrary uncertain mutation reconciliation not certified; MCP-CONFORMANCE.md"
+    },
+    "UKC-01": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-02": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-03": {
+      "status": "fail",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-04": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-05": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-06": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-07": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-08": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-09": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-10": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-11": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-12": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-13": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-14": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-15": {
+      "status": "blocked",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-16": {
+      "status": "fail",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-17": {
+      "status": "fail",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-18": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-19": {
+      "status": "unverified",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    },
+    "UKC-20": {
+      "status": "fail",
+      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+    }
+  }
+}
