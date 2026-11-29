@@ -6,6 +6,12 @@ title: "Knowledge Positions — Software Development Framework (SDF)"
 
 [Knowledge Positions home](../README.md)
 
+## Framework release: 1.1.0
+
+Stable framework identifier: `jitk-kp-sdf`. This is the first explicitly numbered SDF release, superseding the previously unnumbered framework at commit `ef80c4049d0fecd153160aac1173fb20bae0d056`. It incorporates the generic native lifecycle, controlled enrichment, maintenance and operational identity requirements. The UKC/1 record, pinned OKF interchange version, Evolution profile and research paper retain their independent versions. No record migration is implied.
+
+Every SDF implementation and component must declare its framework affiliation, exact specification revision, role, implementation revision and actual conformance status. See the normative [implementation identity contract](../contracts/public-operations.md#framework-implementation-identity) and [verification requirements](../conformance/requirements.md#framework-identity-verification). New compatible requirements increment the SDF minor version; corrections increment patch; incompatible contract changes require a major version. Pin the actual immutable specification revision in every implementation; do not claim compatibility solely from a name or version number.
+
 ## Start here
 
 You do not need to read every Markdown file. Pick the task you want to complete and follow only that path.

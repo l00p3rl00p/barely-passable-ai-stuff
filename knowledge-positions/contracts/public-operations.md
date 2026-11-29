@@ -6,6 +6,26 @@ title: "8. Public SDK operations — required semantics, arbitrary language synt
 
 [SDF guide](../SDF/README.md) · [Retrieval and optional MCP recipe](../docs/implementer-guide.md#recipe-e--retrieval-and-optional-mcp) · [Conformance](../conformance/requirements.md)
 
+## Framework implementation identity
+
+Every artifact released as part of JITK/KP SDF MUST be identifiable without consulting another kit or a central registry. Each independently distributed component, kit, executable, library, MCP, CLI or API declares the same machine-readable identity in its package/repository documentation or metadata. A running kit MUST return its declaration through its existing `capabilities()` operation and include it in operational status; component-only distributions declare it in their metadata. Related components may share one kit manifest with explicitly identified roles. No new service, database table or duplicate ingestion path is required.
+
+Required declaration fields:
+
+| Field | Meaning |
+|---|---|
+| `framework_id` | Fixed value `jitk-kp-sdf`. |
+| `sdf_version` | Exact SDF release implemented (see [SDF entry point](../SDF/README.md)). |
+| `spec_revision` | Immutable Git commit of the authoritative SDF used. |
+| `record_contract` | Actual UKC contract supported (currently `ukc/1`); record independent OKF/profile versions where applicable. |
+| `implementation_id` | Stable, globally distinguishable producer-qualified identifier, e.g. repository plus component path; never an instance name alone. |
+| `implementation_version` | Actual build/release revision; independently versioned from the SDF. |
+| `destination` | Stable native target slug; `universal` for genuinely target-independent components only. |
+| `roles` | Actual implemented roles, from scanner, emitter, writer, enricher, maintainer, retrieval, interchange, operational interface or other explicitly documented framework role. |
+| `conformance` | Applicable requirement IDs with pass, fail, blocked, unsupported, unverified or justified not-applicable results and evidence references; no blanket certification from affiliation. |
+
+Each public operation must map to this framework's logical operation and retain its semantics, inputs, evidence, authorization and failure boundaries; native extensions are declared separately and cannot silently redefine a common operation. Distinguish component conformance from whole-kit certification. Multiple deployments may share an implementation identity but must separately identify their actual target and scope in operational results. A version mismatch is explicit, never silently routed to another implementation or treated as proof of compatibility.
+
 An SDK MAY use idiomatic names, but must supply a conformance adapter offering these logical operations:
 
 | Operation | Observable contract |

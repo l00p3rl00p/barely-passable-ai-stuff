@@ -15,6 +15,7 @@ Primary source: [DeusData/codebase-memory-mcp](https://github.com/DeusData/codeb
 | Reference capability | Reusable JITK pattern |
 |---|---|
 | `index_repository` | One operation owns the complete ingestion/indexing outcome and reports actual completion; incremental updates reuse existing valid state. |
+| `capabilities` | Return the actual framework implementation identity, advertised operations and supported/unsupported capabilities without mutation. |
 | `list_projects` | Discover actual configured scopes instead of guessing names or destinations. |
 | `index_status` | Read indexing state and freshness, distinguish never run, running, complete and failed; report actual data/coverage rather than tool availability. |
 | `delete_project` | Explicit destructive operation with well-defined scope and effects. JITK separates reset kinds because knowledge and enrichment have independent lifecycles. |
@@ -29,6 +30,8 @@ Do not copy its native graph schema, C runtime, daemon, watcher or code-intellig
 Use lowercase ASCII stable destination slugs, hyphenated server names and underscore-delimited MCP tool names:
 
 - Server: `just-in-time-knowledge-<destination>`.
+- Every SDF MCP MUST declare the [framework implementation identity](../contracts/public-operations.md#framework-implementation-identity) in configuration/package documentation and expose it via read-only `capabilities_<destination>` and `status_<destination>`. Use the actual implementation revision as the server version; report SDF version and specification revision separately. Stable names identify behavior, not a license to claim conformance.
+- Every common operation follows this catalog or the public operation contract; target extensions are explicitly distinguished and cannot change shared meanings. Multiple deployments of the same destination must retain canonical operation names and identify the actual selected scope; disambiguate registrations at the host level.
 - Tool: `<operation>_<destination>` (normalize a multiword destination to underscores).
 - Installed backend and logs identify the same destination, scope and operation. Backend executable names are language/platform choices, not a public tool contract.
 - Every description names the target, explains the scope and intended result, and states destructive effects or limitations. Never infer the destination from a prior session or silently switch to a different graph/store.
