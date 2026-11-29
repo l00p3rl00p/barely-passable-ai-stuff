@@ -26,16 +26,6 @@ Required declaration fields:
 
 Each public operation must map to this framework's logical operation and retain its semantics, inputs, evidence, authorization and failure boundaries; native extensions are declared separately and cannot silently redefine a common operation. Distinguish component conformance from whole-kit certification. Multiple deployments may share an implementation identity but must separately identify their actual target and scope in operational results. A version mismatch is explicit, never silently routed to another implementation or treated as proof of compatibility.
 
-## Implementation runtime boundary
-
-The framework is language-neutral; the declared implementation is not runtime-agnostic. Each kit MUST explicitly select its implementation language and enumerate its required runtime/toolchain and native destination dependencies. Its scan, emit, write, deterministic enrichment, maintenance, retrieval, resonance, reconstruction/relinking, lifecycle and exposed CLI/API/MCP operations MUST execute through the selected implementation and the target's native capabilities, without requiring an undeclared language runtime.
-
-**Proof-of-concept isolation is mandatory.** Experimental artifacts demonstrate a method; they are not implementation components, integration contracts or runtime dependencies. An implementation MUST NOT import, invoke, link, wrap, spawn, install, bundle, control, delegate to, reference as an operational component, or otherwise depend directly or transitively on a proof-of-concept artifact. Preserve historical experiments as evidence only, outside the operational dependency closure. Implement proven semantics independently in the selected language and native target rather than adapting the experimental executable into production. The historical JavaScript reconstruction/relinking demonstrations are expressly covered by this rule.
-
-For a Rust kit, no JavaScript/Node.js runtime, package, script, shim, CLI dispatcher, worker, reconstruction/relinking helper or MCP bridge may be an implementation dependency. The analogous rule applies to other chosen languages. JavaScript is allowed as an implementation language only when the operator explicitly selects a JavaScript implementation; even then, historical proof-of-concept executables are not production dependencies. Reading JavaScript source as knowledge, or a native browser executing a webpage's own content, is not a JavaScript implementation runtime dependency; a Node-based capture helper, however, is. Native database interfaces and native libraries remain permitted; do not recreate them merely to satisfy a language label.
-
-Expose any chosen CLI, API or MCP surface over the same implementation operations, not a second experimental implementation or language bridge. The kit's declared runtime and installation path MUST be sufficient for every advertised operation. Verify this boundary under [SDF-RUNTIME-01](../conformance/requirements.md#implementation-runtime-verification). No change to UKC/1, touch semantics or MCP operation names follows from this requirement.
-
 An SDK MAY use idiomatic names, but must supply a conformance adapter offering these logical operations:
 
 | Operation | Observable contract |

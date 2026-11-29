@@ -13,7 +13,7 @@ title: "Knowledge Positions SDF — specification and developer guide"
 
 ![Knowledge Positions: source-backed knowledge navigation](diagrams/knowledge-loop.svg)
 
-**Framework release:** SDF 1.4.0 (`jitk-kp-sdf`). **Normative record contract:** UKC/1 candidate. **Target:** any execution language. **Authority:** the linked normative UKC contract sections own their requirements. Research and experiments supply context and evidence; optional companion profiles apply only when selected.
+**Framework release:** SDF 1.3.0 (`jitk-kp-sdf`). **Normative record contract:** UKC/1 candidate. **Target:** any execution language. **Authority:** the linked normative UKC contract sections own their requirements. Research and experiments supply context and evidence; optional companion profiles apply only when selected.
 
 ## Start here
 
@@ -21,7 +21,7 @@ Use the [SDF developer guide and TOC](SDF/README.md) for the natural reading ord
 
 ## Normative framework first
 
-The [contract sections](#contract-sections) below are the authoritative specification. Read the [native ingestion contract](contracts/native-ingestion.md), [lifecycle](core/lifecycle.md), [retrieval contract](methods/retrieval.md), [public operations](contracts/public-operations.md), [MCP wire contract](contracts/mcp-operations.md) and [conformance](conformance/requirements.md) as applicable. The [cookbook](docs/implementer-guide.md) is assembly guidance. Examples and historical implementation inventories are not normative. The [implementation runtime boundary](contracts/public-operations.md#implementation-runtime-boundary) forbids operational use of proof-of-concept artifacts; it does not prescribe a universal implementation language.
+The [contract sections](#contract-sections) below are the authoritative specification. Read the [native ingestion contract](contracts/native-ingestion.md), [lifecycle](core/lifecycle.md), [retrieval contract](methods/retrieval.md), [public operations](contracts/public-operations.md), [MCP wire contract](contracts/mcp-operations.md) and [conformance](conformance/requirements.md) as applicable. The [cookbook](docs/implementer-guide.md) is assembly guidance. Examples and historical implementation inventories are not normative.
 
 ## Existing examples and shortcuts
 
