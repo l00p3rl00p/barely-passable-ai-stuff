@@ -53,7 +53,7 @@ Native ingestion ends upon native acknowledgement. The writer and enricher opera
 ### Recipe C — Target KP writer
 1. Inspect native stored observations and declare the reader crosswalk.
 2. Follow the [capture reference](../contracts/common-record.md) and [identity algorithm](../core/identity.md). Write a touch-0 representative record using native target operations; use native upsert/constraints if sufficient.
-3. Preserve known observed relationships and honest missing values. Inspect native service limits, use deterministic pagination/field retrieval or lossless native payload references and transactions/batches as applicable. Reconcile every input and output; a limit is not a filter. Do not claim a skipped or partial write is complete.
+3. Preserve known observed relationships and honest missing values. For a kit implementing the optional resonance profile, initialize its state empty without overwriting existing counts. No reinforcement at admission. Inspect native service limits, use deterministic pagination/field retrieval or lossless native payload references and transactions/batches as applicable. Reconcile every input and output; a limit is not a filter. Do not claim a skipped or partial write is complete.
 
 **Check your work:** compare canonical ID bytes against the same fixture, reconcile admitted native input with logical records, compare all fields, rerun with zero duplicate records, and exercise known and unknown positions. Test actual input with oversized records. Expected: no required LLM calls, no lost input, stable identity; applicable UKC-01, 04, 05, 06, 14, 19, 20.
 
@@ -61,7 +61,8 @@ Native ingestion ends upon native acknowledgement. The writer and enricher opera
 1. Read existing touch-0 records and native observations. Use native grouping/traversal capabilities where sufficient.
 2. Fulfill the [block grouping requirement](../core/lifecycle.md#block-grouping): assess native groupings, reuse sufficient grouping, improve or extend it deterministically when justified. Preserve supplied native edges and unmatched events; keep identities and original evidence intact.
 3. When relevant work discovers qualified knowledge, apply touch 2 and 3 through the approved lifecycle. Reuse existing native search/traversal; do not force corpus-wide LLM passes.
-4. For changed sources, preserve accepted discoveries and reconstruct affected records from source/version evidence.
+4. For changed sources, preserve accepted discoveries and reconstruct affected records from source/version evidence. Apply the native ownership/evolution rules in the lifecycle: independent source/author and machine hash gates, materiality, no self-trigger, atomic accepted deltas and baseline updates. Keep source evidence distinct from logical knowledge hashes; do not import Wiki-specific storage conventions.
+5. If implementing resonance, use the independent [profile](resonance.md): activation is read-only; only successful independent retrieval increments observations. Neither operation consumes a touch.
 
 **Check your work:** compare grouping and edges with actual parser observations (including already-grouped native trees and incomplete event pairs), verify evidence and unchanged original IDs, repeat without duplicating deltas, test freeze after touch 3 and source-version recovery. Applicable UKC-02, 07, 10, 11 and 16. A cluster's budget follows its actual creation stage.
 

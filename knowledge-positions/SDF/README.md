@@ -21,7 +21,7 @@ You do not need to read every Markdown file. Pick the task you want to complete 
 | Use JITK as an agent | [JITK skill](../skills/knowledge-positions/README.md) |
 | Read the research | [The paper](../paper/README.md) |
 
-JITK is an approach to making knowledge available when needed. KP represents knowledge through Location, Relation, Proximity and Resonance (currently a reserved UKC extension). UKC is the common record contract; OKF is the external interoperability format; the SDF is the development framework; kits implement it against native targets. The paper is an independent research perspective.
+JITK is an approach to making knowledge available when needed. KP represents knowledge through Location, Relation, Proximity and Resonance (optional learned-use profile; [contract and fixture](../docs/resonance.md)). UKC is the common record contract; OKF is the external interoperability format; the SDF is the development framework; kits implement it against native targets. The paper is an independent research perspective.
 
 ## Build a kit: read in this order
 
@@ -57,7 +57,7 @@ For the complete section-by-section normative index, see [UKC specification](../
 
 These existing specifications extend the practical guidance beyond the introductory paper and core method; neither is rewritten or treated as a new foundational identity:
 
-- [Knowledge Asset Evolution — OKF-compatible extension profile](../Knowledge-Asset-Evolution-Spec-v1.6.3.md): independent source/author/machine/schema hash gates, controlled enrichment, and lifecycle/event boundaries (proposal status in the existing document).
+- [Knowledge Asset Evolution — OKF-compatible extension profile](../Knowledge-Asset-Evolution-Spec-v1.6.3.md): independent source/author/machine/schema hash gates, controlled enrichment, and lifecycle/event boundaries (proposal status in the existing document). The native-kit [lifecycle](../core/lifecycle.md), [enricher recipe](../docs/implementer-guide.md#recipe-d--target-kp-enricher) and [resonance profile](../docs/resonance.md) carry the portable behavior and validation; the Wiki file layout is not a kit requirement.
 - [Knowledge Graph Relationships and Enrichment](../Knowledge_Graph_Relationships_and_Enrichment.md): useful directional relationship families, evidence distinctions, and qualified enrichment. Its vocabulary is descriptive, not a compulsory universal ontology.
 
 The framework points to the specifications as authored; it does not collapse their separate rules into a rewritten summary or claim that all proposals are implemented.

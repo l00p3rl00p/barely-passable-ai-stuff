@@ -72,7 +72,7 @@ This index and the contract documents **do not themselves implement an executabl
 - [10. Mandatory conformance suite: no claims without execution](conformance/requirements.md)
 - [11. Lifecycles, updates, concurrency, storage and performance](core/lifecycle.md)
 - [12. Implementer's SIPOC cookbook](docs/implementer-guide.md)
-- [13. Future fourth position: Resonance](docs/resonance.md)
+- [13. Resonance — UKC/1 optional learned-use profile](docs/resonance.md)
 
 ## Agent and Host Integration — optional, non-normative guidance
 

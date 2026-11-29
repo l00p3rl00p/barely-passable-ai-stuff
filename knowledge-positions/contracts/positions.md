@@ -9,7 +9,7 @@ title: "2. The three positions and fourth-position extension"
 | **LOCATION** | Original source authority, identity, observed version, source span/anchor, native structural path and order (when known). | Resolve evidence; exact source/AST/DOM/document navigation. |
 | **RELATION** | Same item ID, observed source links and native structural edges, plus separately admitted qualified findings. Preserve direction, type, multiplicity, order and provenance. | Traverse, inspect neighbors, select graph algorithms. |
 | **PROXIMITY** | Declared lexical/fuzzy signals and zero or more specifically identified vector spaces. Unknown/queued vectors remain unknown. | Approximate candidate lookup and similarity. |
-| **RESONANCE** (future) | Evidence-supported activity→knowledge→observed-consequence position. | Conditional importance from experience; not an implemented requirement of UKC/1. |
+| **RESONANCE** (optional UKC/1 profile) | Evidence-supported activity→knowledge observations; empty at admission, independently reinforced only after successful retrieval. | Read-only activation from experience; see [Resonance profile](../docs/resonance.md). Not mandatory for core certification. |
 
 **Location, Relation and Proximity classify how the common values can be accessed; they are not independently maintained positional records.** There is no position-filling workflow. A retrieval method selects existing shared values and applies its ordinary deterministic algorithm. Individual unavailable values may be marked **unknown** or **not_applicable**; this is not an instruction to create three placeholder objects. A known empty set differs from missing data; a known zero vector differs from an uncomputed vector.
 

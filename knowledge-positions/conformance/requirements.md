@@ -58,6 +58,18 @@ Apply the existing IDs, not a replacement numbering scheme. For UKC-05 and UKC-1
 
 Use separate fixtures for supplied parent/child edges immediately queryable at touch 0 and ungrouped Start/End observations whose supported derived block edges appear only at touch 1. Verify original events and evidence persist in both. Also exercise native already-grouped input and a justified additional grouping without replacing the original topology.
 
+### Evolution and optional resonance conformance
+
+Extend existing UKC-05/07/10/11/16 cases with the following native-kit assertions, using actual storage and the declared logical hash/ownership crosswalk:
+
+- Repeat touch-0 admission; no duplicate identity, enrichment, resonance increment or overwrite of accepted discoveries.
+- Apply a justified deterministic touch-1 delta, then repeat; no additional touch or write when unchanged. Preserve original native outputs and previously accepted intelligence.
+- At touches 2/3, admit distinct evidenced discoveries only; reject unsupported candidates, preserve unaffected records, freeze payload at three. Reads, no-op assessment, derived index maintenance and resonance must not advance the budget.
+- Change one authoritative section; assess only affected evidence and preserve valid unaffected discoveries. Simulate a failed write only by exercising an actual native failure; verify no successful baseline or touch advance. Reconcile uncertain outcomes before retry. Verify machine-only and resonance-only writes do not wake their own enrichment.
+- Rebuild disposable projections using unchanged source bytes and accepted discovery records; preserve identity/evidence and test stale source resolution rejection.
+
+For optional resonance claims run the numerical fixture in [Resonance](../docs/resonance.md), with real persisted counts, independent retrieval and activation, no-op admission, invalid observations, independent reset and no self-reinforcement. Compare demonstrated profile results across languages only when both implementations have actually executed the fixture. These checks extend UKC/1; they do not create a new version or claim certification of untested native kits. Record pass, fail, blocked or unsupported per behavior.
+
 ### Maintain compliance on every write
 
 The [common-record minimum](../contracts/common-record.md) and the pinned OKF interchange version are ongoing requirements, not a one-time certification. Every writer and enricher MUST maintain the applicable logical record requirements on each write; every export MUST satisfy the pinned OKF version and producer extension. Validate storage independently from interchange and do not require YAML storage. Verify with the existing requirement IDs and target tests, reconcile input and output, and surface incomplete writes and compliance failures explicitly.

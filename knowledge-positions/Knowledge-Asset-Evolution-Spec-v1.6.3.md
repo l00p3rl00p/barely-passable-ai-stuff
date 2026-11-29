@@ -185,6 +185,10 @@ A native Wiki is graphable without Knowledge Positions descriptors: Markdown pat
 
 **Resonance lookup is a separate read-only operation.** An implementer may invoke it on an activity boundary (for example, a hook before coding); it never writes or reinforces itself. It can use ACT-R-inspired base activation, `B = ln(sum(count * (1 + elapsed_days)^(-0.5)))`, and activity-cue similarity to rank existing associations. The daily bucket and cue similarity are experimental adaptations, not a certified ACT-R model. Return relevant note locations and observed counts; empty results are valid. Independently perform ordinary knowledge discovery and combine its results with resonance rather than allowing historical activation to exclude unfamiliar evidence. Repeated relevant pathways can suggest a skill, not automatically certify one. No inference or semantic enrichment is required for routine recording or lookup.
 
+### Native implementation crosswalk (UKC/1)
+
+This document's sentinel, fenced gate state and Markdown link representation are the human-readable Wiki profile. The same ownership and evolution semantics apply to other native targets through the [SDF lifecycle](core/lifecycle.md#native-evolution-and-ownership), [enricher recipe](docs/implementer-guide.md#recipe-d--target-kp-enricher) and [optional resonance profile](docs/resonance.md). Native target storage may implement these domains with fields, native edges and transactions keyed to the same knowledge identity. No Markdown conversion, Python dependency or companion knowledge store is required. The numerical ranking formula and test cases live in the resonance profile; the schema-evolution proposal and its unverified gates remain proposals. No UKC version change or new paper claim is implied.
+
 ### The Sentinel: an ownership boundary inside every note
 
 ```markdown
