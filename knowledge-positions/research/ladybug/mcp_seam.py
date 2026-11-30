@@ -648,10 +648,10 @@ class Seam:
                 findings=k.events()
             if op=='reset_all':
                 counts={table:k.q(f'MATCH (n:{table}) RETURN count(n)')[0][0] for table in ('JItem','JNative','JNativeChunk','JReceipt','JUse')}
-                k.reset_all('.','reset_all_ladybug')
+                reset=k.reset_all('.','reset_all_ladybug')
                 after_counts={table:k.q(f'MATCH (n:{table}) RETURN count(n)')[0][0] for table in counts}
                 cleared={table:counts[table]-after_counts[table] for table in counts}
-                return done,{'receipt':{'scope':self.project(),'cleared':cleared,'active_records_cleared':len(before),'retained_sources':True,'retained_findings':len(findings)}}
+                return done,{'receipt':{'scope':self.project(),'cleared':cleared,'active_records_cleared':len(before),'retained_sources':True,'retained_findings':len(findings),'source_inventory':reset['source_inventory']}}
             r=k.reset_knowledge_many(selections,'reset_knowledge_ladybug')
             unresolved=set(r['unresolved_findings']); failed=[x for x in r['scan']['results'] if x['status']=='failed']
             after=self.active_index(keys)
@@ -659,7 +659,7 @@ class Seam:
             # Explicit supplied discoveries outside the reconstructed scope are not a
             # completed replay. Never infer reconciliation from an old canonical ID.
             unresolved.update(e['finding']['operation_id'] for e in supplied if e['finding']['operation_id'] not in relinked)
-            return ('partial' if unresolved or failed else done),{'receipt':{'scope':self.project(),'removed':len(before),'rebuilt':len(after),'retained_findings':len(findings),'relinked':len(relinked),'relinked_findings':sorted(relinked),'unresolved_findings':sorted(unresolved),'failures':failed,'retained_sources':True}}
+            return ('partial' if unresolved or failed else done),{'receipt':{'scope':self.project(),'removed':len(before),'rebuilt':len(after),'retained_findings':len(findings),'relinked':len(relinked),'relinked_findings':sorted(relinked),'unresolved_findings':sorted(unresolved),'failures':failed,'retained_sources':True,**({'source_inventory':r['source_inventory']} if 'source_inventory' in r else {})}}
         if op=='import_okf': return self.import_assets(a['assets'])
         if op=='export_okf':
             assets=[]; failures=[]

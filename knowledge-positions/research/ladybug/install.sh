@@ -12,9 +12,44 @@ git clone --quiet --depth 1 --branch main "$repo" "$stage/release"
 revision="$(git -C "$stage/release" rev-parse HEAD)"
 kp="$stage/release/knowledge-positions"
 kit="$kp/research/ladybug"
+# One installation directory; uv owns its isolated package environment.
+state="${JITK_HOME:-$HOME/jitk/jit-ladybug}"
+mkdir -p "$state"
+state="$(cd "$state" && pwd)"
+export JITK_HOME="$state"
+previous_bin="$(uv tool dir --bin)/jitk-ladybug"
+export UV_TOOL_DIR="$state/tools" UV_TOOL_BIN_DIR="$state/bin"
+bin="$state/bin/jitk-ladybug"
+action=keep
+inventory=
+if [ -e "$state/knowledge.lbdb" ]; then
+  echo "Existing Ladybug database: $state/knowledge.lbdb"
+  echo "1) Upgrade — keep current database"
+  echo "2) Overwrite — create an empty database"
+  echo "3) Refresh — recreate and re-ingest registered sources"
+  choice="${JITK_DATABASE_ACTION:-}"
+  if [ -z "$choice" ]; then
+    read -r -p "Choose [1/2/3, default 1]: " choice </dev/tty
+  fi
+  case "${choice:-1}" in
+    1|keep) action=keep ;;
+    2|overwrite) action=overwrite ;;
+    3|refresh) action=refresh ;;
+    *) echo "Cancelled: invalid selection" >&2; exit 1 ;;
+  esac
+  # Extract once from the old installed runtime before upgrading it.
+  oldbin="$bin"
+  if [ ! -x "$oldbin" ]; then oldbin="$previous_bin"; fi
+  if [ -x "$oldbin" ]; then
+    inventory="$(uv run --no-project --python 3.12 python "$kit/source_inventory.py" export "$oldbin" "$state")"
+    echo "Source inventory: $inventory"
+  fi
+fi
 uv tool install --force --python 3.12 --from "git+$repo@$revision#subdirectory=knowledge-positions/research/ladybug" jitk-ladybug
-bin="$(uv tool dir --bin)/jitk-ladybug"
-state="${JITK_HOME:-$HOME/.local/share/jitk-ladybug}"
+if [ -e "$state/knowledge.lbdb" ] && [ -z "$inventory" ]; then
+  inventory="$("$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/source_inventory.py" export "$bin" "$state")"
+  echo "Source inventory: $inventory"
+fi
 # Reuse the explicitly supplied or installed extractor. Build only from the
 # established, verified shared source checkout if it is already available.
 extractor="${JITK_LADYBUG_EXTRACTOR:-$(command -v jitk-ladybug-native-adapter || true)}"
@@ -30,7 +65,9 @@ if [ -n "$extractor" ]; then
   test -x "$extractor"
   export JITK_LADYBUG_EXTRACTOR="$extractor"
 fi
-export JITK_HOME="$state"
+if [ "$action" != keep ]; then
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/source_inventory.py" "$action" "$state" "$inventory"
+fi
 # Verify the installed native database and actual stdio MCP before registering.
 "$(uv tool dir)/jitk-ladybug/bin/python" - "$bin" <<'PY'
 import asyncio, os, sys
@@ -55,20 +92,29 @@ done
 if command -v codex >/dev/null 2>&1; then
   opts=(--env "JITK_HOME=$state")
   if [ -n "$extractor" ]; then opts+=(--env "JITK_LADYBUG_EXTRACTOR=$extractor"); fi
-  if codex mcp get "$name" >/dev/null 2>&1; then
-    echo "Existing Codex registration retained: $name"
-  else
-    codex mcp add "$name" "${opts[@]}" -- "$bin"
-  fi
+  codex mcp add "$name" "${opts[@]}" -- "$bin"
 fi
 if command -v claude >/dev/null 2>&1; then
   opts=(-e "JITK_HOME=$state")
   if [ -n "$extractor" ]; then opts+=(-e "JITK_LADYBUG_EXTRACTOR=$extractor"); fi
   if claude mcp get "$name" >/dev/null 2>&1; then
-    echo "Existing Claude registration retained: $name"
-  else
-    claude mcp add --scope user --transport stdio "${opts[@]}" "$name" -- "$bin"
+    claude mcp remove "$name" --scope user
   fi
+  claude mcp add --scope user --transport stdio "${opts[@]}" "$name" -- "$bin"
+fi
+# Edit only the named server in the official Antigravity global configuration.
+if [ -d "$HOME/.gemini" ]; then
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" - "$HOME/.gemini/config/mcp_config.json" "$name" "$bin" "$state" "$extractor" <<'PYCFG'
+import json, pathlib, sys
+p = pathlib.Path(sys.argv[1])
+p.parent.mkdir(parents=True, exist_ok=True)
+config = json.loads(p.read_text()) if p.exists() else {}
+env = {"JITK_HOME": sys.argv[4]}
+if sys.argv[5]:
+    env["JITK_LADYBUG_EXTRACTOR"] = sys.argv[5]
+config.setdefault("mcpServers", {})[sys.argv[2]] = {"command": sys.argv[3], "args": [], "env": env}
+p.write_text(json.dumps(config, indent=2) + "\n")
+PYCFG
 fi
 echo "Installed: $bin"
 echo "Database: $state/knowledge.lbdb"

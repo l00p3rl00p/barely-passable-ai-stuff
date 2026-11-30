@@ -1342,7 +1342,10 @@ class Kit:
     def reset_all(self,scope: str,confirm: str):
         self.require_reset(confirm,'reset_all_ladybug')
         key=self.key(self.path(scope))
-        if key=='.': return self._reset_all(scope,confirm,False)
+        if key=='.':
+            from source_inventory import write_inventory
+            inventory=write_inventory(self.dbpath,self.root,self.authority,self.list_sources())
+            return {**self._reset_all(scope,confirm,False),'source_inventory':inventory}
         anchors=self.lifecycle_anchors([key])
         self.prepare_reset_dependencies([key],anchors,self.events(),unresolved=True)
         return self._reset_all(scope,confirm,False,anchors)
@@ -1380,6 +1383,10 @@ class Kit:
     def reset_knowledge_many(self,scopes,confirm):
         self.require_reset(confirm,'reset_knowledge_ladybug')
         scopekeys=[self.key(self.path(scope)) for scope in scopes]
+        inventory=None
+        if '.' in scopekeys:
+            from source_inventory import write_inventory
+            inventory=write_inventory(self.dbpath,self.root,self.authority,self.list_sources())
         for key,version in self.q("MATCH (r:JReceipt) WHERE r.sourceKey STARTS WITH 'remote/' RETURN r.sourceKey,r.version"):
             if self.scope_match(key,scopekeys) and self.remote_meta(key):
                 if 'sha256:'+sha(self.source_bytes(key))!=version: raise ValueError('source_changed')
@@ -1402,7 +1409,7 @@ class Kit:
                 except (ValueError,PermissionError) as error: results.append({'key':source,'status':'failed','error':str(error)})
         result={'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':seconds,'llm_calls':0}
         reconciliation=self.reconcile_lifecycle(old,events,scopekeys,results)
-        return {'scan':result,**reconciliation}
+        return {'scan':result,**reconciliation,**({'source_inventory':inventory} if inventory else {})}
     def native_observation(self,id: str):
         r=self.get(id)
         return self.read_observation(r['native']['observation_id'])
