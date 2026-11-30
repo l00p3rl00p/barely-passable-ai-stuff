@@ -76,7 +76,7 @@ Two errors in the pushed text itself:
 ### Our own process
 
 - **Unauthorized parser substitution.** The first install used its own Python readers instead of the settled universal Rust extractor. It failed and had to be rebuilt (ROUND1-REPORT.md).
-- **The MCP was not registered although it was asked for** [R].
+- **The MCP was not registered although it was asked for** [R]. A later note records it as registered and connected the same day.
 - **Agents used grep, the CLI and their own scripts instead of JITK** [R]; the reports show it too (grep ground truth, direct file reads, CLI scan). One Haiku run also called a non-JITK tool once; it was denied.
 - **A 1024 MB cap set by the kit was reported as "default memory".** That was wrong. The JITK held the docs, not the kit's code, and nobody questioned our own line.
 - **A "poor search" verdict was given without proper JITK use.** It is withdrawn pending recheck.
