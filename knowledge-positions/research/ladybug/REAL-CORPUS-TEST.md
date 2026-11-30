@@ -2,6 +2,8 @@
 
 Actual Ladybug 0.23.1, universal extractor unchanged. All measurements below are from native execution, not estimates. **Full comparative acceptance remains no-go.**
 
+**2026-11-30, c6d0eaa:** the docs size regression reported below (82,477,056 bytes, 55.05% larger) is **superseded**; see "Round 2 measurements" at the end. The original figures are kept as history. Acceptance remains **NO-GO**.
+
 | Corpus | Input bytes | Files | KP | Native relationships | Native DB bytes | Scan seconds | Checker issues |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Authoritative SDF and paper, main d976840 | 581,849 | 55 | 35,753 | 35,966 | 40,157,184 | 16.006 | 0 |
@@ -291,3 +293,15 @@ Install only requirements.txt in Python 3.12. Clone each authoritative repositor
     python test_mcp_seam.py
 
 Set JITK_SCAN_PROGRESS=1 for per-source progress on stderr. For cooperative mode, add --admin --cooperative before scan; waiting public CLI readers use --wait-lock. Use a durable filesystem with sufficient free capacity for database, WAL and shadow checkpoints. The source directory remains authoritative. Preserve durable discovery journal; rebuild disposable projections on an unrecoverable native failure rather than bypass integrity checks.
+
+## Round 2 measurements — 2026-11-30 (c6d0eaa)
+
+Measured by the round-2 fix agent and an independent red team on c0361a2 plus the patch whose code diff equals c6d0eaa; not re-run for this note.
+
+| Corpus | Before | After | Note |
+|---|---:|---:|---|
+| ladybug-docs db6b7c5, 156 files | 82,337,792 | 42,827,776 | Cause: two PNGs decoded as text (one became 321,653 characters). 2 records differ. |
+| Two Latin-1 code files | 7,307,264 | 7,307,264 | 0 records differ. |
+| DSH, 194 files, kit's 1024 MB buffer pool | fails | fails | Measured with the first (superseded) storage fix; for c6d0eaa this is inferred. 2048 MB completes at about 682 MB. |
+
+[I] Part of the growth is also attributed to Ladybug 0.23.1 write amplification when a very long string value is itself written (`SET`, or delete then re-copy). Short `SET`s on other rows do not trigger it. [I] That attribution rests on engine probes, not engine source. See [Round 2 lessons](LESSONS-LEARNED-AND-APPLIED.md) for the figures and open failures. PDF/Office not tested.

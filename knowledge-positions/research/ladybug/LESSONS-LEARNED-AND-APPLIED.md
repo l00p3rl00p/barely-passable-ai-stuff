@@ -2,6 +2,8 @@
 
 Target-specific report, not a normative framework change. See [comparative results](COMPARATIVE-RESULTS.json) and [real corpus report](REAL-CORPUS-TEST.md).
 
+**2026-11-30 update:** the newest lessons, including c6d0eaa and its limits, are in "Round 2 lessons" at the end of this file. Acceptance remains **NO-GO**.
+
 ## Current corrective red-team cycle (2026-11-30)
 
 The SDF already required same-record serialization, source-version rebinding, retained accepted intelligence and independent conformance. The previous implementation violated that contract in its destination mapping and lifecycle. This is not evidence that the architecture was wrong. The current changes preserve shared extractor provenance and all SDF files.
@@ -67,3 +69,54 @@ The middle ground is disciplined autonomy:
 Creative reasoning, initiative and better solutions are encouraged. Non-negotiables are boundaries for that creativity, not obstacles to reinterpret. The human should not have to repeatedly defend settled decisions or supervise ordinary execution.
 
 **Autonomy is authority to execute the agreed mission, not authority to redefine it.**
+
+## Round 2 lessons — c6d0eaa (2026-11-30)
+
+**Primary status: acceptance NO-GO.** c6d0eaa fixes three defects and closes none of the mandatory failures below.
+
+**Evidence labels.** [M] measured on real data. [I] inferred, not proven. Who checked: a round-2 fix agent measured; a separate red-team agent reproduced the items marked "(red team)"; the documentation agent writing this on 2026-11-30 did not re-run those measurements. It confirmed that the c0361a2..c6d0eaa code diff is identical (ignoring index lines) to the tested patch `recommended-v2-f-1b-e.patch`. Reports are copied into [reviews/2026-11-30](reviews/2026-11-30/README.md) (FIXES.md, REDTEAM.md, JITK-SELF-USE-LOG.md).
+
+Environment: Ladybug 0.23.1 (pin unchanged), the pinned universal extractor 619967b reused unmodified, macOS arm64, Python 3.12, isolated scratch databases. No embedding provider or LLM.
+
+### Fixed in c6d0eaa
+
+| Fix | Evidence | Limits |
+|---|---|---|
+| **No invented text for binary sources.** A source gets lexical text only when an extractor output kind is `tree_sitter`, `markdown`, `text` or `rendered_dom`. Before, a PNG was U+FFFD-decoded into a 321,653-character "lexical" value. | [M] Official docs corpus (ladybug-docs db6b7c5, 156 files): database **shrank** from 82,337,792 to 42,827,776 bytes (-48%); red team 82,407,424 to 42,897,408. Only the 2 PNG source rows differ; 38,246 records, 38,090 edges, edge digest equal (red team). Two real Latin-1 code files keep identical text and counts (red team). unittest 25/25, `test_bulk`, `test_grouping` pass (red team). | **PDF and Office were not tested** (no PDFium library, no Office fixture). By code reading, PDF page text exists only in the native payload, which lexical search does not read [I]. Unsupported formats still fail admission, as before. The remaining `obs['parser']!='opaque'` test is always true. |
+| **build.sh pin.** Expects `extract.rs` blob `7925639856be51dd543283cb78f59767d2b4d15b`. | [M] Unpatched build.sh refused its own pinned upstream; patched build.sh builds from unmodified 619967b sources (red team). | The old hash equalled the file plus one trailing newline. Hash the pristine upstream blob, never a local copy. |
+| **Missing extractor is named.** The per-source message says `universal_extractor_unavailable` and the MCP config example carries `env.JITK_LADYBUG_EXTRACTOR`. | [M] Real stdio MCP, measured with the same message change on the earlier patch set. | The result envelope is **still** `partial` with code `incomplete_native_payload`. Only the per-source message changed. No installed user MCP config was changed. |
+
+Note on the c6d0eaa commit message: it says the docs database was "growing ... from about 82 MB to 43 MB". The direction is wrong; the fix **reduced** it from about 82 MB to 43 MB.
+
+### Lessons
+
+1. **Never decode binary as text, and never blank real text.** The first storage fix used strict UTF-8 decoding. It **blanked valid text files that contain a few non-UTF-8 bytes** (`sorttable.js` 17,519 to 0 source characters; lexical count `makeSortable` 21 to 16). Independent review caught it before commit; it was replaced by the extractor-output-kind rule. That first version is **superseded** and was not committed. A byte-decoding test is not a binary detector.
+2. **Diff on a corpus that contains the risky input.** The first record diff showed "only the PNG rows differ" because the docs corpus had no non-UTF-8 text.
+3. **Ladybug 0.23.1 long-string write amplification (corrected description).** Amplification happens when **the long value itself is written**: by `SET`, or by `DELETE` followed by re-`COPY`. [M] `SET` of the long value in one transaction 5.1 / 7.9 / 91.9 / 107.9 MB, per batch 35.5 / 60.1 / 69.7 MB; delete-all then re-copy 83-101 MB; written once by `COPY` about 1.5 MB. Short `SET`s on **other** rows after a long value was copied do **not** amplify (1.54 and 1.61 MB). Run-to-run variation is very large. The engine-internal cause is [I]. Not reported upstream. **Superseded:** the earlier statement that later short writes to other rows amplify the column is wrong; do not repeat or file it.
+4. **One bundled file can dominate memory.** [M] A 681,895-byte minified JavaScript file yields 219,242 native units and about 2.5 GB peak for that source alone (measured on 8241cbf). Smaller checkpoint threshold and isolating large sources did not help.
+5. **MCP stdio does not inherit the shell environment.**
+6. **Separate allocation from duplication.** Search every STRING column for the source sentence, and read `disk_size_info` separately.
+
+### Open failures (mandatory unless stated)
+
+- **Duplicated source text, Markdown (OR-02, mandatory).** The same sentence is stored in `JNative.payload` and again in the source row's `JItem.lexical` [M, 44-byte fixture].
+- **Duplicated source text, non-UTF-8 sources (OR-02 / checklist section 5; mandatory per red-team reading).** No byte-to-character map is built, so every child unit stores its own overlapping text. [M] `sorttable.js`: 212,018 characters across 4,653 child rows for a 17,519-byte file (12x). Unchanged by c6d0eaa.
+- **Large DSH corpus fails (OR-07).** 194 files / 2,560,079 bytes fails with a native buffer-pool-full error at the **kit's configured** buffer pool: `jitk_ladybug.py` line 43 passes `buffer_pool_size` from `JITK_LADYBUG_BUFFER_MB`, default 1024 MiB. This is the kit's setting, not Ladybug's default. [M] It completes at 2048 MB (682 MB database), which is a workaround, not a fix. Measured with the first storage fix, not c6d0eaa; DSH has no binary sources, so the same result for c6d0eaa is [I].
+- **No physical reclamation.** [M] Three single-source `reset_knowledge` runs on the docs database: 42.83, 47.30, 51.64, 51.64 MB (free pages reused on the third; the file never shrank). A one-word change and rescan of a 44-byte file grew 540,672 to 3,219,456 bytes. Long-run bound unknown.
+- **Search defects** (open, listed with the mandatory failures; not fixed) [M]:
+  - lexical results have no relevance ranking or spread: 28 docs files contain `COPY FROM`; the first 5 hits were all one file and a 20-item list reached 3 files;
+  - hits carry no snippet, unit kind or name, and a hit can be a whole-file source row;
+  - vector search over unenriched records returns `completed` with 0 results instead of saying they are unenriched;
+  - on DSH (621,166 records) `status` took 1 min 57 s and a 5-hit lexical `search` took 6 min 22 s.
+
+### Not established
+
+Larger-than-real scale (for example 50 GB), PDF/Office behaviour after the storage fix, the installed user MCP, and full SDF certification. A proposed streaming writer for large sources and a fragmented layout for long text are proposals awaiting owner review; neither is built. A long-text native-copy patch was tried as a proposal and is **not** in c6d0eaa.
+
+## Correction 2026-11-30 (later the same day): memory and search
+
+Newer than the section above. Full detail: [review report](reviews/2026-11-30/README.md). Acceptance remains **NO-GO**.
+
+- **Memory.** 1024 MiB is the kit's cap, not Ladybug's default. [M] At Ladybug's native default (19.2 GiB on a 24 GiB Mac) the exact DSH manifest passes; at the 1 GiB cap it also passed twice when the Python driver's statement cache was cleared after each COPY (scratch only; ladybug-python PR 84, not in the installed release, was not run). So "2048 MB" is not the only way it completes. Nothing was changed in the product. The 10 GB Linux box was not tested.
+- **"80%".** The docs state it for the CLI (and Explorer). The library default comes from the Python docstring and source.
+- **Search.** The overall poor-search verdict is **withdrawn pending a recheck** through the JITK MCP. The listed items remain observations from those runs. Whether they are acceptance failures is an owner decision; the "listed with the mandatory failures" wording above should not be read as settled.

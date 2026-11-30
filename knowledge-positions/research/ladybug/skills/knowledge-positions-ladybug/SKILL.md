@@ -46,3 +46,12 @@ If the user asks about how the implementation works, use JITK to retrieve the re
 ## Host-provided automatic JITK (when implemented)
 
 A host may bypass automatic discovery for prompts under 15 trimmed characters and supply up to five relevant source-backed results separately from the unchanged prompt. Use an existing packet without repeating its discovery; incorporate agent handoffs and reassess sufficiency. Do not assume such a hook is installed, simulate it, or interpret an empty packet as proof of absence. Ordinary MCP use works independently of that host integration.
+
+## Known retrieval limits (observed 2026-11-30)
+
+Source: [M] round-2 self-use log and the documentation reingest of 2026-11-30; the large-database timing is from the round-2 DSH run only.
+
+- Lexical results are not ranked by relevance and can all come from one file. Try several specific terms, and do not read a missing file as missing knowledge.
+- Hits carry only identity and source on the public MCP; resolve to see text.
+- A `completed` vector search with no hits can mean the records are simply unenriched.
+- Large databases answer slowly (minutes at about 600 thousand records).

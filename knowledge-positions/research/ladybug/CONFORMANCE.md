@@ -2,6 +2,8 @@
 
 **NO-GO for full SDF certification.** SDF 1.3.0, authoritative main revision `d976840c8b8ff406a2ba8a60cdec73fb702e25af`. Actual Ladybug 0.23.1; pinned universal Rust extractor reused unchanged. Existing branch only. Independent red team and separate scope monitor reviewed corrections. No replacement architecture, parser, shadow knowledge store or CI run. Historical findings below are not current certification.
 
+**[2026-11-30, c6d0eaa] Two rows below are superseded in part:** OR02 "Partial" and OR07 "docs footprint regression". Read the "Addendum 2026-11-30 — c6d0eaa" at the end of this file.
+
 ## Executed acceptance checklist
 
 | Requirement | Result and evidence |
@@ -126,3 +128,14 @@ Numerical resonance independent test: query rust graph, A=0.6931471805599453 (2 
 Existing framework tests: 20 passed, 2 skipped (pytest). Target fixture: 2 integrated unittests passed (multiple native assertions). No CI triggered. See RUNTIME.txt for captured output. Legacy schema independently executed on real Ladybug and returned its five tables. No original files or saved user DBs modified.
 
 Third independent retest confirmed corrected separate-source link scan, stale referenced discovery exclusion and unresolved maintenance diagnosis, and status/reconciliation following the native duplicate-key failure. It identified duplicate acceptance on aborted operation-ID retry. Current native duplicate-PK failure/retry regression verifies exactly one accepted finding.
+
+## Addendum 2026-11-30 — c6d0eaa (applies to the current acceptance report above)
+
+**Still NO-GO.** Detail, evidence labels and who checked: [Round 2 lessons](LESSONS-LEARNED-AND-APPLIED.md).
+
+| Item | Change to the report above |
+|---|---|
+| OR07 | Still **Fail**. The "docs footprint regression" part is **superseded**: [M] 82,337,792 to 42,827,776 bytes after withholding invented binary text. Still failing: DSH at the kit's configured 1024 MB buffer pool (`jitk_ladybug.py:43`; not Ladybug's default), no physical reclamation, no 50 GB proof. |
+| OR02 | **Fail** per the independent red team's and round-2 reading (supersedes "Partial" above): Markdown source text is stored in both `JNative.payload` and `JItem.lexical`; non-UTF-8 sources store per-child text copies (12x on `sorttable.js`). Mandatory. |
+| Tests | [M] 25/25 unittest, `test_bulk`, `test_grouping` on c0361a2 plus the patch whose diff equals c6d0eaa (red team). Not re-run after this documentation change. |
+| Not tested | PDF and Office after the c6d0eaa change. The 24/24 PDFium run above predates it. |

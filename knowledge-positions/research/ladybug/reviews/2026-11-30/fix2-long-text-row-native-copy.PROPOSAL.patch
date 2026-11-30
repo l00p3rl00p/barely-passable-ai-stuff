@@ -1,0 +1,29 @@
+--- a/knowledge-positions/research/ladybug/jitk_ladybug.py
++++ b/knowledge-positions/research/ladybug/jitk_ladybug.py
+@@ -19,6 +19,7 @@
+     return "ukc:v1:"+sha(raw)
+ def words(x): return re.findall(r'\w+',x.casefold())
+ SPACE="ladybug-lexical-sha256-512-v1"
++LONG_TEXT=64*1024  # characters; below the measured Ladybug 0.23.1 SET amplification onset
+ def vector(text):
+     v=[0.0]*512
+     for t in words(text):
+@@ -338,6 +339,18 @@
+             self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys SET n.active=false',keys=keys)
+             # KP writer updates the already emitted native records in-place.
+             setters=','.join('n.'+f.name+'=CAST(row.'+f.name+' AS '+('STRING' if pa.types.is_string(f.type) else 'BOOL' if pa.types.is_boolean(f.type) else 'INT32' if pa.types.is_int32(f.type) else 'INT64')+')' for f in ITEM_SCHEMA if f.name not in ('id','sourceKey','version','kind','unitKey','nativeId'))
++            # Ladybug 0.23.1 amplifies a native SET of a long STRING value
++            # (measured on real docs text: <=200 K chars ~1x; one 260 K value ->
++            # ~47 MB of lexical pages); native COPY stores it at ~1x. Only a row
++            # carrying a long source-level lexical value is written by replacing
++            # its untouched, inactive, edge-free reservation with the complete row
++            # under the same primary key, in this same writer transaction. Plain
++            # DELETE (not DETACH) fails closed if the reservation has a relationship.
++            text_rows=[r for r in fresh if r['lexical'] is not None and len(r['lexical'])>=LONG_TEXT]
++            fresh=[r for r in fresh if not (r['lexical'] is not None and len(r['lexical'])>=LONG_TEXT)]
++            if text_rows:
++                self.q('MATCH (n:JItem) WHERE n.id IN $ids AND n.touch IS NULL DELETE n',ids=[r['id'] for r in text_rows])
++                copy_table(self.c,'JItem',text_rows,ITEM_SCHEMA)
+             for start in range(0,len(fresh),512):
+                 self.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET '+setters,rows=fresh[start:start+512])
+             copy_table(self.c,'JEdge',edges,EDGE_SCHEMA)
