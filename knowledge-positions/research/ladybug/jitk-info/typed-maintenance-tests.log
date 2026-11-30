@@ -1,0 +1,24 @@
+test_chunked_native_preservation (test_ladybug.NativeTest.test_chunked_native_preservation) ... ok
+test_cooperative_cli (test_ladybug.NativeTest.test_cooperative_cli) ... ok
+test_corrupt_native_edge_health (test_ladybug.NativeTest.test_corrupt_native_edge_health) ... ok
+test_journal_abort_retry (test_ladybug.NativeTest.test_journal_abort_retry) ... ok
+test_lifecycle (test_ladybug.NativeTest.test_lifecycle) ... ok
+test_native_js_and_owner (test_ladybug.NativeTest.test_native_js_and_owner) ... ok
+test_public_session_no_mcp (test_ladybug.NativeTest.test_public_session_no_mcp) ... ok
+test_scan_observed_edge_reconciliation (test_ladybug.NativeTest.test_scan_observed_edge_reconciliation) ... ok
+test_multievidence_rebuild_export (test_mcp_seam.NativeMCP.test_multievidence_rebuild_export) ... ok
+test_wire (test_mcp_seam.NativeMCP.test_wire) ... Executing <Task pending name='Task-10' coro=<NativeMCP.test_wire() running at /workspace/scratch/34dd282595d8/repo/knowledge-positions/research/ladybug/test_mcp_seam.py:100> cb=[_run_until_complete_cb() at /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py:181] created at /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py:100> took 0.440 seconds
+Tool 'reset_all_ladybug' not listed, no validation will be performed
+Tool reset_all_ladybug not listed by server, cannot validate any structured content
+ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 23.504s
+
+OK
+scan {"status": "complete", "results": [{"key": "a.md", "status": "admitted", "count": 10}, {"key": "b.md", "status": "admitted", "count": 7}], "seconds": 0.08496373100024357, "llm_calls": 0, "reconciled_observed_edges": 0}
+health {"target": "ladybug", "scope": ".", "checked_at": "2026-11-30T05:53:22.754701+00:00", "records": 17, "issues": [], "health": "ok", "native_storage": {"disk": [["header", "database_header", 1, 4096], ["catalog", "catalog", 2, 8192], ["metadata", "metadata", 6, 24576], ["node_table", "JNative", 12, 49152], ["index", "JNative._PK:hash_index_headers", 2, 8192], ["index", "JNative._PK:disk_array_headers", 3, 12288], ["index", "JNative._PK:primary_slots", 4, 16384], ["index", "JNative._PK:string_overflow", 3, 12288], ["node_table", "JReceipt", 7, 28672], ["index", "JReceipt._PK:hash_index_headers", 2, 8192], ["index", "JReceipt._PK:disk_array_headers", 3, 12288], ["index", "JReceipt._PK:primary_slots", 4, 16384], ["index", "JReceipt._PK:string_overflow", 1, 4096], ["node_table", "JNativeChunk", 0, 0], ["node_table", "JItem", 49, 200704], ["index", "JItem._PK:hash_index_headers", 2, 8192], ["index", "JItem._PK:disk_array_headers", 3, 12288], ["index", "JItem._PK:primary_slots", 32, 131072], ["index", "JItem._PK:string_overflow", 17, 69632], ["node_table", "JUse", 6, 24576], ["node_table", "JConfig", 2, 8192], ["index", "JConfig._PK:hash_index_headers", 2, 8192], ["index", "JConfig._PK:disk_array_headers", 3, 12288], ["index", "JConfig._PK:primary_slots", 2, 8192], ["index", "JConfig._PK:string_overflow", 1, 4096], ["rel_table", "JEdge:JItem->JItem", 334, 1368064], ["free_space", "free_pages", 44, 180224], ["total", "file_total", 515, 2109440]], "free_space": [[37, 2], [201, 3], [503, 6], [60, 12], [74, 21]]}}
+reset {"scan": {"status": "complete", "results": [{"key": "a.md", "status": "admitted", "count": 10}, {"key": "b.md", "status": "admitted", "count": 7}], "seconds": 0.09738763700033815, "llm_calls": 0}, "unresolved_findings": []}
+Native adversarial: multi-evidence atomicity, structured search, cross-DB rebuild, stale-edge exclusion, OKF roundtrip and corruption rejection PASS
+SDF-ID-01: identity fields, discovery/status consistency PASS
+SDF-MCP-01 seam: 27 operation declarations, typed envelopes, scope, privilege, retry, selected reset, evidence, retrieval, and real stdio behavior PASS; unsupported backend features remain explicit.

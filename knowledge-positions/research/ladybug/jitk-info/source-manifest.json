@@ -10,7 +10,10 @@
       "native_database_bytes": 371310592,
       "verification": "no issues in independently checked documentation corpus",
       "batched_native_database_bytes": 169451520,
-      "batched_seconds": 13.818218541
+      "batched_seconds": 13.818218541,
+      "typed_native_database_bytes": 53194752,
+      "typed_seconds": 11.3825,
+      "typed_logical_differences": 0
     },
     {
       "repository": "https://github.com/LadybugDB/ladybug-rust",
@@ -21,7 +24,13 @@
         "src/query_result.rs"
       ],
       "positions": 17028,
-      "verification": "no issues for selected files"
+      "verification": "no issues for selected files",
+      "additional_src_scope": {
+        "files": 14,
+        "positions": 69341,
+        "native_database_bytes": 49819648,
+        "checker_issues": 0
+      }
     },
     {
       "repository": "https://github.com/LadybugDB/ladybug-python",

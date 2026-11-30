@@ -36,7 +36,9 @@ def writer_units(obs):
             # Native Markdown events are sequential; Start/End grouping belongs to touch 1.
             # UTF-16 input may have been transcoded, so the writer cannot claim original byte coordinates.
             span=value['range'] if not any(r['kind']=='text' for r in obs['payload'][:seq]) else None
-            units.append(dict(key=f'{seq}/event',kind='markdown_event',name=None,span=span,parent=None,native=value))
+            event=value['event']
+            literal=event.get('Text') if isinstance(event,dict) else None
+            units.append(dict(key=f'{seq}/event',kind='markdown_event',name=literal,span=span,parent=None,native=value))
         else:
             units.append(dict(key=f'{seq}/output',kind=kind,name=None,span=None,parent=None,native=value))
     return units

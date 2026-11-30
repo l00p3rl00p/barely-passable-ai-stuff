@@ -1,6 +1,6 @@
 # Ladybug JITK engineering knowledge
 
-This directory is the durable source-linked investigation record. `questions.jsonl` is directly queryable by ID or text, with stable source links and evidence classes. It contains research-derived answers, not a complete ingestion of the upstream SDK or documentation. Community posts are leads; official source and actual native execution establish behavior.
+This directory is the durable source-linked investigation record. `questions.jsonl` is directly queryable by ID or text, with stable source links and evidence classes. It contains research-derived answers, actual full documentation and Rust SDK source-directory admission/recall evidence, and selected Python SDK admission evidence. Community posts are leads; official source and actual native execution establish behavior.
 
 ## Reproduce
 ```sh
@@ -18,4 +18,4 @@ The probe creates isolated disposable databases, compares autocommit, explicit t
 - Use native COPY for large fresh batches; native set-based updates for changed items. Evaluate small transaction overhead independently. No per-event commits or forced checkpoints. Scope and byte bounds are explicit; operational batching is not knowledge grouping.
 - Native emission ends with native acknowledgement. KP writer independently projects stored output, including source and observed hierarchy. No readback/receipt/repair belongs to the emitter. Pass-0 independent checker compares exact native payload, ordered graph endpoints and canonical IDs.
 - Enrichment and maintenance independently use native graph, text and vector capabilities where verified. Touch 0 is immediately usable, no mandatory embeddings. Maintain author / accepted-machine hash gates and touch budgets. Native disk_size_info and fsm_info expose allocation and reusable pages; checkpoint is not a vacuum promise.
-- Current branch remains nonconformant until actual universal extractor integration, writer, independent checker, enrichment, maintenance and real corpus checks pass. The candidate adapter is wired to the existing CLI Kit; the MCP process has not yet been independently exercised. No previous local-reader fallback remains. See IMPLEMENTATION-EVIDENCE.md for executed tests and no-go gaps.
+- Current branch remains nonconformant until actual universal extractor integration, writer, independent checker, enrichment, maintenance and real corpus checks pass. The candidate adapter is wired to the existing CLI Kit; real stdio MCP tests passed; the user-installed MCP is not verified. No previous local-reader fallback remains. See IMPLEMENTATION-EVIDENCE.md for executed tests and no-go gaps.

@@ -1,0 +1,1420 @@
+{
+  "before": {
+    "bytes": 53194752,
+    "allocated_bytes": 53194752,
+    "nodes": 38246,
+    "edges": 38090,
+    "disk": [
+      [
+        "header",
+        "database_header",
+        1,
+        4096
+      ],
+      [
+        "catalog",
+        "catalog",
+        2,
+        8192
+      ],
+      [
+        "metadata",
+        "metadata",
+        13,
+        53248
+      ],
+      [
+        "node_table",
+        "JConfig",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JConfig._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JConfig._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JConfig._PK:primary_slots",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JConfig._PK:string_overflow",
+        1,
+        4096
+      ],
+      [
+        "node_table",
+        "JUse",
+        0,
+        0
+      ],
+      [
+        "node_table",
+        "JItem",
+        5635,
+        23080960
+      ],
+      [
+        "index",
+        "JItem._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JItem._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JItem._PK:primary_slots",
+        768,
+        3145728
+      ],
+      [
+        "index",
+        "JItem._PK:overflow_slots",
+        512,
+        2097152
+      ],
+      [
+        "index",
+        "JItem._PK:string_overflow",
+        777,
+        3182592
+      ],
+      [
+        "node_table",
+        "JNativeChunk",
+        26,
+        106496
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:primary_slots",
+        6,
+        24576
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:string_overflow",
+        4,
+        16384
+      ],
+      [
+        "node_table",
+        "JReceipt",
+        10,
+        40960
+      ],
+      [
+        "index",
+        "JReceipt._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JReceipt._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JReceipt._PK:primary_slots",
+        230,
+        942080
+      ],
+      [
+        "index",
+        "JReceipt._PK:string_overflow",
+        115,
+        471040
+      ],
+      [
+        "node_table",
+        "JNative",
+        1077,
+        4411392
+      ],
+      [
+        "index",
+        "JNative._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JNative._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JNative._PK:primary_slots",
+        234,
+        958464
+      ],
+      [
+        "index",
+        "JNative._PK:string_overflow",
+        118,
+        483328
+      ],
+      [
+        "rel_table",
+        "JEdge:JItem->JItem",
+        2228,
+        9125888
+      ],
+      [
+        "free_space",
+        "free_pages",
+        1201,
+        4919296
+      ],
+      [
+        "total",
+        "file_total",
+        12987,
+        53194752
+      ]
+    ]
+  },
+  "reset": {
+    "status": "complete",
+    "durable_findings_retained": true
+  },
+  "after_reset": {
+    "bytes": 53194752,
+    "allocated_bytes": 53194752,
+    "nodes": 0,
+    "edges": 0,
+    "disk": [
+      [
+        "header",
+        "database_header",
+        1,
+        4096
+      ],
+      [
+        "catalog",
+        "catalog",
+        2,
+        8192
+      ],
+      [
+        "metadata",
+        "metadata",
+        6,
+        24576
+      ],
+      [
+        "node_table",
+        "JConfig",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JConfig._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JConfig._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JConfig._PK:primary_slots",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JConfig._PK:string_overflow",
+        1,
+        4096
+      ],
+      [
+        "node_table",
+        "JUse",
+        0,
+        0
+      ],
+      [
+        "node_table",
+        "JItem",
+        0,
+        0
+      ],
+      [
+        "index",
+        "JItem._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JItem._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JItem._PK:primary_slots",
+        768,
+        3145728
+      ],
+      [
+        "index",
+        "JItem._PK:overflow_slots",
+        512,
+        2097152
+      ],
+      [
+        "index",
+        "JItem._PK:string_overflow",
+        777,
+        3182592
+      ],
+      [
+        "node_table",
+        "JNativeChunk",
+        0,
+        0
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:primary_slots",
+        6,
+        24576
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:string_overflow",
+        4,
+        16384
+      ],
+      [
+        "node_table",
+        "JReceipt",
+        0,
+        0
+      ],
+      [
+        "index",
+        "JReceipt._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JReceipt._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JReceipt._PK:primary_slots",
+        230,
+        942080
+      ],
+      [
+        "index",
+        "JReceipt._PK:string_overflow",
+        115,
+        471040
+      ],
+      [
+        "node_table",
+        "JNative",
+        0,
+        0
+      ],
+      [
+        "index",
+        "JNative._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JNative._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JNative._PK:primary_slots",
+        234,
+        958464
+      ],
+      [
+        "index",
+        "JNative._PK:string_overflow",
+        118,
+        483328
+      ],
+      [
+        "rel_table",
+        "JEdge:JItem->JItem",
+        0,
+        0
+      ],
+      [
+        "free_space",
+        "free_pages",
+        7879,
+        32272384
+      ],
+      [
+        "total",
+        "file_total",
+        10682,
+        43753472
+      ]
+    ]
+  },
+  "rebuild": {
+    "status": "complete",
+    "results": [
+      {
+        "key": "client-apis/c.mdx",
+        "status": "admitted",
+        "count": 174
+      },
+      {
+        "key": "client-apis/cli.mdx",
+        "status": "admitted",
+        "count": 323
+      },
+      {
+        "key": "client-apis/cpp.mdx",
+        "status": "admitted",
+        "count": 602
+      },
+      {
+        "key": "client-apis/go.mdx",
+        "status": "admitted",
+        "count": 15
+      },
+      {
+        "key": "client-apis/index.mdx",
+        "status": "admitted",
+        "count": 86
+      },
+      {
+        "key": "client-apis/java.mdx",
+        "status": "admitted",
+        "count": 66
+      },
+      {
+        "key": "client-apis/nim.mdx",
+        "status": "admitted",
+        "count": 27
+      },
+      {
+        "key": "client-apis/nodejs.mdx",
+        "status": "admitted",
+        "count": 110
+      },
+      {
+        "key": "client-apis/python.mdx",
+        "status": "admitted",
+        "count": 625
+      },
+      {
+        "key": "client-apis/ruby.mdx",
+        "status": "admitted",
+        "count": 27
+      },
+      {
+        "key": "client-apis/rust.mdx",
+        "status": "admitted",
+        "count": 13
+      },
+      {
+        "key": "client-apis/swift.mdx",
+        "status": "admitted",
+        "count": 15
+      },
+      {
+        "key": "client-apis/wasm.mdx",
+        "status": "admitted",
+        "count": 216
+      },
+      {
+        "key": "concurrency.md",
+        "status": "admitted",
+        "count": 667
+      },
+      {
+        "key": "cypher/attach.md",
+        "status": "admitted",
+        "count": 51
+      },
+      {
+        "key": "cypher/configuration.md",
+        "status": "admitted",
+        "count": 249
+      },
+      {
+        "key": "cypher/data-definition/alter.md",
+        "status": "admitted",
+        "count": 611
+      },
+      {
+        "key": "cypher/data-definition/create-graph.md",
+        "status": "admitted",
+        "count": 70
+      },
+      {
+        "key": "cypher/data-definition/create-table.md",
+        "status": "admitted",
+        "count": 551
+      },
+      {
+        "key": "cypher/data-definition/drop.md",
+        "status": "admitted",
+        "count": 100
+      },
+      {
+        "key": "cypher/data-definition/index.mdx",
+        "status": "admitted",
+        "count": 92
+      },
+      {
+        "key": "cypher/data-manipulation-clauses/create.md",
+        "status": "admitted",
+        "count": 204
+      },
+      {
+        "key": "cypher/data-manipulation-clauses/delete.md",
+        "status": "admitted",
+        "count": 110
+      },
+      {
+        "key": "cypher/data-manipulation-clauses/example-database.md",
+        "status": "admitted",
+        "count": 118
+      },
+      {
+        "key": "cypher/data-manipulation-clauses/index.mdx",
+        "status": "admitted",
+        "count": 46
+      },
+      {
+        "key": "cypher/data-manipulation-clauses/merge.md",
+        "status": "admitted",
+        "count": 185
+      },
+      {
+        "key": "cypher/data-manipulation-clauses/read-after-update.md",
+        "status": "admitted",
+        "count": 48
+      },
+      {
+        "key": "cypher/data-manipulation-clauses/set.md",
+        "status": "admitted",
+        "count": 95
+      },
+      {
+        "key": "cypher/data-types/index.mdx",
+        "status": "admitted",
+        "count": 1248
+      },
+      {
+        "key": "cypher/data-types/list-and-array.md",
+        "status": "admitted",
+        "count": 271
+      },
+      {
+        "key": "cypher/difference.md",
+        "status": "admitted",
+        "count": 373
+      },
+      {
+        "key": "cypher/expressions/aggregate-functions.md",
+        "status": "admitted",
+        "count": 105
+      },
+      {
+        "key": "cypher/expressions/array-functions.md",
+        "status": "admitted",
+        "count": 149
+      },
+      {
+        "key": "cypher/expressions/blob-functions.md",
+        "status": "admitted",
+        "count": 95
+      },
+      {
+        "key": "cypher/expressions/case-expression.md",
+        "status": "admitted",
+        "count": 83
+      },
+      {
+        "key": "cypher/expressions/casting.md",
+        "status": "admitted",
+        "count": 87
+      },
+      {
+        "key": "cypher/expressions/comparison-operators.md",
+        "status": "admitted",
+        "count": 117
+      },
+      {
+        "key": "cypher/expressions/date-functions.md",
+        "status": "admitted",
+        "count": 202
+      },
+      {
+        "key": "cypher/expressions/date-operators.md",
+        "status": "admitted",
+        "count": 85
+      },
+      {
+        "key": "cypher/expressions/hash-functions.md",
+        "status": "admitted",
+        "count": 73
+      },
+      {
+        "key": "cypher/expressions/index.mdx",
+        "status": "admitted",
+        "count": 170
+      },
+      {
+        "key": "cypher/expressions/interval-functions.md",
+        "status": "admitted",
+        "count": 164
+      },
+      {
+        "key": "cypher/expressions/interval-operators.md",
+        "status": "admitted",
+        "count": 121
+      },
+      {
+        "key": "cypher/expressions/list-functions.md",
+        "status": "admitted",
+        "count": 780
+      },
+      {
+        "key": "cypher/expressions/list-operators.md",
+        "status": "admitted",
+        "count": 73
+      },
+      {
+        "key": "cypher/expressions/logical-operators.md",
+        "status": "admitted",
+        "count": 401
+      },
+      {
+        "key": "cypher/expressions/map-functions.md",
+        "status": "admitted",
+        "count": 134
+      },
+      {
+        "key": "cypher/expressions/node-rel-functions.md",
+        "status": "admitted",
+        "count": 222
+      },
+      {
+        "key": "cypher/expressions/null-operators.md",
+        "status": "admitted",
+        "count": 45
+      },
+      {
+        "key": "cypher/expressions/numeric-functions.md",
+        "status": "admitted",
+        "count": 439
+      },
+      {
+        "key": "cypher/expressions/numeric-operators.md",
+        "status": "admitted",
+        "count": 149
+      },
+      {
+        "key": "cypher/expressions/pattern-matching.md",
+        "status": "admitted",
+        "count": 183
+      },
+      {
+        "key": "cypher/expressions/recursive-rel-functions.md",
+        "status": "admitted",
+        "count": 281
+      },
+      {
+        "key": "cypher/expressions/struct-functions.md",
+        "status": "admitted",
+        "count": 115
+      },
+      {
+        "key": "cypher/expressions/text-functions.md",
+        "status": "admitted",
+        "count": 557
+      },
+      {
+        "key": "cypher/expressions/timestamp-functions.md",
+        "status": "admitted",
+        "count": 253
+      },
+      {
+        "key": "cypher/expressions/timestamp-operators.md",
+        "status": "admitted",
+        "count": 74
+      },
+      {
+        "key": "cypher/expressions/union-functions.md",
+        "status": "admitted",
+        "count": 65
+      },
+      {
+        "key": "cypher/expressions/utility-functions.md",
+        "status": "admitted",
+        "count": 139
+      },
+      {
+        "key": "cypher/expressions/uuid-functions.md",
+        "status": "admitted",
+        "count": 58
+      },
+      {
+        "key": "cypher/index.md",
+        "status": "admitted",
+        "count": 159
+      },
+      {
+        "key": "cypher/indexes.md",
+        "status": "admitted",
+        "count": 131
+      },
+      {
+        "key": "cypher/macro.md",
+        "status": "admitted",
+        "count": 85
+      },
+      {
+        "key": "cypher/query-clauses/call.md",
+        "status": "admitted",
+        "count": 1079
+      },
+      {
+        "key": "cypher/query-clauses/example-database.md",
+        "status": "admitted",
+        "count": 118
+      },
+      {
+        "key": "cypher/query-clauses/index.mdx",
+        "status": "admitted",
+        "count": 88
+      },
+      {
+        "key": "cypher/query-clauses/limit.md",
+        "status": "admitted",
+        "count": 76
+      },
+      {
+        "key": "cypher/query-clauses/load-from.md",
+        "status": "admitted",
+        "count": 662
+      },
+      {
+        "key": "cypher/query-clauses/match.md",
+        "status": "admitted",
+        "count": 800
+      },
+      {
+        "key": "cypher/query-clauses/optional-match.md",
+        "status": "admitted",
+        "count": 51
+      },
+      {
+        "key": "cypher/query-clauses/order-by.md",
+        "status": "admitted",
+        "count": 129
+      },
+      {
+        "key": "cypher/query-clauses/return.md",
+        "status": "admitted",
+        "count": 183
+      },
+      {
+        "key": "cypher/query-clauses/skip.md",
+        "status": "admitted",
+        "count": 81
+      },
+      {
+        "key": "cypher/query-clauses/union.md",
+        "status": "admitted",
+        "count": 50
+      },
+      {
+        "key": "cypher/query-clauses/unwind.md",
+        "status": "admitted",
+        "count": 104
+      },
+      {
+        "key": "cypher/query-clauses/where.md",
+        "status": "admitted",
+        "count": 102
+      },
+      {
+        "key": "cypher/query-clauses/with.md",
+        "status": "admitted",
+        "count": 76
+      },
+      {
+        "key": "cypher/running-example.png",
+        "status": "admitted",
+        "count": 3
+      },
+      {
+        "key": "cypher/subquery.md",
+        "status": "admitted",
+        "count": 151
+      },
+      {
+        "key": "cypher/syntax.md",
+        "status": "admitted",
+        "count": 518
+      },
+      {
+        "key": "cypher/transaction.md",
+        "status": "admitted",
+        "count": 134
+      },
+      {
+        "key": "developer-guide/database-internal/datatype.md",
+        "status": "admitted",
+        "count": 45
+      },
+      {
+        "key": "developer-guide/database-internal/execution.md",
+        "status": "admitted",
+        "count": 36
+      },
+      {
+        "key": "developer-guide/database-internal/index.md",
+        "status": "admitted",
+        "count": 195
+      },
+      {
+        "key": "developer-guide/database-internal/vector.md",
+        "status": "admitted",
+        "count": 156
+      },
+      {
+        "key": "developer-guide/files.mdx",
+        "status": "admitted",
+        "count": 207
+      },
+      {
+        "key": "developer-guide/index.md",
+        "status": "admitted",
+        "count": 530
+      },
+      {
+        "key": "developer-guide/join-order-hint.md",
+        "status": "admitted",
+        "count": 275
+      },
+      {
+        "key": "developer-guide/performance-debugging.md",
+        "status": "admitted",
+        "count": 35
+      },
+      {
+        "key": "developer-guide/testing-framework.md",
+        "status": "admitted",
+        "count": 956
+      },
+      {
+        "key": "export/csv.md",
+        "status": "admitted",
+        "count": 103
+      },
+      {
+        "key": "export/index.mdx",
+        "status": "admitted",
+        "count": 37
+      },
+      {
+        "key": "export/json.md",
+        "status": "admitted",
+        "count": 38
+      },
+      {
+        "key": "export/parquet.md",
+        "status": "admitted",
+        "count": 90
+      },
+      {
+        "key": "extensions/adbc.mdx",
+        "status": "admitted",
+        "count": 204
+      },
+      {
+        "key": "extensions/algo/index.mdx",
+        "status": "admitted",
+        "count": 354
+      },
+      {
+        "key": "extensions/algo/kcore.mdx",
+        "status": "admitted",
+        "count": 102
+      },
+      {
+        "key": "extensions/algo/louvain.mdx",
+        "status": "admitted",
+        "count": 143
+      },
+      {
+        "key": "extensions/algo/pagerank.mdx",
+        "status": "admitted",
+        "count": 154
+      },
+      {
+        "key": "extensions/algo/path.mdx",
+        "status": "admitted",
+        "count": 14
+      },
+      {
+        "key": "extensions/algo/scc.mdx",
+        "status": "admitted",
+        "count": 180
+      },
+      {
+        "key": "extensions/algo/wcc.mdx",
+        "status": "admitted",
+        "count": 126
+      },
+      {
+        "key": "extensions/attach/delta.md",
+        "status": "admitted",
+        "count": 226
+      },
+      {
+        "key": "extensions/attach/duckdb.mdx",
+        "status": "admitted",
+        "count": 482
+      },
+      {
+        "key": "extensions/attach/iceberg.md",
+        "status": "admitted",
+        "count": 378
+      },
+      {
+        "key": "extensions/attach/index.mdx",
+        "status": "admitted",
+        "count": 64
+      },
+      {
+        "key": "extensions/attach/lbug.md",
+        "status": "admitted",
+        "count": 186
+      },
+      {
+        "key": "extensions/attach/postgres.mdx",
+        "status": "admitted",
+        "count": 663
+      },
+      {
+        "key": "extensions/attach/rdbms.mdx",
+        "status": "admitted",
+        "count": 107
+      },
+      {
+        "key": "extensions/attach/sqlite.mdx",
+        "status": "admitted",
+        "count": 313
+      },
+      {
+        "key": "extensions/attach/unity.md",
+        "status": "admitted",
+        "count": 298
+      },
+      {
+        "key": "extensions/azure.mdx",
+        "status": "admitted",
+        "count": 192
+      },
+      {
+        "key": "extensions/full-text-search.mdx",
+        "status": "admitted",
+        "count": 462
+      },
+      {
+        "key": "extensions/gcs.mdx",
+        "status": "admitted",
+        "count": 217
+      },
+      {
+        "key": "extensions/httpfs.mdx",
+        "status": "admitted",
+        "count": 176
+      },
+      {
+        "key": "extensions/index.mdx",
+        "status": "admitted",
+        "count": 329
+      },
+      {
+        "key": "extensions/json.mdx",
+        "status": "admitted",
+        "count": 1013
+      },
+      {
+        "key": "extensions/llm.mdx",
+        "status": "admitted",
+        "count": 404
+      },
+      {
+        "key": "extensions/neo4j.mdx",
+        "status": "admitted",
+        "count": 258
+      },
+      {
+        "key": "extensions/s3.mdx",
+        "status": "admitted",
+        "count": 338
+      },
+      {
+        "key": "extensions/vector.mdx",
+        "status": "admitted",
+        "count": 805
+      },
+      {
+        "key": "get-started/cypher-intro.mdx",
+        "status": "admitted",
+        "count": 195
+      },
+      {
+        "key": "get-started/graph-algorithms.md",
+        "status": "admitted",
+        "count": 388
+      },
+      {
+        "key": "get-started/index.mdx",
+        "status": "admitted",
+        "count": 725
+      },
+      {
+        "key": "get-started/prepared-statements.mdx",
+        "status": "admitted",
+        "count": 129
+      },
+      {
+        "key": "get-started/scan.mdx",
+        "status": "admitted",
+        "count": 277
+      },
+      {
+        "key": "import/copy-from-dataframe.mdx",
+        "status": "admitted",
+        "count": 486
+      },
+      {
+        "key": "import/copy-from-json.md",
+        "status": "admitted",
+        "count": 130
+      },
+      {
+        "key": "import/copy-from-subquery.md",
+        "status": "admitted",
+        "count": 96
+      },
+      {
+        "key": "import/csv.md",
+        "status": "admitted",
+        "count": 681
+      },
+      {
+        "key": "import/graph-databases.md",
+        "status": "admitted",
+        "count": 69
+      },
+      {
+        "key": "import/icebug.md",
+        "status": "admitted",
+        "count": 243
+      },
+      {
+        "key": "import/index.mdx",
+        "status": "admitted",
+        "count": 593
+      },
+      {
+        "key": "import/merge.md",
+        "status": "admitted",
+        "count": 206
+      },
+      {
+        "key": "import/npy.md",
+        "status": "admitted",
+        "count": 130
+      },
+      {
+        "key": "import/parquet.md",
+        "status": "admitted",
+        "count": 194
+      },
+      {
+        "key": "index.mdx",
+        "status": "admitted",
+        "count": 114
+      },
+      {
+        "key": "installation.mdx",
+        "status": "admitted",
+        "count": 557
+      },
+      {
+        "key": "integrations/index.mdx",
+        "status": "admitted",
+        "count": 69
+      },
+      {
+        "key": "integrations/postgres.mdx",
+        "status": "admitted",
+        "count": 544
+      },
+      {
+        "key": "integrations/snowflake.mdx",
+        "status": "admitted",
+        "count": 398
+      },
+      {
+        "key": "migrate/index.md",
+        "status": "admitted",
+        "count": 175
+      },
+      {
+        "key": "system-requirements.md",
+        "status": "admitted",
+        "count": 190
+      },
+      {
+        "key": "tutorials/cypher/index.mdx",
+        "status": "admitted",
+        "count": 510
+      },
+      {
+        "key": "tutorials/example-database.md",
+        "status": "admitted",
+        "count": 155
+      },
+      {
+        "key": "tutorials/index.mdx",
+        "status": "admitted",
+        "count": 86
+      },
+      {
+        "key": "tutorials/python/index.mdx",
+        "status": "admitted",
+        "count": 439
+      },
+      {
+        "key": "tutorials/rust/index.mdx",
+        "status": "admitted",
+        "count": 431
+      },
+      {
+        "key": "tutorials/social_graph_schema.png",
+        "status": "admitted",
+        "count": 3
+      },
+      {
+        "key": "visualization/lbug-explorer/import-panel.md",
+        "status": "admitted",
+        "count": 329
+      },
+      {
+        "key": "visualization/lbug-explorer/index.mdx",
+        "status": "admitted",
+        "count": 305
+      },
+      {
+        "key": "visualization/lbug-explorer/query-panel.md",
+        "status": "admitted",
+        "count": 208
+      },
+      {
+        "key": "visualization/lbug-explorer/schema-panel.md",
+        "status": "admitted",
+        "count": 70
+      },
+      {
+        "key": "visualization/lbug-explorer/settings-panel.md",
+        "status": "admitted",
+        "count": 75
+      },
+      {
+        "key": "visualization/third-party-integrations/gdotv.mdx",
+        "status": "admitted",
+        "count": 332
+      },
+      {
+        "key": "visualization/third-party-integrations/yfiles.mdx",
+        "status": "admitted",
+        "count": 236
+      }
+    ],
+    "seconds": 10.494970979999835,
+    "llm_calls": 0,
+    "reconciled_observed_edges": 0
+  },
+  "after_rebuild": {
+    "bytes": 60219392,
+    "allocated_bytes": 60219392,
+    "nodes": 38246,
+    "edges": 38090,
+    "disk": [
+      [
+        "header",
+        "database_header",
+        1,
+        4096
+      ],
+      [
+        "catalog",
+        "catalog",
+        2,
+        8192
+      ],
+      [
+        "metadata",
+        "metadata",
+        13,
+        53248
+      ],
+      [
+        "node_table",
+        "JConfig",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JConfig._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JConfig._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JConfig._PK:primary_slots",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JConfig._PK:string_overflow",
+        1,
+        4096
+      ],
+      [
+        "node_table",
+        "JUse",
+        0,
+        0
+      ],
+      [
+        "node_table",
+        "JItem",
+        5973,
+        24465408
+      ],
+      [
+        "index",
+        "JItem._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JItem._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JItem._PK:primary_slots",
+        1191,
+        4878336
+      ],
+      [
+        "index",
+        "JItem._PK:overflow_slots",
+        639,
+        2617344
+      ],
+      [
+        "index",
+        "JItem._PK:string_overflow",
+        1456,
+        5963776
+      ],
+      [
+        "node_table",
+        "JNativeChunk",
+        26,
+        106496
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:primary_slots",
+        6,
+        24576
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:string_overflow",
+        4,
+        16384
+      ],
+      [
+        "node_table",
+        "JReceipt",
+        10,
+        40960
+      ],
+      [
+        "index",
+        "JReceipt._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JReceipt._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JReceipt._PK:primary_slots",
+        230,
+        942080
+      ],
+      [
+        "index",
+        "JReceipt._PK:string_overflow",
+        115,
+        471040
+      ],
+      [
+        "node_table",
+        "JNative",
+        1077,
+        4411392
+      ],
+      [
+        "index",
+        "JNative._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JNative._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JNative._PK:primary_slots",
+        234,
+        958464
+      ],
+      [
+        "index",
+        "JNative._PK:string_overflow",
+        118,
+        483328
+      ],
+      [
+        "rel_table",
+        "JEdge:JItem->JItem",
+        2218,
+        9084928
+      ],
+      [
+        "free_space",
+        "free_pages",
+        1359,
+        5566464
+      ],
+      [
+        "total",
+        "file_total",
+        14702,
+        60219392
+      ]
+    ]
+  },
+  "verify": {
+    "target": "ladybug",
+    "scope": ".",
+    "checked_at": "2026-11-30T05:53:51.540302+00:00",
+    "records": 38246,
+    "issues": [],
+    "health": "ok"
+  }
+}

@@ -1,0 +1,85 @@
+"""Physical column crosswalk, not a change to canonical Knowledge Positions.
+Native source payload is stored once by the emitter. Touch-0 observed containment
+is reconstructible from its exact ordered native units. Native JEdge still owns
+the independently checkable graph projection. Only non-reconstructible deltas
+are stored in the record extension column.
+"""
+import json
+import pyarrow as pa
+FIELDS = [('id',pa.string()),('sourceKey',pa.string()),('version',pa.string()),('active',pa.bool_()),
+          ('kind',pa.string()),('unitKey',pa.string()),('startByte',pa.int64()),('endByte',pa.int64()),
+          ('locationUnit',pa.string()),('name',pa.string()),('lexical',pa.string()),('nativeId',pa.string()),
+          ('spanHash',pa.string()),('authorHash',pa.string()),('machineHash',pa.string()),('logicalHash',pa.string()),
+          ('touch',pa.int32()),('hasLink',pa.bool_()),('record',pa.string()),('searchable',pa.string())]
+ITEM_SCHEMA=pa.schema(FIELDS)
+NAMES=[name for name,_ in FIELDS]
+COLUMNS=','.join(NAMES)
+SELECT=','.join('n.'+name for name in NAMES)
+DDL='CREATE NODE TABLE IF NOT EXISTS JItem('+','.join(
+    name+' '+('STRING' if typ==pa.string() else 'BOOL' if typ==pa.bool_() else 'INT32' if typ==pa.int32() else 'INT64')+(' PRIMARY KEY' if name=='id' else '')
+    for name,typ in FIELDS)+', vec FLOAT[512])'
+LEXICAL="(lower(n.sourceKey) CONTAINS lower($q) OR lower(coalesce(n.name,'')) CONTAINS lower($q) OR lower(n.lexical) CONTAINS lower($q) OR lower(n.searchable) CONTAINS lower($q))"
+
+def pack(r, dump):
+    expected={'schema','id','source','kind','unit_key','normalization','location','relations','proximity','values','native','evidence','lifecycle','findings','evolution'}
+    if set(r)!=expected: raise ValueError('unmapped logical record fields')
+    s=r['source']; l=r['location']; n=r['native']; e=r['evolution']
+    for value,fields in [(s,{'authority','key','version'}),(l,{'status','unit','span'}),(n,{'parser','observation_id','value'}),
+                         (e,{'profile','author_sha256','machine_sha256','logical_sha256'}),(r['values'],{'name','lexical'}),
+                         (r['evidence'],{'source_sha256','span_sha256'}),(r['lifecycle'],{'touch'})]:
+        if set(value)!=fields: raise ValueError('unmapped logical record fields')
+
+    span=l['span'] or [None,None]
+    event=n['value'].get('event') if isinstance(n['value'],dict) else None
+    start=event.get('Start') if isinstance(event,dict) else None
+    extra={'proximity':r['proximity'],'findings':r['findings'],
+           'relations':[x for x in r['relations'] if not (x['origin']=='native-parser' and x['predicate']=='contains')]}
+    # Empty touch-zero extension maps to NULL; all information is reconstructible.
+    extension=None if extra=={'proximity':{'status':'unknown'},'findings':[],'relations':[]} else dump(extra)
+    machine_text=' '.join(f['explanation']+' '+dump(f.get('structured_delta',{})) for f in r['findings'] if f.get('status')!='unresolved')
+    return dict(id=r['id'],sourceKey=s['key'],version=s['version'],active=True,kind=r['kind'],unitKey=r['unit_key'],
+                startByte=span[0],endByte=span[1],locationUnit=l['unit'],name=r['values']['name'],lexical=r['values']['lexical'],
+                nativeId=n['observation_id'],spanHash=r['evidence']['span_sha256'],authorHash=e['author_sha256'],
+                machineHash=e['machine_sha256'],logicalHash=e['logical_sha256'],touch=r['lifecycle']['touch'],
+                hasLink=isinstance(start,dict) and 'Link' in start,record=extension,searchable=machine_text)
+
+def unpack(row, authority, native, observed):
+    v=dict(zip(NAMES,row)); span=None if v['startByte'] is None else [v['startByte'],v['endByte']]
+    extra=json.loads(v['record']) if v['record'] is not None else {'proximity':{'status':'unknown'},'findings':[],'relations':[]}
+    return {'schema':'ukc/1','id':v['id'],'source':{'authority':authority,'key':v['sourceKey'],'version':v['version']},
+      'kind':v['kind'],'unit_key':v['unitKey'],'normalization':'ladybug-universal-v1',
+      'location':{'status':'known' if span else 'unknown','unit':v['locationUnit'],'span':span},
+      'relations':observed+extra['relations'],'proximity':extra['proximity'],'values':{'name':v['name'],'lexical':v['lexical']},
+      'native':{'parser':native['parser'],'observation_id':v['nativeId'],'value':native['value']},
+      'evidence':{'source_sha256':v['version'].removeprefix('sha256:'),'span_sha256':v['spanHash']},
+      'lifecycle':{'touch':v['touch']},'findings':extra['findings'],
+      'evolution':{'profile':'ladybug-logical-v1','author_sha256':v['authorHash'],'machine_sha256':v['machineHash'],'logical_sha256':v['logicalHash']}}
+
+EDGE_FIELDS=[('source',pa.string()),('target',pa.string()),('edgeKey',pa.string()),('predicate',pa.string()),
+             ('origin',pa.string()),('qualification',pa.string()),('ordinal',pa.int64()),
+             ('childKey',pa.string()),('sourceVersion',pa.string()),('data',pa.string())]
+EDGE_SCHEMA=pa.schema(EDGE_FIELDS)
+EDGE_NAMES=[name for name,_ in EDGE_FIELDS]
+EDGE_SELECT='a.id,b.id,'+','.join('e.'+name for name in EDGE_NAMES[2:])
+EDGE_DDL='CREATE REL TABLE IF NOT EXISTS JEdge(FROM JItem TO JItem,'+','.join(name+' '+('INT64' if typ==pa.int64() else 'STRING') for name,typ in EDGE_FIELDS[2:])+')'
+
+def pack_edge(e,dump,sha):
+    evidence=e['evidence']; contains=e['origin']=='native-parser' and e['predicate']=='contains'
+    return dict(source=e['subject'],target=e['target'],edgeKey=sha(dump(e)),predicate=e['predicate'],
+                origin=e['origin'],qualification=e['qualification'],ordinal=e.get('order'),
+                childKey=evidence.get('child_key'),sourceVersion=evidence.get('source_version'),
+                data=None if contains else dump(e))
+
+def unpack_edge(row,dump,sha):
+    v=dict(zip(EDGE_NAMES,row))
+    if v['data'] is None:
+        if v['predicate']!='contains' or v['origin']!='native-parser':
+            raise ValueError('missing edge data')
+        e={'subject':v['source'],'target':v['target'],'predicate':v['predicate'],'origin':v['origin'],
+           'qualification':v['qualification'],'order':v['ordinal'],
+           'evidence':{'child_key':v['childKey'],'source_version':v['sourceVersion']}}
+    else:
+        e=json.loads(v['data'])
+    if pack_edge(e,dump,sha)!=v:
+        raise ValueError('native edge mismatch')
+    return e

@@ -4,7 +4,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 import tempfile
 import ladybug as lb
-from native_bulk import execute,copy_table,NATIVE_SCHEMA,ITEM_SCHEMA,EDGE_SCHEMA
+from native_bulk import execute,copy_table,NATIVE_SCHEMA
+from compact_record import ITEM_SCHEMA,EDGE_SCHEMA,DDL,EDGE_DDL
 
 def main():
     with tempfile.TemporaryDirectory() as d:
@@ -13,8 +14,8 @@ def main():
         c=lb.Connection(db)
         q=lambda s:execute(c,s)
         q('CREATE NODE TABLE JNative(id STRING PRIMARY KEY, sourceKey STRING, version STRING, payload STRING)')
-        q('CREATE NODE TABLE JItem(id STRING PRIMARY KEY, sourceKey STRING, version STRING, active BOOL, record STRING, searchable STRING, vec FLOAT[512])')
-        q('CREATE REL TABLE JEdge(FROM JItem TO JItem, edgeKey STRING, data STRING)')
+        q(DDL)
+        q(EDGE_DDL)
         text='🐞 Unicode \n "quoted" '+('x'*1024*1024)
         native=[dict(id='obs',sourceKey='a',version='v',payload=text)]
         items=[dict(id=i,sourceKey='a',version='v',active=True,record='{}',searchable=i) for i in ['a','b']]

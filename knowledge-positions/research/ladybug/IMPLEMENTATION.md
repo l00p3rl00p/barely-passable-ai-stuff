@@ -4,6 +4,15 @@ Framework pin: 1e9a3a88dd721d3dad9e617f1cbaf831260ec034 (restored SDF 1.3.0; ide
 
 ## Install and run
 
+Current candidate: see [executed evidence](jitk-info/IMPLEMENTATION-EVIDENCE.md). The parser is the existing shared Rust extractor, not a Python reader. Build the adapter before running the CLI or MCP; use the exact upstream checkout identified in the research README.
+
+```sh
+native-adapter/build.sh /absolute/path/to/quatrus-scratchpad /absolute/path/to/adapter-build
+export JITK_LADYBUG_EXTRACTOR=/absolute/path/to/adapter-build/target/release/jitk-ladybug-native-adapter
+```
+
+Use a fresh derived database; the prior layout is not migrated in place.
+
 Python 3.12 used in verification. From this directory:
 
 ```sh

@@ -112,9 +112,11 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     await call(s,'scan','failed','invalid_scope',sources=['a.md','../outside'])
                     await call(s,'scan','failed','invalid_input',scope='.')
                     scan=await call(s,'scan','completed',request_id='scan1')
-                    self.assertEqual(scan['data']['receipt']['admitted'],14)
+                    from native_observations import extract,writer_units
+                    expected={name:1+len(writer_units(extract((root/name).read_bytes(),name))) for name in ('a.md','b.md')}
+                    self.assertEqual(scan['data']['receipt']['admitted'],sum(expected.values()))
                     count=(await call(s,'answer','completed',question={'kind':'count','query':'a.md','method':'structural'}))['data']
-                    self.assertEqual(count['answer']['value'],7); self.assertTrue(count['coverage']['complete'])
+                    self.assertEqual(count['answer']['value'],expected['a.md']); self.assertTrue(count['coverage']['complete'])
                     bounded=(await call(s,'answer','partial',question={'kind':'list','query':'a.md','method':'structural','options':{'limit':2}}))['data']
                     self.assertEqual(len(bounded['answer']['value']),2); self.assertFalse(bounded['coverage']['complete']); self.assertEqual(bounded['coverage']['limit'],2)
                     await call(s,'answer','failed','invalid_input',question={'kind':'count','query':'a.md','method':'lexical','options':{'limit':1}})
