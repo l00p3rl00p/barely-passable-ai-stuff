@@ -108,6 +108,8 @@ Use the normative contracts, not example fidelity or implementation labels, as t
 - All 27 canonical MCP operations accounted for, shared schemas, outcomes, scoped authorization, native extensions and configuration (SDF-MCP-01).
 - Native implementation specification, one operational entry point/status/log, no unnecessary alternate store, representative performance, native regression evidence and independent review. No certification solely from protocol tests or examples.
 
+For execution of the existing identity, recovery, retrieval and operational checks across targets, use the [installation/corpus/retrieval/agent-use evidence guidance](../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#cross-target-lesson-verify-the-actual-installation-corpus-retrieval-and-agent-use-separately). A connected transport or readable database does not by itself demonstrate current source-backed retrieval.
+
 ### Maintain compliance on every write
 
 The [common-record minimum](../contracts/common-record.md) and the pinned OKF interchange version are ongoing requirements, not a one-time certification. Every writer and enricher MUST maintain the applicable logical record requirements on each write; every export MUST satisfy the pinned OKF version and producer extension. Validate storage independently from interchange and do not require YAML storage. Verify with the existing requirement IDs and target tests, reconcile input and output, and surface incomplete writes and compliance failures explicitly.
