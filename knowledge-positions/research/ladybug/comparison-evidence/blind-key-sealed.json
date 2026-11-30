@@ -1,0 +1,158 @@
+{
+  "metadata": {
+    "seed": 20261130,
+    "prng": "Python random.Random(seed).sample(frame, 5)",
+    "sampling_frame": {
+      "repositories": {
+        "repo": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+        "dsh": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96"
+      },
+      "ordering": "repo then dsh; git ls-files ordering within each",
+      "extensions": [
+        ".md",
+        ".py",
+        ".js",
+        ".mjs",
+        ".ts",
+        ".rs",
+        ".sh"
+      ],
+      "exclude_path_components": [
+        "archive",
+        "historical-2026-07-03",
+        "lib",
+        "dist",
+        "node_modules",
+        ".github",
+        "tests",
+        "test",
+        "fixtures"
+      ],
+      "exclude_filenames": [
+        "AGENTS.md",
+        "LICENSE.md"
+      ],
+      "minimum_characters": 500,
+      "maximum_characters": 100000,
+      "encoding": "UTF-8",
+      "eligible_total": 233,
+      "eligible_by_repo": {
+        "repo": 138,
+        "dsh": 95
+      }
+    }
+  },
+  "answers": [
+    {
+      "id": "Q1",
+      "answer": "Successful delivery requires a native agent/inbox/spliced session event confirming SOUP-authored message entered receiving agent inbox. A request to agent.inject(...), a drift log, or a pending delivery record are not equivalent evidence.",
+      "criteria": [
+        "agent/inbox/spliced event",
+        "confirms SOUP-authored message entered receiving agent inbox",
+        "agent.inject request, drift log, pending delivery record insufficient"
+      ],
+      "citations": [
+        {
+          "repo": "dsh",
+          "path": "plugins/qdev-soup-drift/README.md",
+          "lines": [
+            87,
+            100
+          ],
+          "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96"
+        }
+      ]
+    },
+    {
+      "id": "Q2",
+      "answer": "Directed native document links increased 406→417; weak components fell 7→5; isolates fell 4→2. These distinguish existing source relationships, native OKF headers, and derived navigation view and do not certify SDK, complete OKF path-field traversal, or semantic correctness.",
+      "criteria": [
+        "406→417 directed links",
+        "7→5 weak components",
+        "4→2 isolates",
+        "does not certify SDK/complete traversal/semantic correctness; counts measure observed native/derived topology not universal conformance"
+      ],
+      "citations": [
+        {
+          "repo": "repo",
+          "path": "knowledge-positions/conformance/sdf-independent-review.md",
+          "lines": [
+            88,
+            92
+          ],
+          "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+        }
+      ]
+    },
+    {
+      "id": "Q3",
+      "answer": "Library owns common observation interfaces, producer/observation definitions, emission APIs, native emitter/transport adapters, config parsing/validation, capability discovery, compatibility metadata, structured diagnostics, on-demand probing, reuse of SDKs/services; it must not own DeepSeek plugin registration, Cordis registration, Settings page, UI, Collector pipelines, durable storage, or independent OTLP. Plugin owns native DSH/Cordis registration, DI, native config persistence, lifecycle, Settings page, inspection UI, Ping/Refresh, operational status and integration of library capabilities; imports rather than copies library; releases independent.",
+      "criteria": [
+        "at least three valid library responsibilities",
+        "at least three valid plugin responsibilities",
+        "at least two valid exclusions; plugin imports rather than reimplements library"
+      ],
+      "citations": [
+        {
+          "repo": "dsh",
+          "path": "docs/TELEMETRY_V2_SPECIFICATION.md",
+          "lines": [
+            35,
+            87
+          ],
+          "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96"
+        }
+      ]
+    },
+    {
+      "id": "Q4",
+      "answer": "Build contentless FTS5 discovery indexes without duplicating originals; on-demand scans for previously unindexed sources; promote frequently retrieved knowledge on sixth retrieval. Explicitly planned, not current core functionality.",
+      "criteria": [
+        "contentless FTS5 without duplicating originals",
+        "on-demand scans for previously unindexed sources",
+        "sixth retrieval",
+        "planned not implemented core"
+      ],
+      "citations": [
+        {
+          "repo": "repo",
+          "path": "knowledge-positions/ROADMAP.md",
+          "lines": [
+            30,
+            32
+          ],
+          "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+        }
+      ]
+    },
+    {
+      "id": "Q5",
+      "answer": "Publish the reader field crosswalk into same UKC common-record vocabulary before declaring support; all native fields preserved even where only subset directly indexed, missing recognized field unsupported/unknown rather than invented; Python HTMLParser returns event stream (handle_starttag, attrs, handle_data, getpos), not DOM, separate DOM parser may produce hierarchy but must declare which produced it.",
+      "criteria": [
+        "reader-specific field crosswalk into common UKC vocabulary BEFORE advertising support",
+        "preserve ALL native fields including unindexed; unsupported or unknown instead of invented",
+        "HTMLParser outputs native event stream not DOM; separately declare actual hierarchy producer if another parser provides DOM"
+      ],
+      "citations": [
+        {
+          "repo": "repo",
+          "path": "knowledge-positions/readers/native-to-common.md",
+          "lines": [
+            5,
+            9
+          ],
+          "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+        },
+        {
+          "repo": "repo",
+          "path": "knowledge-positions/readers/native-to-common.md",
+          "lines": [
+            23,
+            34
+          ],
+          "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+        }
+      ]
+    }
+  ]
+}

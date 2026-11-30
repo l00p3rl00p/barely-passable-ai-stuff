@@ -1,0 +1,47 @@
+# Implementation verification and lessons learned
+
+**Status:** non-normative evaluation and reporting guidance. The pinned SDF contracts and [conformance requirements](../conformance/requirements.md) remain authoritative. This guide neither adds runtime requirements nor changes certification criteria.
+
+## Objective
+
+Evaluate actual use, correct deficiencies, and preserve demonstrated knowledge. The SDF defines behavior; each independent target chooses its native machinery. Keep evidence in that target's own implementation folder.
+
+Produce three human-readable reports and the companion machine-readable result:
+- `LESSONS-LEARNED-AND-APPLIED.md`
+- `OBSERVED-RUNTIME-EVIDENCE.txt`
+- `REAL-CORPUS-TEST.md`
+- `COMPARATIVE-RESULTS.json`
+
+Existing evidence may be referenced if it is immutable, applicable to the tested revision/configuration, and clearly distinguished from new execution. Do not manufacture missing logs.
+
+## 1. Lessons learned and applied
+
+Record observations, evidence, confirmed root cause or hypothesis, lesson, implemented correction, before/after results, retest, remaining limitations and applicability. Include native capabilities, architecture, performance, operational behavior, knowledge quality, rejected experiments and independent red-team findings when meaningful. Do not call a proposed change applied or an untested change verified.
+
+Classify each lesson as UNIVERSAL, NATIVE, IMPLEMENTATION or ENVIRONMENT. Only a demonstrated universal deficiency warrants a proposed surgical change to the exact normative document/section/requirement. Fix implementation mistakes within the implementation.
+
+## 2. Observed runtime evidence
+
+Identify implementation and pinned framework revisions, native engine/runtime versions, configuration, machine/storage constraints and exact source revisions. For each test preserve command/public request, input, expected and actual output, timing, status, errors and evidence ID. Preserve actual output (or an immutable reference to it), redact secrets, and label summaries/excerpts. Separate test assertions from observed native results.
+
+Cover installation and startup; admission and native parser fidelity; immediate touch-0 availability; deterministic and controlled intelligence enrichment; lifecycle/freeze and applicable resonance; retrieval and original source; maintenance, diagnosis, repair, verification; reset, rescan, reconstruction; identity; public operation/MCP behavior; applicable conformance and regression tests; independent red-team findings and retests. Native inspection and fault injection are legitimate for implementation verification, not a substitute for the consumer evaluation.
+
+## 3. Real corpus evaluation
+
+Use real authoritative collections with immutable revisions and fixed manifests; synthetic fixtures supplement but do not replace practical use. Choose corpora independently of entities or target engines. For cross-target comparisons use the same source revisions, manifests, selectors, questions and expected answers where feasible.
+
+Install through the documented path, admit through public operations, retrieve during admission if supported, investigate real questions, resolve evidence, test canonical identity, accept qualified discoveries when warranted, exercise applicable lifecycle/resonance, maintain and independently verify, reset/reconstruct, and reopen in a fresh process. Verify MCP separately if exposed. An investigating LLM uses only documented public knowledge operations, not direct database or original source access. An independent evaluator may inspect authoritative source material to establish truth.
+
+Record actual first available, total ingestion and enrichment separately; latency for applicable retrieval methods and deterministic answers; resolution, maintenance, recovery, storage and measured resource use. Include failures, retries, exclusions and coverage. Record both answer correctness and evidence quality, not just tool success.
+
+Use the fixed generic scenarios and five-question blind procedure in [comparative reporting](COMPARATIVE-REPORTING.md). Preserve actual question, operation sequence, returned evidence, answer, expected answer, discrepancy, scoring and improvements.
+
+## 4. Independent red team and disposition
+
+Have an independent reviewer attempt to falsify claimed behavior against the pinned SDF, conformance requirements, actual native behavior and mission. Include negative tests, incomplete admission, stale sources, corrupted derived state, authorization and recovery as applicable. Apply corrections and rerun affected tests. Preserve original failures.
+
+Account for every normative requirement using its original ID. PASS requires execution; FAIL contradicts required behavior; PARTIAL demonstrates only part; UNVERIFIED lacks evidence; BLOCKED identifies a concrete execution blocker; UNSUPPORTED identifies missing capability; NOT APPLICABLE requires a framework-supported reason. Unsupported required behavior is not a pass. Optional profiles and parity claims are assessed only as applicable under the normative contract. A passing regression suite or benchmark is not full conformance.
+
+## 5. Publication
+
+Recheck current authoritative revision without silently changing the tested pin. Confirm actual outputs and corrected regressions; document unsupported/unverified cases. Review concurrent changes, publish only authorized changes and verify commit/worktree. Provide commit and direct report links. The [comparative reporting format](COMPARATIVE-REPORTING.md) is a reporting protocol, not a new certification barrier.

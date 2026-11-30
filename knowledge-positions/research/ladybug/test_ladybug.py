@@ -112,6 +112,35 @@ class NativeTest(unittest.TestCase):
     self.assertEqual(call('resonance_reinforce',id=id,cue='alpha',retrieval_id=source['retrieval_id'])['outcome'],'no_op')
     self.assertEqual(call('get',id=id)['data']['record']['lifecycle']['touch'],0)
    finally:proc.stdin.close();proc.wait(timeout=15);proc.stdout.close()
+ def test_scan_observed_edge_reconciliation(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=pathlib.Path(d); root=p/'src';root.mkdir();(root/'a.md').write_text('# Alpha\n\nOne paragraph.\n')
+   k=Kit(p/'db.lbdb',root,'fixture',True)
+   try:
+    self.assertEqual(k.scan()['status'],'complete')
+    k.q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) DELETE e')
+    gaps=k.observed_edge_gaps(); self.assertTrue(gaps)
+    from mcp_seam import Seam
+    answer=Seam(k).invoke('answer',{'scope':{'project':'fixture'},'question':{'kind':'neighbors','id':gaps[0][1]['subject']}})
+    self.assertEqual(answer['outcome'],'partial')
+    self.assertFalse(answer['data']['coverage']['complete'])
+    self.assertEqual(k.scan()['status'],'complete')
+    self.assertEqual(k.observed_edge_gaps(),[])
+   finally:k.close()
+   k=Kit(p/'db.lbdb',root,'fixture')
+   try:self.assertEqual(k.observed_edge_gaps(),[])
+   finally:k.close()
+ def test_corrupt_native_edge_health(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=pathlib.Path(d);root=p/'src';root.mkdir();(root/'a.md').write_text('# Alpha\n\nEvidence.\n')
+   k=Kit(p/'db.lbdb',root,'fixture',True)
+   try:
+    k.scan()
+    k.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) SET e.data=''")
+    health=k.status()
+    self.assertEqual(health['health'],'issues')
+    self.assertTrue(any(x['issue']=='corrupt_edge_payload' for x in health['issues']))
+   finally:k.close()
  def test_journal_abort_retry(self):
   with tempfile.TemporaryDirectory() as d:
    p=pathlib.Path(d); root=p/'src';root.mkdir();(root/'a.txt').write_text('alpha')

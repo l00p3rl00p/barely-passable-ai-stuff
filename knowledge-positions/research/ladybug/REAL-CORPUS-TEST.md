@@ -1,3 +1,215 @@
+# Ladybug comparative rerun — 2026-11-29
+
+**Disposition:** real source ingestion and five blind investigations succeeded; **full native graph integrity failed**. The corrections prevent falsely complete observed-graph receipts and missing-neighbor coverage, but do not establish large-corpus stability. SDF 1.3.0 normative pin remains 1e9a3a8; reporting-only guidance at 55fdf7c. No normative contract changes. Baseline runtime 5ad64ab; corrected code and test hashes in [comparative JSON](COMPARATIVE-RESULTS.json).
+
+This addendum supersedes the prior clean graph-health observation for the new runs only; historical evidence below remains unaltered.
+
+## Implementation and corpus profile
+| Attribute | Observed value |
+|---|---|
+| os | Linux-6.18.57-x86_64-with-glibc2.41 |
+| architecture | x86_64 |
+| logical_cpus | 9 |
+| ram_bytes | 10451423232 |
+| native_engine | real-ladybug 0.15.3 |
+| python | 3.12.14 |
+| buffer_mb | {'full': 1536, 'subset': 512} |
+| storage | workspace filesystem |
+| installation_seconds | — |
+| required_external_services | [] |
+| peak_rss_bytes | — |
+
+| Corpus | Revision | Tracked | Admitted | Source bytes | Positions | Scan s | Failed admission receipts | Mandatory LLM calls |
+|---|---|---|---|---|---|---|---|---|
+| barely | 29ab4d1b7e0730b422e9bbe736ae4498166a0046 | 189 | 189 | 3041867 | 65083 | 485.851 | 0 | 0 |
+| dsh | 33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96 | 194 | 194 | 2560079 | 26866 | 196.154 | 0 | 0 |
+
+Exact source manifests and hashes: [Barely](comparison-evidence/manifest-barely.json), [DSH](comparison-evidence/manifest-dsh.json). Lexicographically ordered tracked source prefixes were selected before the small tests; file types and resource details are in the machine-readable report. No exclusions from the full corpus. Blind selection separately excludes certain file categories, as documented in the sealed evaluation.
+
+## Ingestion performance
+| ID | Sources | First public retrieval s | Total s | Positions | Failed receipts | LLM calls | Status | Evidence |
+|---|---|---|---|---|---|---|---|---|
+| ING-01 | 1 | 1.065 | 1.065 | 91 | 0 | 0 | PASS | E-B1 |
+| ING-02 | 10 | 3.896 | 6.991 | 1039 | 0 | 0 | PASS | E-B10 |
+| ING-03 | 100 | — | 231.118 | 30251 | 0 | 0 | PASS | E-B100 |
+| ING-04 | 189 | — | 485.851 | 65083 | 0 | 0 | PARTIAL | E-SCAN-barely, E-HEALTH |
+| ING-05 | 194 | — | 196.154 | 26866 | 0 | 0 | PARTIAL | E-SCAN-dsh, E-HEALTH |
+| ING-06 | — | — | 0.41 | — | — | — | PASS | E-B10 |
+| ING-07 | — | — | 1.121 | — | — | — | PASS | E-B10 |
+| ING-08 | — | — | — | — | — | — | PASS | E-B10 |
+
+Single and ten-source runs used cooperative mode. The ten-source first result was returned while the writer was active; the one-source read followed writer exit. Hundred and full runs used normal mode. Full-run ingestion measurements were on the baseline before graph safeguard; the later DSH reconciliation is separately recorded. Concurrent independent benchmark runs competed for resources, so durations are not hardware-neutral rankings. No first-availability time was observed for the normal full runs.
+
+## Retrieval performance
+| Corpus | Fresh-process ms | Warm n | Median ms | p95 ms |
+|---|---|---|---|---|
+| dsh | 989.671 | 20 | 91.564 | 106.361 |
+| barely | 1077.5 | 20 | 90.891 | 112.763 |
+
+Count queries: DSH onDrift and Barely First Law, actual identical requests and all 20 sample envelopes retained. Fresh process does not imply cold OS cache. Short vector phrase had no results; using full original text as query returned the lexical/structural/exact canonical ID at cosine 0.999400258. This is identity evidence, not semantic recall quality.
+
+## Entity-independent retrieval scenarios
+| ID | Expected | Observed | Status | Evidence |
+|---|---|---|---|---|
+| RET-01 | Locate named concept and source | Lexical Knowledge Positions returned README, exact source resolved | PASS | E-GENERIC |
+| RET-02 | Enumerate documented finite set | No explicit finite set independently checked | PARTIAL | E-GENERIC |
+| RET-03 | Locate unit and hierarchy | Structural root and 26 observed edges from selected unit | PASS | E-GENERIC |
+| RET-04 | Related knowledge | Native neighbors returned 26 observed edges; deterministic neighbors completed | PASS | E-GENERIC |
+| RET-05 | Exact source unit | Exact ID and location returned same canonical item | PASS | E-GENERIC |
+| RET-06 | Multi-source investigation | Blind Q1 original README and architecture resolved; actual answer independently graded | PASS | E-BLIND |
+| RET-07 | Evidence backed claim | Blind Q3 ownership from authoritative specification, not runtime claim | PASS | E-BLIND |
+| RET-08 | Supporting or contradicting evidence | Architecture corroborates delivery requirement; no deliberate contradiction test | PARTIAL | E-BLIND |
+| RET-09 | Exact count under defined selector | Native 5 position matches with complete subset coverage, not independently enumerated | PARTIAL | E-GENERIC |
+| RET-10 | Absent identifier | Exact lexical count zero with complete subset admission | PASS | E-GENERIC |
+| RET-11 | Incomplete corpus count | Before subset scan: null total, admitted_matches=0, missing sources explicit | PASS | E-B10 |
+| RET-12 | Identity across applicable retrieval | Lexical, exact, structural and full-text vector returned same canonical ID; short vector query empty | PASS | E-GENERIC, E-VECTOR |
+
+## Five randomly selected blind questions
+
+Independent author sampled five from 233 eligible files using Python Random seed 20261130. Questions and key were sealed before any answerer query; key SHA-256 9d787c3c24bee27d7e7f3dfbcc6b84c1c013698d347f9917c1c68f026e0be8c3. The investigating LLM used public JSON-lines CLI search/get/resolve only and did not inspect the key or original files. Answers sealed SHA-256 6a34561e168a96a34f7ba4c1d24fba87e10a28c3af74b0f2247d4d54dcd8208f. Independent grader verified actual public resolution bytes and hashes against pinned Git blobs.
+
+| ID | Question | Expected answer | JITK-supported answer | Correctness /2 | Evidence /2 | Coverage /2 |
+|---|---|---|---|---|---|---|
+| BLIND-01 | In the SOUP drift integration, what native event must be observed to count a Gentle Mentor message as successfully delivered, and which seemingly successful signals are explicitly insufficient? | Successful delivery requires a native agent/inbox/spliced session event confirming SOUP-authored message entered receiving agent inbox. A request to agent.inject(...), a drift log, or a pending delivery record are not equivalent evidence. | Successful delivery requires the native agent/inbox/spliced session event confirming that a SOUP-authored message entered the receiving agent inbox. An agent.inject(...) request, drift log, pending delivery record, and the intervention decision alone do not prove delivery. | 2 | 2 | 2 |
+| BLIND-02 | During the independent SDF improvement review, what was the reported before/after change in directed native document links, weak components, and isolates, and why do those statistics not establish complete SDK certification? | Directed native document links increased 406→417; weak components fell 7→5; isolates fell 4→2. These distinguish existing source relationships, native OKF headers, and derived navigation view and do not certify SDK, complete OKF path-field traversal, or semantic correctness. | The review used the same 106 documents and same updated native link parser. Directed native links rose 406 to 417; weak components fell 7 to 5; isolates fell 4 to 2. These are observed link/document graph statistics, not complete SDK certification, full OKF path-field traversal, or semantic correctness. The review explicitly leaves shared runnable fixtures, Rust grouping, oversized admission and live OKF round-trip validation open. | 2 | 2 | 2 |
+| BLIND-03 | Under Telemetry V2, how is ownership divided between the reusable emission library and the DSH plugin? Name at least three responsibilities of each and two things the library must not own. | Library owns common observation interfaces, producer/observation definitions, emission APIs, native emitter/transport adapters, config parsing/validation, capability discovery, compatibility metadata, structured diagnostics, on-demand probing, reuse of SDKs/services; it must not own DeepSeek plugin registration, Cordis registration, Settings page, UI, Collector pipelines, durable storage, or independent OTLP. Plugin owns native DSH/Cordis registration, DI, native config persistence, lifecycle, Settings page, inspection UI, Ping/Refresh, operational status and integration of library capabilities; imports rather than copies library; releases independent. | The standalone library owns common observation/producer definitions, simple emission APIs, native emitter and transport adapters, configuration parsing and validation, capability discovery, compatibility metadata, diagnostics and on-demand probing. It does not own DSH/Cordis registration, settings page/UI, Collector pipelines, durable storage or an independent OTLP stack. The native plugin owns registration, Cordis service and injection, native configuration persistence, lifecycle, settings/inspection UI, Ping/Refresh, status and chosen capability integration; it imports the tested library rather than reimplementing it and releases independently. | 2 | 2 | 2 |
+| BLIND-04 | What did the Knowledge Positions historical roadmap propose for unstructured-source discovery and repeated retrieval: which text index strategy preserves external originals, when can previously unindexed sources be scanned, and on which retrieval is promotion planned? Is this implemented core functionality? | Build contentless FTS5 discovery indexes without duplicating originals; on-demand scans for previously unindexed sources; promote frequently retrieved knowledge on sixth retrieval. Explicitly planned, not current core functionality. | The historical roadmap proposed contentless FTS5 discovery indexes, retaining external original sources rather than duplicating them, with source-specific extraction mapped to common coordinates. Previously unindexed sources may be scanned on demand. Promotion is planned on the sixth retrieval. The unstructured-source path is explicitly planned, not current core functionality. | 2 | 2 | 2 |
+| BLIND-05 | For the mandatory native-to-common reader crosswalk, what must be published before advertising a reader, how must unindexed native fields be treated, and why must an HTMLParser event stream not be called a DOM tree? | Publish the reader field crosswalk into same UKC common-record vocabulary before declaring support; all native fields preserved even where only subset directly indexed, missing recognized field unsupported/unknown rather than invented; Python HTMLParser returns event stream (handle_starttag, attrs, handle_data, getpos), not DOM, separate DOM parser may produce hierarchy but must declare which produced it. | Before advertising support, each declared reader/parser must publish a field crosswalk into the same UKC common-record vocabulary at the input boundary. Preserve all native fields, even those not directly indexed; missing recognized fields must be unsupported or unknown, never invented. Publish parser identity/version, actual returned fields and coordinate basis, mapping rules and lossless unindexed-field round-trip verification. HTMLParser returns start/data/end events, attributes and event positions, not a DOM tree; any hierarchy from another parser must explicitly identify its actual producer. | 2 | 2 | 2 |
+
+**Independent totals: correctness 10/10; evidence 10/10; answer coverage 10/10 (30/30).** Coverage is completeness of the sampled answers, not full graph coverage. Full resolved source files, not minimally retrieved spans, were used. See [sealed questions, expected answers, actual source excerpts and grading](comparison-evidence/blind-evaluation.json) and [public query trace](comparison-evidence/public-query-trace.json). The five samples do not prove universal retrieval quality or underlying source implementation behavior.
+
+## Native health and recovery
+| Run | Records | Issues before | Issues after | Health |
+|---|---|---|---|---|
+| dsh-health.json | 26866 | 10980 | — | issues |
+| dsh-health-repeat.json | 26866 | 10980 | — | issues |
+| dsh-repair.json | — | 10980 | 389 | — |
+| dsh-health-final2.json | 26866 | 50980 | — | issues |
+| barely-health-final.json | 65083 | 53456 | — | issues |
+
+Corrective DSH unchanged scan: 247.445 s, outcome partial, 95 failed source rows. The actual observed-edge repair could not establish a healthy persisted graph. Post-reconciliation public DSH status exited 1 with JSONDecodeError (Expecting value at line 1 column 1). The audit now diagnoses malformed edge or record payloads explicitly; verified on intentional edge corruption. The corrected fresh DSH status completed with 50,980 findings (26,095 corrupt edge payload/endpoint findings, 18,051 missing-edge findings, 6,834 missing-observed-edge findings). This is a failed graph-integrity result, not a repaired graph. The final guard is verified on isolated injection/reopen, not on a clean full build. The preliminary reconciliation version did not yet include the final current-source scope guard; no claim of a successful full final runtime run.
+
+## Native capability matrix
+| Capability | Mechanism | Responsibility | Status |
+|---|---|---|---|
+| storage | Ladybug node/relationship tables | native | PASS |
+| structural | source-key selector | hybrid | PASS |
+| lexical | native CONTAINS | hybrid | PASS |
+| graph | native JEdge traversal | hybrid | FAIL |
+| vector | native array cosine; deterministic lexical hash | hybrid | PASS |
+| grouping | parser-derived hierarchy | hybrid | PARTIAL |
+| relationships | native edges plus evidence validation | hybrid | PARTIAL |
+| health | native snapshot and independent source comparison | hybrid | PARTIAL |
+| transactions | native transaction and journal | hybrid | PARTIAL |
+| concurrency | POSIX owner guard; cooperative scan | implementation | PARTIAL |
+| persistence | native checkpoint/reopen | native | PASS |
+| reconstruction | source + durable accepted discoveries | hybrid | PARTIAL |
+| resonance | native JUse plus scoring | hybrid | PARTIAL |
+| portability | OKF export only | implementation | PARTIAL |
+
+## Lifecycle
+| ID | Expected | Observed | Status | Evidence |
+|---|---|---|---|---|
+| LIFE-01 | touch 0 | Local runtime assertions and full public admission | PASS | E-NATIVE, E-MCP |
+| LIFE-02 | deterministic enrichment | Native fixture touch 1 and repeat no-op | PASS | E-NATIVE, E-MCP |
+| LIFE-03 | qualified evidence | Two-source discovery accepted | PASS | E-NATIVE, E-MCP |
+| LIFE-04 | immediate finding | Unique structured term retrieved | PASS | E-NATIVE, E-MCP |
+| LIFE-05 | invalid discovery | Bad second quote rejected | PASS | E-NATIVE, E-MCP |
+| LIFE-06 | repeat enrichment | Idempotence and conflict | PASS | E-NATIVE, E-MCP |
+| LIFE-07 | freeze | Fourth touch rejected | PASS | E-NATIVE, E-MCP |
+| LIFE-08 | resonance activation | Score assertion | PASS | E-NATIVE, E-MCP |
+| LIFE-09 | reinforcement | Explicit receipt and duplicate no-op | PASS | E-NATIVE, E-MCP |
+| LIFE-10 | resonance reset | Selected reset wire test | PASS | E-NATIVE, E-MCP |
+
+## Recovery
+| ID | Expected | Observed | Status | Evidence |
+|---|---|---|---|---|
+| REC-01 | clean native health | Isolated tests pass; full-corpus health/repair not clean | PARTIAL | E-HEALTH, E-NATIVE, E-MCP |
+| REC-02 | missing edge | Prior independent injection and repair | PASS | E-NATIVE, E-MCP, E-HIST |
+| REC-03 | missing vector | Fresh native injection and repair | PASS | E-NATIVE, E-MCP, E-HIST |
+| REC-04 | corruption | Fresh native payload injection and verification false | PASS | E-NATIVE, E-MCP, E-HIST |
+| REC-05 | repair | Isolated tests pass; full-corpus health/repair not clean | PARTIAL | E-HEALTH, E-NATIVE, E-MCP |
+| REC-06 | verify repair | Isolated tests pass; full-corpus health/repair not clean | PARTIAL | E-HEALTH, E-NATIVE, E-MCP |
+| REC-07 | changed source | Fresh stale rejection and rescan | PASS | E-NATIVE, E-MCP, E-HIST |
+| REC-08 | deleted source | Fresh stdio rescan | PASS | E-NATIVE, E-MCP, E-HIST |
+| REC-09 | knowledge reset | Fresh replay touch preserved | PASS | E-NATIVE, E-MCP, E-HIST |
+| REC-10 | enrichment reset | Fresh selected reset | PASS | E-NATIVE, E-MCP, E-HIST |
+| REC-11 | full reset | Fresh chunk deletion and wire test | PASS | E-NATIVE, E-MCP, E-HIST |
+| REC-12 | reconstruction | Fresh second DB durable finding replay | PASS | E-NATIVE, E-MCP, E-HIST |
+| REC-13 | fresh reopen | Fresh native reopen and public DSH count | PASS | E-NATIVE, E-MCP, E-HIST |
+| REC-14 | interruption | Native transaction abort journal recovery; general crash recovery unverified | PARTIAL | E-NATIVE, E-MCP, E-HIST |
+
+## Conformance
+| ID | Expected | Observed | Status | Evidence |
+|---|---|---|---|---|
+| UKC-01 | Enter through a title/literal name, native structural selector, observed graph link, or available vector result for the same unit. Every path resolves **one exact canonical ID and the same known shared values** without converting one method's representation to another. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | PARTIAL | E-HIST, E-NATIVE, E-MCP |
+| UKC-02 | Real parsed parent, child and sibling order are immediately traversable as observed edges. No invented semantic edges. | Full-corpus expected observed relationships missing after checkpoint; correction reports partial, root cause unresolved | FAIL | E-HEALTH, E-NATIVE |
+| UKC-03 | Arbitrary native fields, Unicode, punctuation, source bytes and source hierarchy survive OKF export→import unchanged. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | FAIL | E-HIST, E-NATIVE, E-MCP |
+| UKC-04 | Missing vector, missing title and unknown relation/location remain explicitly unknown; no defaults invented as facts. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | PARTIAL | E-HIST, E-NATIVE, E-MCP |
+| UKC-05 | Admit without any LLM/encoder/network dependency; source/graph/lexical access works before vectors are computed. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | PARTIAL | E-HIST, E-NATIVE, E-MCP |
+| UKC-06 | A real input link or named relation is queryable immediately, with original direction, type and provenance. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | PARTIAL | E-HIST, E-NATIVE, E-MCP |
+| UKC-07 | A verified later relation adds only the evidence-backed relation, leaves source/native fields intact and is idempotent. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | PARTIAL | E-HIST, E-NATIVE, E-MCP |
+| UKC-08 | A single implementation rejects mismatched declared vector profiles and deterministically reproduces its own declared encoder output on identical input. When cross-language implementations are available, equivalent profiles must produce equivalent vectors; cross-language parity itself is assessed under UKC-12. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | PARTIAL | E-HIST, E-NATIVE, E-MCP |
+| UKC-09 | A candidate with no direct answer leads via neighbor and source location to precise evidence; this is an end-to-end investigation test. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | PARTIAL | E-HIST, E-NATIVE, E-MCP |
+| UKC-10 | Changed source bytes refuse stale exact reads while preserving prior evidence and versions. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | PARTIAL | E-HIST, E-NATIVE, E-MCP |
+| UKC-11 | Recreate graph/lexical/vector projections from original sources and accepted discovery records; no re-reasoning of previous discoveries. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | PARTIAL | E-HIST, E-NATIVE, E-MCP |
+| UKC-12 | Independent language implementations consume identical fixtures and agree on IDs, fields, observed edges, source bytes and encoder-specific vectors. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | UNVERIFIED | E-HIST, E-NATIVE, E-MCP |
+| UKC-13 | Knowing a private locator does not grant read access; current authorization controls resolution. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | PARTIAL | E-HIST, E-NATIVE, E-MCP |
+| UKC-14 | Code plus an HTML, Markdown, prose or conversation source preserve their actual values in the same common-record contract, accessible by applicable methods without fabricated universal AST or separate position records. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | PARTIAL | E-HIST, E-NATIVE, E-MCP |
+| UKC-16 | Admit Woburn fixture through unchanged generic CommonMark parser: full text/AST survives, but postal code and coordinates are not individually labeled. Touch the same record for a location task and run a separately declared location-aware parser or evidence-grounded LLM enricher: append the recognized existing location facts and any justified relationships to **that same ID**; do not rewrite original text, require full-corpus enrichment, or imply the original parser extracted those fields. A native location parser may capture the same fields immediately. Repeat enrichment without duplication. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | FAIL | E-HIST, E-NATIVE, E-MCP |
+| UKC-17 | Run the seven-source reference characterization against actual language-native parsers and its recorded bytes: code, two webpages, cookbook, chapter, CSV, opaque binary. All seven preserve one source identity, exact source position, observed containment/links and available lexical proximity input; queries select from the same records, with zero mandatory model calls or vector generation. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | FAIL | E-HIST, E-NATIVE, E-MCP |
+| UKC-18 | Hold sources and accepted findings constant, clear all derived indexes, reconstruct, ask an evidence-backed question twice in independent cold runs; verify useful evidence/identity recovery without asserting word-for-word answer identity. Then show an on-touch qualified discovery changes future knowledge while untouched sources and records remain unchanged. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | PARTIAL | E-HIST, E-NATIVE, E-MCP |
+| UKC-19 | For each declared fixture, record the **actual returned parser tokens/events/AST/rows**, the exact parser and version, source bytes/hash and coordinate system. Verify native fields and original bytes survive common-record mapping. Distinguish raw parser output from filesystem metadata, adapter extraction and on-touch enrichment. In particular: CommonMark chapter link is an inline child; HTMLParser is an event stream; CSV cells are strings; opaque binary needs no content parser. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | PARTIAL | E-HIST, E-NATIVE, E-MCP |
+| UKC-20 | For each reader, compare real native parser fields to a declared versioned x-ukc crosswalk; preserve fields not directly searchable; verify source-vs-parser provenance and original coordinate units. Exercise twelve graph algorithms on source-backed topology using their mathematically correct detached views; record valid empty/no-path/cycle/not-applicable outcomes without fabricating edges or weights. Repeat against new-language implementation using the same fixture. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | FAIL | E-HIST, E-NATIVE, E-MCP |
+| UKC-15 | Re-execute real OpenKC lossless translation/observed-edge proof and GPS source navigation replay, recording what was actually tested. | See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established. | BLOCKED | E-HIST, E-NATIVE, E-MCP |
+| SDF-ID-01 | Framework identity | Fresh wire test checks pin/version/ID and status consistency | PASS | E-MCP |
+| SDF-MCP-01 | All canonical operation schemas/outcomes and runtime | 27 declarations checked; internal unsupported and unverified operations remain | PARTIAL | E-MCP |
+
+## MCP matrix
+| Operation | Implemented | Input schema | Output schema | Authorization fully verified | Failure fully verified | Native execution | Status |
+|---|---|---|---|---|---|---|---|
+| capabilities | True | True | True | — | — | True | PARTIAL |
+| list_projects | True | True | True | — | — | True | PARTIAL |
+| status | True | True | True | — | — | True | PARTIAL |
+| scan | True | True | True | — | — | True | PARTIAL |
+| rescan | True | True | True | — | — | True | PARTIAL |
+| admit | False | True | True | — | True | False | UNSUPPORTED |
+| enrich_deterministic | True | True | True | — | — | True | PARTIAL |
+| enrich | True | True | True | — | — | True | PARTIAL |
+| put_vector | False | True | True | — | True | False | UNSUPPORTED |
+| upsert_relation | False | True | True | — | True | False | UNSUPPORTED |
+| maintain | True | True | True | — | — | True | PARTIAL |
+| verify | True | True | True | — | — | True | PARTIAL |
+| get | True | True | True | — | — | True | PARTIAL |
+| resolve | True | True | True | — | — | True | PARTIAL |
+| neighbors | True | True | True | — | — | True | PARTIAL |
+| search | True | True | True | — | — | True | PARTIAL |
+| answer | True | True | True | — | — | True | PARTIAL |
+| reset_knowledge | True | True | True | — | — | True | PARTIAL |
+| reset_enrichment | True | True | True | — | — | True | PARTIAL |
+| reset_all | True | True | True | — | — | True | PARTIAL |
+| reset_schema | False | True | True | — | True | False | UNSUPPORTED |
+| rebuild | True | True | True | — | — | True | PARTIAL |
+| export_okf | True | True | True | — | — | True | PARTIAL |
+| import_okf | False | True | True | — | True | False | UNSUPPORTED |
+| resonance_activate | True | True | True | — | — | True | PARTIAL |
+| resonance_reinforce | True | True | True | — | — | True | PARTIAL |
+| resonance_reset | True | True | True | — | — | True | PARTIAL |
+
+Schema declaration validation is not complete input/output behavior verification. Unsupported privileged operations remain explicitly unsupported. Fresh test suite 8 native + 2 stdio passed; see [observed runtime](OBSERVED-RUNTIME-EVIDENCE.txt). No CI invoked.
+
+## Reproduction
+
+Use fresh clones of pinned source revisions, a disposable database outside source roots and Python environment pinned by requirements.txt. The archived benchmark scripts in comparison-evidence assume a scratch layout with repo, dsh, ladybug, evidence, and venv directories (see supplied commands in raw records); they are test artifacts only. Runtime public request example:
+
+    python jitk_ladybug.py --db /tmp/project.lbdb --root /absolute/source --authority project request '{"operation":"answer","args":{"scope":{"project":"project"},"question":{"kind":"count","query":"term","method":"lexical"}}}'
+
+Use the same questions with a different target's public operations, not this target's database.
+
+---
+
+## Historical execution evidence (previous run, unchanged)
+
 # Ladybug real-corpus acceptance and lessons — 2026-11-29
 
 This is target-specific execution evidence, not a change to the SDF. Framework pin: restored SDF 1.3.0 at 1e9a3a88dd721d3dad9e617f1cbaf831260ec034 (same specification tree as 29ab4d1). Implementation 0.3.0. Python 3.12, real-ladybug 0.15.3, native Tree-sitter grammars. No JavaScript runtime or historical proof-of-concept dependency.

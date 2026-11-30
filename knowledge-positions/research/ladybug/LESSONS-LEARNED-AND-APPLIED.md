@@ -1,0 +1,19 @@
+# Ladybug — lessons learned and applied
+
+Target-specific report, not a normative framework change. See [comparative results](COMPARATIVE-RESULTS.json) and [real corpus report](REAL-CORPUS-TEST.md).
+
+| Lesson ID | Observation | Root cause | Correction applied | Verification evidence | Applicability | Remaining limitation |
+|---|---|---|---|---|---|---|
+| L-01 | Concurrent native open/WAL errors | Native owner conflict; disk pressure may contribute | Owner guard and cooperative source-boundary access | E-HIST, E-B10 | NATIVE | No simultaneous independent native DB objects |
+| L-02 | Large parser outputs | Huge serialized native payloads | Lossless chunks and bounded declaration mapping | E-NATIVE, E-HIST | IMPLEMENTATION | Full parser crosswalk unverified |
+| L-03 | Need comparable evidence | Previous tests lacked consistent benchmark/measurement boundaries | Pinned manifests, blind questions, 20 warm samples | E-MANIFEST, E-WARM-dsh | UNIVERSAL | Reporting guidance only, not normative |
+| L-04 | Record-only receipt falsely indicated full graph completeness; actual DSH and Barely full graph missing edges | Unconfirmed; isolated 6823 positions did not reproduce | Source-boundary and post-checkpoint expected/actual edge check, current-source guard, explicit partial result and bounded checkpoint repair; answer neighbors coverage partial on gap | E-HEALTH, E-NATIVE, E-MCP | IMPLEMENTATION | Full-corpus graph defect remains; no complete native graph certification |
+
+### Before/after and rejected approaches
+
+- Prior baseline owner guard and chunk correction remain verified; details and failed bulk UNWIND/COPY attempts are preserved in the historical real-corpus report.
+- Fresh graph observation: DSH 10,980 health findings confirmed in two buffer configurations; first repair reduced findings to 389, but subsequent full reconciliation reported partial rather than PASS. Barely full audit reported 53,456 findings. Counts include distinct missing-edge and missing-observed-edge diagnostics and must not be treated as distinct lost-edge counts. Root cause unconfirmed; four-source independent 6,823-position execution had zero gaps.
+- Applied fail-closed source boundary and final persisted-edge check; current-source checks avoid stale repairs; deterministic neighbor answer reports partial for missing expected observations. Intentional edge deletion, partial answer, repair and reopen pass in the fresh native suite. Large-graph loss remains unresolved; no claim of full conformance.
+- Comparative improvement: fixed manifests, independently sealed questions and score, actual raw timing samples. This informs evaluation guidance only, not universal runtime prescriptions.
+
+- Final corrected fresh DSH status completed with 50,980 health findings: 26,095 corrupt edge payload/endpoint findings, 18,051 missing-edge findings, 6,834 missing-observed-edge findings. The repair sequence did not converge to a healthy graph and must not be called successful. The audit correction worked; underlying full-corpus graph integrity did not. No further speculative bulk repair was attempted.

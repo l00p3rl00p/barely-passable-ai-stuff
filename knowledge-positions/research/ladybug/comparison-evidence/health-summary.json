@@ -1,0 +1,261 @@
+[
+  {
+    "source": "dsh-health.json",
+    "raw_sha256": "91d39c2154ae261432fa9fcf0aa73b4588b92acd21c585f026855db819608490",
+    "issues": {
+      "count": 10980,
+      "types": {
+        "missing_edge": 7782,
+        "missing_observed_edge": 3198
+      },
+      "sample": [
+        {
+          "id": "ukc:v1:c97dc4e4cf14501ac67b7413548e0cbe7e91df041bb3fdaec1cfd68e66c595ec",
+          "issue": "missing_edge",
+          "edge": {
+            "evidence": {
+              "child_key": "token/30",
+              "source_version": "sha256:7ad34c519821291a2bd3dfb113e5014499c395efe0af88e34a776594cd22898e"
+            },
+            "order": 31,
+            "origin": "native-parser",
+            "predicate": "contains",
+            "qualification": "observed",
+            "subject": "ukc:v1:c97dc4e4cf14501ac67b7413548e0cbe7e91df041bb3fdaec1cfd68e66c595ec",
+            "target": "ukc:v1:cb9a9a29e1920120d755061ae3a9f1146a4017db3f7a72b7a692dd8851c0c9c3"
+          }
+        },
+        {
+          "id": "ukc:v1:c97dc4e4cf14501ac67b7413548e0cbe7e91df041bb3fdaec1cfd68e66c595ec",
+          "issue": "missing_edge",
+          "edge": {
+            "evidence": {
+              "child_key": "token/31",
+              "source_version": "sha256:7ad34c519821291a2bd3dfb113e5014499c395efe0af88e34a776594cd22898e"
+            },
+            "order": 32,
+            "origin": "native-parser",
+            "predicate": "contains",
+            "qualification": "observed",
+            "subject": "ukc:v1:c97dc4e4cf14501ac67b7413548e0cbe7e91df041bb3fdaec1cfd68e66c595ec",
+            "target": "ukc:v1:db21cd0282c8df9faeb809218aaaf69f743fff8daf40c5cbf0234b3787b5faf7"
+          }
+        }
+      ]
+    },
+    "health": "issues",
+    "records": 26866,
+    "checked_at": "2026-11-30T00:43:14.565970+00:00"
+  },
+  {
+    "source": "dsh-health-repeat.json",
+    "raw_sha256": "55648704e1aa385bed39d5f87111eeba06d5dbc8b16fe7e798a7987a6c903038",
+    "issues": {
+      "count": 10980,
+      "types": {
+        "missing_edge": 7782,
+        "missing_observed_edge": 3198
+      },
+      "sample": [
+        {
+          "id": "ukc:v1:c97dc4e4cf14501ac67b7413548e0cbe7e91df041bb3fdaec1cfd68e66c595ec",
+          "issue": "missing_edge",
+          "edge": {
+            "evidence": {
+              "child_key": "token/30",
+              "source_version": "sha256:7ad34c519821291a2bd3dfb113e5014499c395efe0af88e34a776594cd22898e"
+            },
+            "order": 31,
+            "origin": "native-parser",
+            "predicate": "contains",
+            "qualification": "observed",
+            "subject": "ukc:v1:c97dc4e4cf14501ac67b7413548e0cbe7e91df041bb3fdaec1cfd68e66c595ec",
+            "target": "ukc:v1:cb9a9a29e1920120d755061ae3a9f1146a4017db3f7a72b7a692dd8851c0c9c3"
+          }
+        },
+        {
+          "id": "ukc:v1:c97dc4e4cf14501ac67b7413548e0cbe7e91df041bb3fdaec1cfd68e66c595ec",
+          "issue": "missing_edge",
+          "edge": {
+            "evidence": {
+              "child_key": "token/31",
+              "source_version": "sha256:7ad34c519821291a2bd3dfb113e5014499c395efe0af88e34a776594cd22898e"
+            },
+            "order": 32,
+            "origin": "native-parser",
+            "predicate": "contains",
+            "qualification": "observed",
+            "subject": "ukc:v1:c97dc4e4cf14501ac67b7413548e0cbe7e91df041bb3fdaec1cfd68e66c595ec",
+            "target": "ukc:v1:db21cd0282c8df9faeb809218aaaf69f743fff8daf40c5cbf0234b3787b5faf7"
+          }
+        }
+      ]
+    },
+    "health": "issues",
+    "records": 26866,
+    "checked_at": "2026-11-30T00:44:43.069659+00:00"
+  },
+  {
+    "source": "dsh-repair.json",
+    "raw_sha256": "292c6c2124d69544063e5d19fc230814253205d2792172d23aa16411ca26b52d",
+    "before": {
+      "count": 10980,
+      "types": {
+        "missing_edge": 7782,
+        "missing_observed_edge": 3198
+      },
+      "sample": [
+        {
+          "id": "ukc:v1:c97dc4e4cf14501ac67b7413548e0cbe7e91df041bb3fdaec1cfd68e66c595ec",
+          "issue": "missing_edge",
+          "edge": {
+            "evidence": {
+              "child_key": "token/30",
+              "source_version": "sha256:7ad34c519821291a2bd3dfb113e5014499c395efe0af88e34a776594cd22898e"
+            },
+            "order": 31,
+            "origin": "native-parser",
+            "predicate": "contains",
+            "qualification": "observed",
+            "subject": "ukc:v1:c97dc4e4cf14501ac67b7413548e0cbe7e91df041bb3fdaec1cfd68e66c595ec",
+            "target": "ukc:v1:cb9a9a29e1920120d755061ae3a9f1146a4017db3f7a72b7a692dd8851c0c9c3"
+          }
+        },
+        {
+          "id": "ukc:v1:c97dc4e4cf14501ac67b7413548e0cbe7e91df041bb3fdaec1cfd68e66c595ec",
+          "issue": "missing_edge",
+          "edge": {
+            "evidence": {
+              "child_key": "token/31",
+              "source_version": "sha256:7ad34c519821291a2bd3dfb113e5014499c395efe0af88e34a776594cd22898e"
+            },
+            "order": 32,
+            "origin": "native-parser",
+            "predicate": "contains",
+            "qualification": "observed",
+            "subject": "ukc:v1:c97dc4e4cf14501ac67b7413548e0cbe7e91df041bb3fdaec1cfd68e66c595ec",
+            "target": "ukc:v1:db21cd0282c8df9faeb809218aaaf69f743fff8daf40c5cbf0234b3787b5faf7"
+          }
+        }
+      ]
+    },
+    "after": {
+      "count": 389,
+      "types": {
+        "missing_edge": 311,
+        "missing_observed_edge": 78
+      },
+      "sample": [
+        {
+          "id": "ukc:v1:1d91cf7cd10cf8f5f58884b7d1962b3f95a740616c4728b1948bd07748fdc0a4",
+          "issue": "missing_edge",
+          "edge": {
+            "evidence": {
+              "child_key": "token/254",
+              "source_version": "sha256:4e9e62e1cf4e9f6b94a805d13afe3b5f17db5faacff0e725ab0691c3be47234a"
+            },
+            "order": 255,
+            "origin": "native-parser",
+            "predicate": "contains",
+            "qualification": "observed",
+            "subject": "ukc:v1:1d91cf7cd10cf8f5f58884b7d1962b3f95a740616c4728b1948bd07748fdc0a4",
+            "target": "ukc:v1:fc4c032fe562946f9512714e032ce82a0232c6a24eb8b7c3d1c19b3fe9c3be87"
+          }
+        },
+        {
+          "id": "ukc:v1:1d91cf7cd10cf8f5f58884b7d1962b3f95a740616c4728b1948bd07748fdc0a4",
+          "issue": "missing_edge",
+          "edge": {
+            "evidence": {
+              "child_key": "token/259",
+              "source_version": "sha256:4e9e62e1cf4e9f6b94a805d13afe3b5f17db5faacff0e725ab0691c3be47234a"
+            },
+            "order": 260,
+            "origin": "native-parser",
+            "predicate": "contains",
+            "qualification": "observed",
+            "subject": "ukc:v1:1d91cf7cd10cf8f5f58884b7d1962b3f95a740616c4728b1948bd07748fdc0a4",
+            "target": "ukc:v1:df7ea6ec0f2fb91b08bfd547cd27df64645739e44df8e3dda2d17a8ea10a89f3"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "source": "dsh-health-final2.json",
+    "raw_sha256": "85f48a55b33e5461fe106c5b5cea399096aa7e614f249619e1f3e415720b474c",
+    "issues": {
+      "count": 50980,
+      "types": {
+        "corrupt_edge_payload": 26095,
+        "missing_edge": 18051,
+        "missing_observed_edge": 6834
+      },
+      "sample": [
+        {
+          "id": "ukc:v1:db21cd0282c8df9faeb809218aaaf69f743fff8daf40c5cbf0234b3787b5faf7",
+          "target": "ukc:v1:223817e8891c8f78a99a31507c98f6591b9819979b8ebeb7cff1198f6172c67d",
+          "source_key": "plugins/dsh-auto-code-correct/ROADMAP.md",
+          "issue": "corrupt_edge_payload"
+        },
+        {
+          "id": "ukc:v1:e597dc1983a1aefd96a95591755654e1bb136e2f85528b05f4127b805e53de3d",
+          "target": "ukc:v1:ed6053290793e4d8d5b5dce3e44ae19ea92f0a1c2333f5a4e35e146d4c981ee3",
+          "source_key": "plugins/dsh-auto-code-correct/RUNBOOK.md",
+          "issue": "corrupt_edge_payload"
+        }
+      ]
+    },
+    "health": "issues",
+    "records": 26866,
+    "checked_at": "2026-11-30T00:54:40.148839+00:00"
+  },
+  {
+    "source": "barely-health-final.json",
+    "raw_sha256": "ccfacd7d4632f890afb0785cef61468e08894a338f40bb3ab1a2fa82d92747c6",
+    "issues": {
+      "count": 53456,
+      "types": {
+        "missing_edge": 35739,
+        "missing_observed_edge": 17717
+      },
+      "sample": [
+        {
+          "id": "ukc:v1:4675722fd4a3f0f0a923ba4110d4629c80bdc690ae42369c670a45bb762e1976",
+          "issue": "missing_edge",
+          "edge": {
+            "evidence": {
+              "child_key": "ast/21/12/0/26/0",
+              "source_version": "sha256:eeb15d7a8ca6774011e06402744e0efa414777d8d0db80f22ee22555d249f8ea"
+            },
+            "order": 1494,
+            "origin": "native-parser",
+            "predicate": "contains",
+            "qualification": "observed",
+            "subject": "ukc:v1:4675722fd4a3f0f0a923ba4110d4629c80bdc690ae42369c670a45bb762e1976",
+            "target": "ukc:v1:f4947b52ef97260241cdf923d38004ffba2fad5ed64a64c71313fdf8ae6e7a9c"
+          }
+        },
+        {
+          "id": "ukc:v1:4675722fd4a3f0f0a923ba4110d4629c80bdc690ae42369c670a45bb762e1976",
+          "issue": "missing_edge",
+          "edge": {
+            "evidence": {
+              "child_key": "ast/21/12/0/26/1",
+              "source_version": "sha256:eeb15d7a8ca6774011e06402744e0efa414777d8d0db80f22ee22555d249f8ea"
+            },
+            "order": 1496,
+            "origin": "native-parser",
+            "predicate": "contains",
+            "qualification": "observed",
+            "subject": "ukc:v1:4675722fd4a3f0f0a923ba4110d4629c80bdc690ae42369c670a45bb762e1976",
+            "target": "ukc:v1:54679e218afc482b7c0c0dee5e5139cb877e87b18ac62502edb2dde7eb22993d"
+          }
+        }
+      ]
+    },
+    "health": "issues",
+    "records": 65083,
+    "checked_at": "2026-11-30T00:50:39.809220+00:00"
+  }
+]

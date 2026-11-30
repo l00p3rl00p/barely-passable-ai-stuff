@@ -6,6 +6,8 @@ title: "Knowledge Positions — LadybugDB"
 
 **Knowledge = { Position. Relation. Proximity. Resonance. }**
 
+For the latest comparative rerun (five blind questions passed; full graph health failed), see [results](COMPARATIVE-RESULTS.json), [lessons](LESSONS-LEARNED-AND-APPLIED.md), [runtime evidence](OBSERVED-RUNTIME-EVIDENCE.txt) and [real-corpus test](REAL-CORPUS-TEST.md).
+
 For SDF 1.3.0 actual CLI corpus evidence, see [real-corpus test](REAL-CORPUS-TEST.md) and [implementation identity](implementation.json). Historical SDF 1.2.0 MCP evidence is retained in [MCP conformance](MCP-CONFORMANCE.md).
 
 For the executable independent target candidate, see [Implementation and MCP runbook](IMPLEMENTATION.md) and [Conformance results](CONFORMANCE.md). The statements below describe the original experimental schema, which is retained unchanged.

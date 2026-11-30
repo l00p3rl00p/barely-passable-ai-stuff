@@ -1,0 +1,2116 @@
+{
+  "implementation": {
+    "name": "ladybug",
+    "version": "0.3.0",
+    "baseline_runtime_commit": "5ad64ab7f556a03b2060ed4d1f02df9af989ee24",
+    "tested_runtime_sha256": {
+      "jitk_ladybug.py": "4a576afaf91ca34e8bf7037fbf2d43ccf2a510f7ad3eaa3497eccb098e244bc1",
+      "mcp_seam.py": "54f396c1df6a8d9d15fa9471a6f14d6d620868e948561908945af6d45aa308d7",
+      "test_ladybug.py": "a7658a1d3043353f372c2bc21cd5f243791ead020e944c5750a03c2c801d7450",
+      "test_mcp_seam.py": "5e7ed35bd996d57b15ae05a9300bc466a96fd23747fa560610ee31871376df58"
+    }
+  },
+  "framework": {
+    "id": "jitk-kp-sdf",
+    "version": "1.3.0",
+    "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+    "reporting_revision": "55fdf7c9c9f2a4d287a6ef83e7502c28707471c3"
+  },
+  "environment": {
+    "os": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "architecture": "x86_64",
+    "logical_cpus": 9,
+    "ram_bytes": 10451423232,
+    "native_engine": "real-ladybug 0.15.3",
+    "python": "3.12.14",
+    "buffer_mb": {
+      "full": 1536,
+      "subset": 512
+    },
+    "storage": "workspace filesystem",
+    "installation_seconds": null,
+    "required_external_services": [],
+    "peak_rss_bytes": null
+  },
+  "corpora": [
+    {
+      "id": "barely",
+      "revision": "29ab4d1b7e0730b422e9bbe736ae4498166a0046",
+      "tracked_sources": 189,
+      "eligible_sources": 189,
+      "excluded_sources": 0,
+      "source_bytes": 3041867,
+      "file_types": [
+        "(none)",
+        ".cypher",
+        ".gq",
+        ".h",
+        ".ipynb",
+        ".json",
+        ".md",
+        ".mjs",
+        ".pg",
+        ".py",
+        ".sh",
+        ".svg",
+        ".toml",
+        ".txt",
+        ".yaml"
+      ],
+      "admitted_sources": 189,
+      "failed_sources": 0,
+      "positions": 65083,
+      "scan_seconds": 485.851136795,
+      "llm_calls": 0,
+      "database_bytes": 500903936,
+      "graph_health": "issues"
+    },
+    {
+      "id": "dsh",
+      "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+      "tracked_sources": 194,
+      "eligible_sources": 194,
+      "excluded_sources": 0,
+      "source_bytes": 2560079,
+      "file_types": [
+        "(none)",
+        ".js",
+        ".json",
+        ".md",
+        ".mjs",
+        ".py",
+        ".sh",
+        ".svg",
+        ".ts",
+        ".tsx",
+        ".yaml",
+        ".yml"
+      ],
+      "admitted_sources": 194,
+      "failed_sources": 0,
+      "positions": 26866,
+      "scan_seconds": 196.15381337200006,
+      "llm_calls": 0,
+      "database_bytes": 292974592,
+      "graph_health": "issues"
+    }
+  ],
+  "native_capabilities": [
+    {
+      "capability": "storage",
+      "mechanism": "Ladybug node/relationship tables",
+      "responsibility": "native",
+      "status": "PASS",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    },
+    {
+      "capability": "structural",
+      "mechanism": "source-key selector",
+      "responsibility": "hybrid",
+      "status": "PASS",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    },
+    {
+      "capability": "lexical",
+      "mechanism": "native CONTAINS",
+      "responsibility": "hybrid",
+      "status": "PASS",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    },
+    {
+      "capability": "graph",
+      "mechanism": "native JEdge traversal",
+      "responsibility": "hybrid",
+      "status": "FAIL",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    },
+    {
+      "capability": "vector",
+      "mechanism": "native array cosine; deterministic lexical hash",
+      "responsibility": "hybrid",
+      "status": "PASS",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    },
+    {
+      "capability": "grouping",
+      "mechanism": "parser-derived hierarchy",
+      "responsibility": "hybrid",
+      "status": "PARTIAL",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    },
+    {
+      "capability": "relationships",
+      "mechanism": "native edges plus evidence validation",
+      "responsibility": "hybrid",
+      "status": "PARTIAL",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    },
+    {
+      "capability": "health",
+      "mechanism": "native snapshot and independent source comparison",
+      "responsibility": "hybrid",
+      "status": "PARTIAL",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    },
+    {
+      "capability": "transactions",
+      "mechanism": "native transaction and journal",
+      "responsibility": "hybrid",
+      "status": "PARTIAL",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    },
+    {
+      "capability": "concurrency",
+      "mechanism": "POSIX owner guard; cooperative scan",
+      "responsibility": "implementation",
+      "status": "PARTIAL",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    },
+    {
+      "capability": "persistence",
+      "mechanism": "native checkpoint/reopen",
+      "responsibility": "native",
+      "status": "PASS",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    },
+    {
+      "capability": "reconstruction",
+      "mechanism": "source + durable accepted discoveries",
+      "responsibility": "hybrid",
+      "status": "PARTIAL",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    },
+    {
+      "capability": "resonance",
+      "mechanism": "native JUse plus scoring",
+      "responsibility": "hybrid",
+      "status": "PARTIAL",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    },
+    {
+      "capability": "portability",
+      "mechanism": "OKF export only",
+      "responsibility": "implementation",
+      "status": "PARTIAL",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ]
+    }
+  ],
+  "ingestion_tests": [
+    {
+      "id": "ING-01",
+      "status": "PASS",
+      "expected": "1 source admissions",
+      "observed": "complete",
+      "evidence": [
+        "E-B1"
+      ],
+      "source_count": 1,
+      "total_seconds": 1.0648787699997229,
+      "positions": 91,
+      "failures": 0,
+      "llm_calls": 0,
+      "first_retrievable_seconds": 1.0648048519997246,
+      "writer_active": false,
+      "corpus_revision": "29ab4d1b7e0730b422e9bbe736ae4498166a0046"
+    },
+    {
+      "id": "ING-02",
+      "status": "PASS",
+      "expected": "10 source admissions",
+      "observed": "complete",
+      "evidence": [
+        "E-B10"
+      ],
+      "source_count": 10,
+      "total_seconds": 6.991085274999932,
+      "positions": 1039,
+      "failures": 0,
+      "llm_calls": 0,
+      "first_retrievable_seconds": 3.895591854000031,
+      "writer_active": true,
+      "corpus_revision": "29ab4d1b7e0730b422e9bbe736ae4498166a0046"
+    },
+    {
+      "id": "ING-03",
+      "status": "PASS",
+      "expected": "100 source admissions",
+      "observed": "complete",
+      "evidence": [
+        "E-B100"
+      ],
+      "source_count": 100,
+      "total_seconds": 231.1183664969999,
+      "positions": 30251,
+      "failures": 0,
+      "llm_calls": 0,
+      "first_retrievable_seconds": null,
+      "writer_active": null,
+      "corpus_revision": "29ab4d1b7e0730b422e9bbe736ae4498166a0046"
+    },
+    {
+      "id": "ING-04",
+      "status": "PARTIAL",
+      "expected": "Full pinned corpus admission",
+      "observed": {
+        "id": "barely",
+        "revision": "29ab4d1b7e0730b422e9bbe736ae4498166a0046",
+        "tracked_sources": 189,
+        "eligible_sources": 189,
+        "excluded_sources": 0,
+        "source_bytes": 3041867,
+        "file_types": [
+          "(none)",
+          ".cypher",
+          ".gq",
+          ".h",
+          ".ipynb",
+          ".json",
+          ".md",
+          ".mjs",
+          ".pg",
+          ".py",
+          ".sh",
+          ".svg",
+          ".toml",
+          ".txt",
+          ".yaml"
+        ],
+        "admitted_sources": 189,
+        "failed_sources": 0,
+        "positions": 65083,
+        "scan_seconds": 485.851136795,
+        "llm_calls": 0,
+        "database_bytes": 500903936,
+        "graph_health": "issues"
+      },
+      "evidence": [
+        "E-SCAN-barely",
+        "E-HEALTH"
+      ],
+      "source_count": 189,
+      "total_seconds": 485.851136795,
+      "positions": 65083,
+      "failures": 0,
+      "llm_calls": 0,
+      "first_retrievable_seconds": null,
+      "corpus_revision": "29ab4d1b7e0730b422e9bbe736ae4498166a0046"
+    },
+    {
+      "id": "ING-05",
+      "status": "PARTIAL",
+      "expected": "Full pinned corpus admission",
+      "observed": {
+        "id": "dsh",
+        "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+        "tracked_sources": 194,
+        "eligible_sources": 194,
+        "excluded_sources": 0,
+        "source_bytes": 2560079,
+        "file_types": [
+          "(none)",
+          ".js",
+          ".json",
+          ".md",
+          ".mjs",
+          ".py",
+          ".sh",
+          ".svg",
+          ".ts",
+          ".tsx",
+          ".yaml",
+          ".yml"
+        ],
+        "admitted_sources": 194,
+        "failed_sources": 0,
+        "positions": 26866,
+        "scan_seconds": 196.15381337200006,
+        "llm_calls": 0,
+        "database_bytes": 292974592,
+        "graph_health": "issues"
+      },
+      "evidence": [
+        "E-SCAN-dsh",
+        "E-HEALTH"
+      ],
+      "source_count": 194,
+      "total_seconds": 196.15381337200006,
+      "positions": 26866,
+      "failures": 0,
+      "llm_calls": 0,
+      "first_retrievable_seconds": null,
+      "corpus_revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96"
+    },
+    {
+      "id": "ING-06",
+      "status": "PASS",
+      "expected": "Public rescan of fixed subset",
+      "observed": {
+        "status": "complete",
+        "results": [
+          {
+            "key": "README.md",
+            "status": "unchanged",
+            "count": 91
+          },
+          {
+            "key": "historical-2026-07-03/OKFKnowlegeEvolution/Knowlege-Asset-Evolution-Spec.md",
+            "status": "unchanged",
+            "count": 530
+          },
+          {
+            "key": "historical-2026-07-03/OKFKnowlegeEvolution/LICENSE",
+            "status": "unchanged",
+            "count": 1
+          },
+          {
+            "key": "historical-2026-07-03/OKFKnowlegeEvolution/README.md",
+            "status": "unchanged",
+            "count": 16
+          },
+          {
+            "key": "historical-2026-07-03/OKFKnowlegeEvolution/attribution.md",
+            "status": "unchanged",
+            "count": 32
+          },
+          {
+            "key": "historical-2026-07-03/README.md",
+            "status": "unchanged",
+            "count": 7
+          },
+          {
+            "key": "historical-2026-07-03/Skils/README.md",
+            "status": "unchanged",
+            "count": 82
+          },
+          {
+            "key": "historical-2026-07-03/Skils/lexicon.md",
+            "status": "unchanged",
+            "count": 170
+          },
+          {
+            "key": "historical-2026-07-03/Skils/mission-generator.md",
+            "status": "unchanged",
+            "count": 109
+          },
+          {
+            "key": "historical-2026-07-03/Skils/red-team-skill",
+            "status": "unchanged",
+            "count": 1
+          }
+        ],
+        "seconds": 0.07155211400004191,
+        "llm_calls": 0,
+        "unresolved_findings": []
+      },
+      "evidence": [
+        "E-B10"
+      ],
+      "total_seconds": 0.4100089170001411
+    },
+    {
+      "id": "ING-07",
+      "status": "PASS",
+      "expected": "Public rescan of fixed subset",
+      "observed": {
+        "status": "complete",
+        "results": [
+          {
+            "key": "README.md",
+            "status": "admitted",
+            "count": 94
+          }
+        ],
+        "seconds": 0.7081881789999898,
+        "llm_calls": 0,
+        "unresolved_findings": []
+      },
+      "evidence": [
+        "E-B10"
+      ],
+      "total_seconds": 1.1214378959998612
+    },
+    {
+      "id": "ING-08",
+      "status": "PASS",
+      "expected": "Independent retrieval before scan completion",
+      "observed": {
+        "seconds": 3.895591854000031,
+        "writer_active": true
+      },
+      "evidence": [
+        "E-B10"
+      ]
+    }
+  ],
+  "retrieval_tests": [
+    {
+      "id": "RET-01",
+      "status": "PASS",
+      "expected": "Locate named concept and source",
+      "observed": "Lexical Knowledge Positions returned README, exact source resolved",
+      "evidence": [
+        "E-GENERIC"
+      ]
+    },
+    {
+      "id": "RET-02",
+      "status": "PARTIAL",
+      "expected": "Enumerate documented finite set",
+      "observed": "No explicit finite set independently checked",
+      "evidence": [
+        "E-GENERIC"
+      ]
+    },
+    {
+      "id": "RET-03",
+      "status": "PASS",
+      "expected": "Locate unit and hierarchy",
+      "observed": "Structural root and 26 observed edges from selected unit",
+      "evidence": [
+        "E-GENERIC"
+      ]
+    },
+    {
+      "id": "RET-04",
+      "status": "PASS",
+      "expected": "Related knowledge",
+      "observed": "Native neighbors returned 26 observed edges; deterministic neighbors completed",
+      "evidence": [
+        "E-GENERIC"
+      ]
+    },
+    {
+      "id": "RET-05",
+      "status": "PASS",
+      "expected": "Exact source unit",
+      "observed": "Exact ID and location returned same canonical item",
+      "evidence": [
+        "E-GENERIC"
+      ]
+    },
+    {
+      "id": "RET-06",
+      "status": "PASS",
+      "expected": "Multi-source investigation",
+      "observed": "Blind Q1 original README and architecture resolved; actual answer independently graded",
+      "evidence": [
+        "E-BLIND"
+      ]
+    },
+    {
+      "id": "RET-07",
+      "status": "PASS",
+      "expected": "Evidence backed claim",
+      "observed": "Blind Q3 ownership from authoritative specification, not runtime claim",
+      "evidence": [
+        "E-BLIND"
+      ]
+    },
+    {
+      "id": "RET-08",
+      "status": "PARTIAL",
+      "expected": "Supporting or contradicting evidence",
+      "observed": "Architecture corroborates delivery requirement; no deliberate contradiction test",
+      "evidence": [
+        "E-BLIND"
+      ]
+    },
+    {
+      "id": "RET-09",
+      "status": "PARTIAL",
+      "expected": "Exact count under defined selector",
+      "observed": "Native 5 position matches with complete subset coverage, not independently enumerated",
+      "evidence": [
+        "E-GENERIC"
+      ]
+    },
+    {
+      "id": "RET-10",
+      "status": "PASS",
+      "expected": "Absent identifier",
+      "observed": "Exact lexical count zero with complete subset admission",
+      "evidence": [
+        "E-GENERIC"
+      ]
+    },
+    {
+      "id": "RET-11",
+      "status": "PASS",
+      "expected": "Incomplete corpus count",
+      "observed": "Before subset scan: null total, admitted_matches=0, missing sources explicit",
+      "evidence": [
+        "E-B10"
+      ]
+    },
+    {
+      "id": "RET-12",
+      "status": "PASS",
+      "expected": "Identity across applicable retrieval",
+      "observed": "Lexical, exact, structural and full-text vector returned same canonical ID; short vector query empty",
+      "evidence": [
+        "E-GENERIC",
+        "E-VECTOR"
+      ]
+    }
+  ],
+  "blind_questions": [
+    {
+      "id": "BLIND-01",
+      "status": "PASS",
+      "correctness": 2,
+      "evidence": 2,
+      "coverage": 2,
+      "rationale": "All required delivery evidence and the three insufficient signals stated precisely; the additional intervention-decision distinction is corroborated by architecture lines 26\u201328. Correctly limits runtime claim to document evidence.",
+      "question": "In the SOUP drift integration, what native event must be observed to count a Gentle Mentor message as successfully delivered, and which seemingly successful signals are explicitly insufficient?",
+      "expected_answer": "Successful delivery requires a native agent/inbox/spliced session event confirming SOUP-authored message entered receiving agent inbox. A request to agent.inject(...), a drift log, or a pending delivery record are not equivalent evidence.",
+      "expected_criteria": [
+        "agent/inbox/spliced event",
+        "confirms SOUP-authored message entered receiving agent inbox",
+        "agent.inject request, drift log, pending delivery record insufficient"
+      ],
+      "expected_citations": [
+        {
+          "repo": "dsh",
+          "path": "plugins/qdev-soup-drift/README.md",
+          "lines": [
+            87,
+            100
+          ],
+          "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96"
+        }
+      ],
+      "actual_answer": "Successful delivery requires the native agent/inbox/spliced session event confirming that a SOUP-authored message entered the receiving agent inbox. An agent.inject(...) request, drift log, pending delivery record, and the intervention decision alone do not prove delivery.",
+      "actual_evidence": [
+        {
+          "path": "plugins/qdev-soup-drift/README.md",
+          "id": "ukc:v1:06abcf6272bd82bf27e7261dbc7c8e7a0028d697c134b302b9b129e05fe160d9",
+          "lines": "100",
+          "validated_resolves": [
+            {
+              "trace": "evidence/dsh-probe-1795999316.json",
+              "entry_index_zero_based": 6,
+              "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+              "span": [
+                0,
+                17259
+              ],
+              "checks": {
+                "path": true,
+                "exact_span_bytes": true,
+                "version": true,
+                "source_digest": true,
+                "span_digest": true
+              }
+            }
+          ]
+        },
+        {
+          "path": "plugins/qdev-soup-drift/ARCHITECTURE.md",
+          "id": "ukc:v1:a6bc2fdeb06d4efa3bd84e89d0de7a98979b13b4719626a5b1ba974d08cb153e",
+          "lines": "26-28,65-69",
+          "validated_resolves": [
+            {
+              "trace": "evidence/dsh-probe-1795999297.json",
+              "entry_index_zero_based": 15,
+              "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+              "span": [
+                0,
+                6602
+              ],
+              "checks": {
+                "path": true,
+                "exact_span_bytes": true,
+                "version": true,
+                "source_digest": true,
+                "span_digest": true
+              }
+            },
+            {
+              "trace": "evidence/dsh-probe-1795999297.json",
+              "entry_index_zero_based": 34,
+              "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+              "span": [
+                0,
+                6602
+              ],
+              "checks": {
+                "path": true,
+                "exact_span_bytes": true,
+                "version": true,
+                "source_digest": true,
+                "span_digest": true
+              }
+            },
+            {
+              "trace": "evidence/dsh-probe-1795999316.json",
+              "entry_index_zero_based": 3,
+              "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+              "span": [
+                0,
+                6602
+              ],
+              "checks": {
+                "path": true,
+                "exact_span_bytes": true,
+                "version": true,
+                "source_digest": true,
+                "span_digest": true
+              }
+            },
+            {
+              "trace": "evidence/dsh-probe-1795999316.json",
+              "entry_index_zero_based": 30,
+              "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+              "span": [
+                0,
+                6602
+              ],
+              "checks": {
+                "path": true,
+                "exact_span_bytes": true,
+                "version": true,
+                "source_digest": true,
+                "span_digest": true
+              }
+            }
+          ]
+        }
+      ],
+      "coverage_statement": "exact source resolved; no actual plugin runtime executed",
+      "evidence_refs": [
+        "E-BLIND"
+      ]
+    },
+    {
+      "id": "BLIND-02",
+      "status": "PASS",
+      "correctness": 2,
+      "evidence": 2,
+      "coverage": 2,
+      "rationale": "All three before/after counts exact and limitations faithfully identified. The extra review gaps are also explicitly supported by lines 58\u201363; no certification overclaim.",
+      "question": "During the independent SDF improvement review, what was the reported before/after change in directed native document links, weak components, and isolates, and why do those statistics not establish complete SDK certification?",
+      "expected_answer": "Directed native document links increased 406\u2192417; weak components fell 7\u21925; isolates fell 4\u21922. These distinguish existing source relationships, native OKF headers, and derived navigation view and do not certify SDK, complete OKF path-field traversal, or semantic correctness.",
+      "expected_criteria": [
+        "406\u2192417 directed links",
+        "7\u21925 weak components",
+        "4\u21922 isolates",
+        "does not certify SDK/complete traversal/semantic correctness; counts measure observed native/derived topology not universal conformance"
+      ],
+      "expected_citations": [
+        {
+          "repo": "repo",
+          "path": "knowledge-positions/conformance/sdf-independent-review.md",
+          "lines": [
+            88,
+            92
+          ],
+          "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+        }
+      ],
+      "actual_answer": "The review used the same 106 documents and same updated native link parser. Directed native links rose 406 to 417; weak components fell 7 to 5; isolates fell 4 to 2. These are observed link/document graph statistics, not complete SDK certification, full OKF path-field traversal, or semantic correctness. The review explicitly leaves shared runnable fixtures, Rust grouping, oversized admission and live OKF round-trip validation open.",
+      "actual_evidence": [
+        {
+          "path": "knowledge-positions/conformance/sdf-independent-review.md",
+          "id": "ukc:v1:167992d64a01dd3e072f03eb1acd155dbcb5a2477e36c7ee8d331c3eff962536",
+          "lines": "58-63,84-92",
+          "validated_resolves": [
+            {
+              "trace": "evidence/barely-probe-1795999779.json",
+              "entry_index_zero_based": 3,
+              "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+              "span": [
+                0,
+                13576
+              ],
+              "checks": {
+                "path": true,
+                "exact_span_bytes": true,
+                "version": true,
+                "source_digest": true,
+                "span_digest": true
+              }
+            },
+            {
+              "trace": "evidence/barely-probe-1795999779.json",
+              "entry_index_zero_based": 7,
+              "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+              "span": [
+                0,
+                13576
+              ],
+              "checks": {
+                "path": true,
+                "exact_span_bytes": true,
+                "version": true,
+                "source_digest": true,
+                "span_digest": true
+              }
+            },
+            {
+              "trace": "evidence/barely-probe-1795999779.json",
+              "entry_index_zero_based": 11,
+              "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+              "span": [
+                0,
+                13576
+              ],
+              "checks": {
+                "path": true,
+                "exact_span_bytes": true,
+                "version": true,
+                "source_digest": true,
+                "span_digest": true
+              }
+            }
+          ]
+        }
+      ],
+      "coverage_statement": "exact source resolved; historical review claims only",
+      "evidence_refs": [
+        "E-BLIND"
+      ]
+    },
+    {
+      "id": "BLIND-03",
+      "status": "PASS",
+      "correctness": 2,
+      "evidence": 2,
+      "coverage": 2,
+      "rationale": "Substantially exceeds the minimum three responsibilities for each product and two exclusions. Correctly states separate release and import boundary; specification distinguished from implementation evidence.",
+      "question": "Under Telemetry V2, how is ownership divided between the reusable emission library and the DSH plugin? Name at least three responsibilities of each and two things the library must not own.",
+      "expected_answer": "Library owns common observation interfaces, producer/observation definitions, emission APIs, native emitter/transport adapters, config parsing/validation, capability discovery, compatibility metadata, structured diagnostics, on-demand probing, reuse of SDKs/services; it must not own DeepSeek plugin registration, Cordis registration, Settings page, UI, Collector pipelines, durable storage, or independent OTLP. Plugin owns native DSH/Cordis registration, DI, native config persistence, lifecycle, Settings page, inspection UI, Ping/Refresh, operational status and integration of library capabilities; imports rather than copies library; releases independent.",
+      "expected_criteria": [
+        "at least three valid library responsibilities",
+        "at least three valid plugin responsibilities",
+        "at least two valid exclusions; plugin imports rather than reimplements library"
+      ],
+      "expected_citations": [
+        {
+          "repo": "dsh",
+          "path": "docs/TELEMETRY_V2_SPECIFICATION.md",
+          "lines": [
+            35,
+            87
+          ],
+          "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96"
+        }
+      ],
+      "actual_answer": "The standalone library owns common observation/producer definitions, simple emission APIs, native emitter and transport adapters, configuration parsing and validation, capability discovery, compatibility metadata, diagnostics and on-demand probing. It does not own DSH/Cordis registration, settings page/UI, Collector pipelines, durable storage or an independent OTLP stack. The native plugin owns registration, Cordis service and injection, native configuration persistence, lifecycle, settings/inspection UI, Ping/Refresh, status and chosen capability integration; it imports the tested library rather than reimplementing it and releases independently.",
+      "actual_evidence": [
+        {
+          "path": "docs/TELEMETRY_V2_SPECIFICATION.md",
+          "id": "ukc:v1:293579f345d3bf4780a0e664d504c352e011e712fee1213899c3d84083f4b120",
+          "lines": "33-87",
+          "validated_resolves": [
+            {
+              "trace": "evidence/dsh-probe-1795999297.json",
+              "entry_index_zero_based": 26,
+              "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+              "span": [
+                0,
+                28669
+              ],
+              "checks": {
+                "path": true,
+                "exact_span_bytes": true,
+                "version": true,
+                "source_digest": true,
+                "span_digest": true
+              }
+            }
+          ]
+        }
+      ],
+      "coverage_statement": "exact source resolved; specification not proof of implementation",
+      "evidence_refs": [
+        "E-BLIND"
+      ]
+    },
+    {
+      "id": "BLIND-04",
+      "status": "PASS",
+      "correctness": 2,
+      "evidence": 2,
+      "coverage": 2,
+      "rationale": "All four required items stated: contentless FTS5, external originals, on-demand previously unindexed scan, sixth retrieval and planned rather than implemented status.",
+      "question": "What did the Knowledge Positions historical roadmap propose for unstructured-source discovery and repeated retrieval: which text index strategy preserves external originals, when can previously unindexed sources be scanned, and on which retrieval is promotion planned? Is this implemented core functionality?",
+      "expected_answer": "Build contentless FTS5 discovery indexes without duplicating originals; on-demand scans for previously unindexed sources; promote frequently retrieved knowledge on sixth retrieval. Explicitly planned, not current core functionality.",
+      "expected_criteria": [
+        "contentless FTS5 without duplicating originals",
+        "on-demand scans for previously unindexed sources",
+        "sixth retrieval",
+        "planned not implemented core"
+      ],
+      "expected_citations": [
+        {
+          "repo": "repo",
+          "path": "knowledge-positions/ROADMAP.md",
+          "lines": [
+            30,
+            32
+          ],
+          "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+        }
+      ],
+      "actual_answer": "The historical roadmap proposed contentless FTS5 discovery indexes, retaining external original sources rather than duplicating them, with source-specific extraction mapped to common coordinates. Previously unindexed sources may be scanned on demand. Promotion is planned on the sixth retrieval. The unstructured-source path is explicitly planned, not current core functionality.",
+      "actual_evidence": [
+        {
+          "path": "knowledge-positions/ROADMAP.md",
+          "id": "ukc:v1:10bd057468df13de623dbfd412556491cc8fd7ccc8436deea54b68bce8acb3aa",
+          "lines": "7,15-16,30-32",
+          "validated_resolves": [
+            {
+              "trace": "evidence/barely-probe-1795999779.json",
+              "entry_index_zero_based": 41,
+              "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+              "span": [
+                0,
+                5291
+              ],
+              "checks": {
+                "path": true,
+                "exact_span_bytes": true,
+                "version": true,
+                "source_digest": true,
+                "span_digest": true
+              }
+            }
+          ]
+        }
+      ],
+      "coverage_statement": "exact source resolved; no implementation claim",
+      "evidence_refs": [
+        "E-BLIND"
+      ]
+    },
+    {
+      "id": "BLIND-05",
+      "status": "PASS",
+      "correctness": 2,
+      "evidence": 2,
+      "coverage": 2,
+      "rationale": "All three required crosswalk/native-field/parser distinctions stated and further actual-output oracle requirements faithfully covered. No claim that a specific native HTML reader was implemented.",
+      "question": "For the mandatory native-to-common reader crosswalk, what must be published before advertising a reader, how must unindexed native fields be treated, and why must an HTMLParser event stream not be called a DOM tree?",
+      "expected_answer": "Publish the reader field crosswalk into same UKC common-record vocabulary before declaring support; all native fields preserved even where only subset directly indexed, missing recognized field unsupported/unknown rather than invented; Python HTMLParser returns event stream (handle_starttag, attrs, handle_data, getpos), not DOM, separate DOM parser may produce hierarchy but must declare which produced it.",
+      "expected_criteria": [
+        "reader-specific field crosswalk into common UKC vocabulary BEFORE advertising support",
+        "preserve ALL native fields including unindexed; unsupported or unknown instead of invented",
+        "HTMLParser outputs native event stream not DOM; separately declare actual hierarchy producer if another parser provides DOM"
+      ],
+      "expected_citations": [
+        {
+          "repo": "repo",
+          "path": "knowledge-positions/readers/native-to-common.md",
+          "lines": [
+            5,
+            9
+          ],
+          "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+        },
+        {
+          "repo": "repo",
+          "path": "knowledge-positions/readers/native-to-common.md",
+          "lines": [
+            23,
+            34
+          ],
+          "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+        }
+      ],
+      "actual_answer": "Before advertising support, each declared reader/parser must publish a field crosswalk into the same UKC common-record vocabulary at the input boundary. Preserve all native fields, even those not directly indexed; missing recognized fields must be unsupported or unknown, never invented. Publish parser identity/version, actual returned fields and coordinate basis, mapping rules and lossless unindexed-field round-trip verification. HTMLParser returns start/data/end events, attributes and event positions, not a DOM tree; any hierarchy from another parser must explicitly identify its actual producer.",
+      "actual_evidence": [
+        {
+          "path": "knowledge-positions/readers/native-to-common.md",
+          "id": "ukc:v1:8c443dd541dad917fd0b96f9bb8063e4122d1b338dd3e0eda37454a915f3f6a3",
+          "lines": "7-9,23-34",
+          "validated_resolves": [
+            {
+              "trace": "evidence/barely-probe-1795999779.json",
+              "entry_index_zero_based": 54,
+              "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+              "span": [
+                0,
+                5635
+              ],
+              "checks": {
+                "path": true,
+                "exact_span_bytes": true,
+                "version": true,
+                "source_digest": true,
+                "span_digest": true
+              }
+            },
+            {
+              "trace": "evidence/barely-probe-1795999779.json",
+              "entry_index_zero_based": 67,
+              "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+              "span": [
+                0,
+                5635
+              ],
+              "checks": {
+                "path": true,
+                "exact_span_bytes": true,
+                "version": true,
+                "source_digest": true,
+                "span_digest": true
+              }
+            }
+          ]
+        }
+      ],
+      "coverage_statement": "exact source resolved, no native HTML reader implementation claim",
+      "evidence_refs": [
+        "E-BLIND"
+      ]
+    }
+  ],
+  "lifecycle_tests": [
+    {
+      "id": "LIFE-01",
+      "status": "PASS",
+      "expected": "touch 0",
+      "observed": "Local runtime assertions and full public admission",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "LIFE-02",
+      "status": "PASS",
+      "expected": "deterministic enrichment",
+      "observed": "Native fixture touch 1 and repeat no-op",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "LIFE-03",
+      "status": "PASS",
+      "expected": "qualified evidence",
+      "observed": "Two-source discovery accepted",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "LIFE-04",
+      "status": "PASS",
+      "expected": "immediate finding",
+      "observed": "Unique structured term retrieved",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "LIFE-05",
+      "status": "PASS",
+      "expected": "invalid discovery",
+      "observed": "Bad second quote rejected",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "LIFE-06",
+      "status": "PASS",
+      "expected": "repeat enrichment",
+      "observed": "Idempotence and conflict",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "LIFE-07",
+      "status": "PASS",
+      "expected": "freeze",
+      "observed": "Fourth touch rejected",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "LIFE-08",
+      "status": "PASS",
+      "expected": "resonance activation",
+      "observed": "Score assertion",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "LIFE-09",
+      "status": "PASS",
+      "expected": "reinforcement",
+      "observed": "Explicit receipt and duplicate no-op",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "LIFE-10",
+      "status": "PASS",
+      "expected": "resonance reset",
+      "observed": "Selected reset wire test",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    }
+  ],
+  "recovery_tests": [
+    {
+      "id": "REC-01",
+      "status": "PARTIAL",
+      "expected": "clean native health",
+      "observed": "Isolated tests pass; full-corpus health/repair not clean",
+      "evidence": [
+        "E-HEALTH",
+        "E-NATIVE",
+        "E-MCP"
+      ],
+      "duration_seconds": null
+    },
+    {
+      "id": "REC-02",
+      "status": "PASS",
+      "expected": "missing edge",
+      "observed": "Prior independent injection and repair",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ],
+      "duration_seconds": null
+    },
+    {
+      "id": "REC-03",
+      "status": "PASS",
+      "expected": "missing vector",
+      "observed": "Fresh native injection and repair",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ],
+      "duration_seconds": null
+    },
+    {
+      "id": "REC-04",
+      "status": "PASS",
+      "expected": "corruption",
+      "observed": "Fresh native payload injection and verification false",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ],
+      "duration_seconds": null
+    },
+    {
+      "id": "REC-05",
+      "status": "PARTIAL",
+      "expected": "repair",
+      "observed": "Isolated tests pass; full-corpus health/repair not clean",
+      "evidence": [
+        "E-HEALTH",
+        "E-NATIVE",
+        "E-MCP"
+      ],
+      "duration_seconds": null
+    },
+    {
+      "id": "REC-06",
+      "status": "PARTIAL",
+      "expected": "verify repair",
+      "observed": "Isolated tests pass; full-corpus health/repair not clean",
+      "evidence": [
+        "E-HEALTH",
+        "E-NATIVE",
+        "E-MCP"
+      ],
+      "duration_seconds": null
+    },
+    {
+      "id": "REC-07",
+      "status": "PASS",
+      "expected": "changed source",
+      "observed": "Fresh stale rejection and rescan",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ],
+      "duration_seconds": null
+    },
+    {
+      "id": "REC-08",
+      "status": "PASS",
+      "expected": "deleted source",
+      "observed": "Fresh stdio rescan",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ],
+      "duration_seconds": null
+    },
+    {
+      "id": "REC-09",
+      "status": "PASS",
+      "expected": "knowledge reset",
+      "observed": "Fresh replay touch preserved",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ],
+      "duration_seconds": null
+    },
+    {
+      "id": "REC-10",
+      "status": "PASS",
+      "expected": "enrichment reset",
+      "observed": "Fresh selected reset",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ],
+      "duration_seconds": null
+    },
+    {
+      "id": "REC-11",
+      "status": "PASS",
+      "expected": "full reset",
+      "observed": "Fresh chunk deletion and wire test",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ],
+      "duration_seconds": null
+    },
+    {
+      "id": "REC-12",
+      "status": "PASS",
+      "expected": "reconstruction",
+      "observed": "Fresh second DB durable finding replay",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ],
+      "duration_seconds": null
+    },
+    {
+      "id": "REC-13",
+      "status": "PASS",
+      "expected": "fresh reopen",
+      "observed": "Fresh native reopen and public DSH count",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ],
+      "duration_seconds": null
+    },
+    {
+      "id": "REC-14",
+      "status": "PARTIAL",
+      "expected": "interruption",
+      "observed": "Native transaction abort journal recovery; general crash recovery unverified",
+      "evidence": [
+        "E-NATIVE",
+        "E-MCP",
+        "E-HIST"
+      ],
+      "duration_seconds": null
+    }
+  ],
+  "performance": [
+    {
+      "id": "PERF-dsh",
+      "corpus": "dsh",
+      "unit": "ms",
+      "cold": 989.6708420001232,
+      "median": 91.5638564999881,
+      "p95": 106.3612979996833,
+      "samples": [
+        86.53703999971185,
+        99.20341400038524,
+        91.41254099995422,
+        86.78012700011095,
+        78.28780499994537,
+        81.09904399998413,
+        91.715172000022,
+        94.61218799970084,
+        101.3891889997467,
+        89.50200200024483,
+        77.64746899965758,
+        88.17538099992817,
+        86.93913199977032,
+        106.00954700021248,
+        108.34173800003555,
+        78.1111050000618,
+        106.3612979996833,
+        93.93720200023381,
+        93.48898200005351,
+        92.7726659997461
+      ],
+      "evidence": [
+        "E-WARM-dsh"
+      ]
+    },
+    {
+      "id": "PERF-barely",
+      "corpus": "barely",
+      "unit": "ms",
+      "cold": 1077.5004889997035,
+      "median": 90.89092550016176,
+      "p95": 112.76281700020263,
+      "samples": [
+        93.41158600000199,
+        112.76281700020263,
+        90.96521800029223,
+        85.18092699978297,
+        86.45767799998794,
+        88.12293600021803,
+        84.20381999985693,
+        84.60566199983077,
+        101.22757899989665,
+        117.63291399984155,
+        89.92473299986159,
+        86.78220600040731,
+        90.26261399958457,
+        92.05361300018922,
+        100.53358799996204,
+        92.35260400009793,
+        93.87557199988805,
+        90.81663300003129,
+        92.28010099968742,
+        87.71155900012673
+      ],
+      "evidence": [
+        "E-WARM-barely"
+      ]
+    }
+  ],
+  "conformance": [
+    {
+      "id": "UKC-01",
+      "status": "PARTIAL",
+      "expected": "Enter through a title/literal name, native structural selector, observed graph link, or available vector result for the same unit. Every path resolves **one exact canonical ID and the same known shared values** without converting one method's representation to another.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-02",
+      "status": "FAIL",
+      "expected": "Real parsed parent, child and sibling order are immediately traversable as observed edges. No invented semantic edges.",
+      "observed": "Full-corpus expected observed relationships missing after checkpoint; correction reports partial, root cause unresolved",
+      "evidence": [
+        "E-HEALTH",
+        "E-NATIVE"
+      ]
+    },
+    {
+      "id": "UKC-03",
+      "status": "FAIL",
+      "expected": "Arbitrary native fields, Unicode, punctuation, source bytes and source hierarchy survive OKF export\u2192import unchanged.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-04",
+      "status": "PARTIAL",
+      "expected": "Missing vector, missing title and unknown relation/location remain explicitly unknown; no defaults invented as facts.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-05",
+      "status": "PARTIAL",
+      "expected": "Admit without any LLM/encoder/network dependency; source/graph/lexical access works before vectors are computed.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-06",
+      "status": "PARTIAL",
+      "expected": "A real input link or named relation is queryable immediately, with original direction, type and provenance.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-07",
+      "status": "PARTIAL",
+      "expected": "A verified later relation adds only the evidence-backed relation, leaves source/native fields intact and is idempotent.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-08",
+      "status": "PARTIAL",
+      "expected": "A single implementation rejects mismatched declared vector profiles and deterministically reproduces its own declared encoder output on identical input. When cross-language implementations are available, equivalent profiles must produce equivalent vectors; cross-language parity itself is assessed under UKC-12.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-09",
+      "status": "PARTIAL",
+      "expected": "A candidate with no direct answer leads via neighbor and source location to precise evidence; this is an end-to-end investigation test.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-10",
+      "status": "PARTIAL",
+      "expected": "Changed source bytes refuse stale exact reads while preserving prior evidence and versions.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-11",
+      "status": "PARTIAL",
+      "expected": "Recreate graph/lexical/vector projections from original sources and accepted discovery records; no re-reasoning of previous discoveries.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-12",
+      "status": "UNVERIFIED",
+      "expected": "Independent language implementations consume identical fixtures and agree on IDs, fields, observed edges, source bytes and encoder-specific vectors.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-13",
+      "status": "PARTIAL",
+      "expected": "Knowing a private locator does not grant read access; current authorization controls resolution.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-14",
+      "status": "PARTIAL",
+      "expected": "Code plus an HTML, Markdown, prose or conversation source preserve their actual values in the same common-record contract, accessible by applicable methods without fabricated universal AST or separate position records.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-16",
+      "status": "FAIL",
+      "expected": "Admit Woburn fixture through unchanged generic CommonMark parser: full text/AST survives, but postal code and coordinates are not individually labeled. Touch the same record for a location task and run a separately declared location-aware parser or evidence-grounded LLM enricher: append the recognized existing location facts and any justified relationships to **that same ID**; do not rewrite original text, require full-corpus enrichment, or imply the original parser extracted those fields. A native location parser may capture the same fields immediately. Repeat enrichment without duplication.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-17",
+      "status": "FAIL",
+      "expected": "Run the seven-source reference characterization against actual language-native parsers and its recorded bytes: code, two webpages, cookbook, chapter, CSV, opaque binary. All seven preserve one source identity, exact source position, observed containment/links and available lexical proximity input; queries select from the same records, with zero mandatory model calls or vector generation.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-18",
+      "status": "PARTIAL",
+      "expected": "Hold sources and accepted findings constant, clear all derived indexes, reconstruct, ask an evidence-backed question twice in independent cold runs; verify useful evidence/identity recovery without asserting word-for-word answer identity. Then show an on-touch qualified discovery changes future knowledge while untouched sources and records remain unchanged.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-19",
+      "status": "PARTIAL",
+      "expected": "For each declared fixture, record the **actual returned parser tokens/events/AST/rows**, the exact parser and version, source bytes/hash and coordinate system. Verify native fields and original bytes survive common-record mapping. Distinguish raw parser output from filesystem metadata, adapter extraction and on-touch enrichment. In particular: CommonMark chapter link is an inline child; HTMLParser is an event stream; CSV cells are strings; opaque binary needs no content parser.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-20",
+      "status": "FAIL",
+      "expected": "For each reader, compare real native parser fields to a declared versioned x-ukc crosswalk; preserve fields not directly searchable; verify source-vs-parser provenance and original coordinate units. Exercise twelve graph algorithms on source-backed topology using their mathematically correct detached views; record valid empty/no-path/cycle/not-applicable outcomes without fabricating edges or weights. Repeat against new-language implementation using the same fixture.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "UKC-15",
+      "status": "BLOCKED",
+      "expected": "Re-execute real OpenKC lossless translation/observed-edge proof and GPS source navigation replay, recording what was actually tested.",
+      "observed": "See historical requirement-by-requirement gaps and fresh targeted regression; full shared fixture certification not established.",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "SDF-ID-01",
+      "status": "PASS",
+      "expected": "Framework identity",
+      "observed": "Fresh wire test checks pin/version/ID and status consistency",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "SDF-MCP-01",
+      "status": "PARTIAL",
+      "expected": "All canonical operation schemas/outcomes and runtime",
+      "observed": "27 declarations checked; internal unsupported and unverified operations remain",
+      "evidence": [
+        "E-MCP"
+      ]
+    }
+  ],
+  "mcp_operations": [
+    {
+      "operation": "capabilities",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "list_projects",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "status",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "scan",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "rescan",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "admit",
+      "implemented": false,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": true,
+      "native_execution_verified": false,
+      "status": "UNSUPPORTED",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "enrich_deterministic",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "enrich",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "put_vector",
+      "implemented": false,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": true,
+      "native_execution_verified": false,
+      "status": "UNSUPPORTED",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "upsert_relation",
+      "implemented": false,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": true,
+      "native_execution_verified": false,
+      "status": "UNSUPPORTED",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "maintain",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "verify",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "get",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "resolve",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "neighbors",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "search",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "answer",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "reset_knowledge",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "reset_enrichment",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "reset_all",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "reset_schema",
+      "implemented": false,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": true,
+      "native_execution_verified": false,
+      "status": "UNSUPPORTED",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "rebuild",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "export_okf",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "import_okf",
+      "implemented": false,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": true,
+      "native_execution_verified": false,
+      "status": "UNSUPPORTED",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "resonance_activate",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "resonance_reinforce",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    },
+    {
+      "operation": "resonance_reset",
+      "implemented": true,
+      "input_schema_verified": true,
+      "output_schema_verified": true,
+      "authorization_verified": null,
+      "failure_verified": null,
+      "native_execution_verified": true,
+      "status": "PARTIAL",
+      "evidence": [
+        "E-MCP"
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "L-01",
+      "observation": "Concurrent native open/WAL errors",
+      "root_cause": "Native owner conflict; disk pressure may contribute",
+      "correction": "Owner guard and cooperative source-boundary access",
+      "applicability": "NATIVE",
+      "evidence": [
+        "E-HIST",
+        "E-B10"
+      ],
+      "remaining": "No simultaneous independent native DB objects"
+    },
+    {
+      "id": "L-02",
+      "observation": "Large parser outputs",
+      "root_cause": "Huge serialized native payloads",
+      "correction": "Lossless chunks and bounded declaration mapping",
+      "applicability": "IMPLEMENTATION",
+      "evidence": [
+        "E-NATIVE",
+        "E-HIST"
+      ],
+      "remaining": "Full parser crosswalk unverified"
+    },
+    {
+      "id": "L-03",
+      "observation": "Need comparable evidence",
+      "root_cause": "Previous tests lacked consistent benchmark/measurement boundaries",
+      "correction": "Pinned manifests, blind questions, 20 warm samples",
+      "applicability": "UNIVERSAL",
+      "evidence": [
+        "E-MANIFEST",
+        "E-WARM-dsh"
+      ],
+      "remaining": "Reporting guidance only, not normative"
+    },
+    {
+      "id": "L-04",
+      "observation": "Record-only receipt falsely indicated full graph completeness; actual DSH and Barely full graph missing edges",
+      "root_cause": "Unconfirmed; isolated 6823 positions did not reproduce",
+      "correction": "Source-boundary and post-checkpoint expected/actual edge check, current-source guard, explicit partial result and bounded checkpoint repair; answer neighbors coverage partial on gap",
+      "applicability": "IMPLEMENTATION",
+      "evidence": [
+        "E-HEALTH",
+        "E-NATIVE",
+        "E-MCP"
+      ],
+      "remaining": "Full-corpus graph defect remains; no complete native graph certification"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E-HIST",
+      "source": "REAL-CORPUS-TEST.md / REAL-CORPUS-RUNTIME.txt at runtime commit",
+      "details": "Prior actual execution; no missing raw output recreated."
+    },
+    {
+      "id": "E-NATIVE",
+      "source": "OBSERVED-RUNTIME-EVIDENCE.txt",
+      "details": "Fresh 6-test native suite; assertions in test_ladybug.py."
+    },
+    {
+      "id": "E-MCP",
+      "source": "OBSERVED-RUNTIME-EVIDENCE.txt",
+      "details": "Fresh 2-test stdio suite; assertions in test_mcp_seam.py."
+    },
+    {
+      "id": "E-MANIFEST",
+      "source": "comparison-evidence/manifest-*.json",
+      "details": "Exact source manifests; lexicographic nested prefixes."
+    },
+    {
+      "id": "E-B1",
+      "source": "comparison-evidence/benchmark-1.json",
+      "details": "Public CLI raw outputs, commands and wall timing."
+    },
+    {
+      "id": "E-B10",
+      "source": "comparison-evidence/benchmark-10.json",
+      "details": "Public CLI raw outputs, commands and wall timing."
+    },
+    {
+      "id": "E-B100",
+      "source": "comparison-evidence/benchmark-100.json",
+      "details": "Public CLI raw outputs, commands and wall timing."
+    },
+    {
+      "id": "E-SCAN-barely",
+      "source": "comparison-evidence/barely-scan.json",
+      "details": "Actual public full scan receipt."
+    },
+    {
+      "id": "E-SCAN-dsh",
+      "source": "comparison-evidence/dsh-scan.json",
+      "details": "Actual public full scan receipt."
+    },
+    {
+      "id": "E-WARM-dsh",
+      "source": "comparison-evidence/dsh-warm.json",
+      "details": "One fresh process, one session warmup, 20 identical warm public requests, nearest-rank p95."
+    },
+    {
+      "id": "E-WARM-barely",
+      "source": "comparison-evidence/barely-warm.json",
+      "details": "One fresh process, one session warmup, 20 identical warm public requests, nearest-rank p95."
+    },
+    {
+      "id": "E-BLIND",
+      "source": "comparison-evidence/blind-evaluation.json",
+      "details": "Questions, sealed answer key, public answers, independent grading and source evidence."
+    },
+    {
+      "id": "E-GENERIC",
+      "source": "comparison-evidence/generic.json",
+      "details": "Actual public operations, timing and results"
+    },
+    {
+      "id": "E-VECTOR",
+      "source": "comparison-evidence/vector-identity.json",
+      "details": "Actual full-text vector result, canonical identity"
+    },
+    {
+      "id": "E-HEALTH",
+      "source": "comparison-evidence/health-summary.json",
+      "details": "Actual full corpus audit and repair counts; raw excerpts/hash; independent results"
+    }
+  ],
+  "red_team_findings": [
+    {
+      "id": "RT-REPORT",
+      "observation": "Entity-specific questions and forced native parity inappropriate",
+      "correction": "Generic scenarios, independently sealed random questions, separate score dimensions, explicit status and measurements",
+      "status": "PASS",
+      "evidence": [
+        "SDF reporting commit 55fdf7c"
+      ]
+    },
+    {
+      "id": "RT-NATIVE",
+      "observation": "Missing native edge/vector and corrupted payload",
+      "correction": "Snapshot health and explicit repair",
+      "status": "PASS",
+      "evidence": [
+        "E-HIST",
+        "E-NATIVE",
+        "E-MCP"
+      ]
+    },
+    {
+      "id": "RT-FULL-GRAPH",
+      "status": "PARTIAL",
+      "observation": "Full graph discrepancy independently confirmed; repair/reconciliation does not establish healthy large graphs",
+      "correction": "Fail closed on known observed graph gaps, source-current repair, independent isolated rerun",
+      "evidence": [
+        "E-HEALTH",
+        "E-NATIVE"
+      ]
+    }
+  ]
+}

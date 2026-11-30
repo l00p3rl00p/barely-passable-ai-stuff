@@ -30,8 +30,8 @@
       "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
     },
     "UKC-02": {
-      "status": "unverified",
-      "evidence": "CONFORMANCE.md; local fixture evidence does not establish full requirement"
+      "status": "fail",
+      "evidence": "Fresh full-corpus native graph audits found missing observed edges; corrected scan reports partial. See comparative report and health evidence."
     },
     "UKC-03": {
       "status": "fail",

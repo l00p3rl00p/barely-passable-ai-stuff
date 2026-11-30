@@ -1,0 +1,85 @@
+{
+  "partial_before": {
+    "seconds": 0.9440274220000902,
+    "exit": 0,
+    "command": [
+      "/workspace/scratch/e1bdfdba69f5/venv/bin/python",
+      "/workspace/scratch/e1bdfdba69f5/ladybug/knowledge-positions/research/ladybug/jitk_ladybug.py",
+      "--db",
+      "/workspace/scratch/e1bdfdba69f5/evidence/subset-10.lbdb",
+      "--root",
+      "/workspace/scratch/e1bdfdba69f5/evidence/subset-10",
+      "--authority",
+      "benchmark",
+      "request",
+      "{\"operation\": \"answer\", \"args\": {\"scope\": {\"project\": \"benchmark\"}, \"question\": {\"kind\": \"count\", \"query\": \"SDF\", \"method\": \"lexical\"}}}"
+    ],
+    "stdout": "{\"operation\": \"answer\", \"destination\": \"ladybug\", \"scope\": {\"project\": \"benchmark\"}, \"outcome\": \"partial\", \"data\": {\"answer\": {\"kind\": \"count\", \"value\": null}, \"evidence\": [{\"method\": \"lexical\", \"query\": \"SDF\", \"admitted_matches\": 0}], \"leads\": [], \"coverage\": {\"complete\": false, \"limitations\": [\"Project admission incomplete or reconciliation required\"], \"expected_sources\": 10, \"admitted_sources\": 0, \"missing_sources\": 10, \"absent_sources\": 0, \"stale_sources\": 0, \"unavailable_sources\": 0, \"count_mismatch_sources\": 0}}, \"errors\": [{\"code\": \"incomplete_native_payload\", \"message\": \"Operation completed partially; inspect receipt or failure details\"}], \"operation_id\": null}\n",
+    "stderr": ""
+  },
+  "first": {
+    "seconds": 3.056646804000138,
+    "exit": 0,
+    "command": [
+      "/workspace/scratch/e1bdfdba69f5/venv/bin/python",
+      "/workspace/scratch/e1bdfdba69f5/ladybug/knowledge-positions/research/ladybug/jitk_ladybug.py",
+      "--db",
+      "/workspace/scratch/e1bdfdba69f5/evidence/subset-10.lbdb",
+      "--root",
+      "/workspace/scratch/e1bdfdba69f5/evidence/subset-10",
+      "--authority",
+      "benchmark",
+      "--wait-lock",
+      "search",
+      "{\"query\": \"README.md\", \"method\": \"location\", \"limit\": 1}"
+    ],
+    "stdout": "[{\"id\": \"ukc:v1:c3bf5a07779b3aaf4f701bfcce31828fec0f131f61fe7833000c3d208e2cd73b\", \"method\": \"location\", \"currency\": \"exact\"}]\n",
+    "stderr": "",
+    "elapsed_since_scan_start": 3.895591854000031,
+    "writer_active_at_response": true
+  },
+  "scan": {
+    "seconds": 6.991085274999932,
+    "exit": 0,
+    "stdout": "{\"status\": \"complete\", \"results\": [{\"key\": \"README.md\", \"status\": \"admitted\", \"count\": 91}, {\"key\": \"historical-2026-07-03/OKFKnowlegeEvolution/Knowlege-Asset-Evolution-Spec.md\", \"status\": \"admitted\", \"count\": 530}, {\"key\": \"historical-2026-07-03/OKFKnowlegeEvolution/LICENSE\", \"status\": \"admitted\", \"count\": 1}, {\"key\": \"historical-2026-07-03/OKFKnowlegeEvolution/README.md\", \"status\": \"admitted\", \"count\": 16}, {\"key\": \"historical-2026-07-03/OKFKnowlegeEvolution/attribution.md\", \"status\": \"admitted\", \"count\": 32}, {\"key\": \"historical-2026-07-03/README.md\", \"status\": \"admitted\", \"count\": 7}, {\"key\": \"historical-2026-07-03/Skils/README.md\", \"status\": \"admitted\", \"count\": 82}, {\"key\": \"historical-2026-07-03/Skils/lexicon.md\", \"status\": \"admitted\", \"count\": 170}, {\"key\": \"historical-2026-07-03/Skils/mission-generator.md\", \"status\": \"admitted\", \"count\": 109}, {\"key\": \"historical-2026-07-03/Skils/red-team-skill\", \"status\": \"admitted\", \"count\": 1}], \"seconds\": 6.796618726999895, \"llm_calls\": 0}\n",
+    "stderr": "{\"count\":91,\"key\":\"README.md\",\"status\":\"admitted\"}\n{\"count\":530,\"key\":\"historical-2026-07-03/OKFKnowlegeEvolution/Knowlege-Asset-Evolution-Spec.md\",\"status\":\"admitted\"}\n{\"count\":1,\"key\":\"historical-2026-07-03/OKFKnowlegeEvolution/LICENSE\",\"status\":\"admitted\"}\n{\"count\":16,\"key\":\"historical-2026-07-03/OKFKnowlegeEvolution/README.md\",\"status\":\"admitted\"}\n{\"count\":32,\"key\":\"historical-2026-07-03/OKFKnowlegeEvolution/attribution.md\",\"status\":\"admitted\"}\n{\"count\":7,\"key\":\"historical-2026-07-03/README.md\",\"status\":\"admitted\"}\n{\"count\":82,\"key\":\"historical-2026-07-03/Skils/README.md\",\"status\":\"admitted\"}\n{\"count\":170,\"key\":\"historical-2026-07-03/Skils/lexicon.md\",\"status\":\"admitted\"}\n{\"count\":109,\"key\":\"historical-2026-07-03/Skils/mission-generator.md\",\"status\":\"admitted\"}\n{\"count\":1,\"key\":\"historical-2026-07-03/Skils/red-team-skill\",\"status\":\"admitted\"}\n",
+    "mode": "cooperative"
+  },
+  "rescan_unchanged": {
+    "seconds": 0.4100089170001411,
+    "exit": 0,
+    "command": [
+      "/workspace/scratch/e1bdfdba69f5/venv/bin/python",
+      "/workspace/scratch/e1bdfdba69f5/ladybug/knowledge-positions/research/ladybug/jitk_ladybug.py",
+      "--db",
+      "/workspace/scratch/e1bdfdba69f5/evidence/subset-10.lbdb",
+      "--root",
+      "/workspace/scratch/e1bdfdba69f5/evidence/subset-10",
+      "--authority",
+      "benchmark",
+      "--admin",
+      "rescan"
+    ],
+    "stdout": "{\"status\": \"complete\", \"results\": [{\"key\": \"README.md\", \"status\": \"unchanged\", \"count\": 91}, {\"key\": \"historical-2026-07-03/OKFKnowlegeEvolution/Knowlege-Asset-Evolution-Spec.md\", \"status\": \"unchanged\", \"count\": 530}, {\"key\": \"historical-2026-07-03/OKFKnowlegeEvolution/LICENSE\", \"status\": \"unchanged\", \"count\": 1}, {\"key\": \"historical-2026-07-03/OKFKnowlegeEvolution/README.md\", \"status\": \"unchanged\", \"count\": 16}, {\"key\": \"historical-2026-07-03/OKFKnowlegeEvolution/attribution.md\", \"status\": \"unchanged\", \"count\": 32}, {\"key\": \"historical-2026-07-03/README.md\", \"status\": \"unchanged\", \"count\": 7}, {\"key\": \"historical-2026-07-03/Skils/README.md\", \"status\": \"unchanged\", \"count\": 82}, {\"key\": \"historical-2026-07-03/Skils/lexicon.md\", \"status\": \"unchanged\", \"count\": 170}, {\"key\": \"historical-2026-07-03/Skils/mission-generator.md\", \"status\": \"unchanged\", \"count\": 109}, {\"key\": \"historical-2026-07-03/Skils/red-team-skill\", \"status\": \"unchanged\", \"count\": 1}], \"seconds\": 0.07155211400004191, \"llm_calls\": 0, \"unresolved_findings\": []}\n",
+    "stderr": "{\"count\":91,\"key\":\"README.md\",\"status\":\"unchanged\"}\n{\"count\":530,\"key\":\"historical-2026-07-03/OKFKnowlegeEvolution/Knowlege-Asset-Evolution-Spec.md\",\"status\":\"unchanged\"}\n{\"count\":1,\"key\":\"historical-2026-07-03/OKFKnowlegeEvolution/LICENSE\",\"status\":\"unchanged\"}\n{\"count\":16,\"key\":\"historical-2026-07-03/OKFKnowlegeEvolution/README.md\",\"status\":\"unchanged\"}\n{\"count\":32,\"key\":\"historical-2026-07-03/OKFKnowlegeEvolution/attribution.md\",\"status\":\"unchanged\"}\n{\"count\":7,\"key\":\"historical-2026-07-03/README.md\",\"status\":\"unchanged\"}\n{\"count\":82,\"key\":\"historical-2026-07-03/Skils/README.md\",\"status\":\"unchanged\"}\n{\"count\":170,\"key\":\"historical-2026-07-03/Skils/lexicon.md\",\"status\":\"unchanged\"}\n{\"count\":109,\"key\":\"historical-2026-07-03/Skils/mission-generator.md\",\"status\":\"unchanged\"}\n{\"count\":1,\"key\":\"historical-2026-07-03/Skils/red-team-skill\",\"status\":\"unchanged\"}\n"
+  },
+  "rescan_changed": {
+    "seconds": 1.1214378959998612,
+    "exit": 0,
+    "command": [
+      "/workspace/scratch/e1bdfdba69f5/venv/bin/python",
+      "/workspace/scratch/e1bdfdba69f5/ladybug/knowledge-positions/research/ladybug/jitk_ladybug.py",
+      "--db",
+      "/workspace/scratch/e1bdfdba69f5/evidence/subset-10.lbdb",
+      "--root",
+      "/workspace/scratch/e1bdfdba69f5/evidence/subset-10",
+      "--authority",
+      "benchmark",
+      "--admin",
+      "rescan",
+      "{\"scope\": \"README.md\"}"
+    ],
+    "stdout": "{\"status\": \"complete\", \"results\": [{\"key\": \"README.md\", \"status\": \"admitted\", \"count\": 94}], \"seconds\": 0.7081881789999898, \"llm_calls\": 0, \"unresolved_findings\": []}\n",
+    "stderr": "{\"count\":94,\"key\":\"README.md\",\"status\":\"admitted\"}\n"
+  }
+}

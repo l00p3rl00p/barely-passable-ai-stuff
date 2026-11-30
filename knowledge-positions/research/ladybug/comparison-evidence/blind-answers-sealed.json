@@ -1,0 +1,67 @@
+[
+  {
+    "id": "Q1",
+    "answer": "Successful delivery requires the native agent/inbox/spliced session event confirming that a SOUP-authored message entered the receiving agent inbox. An agent.inject(...) request, drift log, pending delivery record, and the intervention decision alone do not prove delivery.",
+    "evidence": [
+      {
+        "path": "plugins/qdev-soup-drift/README.md",
+        "id": "ukc:v1:06abcf6272bd82bf27e7261dbc7c8e7a0028d697c134b302b9b129e05fe160d9",
+        "lines": "100"
+      },
+      {
+        "path": "plugins/qdev-soup-drift/ARCHITECTURE.md",
+        "id": "ukc:v1:a6bc2fdeb06d4efa3bd84e89d0de7a98979b13b4719626a5b1ba974d08cb153e",
+        "lines": "26-28,65-69"
+      }
+    ],
+    "coverage": "exact source resolved; no actual plugin runtime executed"
+  },
+  {
+    "id": "Q2",
+    "answer": "The review used the same 106 documents and same updated native link parser. Directed native links rose 406 to 417; weak components fell 7 to 5; isolates fell 4 to 2. These are observed link/document graph statistics, not complete SDK certification, full OKF path-field traversal, or semantic correctness. The review explicitly leaves shared runnable fixtures, Rust grouping, oversized admission and live OKF round-trip validation open.",
+    "evidence": [
+      {
+        "path": "knowledge-positions/conformance/sdf-independent-review.md",
+        "id": "ukc:v1:167992d64a01dd3e072f03eb1acd155dbcb5a2477e36c7ee8d331c3eff962536",
+        "lines": "58-63,84-92"
+      }
+    ],
+    "coverage": "exact source resolved; historical review claims only"
+  },
+  {
+    "id": "Q3",
+    "answer": "The standalone library owns common observation/producer definitions, simple emission APIs, native emitter and transport adapters, configuration parsing and validation, capability discovery, compatibility metadata, diagnostics and on-demand probing. It does not own DSH/Cordis registration, settings page/UI, Collector pipelines, durable storage or an independent OTLP stack. The native plugin owns registration, Cordis service and injection, native configuration persistence, lifecycle, settings/inspection UI, Ping/Refresh, status and chosen capability integration; it imports the tested library rather than reimplementing it and releases independently.",
+    "evidence": [
+      {
+        "path": "docs/TELEMETRY_V2_SPECIFICATION.md",
+        "id": "ukc:v1:293579f345d3bf4780a0e664d504c352e011e712fee1213899c3d84083f4b120",
+        "lines": "33-87"
+      }
+    ],
+    "coverage": "exact source resolved; specification not proof of implementation"
+  },
+  {
+    "id": "Q4",
+    "answer": "The historical roadmap proposed contentless FTS5 discovery indexes, retaining external original sources rather than duplicating them, with source-specific extraction mapped to common coordinates. Previously unindexed sources may be scanned on demand. Promotion is planned on the sixth retrieval. The unstructured-source path is explicitly planned, not current core functionality.",
+    "evidence": [
+      {
+        "path": "knowledge-positions/ROADMAP.md",
+        "id": "ukc:v1:10bd057468df13de623dbfd412556491cc8fd7ccc8436deea54b68bce8acb3aa",
+        "lines": "7,15-16,30-32"
+      }
+    ],
+    "coverage": "exact source resolved; no implementation claim"
+  },
+  {
+    "id": "Q5",
+    "answer": "Before advertising support, each declared reader/parser must publish a field crosswalk into the same UKC common-record vocabulary at the input boundary. Preserve all native fields, even those not directly indexed; missing recognized fields must be unsupported or unknown, never invented. Publish parser identity/version, actual returned fields and coordinate basis, mapping rules and lossless unindexed-field round-trip verification. HTMLParser returns start/data/end events, attributes and event positions, not a DOM tree; any hierarchy from another parser must explicitly identify its actual producer.",
+    "evidence": [
+      {
+        "path": "knowledge-positions/readers/native-to-common.md",
+        "id": "ukc:v1:8c443dd541dad917fd0b96f9bb8063e4122d1b338dd3e0eda37454a915f3f6a3",
+        "lines": "7-9,23-34"
+      }
+    ],
+    "coverage": "exact source resolved, no native HTML reader implementation claim"
+  }
+]

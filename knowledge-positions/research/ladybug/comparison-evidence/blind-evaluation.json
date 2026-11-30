@@ -1,0 +1,1296 @@
+{
+  "questions": {
+    "metadata": {
+      "seed": 20261130,
+      "prng": "Python random.Random(seed).sample(frame, 5)",
+      "sampling_frame": {
+        "repositories": {
+          "repo": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+          "dsh": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96"
+        },
+        "ordering": "repo then dsh; git ls-files ordering within each",
+        "extensions": [
+          ".md",
+          ".py",
+          ".js",
+          ".mjs",
+          ".ts",
+          ".rs",
+          ".sh"
+        ],
+        "exclude_path_components": [
+          "archive",
+          "historical-2026-07-03",
+          "lib",
+          "dist",
+          "node_modules",
+          ".github",
+          "tests",
+          "test",
+          "fixtures"
+        ],
+        "exclude_filenames": [
+          "AGENTS.md",
+          "LICENSE.md"
+        ],
+        "minimum_characters": 500,
+        "maximum_characters": 100000,
+        "encoding": "UTF-8",
+        "eligible_total": 233,
+        "eligible_by_repo": {
+          "repo": 138,
+          "dsh": 95
+        }
+      }
+    },
+    "questions": [
+      {
+        "id": "Q1",
+        "question": "In the SOUP drift integration, what native event must be observed to count a Gentle Mentor message as successfully delivered, and which seemingly successful signals are explicitly insufficient?"
+      },
+      {
+        "id": "Q2",
+        "question": "During the independent SDF improvement review, what was the reported before/after change in directed native document links, weak components, and isolates, and why do those statistics not establish complete SDK certification?"
+      },
+      {
+        "id": "Q3",
+        "question": "Under Telemetry V2, how is ownership divided between the reusable emission library and the DSH plugin? Name at least three responsibilities of each and two things the library must not own."
+      },
+      {
+        "id": "Q4",
+        "question": "What did the Knowledge Positions historical roadmap propose for unstructured-source discovery and repeated retrieval: which text index strategy preserves external originals, when can previously unindexed sources be scanned, and on which retrieval is promotion planned? Is this implemented core functionality?"
+      },
+      {
+        "id": "Q5",
+        "question": "For the mandatory native-to-common reader crosswalk, what must be published before advertising a reader, how must unindexed native fields be treated, and why must an HTMLParser event stream not be called a DOM tree?"
+      }
+    ]
+  },
+  "answer_key": {
+    "metadata": {
+      "seed": 20261130,
+      "prng": "Python random.Random(seed).sample(frame, 5)",
+      "sampling_frame": {
+        "repositories": {
+          "repo": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+          "dsh": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96"
+        },
+        "ordering": "repo then dsh; git ls-files ordering within each",
+        "extensions": [
+          ".md",
+          ".py",
+          ".js",
+          ".mjs",
+          ".ts",
+          ".rs",
+          ".sh"
+        ],
+        "exclude_path_components": [
+          "archive",
+          "historical-2026-07-03",
+          "lib",
+          "dist",
+          "node_modules",
+          ".github",
+          "tests",
+          "test",
+          "fixtures"
+        ],
+        "exclude_filenames": [
+          "AGENTS.md",
+          "LICENSE.md"
+        ],
+        "minimum_characters": 500,
+        "maximum_characters": 100000,
+        "encoding": "UTF-8",
+        "eligible_total": 233,
+        "eligible_by_repo": {
+          "repo": 138,
+          "dsh": 95
+        }
+      }
+    },
+    "answers": [
+      {
+        "id": "Q1",
+        "answer": "Successful delivery requires a native agent/inbox/spliced session event confirming SOUP-authored message entered receiving agent inbox. A request to agent.inject(...), a drift log, or a pending delivery record are not equivalent evidence.",
+        "criteria": [
+          "agent/inbox/spliced event",
+          "confirms SOUP-authored message entered receiving agent inbox",
+          "agent.inject request, drift log, pending delivery record insufficient"
+        ],
+        "citations": [
+          {
+            "repo": "dsh",
+            "path": "plugins/qdev-soup-drift/README.md",
+            "lines": [
+              87,
+              100
+            ],
+            "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96"
+          }
+        ]
+      },
+      {
+        "id": "Q2",
+        "answer": "Directed native document links increased 406\u2192417; weak components fell 7\u21925; isolates fell 4\u21922. These distinguish existing source relationships, native OKF headers, and derived navigation view and do not certify SDK, complete OKF path-field traversal, or semantic correctness.",
+        "criteria": [
+          "406\u2192417 directed links",
+          "7\u21925 weak components",
+          "4\u21922 isolates",
+          "does not certify SDK/complete traversal/semantic correctness; counts measure observed native/derived topology not universal conformance"
+        ],
+        "citations": [
+          {
+            "repo": "repo",
+            "path": "knowledge-positions/conformance/sdf-independent-review.md",
+            "lines": [
+              88,
+              92
+            ],
+            "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+          }
+        ]
+      },
+      {
+        "id": "Q3",
+        "answer": "Library owns common observation interfaces, producer/observation definitions, emission APIs, native emitter/transport adapters, config parsing/validation, capability discovery, compatibility metadata, structured diagnostics, on-demand probing, reuse of SDKs/services; it must not own DeepSeek plugin registration, Cordis registration, Settings page, UI, Collector pipelines, durable storage, or independent OTLP. Plugin owns native DSH/Cordis registration, DI, native config persistence, lifecycle, Settings page, inspection UI, Ping/Refresh, operational status and integration of library capabilities; imports rather than copies library; releases independent.",
+        "criteria": [
+          "at least three valid library responsibilities",
+          "at least three valid plugin responsibilities",
+          "at least two valid exclusions; plugin imports rather than reimplements library"
+        ],
+        "citations": [
+          {
+            "repo": "dsh",
+            "path": "docs/TELEMETRY_V2_SPECIFICATION.md",
+            "lines": [
+              35,
+              87
+            ],
+            "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96"
+          }
+        ]
+      },
+      {
+        "id": "Q4",
+        "answer": "Build contentless FTS5 discovery indexes without duplicating originals; on-demand scans for previously unindexed sources; promote frequently retrieved knowledge on sixth retrieval. Explicitly planned, not current core functionality.",
+        "criteria": [
+          "contentless FTS5 without duplicating originals",
+          "on-demand scans for previously unindexed sources",
+          "sixth retrieval",
+          "planned not implemented core"
+        ],
+        "citations": [
+          {
+            "repo": "repo",
+            "path": "knowledge-positions/ROADMAP.md",
+            "lines": [
+              30,
+              32
+            ],
+            "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+          }
+        ]
+      },
+      {
+        "id": "Q5",
+        "answer": "Publish the reader field crosswalk into same UKC common-record vocabulary before declaring support; all native fields preserved even where only subset directly indexed, missing recognized field unsupported/unknown rather than invented; Python HTMLParser returns event stream (handle_starttag, attrs, handle_data, getpos), not DOM, separate DOM parser may produce hierarchy but must declare which produced it.",
+        "criteria": [
+          "reader-specific field crosswalk into common UKC vocabulary BEFORE advertising support",
+          "preserve ALL native fields including unindexed; unsupported or unknown instead of invented",
+          "HTMLParser outputs native event stream not DOM; separately declare actual hierarchy producer if another parser provides DOM"
+        ],
+        "citations": [
+          {
+            "repo": "repo",
+            "path": "knowledge-positions/readers/native-to-common.md",
+            "lines": [
+              5,
+              9
+            ],
+            "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+          },
+          {
+            "repo": "repo",
+            "path": "knowledge-positions/readers/native-to-common.md",
+            "lines": [
+              23,
+              34
+            ],
+            "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+          }
+        ]
+      }
+    ]
+  },
+  "key_sha256": "9d787c3c24bee27d7e7f3dfbcc6b84c1c013698d347f9917c1c68f026e0be8c3",
+  "answers": [
+    {
+      "id": "Q1",
+      "answer": "Successful delivery requires the native agent/inbox/spliced session event confirming that a SOUP-authored message entered the receiving agent inbox. An agent.inject(...) request, drift log, pending delivery record, and the intervention decision alone do not prove delivery.",
+      "evidence": [
+        {
+          "path": "plugins/qdev-soup-drift/README.md",
+          "id": "ukc:v1:06abcf6272bd82bf27e7261dbc7c8e7a0028d697c134b302b9b129e05fe160d9",
+          "lines": "100"
+        },
+        {
+          "path": "plugins/qdev-soup-drift/ARCHITECTURE.md",
+          "id": "ukc:v1:a6bc2fdeb06d4efa3bd84e89d0de7a98979b13b4719626a5b1ba974d08cb153e",
+          "lines": "26-28,65-69"
+        }
+      ],
+      "coverage": "exact source resolved; no actual plugin runtime executed"
+    },
+    {
+      "id": "Q2",
+      "answer": "The review used the same 106 documents and same updated native link parser. Directed native links rose 406 to 417; weak components fell 7 to 5; isolates fell 4 to 2. These are observed link/document graph statistics, not complete SDK certification, full OKF path-field traversal, or semantic correctness. The review explicitly leaves shared runnable fixtures, Rust grouping, oversized admission and live OKF round-trip validation open.",
+      "evidence": [
+        {
+          "path": "knowledge-positions/conformance/sdf-independent-review.md",
+          "id": "ukc:v1:167992d64a01dd3e072f03eb1acd155dbcb5a2477e36c7ee8d331c3eff962536",
+          "lines": "58-63,84-92"
+        }
+      ],
+      "coverage": "exact source resolved; historical review claims only"
+    },
+    {
+      "id": "Q3",
+      "answer": "The standalone library owns common observation/producer definitions, simple emission APIs, native emitter and transport adapters, configuration parsing and validation, capability discovery, compatibility metadata, diagnostics and on-demand probing. It does not own DSH/Cordis registration, settings page/UI, Collector pipelines, durable storage or an independent OTLP stack. The native plugin owns registration, Cordis service and injection, native configuration persistence, lifecycle, settings/inspection UI, Ping/Refresh, status and chosen capability integration; it imports the tested library rather than reimplementing it and releases independently.",
+      "evidence": [
+        {
+          "path": "docs/TELEMETRY_V2_SPECIFICATION.md",
+          "id": "ukc:v1:293579f345d3bf4780a0e664d504c352e011e712fee1213899c3d84083f4b120",
+          "lines": "33-87"
+        }
+      ],
+      "coverage": "exact source resolved; specification not proof of implementation"
+    },
+    {
+      "id": "Q4",
+      "answer": "The historical roadmap proposed contentless FTS5 discovery indexes, retaining external original sources rather than duplicating them, with source-specific extraction mapped to common coordinates. Previously unindexed sources may be scanned on demand. Promotion is planned on the sixth retrieval. The unstructured-source path is explicitly planned, not current core functionality.",
+      "evidence": [
+        {
+          "path": "knowledge-positions/ROADMAP.md",
+          "id": "ukc:v1:10bd057468df13de623dbfd412556491cc8fd7ccc8436deea54b68bce8acb3aa",
+          "lines": "7,15-16,30-32"
+        }
+      ],
+      "coverage": "exact source resolved; no implementation claim"
+    },
+    {
+      "id": "Q5",
+      "answer": "Before advertising support, each declared reader/parser must publish a field crosswalk into the same UKC common-record vocabulary at the input boundary. Preserve all native fields, even those not directly indexed; missing recognized fields must be unsupported or unknown, never invented. Publish parser identity/version, actual returned fields and coordinate basis, mapping rules and lossless unindexed-field round-trip verification. HTMLParser returns start/data/end events, attributes and event positions, not a DOM tree; any hierarchy from another parser must explicitly identify its actual producer.",
+      "evidence": [
+        {
+          "path": "knowledge-positions/readers/native-to-common.md",
+          "id": "ukc:v1:8c443dd541dad917fd0b96f9bb8063e4122d1b338dd3e0eda37454a915f3f6a3",
+          "lines": "7-9,23-34"
+        }
+      ],
+      "coverage": "exact source resolved, no native HTML reader implementation claim"
+    }
+  ],
+  "answers_with_excerpts": [
+    {
+      "id": "Q1",
+      "answer": "Successful delivery requires the native agent/inbox/spliced session event confirming that a SOUP-authored message entered the receiving agent inbox. An agent.inject(...) request, drift log, pending delivery record, and the intervention decision alone do not prove delivery.",
+      "evidence": [
+        {
+          "path": "plugins/qdev-soup-drift/README.md",
+          "id": "ukc:v1:06abcf6272bd82bf27e7261dbc7c8e7a0028d697c134b302b9b129e05fe160d9",
+          "lines": "100",
+          "actual_resolved_excerpt": [
+            {
+              "line": 100,
+              "text": "Delivery is recorded as successful only after a native `agent/inbox/spliced` session event confirms that the SOUP-authored message entered the receiving agent inbox. A request to `agent.inject(...)`, a drift log, or a pending delivery record is not equivalent evidence."
+            }
+          ],
+          "source_version": "sha256:ea50eb947cce39b4684e2463716da930b25bb5fe15b67ed0c67efabda3de8f32",
+          "span": {
+            "span": [
+              0,
+              17259
+            ],
+            "status": "known",
+            "unit": "utf8-byte"
+          },
+          "integrity": {
+            "source_sha256": "ea50eb947cce39b4684e2463716da930b25bb5fe15b67ed0c67efabda3de8f32",
+            "span_sha256": "ea50eb947cce39b4684e2463716da930b25bb5fe15b67ed0c67efabda3de8f32"
+          }
+        },
+        {
+          "path": "plugins/qdev-soup-drift/ARCHITECTURE.md",
+          "id": "ukc:v1:a6bc2fdeb06d4efa3bd84e89d0de7a98979b13b4719626a5b1ba974d08cb153e",
+          "lines": "26-28,65-69",
+          "actual_resolved_excerpt": [
+            {
+              "line": 26,
+              "text": "2. **Intervention evidence** `qdev-soup/intervention-evidence/v1`: what Mentor did (`reminder | escalation | reset | carry`),"
+            },
+            {
+              "line": 27,
+              "text": "   referencing the drift evidence it answered. It records a **decision**, not a confirmed delivery; delivery truth stays in"
+            },
+            {
+              "line": 28,
+              "text": "   `status.mentor.reminders` (confirmed by the native inbox event)."
+            },
+            {
+              "line": 65,
+              "text": "- **The first action is injection** (`createInjectAction`): put the reminder into the chat inbox, or the escalation message plus the human"
+            },
+            {
+              "line": 66,
+              "text": "  question, wait for the Harness to confirm, record failures. The Harness side reaches it through one adapter object built in"
+            },
+            {
+              "line": 67,
+              "text": "  `src/mentor-host.ts`; the Host passes `[inject]` and nothing else."
+            },
+            {
+              "line": 68,
+              "text": "- **What stays in the Host on purpose:** the inbox-splice confirmation (`src/index.ts`, `agent/inbox/spliced`) and `abortIntervention`"
+            },
+            {
+              "line": 69,
+              "text": "  (`src/status-board.ts`). They react to Harness events (inbox, settings, disposal), not to a Mentor decision. Live markers, the bypass"
+            }
+          ],
+          "source_version": "sha256:36007dd2c329a191310873f359881b172c8905d6646346c4e610460cbd30e6c7",
+          "span": {
+            "span": [
+              0,
+              6602
+            ],
+            "status": "known",
+            "unit": "utf8-byte"
+          },
+          "integrity": {
+            "source_sha256": "36007dd2c329a191310873f359881b172c8905d6646346c4e610460cbd30e6c7",
+            "span_sha256": "36007dd2c329a191310873f359881b172c8905d6646346c4e610460cbd30e6c7"
+          }
+        }
+      ],
+      "coverage": "exact source resolved; no actual plugin runtime executed"
+    },
+    {
+      "id": "Q2",
+      "answer": "The review used the same 106 documents and same updated native link parser. Directed native links rose 406 to 417; weak components fell 7 to 5; isolates fell 4 to 2. These are observed link/document graph statistics, not complete SDK certification, full OKF path-field traversal, or semantic correctness. The review explicitly leaves shared runnable fixtures, Rust grouping, oversized admission and live OKF round-trip validation open.",
+      "evidence": [
+        {
+          "path": "knowledge-positions/conformance/sdf-independent-review.md",
+          "id": "ukc:v1:167992d64a01dd3e072f03eb1acd155dbcb5a2477e36c7ee8d331c3eff962536",
+          "lines": "58-63,84-92",
+          "actual_resolved_excerpt": [
+            {
+              "line": 58,
+              "text": "| Independent cold-reader test | PASS for architecture/discoverability after corrections; BLOCKED for runnable certification | Independent reader inventoried SQLite implementation from SDF entry without OmniGraph/research. Identified missing vector metadata, aliases, graph operations link, profile certification clarity and separate touch cases. Docs corrected; reader recheck confirmed first three corrections; touch cases explicitly specified afterward. Shared executable conformance fixture package/runner remains absent, as existing authority doc records; no invented substitute. |"
+            },
+            {
+              "line": 59,
+              "text": "| Current Rust writer native completeness | FAIL (source review) | quatrus-scratchpad commit 268605b, jitk/rust-scanner/omnigraph-writer/src/kp.rs explicitly catches payload_too_large, skips and reports addresses; no complete admission. Writer touch 0 is present in source. |"
+            },
+            {
+              "line": 60,
+              "text": "| Current Rust enricher/grouping | FAIL (source review) | Same commit, src/bin/kp-omnigraph-enricher.rs is legacy path re-key only, not touch-1 grouping. |"
+            },
+            {
+              "line": 61,
+              "text": "| Current live target runtime, full OKF round trip, complete coverage and idempotency | BLOCKED | No live OmniGraph or Rust toolchain in this review environment. Historic writer run reports idempotency for admitted records but skipped three addresses; no fresh live conformance claim. |"
+            },
+            {
+              "line": 62,
+              "text": ""
+            },
+            {
+              "line": 63,
+              "text": "Review outcome: documentation improves discoverability and preserves existing code. Full UKC/kit certification is not achieved; shared fixtures, actual Rust grouping, oversized admission and live OKF round-trip validation remain open."
+            },
+            {
+              "line": 84,
+              "text": "## Follow-up source review \u2014 published branch a5b8fccc"
+            },
+            {
+              "line": 85,
+              "text": ""
+            },
+            {
+              "line": 86,
+              "text": "The earlier execution tables above are historical observations at their stated revisions. A fresh published-branch review found the generated documentation index stale (404 displayed links versus 406 observed links), an unmarked admission-at-touch-1 instruction in the operational runbook, and the unchanged historical Python compatibility lifecycle. Corrected the runbook to reference the authoritative touch model; explicitly retired the existing Python API as a model for new kits without changing its API, persisted budgets or IDs. Added framework/kit ownership and continuous compliance requirements. The current Rust kit source has subsequently advanced to quatrus-scratchpad 60a751dc: adaptive native read pagination and Markdown grouping now exist; complete admission, alias/field preservation, relationship commit recovery and actual OKF round trip remain unverified. This is source review, not a new live database run."
+            },
+            {
+              "line": 87,
+              "text": ""
+            },
+            {
+              "line": 88,
+              "text": "The documentation graph now applies minimal native OKF v0.3 concept metadata deterministically to active Markdown and leaves the locked paper, archived/packaged skills, and alpha source/output fixtures unchanged. No new UKC records, type ontology, generated semantic relationships, verification claims or invented descriptions are created. Two pre-existing malformed historical YAML manifests prevent a claim that the entire physical root is a strictly conformant OKF bundle."
+            },
+            {
+              "line": 89,
+              "text": ""
+            },
+            {
+              "line": 90,
+              "text": "NetworkX was executed against the same 106 source documents both before and after correction using the same updated native link parser. Directed native document links increased from 406 to 417; weak components decreased from 7 to 5 and isolates from 4 to 2. The README and SDF guide each reach 82 source documents (including the respective starting document) through observed directed author links, leaving 24 outside those paths; the generated navigation index covers all 106 separately and is not included as source evidence. OKF concepts increased from 3 to 87 and native concept-to-concept links from 1 to 370. These counts distinguish existing source relationships, native OKF headers and the derived navigation view; they do not certify the SDK, complete OKF path-field graph traversal, or semantic correctness. Local Markdown anchors are checked as observations."
+            },
+            {
+              "line": 91,
+              "text": ""
+            },
+            {
+              "line": 92,
+              "text": "Verification: 22/22 local tests passed, including new deterministic metadata/body preservation and graph tests. The existing paper reconstruction still returned 29 records, 15 matching sections/vectors, 38 structural and 8 qualified editorial edges, 22 inactive editorial edges, and Python/JavaScript parity. No archived or source fixture was rewritten."
+            }
+          ],
+          "source_version": "sha256:be8a451000bd6fb86ec4296973bbb37ebe8c24f43be2a52474bc2b2917316f3e",
+          "span": {
+            "span": [
+              0,
+              13576
+            ],
+            "status": "known",
+            "unit": "utf8-byte"
+          },
+          "integrity": {
+            "source_sha256": "be8a451000bd6fb86ec4296973bbb37ebe8c24f43be2a52474bc2b2917316f3e",
+            "span_sha256": "be8a451000bd6fb86ec4296973bbb37ebe8c24f43be2a52474bc2b2917316f3e"
+          }
+        }
+      ],
+      "coverage": "exact source resolved; historical review claims only"
+    },
+    {
+      "id": "Q3",
+      "answer": "The standalone library owns common observation/producer definitions, simple emission APIs, native emitter and transport adapters, configuration parsing and validation, capability discovery, compatibility metadata, diagnostics and on-demand probing. It does not own DSH/Cordis registration, settings page/UI, Collector pipelines, durable storage or an independent OTLP stack. The native plugin owns registration, Cordis service and injection, native configuration persistence, lifecycle, settings/inspection UI, Ping/Refresh, status and chosen capability integration; it imports the tested library rather than reimplementing it and releases independently.",
+      "evidence": [
+        {
+          "path": "docs/TELEMETRY_V2_SPECIFICATION.md",
+          "id": "ukc:v1:293579f345d3bf4780a0e664d504c352e011e712fee1213899c3d84083f4b120",
+          "lines": "33-87",
+          "actual_resolved_excerpt": [
+            {
+              "line": 33,
+              "text": "# 1. Non-Negotiable Architecture"
+            },
+            {
+              "line": 34,
+              "text": ""
+            },
+            {
+              "line": 35,
+              "text": "There are two separate products."
+            },
+            {
+              "line": 36,
+              "text": ""
+            },
+            {
+              "line": 37,
+              "text": "## Product A \u2014 DSH Telemetry Library"
+            },
+            {
+              "line": 38,
+              "text": ""
+            },
+            {
+              "line": 39,
+              "text": "A standalone, independently versioned TypeScript library."
+            },
+            {
+              "line": 40,
+              "text": ""
+            },
+            {
+              "line": 41,
+              "text": "It owns:"
+            },
+            {
+              "line": 42,
+              "text": ""
+            },
+            {
+              "line": 43,
+              "text": "- Common observation interfaces."
+            },
+            {
+              "line": 44,
+              "text": "- Producer and observation definitions."
+            },
+            {
+              "line": 45,
+              "text": "- Simple emission APIs."
+            },
+            {
+              "line": 46,
+              "text": "- Native emitter and transport adapters."
+            },
+            {
+              "line": 47,
+              "text": "- Configuration parsing and validation."
+            },
+            {
+              "line": 48,
+              "text": "- Capability discovery."
+            },
+            {
+              "line": 49,
+              "text": "- Destination compatibility metadata."
+            },
+            {
+              "line": 50,
+              "text": "- Structured diagnostic results."
+            },
+            {
+              "line": 51,
+              "text": "- On-demand probing interfaces."
+            },
+            {
+              "line": 52,
+              "text": "- Reuse of existing telemetry SDKs and services."
+            },
+            {
+              "line": 53,
+              "text": ""
+            },
+            {
+              "line": 54,
+              "text": "It does not own:"
+            },
+            {
+              "line": 55,
+              "text": ""
+            },
+            {
+              "line": 56,
+              "text": "- DeepSeek plugin registration."
+            },
+            {
+              "line": 57,
+              "text": "- Cordis service registration."
+            },
+            {
+              "line": 58,
+              "text": "- A DSH Settings page."
+            },
+            {
+              "line": 59,
+              "text": "- A graphical interface."
+            },
+            {
+              "line": 60,
+              "text": "- Collector processing pipelines."
+            },
+            {
+              "line": 61,
+              "text": "- Durable telemetry storage."
+            },
+            {
+              "line": 62,
+              "text": "- An independently implemented OTLP protocol."
+            },
+            {
+              "line": 63,
+              "text": ""
+            },
+            {
+              "line": 64,
+              "text": "The library functions without DeepSeek Harness."
+            },
+            {
+              "line": 65,
+              "text": ""
+            },
+            {
+              "line": 66,
+              "text": "## Product B \u2014 DSH Telemetry Plugin"
+            },
+            {
+              "line": 67,
+              "text": ""
+            },
+            {
+              "line": 68,
+              "text": "A native DeepSeek Harness plugin that uses a tested release of the library."
+            },
+            {
+              "line": 69,
+              "text": ""
+            },
+            {
+              "line": 70,
+              "text": "It owns:"
+            },
+            {
+              "line": 71,
+              "text": ""
+            },
+            {
+              "line": 72,
+              "text": "- Native DSH plugin registration."
+            },
+            {
+              "line": 73,
+              "text": "- Cordis service registration."
+            },
+            {
+              "line": 74,
+              "text": "- Dependency injection."
+            },
+            {
+              "line": 75,
+              "text": "- Native configuration persistence."
+            },
+            {
+              "line": 76,
+              "text": "- DSH lifecycle management."
+            },
+            {
+              "line": 77,
+              "text": "- Settings page."
+            },
+            {
+              "line": 78,
+              "text": "- Observation inspection UI."
+            },
+            {
+              "line": 79,
+              "text": "- Ping and Refresh controls."
+            },
+            {
+              "line": 80,
+              "text": "- Native operational status."
+            },
+            {
+              "line": 81,
+              "text": "- Integration of selected library capabilities."
+            },
+            {
+              "line": 82,
+              "text": ""
+            },
+            {
+              "line": 83,
+              "text": "The plugin is an extension of the library."
+            },
+            {
+              "line": 84,
+              "text": ""
+            },
+            {
+              "line": 85,
+              "text": "**The plugin imports the library. It does not copy or reimplement it.**"
+            },
+            {
+              "line": 86,
+              "text": ""
+            },
+            {
+              "line": 87,
+              "text": "Library and plugin releases are independent."
+            }
+          ],
+          "source_version": "sha256:44bfe34b37fffab9ef55478eab094def1b751a1b844edc2bd0df2996b9bfacb8",
+          "span": {
+            "span": [
+              0,
+              28669
+            ],
+            "status": "known",
+            "unit": "utf8-byte"
+          },
+          "integrity": {
+            "source_sha256": "44bfe34b37fffab9ef55478eab094def1b751a1b844edc2bd0df2996b9bfacb8",
+            "span_sha256": "44bfe34b37fffab9ef55478eab094def1b751a1b844edc2bd0df2996b9bfacb8"
+          }
+        }
+      ],
+      "coverage": "exact source resolved; specification not proof of implementation"
+    },
+    {
+      "id": "Q4",
+      "answer": "The historical roadmap proposed contentless FTS5 discovery indexes, retaining external original sources rather than duplicating them, with source-specific extraction mapped to common coordinates. Previously unindexed sources may be scanned on demand. Promotion is planned on the sixth retrieval. The unstructured-source path is explicitly planned, not current core functionality.",
+      "evidence": [
+        {
+          "path": "knowledge-positions/ROADMAP.md",
+          "id": "ukc:v1:10bd057468df13de623dbfd412556491cc8fd7ccc8436deea54b68bce8acb3aa",
+          "lines": "7,15-16,30-32",
+          "actual_resolved_excerpt": [
+            {
+              "line": 7,
+              "text": "[SDF guide](SDF/README.md) \u00b7 [Current conformance gaps](conformance/sdf-independent-review.md). The roadmap below includes historical library plans; it is not the current Rust implementation status."
+            },
+            {
+              "line": 15,
+              "text": "| Continuity across sessions | Persist graph identities, coordinates, vectors and qualified edges; evaluate LadybugDB for larger stores; keep original sources external; portable OKF adapters | Reload in a fresh process and retrieve the same evidence without reingestion |"
+            },
+            {
+              "line": 16,
+              "text": "| Compounding knowledge | Idempotent node/edge writes; source/version hashes; independent author/index hash gates; retrieval counters with sixth-use promotion; evidence-backed write-back | Second agent benefits from first agent's discoveries without duplicate processing |"
+            },
+            {
+              "line": 30,
+              "text": "## Unstructured-source path"
+            },
+            {
+              "line": 31,
+              "text": ""
+            },
+            {
+              "line": 32,
+              "text": "Use source-specific extraction (Python AST for code, spaCy for language structure, document extraction for PDFs/text, deterministic schema mapping for structured sources). Map results to common source coordinates; build contentless FTS5 discovery indexes without duplicating originals, then generate semantic vectors and agent-selected NetworkX relationships for ingested knowledge. Use on-demand scans for previously unindexed sources and promote frequently retrieved knowledge on the sixth retrieval. Validate source resolution, hash reuse and dependency staleness across versions. This is planned, not current core functionality."
+            }
+          ],
+          "source_version": "sha256:0f13dc1b07354e553bc5bff8cc2f2fbb691be9c5ad3699d61ff53f56cba2b0e8",
+          "span": {
+            "span": [
+              0,
+              5291
+            ],
+            "status": "known",
+            "unit": "utf8-byte"
+          },
+          "integrity": {
+            "source_sha256": "0f13dc1b07354e553bc5bff8cc2f2fbb691be9c5ad3699d61ff53f56cba2b0e8",
+            "span_sha256": "0f13dc1b07354e553bc5bff8cc2f2fbb691be9c5ad3699d61ff53f56cba2b0e8"
+          }
+        }
+      ],
+      "coverage": "exact source resolved; no implementation claim"
+    },
+    {
+      "id": "Q5",
+      "answer": "Before advertising support, each declared reader/parser must publish a field crosswalk into the same UKC common-record vocabulary at the input boundary. Preserve all native fields, even those not directly indexed; missing recognized fields must be unsupported or unknown, never invented. Publish parser identity/version, actual returned fields and coordinate basis, mapping rules and lossless unindexed-field round-trip verification. HTMLParser returns start/data/end events, attributes and event positions, not a DOM tree; any hierarchy from another parser must explicitly identify its actual producer.",
+      "evidence": [
+        {
+          "path": "knowledge-positions/readers/native-to-common.md",
+          "id": "ukc:v1:8c443dd541dad917fd0b96f9bb8063e4122d1b338dd3e0eda37454a915f3f6a3",
+          "lines": "7-9,23-34",
+          "actual_resolved_excerpt": [
+            {
+              "line": 7,
+              "text": "**Do not stop at \"use OKF.\"** Every declared reader/parser MUST publish its field crosswalk into the same UKC common-record vocabulary **before** advertising that reader as supported. The crosswalk is implemented at the existing input boundary: no per-search retranslation, no AST\u2192graph\u2192vector knowledge pipeline, no mandatory global ontology. Preserve **all native fields** even when only a subset is directly indexed. A missing recognized field is represented as unsupported or unknown, never invented."
+            },
+            {
+              "line": 8,
+              "text": ""
+            },
+            {
+              "line": 9,
+              "text": "The [complete capture reference](../contracts/common-record.md) owns the common field definitions, requirement levels, provenance and missing-value rules. The reader crosswalk below provides concrete mappings into that vocabulary; it does not independently redefine the minimum record."
+            },
+            {
+              "line": 23,
+              "text": "**Mandatory parser-specific adapters.** Map *what was actually returned*, not what a different parser might have returned:"
+            },
+            {
+              "line": 24,
+              "text": ""
+            },
+            {
+              "line": 25,
+              "text": "| Reader | Native observation \u2192 UKC field(s) | Important negative proof |"
+            },
+            {
+              "line": 26,
+              "text": "|---|---|---|"
+            },
+            {
+              "line": 27,
+              "text": "| Python ast.parse | Module.body, FunctionDef.name, ImportFrom.module, lineno/col_offset/end positions \u2192 native + values, hierarchy, relations and native-coordinate location | Python AST does not return the filesystem filename; its UTF-8 column semantics are not CommonMark line maps |"
+            },
+            {
+              "line": 28,
+              "text": "| markdown-it-py CommonMark | full token attributes and children, heading_open/inline, link_open.attrs.href, map \u2192 native + actual hierarchy/link relations + source-line location | A recipe ingredient is an inline text token, **not** a parser-extracted numeric ingredient entity |"
+            },
+            {
+              "line": 29,
+              "text": "| Python html.parser.HTMLParser | handle_starttag, attrs, handle_data, getpos \u2192 native event stream + named attributes/observed href + event position | HTMLParser **does not produce a DOM tree**; a separate DOM parser may, but must declare which produced the hierarchy |"
+            },
+            {
+              "line": 30,
+              "text": "| csv.DictReader | fieldnames, rows, literal strings \u2192 native table and values; source file/row sequence \u2192 location and containment | The row values remain strings unless an explicit, qualified schema/adapter converts types; size units are unknown |"
+            },
+            {
+              "line": 31,
+              "text": "| Filesystem/no content parser | filename, extension, parent, path, byte count and actual content digest \u2192 values + source locator + containment edge + literal proximity | An opaque .wasm is discoverable before any WebAssembly parse; content semantics are **not** claimed |"
+            },
+            {
+              "line": 32,
+              "text": "| JSON/XML/TS/Rust/Word/Excel/etc. | Relevant native parser's real fields/coordinates mapped into the same common vocabulary | An unimplemented reader MUST report not_supported; naming an adapter is not evidence that it works |"
+            },
+            {
+              "line": 33,
+              "text": ""
+            },
+            {
+              "line": 34,
+              "text": "**The parser\u2019s actual output is the test oracle.** For every adapter: store original input bytes and parser identity/version; keep real original token/AST/event/row output; declare each copying/normalization rule and its coordinate basis; list native fields it intentionally exposes for direct lookup; verify lossless round-trip including all fields it does **not** expose directly. Verify representative relations and text/filename similarity against that *same* record. Cross-language conformity is evaluated against shared canonical input/expected-field fixtures, not vaguely similar examples."
+            }
+          ],
+          "source_version": "sha256:c6aaca7d6173562d7f20d63ae627ba5d2c6f9e47a1e5a773e63a003ff8b02fa0",
+          "span": {
+            "span": [
+              0,
+              5635
+            ],
+            "status": "known",
+            "unit": "utf8-byte"
+          },
+          "integrity": {
+            "source_sha256": "c6aaca7d6173562d7f20d63ae627ba5d2c6f9e47a1e5a773e63a003ff8b02fa0",
+            "span_sha256": "c6aaca7d6173562d7f20d63ae627ba5d2c6f9e47a1e5a773e63a003ff8b02fa0"
+          }
+        }
+      ],
+      "coverage": "exact source resolved, no native HTML reader implementation claim"
+    }
+  ],
+  "independent_grade": {
+    "method": "Independent manual semantic grading against sealed prewritten answer key; evidence verification matches completed public resolve trace canonical IDs and paths to exact original bytes, source digest, span digest and version at pinned Git revisions. No JITK used by grader. 0 absent/wrong, 1 partial, 2 complete for each dimension. Coverage means complete response to the asked material and honest documentation-vs-runtime limits, not universal corpus recall.",
+    "answers_sha256": "6a34561e168a96a34f7ba4c1d24fba87e10a28c3af74b0f2247d4d54dcd8208f",
+    "metadata": {
+      "seed": 20261130,
+      "prng": "Python random.Random(seed).sample(frame, 5)",
+      "sampling_frame": {
+        "repositories": {
+          "repo": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+          "dsh": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96"
+        },
+        "ordering": "repo then dsh; git ls-files ordering within each",
+        "extensions": [
+          ".md",
+          ".py",
+          ".js",
+          ".mjs",
+          ".ts",
+          ".rs",
+          ".sh"
+        ],
+        "exclude_path_components": [
+          "archive",
+          "historical-2026-07-03",
+          "lib",
+          "dist",
+          "node_modules",
+          ".github",
+          "tests",
+          "test",
+          "fixtures"
+        ],
+        "exclude_filenames": [
+          "AGENTS.md",
+          "LICENSE.md"
+        ],
+        "minimum_characters": 500,
+        "maximum_characters": 100000,
+        "encoding": "UTF-8",
+        "eligible_total": 233,
+        "eligible_by_repo": {
+          "repo": 138,
+          "dsh": 95
+        }
+      }
+    },
+    "results": {
+      "Q1": {
+        "correctness": 2,
+        "evidence": 2,
+        "coverage": 2,
+        "rationale": "All required delivery evidence and the three insufficient signals stated precisely; the additional intervention-decision distinction is corroborated by architecture lines 26\u201328. Correctly limits runtime claim to document evidence.",
+        "question": "In the SOUP drift integration, what native event must be observed to count a Gentle Mentor message as successfully delivered, and which seemingly successful signals are explicitly insufficient?",
+        "expected_answer": "Successful delivery requires a native agent/inbox/spliced session event confirming SOUP-authored message entered receiving agent inbox. A request to agent.inject(...), a drift log, or a pending delivery record are not equivalent evidence.",
+        "expected_criteria": [
+          "agent/inbox/spliced event",
+          "confirms SOUP-authored message entered receiving agent inbox",
+          "agent.inject request, drift log, pending delivery record insufficient"
+        ],
+        "expected_citations": [
+          {
+            "repo": "dsh",
+            "path": "plugins/qdev-soup-drift/README.md",
+            "lines": [
+              87,
+              100
+            ],
+            "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96"
+          }
+        ],
+        "actual_answer": "Successful delivery requires the native agent/inbox/spliced session event confirming that a SOUP-authored message entered the receiving agent inbox. An agent.inject(...) request, drift log, pending delivery record, and the intervention decision alone do not prove delivery.",
+        "actual_evidence": [
+          {
+            "path": "plugins/qdev-soup-drift/README.md",
+            "id": "ukc:v1:06abcf6272bd82bf27e7261dbc7c8e7a0028d697c134b302b9b129e05fe160d9",
+            "lines": "100",
+            "validated_resolves": [
+              {
+                "trace": "evidence/dsh-probe-1795999316.json",
+                "entry_index_zero_based": 6,
+                "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+                "span": [
+                  0,
+                  17259
+                ],
+                "checks": {
+                  "path": true,
+                  "exact_span_bytes": true,
+                  "version": true,
+                  "source_digest": true,
+                  "span_digest": true
+                }
+              }
+            ]
+          },
+          {
+            "path": "plugins/qdev-soup-drift/ARCHITECTURE.md",
+            "id": "ukc:v1:a6bc2fdeb06d4efa3bd84e89d0de7a98979b13b4719626a5b1ba974d08cb153e",
+            "lines": "26-28,65-69",
+            "validated_resolves": [
+              {
+                "trace": "evidence/dsh-probe-1795999297.json",
+                "entry_index_zero_based": 15,
+                "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+                "span": [
+                  0,
+                  6602
+                ],
+                "checks": {
+                  "path": true,
+                  "exact_span_bytes": true,
+                  "version": true,
+                  "source_digest": true,
+                  "span_digest": true
+                }
+              },
+              {
+                "trace": "evidence/dsh-probe-1795999297.json",
+                "entry_index_zero_based": 34,
+                "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+                "span": [
+                  0,
+                  6602
+                ],
+                "checks": {
+                  "path": true,
+                  "exact_span_bytes": true,
+                  "version": true,
+                  "source_digest": true,
+                  "span_digest": true
+                }
+              },
+              {
+                "trace": "evidence/dsh-probe-1795999316.json",
+                "entry_index_zero_based": 3,
+                "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+                "span": [
+                  0,
+                  6602
+                ],
+                "checks": {
+                  "path": true,
+                  "exact_span_bytes": true,
+                  "version": true,
+                  "source_digest": true,
+                  "span_digest": true
+                }
+              },
+              {
+                "trace": "evidence/dsh-probe-1795999316.json",
+                "entry_index_zero_based": 30,
+                "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+                "span": [
+                  0,
+                  6602
+                ],
+                "checks": {
+                  "path": true,
+                  "exact_span_bytes": true,
+                  "version": true,
+                  "source_digest": true,
+                  "span_digest": true
+                }
+              }
+            ]
+          }
+        ],
+        "coverage_statement": "exact source resolved; no actual plugin runtime executed"
+      },
+      "Q2": {
+        "correctness": 2,
+        "evidence": 2,
+        "coverage": 2,
+        "rationale": "All three before/after counts exact and limitations faithfully identified. The extra review gaps are also explicitly supported by lines 58\u201363; no certification overclaim.",
+        "question": "During the independent SDF improvement review, what was the reported before/after change in directed native document links, weak components, and isolates, and why do those statistics not establish complete SDK certification?",
+        "expected_answer": "Directed native document links increased 406\u2192417; weak components fell 7\u21925; isolates fell 4\u21922. These distinguish existing source relationships, native OKF headers, and derived navigation view and do not certify SDK, complete OKF path-field traversal, or semantic correctness.",
+        "expected_criteria": [
+          "406\u2192417 directed links",
+          "7\u21925 weak components",
+          "4\u21922 isolates",
+          "does not certify SDK/complete traversal/semantic correctness; counts measure observed native/derived topology not universal conformance"
+        ],
+        "expected_citations": [
+          {
+            "repo": "repo",
+            "path": "knowledge-positions/conformance/sdf-independent-review.md",
+            "lines": [
+              88,
+              92
+            ],
+            "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+          }
+        ],
+        "actual_answer": "The review used the same 106 documents and same updated native link parser. Directed native links rose 406 to 417; weak components fell 7 to 5; isolates fell 4 to 2. These are observed link/document graph statistics, not complete SDK certification, full OKF path-field traversal, or semantic correctness. The review explicitly leaves shared runnable fixtures, Rust grouping, oversized admission and live OKF round-trip validation open.",
+        "actual_evidence": [
+          {
+            "path": "knowledge-positions/conformance/sdf-independent-review.md",
+            "id": "ukc:v1:167992d64a01dd3e072f03eb1acd155dbcb5a2477e36c7ee8d331c3eff962536",
+            "lines": "58-63,84-92",
+            "validated_resolves": [
+              {
+                "trace": "evidence/barely-probe-1795999779.json",
+                "entry_index_zero_based": 3,
+                "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+                "span": [
+                  0,
+                  13576
+                ],
+                "checks": {
+                  "path": true,
+                  "exact_span_bytes": true,
+                  "version": true,
+                  "source_digest": true,
+                  "span_digest": true
+                }
+              },
+              {
+                "trace": "evidence/barely-probe-1795999779.json",
+                "entry_index_zero_based": 7,
+                "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+                "span": [
+                  0,
+                  13576
+                ],
+                "checks": {
+                  "path": true,
+                  "exact_span_bytes": true,
+                  "version": true,
+                  "source_digest": true,
+                  "span_digest": true
+                }
+              },
+              {
+                "trace": "evidence/barely-probe-1795999779.json",
+                "entry_index_zero_based": 11,
+                "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+                "span": [
+                  0,
+                  13576
+                ],
+                "checks": {
+                  "path": true,
+                  "exact_span_bytes": true,
+                  "version": true,
+                  "source_digest": true,
+                  "span_digest": true
+                }
+              }
+            ]
+          }
+        ],
+        "coverage_statement": "exact source resolved; historical review claims only"
+      },
+      "Q3": {
+        "correctness": 2,
+        "evidence": 2,
+        "coverage": 2,
+        "rationale": "Substantially exceeds the minimum three responsibilities for each product and two exclusions. Correctly states separate release and import boundary; specification distinguished from implementation evidence.",
+        "question": "Under Telemetry V2, how is ownership divided between the reusable emission library and the DSH plugin? Name at least three responsibilities of each and two things the library must not own.",
+        "expected_answer": "Library owns common observation interfaces, producer/observation definitions, emission APIs, native emitter/transport adapters, config parsing/validation, capability discovery, compatibility metadata, structured diagnostics, on-demand probing, reuse of SDKs/services; it must not own DeepSeek plugin registration, Cordis registration, Settings page, UI, Collector pipelines, durable storage, or independent OTLP. Plugin owns native DSH/Cordis registration, DI, native config persistence, lifecycle, Settings page, inspection UI, Ping/Refresh, operational status and integration of library capabilities; imports rather than copies library; releases independent.",
+        "expected_criteria": [
+          "at least three valid library responsibilities",
+          "at least three valid plugin responsibilities",
+          "at least two valid exclusions; plugin imports rather than reimplements library"
+        ],
+        "expected_citations": [
+          {
+            "repo": "dsh",
+            "path": "docs/TELEMETRY_V2_SPECIFICATION.md",
+            "lines": [
+              35,
+              87
+            ],
+            "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96"
+          }
+        ],
+        "actual_answer": "The standalone library owns common observation/producer definitions, simple emission APIs, native emitter and transport adapters, configuration parsing and validation, capability discovery, compatibility metadata, diagnostics and on-demand probing. It does not own DSH/Cordis registration, settings page/UI, Collector pipelines, durable storage or an independent OTLP stack. The native plugin owns registration, Cordis service and injection, native configuration persistence, lifecycle, settings/inspection UI, Ping/Refresh, status and chosen capability integration; it imports the tested library rather than reimplementing it and releases independently.",
+        "actual_evidence": [
+          {
+            "path": "docs/TELEMETRY_V2_SPECIFICATION.md",
+            "id": "ukc:v1:293579f345d3bf4780a0e664d504c352e011e712fee1213899c3d84083f4b120",
+            "lines": "33-87",
+            "validated_resolves": [
+              {
+                "trace": "evidence/dsh-probe-1795999297.json",
+                "entry_index_zero_based": 26,
+                "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+                "span": [
+                  0,
+                  28669
+                ],
+                "checks": {
+                  "path": true,
+                  "exact_span_bytes": true,
+                  "version": true,
+                  "source_digest": true,
+                  "span_digest": true
+                }
+              }
+            ]
+          }
+        ],
+        "coverage_statement": "exact source resolved; specification not proof of implementation"
+      },
+      "Q4": {
+        "correctness": 2,
+        "evidence": 2,
+        "coverage": 2,
+        "rationale": "All four required items stated: contentless FTS5, external originals, on-demand previously unindexed scan, sixth retrieval and planned rather than implemented status.",
+        "question": "What did the Knowledge Positions historical roadmap propose for unstructured-source discovery and repeated retrieval: which text index strategy preserves external originals, when can previously unindexed sources be scanned, and on which retrieval is promotion planned? Is this implemented core functionality?",
+        "expected_answer": "Build contentless FTS5 discovery indexes without duplicating originals; on-demand scans for previously unindexed sources; promote frequently retrieved knowledge on sixth retrieval. Explicitly planned, not current core functionality.",
+        "expected_criteria": [
+          "contentless FTS5 without duplicating originals",
+          "on-demand scans for previously unindexed sources",
+          "sixth retrieval",
+          "planned not implemented core"
+        ],
+        "expected_citations": [
+          {
+            "repo": "repo",
+            "path": "knowledge-positions/ROADMAP.md",
+            "lines": [
+              30,
+              32
+            ],
+            "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+          }
+        ],
+        "actual_answer": "The historical roadmap proposed contentless FTS5 discovery indexes, retaining external original sources rather than duplicating them, with source-specific extraction mapped to common coordinates. Previously unindexed sources may be scanned on demand. Promotion is planned on the sixth retrieval. The unstructured-source path is explicitly planned, not current core functionality.",
+        "actual_evidence": [
+          {
+            "path": "knowledge-positions/ROADMAP.md",
+            "id": "ukc:v1:10bd057468df13de623dbfd412556491cc8fd7ccc8436deea54b68bce8acb3aa",
+            "lines": "7,15-16,30-32",
+            "validated_resolves": [
+              {
+                "trace": "evidence/barely-probe-1795999779.json",
+                "entry_index_zero_based": 41,
+                "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+                "span": [
+                  0,
+                  5291
+                ],
+                "checks": {
+                  "path": true,
+                  "exact_span_bytes": true,
+                  "version": true,
+                  "source_digest": true,
+                  "span_digest": true
+                }
+              }
+            ]
+          }
+        ],
+        "coverage_statement": "exact source resolved; no implementation claim"
+      },
+      "Q5": {
+        "correctness": 2,
+        "evidence": 2,
+        "coverage": 2,
+        "rationale": "All three required crosswalk/native-field/parser distinctions stated and further actual-output oracle requirements faithfully covered. No claim that a specific native HTML reader was implemented.",
+        "question": "For the mandatory native-to-common reader crosswalk, what must be published before advertising a reader, how must unindexed native fields be treated, and why must an HTMLParser event stream not be called a DOM tree?",
+        "expected_answer": "Publish the reader field crosswalk into same UKC common-record vocabulary before declaring support; all native fields preserved even where only subset directly indexed, missing recognized field unsupported/unknown rather than invented; Python HTMLParser returns event stream (handle_starttag, attrs, handle_data, getpos), not DOM, separate DOM parser may produce hierarchy but must declare which produced it.",
+        "expected_criteria": [
+          "reader-specific field crosswalk into common UKC vocabulary BEFORE advertising support",
+          "preserve ALL native fields including unindexed; unsupported or unknown instead of invented",
+          "HTMLParser outputs native event stream not DOM; separately declare actual hierarchy producer if another parser provides DOM"
+        ],
+        "expected_citations": [
+          {
+            "repo": "repo",
+            "path": "knowledge-positions/readers/native-to-common.md",
+            "lines": [
+              5,
+              9
+            ],
+            "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+          },
+          {
+            "repo": "repo",
+            "path": "knowledge-positions/readers/native-to-common.md",
+            "lines": [
+              23,
+              34
+            ],
+            "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034"
+          }
+        ],
+        "actual_answer": "Before advertising support, each declared reader/parser must publish a field crosswalk into the same UKC common-record vocabulary at the input boundary. Preserve all native fields, even those not directly indexed; missing recognized fields must be unsupported or unknown, never invented. Publish parser identity/version, actual returned fields and coordinate basis, mapping rules and lossless unindexed-field round-trip verification. HTMLParser returns start/data/end events, attributes and event positions, not a DOM tree; any hierarchy from another parser must explicitly identify its actual producer.",
+        "actual_evidence": [
+          {
+            "path": "knowledge-positions/readers/native-to-common.md",
+            "id": "ukc:v1:8c443dd541dad917fd0b96f9bb8063e4122d1b338dd3e0eda37454a915f3f6a3",
+            "lines": "7-9,23-34",
+            "validated_resolves": [
+              {
+                "trace": "evidence/barely-probe-1795999779.json",
+                "entry_index_zero_based": 54,
+                "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+                "span": [
+                  0,
+                  5635
+                ],
+                "checks": {
+                  "path": true,
+                  "exact_span_bytes": true,
+                  "version": true,
+                  "source_digest": true,
+                  "span_digest": true
+                }
+              },
+              {
+                "trace": "evidence/barely-probe-1795999779.json",
+                "entry_index_zero_based": 67,
+                "revision": "1e9a3a88dd721d3dad9e617f1cbaf831260ec034",
+                "span": [
+                  0,
+                  5635
+                ],
+                "checks": {
+                  "path": true,
+                  "exact_span_bytes": true,
+                  "version": true,
+                  "source_digest": true,
+                  "span_digest": true
+                }
+              }
+            ]
+          }
+        ],
+        "coverage_statement": "exact source resolved, no native HTML reader implementation claim"
+      }
+    },
+    "totals": {
+      "correctness": 10,
+      "evidence": 10,
+      "coverage": 10
+    },
+    "score": 30,
+    "maximum_score": 30,
+    "qualifications": [
+      "Five seeded file samples; not a representative statistical population test or benchmark of all questions. All validated resolve traces returned full source file spans, not minimal passages. Source-backed document answers do not demonstrate the described application behaviors."
+    ]
+  }
+}

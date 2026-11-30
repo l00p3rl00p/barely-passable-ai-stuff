@@ -1,0 +1,985 @@
+{
+  "request": {
+    "operation": "answer",
+    "args": {
+      "scope": {
+        "project": "barely"
+      },
+      "question": {
+        "kind": "count",
+        "query": "First Law",
+        "method": "lexical"
+      }
+    }
+  },
+  "cold_ms": 1077.5004889997035,
+  "cold_output": {
+    "operation": "answer",
+    "destination": "ladybug",
+    "scope": {
+      "project": "barely"
+    },
+    "outcome": "completed",
+    "data": {
+      "answer": {
+        "kind": "count",
+        "value": 68
+      },
+      "evidence": [
+        {
+          "operation": "count",
+          "question": {
+            "kind": "count",
+            "query": "First Law",
+            "method": "lexical"
+          },
+          "scope": {
+            "project": "barely"
+          }
+        }
+      ],
+      "leads": [],
+      "coverage": {
+        "complete": true,
+        "limitations": [],
+        "expected_sources": 189,
+        "admitted_sources": 189,
+        "missing_sources": 0,
+        "absent_sources": 0,
+        "stale_sources": 0,
+        "unavailable_sources": 0,
+        "count_mismatch_sources": 0
+      }
+    },
+    "errors": [],
+    "operation_id": null
+  },
+  "warmup": {
+    "milliseconds": 841.0436650001429,
+    "response": {
+      "operation": "answer",
+      "destination": "ladybug",
+      "scope": {
+        "project": "barely"
+      },
+      "outcome": "completed",
+      "data": {
+        "answer": {
+          "kind": "count",
+          "value": 68
+        },
+        "evidence": [
+          {
+            "operation": "count",
+            "question": {
+              "kind": "count",
+              "query": "First Law",
+              "method": "lexical"
+            },
+            "scope": {
+              "project": "barely"
+            }
+          }
+        ],
+        "leads": [],
+        "coverage": {
+          "complete": true,
+          "limitations": [],
+          "expected_sources": 189,
+          "admitted_sources": 189,
+          "missing_sources": 0,
+          "absent_sources": 0,
+          "stale_sources": 0,
+          "unavailable_sources": 0,
+          "count_mismatch_sources": 0
+        }
+      },
+      "errors": [],
+      "operation_id": null
+    }
+  },
+  "samples": [
+    {
+      "milliseconds": 93.41158600000199,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 112.76281700020263,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 90.96521800029223,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 85.18092699978297,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 86.45767799998794,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 88.12293600021803,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 84.20381999985693,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 84.60566199983077,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 101.22757899989665,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 117.63291399984155,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 89.92473299986159,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 86.78220600040731,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 90.26261399958457,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 92.05361300018922,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 100.53358799996204,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 92.35260400009793,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 93.87557199988805,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 90.81663300003129,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 92.28010099968742,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 87.71155900012673,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "barely"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 68
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "First Law",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "barely"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 189,
+            "admitted_sources": 189,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    }
+  ],
+  "median_ms": 90.89092550016176,
+  "p95_ms": 112.76281700020263
+}

@@ -261,6 +261,15 @@ class Seam:
                     f=question.get('filters',{}); limit=f.get('limit',20); coverage['limit']=limit
                     all_edges=[e for e in k.neighbors(question['id']) if (not f.get('relation_types') or e['predicate'] in f['relation_types']) and (f.get('direction','both')=='both' or (e['subject'] if f['direction']=='outgoing' else e['target'])==question['id'])]
                     if len(all_edges)>limit: limitations.append('Bounded neighbors limit='+str(limit))
+                    expected=[]
+                    for (raw,) in k.q('MATCH (n:JItem) WHERE n.active=true AND n.record CONTAINS $id RETURN n.record',id=question['id']):
+                        for edge in json.loads(raw)['relations']:
+                            if edge['origin']!='native-parser' or question['id'] not in (edge['subject'],edge['target']): continue
+                            if f.get('relation_types') and edge['predicate'] not in f['relation_types']: continue
+                            if f.get('direction','both')!='both' and (edge['subject'] if f['direction']=='outgoing' else edge['target'])!=question['id']: continue
+                            expected.append(edge)
+                    if any(edge not in all_edges for edge in expected):
+                        limitations.append('Expected observed native relationships missing or stale; graph maintenance required')
                 leads=[{'id':question['id'],'source':k.get(question['id'])['source']}]
             return ('partial' if limitations else done),{'answer':{'kind':kind,'value':value},'evidence':[{'operation':kind,'question':question,'scope':self.project()}],'leads':leads,'coverage':{'complete':not limitations,'limitations':limitations,**coverage}}
         if op=='search':

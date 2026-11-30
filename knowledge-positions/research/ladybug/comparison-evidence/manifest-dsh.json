@@ -1,0 +1,975 @@
+{
+  "revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+  "files": [
+    {
+      "path": ".github/workflows/plugin-installable.yml",
+      "bytes": 1543,
+      "sha256": "ff37e7a0fc0035031c16b1f7caf3125e21ecc6dd4fcdf932c8b5718574c997ea"
+    },
+    {
+      "path": ".github/workflows/plugins.yml",
+      "bytes": 6529,
+      "sha256": "c6f59f77e10484e2f06fdde02cfe91b98808622af6646c52caaa48a4e08a09bf"
+    },
+    {
+      "path": ".github/workflows/strict-plugin-package.yml",
+      "bytes": 6679,
+      "sha256": "8b13c07c1b093a8b777ee1ccc4423b4850c663fa60cfa0c4ae6bd77739421dd1"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 3427,
+      "sha256": "3a7f9ba193446ed1d7bccee4993914fae22e3783c5af1648379e2576c9ff613b"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "bytes": 2045,
+      "sha256": "dd37b36d5e0fc883f3f7e683a44dd03b7b3e3965a975dbe5a9049012aca0af49"
+    },
+    {
+      "path": "ATTRIBUTION.md",
+      "bytes": 1262,
+      "sha256": "c7b30b8f6b9a7f4289abe30fb7b1286631022f2439fbf32c13f70d8130a970ce"
+    },
+    {
+      "path": "BACKLOG.md",
+      "bytes": 2037,
+      "sha256": "a284861bacd9c9ff389e5d7eab71f6a12205de71add90d62f1cf02917144ad8a"
+    },
+    {
+      "path": "COMPONENTS.md",
+      "bytes": 1473,
+      "sha256": "0f41c3195648253ba647fcc38c8b39f0037567e7f3ae8a2d91e3131981b65c05"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "bytes": 1971,
+      "sha256": "b0f6f061a1f2d64037af1168891e94ad7c428a03236fd0fcdb6b6e6117fd73cc"
+    },
+    {
+      "path": "ENVIRONMENT.md",
+      "bytes": 2017,
+      "sha256": "53d45f787a051f00f17d378fed207afe3c2f63a69e20b7add324384dd1e10968"
+    },
+    {
+      "path": "LESSONS.md",
+      "bytes": 40776,
+      "sha256": "e0b1318ff6d7890f0be5e7f0c44e7d0afc189ca01b49d17785b75b26afad8181"
+    },
+    {
+      "path": "README.md",
+      "bytes": 8860,
+      "sha256": "d574826fe1d03d0a6c10a5a6b5ff328ce5ded8f53a41e4cacfd6629ed5f06fdc"
+    },
+    {
+      "path": "ROADMAP.md",
+      "bytes": 1110,
+      "sha256": "e58440c4373a6a9dfcae8b707791f5fb7bc0630909763031b5a0e53511673bad"
+    },
+    {
+      "path": "RUNBOOK.md",
+      "bytes": 4125,
+      "sha256": "64a596b6a43082a1c648f88bf886d37064edeb5722bb169c48e2c34c79a07f79"
+    },
+    {
+      "path": "docs/TELEMETRY_V2.md",
+      "bytes": 15391,
+      "sha256": "e9e69b8d3c179e05e1c481c494bda4e20806ba741374e14efa359fd86dafed6a"
+    },
+    {
+      "path": "docs/TELEMETRY_V2_SPECIFICATION.md",
+      "bytes": 28669,
+      "sha256": "44bfe34b37fffab9ef55478eab094def1b751a1b844edc2bd0df2996b9bfacb8"
+    },
+    {
+      "path": "library/README.md",
+      "bytes": 1349,
+      "sha256": "8925f50f289fb4a6b85c74cf24e0a137c8faee5d4b9d332070988011c50cf121"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/.github/workflows/ci.yml",
+      "bytes": 3189,
+      "sha256": "55a2693e05736d11b2dc209081bc4f6780cdd29bf33d597ea47c22ea8001147c"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/.github/workflows/dsh-auto-code-correct-package.yml",
+      "bytes": 362,
+      "sha256": "ebabfda63138e38e1daa19af27f59e1e9abdcda33b67654d2d638ca2dcfcbcb5"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/.gitignore",
+      "bytes": 105,
+      "sha256": "89fd39808dfec40e85b377a41c27cd9660e8d3c99e6b164154aeed6127154020"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/.prettierrc.json",
+      "bytes": 90,
+      "sha256": "ab802c63b54f615c53b292982f49eaa0596b010b3b4f1748dbe4522bb1f4aded"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/ACC-FIX-SPEC.md",
+      "bytes": 18029,
+      "sha256": "7d0f28b73e27db71f88708114eaad77d24981727f50d056e77fa2b6413e6b081"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/AGENTS.md",
+      "bytes": 537,
+      "sha256": "4b66d8d60dc74aa053c4ed6c5bacf64c8d6e0b1a53d75e18fcc8e385ecfe2909"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/ARCHITECTURE.md",
+      "bytes": 23580,
+      "sha256": "b12c1f8ed99200e9b9bbbadef4ca799ff7de381efe0cdaa4c2db3d567b9722e7"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/ATTRIBUTION.md",
+      "bytes": 2942,
+      "sha256": "9d504d38c9a322aa4c476e58b9fb017aa96bd1ce00a3bf7286dcbf6b56402006"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/CONTRIBUTING.md",
+      "bytes": 3291,
+      "sha256": "10b19dd879736fdaa7cb97a60178e490a111d82edee78a492e0346be5d9c8c39"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/ENVIRONMENT.md",
+      "bytes": 18052,
+      "sha256": "b4e1b868aa89138ad90cb0266df48107141738352cff521dc10220c05c31167d"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/LESSONS.md",
+      "bytes": 7420,
+      "sha256": "3a521fcc815e3b7df1134916e97362f27664e32e03a74294e147fb2c61b5230c"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/LICENSE",
+      "bytes": 1083,
+      "sha256": "f41434b3b5de393cddfbaf93f4c210dc986fac107b27211d190a45c97fb91a21"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/README.md",
+      "bytes": 17044,
+      "sha256": "a8f516f04af8f1a482d78de8bd9f3caf78917653c6052453f16200b68343dd8d"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/ROADMAP.md",
+      "bytes": 805,
+      "sha256": "7ad34c519821291a2bd3dfb113e5014499c395efe0af88e34a776594cd22898e"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/RUNBOOK.md",
+      "bytes": 17024,
+      "sha256": "4e9e62e1cf4e9f6b94a805d13afe3b5f17db5faacff0e725ab0691c3be47234a"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/check.sh",
+      "bytes": 1187,
+      "sha256": "6ac80acf3a3a527927bbd6400455d7442085b74eaea35dd7d6ccb19e31c0f7fa"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/cordis.patch.yml",
+      "bytes": 2038,
+      "sha256": "cc58819c2646df627e03569f090576b43280ba9a7edda3bcb41f9b2b5b9a256b"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/eslint.config.js",
+      "bytes": 299,
+      "sha256": "50542da75969b7ff293da6f64924bc91dbc700f38cc515b45364268377d13c2c"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/hooks.json",
+      "bytes": 231,
+      "sha256": "daa1697f886d403cdd52619e5e23b58d0458381f9cf8b7c491af851fdf2a141e"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/lib/cli.d.ts",
+      "bytes": 11,
+      "sha256": "4f1bad288ada6326583a3e6a0a54d7627a03eac3b668adeea9dded12ac5656b8"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/lib/cli.js",
+      "bytes": 9796,
+      "sha256": "19e782860f90b5fcbb638fdd95c214d894ec944b92070845cb9d59cb86a45ebc"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/lib/client.js",
+      "bytes": 34527,
+      "sha256": "981d55db414d0836b9d36098a86120201f344333d6cde5287ea42ea270c7a37f"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/lib/hygiene-hook-aj0RPcpF.js",
+      "bytes": 10489,
+      "sha256": "199e6679bde802cbd65d8525c3320148ccb996bcf0f23d46c5fc9b67887c2dcf"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/lib/index.d.ts",
+      "bytes": 4576,
+      "sha256": "e434530ea1f77d478be0b27627b34785a9e37257f5f605c52e20e19df9a2958c"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/lib/index.js",
+      "bytes": 24237,
+      "sha256": "f3638cfb218517b0a9297dc4bd7c962bc8217e8ddade5594e2357fbc84f095a1"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/package.json",
+      "bytes": 6637,
+      "sha256": "af16d5a9b64c55c4bdec43c8cc8b6098251b52904c7840752f57c4537799d639"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/pnpm-lock.yaml",
+      "bytes": 147804,
+      "sha256": "ecbcc1f18c435032dfd2dd098ac6251eed9aab6ef164f297653d999071f99a7b"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/pnpm-workspace.yaml",
+      "bytes": 251,
+      "sha256": "1cf0d16c808b61be13fa803ea59dfd8ee3e7b3be4bd9fcba854a03e5c77e845c"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/scripts/check-package.mjs",
+      "bytes": 4889,
+      "sha256": "45709a334d8efe4ba72680201d67eefca672622ad7a12064121010299ab1f3b8"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/src/capabilities.ts",
+      "bytes": 5159,
+      "sha256": "97f334985e1b4acc65c6ca37faea04494d1cb7f9ee48da2eec2ed8f293b505af"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/src/cli.ts",
+      "bytes": 10863,
+      "sha256": "7785fab4650e18f3fd15b3907b4965c5c93a0e82ad199b827073f0072e539cfb"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/src/client/autocorrect-view.tsx",
+      "bytes": 20042,
+      "sha256": "2c4f54118e3a4f342fe0ea04e630eb4040275f8da312818ffb96ae5bdd9ead38"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/src/client/index.tsx",
+      "bytes": 11090,
+      "sha256": "429f19cd89fd97a124007f9e12bc642788d7ba46d1ae573de1de769ff6bb16a1"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/src/commands.ts",
+      "bytes": 3855,
+      "sha256": "448174a0ebeb822f0115940642d423abed9cafbf85c326d1d241f4d8ad1f00bd"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/src/discovery.ts",
+      "bytes": 3861,
+      "sha256": "5e3c79240e6f53ee5df125908b179f0f88d0f31b45b68c0f55a72359d2f37f25"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/src/hygiene-hook.ts",
+      "bytes": 4415,
+      "sha256": "9cce80805c1d2370b30ee94835dd99495a765b911e32cedcf1f4c09979e01f0b"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/src/index.ts",
+      "bytes": 30932,
+      "sha256": "8bfff30a869b5d4124e205d0951826a1a8404a581f044272adc61be90d8b43ff"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/src/operation-record.ts",
+      "bytes": 3053,
+      "sha256": "173e84dbd27cd3a47663bac71441fd9a45ca6021597910ab5724a0ecc4090925"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/src/readiness.ts",
+      "bytes": 5232,
+      "sha256": "a4760df7c62ae8afb5db5ab11a0a258f905ba3ccea9e212284266f88aac8febe"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/test/admission.test.ts",
+      "bytes": 3112,
+      "sha256": "8a9c7b51aa8372140e95b91fe0c2355b33b44c10d1bf39422ec344d33576363c"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/test/config.test.ts",
+      "bytes": 1239,
+      "sha256": "bc301507769a6cb1369d1b0e2839ffab393c6bc4b8034a1c23e799e4d01ccb55"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/test/discovery.test.ts",
+      "bytes": 3483,
+      "sha256": "7167a1b6c01ff406d9ec1d4c7876b1df4f003eea381e4b55de5de65159037ec8"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/test/git-isolation.setup.ts",
+      "bytes": 945,
+      "sha256": "e0e44bd073c1d769e3d7f68697cb2d4493b4ff39502286d2259a26b2cd477234"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/test/hygiene-hook.test.ts",
+      "bytes": 5300,
+      "sha256": "770ccd69039282f0dd3dde8494359629c00e6908aa606a4d1ea9430e5adbdada"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/test/lsp-routing.test.ts",
+      "bytes": 1066,
+      "sha256": "bdf452a1babf484594c8743a8a7d32519c6136c5272f9f4fe5e14634bb135223"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/test/readiness.test.ts",
+      "bytes": 1705,
+      "sha256": "da15716c7386c0c4d7461778c3c50c53a642b2153b95126a8e096a4598da555d"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/tsconfig.client.json",
+      "bytes": 366,
+      "sha256": "fe020793009424819add0d87b97031a0129db1a9d054cd05fa360e2e95445693"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/tsconfig.json",
+      "bytes": 275,
+      "sha256": "768a30cb6115cc026bfbc0a818a360c39afcd1b4b6cadc00f7f1001ee7ef32b2"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/tsdown.config.ts",
+      "bytes": 1060,
+      "sha256": "98d38ccdc181ffbfa3608cf22f16312d474fecda8cfb8916e4ece6beda3e65e8"
+    },
+    {
+      "path": "plugins/dsh-auto-code-correct/vitest.config.ts",
+      "bytes": 230,
+      "sha256": "222dbc3ac12df33adf09a225099794948f674659d93556fe186c749d13e22f44"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/.prettierrc.json",
+      "bytes": 90,
+      "sha256": "ab802c63b54f615c53b292982f49eaa0596b010b3b4f1748dbe4522bb1f4aded"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/ARCHITECTURE.md",
+      "bytes": 7418,
+      "sha256": "40111ac54e5ddaa557b52acdf38de313b00d4699c75d7971a49cf83be5c2b744"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/ENVIRONMENT.md",
+      "bytes": 3341,
+      "sha256": "017377d35494a97c5b9c618bf6d60e56b9df2da87aaa5e7fb36437e6e079520f"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/LESSONS.md",
+      "bytes": 2106,
+      "sha256": "af9d7be533c3c39712b83961946133e7a125ba92664b5a5c8cbfb421f909c0e9"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/README.md",
+      "bytes": 7802,
+      "sha256": "f6ba3619cb392c58a284939afaf42bc779900129cd91a3126a74edaf860c3b1b"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/ROADMAP.md",
+      "bytes": 675,
+      "sha256": "8392f7a825690f4fa5e3987bf381375d3cb8f11049e6627a255710abbc76b929"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/RUNBOOK.md",
+      "bytes": 4122,
+      "sha256": "9f2f766871fa979296527562af9cd88a34480f4496bef48e167af326905f3e02"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/cordis.patch.yml",
+      "bytes": 911,
+      "sha256": "9b7eb9342b2db9abebe84cb863489c851bfc1053cdb456fb27dc93fae5ba7979"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/eslint.config.js",
+      "bytes": 336,
+      "sha256": "313bf897b9378a32a871fde62be1bdc1a5e0235736fef3670b50e11290e9b2fa"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/icon.svg",
+      "bytes": 1088,
+      "sha256": "bb3fa92843950afe0312447ecd3f39786b2e1c524959a806323c4179a8a237fe"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/lib/client.js",
+      "bytes": 681895,
+      "sha256": "6cc8f370f823755d0c15869aa265db90b440e052c0efbf2453485dadefa9784f"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/lib/index.d.ts",
+      "bytes": 485,
+      "sha256": "11fb1baa67d16d1ed626d445085d396ff9d23cbbb27a00e5a203c87ee41afbe8"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/lib/index.js",
+      "bytes": 29930,
+      "sha256": "d8ec3db1de719b7ccc721f4a1a2b8528daaeb672ec2594af65875e7fc1add52c"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/locale/en.json",
+      "bytes": 255,
+      "sha256": "24b39e0deca07d05af55acc3bf0454fb65e16034270293dddf9e1dce32665554"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/package.json",
+      "bytes": 3147,
+      "sha256": "57e70582527ab4865ba789636a1783f47ba105579c879e504155e5873b8b4a8f"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/pnpm-lock.yaml",
+      "bytes": 99698,
+      "sha256": "59e04e42afb52b241b683306defe9a387036732bd965276d494b035f945c23f8"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/pnpm-workspace.yaml",
+      "bytes": 187,
+      "sha256": "46db385008654495d1725b468a1a406973d23d2c6ebd9505ee34b6c20ec5f539"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/scripts/check-package.mjs",
+      "bytes": 6398,
+      "sha256": "1f2ecd24f455f586a8cf0174c3819ecec348a85f7f332ff214e8317f5099d809"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/src/client/index.tsx",
+      "bytes": 2204,
+      "sha256": "6df28624ee923b0b909a17f4cea34634488dc8a8c6bae831dc5c487b367f7207"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/src/client/seams-view.tsx",
+      "bytes": 14360,
+      "sha256": "64f795a87fac6a4f2e0fb3cc90abf8d8ac1a6b6e352a0e8cf5ca200eaf323d08"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/src/index.ts",
+      "bytes": 5223,
+      "sha256": "d705241ce75f6d269cac3a2f32f4656a749f386a9a3941edb08c626d250e9148"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/src/inventory-service.ts",
+      "bytes": 1610,
+      "sha256": "f22470e46a2486e84924096e8108f971b1f0e6b86a3b36c4afac7c3cbf9eee10"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/src/remote-client.ts",
+      "bytes": 2016,
+      "sha256": "330d4ac846df0704a66f8dc0ae1a18725fe2df63ab813eca1790dd9fbbd4294c"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/src/seams/probe.ts",
+      "bytes": 22531,
+      "sha256": "1366777a2c4906f3c24096cc8a01d7b19c378daf6a9c55f07429094fea147e29"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/src/seams/types.ts",
+      "bytes": 6059,
+      "sha256": "0d75a6826a75a994959e4a4e99fbca92f75117e4a624e3908a85904134b8a87b"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/test/probe.test.ts",
+      "bytes": 5177,
+      "sha256": "3b48f5e5e5b99c273b2f315755b4313d7b82148f5d0b7bb6508da5c45ff26843"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/tsconfig.client.json",
+      "bytes": 314,
+      "sha256": "4f8a0f510830c1f1db2bab8a09646b35a67fbf863fb41b4b5299c88763759d4b"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/tsconfig.json",
+      "bytes": 212,
+      "sha256": "b85dc986166e1805ae5822b0e9a6e4dec820f48a85984e14fe6a3ac4c3ed6a72"
+    },
+    {
+      "path": "plugins/dsh-telemetry-seams/tsdown.config.ts",
+      "bytes": 1788,
+      "sha256": "b0c44f4bc0a5c9975fc353234a7adeea7ec7655c80d97de084a3dc8ee95618e2"
+    },
+    {
+      "path": "plugins/plugin-lessons.md",
+      "bytes": 1619,
+      "sha256": "6751f29537dcb38ffe2f51634056073655bfa4bf64a6f43dd5ceee3baca78e62"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/.gitignore",
+      "bytes": 14,
+      "sha256": "4d56952b0fb13bf8f9b6c13a6d4c34a075bac3af447636a1df4335d7576e2f97"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/ARCHITECTURE.md",
+      "bytes": 6602,
+      "sha256": "36007dd2c329a191310873f359881b172c8905d6646346c4e610460cbd30e6c7"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/BASELINE_VERIFICATION.md",
+      "bytes": 14694,
+      "sha256": "f85ea7c1d93bfe951375b3f9311802bda06cf3522aa10325931918285b968bf3"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/CHECKLIST.md",
+      "bytes": 11067,
+      "sha256": "1880181bf803ffa2ef37393a132bacd468b501ff963403459766bca8b19b11bb"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/FEATURE2_VERIFICATION.md",
+      "bytes": 12368,
+      "sha256": "64674b3dc834e330002172ebb377ce7a7b19967bf372490536b7ee80d93d6dcd"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/FEATURE3-HANDOFF.md",
+      "bytes": 2179,
+      "sha256": "315c267fca2bc1da9bbb24ba040954e9795f7dff3aef9731eb5f55f13d0a7e35"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/HANDOFF-APPENDIX11.md",
+      "bytes": 8891,
+      "sha256": "ada9ce6590f6f3398f17e8998ed6faa2f779965af8502c56e0d800abd2f9226d"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/LESSONS.md",
+      "bytes": 2527,
+      "sha256": "676e4992d222f2820814af084484d0d0d8501b40537d9799f3acba21278fc598"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/LIVE-CHECK-SETUP.md",
+      "bytes": 2829,
+      "sha256": "0191080fece82be26f3f71251f56f1042b016a3cc697a0adf6e8fc6c7c735f5a"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/NATIVE_CAPABILITY_AUDIT.md",
+      "bytes": 11474,
+      "sha256": "0284478e7aa4845cce2f517aa2c2090a064c1275d1f261d4e57826262647418d"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/README.md",
+      "bytes": 17259,
+      "sha256": "ea50eb947cce39b4684e2463716da930b25bb5fe15b67ed0c67efabda3de8f32"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/ROADMAP.md",
+      "bytes": 1638,
+      "sha256": "66de66ad548025ece22692604300004059776a9e15249dce6d35de0209bbbaf9"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/SOUP-CHAT2-BUILD-SPEC-v2.md",
+      "bytes": 24828,
+      "sha256": "f40089889368dc58b564ac2ed8ac1420e2fa539a97496746cd682436ec64b71d"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/SOUP-CHAT2-BUILD-SPEC.md",
+      "bytes": 17138,
+      "sha256": "491fad6432917729e390d71f23405ab278885f0acd74b6b60da7448452ff3246"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/SOUP-build-v2-final.md",
+      "bytes": 4005,
+      "sha256": "bba450bd41c62277fcc51647a17e6630814530690cb4b12888ed43eec56f1dbd"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/SOUP_CONCEPTS.md",
+      "bytes": 7091,
+      "sha256": "d3801ff7136de130732a433b921898b428c4b05f3967062c8836097ca943b4a7"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/archive/SOUP-REMAINING-BUILD-SPEC.md",
+      "bytes": 12210,
+      "sha256": "0f313ebb471f86196b30539c8631c02abe0b83702ec79e2c776281a839d04ff9"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/client.js",
+      "bytes": 104339,
+      "sha256": "ec4bf4f058c9de73c1ed1ec9324ab5e3447e9ebd55a0fb790c7629933d247d0f"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/cordis.patch.yml",
+      "bytes": 244,
+      "sha256": "695eb2eef2f9897243d4c44e3ab60cc624dba2acc12a16841f64e2e4e8cfe076"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/detector-settings.mjs",
+      "bytes": 2024,
+      "sha256": "175835ca1a53f31ffcd39b5f6cce48cc1fe7479ecffc6e16a08f3b4b1c8a9afd"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/dist/constants.js",
+      "bytes": 606,
+      "sha256": "1bcb47a706fec2f875ab69e27c72c91c0e455c55d922ac1aebd6dd0fab6c6fbb"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/dist/index.js",
+      "bytes": 13766,
+      "sha256": "eba046b45b719fd72ce43de3960321794b73c3c195c9490bf7f4876c8a3450ff"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/dist/live-view.js",
+      "bytes": 6657,
+      "sha256": "0c7b70783ba3eea576ebefca58b85acd7d99721ff490f318cba8d7e2b1ffce63"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/dist/live.js",
+      "bytes": 5220,
+      "sha256": "ad145c774ddb7a80d899c3a15c5b892c42d8c9e81181f586a18aeeec5752a69a"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/dist/mentor-host.js",
+      "bytes": 12807,
+      "sha256": "d9107d8451e62ffc04d1aca66c8ec401e1a6c8f803c07fb8e74afbb5b9ee4cbc"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/dist/routes.js",
+      "bytes": 13720,
+      "sha256": "a0b44ffa922230682d164ed82e5420f95da004563f8a1781769f89012b3e5a3c"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/dist/status-board.js",
+      "bytes": 3770,
+      "sha256": "f5f7555bc54b62cea2bf5ace1c28c3545808c3b0b6bbeb9ae1d00622e9fda921"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/dist/storage.js",
+      "bytes": 4637,
+      "sha256": "0dbdf87d893ea770910a8a9a7d901a32bb60a08add01b9c1fe3baa54f668a98b"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/dist/types.js",
+      "bytes": 11,
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/drift.mjs",
+      "bytes": 15309,
+      "sha256": "aa92283612de5553b808bbe91fed3198fd258ab0f0dfcb30bc4680b9ee522c23"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/icon.svg",
+      "bytes": 878,
+      "sha256": "5497c2f9bb8d0e9108d049e13812b1819131c4321305daed592566d2d3dbbb4d"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/locale/en.json",
+      "bytes": 481,
+      "sha256": "8b5144f30678fc0649f1ac342eb0b4f0fd25ab1955a7f947a44d362884c63fe3"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/mentor-actions.mjs",
+      "bytes": 10565,
+      "sha256": "a8cd08293f31b3ec6c99abfbfef3d3f95fadc4c0666607ea59e1d36c33bd715a"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/mentor-context.mjs",
+      "bytes": 1443,
+      "sha256": "8b6df3cd7c9c8a18282b6c9791d3812fbf69f06c13fac9f33127bad8dcbd0895"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/mentor-settings.mjs",
+      "bytes": 966,
+      "sha256": "277a66a1a470809fd93939eddfdaf7c87cb95335ec8eff4705920fdb08124377"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/monitor-cli.mjs",
+      "bytes": 2096,
+      "sha256": "34361b5a447e452a1805935249dd34ca211bca6bc003516ccc043a03bfbf68f5"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/monitor.mjs",
+      "bytes": 2453,
+      "sha256": "2a0756be311abd17e3515f14d49f5970db90ed6d591a407e6f9ca281bc394c26"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/notebooks/__marimo__/session/convergence_simulation.py.json",
+      "bytes": 99148,
+      "sha256": "d5ec9548601361399d7f6144005c0aa9edb0e1026271514100a55324de8ed0e2"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/notebooks/convergence_simulation.py",
+      "bytes": 7576,
+      "sha256": "69280997adeb3142bbc053bbafd9d0817d1d18e89d03b5e8279eeeac193ee685"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/notebooks/mission-scenarios.mjs",
+      "bytes": 49070,
+      "sha256": "cd27d56b1aa90ee1b4430369eb4825dd90a8b317df62642b4b88d8b96e460ad3"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/notebooks/plugin_gotchas.py",
+      "bytes": 9142,
+      "sha256": "196cadb61ff5b16c4627d034aa7eb4cfdb616733bcc84615f307f955f5d52703"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/notebooks/soup_detector_studio.py",
+      "bytes": 4183,
+      "sha256": "ffd943f66629f1f3e0f0e2576b51594ecbb975770e62d6e08ba36299ff540fa2"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/notebooks/soup_drift_node_tests.py",
+      "bytes": 10122,
+      "sha256": "9236bf2a47c81b9bf3455f8d9f57499793d1ab955725258b9129de1a882ec7a3"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/notebooks/soup_mission_scorecard.py",
+      "bytes": 27300,
+      "sha256": "46fbb27a1724a94fc9e680b8dd292661a8f97e53c1600b310e48c636683b17d3"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/package.json",
+      "bytes": 4391,
+      "sha256": "8cb397c30fd6a2458333ddd44e7a1153d70a5322eade8fbb88639e4da41d393f"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/pnpm-lock.yaml",
+      "bytes": 23769,
+      "sha256": "f0bcbb79b3774211334354056b523905b32139d5be2521150b842967e39105d9"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/reanchor.mjs",
+      "bytes": 9791,
+      "sha256": "0c76c38479e4b9b3622363a14ae776a8b7523b4a3c9045884b3d7f0dd8020c6f"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/runtime.mjs",
+      "bytes": 8457,
+      "sha256": "d0d199869d5adb8524fec601f53cfe99a9a3c35d9cb07c640eaf0eb700c08444"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/scripts/check-client.mjs",
+      "bytes": 5597,
+      "sha256": "eb581cb4de43d847d79a7f4107253f86403fbef35c71a1b7a92751f4e35e47da"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/scripts/sync-convergence-notebook.sh",
+      "bytes": 1346,
+      "sha256": "d44c4992fe5bc158e6c7968ff30c49d6260f07e134f69cc3c0516f22b6450205"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/session-registry.mjs",
+      "bytes": 2358,
+      "sha256": "ec4711ced2291830a452ea496dea6720325c4211a8d192069519a65f7251c3f6"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/session-settings.mjs",
+      "bytes": 7722,
+      "sha256": "d8a25fd917c672580da2662153a8ef9efe7940afbb65b69a0a9d8cea7cfdad63"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/soup-core.mjs",
+      "bytes": 11439,
+      "sha256": "6711ace408162de437541c637e5121eba6ad77dd6bcb8cc29727998878cdbddd"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/soup_worker.py",
+      "bytes": 1301,
+      "sha256": "922f289186f713ef4ff65be41bae6539b95d32cf5e9724e93231c058a509221f"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/src/constants.ts",
+      "bytes": 608,
+      "sha256": "b81d7b114788c3af3d109d08737871669b3133f64905b5b545d4780c4dc8fde2"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/src/index.ts",
+      "bytes": 13866,
+      "sha256": "eecf91a49e871564e11773490af73510864f220e2f4a3e991fe579b2ac925b15"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/src/live-view.ts",
+      "bytes": 6693,
+      "sha256": "4cb8b8ed479d39c4ddabf3a1ff1a416253f9112631aabb1a4b62b62bb921a8a0"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/src/live.ts",
+      "bytes": 5982,
+      "sha256": "6a190fab92b44f763729e4ac8b434e8617430da684ec1c84ae1cee39c11348a0"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/src/mentor-host.ts",
+      "bytes": 13682,
+      "sha256": "b403a05c170462dfc41108c2924ca5c5e1c4121fc921990f46def86e2e53700c"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/src/routes.ts",
+      "bytes": 12454,
+      "sha256": "85bbb94a4e930d4dfecca73990a968fe7d3af2c3e9dc1c359bd8bafb8d3c731d"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/src/status-board.ts",
+      "bytes": 4509,
+      "sha256": "5389477bf76ef5212008b621d390cfe3471af55a9e228daeea2000cc2d2c69d2"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/src/storage.ts",
+      "bytes": 5127,
+      "sha256": "67293dd328c4169413f6b29560b8e9b3385483d009e07bb050e56d05ff9b6e7f"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/src/types.ts",
+      "bytes": 6185,
+      "sha256": "e63394fcf714e5f017f37c216658e9e0188088d90442b2762b3b17962210a539"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/status.mjs",
+      "bytes": 9274,
+      "sha256": "9ace279a7ac62fc75343b8d876405a5faa6c13b3358e28ea70695f271b47d89e"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/async-consumer.test.mjs",
+      "bytes": 4475,
+      "sha256": "c9078e9556efa7b9efbe808da4dcf52fafb2f86531cfb46818e8a8b4a00bb903"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/baseline-growth.test.mjs",
+      "bytes": 7322,
+      "sha256": "74dc68c26f351c87ae691e3afc4f4d28da3f88db539e9a88744ae010c40995cd"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/bypass.test.mjs",
+      "bytes": 5003,
+      "sha256": "4b23901c854c0dd2d36fb867e9edf4851215a9ab726804a753025ffbc5ba671f"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/client-controls.test.mjs",
+      "bytes": 16317,
+      "sha256": "757df9c950b0d9f430e90c8f547315f40676f21b7be33e12492886baa2f1e839"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/component-settings.test.mjs",
+      "bytes": 9004,
+      "sha256": "7af43cadd0e8394684a98abee95fa2377b7f833cf2307ebbe463d689e9b1c98a"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/consumer-isolation.test.mjs",
+      "bytes": 6837,
+      "sha256": "b83c86947494ba5a9ea57c79122173ab4c6675839dd05f54e5c666a8daeee51d"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/core-host-alone.test.mjs",
+      "bytes": 3927,
+      "sha256": "c977ecef0f9e8806f28d94d5a84c9d808fab28f65bb2a54f7905d96afc3b7291"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/core-independence.test.mjs",
+      "bytes": 3329,
+      "sha256": "8dc8b8f98019a0bde9fdc29b0335bf85b3b53c82368447708eead86a2f789a00"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/drop-accounting.test.mjs",
+      "bytes": 1175,
+      "sha256": "3d43bbb75149b73e1a44096e35dda187ddbc03bd960707056bbe7aab4b6c33c8"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/event-order.test.mjs",
+      "bytes": 988,
+      "sha256": "eeb530fe81efa1bb97ef9d959dea52f8bfc0639c528167eaf1bb09094cf5fb4e"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/evidence.test.mjs",
+      "bytes": 4828,
+      "sha256": "42fcc3ff5ee99523367b700451f47c26614db19109e05038ae5510a74c54bd13"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/host-config.test.mjs",
+      "bytes": 24758,
+      "sha256": "5bba8b668b7369a53c81145903b0c7b382bcb44d92e299dadb488f7a44a77fd5"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/host-fixture.mjs",
+      "bytes": 10077,
+      "sha256": "c47b46c1e5b77a09cdc9bef8266fd0ffd2e88116c47793ab81a15043c6e418f4"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/in-flight-off.test.mjs",
+      "bytes": 4168,
+      "sha256": "f730923c243c5057da925c92777cb7ca820961d7113ef7c482c9c69ef7e8169a"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/intervention-evidence.test.mjs",
+      "bytes": 8118,
+      "sha256": "6e911626ddf6954b76d03ef16d5415a5426ab8c16bf3d3093681759da277de0f"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/mentor-actions.test.mjs",
+      "bytes": 13923,
+      "sha256": "c61be0d317577382ea89b58489b8e3f21aadea3315dcf85b6d0a6eba29559b5a"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/mentor-delivery-pinning.test.mjs",
+      "bytes": 15376,
+      "sha256": "13397d0a49ad45f509d9487dd718dfcb1c2b3bcd1bf9f26856ab81ff31d93019"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/native-seam.test.mjs",
+      "bytes": 5297,
+      "sha256": "09b853efe4a1b9cdc8da768fbd7aa412dbb9674caed998dc13fa3374fa1c69a5"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/off-is-off.test.mjs",
+      "bytes": 4095,
+      "sha256": "857f0b805f421e46c0fbfaf2686f56a5909a7653002bdfc2a06df0114c98e360"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/policy.test.mjs",
+      "bytes": 8529,
+      "sha256": "3accfd153939409e60d90c2f7af14ba12c1946220bc38390e6433c4ce955bfff"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/proof-helpers.mjs",
+      "bytes": 838,
+      "sha256": "2bc82eb26b338f6844a6e9ea525f62de592e854bd3a0e259b36c0ac96a26080c"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/proof-p1-decoupling.test.mjs",
+      "bytes": 3522,
+      "sha256": "fcc13b9d762565938edef43c644bf17c66442c0adf7139f2aa2d467101339ce1"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/proof-p2-p4-host-logic.test.mjs",
+      "bytes": 8383,
+      "sha256": "a3005a3563c71e6f93ece52fa84ecb9444684edd628fdc59d86031267c98a5d2"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/proof-p5-reconfigure.test.mjs",
+      "bytes": 5210,
+      "sha256": "95c707572eba0982127cd9e15aef3b97558479c27f64fe9b0eea49a7747417d2"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/proof-p6-adapter.test.mjs",
+      "bytes": 3625,
+      "sha256": "d869709761b336868a319e276b674513f9927544435ce274461d582caae40b45"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/runtime-config.test.mjs",
+      "bytes": 5840,
+      "sha256": "468c862afab065618421a5026d2a31d74181abc8619236dcde802bf5b8620cf2"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/session-controls.test.mjs",
+      "bytes": 44187,
+      "sha256": "6af999e353159919c7830bdeb353790aba9995c3e519b60a7a3b1d64ccf30d48"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/session-host.test.mjs",
+      "bytes": 65326,
+      "sha256": "f0cddcb635b4cf4d388a084341690530f4d7ba665e9c1c16b1fea655afc31fcb"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/session-settings.test.mjs",
+      "bytes": 15255,
+      "sha256": "f09933958420091f61bc8f1ba7bef3807ad0df2f3780f749ce149617ca6ccc9b"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/test/tool-evidence.test.mjs",
+      "bytes": 1596,
+      "sha256": "4e279187d15ac0166275866a67eea99ef13ac372efb648b6412f89ebb536ce2b"
+    },
+    {
+      "path": "plugins/qdev-soup-drift/tsconfig.json",
+      "bytes": 489,
+      "sha256": "b7bf1429577592e10fe991c2b79fcd53d4d934ac62abc02d36ec293a64b5dcda"
+    },
+    {
+      "path": "scripts/check-installable.mjs",
+      "bytes": 5354,
+      "sha256": "86d6972ae0703c3fcfe37698b94e6d3bc891c2227dde9f1549375cdaa885a0c1"
+    },
+    {
+      "path": "scripts/export-marimo-notebook.sh",
+      "bytes": 2942,
+      "sha256": "b9ab3833ca6cad6ee90ac7b3cf7a8da28b5c6e52d22d0f12778e0573f0b0829d"
+    }
+  ]
+}

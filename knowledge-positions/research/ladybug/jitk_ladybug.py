@@ -222,6 +222,57 @@ class Kit:
                 for e in r['relations']: self.edge(e)
             self.q('MERGE (r:JReceipt {sourceKey:$k}) SET r.version=$v,r.count=$n',k=key,v=version,n=len(records))
         return {'key':key,'status':'admitted','count':len(records)}
+    def observed_edge_gaps(self,scope='.',contains_only=False):
+        # Compare actual native endpoints and canonical payload, not node receipts.
+        # Source observations in records are authoritative for deterministic topology.
+        key=self.key(self.path(scope))
+        rows=self.q('MATCH (n:JItem) WHERE n.active=true RETURN n.sourceKey,n.record') if key=='.' else self.q('MATCH (n:JItem) WHERE n.active=true AND (n.sourceKey=$k OR n.sourceKey STARTS WITH $prefix) RETURN n.sourceKey,n.record',k=key,prefix=key+'/')
+        edge_query='MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.active=true AND b.active=true'
+        edge_rows=self.q(edge_query+' RETURN a.id,b.id,e.edgeKey,e.data') if key=='.' else self.q(edge_query+' AND (a.sourceKey=$k OR a.sourceKey STARTS WITH $prefix) RETURN a.id,b.id,e.edgeKey,e.data',k=key,prefix=key+'/')
+        actual={(a,b,k,d) for a,b,k,d in edge_rows}
+        gaps=[]
+        for source,record in rows:
+            for edge in json.loads(record)['relations']:
+                if edge['origin']!='native-parser' or contains_only and edge['predicate']!='contains': continue
+                payload=dump(edge)
+                if (edge['subject'],edge['target'],sha(payload),payload) not in actual:
+                    gaps.append((source,edge))
+        return gaps
+    def repair_observed_edges(self,gaps):
+        # Only repair current version-bound observations; never infer stale edges.
+        current_versions={}
+        records={i:(k,v) for i,k,v in self.q('MATCH (n:JItem) WHERE n.active=true RETURN n.id,n.sourceKey,n.version')}
+        def current(i):
+            if i not in records: return False
+            key,version=records[i]
+            if key not in current_versions:
+                try: current_versions[key]='sha256:'+sha(self.path(key).read_bytes())
+                except (OSError,ValueError): current_versions[key]=None
+            return current_versions[key]==version
+        for _,edge in gaps:
+            if current(edge['subject']) and current(edge['target']):
+                self.edge(edge)
+                self.checkpoint_if_needed()
+        self.checkpoint_if_needed(force=True)
+    def reconcile_observed_edges(self,scope='.'):
+        # A corpus admission returned missing persisted relationships; root cause unconfirmed.
+        # Verify after checkpoint, repair only known current relations, then verify.
+        gaps=self.observed_edge_gaps(scope)
+        if gaps: self.repair_observed_edges(gaps)
+        after=self.observed_edge_gaps(scope) if gaps else []
+        return max(0,len(gaps)-len(after)),after
+    def finalize_scan(self,results,scope='.'):
+        self.link_sources('.')
+        self.checkpoint_if_needed(force=True)
+        repaired,gaps=self.reconcile_observed_edges(scope)
+        missing=defaultdict(int)
+        for key,_ in gaps: missing[key]+=1
+        for r in results:
+            if r['key'] in missing:
+                r.update(status='failed',error='native_observed_edge_incomplete',missing_observed_edges=missing.pop(r['key']))
+        for key,count in missing.items():
+            results.append({'key':key,'status':'failed','error':'native_observed_edge_incomplete','missing_observed_edges':count})
+        return repaired+sum(r.get('reconciled_observed_edges',0) for r in results)
     def checkpoint_if_needed(self,force=False):
         wal=self.dbpath.with_suffix(self.dbpath.suffix+'.wal')
         if wal.exists() and (force or wal.stat().st_size>2*1024*1024): self.q('CHECKPOINT')
@@ -268,11 +319,17 @@ class Kit:
             # Native checkpoint failure is not an ordinary per-source rejection.
             # Stop rather than continue writing into an uncertain projection.
             self.checkpoint_if_needed()
+            if result['status']!='failed':
+                gaps=self.observed_edge_gaps(result['key'],contains_only=True)
+                if gaps:
+                    self.repair_observed_edges(gaps)
+                    after=self.observed_edge_gaps(result['key'],contains_only=True)
+                    result['reconciled_observed_edges']=max(0,len(gaps)-len(after))
+                    if after: result.update(status='failed',error='native_observed_edge_incomplete')
             results.append(result)
             if os.environ.get('JITK_SCAN_PROGRESS'): print(dump(result),file=sys.stderr,flush=True)
-        self.link_sources('.')
-        self.checkpoint_if_needed(force=True)
-        return {'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':time.monotonic()-start,'llm_calls':0}
+        repaired=self.finalize_scan(results,scope)
+        return {'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':time.monotonic()-start,'llm_calls':0,'reconciled_observed_edges':repaired}
     def rescan(self,scope: str='.'):
         # Explicit deleted source locator can be reconciled without scanning an absent file.
         result=self.scan(scope) if self.path(scope).exists() else {'status':'complete','results':[],'seconds':0,'llm_calls':0}
@@ -517,14 +574,27 @@ class Kit:
         actual=self.q('MATCH (n:JItem {id:$id}) RETURN n.vec',id=r['id'])[0][0]
         return self.vector_matches(r,actual)
     def audit_snapshot(self):
-        rows=self.q('MATCH (n:JItem) WHERE n.active=true RETURN n.id,n.record,n.vec')
-        records={id:json.loads(record) for id,record,_ in rows}
-        vectors={id:vec for id,_,vec in rows}
+        rows=self.q('MATCH (n:JItem) WHERE n.active=true RETURN n.id,n.sourceKey,n.record,n.vec')
+        records={}; vectors={}; problems=[]; source_keys={}
+        for id,key,record,vec in rows:
+            source_keys[id]=key
+            try:
+                r=json.loads(record)
+                if not isinstance(r,dict) or r.get('id')!=id or not {'source','location','relations','proximity','evidence','native','findings'}<=r.keys():
+                    raise ValueError('invalid record shape')
+                records[id]=r; vectors[id]=vec
+            except (ValueError,TypeError):
+                problems.append({'id':id,'source_key':key,'issue':'corrupt_record_payload'})
         links=defaultdict(set)
         for a,b,edge in self.q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.active=true AND b.active=true RETURN a.id,b.id,e.data'):
-            # Native materialized edges are stored as canonical JSON.
-            canonical=dump(json.loads(edge));links[a].add(canonical);links[b].add(canonical)
-        return {'records':records,'vectors':vectors,'links':links,'raw':{}}
+            try:
+                parsed=json.loads(edge)
+                if not isinstance(parsed,dict) or parsed.get('subject')!=a or parsed.get('target')!=b:
+                    raise ValueError('invalid edge endpoints')
+                canonical=dump(parsed);links[a].add(canonical);links[b].add(canonical)
+            except (ValueError,TypeError):
+                problems.append({'id':a,'target':b,'source_key':source_keys.get(a),'issue':'corrupt_edge_payload'})
+        return {'records':records,'vectors':vectors,'links':links,'raw':{},'problems':problems,'source_keys':source_keys}
     def snapshot_state(self,r,snapshot):
         key=r['source']['key']; rawcache=snapshot['raw']
         if key not in rawcache:
@@ -542,7 +612,10 @@ class Kit:
     def maintain(self,scope: str='.',apply: bool=False):
         if apply and not self.admin: raise PermissionError('admin required')
         issues=[]; snapshot=self.audit_snapshot(); key=self.key(self.path(scope))
-        records=[r for r in snapshot['records'].values() if key=='.' or r['source']['key']==key or r['source']['key'].startswith(key+'/')]
+        selected=lambda source: key=='.' or source==key or isinstance(source,str) and source.startswith(key+'/')
+        records=[r for r in snapshot['records'].values() if selected(r['source']['key'])]
+        issues.extend(p for p in snapshot['problems'] if selected(p.get('source_key')))
+        record_count=sum(selected(source) for source in snapshot['source_keys'].values())
         try: self.events()
         except ValueError as e: issues.append({'issue':'journal_pending','detail':str(e)})
         verification_cache={}; already=set()
@@ -560,13 +633,16 @@ class Kit:
                         issues.append({'id':id,'issue':'unresolved_discovery_evidence','edge':edge})
                         continue
                     issues.append({'id':id,'issue':'missing_edge','edge':edge})
-                    if apply and state=='exact': self.edge(edge)
+                    if apply and state=='exact' and not snapshot['problems']:
+                        self.edge(edge); self.checkpoint_if_needed()
         already={(x.get('id'),x['issue']) for x in issues}
         for r in records:
             for issue in self.verify_record(r['id'],verification_cache,snapshot):
                 if (r['id'],issue) not in already: issues.append({'id':r['id'],'issue':issue});already.add((r['id'],issue))
-        if apply: return {'before':issues,'after':self.maintain(scope)['issues']}
-        return {'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':len(records),'issues':issues,'health':'issues' if issues else 'ok'}
+        if apply:
+            self.checkpoint_if_needed(force=True)
+            return {'before':issues,'after':self.maintain(scope)['issues']}
+        return {'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':record_count,'issues':issues,'health':'issues' if issues else 'ok'}
     def status(self,scope: str='.'): return self.maintain(scope)
     def list_projects(self): return {'authority':self.authority,'root':str(self.root),'target':'ladybug'}
     def require_reset(self,confirm,operation):
@@ -743,6 +819,13 @@ def cooperative_scan(db,root,authority,admin,scope='.'):
             try: result=k.scan_one(k.path(key))
             except Exception as e: result={'key':key,'status':'failed','error':str(e)}
             k.checkpoint_if_needed(force=True)
+            if result['status']!='failed':
+                gaps=k.observed_edge_gaps(key,contains_only=True)
+                if gaps:
+                    k.repair_observed_edges(gaps)
+                    after=k.observed_edge_gaps(key,contains_only=True)
+                    result['reconciled_observed_edges']=max(0,len(gaps)-len(after))
+                    if after: result.update(status='failed',error='native_observed_edge_incomplete')
             results.append(result)
         finally: k.close()
         # A receipt is visible after the owning database closes, before the
@@ -750,10 +833,9 @@ def cooperative_scan(db,root,authority,admin,scope='.'):
         if os.environ.get('JITK_SCAN_PROGRESS'): print(dump(result),file=sys.stderr,flush=True)
     k=Kit(db,root,authority,admin,wait_lock=True)
     try:
-        k.link_sources('.')
-        k.checkpoint_if_needed(force=True)
+        repaired=k.finalize_scan(results,scope)
     finally: k.close()
-    return {'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':time.monotonic()-start,'llm_calls':0}
+    return {'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':time.monotonic()-start,'llm_calls':0,'reconciled_observed_edges':repaired}
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--db',required=True); p.add_argument('--root',required=True); p.add_argument('--authority',required=True); p.add_argument('--admin',action='store_true'); p.add_argument('--cooperative',action='store_true',help='release native owner after each scanned source'); p.add_argument('--wait-lock',action='store_true',help='wait for current native owner'); p.add_argument('operation'); p.add_argument('args',nargs='?',default='{}'); a=p.parse_args()
     legacy_op=a.operation.removesuffix('_ladybug')

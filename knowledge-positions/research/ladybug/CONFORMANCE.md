@@ -2,6 +2,8 @@
 
 **Disposition: partial implementation, not UKC/1 core certified and not production stable.** Pin ef80c4049d0fecd153160aac1173fb20bae0d056. No mock target used. Runtime Python 3.12, real-ladybug 0.15.3.
 
+**Latest rerun:** UKC-02 fails full-corpus observed-edge integrity; see [current comparative evidence](REAL-CORPUS-TEST.md). Prior results below are historical and not current certification.
+
 ## Requirement-by-requirement
 
 | ID | Result | Actual evidence / residual gap |

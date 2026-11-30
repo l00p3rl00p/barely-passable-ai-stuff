@@ -1,0 +1,40 @@
+{
+  "request": {
+    "operation": "search",
+    "args": {
+      "scope": {
+        "project": "benchmark"
+      },
+      "query": "# Quick Start\n\n## Looking for Knowledge Positions or JITK?\n\nStart at [Knowledge Positions](knowledge-positions/README.md). To build or verify a kit, go directly to the [SDF developer guide](knowledge-positions/SDF/README.md). To read the research, use [the paper](knowledge-positions/paper/README.md).\n\nThe material below is for the separate human-centered design skills in this repository.\n\n[![Focus](https://img.shields.io/badge/Focus-Human_Centered_AI-8B5CF6?style=flat-square)](https://github.com/l00p3rl00p/barely-passable-ai-stuff) [![Format](https://img.shields.io/badge/Format-Skills-00D6C2?style=flat-square)](https://github.com/l00p3rl00p/barely-passable-ai-stuff)\nThese skills aim to test code and outcomes for human centric desin and human experience design\n---\n# How to use these skills together\n\n**Step 1 - CREATE MISSION STATEMENT**: \n\nIn any GPT (clause, co-pilot, chatgpt, etc - just not the thing your testing or your AI enabled IDE) \n  - FIRST:  have a converation about your PRODUCTS MISSION. It should come out to be fairly tight, no more then 3 twitter lines. \n  - SECOND: Ask your GPT to use that created mission by droppiing in the **mission-creater** text (alternatively you can make it a GEM or PROJECT instruction or GPT before)\n    - Output two files: MISSION.MD and USER_OUTCOMES.md (if using as a skill) and text to copy into user outcomes.\n    -   It's should be good but read it.\n    -   Place if it's not there, create the USER_OUTCOMES.md file in your project's root directory.\n   \n**STEP 2 - LOAD INITAL FILES**:\n- FIRST: Place lexicon.md (located in this repo) in the root of your project\n- Load the SKILL(s) in your IDE (you can even ask your IDE to do it for you) OR Just go to use\n\n**STEP 3 - USING the SKILLS**:\nYou are now ready to red-team (Human Centric Design) and Operational Readiness Test (Human-Experience-Design)\n - Either trigger the skill within your IDE (\"/\" for Google Antigravity or \"$\" for Codex ) or ask your <AI> look up to scan:lexicon.md  and then execute the chosen skill\n   - **Human Centric Design:** Red-Team: This test for things that are broken or not working within the code that affects humans or their ability to debug it\n   - **Human Operational Design:** Operational-readiness-test: This test for things in and around the code and executio that affects human experience\n\n",
+      "method": "vector",
+      "options": {
+        "limit": 5
+      }
+    }
+  },
+  "response": {
+    "operation": "search",
+    "destination": "ladybug",
+    "scope": {
+      "project": "benchmark"
+    },
+    "outcome": "completed",
+    "data": {
+      "results": [
+        {
+          "id": "ukc:v1:c3bf5a07779b3aaf4f701bfcce31828fec0f131f61fe7833000c3d208e2cd73b",
+          "score": 0.99940025806427,
+          "method": "vector",
+          "currency": "exact",
+          "source": {
+            "authority": "benchmark",
+            "key": "README.md",
+            "version": "sha256:9442ef3657c104e5c5f69611f69b85a7f045687068790c2f6afbcb7af4e1fe3a"
+          }
+        }
+      ]
+    },
+    "errors": [],
+    "operation_id": null
+  }
+}

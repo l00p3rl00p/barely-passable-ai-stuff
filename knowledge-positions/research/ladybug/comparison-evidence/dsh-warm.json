@@ -1,0 +1,985 @@
+{
+  "request": {
+    "operation": "answer",
+    "args": {
+      "scope": {
+        "project": "dsh"
+      },
+      "question": {
+        "kind": "count",
+        "query": "onDrift",
+        "method": "lexical"
+      }
+    }
+  },
+  "cold_ms": 989.6708420001232,
+  "cold_output": {
+    "operation": "answer",
+    "destination": "ladybug",
+    "scope": {
+      "project": "dsh"
+    },
+    "outcome": "completed",
+    "data": {
+      "answer": {
+        "kind": "count",
+        "value": 13
+      },
+      "evidence": [
+        {
+          "operation": "count",
+          "question": {
+            "kind": "count",
+            "query": "onDrift",
+            "method": "lexical"
+          },
+          "scope": {
+            "project": "dsh"
+          }
+        }
+      ],
+      "leads": [],
+      "coverage": {
+        "complete": true,
+        "limitations": [],
+        "expected_sources": 194,
+        "admitted_sources": 194,
+        "missing_sources": 0,
+        "absent_sources": 0,
+        "stale_sources": 0,
+        "unavailable_sources": 0,
+        "count_mismatch_sources": 0
+      }
+    },
+    "errors": [],
+    "operation_id": null
+  },
+  "warmup": {
+    "milliseconds": 856.2365269999646,
+    "response": {
+      "operation": "answer",
+      "destination": "ladybug",
+      "scope": {
+        "project": "dsh"
+      },
+      "outcome": "completed",
+      "data": {
+        "answer": {
+          "kind": "count",
+          "value": 13
+        },
+        "evidence": [
+          {
+            "operation": "count",
+            "question": {
+              "kind": "count",
+              "query": "onDrift",
+              "method": "lexical"
+            },
+            "scope": {
+              "project": "dsh"
+            }
+          }
+        ],
+        "leads": [],
+        "coverage": {
+          "complete": true,
+          "limitations": [],
+          "expected_sources": 194,
+          "admitted_sources": 194,
+          "missing_sources": 0,
+          "absent_sources": 0,
+          "stale_sources": 0,
+          "unavailable_sources": 0,
+          "count_mismatch_sources": 0
+        }
+      },
+      "errors": [],
+      "operation_id": null
+    }
+  },
+  "samples": [
+    {
+      "milliseconds": 86.53703999971185,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 99.20341400038524,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 91.41254099995422,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 86.78012700011095,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 78.28780499994537,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 81.09904399998413,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 91.715172000022,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 94.61218799970084,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 101.3891889997467,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 89.50200200024483,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 77.64746899965758,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 88.17538099992817,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 86.93913199977032,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 106.00954700021248,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 108.34173800003555,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 78.1111050000618,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 106.3612979996833,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 93.93720200023381,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 93.48898200005351,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    },
+    {
+      "milliseconds": 92.7726659997461,
+      "response": {
+        "operation": "answer",
+        "destination": "ladybug",
+        "scope": {
+          "project": "dsh"
+        },
+        "outcome": "completed",
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 13
+          },
+          "evidence": [
+            {
+              "operation": "count",
+              "question": {
+                "kind": "count",
+                "query": "onDrift",
+                "method": "lexical"
+              },
+              "scope": {
+                "project": "dsh"
+              }
+            }
+          ],
+          "leads": [],
+          "coverage": {
+            "complete": true,
+            "limitations": [],
+            "expected_sources": 194,
+            "admitted_sources": 194,
+            "missing_sources": 0,
+            "absent_sources": 0,
+            "stale_sources": 0,
+            "unavailable_sources": 0,
+            "count_mismatch_sources": 0
+          }
+        },
+        "errors": [],
+        "operation_id": null
+      }
+    }
+  ],
+  "median_ms": 91.5638564999881,
+  "p95_ms": 106.3612979996833
+}

@@ -1,0 +1,48 @@
+{
+  "partial_before": {
+    "seconds": 0.9173867040003643,
+    "exit": 0,
+    "command": [
+      "/workspace/scratch/e1bdfdba69f5/venv/bin/python",
+      "/workspace/scratch/e1bdfdba69f5/ladybug/knowledge-positions/research/ladybug/jitk_ladybug.py",
+      "--db",
+      "/workspace/scratch/e1bdfdba69f5/evidence/subset-1.lbdb",
+      "--root",
+      "/workspace/scratch/e1bdfdba69f5/evidence/subset-1",
+      "--authority",
+      "benchmark",
+      "request",
+      "{\"operation\": \"answer\", \"args\": {\"scope\": {\"project\": \"benchmark\"}, \"question\": {\"kind\": \"count\", \"query\": \"SDF\", \"method\": \"lexical\"}}}"
+    ],
+    "stdout": "{\"operation\": \"answer\", \"destination\": \"ladybug\", \"scope\": {\"project\": \"benchmark\"}, \"outcome\": \"partial\", \"data\": {\"answer\": {\"kind\": \"count\", \"value\": null}, \"evidence\": [{\"method\": \"lexical\", \"query\": \"SDF\", \"admitted_matches\": 0}], \"leads\": [], \"coverage\": {\"complete\": false, \"limitations\": [\"Project admission incomplete or reconciliation required\"], \"expected_sources\": 1, \"admitted_sources\": 0, \"missing_sources\": 1, \"absent_sources\": 0, \"stale_sources\": 0, \"unavailable_sources\": 0, \"count_mismatch_sources\": 0}}, \"errors\": [{\"code\": \"incomplete_native_payload\", \"message\": \"Operation completed partially; inspect receipt or failure details\"}], \"operation_id\": null}\n",
+    "stderr": ""
+  },
+  "first": {
+    "seconds": 0.2549826760000542,
+    "exit": 0,
+    "command": [
+      "/workspace/scratch/e1bdfdba69f5/venv/bin/python",
+      "/workspace/scratch/e1bdfdba69f5/ladybug/knowledge-positions/research/ladybug/jitk_ladybug.py",
+      "--db",
+      "/workspace/scratch/e1bdfdba69f5/evidence/subset-1.lbdb",
+      "--root",
+      "/workspace/scratch/e1bdfdba69f5/evidence/subset-1",
+      "--authority",
+      "benchmark",
+      "--wait-lock",
+      "search",
+      "{\"query\": \"README.md\", \"method\": \"location\", \"limit\": 1}"
+    ],
+    "stdout": "[{\"id\": \"ukc:v1:c3bf5a07779b3aaf4f701bfcce31828fec0f131f61fe7833000c3d208e2cd73b\", \"method\": \"location\", \"currency\": \"exact\"}]\n",
+    "stderr": "",
+    "elapsed_since_scan_start": 1.0648048519997246,
+    "writer_active_at_response": false
+  },
+  "scan": {
+    "seconds": 1.0648787699997229,
+    "exit": 0,
+    "stdout": "{\"status\": \"complete\", \"results\": [{\"key\": \"README.md\", \"status\": \"admitted\", \"count\": 91}], \"seconds\": 0.7049351569999089, \"llm_calls\": 0}\n",
+    "stderr": "{\"count\":91,\"key\":\"README.md\",\"status\":\"admitted\"}\n",
+    "mode": "cooperative"
+  }
+}

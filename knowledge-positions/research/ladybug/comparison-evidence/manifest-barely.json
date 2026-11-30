@@ -1,0 +1,951 @@
+{
+  "revision": "29ab4d1b7e0730b422e9bbe736ae4498166a0046",
+  "selection": "lexicographic Git tracked paths; nested prefixes",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2341,
+      "sha256": "9442ef3657c104e5c5f69611f69b85a7f045687068790c2f6afbcb7af4e1fe3a"
+    },
+    {
+      "path": "historical-2026-07-03/OKFKnowlegeEvolution/Knowlege-Asset-Evolution-Spec.md",
+      "bytes": 21680,
+      "sha256": "dfe519bd2a8f00af7746307bd277d981f40f84d84816169ed1b6763cac6dddfe"
+    },
+    {
+      "path": "historical-2026-07-03/OKFKnowlegeEvolution/LICENSE",
+      "bytes": 1067,
+      "sha256": "ab7332266d7fc49b3e642d43e169baeaa6196415c2107cb634407cfda6a84e17"
+    },
+    {
+      "path": "historical-2026-07-03/OKFKnowlegeEvolution/README.md",
+      "bytes": 766,
+      "sha256": "531b339c67468b504179de3719819578addfb4a22e4e00d753720eddbf352885"
+    },
+    {
+      "path": "historical-2026-07-03/OKFKnowlegeEvolution/attribution.md",
+      "bytes": 994,
+      "sha256": "90e1a5ce338517d7bc11d959d4931d301e0e9db272c22c064602eec58046b71d"
+    },
+    {
+      "path": "historical-2026-07-03/README.md",
+      "bytes": 342,
+      "sha256": "33793fa0ec399a03c894f592b9b5c0f6488b65fd7b53c8335085914de5a47dbf"
+    },
+    {
+      "path": "historical-2026-07-03/Skils/README.md",
+      "bytes": 1680,
+      "sha256": "9f1e9d312934357129d9cabb3d24554bcd309c066710d5dfb0743bade79f5487"
+    },
+    {
+      "path": "historical-2026-07-03/Skils/lexicon.md",
+      "bytes": 2354,
+      "sha256": "8b7fbbcbabf07a61dd53dd44b430d7a6b1da88c16c8fe18ee3433cb77401a890"
+    },
+    {
+      "path": "historical-2026-07-03/Skils/mission-generator.md",
+      "bytes": 2643,
+      "sha256": "11c306ee5347dafc40be1cb5832412c00e241a4d72132fcc9c54c6a36f0d9d12"
+    },
+    {
+      "path": "historical-2026-07-03/Skils/red-team-skill",
+      "bytes": 10036,
+      "sha256": "d8c37283b404968360e99336db3f9685d6192b73eb0265070ce5f8ef3acd70cf"
+    },
+    {
+      "path": "knowledge-positions/ARCHITECTURE.md",
+      "bytes": 12605,
+      "sha256": "d8aad546e2231654bc8a15e86ce3ee95887c6b5dc5acd0598b0e35a75a6a5826"
+    },
+    {
+      "path": "knowledge-positions/ATTRIBUTION.md",
+      "bytes": 2698,
+      "sha256": "553e52036bcaf9158b0600bab8232b0392b718c2890ce94c20fff7c877962161"
+    },
+    {
+      "path": "knowledge-positions/BACKLOG.md",
+      "bytes": 3510,
+      "sha256": "8939c69f2338b73f4b557d53ff099f1a200057ba56d3dfc7425a85c5c6e52c92"
+    },
+    {
+      "path": "knowledge-positions/CONTRIBUTING.md",
+      "bytes": 1358,
+      "sha256": "6766dc8b4598ad7ead0e52c37f3aaff1a9f1ab8723fccd1e1381511d74e0c49b"
+    },
+    {
+      "path": "knowledge-positions/CORE_VOCABULARY.md",
+      "bytes": 17902,
+      "sha256": "9c5e9b64d8d1712fa7c8768ee31c2d451382abd68fde79ce9ce1ffb9808e4ad7"
+    },
+    {
+      "path": "knowledge-positions/COVERAGE.md",
+      "bytes": 12006,
+      "sha256": "621e581cebb6848a98f6d40d4202ada16372948274366d8fc583a237a3dd9d96"
+    },
+    {
+      "path": "knowledge-positions/ENVIRONMENT.md",
+      "bytes": 7176,
+      "sha256": "4b6913838db163f3f8ba80f7ff063a43fc5105a48ed5127ad58114abb3f55074"
+    },
+    {
+      "path": "knowledge-positions/Knowledge-Asset-Evolution-Spec-v1.6.3.md",
+      "bytes": 61885,
+      "sha256": "6bdce7da8f2c516435a31b3c6cea52343aca67cc34f26291f39b65fbdc3e693b"
+    },
+    {
+      "path": "knowledge-positions/Knowledge-Asset-Evolution-Spec-v1.6.5.md",
+      "bytes": 64810,
+      "sha256": "b9efc758abc902e7a2e8e038b93937c09af02235d7cfe304317e1a7e4becfd92"
+    },
+    {
+      "path": "knowledge-positions/Knowledge_Graph_Relationships_and_Enrichment.md",
+      "bytes": 13278,
+      "sha256": "6ed815df0bb343354acb849ad4104593a70c912438b0d78d8a3969d09b0b2bd9"
+    },
+    {
+      "path": "knowledge-positions/LOCATION_ACCESS.md",
+      "bytes": 11469,
+      "sha256": "cd90aa0313b7085c97fe4a89fcdce76d4df47292401a72ea466ae8f915e7d262"
+    },
+    {
+      "path": "knowledge-positions/MISSION.md",
+      "bytes": 969,
+      "sha256": "e0dc328936fd9f90fd2fba77fbfc1c2fc5ea8875f83d4c49f280f20730a4bf8a"
+    },
+    {
+      "path": "knowledge-positions/README.md",
+      "bytes": 16112,
+      "sha256": "97c34404c40595da44f30e46d02a9ebbc39f24b1330f5d1376aeaf742fcab738"
+    },
+    {
+      "path": "knowledge-positions/ROADMAP.md",
+      "bytes": 5291,
+      "sha256": "0f13dc1b07354e553bc5bff8cc2f2fbb691be9c5ad3699d61ff53f56cba2b0e8"
+    },
+    {
+      "path": "knowledge-positions/RUNBOOK.md",
+      "bytes": 13430,
+      "sha256": "21ea0d1e98f6496114299f52fa6f3ae1a5f9f55095e6f76d00b2a7d221227943"
+    },
+    {
+      "path": "knowledge-positions/SDF/INVESTIGATION-editorial-relationship-provenance-TODO.md",
+      "bytes": 3169,
+      "sha256": "cd9aa5e672b5e550cd8c31a781c1474533335fa2666fed0eddeec783d115367a"
+    },
+    {
+      "path": "knowledge-positions/SDF/INVESTIGATION-editorial-relationship-provenance.md",
+      "bytes": 3441,
+      "sha256": "58bb59afd3aa1853a6b67abbaf5af4b696672939ebbff599cc5195b825a00013"
+    },
+    {
+      "path": "knowledge-positions/SDF/README.md",
+      "bytes": 12198,
+      "sha256": "107bd54686ea0fec584dcc13f8c139b53e3255d2a8af711c7230a6ea5f18e450"
+    },
+    {
+      "path": "knowledge-positions/SDF/examples/DETERMINISTIC-HISTORICAL-RELOCATION.md",
+      "bytes": 9920,
+      "sha256": "5c047918c56f56363e7f309454ac40c1406001e594024bd28692ff45b3df68ad"
+    },
+    {
+      "path": "knowledge-positions/SDF/examples/DETERMINISTIC-RECONSTRUCTION-HUMAN-REVIEW.md",
+      "bytes": 6023,
+      "sha256": "10a6e9e561f1f0b0aff6209393422262a280681c78745549c32df566cd34ea71"
+    },
+    {
+      "path": "knowledge-positions/SDF/examples/README.md",
+      "bytes": 14225,
+      "sha256": "038c0bff5aa284836c503cdbfe884a232a13e81c674ffdd72a45302dee4c491f"
+    },
+    {
+      "path": "knowledge-positions/SDF/examples/rebuild-paper-index.mjs",
+      "bytes": 7455,
+      "sha256": "c25e2487e744226ad418327bbf230cff7474b2370325a2b830ad7fb7fa93e9c2"
+    },
+    {
+      "path": "knowledge-positions/SDF/examples/reconstruct-enrichment.mjs",
+      "bytes": 10902,
+      "sha256": "c6dc4597949d6711632de7e0145e603c80c0c4a2117aac64429860c490ffea11"
+    },
+    {
+      "path": "knowledge-positions/SDF/examples/reconstruct-enrichment.py",
+      "bytes": 12389,
+      "sha256": "325b49a7a9794666d6af319e9e9eb335087150626c538dc0fffbefc6df1b2442"
+    },
+    {
+      "path": "knowledge-positions/SDF/examples/relocate-historical-edges.py",
+      "bytes": 12834,
+      "sha256": "eeb15d7a8ca6774011e06402744e0efa414777d8d0db80f22ee22555d249f8ea"
+    },
+    {
+      "path": "knowledge-positions/adapters/README.md",
+      "bytes": 1557,
+      "sha256": "5c9cca83f3767ec403f7ee42eeeab1205240bd82cfa8c0839cb7794069f97901"
+    },
+    {
+      "path": "knowledge-positions/adapters/omnigraph/agent-startup.md",
+      "bytes": 1722,
+      "sha256": "75ab3e3e27d0b6f8794e573da08598461f93cc94b1823436d39292906e902e83"
+    },
+    {
+      "path": "knowledge-positions/adapters/omnigraph/jitk-host-contract.md",
+      "bytes": 1496,
+      "sha256": "4fd8d695bbfffae35b029c7e14ed287f90a227f9723216425c956a7c97d18fc0"
+    },
+    {
+      "path": "knowledge-positions/agent.md",
+      "bytes": 1468,
+      "sha256": "f84554a8f1fac237dcd4217a9c60782fdd9cd9e8c4347c6dda7f193988f6b689"
+    },
+    {
+      "path": "knowledge-positions/archive/knowledge-positions-skill-2026-11-21/README.md",
+      "bytes": 1965,
+      "sha256": "0009c3449f246927a437e9e353745305c50872fef4f096ec2f28808d9058f631"
+    },
+    {
+      "path": "knowledge-positions/archive/knowledge-positions-skill-2026-11-21/SKILL.md",
+      "bytes": 19768,
+      "sha256": "d42cbe564ff3e7b1acd5bf8a1a5e414c902b52557879a5dd0346b08a831158be"
+    },
+    {
+      "path": "knowledge-positions/archive/knowledge-positions-skill-2026-11-21/append-to-skill.sh",
+      "bytes": 2172,
+      "sha256": "2e7369d8fe997ad91e6b5f40ea47c2637a3195a09ccf979d425f55bb88459d01"
+    },
+    {
+      "path": "knowledge-positions/archive/knowledge-positions-skill-2026-11-21/jitk.md",
+      "bytes": 3913,
+      "sha256": "d0bc8f9130d6e29e2ecb02a26cb096c9331387374e9ca4503e07790ac0adc4ce"
+    },
+    {
+      "path": "knowledge-positions/capture.py",
+      "bytes": 6569,
+      "sha256": "5ecfd46820f3adc18329ec1b539992e9a370e12cd06207d3fb664c20d13d8483"
+    },
+    {
+      "path": "knowledge-positions/conformance/README.md",
+      "bytes": 998,
+      "sha256": "6478ed9179b5421e61c1cb85d5290695591f077bf88c5eabdfa1ca9a33fd8f0e"
+    },
+    {
+      "path": "knowledge-positions/conformance/characterization.md",
+      "bytes": 2505,
+      "sha256": "9aef52dc0dc6c648cfbc354cd3b6efb60c6544eb47cb2cd4bd9408f1a4251df4"
+    },
+    {
+      "path": "knowledge-positions/conformance/requirements.md",
+      "bytes": 20908,
+      "sha256": "e9ebef43f362e75114c8d08c3148e1d67e095144782d3d995d958dd7a4232ddb"
+    },
+    {
+      "path": "knowledge-positions/conformance/scanner-emitter-checklist.md",
+      "bytes": 9883,
+      "sha256": "1e96368d5a8e682e9df541acb13d72acdbe6760f9019e56745f847f9f4e0fc7c"
+    },
+    {
+      "path": "knowledge-positions/conformance/sdf-independent-review.md",
+      "bytes": 13576,
+      "sha256": "be8a451000bd6fb86ec4296973bbb37ebe8c24f43be2a52474bc2b2917316f3e"
+    },
+    {
+      "path": "knowledge-positions/contracts/README.md",
+      "bytes": 735,
+      "sha256": "1cb8cb3d2d15be51586a6cd55dfdabf34b4c9c925fdff3c913b7a9eba89065cd"
+    },
+    {
+      "path": "knowledge-positions/contracts/common-record.md",
+      "bytes": 11638,
+      "sha256": "1db4a1ed2c731739215cfbd905aab4bf500b921b157224baf1251162dc088419"
+    },
+    {
+      "path": "knowledge-positions/contracts/first-law.md",
+      "bytes": 5969,
+      "sha256": "32bccf7b67960b769d3e6eee863d0087a15d837e241bd20a13f9da35f55919ba"
+    },
+    {
+      "path": "knowledge-positions/contracts/mcp-operations.md",
+      "bytes": 12135,
+      "sha256": "6039795f79869fd83813270ee15ee6ee84831419023685e0b62ea392c707d2ee"
+    },
+    {
+      "path": "knowledge-positions/contracts/native-ingestion.md",
+      "bytes": 6239,
+      "sha256": "704ce65a8ec0a04ad59414ffb646d610d5edbf237a980beeb0261216c316404f"
+    },
+    {
+      "path": "knowledge-positions/contracts/positions.md",
+      "bytes": 2222,
+      "sha256": "62ca0f1b028d17080c63a7c6507229609991957e7362b79645ed5b1d9f2b1c65"
+    },
+    {
+      "path": "knowledge-positions/contracts/public-operations.md",
+      "bytes": 7226,
+      "sha256": "6a5bd9c58a66bbdaa696edf7237686932788c45c007b3b08f6f8b8028c1cef08"
+    },
+    {
+      "path": "knowledge-positions/core/README.md",
+      "bytes": 732,
+      "sha256": "d21d2fda39eb88d6cee36689c4269215eafbf92de486bfa37de23f05a2380b4d"
+    },
+    {
+      "path": "knowledge-positions/core/agent-contribution.md",
+      "bytes": 955,
+      "sha256": "1526511e5eb3beb5ad5795f5853a9db8d43bbef36d015d910e4f71d97ba1ed58"
+    },
+    {
+      "path": "knowledge-positions/core/identity.md",
+      "bytes": 2542,
+      "sha256": "5f8eb2b65703fb8acf147ad7ecdf927a28608d2b46e1904d96d77b90329c5d76"
+    },
+    {
+      "path": "knowledge-positions/core/known-location-and-recovery.md",
+      "bytes": 3458,
+      "sha256": "a90c854f8e8850d332121768e154e2e2186f0d3c5c6bfbb04f89a910eeaaf651"
+    },
+    {
+      "path": "knowledge-positions/core/lifecycle.md",
+      "bytes": 35949,
+      "sha256": "e42c0909ac4e65b9f29dba5aae4753f46e6e14d35614f55268aedce15adcb59b"
+    },
+    {
+      "path": "knowledge-positions/core/on-touch-recovery.md",
+      "bytes": 2452,
+      "sha256": "8910c431b36da46ebd7d1aab5db5fef5c07c85cdd25eb19723f74903675564ef"
+    },
+    {
+      "path": "knowledge-positions/core/relations-and-enrichment.md",
+      "bytes": 3338,
+      "sha256": "9a11f1b3fd387a6c16cfbe0e06a1f8eafa61ea864152585282df5629b54105aa"
+    },
+    {
+      "path": "knowledge-positions/core_operations.py",
+      "bytes": 5214,
+      "sha256": "8d14617d8c1496b736b42e354c7f1695dd2936ace1d19d2b319458050fe76c78"
+    },
+    {
+      "path": "knowledge-positions/diagrams/knowledge-loop.svg",
+      "bytes": 3553,
+      "sha256": "f887ada7e509919b8431b3d47879527ab81ae8eca6beb24b19649ded1b62b872"
+    },
+    {
+      "path": "knowledge-positions/docs/README.md",
+      "bytes": 1172,
+      "sha256": "5df9ee01f74c3abbe305952951f97f7caeea21cd588fd9c93e49e180e9327ddf"
+    },
+    {
+      "path": "knowledge-positions/docs/agent-knowledge-overview.md",
+      "bytes": 622,
+      "sha256": "728950b9b52e785b4b2ff9db76f72c6fa49a312270aa720658ffd50973743f7a"
+    },
+    {
+      "path": "knowledge-positions/docs/authority-and-evidence.md",
+      "bytes": 12633,
+      "sha256": "24e19a3e5705c3975590bed341c14194ef18a246661fed6bf4f1f07c27b641a0"
+    },
+    {
+      "path": "knowledge-positions/docs/component-and-capability-map.md",
+      "bytes": 7121,
+      "sha256": "bb41c4b04e07e20554c12b9e07ae053e74d469566902a357d87c0999789dda59"
+    },
+    {
+      "path": "knowledge-positions/docs/implementer-guide.md",
+      "bytes": 19099,
+      "sha256": "d8961785cd52e5300bcf9225073d86e0a019e579526cf5c425ef2dbb1d8f6f3c"
+    },
+    {
+      "path": "knowledge-positions/docs/jitk-architecture-and-ingestion.md",
+      "bytes": 15641,
+      "sha256": "488be331f82c04b04c3ee2a32efb77c34b1c16a6a8a8e759f406903bd727c05e"
+    },
+    {
+      "path": "knowledge-positions/docs/operational-mcp-template.md",
+      "bytes": 17632,
+      "sha256": "f7c211627c49f2fd9636bcc1cb6ff2d12e047cda5fca7d480bf0d2533c682eba"
+    },
+    {
+      "path": "knowledge-positions/docs/python-library-guide.md",
+      "bytes": 14417,
+      "sha256": "a0ed4fa026d63d64608fda9d8c5b33cc38488ac1c3c267548651265129e8be49"
+    },
+    {
+      "path": "knowledge-positions/docs/resonance.md",
+      "bytes": 5820,
+      "sha256": "5d7f32f1c25c0b1b3d268544d46c3a8bd8c59bce9d31c6b416145312176b50a4"
+    },
+    {
+      "path": "knowledge-positions/docs/sdk-reference-usage.md",
+      "bytes": 1262,
+      "sha256": "aef5f2004a0bb479ff9603a5186eb05b0619a95cfb674f89316d955ea1d23f6d"
+    },
+    {
+      "path": "knowledge-positions/examples/README.md",
+      "bytes": 3467,
+      "sha256": "850dd744ce576110cf0c88da8ea868a935327dc31793f062e650b193571dba6e"
+    },
+    {
+      "path": "knowledge-positions/examples/gps/.gitignore",
+      "bytes": 37,
+      "sha256": "f43a1655423d31f834eaa2d9b2356fb01dead77f3f01a89be4373c8f449e7a99"
+    },
+    {
+      "path": "knowledge-positions/examples/gps/README.md",
+      "bytes": 3055,
+      "sha256": "99511f5120586bb4e155401453df069c7828ee622e8ffad382f1ce25c72d4bf5"
+    },
+    {
+      "path": "knowledge-positions/examples/gps/gps.py",
+      "bytes": 3418,
+      "sha256": "7c7fe717255b530059967b693487e54502c57e6434955247c9500b0421a0a704"
+    },
+    {
+      "path": "knowledge-positions/examples/gps/source.txt",
+      "bytes": 2270,
+      "sha256": "c8011e71a141e68d87b740ab138df63e5fe0c8a20f27d1b6100913dde9fb4e02"
+    },
+    {
+      "path": "knowledge-positions/examples/knowledge_positions_demo.ipynb",
+      "bytes": 4042,
+      "sha256": "9c05130545884719d0c785e92774f903ea120b2131453847130c705127e89776"
+    },
+    {
+      "path": "knowledge-positions/examples/knowledge_positions_demo.py",
+      "bytes": 2594,
+      "sha256": "de5eb165a5800966d4ba362646e8f6ca89e2801705d1d2923963409d2a4e3141"
+    },
+    {
+      "path": "knowledge-positions/examples/native-lifecycle/README.md",
+      "bytes": 6861,
+      "sha256": "570ab8133ebba8a1d06345e4d259de5e357e7d32e80f9ebe4a0dcac7784903e8"
+    },
+    {
+      "path": "knowledge-positions/examples/native-lifecycle/native_sqlite.py",
+      "bytes": 13228,
+      "sha256": "a513c09c6f402a140f60119222deeb9e3c629c7e8ecae28edcdf49deed15bd14"
+    },
+    {
+      "path": "knowledge-positions/examples/sdk_first_use.py",
+      "bytes": 3257,
+      "sha256": "417f856ba7669680673deb85097a6f6539c722480fb13420878a5a300b219e3d"
+    },
+    {
+      "path": "knowledge-positions/examples/source-mappings.md",
+      "bytes": 10118,
+      "sha256": "64a9c5ac99ba570aa19e8a7839929d004f2f24b45831d60d3634e1cb2ccea4dc"
+    },
+    {
+      "path": "knowledge-positions/index.md",
+      "bytes": 113531,
+      "sha256": "67a01c2ca697725d43734a36add6823d8d35d695354d89e408d35b988d5ad6d5"
+    },
+    {
+      "path": "knowledge-positions/knowledge_positions.py",
+      "bytes": 40835,
+      "sha256": "a49240a6167ea31fa73016ab0febf80edf26b69decc516b85127e4817b5a0907"
+    },
+    {
+      "path": "knowledge-positions/languages/README.md",
+      "bytes": 542,
+      "sha256": "f00173d12eaf6653f635df6edfa6b2fd5a2cccc1d29b011492e89ea6b329ba8d"
+    },
+    {
+      "path": "knowledge-positions/languages/python/README.md",
+      "bytes": 1726,
+      "sha256": "1af00bae04e8218a739bf5f6be896883cd8b7b2e1a6c90aadd4920adae4a4358"
+    },
+    {
+      "path": "knowledge-positions/languages/rust/README.md",
+      "bytes": 4829,
+      "sha256": "80923a8a91e9f25becc1e0e6217e9fb888329b9b3df9579d2aad7fd255406be5"
+    },
+    {
+      "path": "knowledge-positions/languages/typescript/README.md",
+      "bytes": 1113,
+      "sha256": "510879630aebddd3b97b44576682fe300484122b59cd41379ce82f17bca5b5f6"
+    },
+    {
+      "path": "knowledge-positions/methods/README.md",
+      "bytes": 690,
+      "sha256": "77c8f11740a9d78d131bd43d037e29076c0f996ff01e5eb66db2b00e2468a6a5"
+    },
+    {
+      "path": "knowledge-positions/methods/agent-capabilities.md",
+      "bytes": 8224,
+      "sha256": "e9c4a3e41cf0df7d42aa5cc56d7a907766c3e70f14ab88353575c4d19bfa52b7"
+    },
+    {
+      "path": "knowledge-positions/methods/agent-knowledge-access.md",
+      "bytes": 1546,
+      "sha256": "794400a4faa99aa94a05282e34fdc895a11676bceed698dd8d53295c8b1c7bbe"
+    },
+    {
+      "path": "knowledge-positions/methods/algorithm-crosswalk.md",
+      "bytes": 2785,
+      "sha256": "69d654393ec45889a6c26ea4957b21e52211b8a60b2c94996eef314ced62de39"
+    },
+    {
+      "path": "knowledge-positions/methods/graph-contract.md",
+      "bytes": 3206,
+      "sha256": "fb2708f2f957ada1d6c20932111439c614836ebdf376bd741239190cfdb163e0"
+    },
+    {
+      "path": "knowledge-positions/methods/local-discovery-priority.md",
+      "bytes": 1144,
+      "sha256": "12ba53f13a9a08985489c5f227585c00bf9e7d26f6bba8a0bd105fbcbb4997bb"
+    },
+    {
+      "path": "knowledge-positions/methods/proximity.md",
+      "bytes": 1894,
+      "sha256": "bf19cb4d772861fed99eec94bae549147f0092aea8e90af42199a8f2be0658e7"
+    },
+    {
+      "path": "knowledge-positions/methods/retrieval.md",
+      "bytes": 4468,
+      "sha256": "00216bb71bd79fae4844126d5d854da7dd77ad786b3c23cdf1939737110ce21f"
+    },
+    {
+      "path": "knowledge-positions/paper/README.md",
+      "bytes": 2895,
+      "sha256": "59aa87aeecb890a32d5fdc9c40d27818d7c9b8864abcfa1fc0a841cb8ac6c8eb"
+    },
+    {
+      "path": "knowledge-positions/pyproject.toml",
+      "bytes": 918,
+      "sha256": "bdd5d03941e47ac6c64a8d210d9002d39053be6c686782a40006d769e1bdb3f4"
+    },
+    {
+      "path": "knowledge-positions/readers/README.md",
+      "bytes": 620,
+      "sha256": "e8b8a2e6c92b444185aad79af7877680976da4a78f0bc6acb196dfeac90d7602"
+    },
+    {
+      "path": "knowledge-positions/readers/native-parser-fidelity.md",
+      "bytes": 11778,
+      "sha256": "c948cb74cefeab079fe6ea3d72afd0b51f06e792d988a051c7fd2876b36759cd"
+    },
+    {
+      "path": "knowledge-positions/readers/native-to-common.md",
+      "bytes": 5635,
+      "sha256": "c6aaca7d6173562d7f20d63ae627ba5d2c6f9e47a1e5a773e63a003ff8b02fa0"
+    },
+    {
+      "path": "knowledge-positions/readers/source-adapters.md",
+      "bytes": 2330,
+      "sha256": "8ca905dcf44648734bc3b7b5de85ac44378aa459e939868bad7d3e280602ad4e"
+    },
+    {
+      "path": "knowledge-positions/repository-jit-index.json",
+      "bytes": 1170388,
+      "sha256": "25a5ff4fd47b050c862cdade6408d9255628d05081d0a7b5d3590b7ddb4a36a6"
+    },
+    {
+      "path": "knowledge-positions/research/.gitignore",
+      "bytes": 19,
+      "sha256": "3d9c114cabcfb5a503019f736dc7d64c2a778bbd7852ec49d9bcc687b839bfdc"
+    },
+    {
+      "path": "knowledge-positions/research/ARCHITECTURE_VIEWS.md",
+      "bytes": 4739,
+      "sha256": "4357ee331f9f42889bd4f73c5c11146b9752179d1771805e5325f2c2c1721b49"
+    },
+    {
+      "path": "knowledge-positions/research/EXPERIMENT.md",
+      "bytes": 2678,
+      "sha256": "b9d15fb2dd506fd81879803ac64908026105e19da36f43dd109ed13b220221a0"
+    },
+    {
+      "path": "knowledge-positions/research/README.md",
+      "bytes": 8090,
+      "sha256": "6c4210d4fb3ed62976b1fc65dab978e385b28d68232ce23126fba4def9a369a3"
+    },
+    {
+      "path": "knowledge-positions/research/alpha/.gitignore",
+      "bytes": 28,
+      "sha256": "be74549a4a1d864204a5aa8dbce11896b6153464d8bb369f6480aff0a163a9cd"
+    },
+    {
+      "path": "knowledge-positions/research/alpha/README.md",
+      "bytes": 4824,
+      "sha256": "c324296778d269f69831db94e880c7c3c16d3eb6193ea45c3985546afcf71d95"
+    },
+    {
+      "path": "knowledge-positions/research/alpha/example/SUMMARY.md",
+      "bytes": 1940,
+      "sha256": "ec759fec527e6e858dc9fa5ab2e6240972324d11d1f77477e76798dc9dbfcff7"
+    },
+    {
+      "path": "knowledge-positions/research/alpha/example/ast/EKC-27.json",
+      "bytes": 6880,
+      "sha256": "8d391d6884235c135f70709be80fbed729d6f19cb58b000603c44a29ead55cc0"
+    },
+    {
+      "path": "knowledge-positions/research/alpha/example/ast/EKC-28.json",
+      "bytes": 10450,
+      "sha256": "94df5f45306360cdab0194b69ade16d1c8f45f52943d10c3b3f31e565ed565e4"
+    },
+    {
+      "path": "knowledge-positions/research/alpha/example/okf/EKC-27.md",
+      "bytes": 1613,
+      "sha256": "525b1635477f7cbc1c4939b9c3185eb6aa097535536102971f70c73f7f5c5870"
+    },
+    {
+      "path": "knowledge-positions/research/alpha/example/okf/EKC-28.md",
+      "bytes": 1897,
+      "sha256": "ebf1dc687545f52b2bdd4945ae9864ce9289be63a49326d94609cb042f760043"
+    },
+    {
+      "path": "knowledge-positions/research/alpha/fixture/paper.md",
+      "bytes": 2264,
+      "sha256": "ec29aeae87fc1aff7823cbef1511e94d53e9258789edca29400c329758e5f958"
+    },
+    {
+      "path": "knowledge-positions/research/alpha/notes.yaml",
+      "bytes": 1302,
+      "sha256": "8221804fcac5ebaaaec7bfe4b28af03c276c9b018c16b849ae845e58e8c99461"
+    },
+    {
+      "path": "knowledge-positions/research/alpha/section_alpha.py",
+      "bytes": 16552,
+      "sha256": "e420fdf29d9c4f462a7ebe9aa593cf4994f1cec320ec9a41f09ad1b4503452be"
+    },
+    {
+      "path": "knowledge-positions/research/alpha/test_section_alpha.py",
+      "bytes": 6279,
+      "sha256": "6e9a3ce14e190718e49ae2c40dd32236f1d9dad30da1d568873e0a5adf2f2643"
+    },
+    {
+      "path": "knowledge-positions/research/build_companion.py",
+      "bytes": 4302,
+      "sha256": "5340a2ebcd809f887ee19530ae0ce6acc7886838c8852d4edd6d92f715fee9ee"
+    },
+    {
+      "path": "knowledge-positions/research/evolving-knowledge-context.json",
+      "bytes": 132333,
+      "sha256": "d01b75ea492417b7a16335727546c13a187f0ff6b227af421d96761b105814fc"
+    },
+    {
+      "path": "knowledge-positions/research/figures/knowledge-loop.svg",
+      "bytes": 3553,
+      "sha256": "f887ada7e509919b8431b3d47879527ab81ae8eca6beb24b19649ded1b62b872"
+    },
+    {
+      "path": "knowledge-positions/research/jit-index.json",
+      "bytes": 294877,
+      "sha256": "a54ab166aba161c07a941cecbb321fb2db4883f1f53cc541697fc7e814f7dc04"
+    },
+    {
+      "path": "knowledge-positions/research/jit_index.py",
+      "bytes": 8293,
+      "sha256": "daa9226aeec25f895abc5d0044bac6d6739842b9d08267dbb3b9ac94db2b7319"
+    },
+    {
+      "path": "knowledge-positions/research/jitk_tool_connector.py",
+      "bytes": 2672,
+      "sha256": "cf49d468777f94e4e66823f6d0a625c4c5d32c93305bb2f7f8371f37b8602b8c"
+    },
+    {
+      "path": "knowledge-positions/research/ladybug/ACCESS.md",
+      "bytes": 1362,
+      "sha256": "f3bed775202bd8374d8c79b4586bd4b21e37286f0bb1c9ed5ca77e027cb85dc7"
+    },
+    {
+      "path": "knowledge-positions/research/ladybug/README.md",
+      "bytes": 1400,
+      "sha256": "997685e47a66e22b1e2db368be776694a1cfb8bb7e755e1a191a2a4f44323377"
+    },
+    {
+      "path": "knowledge-positions/research/ladybug/RUNBOOK.md",
+      "bytes": 1938,
+      "sha256": "97d8819fdd4642344b01a2acac1963393f3a9ddd8afa4233b58f957438f7818f"
+    },
+    {
+      "path": "knowledge-positions/research/ladybug/schema.cypher",
+      "bytes": 1664,
+      "sha256": "a5dff073cbb2542125b886d573f6a28961a2670e2bb41a3d777f7a4cf5e158f5"
+    },
+    {
+      "path": "knowledge-positions/research/ladybug/skills/knowledge-positions-ladybug/SKILL.md",
+      "bytes": 4382,
+      "sha256": "3663f470d907029664b9008a3636520eb21d13e72e29e14c54c3f51361601a26"
+    },
+    {
+      "path": "knowledge-positions/research/ladybug/skills/knowledge-positions-ladybug/references/capture.md",
+      "bytes": 1616,
+      "sha256": "2b9cc83b7b9b561177e80b569a54f510ce1c128579879dc4db73497be520a44e"
+    },
+    {
+      "path": "knowledge-positions/research/ladybug/skills/knowledge-positions-ladybug/references/operations.md",
+      "bytes": 1396,
+      "sha256": "055ba788b85e538e662f7bd212d8aa2b830bdf50f4cdb7c53faca183e3d83b68"
+    },
+    {
+      "path": "knowledge-positions/research/ladybug/vector-index.cypher",
+      "bytes": 189,
+      "sha256": "2c6d13de14d0d37ee58fcb1e09d62827fb0b68f57f4cdfd15817db5cc9726f11"
+    },
+    {
+      "path": "knowledge-positions/research/linkml/README.md",
+      "bytes": 2101,
+      "sha256": "458ea7d1bdc23a545e37dfaaa8ee18f9bad7007465a3182690ae72357c810e84"
+    },
+    {
+      "path": "knowledge-positions/research/linkml/knowledge-positions.linkml.yaml",
+      "bytes": 17517,
+      "sha256": "c068c0a077e1871947ee5719516d5ac6bb1154eb426cfadb2aa54059d0abefbf"
+    },
+    {
+      "path": "knowledge-positions/research/neuron-connector/README.md",
+      "bytes": 4211,
+      "sha256": "6aa47e0ba03d85a5eb01102b0852a96e02f2aa988154038080f911fe7a1097a1"
+    },
+    {
+      "path": "knowledge-positions/research/neuron-connector/cbm_neuron_import.h",
+      "bytes": 2994,
+      "sha256": "df649835dba41e0c123a5428fb75c4e7c5c8b8ac40c38c77ddfd54317f34d895"
+    },
+    {
+      "path": "knowledge-positions/research/neuron-connector/connector.py",
+      "bytes": 2774,
+      "sha256": "3e3ec15148a121613a1b86240fcbd3d0bd28113414710bfcbbc8135e25a7244a"
+    },
+    {
+      "path": "knowledge-positions/research/neuron-connector/destinations.example.json",
+      "bytes": 580,
+      "sha256": "88febe22fafe2d94e9c160c6e33ec4551d0fc68b434948be1cfdcccd87d18fcb"
+    },
+    {
+      "path": "knowledge-positions/research/neuron-connector/profiles.py",
+      "bytes": 6238,
+      "sha256": "2c3508d589c92c9306a85e6dde7031c213726ea3732fc8e8764c9ac2cee0d893"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/README.md",
+      "bytes": 4866,
+      "sha256": "fc2d77e3be1970267c64bff96a29040e6d5563dbaa3c57ad93d7f6bc0c036e9a"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/RUNBOOK.md",
+      "bytes": 7143,
+      "sha256": "b67d29976a2651df9f0418583f67075b3cee778240aeda5d1a92cc5eb373acdc"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/adapter.py",
+      "bytes": 9758,
+      "sha256": "8714a036fff7a576825ffa08ec58b0e8620c293d48298f74384de192d538cf5f"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/cluster.example.yaml",
+      "bytes": 357,
+      "sha256": "e07c00560bdcc7e67163384635ddc0890cd0d6fd4dea107d2c054f0da79e0574"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/cluster.knowledge-dev.example.yaml",
+      "bytes": 925,
+      "sha256": "0fc5e1f87715ad4b680af706a5e058b9dcf82eb6feae9f461b4ded8645ff0a6e"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/dev-graph/dev.policy.yaml",
+      "bytes": 1816,
+      "sha256": "3050a8425e8e6dc21eef66425dc3b7686264782c5df2b3cbd221e47544eeaf60"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/encoder.py",
+      "bytes": 2319,
+      "sha256": "da7c6e5ebb58726eb2d23a489e36a91a96bf8f13e7235128b43b95497757dea5"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/graph.policy.yaml",
+      "bytes": 2303,
+      "sha256": "893960eea7a9d723d4d8d68b71567394c46dd0c3e050d0f3ef722cde554576d2"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/knowledge_positions.py",
+      "bytes": 40551,
+      "sha256": "07f63b3a5d3c6bc0e6dbc9954a685aee4c2c0a96fde82baee93cbe849b5a123f"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/queries/kp.gq",
+      "bytes": 5898,
+      "sha256": "8b9ebea36fc10b5c3f26a193393ae5b95c3ff4622e6c4ef73d5fc48951bf9fc0"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/requirements.txt",
+      "bytes": 15,
+      "sha256": "77f87527567559388a6534876bde46d5db1e4e1c3c8e9086db865aec5fb336ae"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/rust-dependencies/README.md",
+      "bytes": 2158,
+      "sha256": "9c7439d5111dc098ac810ed436cd4802e1b5660e6cb4db518a2455ccfa6fcbe2"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/schema.pg",
+      "bytes": 13194,
+      "sha256": "8d16b52950b09e6067dffe0d22817b4eb8e884e469e62a4b382c602837a00f05"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/server.policy.yaml",
+      "bytes": 1768,
+      "sha256": "0ddae6ad623080c67490c95e633f49f1d40462c3a8e1f495c1b03d7ad11942b5"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/skills/knowledge-positions-omnigraph/SKILL.md",
+      "bytes": 15835,
+      "sha256": "87689462550bf7280a12f73ae804c0d2919546b79153eea418f6bcb0645ab783"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/skills/knowledge-positions-omnigraph/references/capture.md",
+      "bytes": 1240,
+      "sha256": "4da440d224e6880b2f4fe145c91b2989ec8ffbabcd3f102c8b906931fac56a1c"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/skills/knowledge-positions-omnigraph/references/operations.md",
+      "bytes": 544,
+      "sha256": "f81ef96290e53c4d3cbf41eef0a0fec2ed86be0d755ee8a6101c60d13d97026c"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/skills/omnigraph-upstream-plus-quatrus/README.md",
+      "bytes": 4758,
+      "sha256": "1aceb7865ec919ca43138e4d0c6accac87f2970fef1c6fbf6fbb3922e3099fd3"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/skills/omnigraph-upstream-plus-quatrus/SKILL.md",
+      "bytes": 49605,
+      "sha256": "fc859ff81f0b06879ab752831be58e2c47a8ebe683069cdf54e4f36f07c75bc7"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/skills/omnigraph-upstream-plus-quatrus/quatrus-ingestion.appendix.md",
+      "bytes": 2643,
+      "sha256": "326a4b6a351c09d856ac8087757597bb75c1a9313095cbe5bbcf2a567b932486"
+    },
+    {
+      "path": "knowledge-positions/research/omnigraph/tests/test_capture.py",
+      "bytes": 1146,
+      "sha256": "2b13c819f1af5d01a95ff24885f7c93414d590bfab7c921f478c7e7414beb767"
+    },
+    {
+      "path": "knowledge-positions/research/paper.md",
+      "bytes": 89878,
+      "sha256": "28b93a4cf5c1fbc24c0d206aeead4107d1797699780d15ff3a9c2af8939b2c78"
+    },
+    {
+      "path": "knowledge-positions/research/resonance/resonance.py",
+      "bytes": 4017,
+      "sha256": "0a13706b1c02c3fa1355d074b3fd9729d51e1cf98443376093d897eaa82cce3b"
+    },
+    {
+      "path": "knowledge-positions/research/resonance/run.py",
+      "bytes": 4451,
+      "sha256": "163427aeb4310f1e7b26412641ea822e9da132ec5a3160754c580f253a202907"
+    },
+    {
+      "path": "knowledge-positions/research/test_jitk_tool_connector.py",
+      "bytes": 2047,
+      "sha256": "3c266dde4517596c067dc5c41af820baf63b118ef746f7ed582df50a5042c8fc"
+    },
+    {
+      "path": "knowledge-positions/skills/appendices/append-to-skill.sh",
+      "bytes": 2172,
+      "sha256": "2e7369d8fe997ad91e6b5f40ea47c2637a3195a09ccf979d425f55bb88459d01"
+    },
+    {
+      "path": "knowledge-positions/skills/appendices/jitk.md",
+      "bytes": 3913,
+      "sha256": "d0bc8f9130d6e29e2ecb02a26cb096c9331387374e9ca4503e07790ac0adc4ce"
+    },
+    {
+      "path": "knowledge-positions/skills/knowledge-positions/README.md",
+      "bytes": 3444,
+      "sha256": "b84421c26a4e4417ed23390a97d81e909704ca2b8bd9ee94e839a6c535651b06"
+    },
+    {
+      "path": "knowledge-positions/skills/knowledge-positions/SKILL.md",
+      "bytes": 8871,
+      "sha256": "ed5c004fb9dab1257f051f2bb7e3e4906bfccb81274aef34203156d47393c9b0"
+    },
+    {
+      "path": "knowledge-positions/skills/knowledge-positions/append-to-skill.sh",
+      "bytes": 2172,
+      "sha256": "2e7369d8fe997ad91e6b5f40ea47c2637a3195a09ccf979d425f55bb88459d01"
+    },
+    {
+      "path": "knowledge-positions/skills/knowledge-positions/jitk.md",
+      "bytes": 3185,
+      "sha256": "33c8ce3c719eec306a00c08193952c217eb3fa9be65b385ea88446b4cde9d0f0"
+    },
+    {
+      "path": "knowledge-positions/tests/test_chat_context.py",
+      "bytes": 3237,
+      "sha256": "b039f734e53925dcd6b8bf0118691a7933cfdcf62e74a4a4f4861ca5b8a6ff50"
+    },
+    {
+      "path": "knowledge-positions/tests/test_document_graph.py",
+      "bytes": 3836,
+      "sha256": "fb890d2493c48056f59d572fe662369a971a7bfab829cb3e33d158ea4656ac7b"
+    },
+    {
+      "path": "knowledge-positions/tests/test_enrichment_budget.py",
+      "bytes": 3808,
+      "sha256": "99b487e0d9db2d18b9bc5b614f87ce2865eae975c0631911dad3793341893335"
+    },
+    {
+      "path": "knowledge-positions/tests/test_graph_views.py",
+      "bytes": 3428,
+      "sha256": "8bf21ef554926cd297769b5bbfd5da3a00ff5c5cd426ee12ac553c103a4f817c"
+    },
+    {
+      "path": "knowledge-positions/tests/test_item_positions.py",
+      "bytes": 10137,
+      "sha256": "6512d3faf3c8bf7844aa420400efb1e8f96daeb092350278a43cedb19f82fcf7"
+    },
+    {
+      "path": "knowledge-positions/tests/test_lifecycle.py",
+      "bytes": 2480,
+      "sha256": "88bb1b0e008af5d00527053695fbaa715f48f20478b0c8b227661b58b4828559"
+    },
+    {
+      "path": "knowledge-positions/tests/test_paper_reconstruction.py",
+      "bytes": 5097,
+      "sha256": "7be081843ce5ea2cb70df68f374c91c7d543cb4ae52708e4b8699af9279aabbb"
+    },
+    {
+      "path": "knowledge-positions/tools/README.md",
+      "bytes": 3747,
+      "sha256": "5535220c38331e76df4d611618109320ef24670068a790bf74c3bdee558e6cb4"
+    },
+    {
+      "path": "knowledge-positions/tools/check-sdk.sh",
+      "bytes": 446,
+      "sha256": "3a3af8c5cbf6e7a8b8ab1ab916352d5d67a7ab20e99958096228f8c60a71c17f"
+    },
+    {
+      "path": "knowledge-positions/tools/graph-docs.py",
+      "bytes": 12440,
+      "sha256": "0c48542e4695d44103b92f3c4a443d2bb370c53522ecc6f39bee3a712c18c06a"
+    },
+    {
+      "path": "knowledge-positions/unified-knowledge-context.md",
+      "bytes": 9524,
+      "sha256": "3f9f9c11b04c2dd0e9ed7c37f81b5b24fa163f1e2787d534fa3756f945234c15"
+    },
+    {
+      "path": "lexicon.md",
+      "bytes": 2354,
+      "sha256": "8b7fbbcbabf07a61dd53dd44b430d7a6b1da88c16c8fe18ee3433cb77401a890"
+    },
+    {
+      "path": "mission-generator.md",
+      "bytes": 2643,
+      "sha256": "11c306ee5347dafc40be1cb5832412c00e241a4d72132fcc9c54c6a36f0d9d12"
+    },
+    {
+      "path": "pre-flight-prompt-compiler.md",
+      "bytes": 7037,
+      "sha256": "7e48fc947ae9e9cfccdce43880b0e2075d5635ed1af126d15f97b184bf4fab1b"
+    },
+    {
+      "path": "red-team-skill",
+      "bytes": 10036,
+      "sha256": "d8c37283b404968360e99336db3f9685d6192b73eb0265070ce5f8ef3acd70cf"
+    }
+  ]
+}
