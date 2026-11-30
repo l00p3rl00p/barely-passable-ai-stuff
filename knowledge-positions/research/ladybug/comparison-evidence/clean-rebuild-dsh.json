@@ -1,0 +1,1036 @@
+{
+  "baseline_runtime_commit": "94cde54d86adace3dc39436be31eef82e2717722",
+  "source_revision": "33a54dd9bbeaf8388d4bba4e1a792e4d4bd88f96",
+  "database_initially_absent": true,
+  "concurrent_database_operations": false,
+  "native_engine": "real-ladybug 0.15.3",
+  "buffer_mb": 1536,
+  "start": "Mon Nov 30 01:23:50 UTC 2026",
+  "end": "Mon Nov 30 01:30:01 UTC 2026",
+  "scan": {
+    "status": "partial",
+    "results": [
+      {
+        "key": ".github/workflows/plugin-installable.yml",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": ".github/workflows/plugins.yml",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": ".github/workflows/strict-plugin-package.yml",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "AGENTS.md",
+        "status": "admitted",
+        "count": 89
+      },
+      {
+        "key": "ARCHITECTURE.md",
+        "status": "admitted",
+        "count": 51
+      },
+      {
+        "key": "ATTRIBUTION.md",
+        "status": "admitted",
+        "count": 19
+      },
+      {
+        "key": "BACKLOG.md",
+        "status": "admitted",
+        "count": 79
+      },
+      {
+        "key": "COMPONENTS.md",
+        "status": "admitted",
+        "count": 22
+      },
+      {
+        "key": "CONTRIBUTING.md",
+        "status": "admitted",
+        "count": 68
+      },
+      {
+        "key": "ENVIRONMENT.md",
+        "status": "admitted",
+        "count": 55
+      },
+      {
+        "key": "LESSONS.md",
+        "status": "admitted",
+        "count": 856
+      },
+      {
+        "key": "README.md",
+        "status": "admitted",
+        "count": 111
+      },
+      {
+        "key": "ROADMAP.md",
+        "status": "admitted",
+        "count": 13
+      },
+      {
+        "key": "RUNBOOK.md",
+        "status": "admitted",
+        "count": 117
+      },
+      {
+        "key": "docs/TELEMETRY_V2.md",
+        "status": "admitted",
+        "count": 252
+      },
+      {
+        "key": "docs/TELEMETRY_V2_SPECIFICATION.md",
+        "status": "admitted",
+        "count": 1899
+      },
+      {
+        "key": "library/README.md",
+        "status": "admitted",
+        "count": 34
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/.github/workflows/ci.yml",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/.github/workflows/dsh-auto-code-correct-package.yml",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/.gitignore",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/.prettierrc.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/ACC-FIX-SPEC.md",
+        "status": "admitted",
+        "count": 480
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/AGENTS.md",
+        "status": "admitted",
+        "count": 13
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/ARCHITECTURE.md",
+        "status": "admitted",
+        "count": 284
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/ATTRIBUTION.md",
+        "status": "admitted",
+        "count": 64
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/CONTRIBUTING.md",
+        "status": "admitted",
+        "count": 94
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/ENVIRONMENT.md",
+        "status": "admitted",
+        "count": 121
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/LESSONS.md",
+        "status": "admitted",
+        "count": 177
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/LICENSE",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/README.md",
+        "status": "admitted",
+        "count": 185
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/ROADMAP.md",
+        "status": "admitted",
+        "count": 35
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/RUNBOOK.md",
+        "status": "admitted",
+        "count": 271
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/check.sh",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/cordis.patch.yml",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/eslint.config.js",
+        "status": "admitted",
+        "count": 3
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/hooks.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/lib/cli.d.ts",
+        "status": "admitted",
+        "count": 2
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/lib/cli.js",
+        "status": "admitted",
+        "count": 53
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/lib/client.js",
+        "status": "admitted",
+        "count": 123
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/lib/hygiene-hook-aj0RPcpF.js",
+        "status": "admitted",
+        "count": 51
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/lib/index.d.ts",
+        "status": "admitted",
+        "count": 12
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/lib/index.js",
+        "status": "admitted",
+        "count": 103
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/package.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/pnpm-lock.yaml",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/pnpm-workspace.yaml",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/scripts/check-package.mjs",
+        "status": "admitted",
+        "count": 22
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/src/capabilities.ts",
+        "status": "admitted",
+        "count": 15
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/src/cli.ts",
+        "status": "admitted",
+        "count": 57
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/src/client/autocorrect-view.tsx",
+        "status": "failed",
+        "count": 82,
+        "error": "native_observed_edge_incomplete",
+        "missing_observed_edges": 16
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/src/client/index.tsx",
+        "status": "admitted",
+        "count": 53
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/src/commands.ts",
+        "status": "admitted",
+        "count": 26
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/src/discovery.ts",
+        "status": "admitted",
+        "count": 26
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/src/hygiene-hook.ts",
+        "status": "admitted",
+        "count": 41
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/src/index.ts",
+        "status": "admitted",
+        "count": 113
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/src/operation-record.ts",
+        "status": "admitted",
+        "count": 23
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/src/readiness.ts",
+        "status": "admitted",
+        "count": 27
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/test/admission.test.ts",
+        "status": "admitted",
+        "count": 11
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/test/config.test.ts",
+        "status": "admitted",
+        "count": 5
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/test/discovery.test.ts",
+        "status": "admitted",
+        "count": 17
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/test/git-isolation.setup.ts",
+        "status": "admitted",
+        "count": 7
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/test/hygiene-hook.test.ts",
+        "status": "admitted",
+        "count": 33
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/test/lsp-routing.test.ts",
+        "status": "admitted",
+        "count": 4
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/test/readiness.test.ts",
+        "status": "admitted",
+        "count": 14
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/tsconfig.client.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/tsconfig.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/tsdown.config.ts",
+        "status": "admitted",
+        "count": 4
+      },
+      {
+        "key": "plugins/dsh-auto-code-correct/vitest.config.ts",
+        "status": "admitted",
+        "count": 3
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/.prettierrc.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/ARCHITECTURE.md",
+        "status": "admitted",
+        "count": 95
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/ENVIRONMENT.md",
+        "status": "admitted",
+        "count": 61
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/LESSONS.md",
+        "status": "admitted",
+        "count": 79
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/README.md",
+        "status": "admitted",
+        "count": 103
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/ROADMAP.md",
+        "status": "admitted",
+        "count": 27
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/RUNBOOK.md",
+        "status": "admitted",
+        "count": 92
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/cordis.patch.yml",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/eslint.config.js",
+        "status": "admitted",
+        "count": 3
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/icon.svg",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/lib/client.js",
+        "status": "admitted",
+        "count": 3272
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/lib/index.d.ts",
+        "status": "admitted",
+        "count": 6
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/lib/index.js",
+        "status": "admitted",
+        "count": 116
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/locale/en.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/package.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/pnpm-lock.yaml",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/pnpm-workspace.yaml",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/scripts/check-package.mjs",
+        "status": "admitted",
+        "count": 26
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/src/client/index.tsx",
+        "status": "admitted",
+        "count": 20
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/src/client/seams-view.tsx",
+        "status": "admitted",
+        "count": 43
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/src/index.ts",
+        "status": "admitted",
+        "count": 25
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/src/inventory-service.ts",
+        "status": "admitted",
+        "count": 14
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/src/remote-client.ts",
+        "status": "admitted",
+        "count": 9
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/src/seams/probe.ts",
+        "status": "admitted",
+        "count": 77
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/src/seams/types.ts",
+        "status": "admitted",
+        "count": 22
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/test/probe.test.ts",
+        "status": "admitted",
+        "count": 9
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/tsconfig.client.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/tsconfig.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/dsh-telemetry-seams/tsdown.config.ts",
+        "status": "admitted",
+        "count": 6
+      },
+      {
+        "key": "plugins/plugin-lessons.md",
+        "status": "admitted",
+        "count": 50
+      },
+      {
+        "key": "plugins/qdev-soup-drift/.gitignore",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/qdev-soup-drift/ARCHITECTURE.md",
+        "status": "admitted",
+        "count": 122
+      },
+      {
+        "key": "plugins/qdev-soup-drift/BASELINE_VERIFICATION.md",
+        "status": "admitted",
+        "count": 236
+      },
+      {
+        "key": "plugins/qdev-soup-drift/CHECKLIST.md",
+        "status": "admitted",
+        "count": 460
+      },
+      {
+        "key": "plugins/qdev-soup-drift/FEATURE2_VERIFICATION.md",
+        "status": "admitted",
+        "count": 337
+      },
+      {
+        "key": "plugins/qdev-soup-drift/FEATURE3-HANDOFF.md",
+        "status": "admitted",
+        "count": 68
+      },
+      {
+        "key": "plugins/qdev-soup-drift/HANDOFF-APPENDIX11.md",
+        "status": "admitted",
+        "count": 280
+      },
+      {
+        "key": "plugins/qdev-soup-drift/LESSONS.md",
+        "status": "admitted",
+        "count": 54
+      },
+      {
+        "key": "plugins/qdev-soup-drift/LIVE-CHECK-SETUP.md",
+        "status": "admitted",
+        "count": 132
+      },
+      {
+        "key": "plugins/qdev-soup-drift/NATIVE_CAPABILITY_AUDIT.md",
+        "status": "admitted",
+        "count": 110
+      },
+      {
+        "key": "plugins/qdev-soup-drift/README.md",
+        "status": "admitted",
+        "count": 450
+      },
+      {
+        "key": "plugins/qdev-soup-drift/ROADMAP.md",
+        "status": "admitted",
+        "count": 75
+      },
+      {
+        "key": "plugins/qdev-soup-drift/SOUP-CHAT2-BUILD-SPEC-v2.md",
+        "status": "admitted",
+        "count": 746
+      },
+      {
+        "key": "plugins/qdev-soup-drift/SOUP-CHAT2-BUILD-SPEC.md",
+        "status": "admitted",
+        "count": 508
+      },
+      {
+        "key": "plugins/qdev-soup-drift/SOUP-build-v2-final.md",
+        "status": "admitted",
+        "count": 119
+      },
+      {
+        "key": "plugins/qdev-soup-drift/SOUP_CONCEPTS.md",
+        "status": "admitted",
+        "count": 487
+      },
+      {
+        "key": "plugins/qdev-soup-drift/archive/SOUP-REMAINING-BUILD-SPEC.md",
+        "status": "admitted",
+        "count": 428
+      },
+      {
+        "key": "plugins/qdev-soup-drift/client.js",
+        "status": "admitted",
+        "count": 331
+      },
+      {
+        "key": "plugins/qdev-soup-drift/cordis.patch.yml",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/qdev-soup-drift/detector-settings.mjs",
+        "status": "admitted",
+        "count": 7
+      },
+      {
+        "key": "plugins/qdev-soup-drift/dist/constants.js",
+        "status": "admitted",
+        "count": 14
+      },
+      {
+        "key": "plugins/qdev-soup-drift/dist/index.js",
+        "status": "admitted",
+        "count": 64
+      },
+      {
+        "key": "plugins/qdev-soup-drift/dist/live-view.js",
+        "status": "admitted",
+        "count": 18
+      },
+      {
+        "key": "plugins/qdev-soup-drift/dist/live.js",
+        "status": "admitted",
+        "count": 34
+      },
+      {
+        "key": "plugins/qdev-soup-drift/dist/mentor-host.js",
+        "status": "admitted",
+        "count": 31
+      },
+      {
+        "key": "plugins/qdev-soup-drift/dist/routes.js",
+        "status": "admitted",
+        "count": 44
+      },
+      {
+        "key": "plugins/qdev-soup-drift/dist/status-board.js",
+        "status": "admitted",
+        "count": 18
+      },
+      {
+        "key": "plugins/qdev-soup-drift/dist/storage.js",
+        "status": "admitted",
+        "count": 30
+      },
+      {
+        "key": "plugins/qdev-soup-drift/dist/types.js",
+        "status": "admitted",
+        "count": 2
+      },
+      {
+        "key": "plugins/qdev-soup-drift/drift.mjs",
+        "status": "admitted",
+        "count": 62
+      },
+      {
+        "key": "plugins/qdev-soup-drift/icon.svg",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/qdev-soup-drift/locale/en.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/qdev-soup-drift/mentor-actions.mjs",
+        "status": "admitted",
+        "count": 35
+      },
+      {
+        "key": "plugins/qdev-soup-drift/mentor-context.mjs",
+        "status": "admitted",
+        "count": 11
+      },
+      {
+        "key": "plugins/qdev-soup-drift/mentor-settings.mjs",
+        "status": "admitted",
+        "count": 6
+      },
+      {
+        "key": "plugins/qdev-soup-drift/monitor-cli.mjs",
+        "status": "admitted",
+        "count": 21
+      },
+      {
+        "key": "plugins/qdev-soup-drift/monitor.mjs",
+        "status": "admitted",
+        "count": 15
+      },
+      {
+        "key": "plugins/qdev-soup-drift/notebooks/__marimo__/session/convergence_simulation.py.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/qdev-soup-drift/notebooks/convergence_simulation.py",
+        "status": "admitted",
+        "count": 1536
+      },
+      {
+        "key": "plugins/qdev-soup-drift/notebooks/mission-scenarios.mjs",
+        "status": "admitted",
+        "count": 228
+      },
+      {
+        "key": "plugins/qdev-soup-drift/notebooks/plugin_gotchas.py",
+        "status": "admitted",
+        "count": 1189
+      },
+      {
+        "key": "plugins/qdev-soup-drift/notebooks/soup_detector_studio.py",
+        "status": "admitted",
+        "count": 569
+      },
+      {
+        "key": "plugins/qdev-soup-drift/notebooks/soup_drift_node_tests.py",
+        "status": "admitted",
+        "count": 1531
+      },
+      {
+        "key": "plugins/qdev-soup-drift/notebooks/soup_mission_scorecard.py",
+        "status": "failed",
+        "count": 3534,
+        "error": "native_observed_edge_incomplete",
+        "missing_observed_edges": 21
+      },
+      {
+        "key": "plugins/qdev-soup-drift/package.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/qdev-soup-drift/pnpm-lock.yaml",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/qdev-soup-drift/reanchor.mjs",
+        "status": "admitted",
+        "count": 42
+      },
+      {
+        "key": "plugins/qdev-soup-drift/runtime.mjs",
+        "status": "admitted",
+        "count": 37
+      },
+      {
+        "key": "plugins/qdev-soup-drift/scripts/check-client.mjs",
+        "status": "admitted",
+        "count": 29
+      },
+      {
+        "key": "plugins/qdev-soup-drift/scripts/sync-convergence-notebook.sh",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "plugins/qdev-soup-drift/session-registry.mjs",
+        "status": "admitted",
+        "count": 14
+      },
+      {
+        "key": "plugins/qdev-soup-drift/session-settings.mjs",
+        "status": "admitted",
+        "count": 54
+      },
+      {
+        "key": "plugins/qdev-soup-drift/soup-core.mjs",
+        "status": "admitted",
+        "count": 64
+      },
+      {
+        "key": "plugins/qdev-soup-drift/soup_worker.py",
+        "status": "admitted",
+        "count": 250
+      },
+      {
+        "key": "plugins/qdev-soup-drift/src/constants.ts",
+        "status": "admitted",
+        "count": 14
+      },
+      {
+        "key": "plugins/qdev-soup-drift/src/index.ts",
+        "status": "admitted",
+        "count": 76
+      },
+      {
+        "key": "plugins/qdev-soup-drift/src/live-view.ts",
+        "status": "admitted",
+        "count": 21
+      },
+      {
+        "key": "plugins/qdev-soup-drift/src/live.ts",
+        "status": "admitted",
+        "count": 40
+      },
+      {
+        "key": "plugins/qdev-soup-drift/src/mentor-host.ts",
+        "status": "admitted",
+        "count": 37
+      },
+      {
+        "key": "plugins/qdev-soup-drift/src/routes.ts",
+        "status": "admitted",
+        "count": 48
+      },
+      {
+        "key": "plugins/qdev-soup-drift/src/status-board.ts",
+        "status": "admitted",
+        "count": 23
+      },
+      {
+        "key": "plugins/qdev-soup-drift/src/storage.ts",
+        "status": "admitted",
+        "count": 33
+      },
+      {
+        "key": "plugins/qdev-soup-drift/src/types.ts",
+        "status": "admitted",
+        "count": 35
+      },
+      {
+        "key": "plugins/qdev-soup-drift/status.mjs",
+        "status": "admitted",
+        "count": 42
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/async-consumer.test.mjs",
+        "status": "admitted",
+        "count": 20
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/baseline-growth.test.mjs",
+        "status": "admitted",
+        "count": 28
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/bypass.test.mjs",
+        "status": "admitted",
+        "count": 32
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/client-controls.test.mjs",
+        "status": "admitted",
+        "count": 108
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/component-settings.test.mjs",
+        "status": "admitted",
+        "count": 33
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/consumer-isolation.test.mjs",
+        "status": "admitted",
+        "count": 39
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/core-host-alone.test.mjs",
+        "status": "admitted",
+        "count": 20
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/core-independence.test.mjs",
+        "status": "admitted",
+        "count": 22
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/drop-accounting.test.mjs",
+        "status": "admitted",
+        "count": 7
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/event-order.test.mjs",
+        "status": "admitted",
+        "count": 7
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/evidence.test.mjs",
+        "status": "admitted",
+        "count": 20
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/host-config.test.mjs",
+        "status": "admitted",
+        "count": 117
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/host-fixture.mjs",
+        "status": "admitted",
+        "count": 70
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/in-flight-off.test.mjs",
+        "status": "admitted",
+        "count": 15
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/intervention-evidence.test.mjs",
+        "status": "admitted",
+        "count": 31
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/mentor-actions.test.mjs",
+        "status": "admitted",
+        "count": 67
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/mentor-delivery-pinning.test.mjs",
+        "status": "admitted",
+        "count": 51
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/native-seam.test.mjs",
+        "status": "admitted",
+        "count": 25
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/off-is-off.test.mjs",
+        "status": "admitted",
+        "count": 21
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/policy.test.mjs",
+        "status": "admitted",
+        "count": 47
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/proof-helpers.mjs",
+        "status": "admitted",
+        "count": 18
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/proof-p1-decoupling.test.mjs",
+        "status": "admitted",
+        "count": 17
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/proof-p2-p4-host-logic.test.mjs",
+        "status": "admitted",
+        "count": 49
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/proof-p5-reconfigure.test.mjs",
+        "status": "admitted",
+        "count": 21
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/proof-p6-adapter.test.mjs",
+        "status": "admitted",
+        "count": 14
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/runtime-config.test.mjs",
+        "status": "admitted",
+        "count": 30
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/session-controls.test.mjs",
+        "status": "admitted",
+        "count": 207
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/session-host.test.mjs",
+        "status": "admitted",
+        "count": 307
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/session-settings.test.mjs",
+        "status": "admitted",
+        "count": 75
+      },
+      {
+        "key": "plugins/qdev-soup-drift/test/tool-evidence.test.mjs",
+        "status": "admitted",
+        "count": 12
+      },
+      {
+        "key": "plugins/qdev-soup-drift/tsconfig.json",
+        "status": "admitted",
+        "count": 1
+      },
+      {
+        "key": "scripts/check-installable.mjs",
+        "status": "admitted",
+        "count": 26
+      },
+      {
+        "key": "scripts/export-marimo-notebook.sh",
+        "status": "admitted",
+        "count": 1
+      }
+    ],
+    "seconds": 338.23082626999997,
+    "llm_calls": 0,
+    "reconciled_observed_edges": 7798
+  },
+  "source_boundary_results": {
+    "admitted": 194
+  },
+  "reopened_health": {
+    "target": "ladybug",
+    "scope": ".",
+    "checked_at": "2026-11-30T01:30:01.341013+00:00",
+    "records": 26866,
+    "health": "issues"
+  },
+  "health_issue_counts": {
+    "corrupt_edge_payload": 7073,
+    "missing_edge": 37,
+    "missing_observed_edge": 6
+  },
+  "health_issue_sample": [
+    {
+      "id": "ukc:v1:e597dc1983a1aefd96a95591755654e1bb136e2f85528b05f4127b805e53de3d",
+      "target": "ukc:v1:ed6053290793e4d8d5b5dce3e44ae19ea92f0a1c2333f5a4e35e146d4c981ee3",
+      "source_key": "plugins/dsh-auto-code-correct/RUNBOOK.md",
+      "issue": "corrupt_edge_payload"
+    },
+    {
+      "id": "ukc:v1:e597dc1983a1aefd96a95591755654e1bb136e2f85528b05f4127b805e53de3d",
+      "target": "ukc:v1:7e05bccc04b358978c87f5ccf903d2c568ad06ebee36c9c58c6425fe81729676",
+      "source_key": "plugins/dsh-auto-code-correct/RUNBOOK.md",
+      "issue": "corrupt_edge_payload"
+    },
+    {
+      "id": "ukc:v1:ed6053290793e4d8d5b5dce3e44ae19ea92f0a1c2333f5a4e35e146d4c981ee3",
+      "target": "ukc:v1:47914207ac895976b1ff745eba3d727ad5c4faf07d58ae7038e099f8a102f5aa",
+      "source_key": "plugins/dsh-auto-code-correct/RUNBOOK.md",
+      "issue": "corrupt_edge_payload"
+    },
+    {
+      "id": "ukc:v1:7f172083f483bfafbe4ae23943f7205eeb693e01f1047832842e67239493ce66",
+      "target": "ukc:v1:8e0fc79b3f9f6687d3a4ab6445fcae7daf82e7d1460515d3fb577344b1b2a8af",
+      "source_key": "plugins/dsh-auto-code-correct/RUNBOOK.md",
+      "issue": "corrupt_edge_payload"
+    }
+  ],
+  "health_raw_sha256": "f2d8ce6ea5c8bf6e8387e3d16c44c9b01c145515aeeff3b110d10da6663c0176",
+  "scan_exit": 0,
+  "health_exit": 0
+}
