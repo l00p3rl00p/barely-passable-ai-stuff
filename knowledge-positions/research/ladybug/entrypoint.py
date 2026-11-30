@@ -13,8 +13,11 @@ def main():
     from jitk_ladybug import main as runtime
     if len(sys.argv) == 1:
         sys.argv.append('mcp')
+    state = Path(os.environ.get('JITK_HOME', Path.home() / 'jitk/jit-ladybug')).expanduser().resolve()
+    lib = state / 'pdfium/8125/lib' / ('libpdfium.dylib' if sys.platform == 'darwin' else 'libpdfium.so')
+    if lib.is_file():
+        os.environ.setdefault('JITK_PDFIUM_LIB', str(lib))
     if '--db' not in sys.argv and '--root' not in sys.argv and '--authority' not in sys.argv:
-        state = Path(os.environ.get('JITK_HOME', Path.home() / 'jitk/jit-ladybug')).expanduser().resolve()
         root = state / 'sources'
         root.mkdir(parents=True, exist_ok=True)
         sys.argv[1:1] = ['--db', str(state / 'knowledge.lbdb'), '--root', str(root), '--authority', 'jitk']

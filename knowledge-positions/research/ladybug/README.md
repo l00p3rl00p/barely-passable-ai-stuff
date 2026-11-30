@@ -1,15 +1,19 @@
 # Ladybug JITK
 
+## Getting started
+
 Install from the authoritative main branch on macOS or Linux:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ```
 
-The command uses uv to install the Python package, verifies native MCP discovery, installs both skills, and refreshes the named MCP registrations in Codex, Claude and Antigravity. It reuses the existing shared extractor or builds it from the established local scratchpad checkout when present. If the extractor is absent, the MCP can start but source admission is unavailable until the verified extractor is supplied. Unrelated registrations are unchanged. Close clients using the selected database before upgrading.
+The command uses uv to install the Python package, verifies native MCP discovery, installs both skills, and refreshes the named MCP registrations in Codex, Claude and Antigravity. It installs or reuses the pinned PDFium 8125 shared library and passes its path to each MCP client. It reuses the existing shared extractor or builds it from the established local scratchpad checkout when present. If the extractor is absent, the MCP can start but source admission is unavailable until the verified extractor is supplied. Unrelated registrations are unchanged. Close clients using the selected database before upgrading.
 
 The default database is `~/jitk/jit-ladybug/knowledge.lbdb`; its default source directory is `~/jitk/jit-ladybug/sources`. The installed entry point is `~/jitk/jit-ladybug/bin/jitk-ladybug`. Run `~/jitk/jit-ladybug/bin/jitk-ladybug status` to inspect it. To bind an existing authorized database, supply its actual `--db`, `--root` and `--authority` rather than using the default. No database is deleted or rebuilt by installation.
 
 The same command upgrades the package from main through uv. If a database already exists, choose keep (normal upgrade), overwrite (empty database) or refresh (recreate from its registered source inventory). Every upgrade exports a timestamped source-only `sources-*.bak`; only the latest 20 are retained. Ordinary scans do not create backups. Whole-database reset operations also save a source inventory. No database copies or continuous JSON inventory. Refresh reuses the existing extractor and reports any failed source; the .bak remains available for inspection. Stop any running owner of the selected database before updating, then restart the client. For scanning, the existing extractor is required. Do not substitute a parser. The public package contains no private access configuration.
+
+For operation and recovery, see [RUNBOOK.md](RUNBOOK.md).
 
 Implementation identity is declared in implementation.json. Full SDF acceptance is not established.

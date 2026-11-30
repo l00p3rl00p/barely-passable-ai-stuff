@@ -19,4 +19,4 @@ dependencies = {file = ["requirements.txt"]}
 version = {attr = "jitk_ladybug_runtime.entrypoint.VERSION"}
 
 [tool.setuptools.package-data]
-jitk_ladybug_runtime = ["implementation.json", "schema.cypher", "vector-index.cypher", "skills/knowledge-positions-ladybug/*", "skills/knowledge-positions-ladybug/references/*", "native-adapter/build.sh", "native-adapter/main.rs", "native-adapter/Cargo.lock"]
+jitk_ladybug_runtime = ["implementation.json", "schema.cypher", "vector-index.cypher", "skills/knowledge-positions-ladybug/*", "skills/knowledge-positions-ladybug/references/*", "native-adapter/build.sh", "native-adapter/install-pdfium.sh", "native-adapter/main.rs", "native-adapter/Cargo.lock"]

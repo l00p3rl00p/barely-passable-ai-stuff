@@ -50,6 +50,10 @@ if [ -e "$state/knowledge.lbdb" ] && [ -z "$inventory" ]; then
   inventory="$("$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/source_inventory.py" export "$bin" "$state")"
   echo "Source inventory: $inventory"
 fi
+# PDFium is a native runtime dependency, not another parser.
+JITK_PDFIUM_LIB="$(bash "$kit/native-adapter/install-pdfium.sh" "$state" "$UV_TOOL_DIR/jitk-ladybug/bin/python")"
+export JITK_PDFIUM_LIB
+echo "PDFium 8125: $JITK_PDFIUM_LIB"
 # Reuse the explicitly supplied or installed extractor. Build only from the
 # established, verified shared source checkout if it is already available.
 extractor="${JITK_LADYBUG_EXTRACTOR:-$(command -v jitk-ladybug-native-adapter || true)}"
@@ -90,12 +94,12 @@ for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/s
   cp -R "$kp/skills/knowledge-positions" "$kit/skills/knowledge-positions-ladybug" "$dir/"
 done
 if command -v codex >/dev/null 2>&1; then
-  opts=(--env "JITK_HOME=$state")
+  opts=(--env "JITK_HOME=$state" --env "JITK_PDFIUM_LIB=$JITK_PDFIUM_LIB")
   if [ -n "$extractor" ]; then opts+=(--env "JITK_LADYBUG_EXTRACTOR=$extractor"); fi
   codex mcp add "$name" "${opts[@]}" -- "$bin"
 fi
 if command -v claude >/dev/null 2>&1; then
-  opts=(-e "JITK_HOME=$state")
+  opts=(-e "JITK_HOME=$state" -e "JITK_PDFIUM_LIB=$JITK_PDFIUM_LIB")
   if [ -n "$extractor" ]; then opts+=(-e "JITK_LADYBUG_EXTRACTOR=$extractor"); fi
   if claude mcp get "$name" >/dev/null 2>&1; then
     claude mcp remove "$name" --scope user
@@ -109,7 +113,8 @@ import json, pathlib, sys
 p = pathlib.Path(sys.argv[1])
 p.parent.mkdir(parents=True, exist_ok=True)
 config = json.loads(p.read_text()) if p.exists() else {}
-env = {"JITK_HOME": sys.argv[4]}
+import os
+env = {"JITK_HOME": sys.argv[4], "JITK_PDFIUM_LIB": os.environ["JITK_PDFIUM_LIB"]}
 if sys.argv[5]:
     env["JITK_LADYBUG_EXTRACTOR"] = sys.argv[5]
 config.setdefault("mcpServers", {})[sys.argv[2]] = {"command": sys.argv[3], "args": [], "env": env}

@@ -4,7 +4,7 @@
   "spec_revision": "98779dbfadb4bd3d51485045a8b49207b42cc184",
   "record_contract": "ukc/1",
   "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug",
-  "implementation_version": "0.6.2",
+  "implementation_version": "0.6.3",
   "destination": "ladybug",
   "roles": [
     "scanner",
@@ -119,6 +119,7 @@
     "python": "3.12",
     "native_destination": "ladybug==0.23.1",
     "python_packages": "requirements.txt",
+    "pdfium": "chromium/8125 platform shared library",
     "platform": "POSIX (fcntl file ownership lock)",
     "javascript_runtime": false,
     "verification": "Native typed boundary and lifecycle tests; historical prior-release tests not current certification."

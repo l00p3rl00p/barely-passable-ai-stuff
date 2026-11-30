@@ -107,3 +107,16 @@ This navigation does **not** rename the Python package, rewrite or relocate the 
 This is the language-neutral shared-record method in actual use: one canonical source-backed identity per section, available Location/Relation/Proximity values, honest native structural metadata, verified original-byte resolution, and portable records using the current `x-ukc` interchange spelling. The [shared regression test](../tests/test_paper_reconstruction.py) can be executed locally with `python tests/test_paper_reconstruction.py`. Existing [three-touch tests](../tests/test_enrichment_budget.py) separately establish that semantic payload mutation freezes after the third touch while qualified outward relationships remain possible. No historical per-edge touch attribution is claimed.
 
 The public example is intentionally **EKC-anchored Markdown only**; it does not claim full CommonMark AST fidelity or complete source-agnostic SDK certification. The original manuscript and historical index remain intact. This is a technical reproduction of the current paper, not a retroactive amendment to its original research.
+
+## Implementation quick starts
+
+Each target has a README with its single verified installation command under Getting started, and a RUNBOOK for operation, upgrade, status, retrieval and recovery. Use established target-native packaging tools. A placeholder is not an advertised working installer.
+
+| Target | Getting started | Runbook |
+|---|---|---|
+| Ladybug | [README](../research/ladybug/README.md) | [Runbook](../research/ladybug/RUNBOOK.md) |
+| OmniGraph | [README](../research/omnigraph/README.md) | [Runbook](../research/omnigraph/RUNBOOK.md) |
+| SQLite | [README](../research/sqlite/README.md) | [Runbook](../research/sqlite/RUNBOOK.md) |
+| ClickHouse | [README](../research/clickhouse/README.md) | [Runbook](../research/clickhouse/RUNBOOK.md) |
+| GraphRAG | [README](../research/graphrag/README.md) | [Runbook](../research/graphrag/RUNBOOK.md) |
+| OpenTelemetry | [README](../research/opentelemetry/README.md) | [Runbook](../research/opentelemetry/RUNBOOK.md) |

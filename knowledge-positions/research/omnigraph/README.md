@@ -4,6 +4,11 @@ title: "OmniGraph representation of Knowledge Positions"
 ---
 # OmniGraph representation of Knowledge Positions
 
+## Getting started
+
+One-command installation: pending verification of the existing Rust/Cargo and Python installation. See [RUNBOOK.md](RUNBOOK.md) for the existing historical procedure. No new installer is introduced here.
+
+
 **Knowledge = { Position. Relation. Proximity. Resonance. }**
 
 This is a portable representation of the research, not a fork of OmniGraph or a new service. Native OmniGraph owns persistence, queries, ordinary writes, collaboration, history, branches and permissions. The canonical Knowledge Positions library owns capture rules. The adapter translates those rules to native writes.
