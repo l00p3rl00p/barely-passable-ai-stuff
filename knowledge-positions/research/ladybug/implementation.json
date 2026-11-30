@@ -1,0 +1,126 @@
+{
+  "framework_id": "jitk-kp-sdf",
+  "sdf_version": "1.4.0",
+  "spec_revision": "98779dbfadb4bd3d51485045a8b49207b42cc184",
+  "record_contract": "ukc/1",
+  "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug",
+  "implementation_version": "0.6.1",
+  "destination": "ladybug",
+  "roles": [
+    "scanner",
+    "emitter",
+    "writer",
+    "enricher",
+    "maintainer",
+    "retrieval",
+    "interchange",
+    "operational interface"
+  ],
+  "conformance": {
+    "SDF-ID-01": {
+      "status": "unverified",
+      "evidence": "New SDF pin and actual discovery tested separately; full conformance not established."
+    },
+    "SDF-MCP-01": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-01": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-02": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-03": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-04": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-05": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-06": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-07": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-08": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-09": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-10": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-11": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-12": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-13": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-14": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-15": {
+      "status": "blocked",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-16": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-17": {
+      "status": "blocked",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-18": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-19": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "UKC-20": {
+      "status": "unverified",
+      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "SDF-MCP-02": {
+      "status": "unverified",
+      "evidence": "Remote HTTPS modes and deterministic multi-method context; full SDF checklist remains no-go pending independent review."
+    },
+    "SDF-ARCH-01": {
+      "status": "unverified",
+      "evidence": "Native typed fox boundary passed with one persisted text; full real extractor and corpus gates remain unverified."
+    }
+  },
+  "implementation_language": "Python 3.12",
+  "runtime_dependencies": {
+    "python": "3.12",
+    "native_destination": "ladybug==0.23.1",
+    "python_packages": "requirements.txt",
+    "platform": "POSIX (fcntl file ownership lock)",
+    "javascript_runtime": false,
+    "verification": "Native typed boundary and lifecycle tests; historical prior-release tests not current certification."
+  }
+}

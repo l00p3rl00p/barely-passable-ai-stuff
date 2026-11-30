@@ -2,6 +2,12 @@
 
 ## Looking for Knowledge Positions or JITK?
 
+Install Ladybug JITK from main:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
+```
+
 Start at [Knowledge Positions](knowledge-positions/README.md). To build or verify a kit, go directly to the [SDF developer guide](knowledge-positions/SDF/README.md). To read the research, use [the paper](knowledge-positions/paper/README.md).
 
 The material below is for the separate human-centered design skills in this repository.

@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jitk-ladybug"
+version = "0.6.1"
+requires-python = ">=3.12"
+dynamic = ["dependencies"]
+
+[project.scripts]
+jitk-ladybug = "jitk_ladybug_runtime.entrypoint:main"
+
+[tool.setuptools]
+packages = ["jitk_ladybug_runtime"]
+package-dir = {jitk_ladybug_runtime = "."}
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.package-data]
+jitk_ladybug_runtime = ["implementation.json", "schema.cypher", "vector-index.cypher", "skills/knowledge-positions-ladybug/*", "skills/knowledge-positions-ladybug/references/*", "native-adapter/build.sh", "native-adapter/main.rs", "native-adapter/Cargo.lock"]
