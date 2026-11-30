@@ -71,13 +71,14 @@ MCP host config (replace paths with actual absolute paths; consumer mode intenti
   "mcpServers": {
     "just-in-time-knowledge-ladybug": {
       "command": "/absolute/ladybug/.venv/bin/python",
-      "args": ["/absolute/ladybug/jitk_ladybug.py", "--db", "/absolute/state/knowledge.lbdb", "--root", "/absolute/source", "--authority", "my-repository", "mcp"]
+      "args": ["/absolute/ladybug/jitk_ladybug.py", "--db", "/absolute/state/knowledge.lbdb", "--root", "/absolute/source", "--authority", "my-repository", "mcp"],
+      "env": {"JITK_LADYBUG_EXTRACTOR": "/absolute/adapter-build/target/release/jitk-ladybug-native-adapter"}
     }
   }
 }
 ```
 
-For trusted host administration only, add --admin before mcp, or use CLI. Do not expose this admin instance to a normal LLM consumer. All tools use the _ladybug suffix; the CLI uses the identical method. MCP uses the normative SDF 1.3.0 request/response schemas: scope is an explicit object with project equal to the configured authority. No partition support. Explicit sources are individual authorized local paths or file URIs. The public CLI can use the same validated operation seam without an MCP connection: use request with an operation and args object. Legacy CLI signatures remain available for compatibility. For repeated public calls without MCP, use session instead of request: send one JSON operation/args object per input line and receive one result per line. It owns the same native database until stdin closes, preserving session-only retrieval receipts for explicit resonance. No new daemon, service or storage path.
+MCP stdio servers do not inherit the host shell environment: without the `env` entry (or the adapter on the server's PATH) every scan/rescan returns `partial` with `universal_extractor_unavailable`. For trusted host administration only, add --admin before mcp, or use CLI. Do not expose this admin instance to a normal LLM consumer. All tools use the _ladybug suffix; the CLI uses the identical method. MCP uses the normative SDF 1.3.0 request/response schemas: scope is an explicit object with project equal to the configured authority. No partition support. Explicit sources are individual authorized local paths or file URIs. The public CLI can use the same validated operation seam without an MCP connection: use request with an operation and args object. Legacy CLI signatures remain available for compatibility. For repeated public calls without MCP, use session instead of request: send one JSON operation/args object per input line and receive one result per line. It owns the same native database until stdin closes, preserving session-only retrieval receipts for explicit resonance. No new daemon, service or storage path.
 
 Example: `python jitk_ladybug.py --db /tmp/jitk-example/knowledge.lbdb --root /tmp/jitk-example/source --authority example request '{"operation":"answer","args":{"scope":{"project":"example"},"question":{"kind":"count","query":"Graph","method":"lexical"}}}'`.
 

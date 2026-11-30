@@ -19,6 +19,8 @@ def identity(authority,key,version,kind,unit):
     return "ukc:v1:"+sha(raw)
 def words(x): return re.findall(r'\w+',x.casefold())
 SPACE="ladybug-lexical-sha256-512-v1"
+# Extractor output kinds (shared payload.rs kind()) whose positions are over source text bytes.
+TEXT_OUTPUT_KINDS={'tree_sitter','markdown','text','rendered_dom'}
 def vector(text):
     v=[0.0]*512
     for t in words(text):
@@ -209,11 +211,17 @@ class Kit:
             if isinstance(native,dict) and native.get('field')=='name' and u['parent'] is not None and u['span']:
                 a,b=u['span']
                 units[u['parent']+1]['name']=raw[a:b].decode('utf-8',errors='replace')
+        text_bytes=any(row['kind'] in TEXT_OUTPUT_KINDS for row in obs['payload'])
         out=[]
         for u in units:
             id=identity(self.authority,key,version,u['kind'],u['key'])
             span=u['span']; body=raw[span[0]:span[1]] if span else None
-            lex=body.decode('utf-8',errors='replace') if body is not None and obs['parser']!='opaque' else ''
+            # Lexical text only when the settled extractor parsed the bytes as text
+            # (its own output kinds). Image/PDF/Office/unsupported outputs are binary:
+            # U+FFFD-decoding them invented "text" (a PNG became 321 K characters).
+            # Text sources keep the unchanged lenient decode, so a few non-UTF-8
+            # bytes do not remove lexical access.
+            lex=body.decode('utf-8',errors='replace') if body is not None and obs['parser']!='opaque' and text_bytes else ''
             r={'schema':'ukc/1','id':id,'source':source,'kind':u['kind'],'unit_key':u['key'],'normalization':'ladybug-universal-v1',
             'location':{'status':'known' if span else 'unknown','unit':'utf8-byte' if obs['parser']!='opaque' else 'byte','span':span},
             'relations':[],'proximity':{'status':'unknown'},'values':{'name':u['name'],'lexical':lex},'native':{'parser':obs['parser'],'value':u['native'],'observation_id':identity(self.authority,key,version,'native','source')},

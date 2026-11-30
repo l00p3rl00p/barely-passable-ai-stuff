@@ -10,7 +10,7 @@ verify_blob() {
     { echo "Upstream shared source mismatch: $1" >&2; exit 1; }
 }
 verify_blob extractor-review/Cargo.toml 331f85f554f098128cf388038c625646fee33e95
-verify_blob extractor-review/extract.rs 14ad5ae58634d86e6a61044226cc37c0e5b416a1
+verify_blob extractor-review/extract.rs 7925639856be51dd543283cb78f59767d2b4d15b
 verify_blob extractor-review/chromium.rs 861980d4f7a79b0bc42dedf741a14d717359b344
 verify_blob jitk/rust-scanner/omnigraph-writer/src/payload.rs 62a6fcad92b03effd8c0b262e4102feb47dc3770
 mkdir -p "$build_dir/src"

@@ -6,7 +6,10 @@ PARSER = 'jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0'
 
 def extract(raw, key):
     executable=os.environ.get('JITK_LADYBUG_EXTRACTOR','jitk-ladybug-native-adapter')
-    p=subprocess.run([executable,key],input=raw,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    try: p=subprocess.run([executable,key],input=raw,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    except FileNotFoundError:
+        # Name the actual cause; MCP stdio does not inherit the parent environment.
+        raise ValueError('universal_extractor_unavailable: set JITK_LADYBUG_EXTRACTOR (MCP: server env) to the built jitk-ladybug-native-adapter') from None
     rows=[json.loads(line) for line in p.stdout.splitlines()]
     if [r['ordinal'] for r in rows]!=list(range(len(rows))):
         raise ValueError('universal extractor transport order mismatch')
