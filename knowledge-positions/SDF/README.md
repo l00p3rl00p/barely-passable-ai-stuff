@@ -23,6 +23,7 @@ You do not need to read every Markdown file. Pick the task you want to complete 
 | Know what data to capture | [Complete capture reference](../contracts/common-record.md) |
 | Expose target-specific operational tools | [Normative MCP contract](../contracts/mcp-operations.md); [assembly template](../docs/operational-mcp-template.md) |
 | Check a kit or its implementation status | [Conformance](../conformance/requirements.md) |
+| Report practical tests and compare implementations | [Verification and lessons](IMPLEMENTATION-VERIFICATION-AND-LESSONS.md); [comparative reporting](COMPARATIVE-REPORTING.md) (non-normative) |
 | Find the existing Rust components | [Rust component guide](../languages/rust/README.md) |
 | Run a native deterministic enrichment/maintenance example | [Native lifecycle example](../examples/native-lifecycle/README.md) |
 | Run other examples | [Examples](../examples/README.md) |
