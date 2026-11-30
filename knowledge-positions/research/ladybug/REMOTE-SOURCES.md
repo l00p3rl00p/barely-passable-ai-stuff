@@ -32,7 +32,11 @@ continue until the scoped population is exhausted. Result limit defaults to 20
 and controls returned matches, not search coverage; callers can request more.
 Only explicit caller candidate_limit or remote_limit restricts source coverage;
 remote_limit=0 disables remote fetches. Report partial coverage if a limit excludes
-sources or a source fails verification. Offline full-text discovery is unavailable.
+sources or a source fails verification. Coverage provides sources_considered,
+sources_searched, matching_sources, returned_results and results_truncated.
+Matching source counts are complete only when source coverage is complete; they
+are not counts of all matching Knowledge Positions. Offline full-text discovery
+is unavailable.
 Actual fetches may use a small request-local transient cache, never a persistent copy.
 Full lifecycle and protocol conformance remain no-go pending complete independent tests.
 

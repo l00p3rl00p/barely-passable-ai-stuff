@@ -193,13 +193,13 @@ def ranked(k,query,options):
         if evidence is None: rejected.append(hit)
         else: results.append(hit)
     if len(results)<limit: results.extend(rejected[:limit-len(results)])
-    return {'results':results,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations)),'sources_considered':considered,'batch_size':batch_size,'sources_searched':searched,'remote_attempted':remote_attempts,'matching_sources':len(hits),'results_truncated':len(hits)>limit},'rejected_leads':rejected,'graph':None}
+    return {'results':results,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations)),'sources_considered':considered,'batch_size':batch_size,'sources_searched':searched,'remote_attempted':remote_attempts,'matching_sources':len(hits),'returned_results':len(results),'results_truncated':len(hits)>limit},'rejected_leads':rejected,'graph':None}
 
 def search(k,query,method,options):
     if method=='ranked': return ranked(k,query,options)
     limit=options.get('limit',20); prefix=options.get('source_prefix',''); kind=options.get('kind')
     threshold=options.get('threshold',0.72 if method=='fuzzy' else 0.1)
-    limitations=[]; candidates={}; ranks={}; method_counts={}
+    limitations=[]; candidates={}; ranks={}; method_counts={}; ranked_coverage=None
     def accept(i,score,m,raw_score=None):
         if i in ranks:
             r={'source':ranks[i]['source'],'kind':'source'}
@@ -213,12 +213,13 @@ def search(k,query,method,options):
         candidates[i]['signals'][m]={'score':raw_score if raw_score is not None else score,'fusion_contribution':score}
         if i in ranks: candidates[i]['evidence']=ranks[i]['evidence']; candidates[i]['matched_terms']=ranks[i]['matched_terms']
     def base(m):
+        nonlocal ranked_coverage
         if m=='resonance':
             rows=k.activation(query,limit=min(100,options.get('candidate_limit',limit)))
             if not rows: limitations.append('No matching learned-use observations; resonance cannot corroborate')
             return [(r['id'],r['score']) for r in rows]
         if m=='ranked':
-            r=ranked(k,query,options); limitations.extend(r['coverage']['limitations']); ranks.update({x['id']:x for x in r['results']}); return [(x['id'],x['score']) for x in r['results']]
+            r=ranked(k,query,options); ranked_coverage=r['coverage']; limitations.extend(r['coverage']['limitations']); ranks.update({x['id']:x for x in r['results']}); return [(x['id'],x['score']) for x in r['results']]
         if m in ('fuzzy','token_overlap'):
             # Scope and bound are enforced before deterministic scoring. Native source
             # root text and named units are reused, never copied into another index.
@@ -278,4 +279,4 @@ def search(k,query,method,options):
                     if span and len(raw.encode('utf8'))<=1400 and hashlib.sha256(raw.encode('utf8')).hexdigest()==record['evidence']['span_sha256']:
                         row['evidence']={'text':raw,'byte_span':span,'span_sha256':record['evidence']['span_sha256']}
             except (ValueError,OSError): limitations.append('Some contextual evidence unavailable')
-    return {'results':selected,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations))},'graph':view,'context':{'method_hits':method_counts,'source_groups':list(groups.values()),'interpretation':'Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.'}}
+    return {'results':selected,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations))},'graph':view,'context':{'ranked_coverage':ranked_coverage,'method_hits':method_counts,'source_groups':list(groups.values()),'interpretation':'Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.'}}

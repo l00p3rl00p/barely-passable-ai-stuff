@@ -116,5 +116,7 @@ class RemoteMode(unittest.TestCase):
                         many=s.invoke('search',{'scope':{'project':'fixture'},'query':'content','method':'ranked','options':{'limit':1}})
                         self.assertEqual(many['outcome'],'completed'); self.assertTrue(many['data']['coverage']['results_truncated'])
                         self.assertEqual(len(requested),12); self.assertEqual(len(many['data']['results']),1)
+                        self.assertEqual(many['data']['coverage']['matching_sources'],11)
+                        self.assertEqual(many['data']['coverage']['returned_results'],1)
                     finally: k.close()
             finally: server.shutdown(); server.server_close(); thread.join()
