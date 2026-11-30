@@ -13,9 +13,11 @@ title: "Knowledge Positions SDF — specification and developer guide"
 
 ![Knowledge Positions: source-backed knowledge navigation](diagrams/knowledge-loop.svg)
 
-**Framework release:** SDF 1.3.0 (`jitk-kp-sdf`). **Normative record contract:** UKC/1 candidate. **Target:** any execution language. **Authority:** the linked normative UKC contract sections own their requirements. Research and experiments supply context and evidence; optional companion profiles apply only when selected.
+**Framework release:** SDF 1.4.0 (`jitk-kp-sdf`). **Normative record contract:** UKC/1 candidate. **Target:** any execution language. **Authority:** the linked normative UKC contract sections own their requirements. Research and experiments supply context and evidence; optional companion profiles apply only when selected.
 
 ## Start here
+
+[Mandatory checklist register](conformance/README.md#mandatory-checklist-register) — every applicable checklist is required.
 
 Use the [SDF developer guide and TOC](SDF/README.md) for the natural reading order, capture reference, SIPOC cookbook and conformance path. This page is the detailed UKC specification index, not a competing introductory guide.
 

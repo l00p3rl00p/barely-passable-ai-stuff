@@ -6,6 +6,8 @@ title: "10. Mandatory conformance suite: no claims without execution"
 
 [SDF guide](../SDF/README.md) · [Cookbook](../docs/implementer-guide.md) · [Known verification gaps](sdf-independent-review.md)
 
+Every applicable checklist in the [mandatory register](README.md#mandatory-checklist-register) MUST be executed and reported; required unverified or failed checks block acceptance.
+
 Implementations MUST publish a language-neutral fixture runner and real, inspectable outputs. Fixture input includes raw source bytes, source identity/version, parser observations, native attributes and observed edges. Output includes canonical ID input bytes/hash, logical records, relation lists, vector space, exact resolved source bytes and export/import verification.
 
 | Test | Required behavior |
@@ -111,3 +113,7 @@ Use the normative contracts, not example fidelity or implementation labels, as t
 The [common-record minimum](../contracts/common-record.md) and the pinned OKF interchange version are ongoing requirements, not a one-time certification. Every writer and enricher MUST maintain the applicable logical record requirements on each write; every export MUST satisfy the pinned OKF version and producer extension. Validate storage independently from interchange and do not require YAML storage. Verify with the existing requirement IDs and target tests, reconcile input and output, and surface incomplete writes and compliance failures explicitly.
 
 Before changing either the UKC/OKF version pin or a writer/enricher output shape, record the proposed change, compatibility consequences and verification in the existing change/handoff record. Do not silently change the identity tuple or migrate persisted records. Run applicable fixtures and report failures before claiming the revised implementation complies.
+
+### SDF 1.4.0 additional mandatory checks
+
+Execute [SDF-ARCH-01](single-source-checklist.md) and [SDF-MCP-02](mcp-operational-checklist.md) where applicable. No primitive MCP acceptance; no automatic lexical discovery fallback.

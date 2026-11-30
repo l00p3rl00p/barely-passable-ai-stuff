@@ -30,7 +30,7 @@ trigger: >-
 1. **Reuse.** If the answer or relevant evidence is already in the working context, use it. Do not search again.
 2. **Go directly.** If the source or identity is known, read that position. Check its source/version when exact evidence matters.
 3. **Explore.** If a related position is known, follow its existing, evidence-backed relationships only as far as useful.
-4. **Discover.** Otherwise, use an available lexical, structural, graph or similarity search to find candidates, then inspect the real source.
+4. **Discover.** Otherwise, use available ranked passage, structural, graph or similarity search to find candidates; reserve literal lexical matching for fallback, then inspect the real source.
 
 **Stop when the evidence is sufficient.** These are decision gates, not four required tool calls. **Return the answer or best-supported likely answer to the query, with uncertainty labeled, and enough source-backed positions or leads to expand or verify it.** If no provisional answer is defensible, report that and provide grounded leads; never fabricate an answer.
 

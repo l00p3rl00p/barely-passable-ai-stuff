@@ -38,3 +38,5 @@ This section helps an agent select available algorithms; it does not mandate a s
 
 **Keep traversals bounded and source-backed.** Apply the existing up-to-three-hop relationship radius and return up to five useful knowledge identities unless the user explicitly asks for more. Keep original source coordinates, relationship provenance and vector-space labels alongside results. Verify exact source bytes/version when making source-evidence claims. The official `omnigraph` skill remains authoritative for engine-specific query syntax, index capabilities and operational constraints.
 
+
+**Lexical discovery fallback (SDF 1.4.0):** choose stronger applicable identity, structural, graph or proximity methods first. Use lexical discovery explicitly when these are unavailable or insufficient; never automatically fall back. Explicit literal-match/count questions remain legitimate. Do not force all methods. See the [mandatory operational MCP checklist](../conformance/mcp-operational-checklist.md).

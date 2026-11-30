@@ -91,3 +91,7 @@ An illustrative synchronous successful result (not native execution evidence):
 ```
 
 The same request shape applies to any destination. Actual runtime results and supported native capabilities must be verified under SDF-MCP-01.
+
+## SDF 1.4.0 operational requirement
+
+The [mandatory operational MCP checklist](../conformance/mcp-operational-checklist.md) extends acceptance without removing or changing existing canonical calls. Compatible documented method-specific parameters may compose bounded methods, traversal and ranking in a single request. Capability discovery must describe real supported algorithms and prerequisites; lexical discovery is an explicit last resort, not an automatic fallback.
