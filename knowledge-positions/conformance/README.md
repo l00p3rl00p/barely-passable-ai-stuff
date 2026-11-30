@@ -4,7 +4,7 @@ title: "Check your work"
 ---
 # Check your work
 
-The [whole-framework acceptance checklist](requirements.md#whole-framework-acceptance-checklist) and [normative requirements](requirements.md) govern SDF 1.4.0. Recorded examples and historical reviews are evidence, not certification of current implementations.
+The [whole-framework acceptance checklist](requirements.md#whole-framework-acceptance-checklist) and [normative requirements](requirements.md) govern the current SDF. Recorded examples and historical reviews are evidence, not certification of current implementations.
 [Back to the SDF guide](../SDF/README.md)
 
 Start with [the mandatory UKC conformance requirements](requirements.md). Do not treat an unexecuted test as passing.
@@ -30,3 +30,4 @@ Every implementation accounts for every entry; conditional non-applicability req
 | [Reader fidelity](../readers/native-parser-fidelity.md) and [graph contract](../methods/graph-contract.md) | Applicable native readers and graph algorithms |
 | [Verification and lessons](../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md) | Current implementation evidence and regression reporting |
 | [Comparative reporting](../SDF/COMPARATIVE-REPORTING.md) | Representative corpus comparison |
+| [Installation and update](install-update-checklist.md) | Every distributed kit |

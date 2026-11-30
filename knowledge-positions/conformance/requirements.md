@@ -119,3 +119,7 @@ Before changing either the UKC/OKF version pin or a writer/enricher output shape
 ### SDF 1.4.0 additional mandatory checks
 
 Execute [SDF-ARCH-01](single-source-checklist.md) and [SDF-MCP-02](mcp-operational-checklist.md) where applicable. No primitive MCP acceptance; no automatic lexical discovery fallback.
+
+### SDF 1.5.0 mandatory installation acceptance
+
+Execute [SDF-INSTALL-01](install-update-checklist.md) for every distributed kit. Routine compatible updates replace runtime files and skills, not the database.

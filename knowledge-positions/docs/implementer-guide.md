@@ -127,3 +127,7 @@ OmniGraph's native capabilities are documented in the [pinned upstream README](h
 **Check your work:** audit without writes; induce a real missing derived relation or access value, verify explicit reconciliation restores it without rewriting accepted knowledge, independently validate native repair results, and exercise reset/rebuild and native failure. Distinguish legitimate isolated records from broken links. Check selected work can proceed without enriching unrelated records; periodic health inspection is not a full-corpus enrichment job. Applicable UKC-07, 10, 11, 16 and 20.
 
 **Completion:** Each recipe records pass, fail, blocked or justified not-applicable with inspectable evidence. No independent implementer should need to reverse engineer a reference kit or search historical research to discover missing mandatory requirements.
+
+## Package, install and update
+
+Ship an installable release and one installer/updater following [SDF-INSTALL-01](../conformance/install-update-checklist.md). Reuse the native service and existing paths. For a compatible update: stop, copy, refresh required skills/configuration, restart and verify. Do not rebuild the database unless the actual compatibility boundary requires it.

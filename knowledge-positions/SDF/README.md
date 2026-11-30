@@ -10,11 +10,11 @@ title: "Knowledge Positions — Software Development Framework (SDF)"
 
 All normative SDF requirements and every applicable checklist MUST be executed and accounted for. The [mandatory checklist register](../conformance/README.md#mandatory-checklist-register) is the single starting point for acceptance. A conditional check requires documented evidence of non-applicability; failure, blocked or unverified required checks are no-go. Do not certify by selective testing or by reading only one document. New requirements must have acceptance checks; if a relevant checklist is missing, add it before claiming completion.
 
-## Framework release: 1.4.0
+## Framework release: 1.5.0
 
-SDF 1.4.0 adds mandatory checklist accountability, the single-source architecture regression and operational MCP acceptance. The existing logical record and canonical operation semantics remain unchanged.
+SDF 1.5.0 adds the mandatory [installation and update contract](../conformance/install-update-checklist.md): one packager and installer/updater per distributed kit. It retains SDF 1.4.0 mandatory checklist accountability, the single-source architecture regression and operational MCP acceptance. The existing logical record and canonical operation semantics remain unchanged.
 
-Stable framework identifier: `jitk-kp-sdf`. This release supersedes SDF 1.3.0 (revision `d976840c8b8ff406a2ba8a60cdec73fb702e25af`). Existing implementations retain their verified conformance status until independently tested against this release. The UKC/1 record, pinned OKF interchange version, Evolution profile and research paper retain their independent versions. No record migration is implied.
+Stable framework identifier: `jitk-kp-sdf`. This release supersedes SDF 1.4.0 (revision `f6657aa22fff4961b2c06c321b3f44cdfdec8ea1`). Existing implementations retain their verified conformance status until independently tested against this release. The UKC/1 record, pinned OKF interchange version, Evolution profile and research paper retain their independent versions. No record migration is implied.
 
 Every SDF implementation and component must declare its framework affiliation, exact specification revision, role, implementation revision and actual conformance status. See the normative [implementation identity contract](../contracts/public-operations.md#framework-implementation-identity) and [verification requirements](../conformance/requirements.md#framework-identity-verification). The [public MCP contract](../contracts/mcp-operations.md) defines the shared wire interface; the operational template is assembly guidance. New compatible requirements increment the SDF minor version; corrections increment patch; incompatible contract changes require a major version. Pin the actual immutable specification revision in every implementation; do not claim compatibility solely from a name or version number.
 
