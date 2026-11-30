@@ -61,15 +61,15 @@
 |---|---|
 | OR01 | Partial: native operation boundaries and exact source preservation exercised. |
 | OR02 | Partial: same physical item before/after writer, source-span lexical/name references. Root lexical text still overlaps original compressed parser observation where parser supplies it; not a proof of zero duplication for every format. |
-| OR03 | Partial: native graph and source evidence verification, original comparative incomplete. |
+| OR03 | Partial: unchanged admission and mapping, no duplicate edge/touch on tested retries; large original comparisons incomplete. |
 | OR04 | Partial: single native vector, relation keys and native relationships, multi-evidence ref compaction, actual lossless roundtrip. |
-| OR05 | Partial: versioned source admission and stable scoped repair on tests. |
-| OR06 | Partial: reset/rebuild, touch and resonance preservation, independent checks; all failure cases not exercised. |
+| OR05 | Partial: canonical source-position, lexical, graph and vector retrieval on actual corpora; all readers not tested. |
+| OR06 | Partial: independent read-only detection of corrupt native projection/missing edge and authorized repair; all failure cases not exercised. |
 | OR07 | **Fail:** docs footprint regression and original comparative corpus noncompletion; no 50 GB proof. |
-| OR08 | Partial: actual operational surfaces, installed user environment not verified. |
+| OR08 | Partial: independent code review of native boundary, schema, ownership and persistence; no alternate retained dataset or parser, no mandatory LLM; bulk/scale gaps remain. |
 | OR09 | Pass on exercised runtime: no auxiliary persisted ingestion or intelligence payload. |
 
-Independent final combined suite: **24/24 passed in 44.636 seconds** (actual extractor, PDFium8125 and native Ladybug). MCP-specific suite 6/6 in 29.945 seconds. Rust adapter unit tests 8 pass, 1 ignored (Chromium). See [corpus evidence](REAL-CORPUS-TEST.md), [MCP evidence](MCP-CONFORMANCE.md), and [implementation](IMPLEMENTATION.md). These are measured results, not an acceptance waiver.
+Independent final combined suite: **24/24 passed in 44.636 seconds** (actual extractor, PDFium8125 and native Ladybug). MCP-specific suite 6/6 in 29.945 seconds; final local rerun after caching the unchanged source digest passed 24/24 in 51.424 seconds. Rust adapter unit tests 8 pass, 1 ignored (Chromium). See [corpus evidence](REAL-CORPUS-TEST.md), [MCP evidence](MCP-CONFORMANCE.md), and [implementation](IMPLEMENTATION.md). These are measured results, not an acceptance waiver.
 
 ---
 
