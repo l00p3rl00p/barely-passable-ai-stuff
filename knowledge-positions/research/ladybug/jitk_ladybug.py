@@ -1,5 +1,5 @@
 """Independent Ladybug native kit. No consumer Cypher interface."""
-import fcntl, zlib
+import fcntl
 import argparse, ast, base64, csv, hashlib, io, json, math, os, re, sys, time
 from pathlib import Path
 from contextlib import contextmanager
@@ -8,8 +8,9 @@ from datetime import date, datetime, timezone
 import ladybug as lb
 import yaml
 from native_observations import extract as parse, writer_units, PARSER, stable_observation, stable_unit, markdown_group
-from native_bulk import execute, copy_table, NATIVE_SCHEMA
-from compact_record import ITEM_SCHEMA, NAMES, SELECT, DDL, LEXICAL, pack, unpack, EDGE_SCHEMA, EDGE_NAMES, EDGE_SELECT, EDGE_DDL, pack_edge, unpack_edge, pack_finding, unpack_finding
+from native_bulk import execute, copy_table, NATIVE_SCHEMA, NATIVE_DDL, CHUNK_SCHEMA, CHUNK_DDL, TREE_KEYS
+from native_values import VALUE_TYPE, VALUE_DDL, encode, decode, nullable
+from compact_record import ITEM_SCHEMA, NAMES, SELECT, DDL, LEXICAL, LEXICAL_WITH, pack, unpack, EDGE_SCHEMA, EDGE_NAMES, EDGE_SELECT, EDGE_DDL, pack_edge, unpack_edge, pack_finding, unpack_finding
 import pyarrow as pa
 import remote_sources as remote
 
@@ -45,35 +46,41 @@ class Kit:
         except BaseException:
             self.lock.close()
             raise
+        binding={'authority':authority,'root':str(self.root),'native_layout':'universal-0.23.1-typed-v3'}
+        try:
+            tables={row[1] for row in self.q('CALL show_tables() RETURN *')}
+            if tables:
+                if 'JConfig' not in tables: raise ValueError('unrecognized database layout; rebuild via upgrade path')
+                existing=self.q("MATCH (n:JConfig {id:'scope'}) RETURN n.value")
+                if not existing or isinstance(existing[0][0],str):
+                    raise ValueError('native_layout_upgrade_required: rebuild into a fresh database')
+                if decode(existing[0][0])!=binding: raise ValueError('target scope mismatch')
+        except BaseException:
+            self.close(); raise
         for q in [
-            'CREATE NODE TABLE IF NOT EXISTS JNative(id STRING PRIMARY KEY, sourceKey STRING, version STRING, payload STRING)',
-            'CREATE NODE TABLE IF NOT EXISTS JNativeChunk(id STRING PRIMARY KEY, observationId STRING, ordinal INT64, payload STRING)',
+            NATIVE_DDL, CHUNK_DDL,
             DDL,
             EDGE_DDL,
             'CREATE NODE TABLE IF NOT EXISTS JReceipt(sourceKey STRING PRIMARY KEY, version STRING, count INT64)',
-            'CREATE NODE TABLE IF NOT EXISTS JUse(id STRING PRIMARY KEY, item STRING, cue STRING, day STRING, anchor STRING)',
-            'CREATE NODE TABLE IF NOT EXISTS JRetainedFinding(operationId STRING PRIMARY KEY, item STRING, version STRING, finding STRING)',
-            'CREATE NODE TABLE IF NOT EXISTS JConfig(id STRING PRIMARY KEY, value STRING)',
+            'CREATE NODE TABLE IF NOT EXISTS JUse(id STRING PRIMARY KEY, item STRING, cue STRING, day STRING, anchor '+VALUE_DDL+')',
+            'CREATE NODE TABLE IF NOT EXISTS JRetainedFinding(operationId STRING PRIMARY KEY, item STRING, version STRING, finding '+VALUE_DDL+')',
+            'CREATE NODE TABLE IF NOT EXISTS JConfig(id STRING PRIMARY KEY, value '+VALUE_DDL+')',
         ]: self.q(q)
         # Add only derived coordinate fields, never modify parser observations.
         columns={r[1] for r in self.q("CALL table_info('JItem') RETURN *")}
         for name,typ in (('startChar','INT64'),('endChar','INT64'),('nameFromSpan','BOOL')):
             if name not in columns: self.q('ALTER TABLE JItem ADD '+name+' '+typ)
-        # Native JSON query support, no duplicate machine-text search payload.
-        try: self.q('LOAD EXTENSION JSON')
-        except RuntimeError:
-            self.q('INSTALL JSON'); self.q('LOAD EXTENSION JSON')
-        binding=dump({'authority':authority,'root':str(self.root),'native_layout':'universal-0.23.1-typed-v2'})
+        binding={'authority':authority,'root':str(self.root),'native_layout':'universal-0.23.1-typed-v3'}
         existing=self.q("MATCH (n:JConfig {id:'scope'}) RETURN n.value")
-        if existing and existing!=[[binding]]:
+        if existing and decode(existing[0][0])!=binding:
             self.close(); raise ValueError('target scope mismatch')
         if not existing:
             if self.q('MATCH (n:JItem) RETURN count(n)')[0][0]:
                 self.close(); raise ValueError('unbound existing kit requires explicit migration')
-            self.q("CREATE (n:JConfig {id:'scope',value:$v})",v=binding)
+            self.q("CREATE (n:JConfig {id:'scope',value:$v})",v=encode(binding))
         # Native lifecycle metadata only. Existing learned-use records are preserved.
         if not any(row[1]=='anchor' for row in self.q("CALL table_info('JUse') RETURN *")):
-            self.q('ALTER TABLE JUse ADD anchor STRING')
+            self.q('ALTER TABLE JUse ADD anchor '+VALUE_DDL)
 
     def close(self):
         try: self.c.close(); self.db.close()
@@ -101,7 +108,7 @@ class Kit:
         return p
     def remote_meta(self,key):
         row=self.q("MATCH (n:JConfig {id:$id}) RETURN n.value",id='remote:'+key)
-        return json.loads(row[0][0]) if row else None
+        return decode(row[0][0]) if row else None
     def source_bytes(self,key):
         meta=self.remote_meta(key) if key.startswith('remote/') else None
         if not meta: return self.path(key).read_bytes()
@@ -127,7 +134,7 @@ class Kit:
         native_id=identity(self.authority,key,version,'native','source')
         self.remote_cache[key]=raw
         # Metadata is an authoritative locator, never a source payload copy.
-        self.q('MERGE (n:JConfig {id:$id}) SET n.value=$v',id='remote:'+key,v=dump({'url':url,'mode':mode}))
+        self.q('MERGE (n:JConfig {id:$id}) SET n.value=$v',id='remote:'+key,v=encode({'url':url,'mode':mode}))
         rows=self.admit_pending([(native_id,key,version,obs,raw)],references={native_id:url} if mode=='reference' else {})
         return {**rows[0],'source_mode':mode,'url':url}
     def files(self,scope):
@@ -148,7 +155,7 @@ class Kit:
                 parent=0 if u['parent'] is None else u['parent']+1
                 observed[ids[parent]].append({'subject':ids[parent],'target':ids[i],'predicate':'contains','origin':'native-parser',
                     'qualification':'observed','evidence':{'source_version':v['version'],'child_key':u['key']},'order':i})
-            roots=self.q("MATCH (s:JItem) WHERE s.nativeId=$ref AND s.kind='source' RETURN s.lexical",ref=ref)
+            roots=self.q("MATCH (s:JNative {id:$ref}) RETURN s.sourceText",ref=ref)
             root_text=roots[0][0] if roots else None
             ref_values=None
             meta=self.remote_meta(v['sourceKey']) if v['sourceKey'].startswith('remote/') else None
@@ -170,7 +177,7 @@ class Kit:
             if v['nameFromSpan']: record['values']['name']=record['values']['lexical']
         # Relationship references are metadata; a complete edge is persisted only
         # in the native graph. Independently rederive a missing expected edge.
-        keys=json.loads(v['record'] or '{}').get('relation_keys',[])
+        keys=nullable(v['record']).get('relation_keys',[])
         if keys:
             candidates=dict(actual.get(v['id'],{}))
             if any(key not in candidates for key in keys):
@@ -225,23 +232,29 @@ class Kit:
         r['evolution']={'profile':'ladybug-logical-v1','author_sha256':author,'machine_sha256':machine,'logical_sha256':sha(dump([author,machine]))}
         coords=self.q('MATCH (n:JItem {id:$id}) RETURN n.startChar,n.endChar',id=r['id'])
         char_span=coords[0] if coords and coords[0][0] is not None else None
+        if char_span is None and r['values']['lexical'] and r['location']['span']:
+            raw=self.source_bytes(r['source']['key']); a,b=r['location']['span']
+            try:
+                start=len(raw[:a].decode('utf8')); end=start+len(raw[a:b].decode('utf8'))
+                if raw[a:b].decode('utf8')==r['values']['lexical']: char_span=[start,end]
+            except UnicodeError: pass
         row=pack(r,dump,char_span)
         meta=self.remote_meta(r['source']['key']) if r['source']['key'].startswith('remote/') else None
         if meta and meta['mode']=='reference':
             row['lexical']=None
             if r['kind']=='markdown_event': row['name']=None
-        setters=','.join('n.'+k+'=$'+k for k in NAMES if k!='id')
+        setters=','.join('n.'+k+'='+('CAST($'+k+' AS '+VALUE_DDL+')' if k=='record' else '$'+k) for k in NAMES if k!='id')
         self.q('MERGE (n:JItem {id:$id}) SET '+setters,**row)
     def search_text(self,r):
         return ' '.join([r['source']['key'],str(r['values'].get('name') or ''),r['values'].get('lexical',''),*(f['explanation']+' '+dump(f.get('structured_delta',{})) if 'structured_delta' in f else f['explanation'] for f in r.get('findings',[]) if f.get('status')!='unresolved')])
     def edge_references(self,owner,operation):
         rows=self.q('MATCH (n:JItem {id:$id}) RETURN n.record',id=owner)
-        for f in json.loads(rows[0][0] or '{}').get('findings',[]) if rows else []:
+        for f in nullable(rows[0][0]).get('findings',[]) if rows else []:
             if f['operation_id']==operation: return self.finding_refs(unpack_finding(f))
         raise ValueError('missing edge finding evidence')
     def edge(self,e):
         row=pack_edge(e,dump,sha)
-        setters=','.join('e.'+k+'=$'+k for k in EDGE_NAMES[3:])
+        setters=','.join('e.'+k+'='+('CAST($'+k+' AS '+VALUE_DDL+')' if k=='data' else '$'+k) for k in EDGE_NAMES[3:])
         self.q('MATCH (a:JItem {id:$source}),(b:JItem {id:$target}) MERGE (a)-[e:JEdge {edgeKey:$edgeKey}]->(b) SET '+setters,**row)
     def make_records(self,key,raw,obs):
         source_digest=sha(raw); version='sha256:'+source_digest; source={'authority':self.authority,'key':key,'version':version}
@@ -279,14 +292,33 @@ class Kit:
         references=references or {}
         if not observations: return
         native=[]; chunks=[]; ids=[]; units=[]
-        for id,key,version,obs in observations:
-            ids.append(id); payload=dump(obs) if id not in references else dump({"storage":"external-reference-v1","url":references[id],"parser":obs["parser"],"stable_sha256":sha(dump(stable_observation(obs)))})
-            if len(payload.encode())>128*1024:
-                encoded=base64.b64encode(zlib.compress(payload.encode(),level=6)).decode()
-                parts=[encoded[i:i+65536] for i in range(0,len(encoded),65536)]
-                chunks.extend(dict(id=id+':'+str(i),observationId=id,ordinal=i,payload=part) for i,part in enumerate(parts))
-                payload=dump({'storage':'zlib-base64-chunks-v1','sha256':sha(payload),'count':len(parts)})
-            native.append(dict(id=id,sourceKey=key,version=version,payload=payload))
+        for observation in observations:
+            id,key,version,obs=observation[:4]
+            ids.append(id); source_text=None
+            if id not in references and any(r['kind'] in TEXT_OUTPUT_KINDS for r in obs['payload']):
+                raw=observation[4] if len(observation)==5 else self.source_bytes(key)
+                if 'sha256:'+sha(raw)!=version: raise ValueError('source_changed')
+                source_text=raw.decode('utf-8',errors='replace')
+            if id in references:
+                meta={"storage":"external-reference-v1","url":references[id],"parser":obs["parser"],"stable_sha256":sha(dump(stable_observation(obs)))}
+            else:
+                # Decode the settled extractor's wire representation exactly once
+                # at the destination boundary. Persist native typed fields only.
+                supplied={**obs,'payload':[{**r,'payload':json.loads(r['payload'])} for r in obs['payload']]}
+                digest=sha(dump(supplied))
+                trees=[]
+                for row in supplied['payload']:
+                    value=row['payload']
+                    if row['kind']=='tree_sitter' and isinstance(value,dict) and set(value)=={'nodes','ranges'} and all(set(n)==TREE_KEYS for n in value['nodes']):
+                        trees.append((row['ordinal'],value['nodes']))
+                        value['nodes']=[]
+                values=encode(supplied,source_text)
+                parts=[dict(payload=values[i:i+2048]) for i in range(0,len(values),2048)]
+                for ordinal,nodes in trees:
+                    parts.extend(dict(treeOrdinal=ordinal,treeNodes=nodes[i:i+2048]) for i in range(0,len(nodes),2048))
+                chunks.extend(dict(id=id+':'+str(i),observationId=id,ordinal=i,**part) for i,part in enumerate(parts))
+                meta={'storage':'native-typed-v1','sha256':digest,'count':len(parts)}
+            native.append(dict(id=id,sourceKey=key,version=version,payload=encode(meta),sourceText=source_text))
             # Physical ownership only: reserve the native unit's one canonical
             # destination node. No KP access fields, evidence inference or touch.
             if obs['completion']=='complete':
@@ -297,18 +329,18 @@ class Kit:
         with self.tx():
             self.q('MATCH (c:JNativeChunk) WHERE c.observationId IN $ids DELETE c',ids=ids)
             self.q('MATCH (n:JNative) WHERE n.id IN $ids DELETE n',ids=ids)
-            copy_table(self.c,'JNativeChunk',chunks,pa.schema([('id',pa.string()),('observationId',pa.string()),('ordinal',pa.int64()),('payload',pa.string())]))
+            copy_table(self.c,'JNativeChunk',chunks,CHUNK_SCHEMA)
             copy_table(self.c,'JNative',native,NATIVE_SCHEMA)
             # Fragments are the exact supplied observation owned by these records,
             # not a second logical KP representation. Repeated IDs are untouched.
             existing={r[0] for r in self.q('MATCH (n:JItem) WHERE n.nativeId IN $ids RETURN n.id',ids=ids)}
             copy_table(self.c,'JItem',[u for u in units if u['id'] not in existing],ITEM_SCHEMA)
     def read_observation(self,id):
-        rows=self.q('MATCH (n:JNative {id:$id}) RETURN n.payload,n.sourceKey,n.version',id=id)
+        rows=self.q('MATCH (n:JNative {id:$id}) RETURN n.payload,n.sourceKey,n.version,n.sourceText',id=id)
         if not rows: raise ValueError('incomplete_native_payload')
-        meta=json.loads(rows[0][0])
+        meta=decode(rows[0][0])
         if meta.get('storage')=='external-reference-v1':
-            key,version=rows[0][1:]; raw=self.source_bytes(key)
+            key,version=rows[0][1:3]; raw=self.source_bytes(key)
             if 'sha256:'+sha(raw)!=version: raise ValueError('source_changed')
             if id not in self.remote_observation_cache:
                 obs=parse(raw,key)
@@ -316,14 +348,16 @@ class Kit:
                 if len(self.remote_observation_cache)>=4: self.remote_observation_cache.clear()
                 self.remote_observation_cache[id]=obs
             return self.remote_observation_cache[id]
-        if meta.get('storage')!='zlib-base64-chunks-v1': return meta
-        parts=self.q('MATCH (c:JNativeChunk) WHERE c.observationId=$id RETURN c.ordinal,c.payload ORDER BY c.ordinal',id=id)
+        if meta.get('storage')!='native-typed-v1': raise ValueError('corrupt_record')
+        parts=self.q('MATCH (c:JNativeChunk) WHERE c.observationId=$id RETURN c.ordinal,c.payload,c.treeOrdinal,c.treeNodes ORDER BY c.ordinal',id=id)
         if [x[0] for x in parts]!=list(range(meta['count'])): raise ValueError('incomplete_native_payload')
-        try:
-            raw=zlib.decompress(base64.b64decode(''.join(x[1] for x in parts),validate=True))
-            if sha(raw)!=meta['sha256']: raise ValueError('corrupt_record')
-            return json.loads(raw)
-        except (ValueError,zlib.error,KeyError): raise ValueError('corrupt_record') from None
+        supplied=decode([value for _,part,_,_ in parts if part is not None for value in part],rows[0][3])
+        for _,_,ordinal,nodes in parts:
+            if nodes is not None:
+                supplied['payload'][ordinal]['payload']['nodes'].extend(nodes)
+        if sha(dump(supplied))!=meta['sha256']: raise ValueError('corrupt_record')
+        # Reconstruct the established extractor transport for existing callers.
+        return {**supplied,'payload':[{**r,'payload':json.dumps(r['payload'],ensure_ascii=False,separators=(',',':'))} for r in supplied['payload']]}
     def scan_one(self,p):
         return self.scan_batch([p])[0]
     def scan_batch(self,paths):
@@ -355,7 +389,7 @@ class Kit:
         if not pending: return results
         # Only native admission belongs in this call. Any uncertain outcome
         # propagates; do not retry a native transaction blindly.
-        self.store_observations([(id,key,version,obs) for id,key,version,obs,raw in pending],references)
+        self.store_observations(pending,references) if references else self.store_observations(pending)
         ready=[]
         for id,key,version,original,raw in pending:
             obs=original if id in references else self.read_observation(id)
@@ -374,12 +408,16 @@ class Kit:
             boundaries=spans[key]
             if raw.isascii():
                 charmaps[key]={b:b for b in boundaries}; continue
-            try: source_text=raw.decode('utf-8')
-            except UnicodeDecodeError: continue
-            offsets={0:0}; byte=0
-            for i,ch in enumerate(source_text,1):
-                byte+=len(ch.encode('utf-8'))
-                if byte in boundaries: offsets[byte]=i
+            # Incremental decoder produces exactly the legacy replacement-decoded
+            # text, including malformed bytes; only safe boundaries are referenced.
+            import codecs
+            decoder=codecs.getincrementaldecoder('utf-8')(errors='replace')
+            offsets={0:0}; position=0; chars=0
+            for boundary in sorted(boundaries|{len(raw)}):
+                if not 0<=boundary<=len(raw): continue
+                chars+=len(decoder.decode(raw[position:boundary],final=boundary==len(raw)))
+                if not decoder.getstate()[0]: offsets[boundary]=chars
+                position=boundary
             charmaps[key]=offsets
         with self.tx():
             existing={row[0]:row[1] for row in self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys RETURN n.id,n.touch',keys=keys)}
@@ -393,7 +431,10 @@ class Kit:
                     machine=sha(dump(r.get('findings',[])))
                     r['evolution']={'profile':'ladybug-logical-v1','author_sha256':author,'machine_sha256':machine,'logical_sha256':sha(dump([author,machine]))}
                     span=r['location']['span']; offsets=charmaps.get(key,{})
-                    char_span=([offsets[span[0]],offsets[span[1]]] if r['kind']!='source' and span and span[0] in offsets and span[1] in offsets else None)
+                    char_span=([offsets[span[0]],offsets[span[1]]] if r['values']['lexical'] and span and span[0] in offsets and span[1] in offsets else None)
+                    if char_span is not None:
+                        source_text=records[0]['values']['lexical']
+                        if source_text[char_span[0]:char_span[1]]!=r['values']['lexical']: char_span=None
                     row=pack(r,dump,char_span)
                     if r['native']['observation_id'] in references:
                         row['lexical']=None
@@ -404,7 +445,7 @@ class Kit:
                         edges.append(pack_edge(e,dump,sha))
             self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys SET n.active=false',keys=keys)
             # KP writer updates the already emitted native records in-place.
-            setters=','.join('n.'+f.name+'=CAST(row.'+f.name+' AS '+('STRING' if pa.types.is_string(f.type) else 'BOOL' if pa.types.is_boolean(f.type) else 'INT32' if pa.types.is_int32(f.type) else 'INT64')+')' for f in ITEM_SCHEMA if f.name not in ('id','sourceKey','version','kind','unitKey','nativeId'))
+            setters=','.join('n.'+f.name+'=CAST(row.'+f.name+' AS '+(VALUE_DDL if f.type==VALUE_TYPE else 'STRING' if pa.types.is_string(f.type) else 'BOOL' if pa.types.is_boolean(f.type) else 'INT32' if pa.types.is_int32(f.type) else 'INT64')+')' for f in ITEM_SCHEMA if f.name not in ('id','sourceKey','version','kind','unitKey','nativeId'))
             for start in range(0,len(fresh),512):
                 self.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET '+setters,rows=fresh[start:start+512])
             copy_table(self.c,'JEdge',edges,EDGE_SCHEMA)
@@ -505,7 +546,7 @@ class Kit:
         if not updates: return
         with self.tx():
             if obsolete: self.q('MATCH ()-[e:JEdge]->() WHERE e.edgeKey IN $keys DELETE e',keys=obsolete)
-            self.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.record=row.record',rows=updates)
+            self.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.record=CAST(row.record AS '+VALUE_DDL+')',rows=updates)
             copy_table(self.c,'JEdge',edges,EDGE_SCHEMA)
     def scan(self,scope: str='.'):
         start=time.monotonic(); results=[]; batch=[]; source_bytes=0
@@ -641,7 +682,7 @@ class Kit:
             for key,value in self.q("MATCH (n:JConfig) WHERE n.id STARTS WITH 'remote:' RETURN n.id,n.value"):
                 source=key.removeprefix('remote:')
                 if not self.scope_match(source,[scopekey]): continue
-                meta=json.loads(value)
+                meta=decode(value)
                 try: results.append(self.scan_remote(meta['url'],meta['mode']))
                 except (ValueError,PermissionError) as error: results.append({'key':source,'status':'failed','error':str(error)})
         present={r['key'] for r in results}
@@ -707,10 +748,10 @@ class Kit:
             updates=[{'id':representative,'anchor':dump(anchors[i])}
                      for i,representative,existing in rows if i in anchors and not existing]
             if updates:
-                self.q('UNWIND $rows AS row MATCH (u:JUse {id:row.id}) SET u.anchor=row.anchor',rows=updates)
+                self.q('UNWIND $rows AS row MATCH (u:JUse {id:row.id}) SET u.anchor=CAST(row.anchor AS '+VALUE_DDL+')',rows=updates)
 
     def retained_use_anchors(self):
-        return {i:json.loads(a) for i,a in self.q('MATCH (u:JUse) WHERE u.anchor IS NOT NULL RETURN u.item,u.anchor')}
+        return {i:decode(a) for i,a in self.q('MATCH (u:JUse) WHERE u.anchor IS NOT NULL RETURN u.item,u.anchor')}
 
     def retained_use_items(self,scopekeys,ids=None):
         return [i for i,a in self.retained_use_anchors().items()
@@ -942,10 +983,10 @@ class Kit:
         if method not in ('lexical','exact','location'): raise ValueError('unsupported_method')
         if method=='exact':
             return [{'id':r['id'],'method':method,'currency':self.resolve(r['id'])['status']} for r in [r for r in self.exact_matches(query) if r['source']['key'].startswith(source_prefix) and (kind is None or r['kind']==kind)][:limit]]
-        rows=self.q(('MATCH (n:JItem),(s:JItem) WHERE s.nativeId=n.nativeId AND s.kind=\'source\' WITH n,s,lower($qj) AS qj ' if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+('n.sourceKey=$q' if method=='location' else LEXICAL)+filters+" RETURN n.id ORDER BY CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l",q=query,l=limit,**params,**({'qj':dump(query)[1:-1]} if method=='lexical' else {}))
+        rows=self.q(('MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId'+LEXICAL_WITH if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+('n.sourceKey=$q' if method=='location' else LEXICAL)+filters+" RETURN n.id ORDER BY CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l",q=query,l=limit,**params)
         return [{'id':i,'method':method,'currency':self.resolve(i)['status']} for i, in rows]
     def exact_matches(self,query):
-        rows=self.q("MATCH (n:JItem),(s:JItem) WHERE s.nativeId=n.nativeId AND s.kind='source' AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.lexical,n.startChar+1,n.endChar-n.startChar)=$q)) RETURN "+SELECT+" ORDER BY n.sourceKey,CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id",q=query)
+        rows=self.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.sourceText,n.startChar+1,n.endChar-n.startChar)=$q)) RETURN "+SELECT+" ORDER BY n.sourceKey,CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id",q=query)
         cache={}; return [self.unpack_row(row,cache) for row in rows]
     def admission_coverage(self):
         expected={self.key(p):p for p in self.files('.')}
@@ -969,7 +1010,7 @@ class Kit:
             return self.q('MATCH (n:JItem) WHERE n.active=true AND n.vec IS NOT NULL AND array_cosine_similarity(n.vec,CAST($v AS FLOAT[512]))>0 RETURN count(DISTINCT n.id)',v=v)[0][0]
         if method not in ('lexical','location'): raise ValueError('unsupported_method')
         condition='n.sourceKey=$q' if method=='location' else LEXICAL
-        return self.q(('MATCH (n:JItem),(s:JItem) WHERE s.nativeId=n.nativeId AND s.kind=\'source\' WITH n,s,lower($qj) AS qj ' if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+condition+' RETURN count(DISTINCT n.id)',q=query,**({'qj':dump(query)[1:-1]} if method=='lexical' else {}))[0][0]
+        return self.q(('MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId'+LEXICAL_WITH if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+condition+' RETURN count(DISTINCT n.id)',q=query)[0][0]
     def refresh(self,r):
         text=self.search_text(r); v=vector(text)
         r['proximity']={'status':'known' if v else 'unknown','space':SPACE,'dimensions':512,'encoder':'sha256 signed counts; Unicode casefold word runs; L2; float32 storage','input_sha256':sha(text),'vector':v}
@@ -1003,7 +1044,7 @@ class Kit:
         return {'status':'complete','id':id,'touch':r['lifecycle']['touch'],'llm_calls':0}
     def attached_findings(self,where='',params=None):
         for id,version,record in self.q('MATCH (n:JItem)'+where+' RETURN n.id,n.version,n.record',**(params or {})):
-            for stored in json.loads(record or '{}').get('findings',[]):
+            for stored in nullable(record).get('findings',[]):
                 f=unpack_finding(stored)
                 yield {'id':id,'version':version,'finding':{k:v for k,v in f.items() if k!='status'}}
     def retained_entries(self):
@@ -1013,14 +1054,14 @@ class Kit:
         """
         entries={}
         for i,v,raw in self.q('MATCH (n:JRetainedFinding) RETURN n.item,n.version,n.finding'):
-            value=json.loads(raw)
+            value=decode(raw)
             finding=unpack_finding(value.get('finding',value))
             entries[finding['operation_id']]=({'id':i,'version':v,'finding':finding},value.get('anchors',{}))
         return entries
     def unresolved_retained(self):
         out=[]
         for i,v,raw in self.q('MATCH (n:JRetainedFinding) RETURN n.item,n.version,n.finding'):
-            value=json.loads(raw)
+            value=decode(raw)
             if value.get('unresolved'):
                 out.append({'id':i,'version':v,'operation_id':value['finding']['operation_id'],'anchors':value.get('anchors',{})})
         return out
@@ -1033,17 +1074,17 @@ class Kit:
         f=event['finding']; op=f['operation_id']
         existing=self.q('MATCH (n:JRetainedFinding {operationId:$op}) RETURN n.item,n.version,n.finding',op=op)
         if existing:
-            i,v,raw=existing[0]; value=json.loads(raw)
+            i,v,raw=existing[0]; value=decode(raw)
             if [i,v,unpack_finding(value.get('finding',value))]!=[event['id'],event['version'],f]: raise ValueError('duplicate_conflict')
             if unresolved and not value.get('unresolved'):
                 value={'finding':pack_finding(f),'anchors':value.get('anchors',{}),'unresolved':True}
-                self.q('MATCH (n:JRetainedFinding {operationId:$op}) SET n.finding=$f',op=op,f=dump(value))
+                self.q('MATCH (n:JRetainedFinding {operationId:$op}) SET n.finding=$f',op=op,f=encode(value))
             return
         anchors=anchors if anchors is not None else self.lifecycle_anchors()
         ids=[event['id'],*(ref['id'] for ref in self.finding_refs(f))]
         value={'finding':pack_finding(f),'anchors':{i:anchors[i] for i in ids if i in anchors},'unresolved':unresolved}
         self.q('CREATE (:JRetainedFinding {operationId:$op,item:$id,version:$version,finding:$f})',
-               op=op,id=event['id'],version=event['version'],f=dump(value))
+               op=op,id=event['id'],version=event['version'],f=encode(value))
     @staticmethod
     def finding_refs(f):
         return f.get('evidence_refs') or [{'id':f['evidence_id'],'qualification':f['qualification'],'quote':f['evidence_quote']}]
@@ -1133,7 +1174,7 @@ class Kit:
                 if not isinstance(r,dict) or r.get('id')!=id or not {'source','location','relations','proximity','evidence','native','findings'}<=r.keys():
                     raise ValueError('invalid record shape')
                 records[id]=r; vectors[id]=vec
-                stored=dict(zip(NAMES,row[:-1])); extra=json.loads(stored['record'] or '{}')
+                stored=dict(zip(NAMES,row[:-1])); extra=nullable(stored['record'])
                 if (stored['kind']!='source' and stored['lexical'] or stored['searchable'] or
                     'vector' in extra.get('proximity',{}) or extra.get('relations') or
                     any(f.get('evidence_refs') and 'evidence_id' in f for f in extra.get('findings',[]))):
@@ -1147,7 +1188,7 @@ class Kit:
             try:
                 parsed=unpack_edge(row,dump,sha,self.edge_references)
                 if row[-1]:
-                    physical=json.loads(row[-1])
+                    physical=decode(row[-1])
                     if 'subject' in physical or 'references' in physical.get('evidence',{}):
                         problems.append({'id':a,'target':b,'source_key':source_keys.get(a),'issue':'duplicate_legacy_representation','repair':'authorized reset_knowledge to rebuild in place'})
                 if not isinstance(parsed,dict) or parsed.get('subject')!=a or parsed.get('target')!=b:
@@ -1251,7 +1292,7 @@ class Kit:
             with self.tx():
                 for event in retained: self.retain_finding(event,anchors)
                 if edges: self.q('MATCH ()-[e:JEdge]->() WHERE e.edgeKey IN $keys DELETE e',keys=edges)
-                self.q("UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.record=row.record,n.machineHash=row.machineHash,n.logicalHash=row.logicalHash,n.touch=0,n.vec=NULL,n.searchable=''",rows=rows)
+                self.q("UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.record=CAST(row.record AS "+VALUE_DDL+"),n.machineHash=row.machineHash,n.logicalHash=row.logicalHash,n.touch=0,n.vec=NULL,n.searchable=''",rows=rows)
         return {'status':'complete','durable_findings_retained':True}
     def prepare_reset_dependencies(self,scopes,anchors,events,unresolved=False):
         """Retire incoming affected references before their old endpoints disappear.
@@ -1340,7 +1381,7 @@ class Kit:
             for key,value in self.q("MATCH (n:JConfig) WHERE n.id STARTS WITH 'remote:' RETURN n.id,n.value"):
                 source=key.removeprefix('remote:')
                 if not self.scope_match(source,[scopekey]): continue
-                meta=json.loads(value)
+                meta=decode(value)
                 try: results.append(self.scan_remote(meta['url'],meta['mode']))
                 except (ValueError,PermissionError) as error: results.append({'key':source,'status':'failed','error':str(error)})
         result={'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':seconds,'llm_calls':0}
@@ -1475,7 +1516,7 @@ def cooperative_scan(db,root,authority,admin,scope='.'):
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--db',required=True); p.add_argument('--root',required=True); p.add_argument('--authority',required=True); p.add_argument('--admin',action='store_true'); p.add_argument('--cooperative',action='store_true',help='release native owner after each scanned source'); p.add_argument('--wait-lock',action='store_true',help='wait for current native owner'); p.add_argument('operation'); p.add_argument('args',nargs='?',default='{}'); a=p.parse_args()
     legacy_op=a.operation.removesuffix('_ladybug')
-    legacy_admin={'scan','rescan','enrich_deterministic','reset_enrichment','reset_all','reset_knowledge','reset_schema','reset_resonance'}
+    legacy_admin={'scan','rescan','enrich_deterministic','reset_enrichment','reset_all','reset_knowledge','reset_schema','reset_resonance','clean_rebuild'}
     if legacy_op in legacy_admin and not a.admin:
         print(json.dumps({'status':'blocked','code':'unauthorized','message':'Administrative execution context required'})); return
     if a.cooperative:
@@ -1483,17 +1524,20 @@ def main():
         print(json.dumps(cooperative_scan(a.db,a.root,a.authority,a.admin,**json.loads(a.args)),ensure_ascii=False)); return
     try: kit=Kit(a.db,a.root,a.authority,a.admin,wait_lock=a.wait_lock)
     except ValueError as e:
-        if str(e).startswith('database_busy:'):
+        if str(e).startswith(('database_busy:','native_layout_upgrade_required:')):
             if a.operation=='mcp':
                 print(str(e),file=sys.stderr); raise SystemExit(1)
-            print(json.dumps({'status':'blocked','code':'database_busy','message':str(e)})); return
+            print(json.dumps({'status':'blocked','code':str(e).split(':',1)[0],'message':str(e)})); return
         raise
     except RuntimeError as e:
         if a.operation=='mcp':
             print('native database unavailable: '+str(e),file=sys.stderr); raise SystemExit(1)
         print(json.dumps({'status':'failed','code':'native_failure','message':'Native database open failed; preserve authoritative source and native accepted findings','detail':str(e)})); return
     try:
-        if a.operation in ('request','session'):
+        if legacy_op=='clean_rebuild':
+            from clean_rebuild import rebuild
+            print(json.dumps(rebuild(kit,**json.loads(a.args)),ensure_ascii=False))
+        elif a.operation in ('request','session'):
             from mcp_seam import Seam
             seam=Seam(kit)
             lines=sys.stdin if a.operation=='session' else [a.args]

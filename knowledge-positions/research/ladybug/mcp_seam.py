@@ -8,6 +8,7 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 import jsonschema
+from native_values import encode, decode
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 from mcp.types import Tool, ToolAnnotations
@@ -94,8 +95,8 @@ class Seam:
         key=kit.q("MATCH (n:JConfig {id:'mcp_receipt_key'}) RETURN n.value")
         if not key:
             secret=secrets.token_hex(32)
-            kit.q("CREATE (n:JConfig {id:'mcp_receipt_key',value:$v})",v=secret)
-        else: secret=key[0][0]
+            kit.q("CREATE (n:JConfig {id:'mcp_receipt_key',value:$v})",v=encode(secret))
+        else: secret=decode(key[0][0])
         self.receipt_key=bytes.fromhex(secret)
     def receipt(self,id,version):
         nonce=uuid.uuid4().hex
@@ -168,9 +169,9 @@ class Seam:
         return [r for r in self.k.records() if keys is None or r['source']['key'] in keys]
     def request(self,key):
         rows=self.k.q('MATCH (n:JConfig {id:$k}) RETURN n.value',k='mcp:'+key)
-        return json.loads(rows[0][0]) if rows else None
+        return decode(rows[0][0]) if rows else None
     def put_request(self,key,value):
-        self.k.q('MERGE (n:JConfig {id:$k}) SET n.value=$v',k='mcp:'+key,v=dump(value))
+        self.k.q('MERGE (n:JConfig {id:$k}) SET n.value=$v',k='mcp:'+key,v=encode(value))
     def confirmed_request(self,key,digest,op,result):
         # Keep retry metadata in Ladybug, not a second copy of accepted intelligence.
         stored=json.loads(dump(result))
@@ -622,7 +623,7 @@ class Seam:
             else:
                 k.reset_resonance('.','reset_resonance_ladybug',ids)
                 secret=secrets.token_hex(32)
-                k.q("MATCH (n:JConfig {id:'mcp_receipt_key'}) SET n.value=$v",v=secret)
+                k.q("MATCH (n:JConfig {id:'mcp_receipt_key'}) SET n.value=$v",v=encode(secret))
                 self.receipt_key=bytes.fromhex(secret)
             learned_cleared=learned_before-k.q('MATCH (u:JUse) RETURN count(u)')[0][0]
             knowledge_same=before_digest==sha(dump(k.records()))
@@ -708,7 +709,7 @@ def make_server(kit):
     async def completion(ctx,params):
         arg=params.argument; values=[m for m in METHODS if m.startswith(arg.value)] if arg.name=='method' and getattr(params.ref,'name',None)==prompt_name else []
         return mt.CompleteResult(completion=mt.Completion(values=values,total=len(values),hasMore=False))
-    return Server('just-in-time-knowledge-ladybug',version='0.5.0',instructions=instructions,
+    return Server('just-in-time-knowledge-ladybug',version='0.6.0',instructions=instructions,
                   on_list_tools=tools,on_call_tool=call,on_list_resources=resources,on_read_resource=read,on_list_prompts=prompts,on_get_prompt=prompt,on_completion=completion)
 
 def serve(kit):

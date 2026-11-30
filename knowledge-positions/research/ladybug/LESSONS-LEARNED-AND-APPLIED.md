@@ -135,3 +135,43 @@ Tested implementation 0.5.0, commit `d75ddfbec893c9d5f4c9bc7e7003133404bf9e6d`, 
 | L-09 UNIVERSAL | Zero vector hits before enrichment, inaccessible source, and wrong-scope results can look like missing knowledge. | Distinguish candidate discovery, method prerequisites, source currency, coverage and exact verification; report partial/unknown instead of a negative fact. | Lexical-hash proximity is not semantic embedding; do not claim otherwise. |
 
 **Acceptance remains NO-GO.** Retrieval recovery is not new admission certification, full corpus recovery, native reclamation or a solution to earlier same-record payload duplication. Cross-target application belongs to the SDF verification guidance, not a Ladybug-specific architecture change.
+
+## Round 4 — native storage, not serialized knowledge containers (0.6.0)
+
+**Architecture violation:** the previous emitter used the right native Arrow/COPY
+interface but put serialized whole parser outputs into STRING (and compressed
+fragments); the KP layer also kept a separate source lexical copy. Structured
+findings, relationship evidence, retained lifecycle anchors and MCP metadata were
+strings. A native database receiving a JSON string is not evidence that it cannot
+store the structure natively. A JSON query extension does not correct the storage
+representation.
+
+**Correction:** reuse the settled Rust extractor and adapter; map its complete
+supplied values at the destination boundary to native structs/lists/typed columns,
+with direct native Tree-sitter node fields and exact source-span references. Keep
+one source text value, update emitted JItem identities in place, keep native edges,
+and persist enrichment/maintenance metadata in native values. No JSON extension or
+automatic extension download in the new runtime. No auxiliary knowledge files.
+
+**Mandatory implementation gate for every target** (applies the existing SDF
+OR-02/OR-09 and scanner-emitter lossless requirement, not a new architecture):
+- Inspect DDL, batches and stored values, not labels. If a growing logical object
+  is stored as serialized text/blob, fail closed unless the native limitation is
+  demonstrated and the user explicitly authorized the exact exception.
+- Test direct in-memory bulk operations with complete native types, including
+  null versus empty, nesting, unknown fields and unsigned IDs. Compare complete
+  logical values, not only record counts. Test kind-specific dense structures,
+  not just one small sample; generic flattening can inflate memory/allocations.
+- One fox sentence: inspect physical native values and KP/enrichment before/after,
+  verifying one stored source text and unchanged canonical identities.
+- Check actual native database footprint and Arrow memory independently against
+  the previous implementation. No claim based on a synthetic workload alone.
+- Treat physical database projections as disposable. Rebuild from authority;
+  preserve accepted discoveries and learned use, not obsolete representation.
+- Test actual MCP initialization, identity, list tools, retrieval, retained
+  knowledge, and cutover. Failed or unexecuted mandatory checks remain no-go.
+
+The independent 10,000-node shaped boundary measured direct native 454,656 bytes,
+generic typed 3,215,360 bytes, compressed prior 487,424 bytes; this is not a corpus
+benchmark. The native direct boundary used 1,704,181 Arrow bytes vs 367,276
+compressed. See the dated conformance addendum and MCP-UPGRADE.md.

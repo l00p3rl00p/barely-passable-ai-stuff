@@ -4,7 +4,7 @@
   "spec_revision": "98779dbfadb4bd3d51485045a8b49207b42cc184",
   "record_contract": "ukc/1",
   "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug",
-  "implementation_version": "0.5.0",
+  "implementation_version": "0.6.0",
   "destination": "ladybug",
   "roles": [
     "scanner",
@@ -111,7 +111,7 @@
     },
     "SDF-ARCH-01": {
       "status": "unverified",
-      "evidence": "Independent fox fixture exposes duplicate logical text; native representation check pending."
+      "evidence": "Native typed fox boundary passed with one persisted text; full real extractor and corpus gates remain unverified."
     }
   },
   "implementation_language": "Python 3.12",
@@ -121,6 +121,6 @@
     "python_packages": "requirements.txt",
     "platform": "POSIX (fcntl file ownership lock)",
     "javascript_runtime": false,
-    "verification": "Actual pinned Rust extractor, native Ladybug, independent 24-test suite and MCP stdio; full certification no-go."
+    "verification": "Native typed boundary and lifecycle tests; historical prior-release tests not current certification."
   }
 }

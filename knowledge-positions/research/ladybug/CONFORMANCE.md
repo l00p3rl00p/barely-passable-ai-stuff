@@ -139,3 +139,30 @@ Third independent retest confirmed corrected separate-source link scan, stale re
 | OR02 | **Fail** per the independent red team's and round-2 reading (supersedes "Partial" above): Markdown source text is stored in both `JNative.payload` and `JItem.lexical`; non-UTF-8 sources store per-child text copies (12x on `sorttable.js`). Mandatory. |
 | Tests | [M] 25/25 unittest, `test_bulk`, `test_grouping` on c0361a2 plus the patch whose diff equals c6d0eaa (red team). Not re-run after this documentation change. |
 | Not tested | PDF and Office after the c6d0eaa change. The 24/24 PDFium run above predates it. |
+
+## Addendum — 0.6.0 native typed correction (2026-11-30)
+
+**NO-GO for full SDF certification.** The architecture and upstream extractor
+remain unchanged. Existing SDF 1.4.0 revision remains pinned. New evidence:
+
+| Gate | 0.6.0 evidence |
+|---|---|
+| Native value roundtrip | Passed explicit typed fox, nested heterogeneous and unsigned Tree-sitter-shaped supplied values; exact semantic observation hashing. |
+| OR-02 | Fixture passed one stored source text, same emitted identities and enrichment; real corpus and every native kind unverified. |
+| OR-09 | No auxiliary knowledge file in new path; no JSON extension load/install. Explicit interchange/wire codecs unchanged. |
+| Native COPY | Actual engine 1 MiB Unicode payload, edge, separate transactions and reopen passed. |
+| Lifecycle | Three existing boundary tests, native finding atomicity/reset and fresh-database durable finding/resonance replay passed. |
+| MCP | Actual stdio initialize, 15 consumer tools, implementation version 0.6.0, ranked evidence and lexical search over admitted boundary fixture passed; empty contract and retry metadata passed. |
+| Physical size | Independent 10,000 node shaped synthetic boundary: 454,656 bytes direct typed, 487,424 previous compressed, 3,215,360 generic typed; real corpora and 50 GB memory bounds not verified. |
+| Actual installed update | Not performed; actual host/corpus unavailable. Clean rebuild command provided; old-to-new installed cutover not verified. |
+| Current full scanner/emitter & testing checklists | Not established: shared extractor executable unavailable here; verified pinned upstream source blobs were recovered but locked dependency build blocked by network 403. No substitute parser or conformance claim. |
+
+The historical checklist entries above remain historical. The current full
+acceptance gate stays closed until actual shared extractor scan, complete
+native outputs, original comparative corpus, lifecycle and MCP installation
+are independently verified. Source-span comparison and generic unknown values
+are logical roundtrip checks, not a guarantee of byte-identical wire formatting.
+
+Full candidate suite attempted: 32 tests; 11 passed, 6 skipped, 5 failures,
+10 errors. The remaining admission-dependent paths could not execute without
+the exact extractor executable. The actual full suite is not passing.

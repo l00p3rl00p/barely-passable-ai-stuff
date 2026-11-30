@@ -51,7 +51,8 @@ class RemoteMode(unittest.TestCase):
                         # Independent physical storage inspection, only in test.
                         refkey=next(key for key in keys if key.endswith('/ref.md'))
                         payload=k.q('MATCH (n:JNative) WHERE n.sourceKey=$k RETURN n.payload',k=refkey)[0][0]
-                        self.assertIn('external-reference-v1',payload); self.assertNotIn('quick brown fox',payload)
+                        from native_values import decode
+                        self.assertEqual(decode(payload)['storage'],'external-reference-v1'); self.assertNotIn('quick brown fox',str(payload))
                         self.assertEqual(k.q('MATCH (n:JItem) WHERE n.sourceKey=$k AND n.lexical IS NOT NULL RETURN count(n)',k=refkey)[0][0],0)
                         self.assertEqual(list(root.iterdir()),[])
                         self.assertEqual(call('scan',sources=[ref],source_mode='ingest')['outcome'],'partial')

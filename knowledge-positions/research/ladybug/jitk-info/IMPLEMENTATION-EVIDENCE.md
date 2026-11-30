@@ -66,3 +66,11 @@ The Rust SDK src directory scan admitted 14 files / 69,341 positions in 12.916 s
 ## Update 2026-11-30 — c6d0eaa
 
 The database sizes above are earlier measurements. Current: c6d0eaa stops decoding binary sources as text (docs corpus 82,337,792 to 42,827,776 bytes, measured by the round-2 fix agent), corrects the `extract.rs` pin and names a missing extractor. Mandatory failures remain (duplicated source text, large DSH corpus at the kit's 1024 MB buffer pool, no physical reclamation); PDF/Office untested; acceptance **NO-GO**. Details: [Round 2 lessons](../LESSONS-LEARNED-AND-APPLIED.md).
+
+## 0.6.0 native structure boundary
+
+See [Round 4 lessons](../LESSONS-LEARNED-AND-APPLIED.md#round-4--native-storage-not-serialized-knowledge-containers-060)
+and [current evidence](../CONFORMANCE.md#addendum--060-native-typed-correction-2026-11-30).
+The fox source is physically stored once in JNative.sourceText; logical positions
+use spans. Direct native Tree-sitter structs materially improve the generic typed
+mapping on a 10,000-node sample. Full real-corpus acceptance is no-go.

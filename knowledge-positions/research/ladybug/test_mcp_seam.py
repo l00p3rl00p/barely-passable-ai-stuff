@@ -1,6 +1,7 @@
 """Actual stdio contract acceptance. No mock Ladybug engine."""
 import asyncio, json, os, pathlib, sys, tempfile, unittest
 import jsonschema
+from native_values import decode,encode
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp_seam import FIELDS, REV, ENVELOPE
@@ -107,15 +108,15 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
             (root/'c.txt').write_text('Gamma')
             k=Kit(db,root,'fixture',True)
             try:
-                physical=json.loads(k.q('MATCH (n:JItem {id:$id}) RETURN n.record',id=a)[0][0])['findings'][0]
+                physical=decode(k.q('MATCH (n:JItem {id:$id}) RETURN n.record',id=a)[0][0])['findings'][0]
                 self.assertEqual(len(physical['evidence_refs']),2)
                 self.assertFalse({'evidence_id','evidence_quote','qualification'} & set(physical))
-                edge_data=json.loads(k.q("MATCH (n:JItem {id:$id})-[e:JEdge]->(t:JItem) WHERE e.predicate='supports' RETURN e.data",id=a)[0][0])
+                edge_data=decode(k.q("MATCH (n:JItem {id:$id})-[e:JEdge]->(t:JItem) WHERE e.predicate='supports' RETURN e.data",id=a)[0][0])
                 self.assertTrue(edge_data['references_from_finding'])
                 self.assertNotIn('references',edge_data['evidence'])
                 self.assertNotIn('Beta',json.dumps(edge_data))
                 native=k.get(b)['native']['observation_id']
-                k.q('MATCH (n:JNative {id:$id}) SET n.payload=$p',id=native,p='{"fake":true}')
+                k.q('MATCH (n:JNative {id:$id}) SET n.payload=$p',id=native,p=encode({'fake':True}))
                 self.assertTrue(any(i['issue']=='native_payload_mismatch' for i in k.status()['issues']))
             finally: k.close()
             async with stdio_client(server(db)) as (r,w):

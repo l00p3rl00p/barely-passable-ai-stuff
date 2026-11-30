@@ -4,7 +4,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 import tempfile
 import ladybug as lb
-from native_bulk import execute,copy_table,NATIVE_SCHEMA
+from native_bulk import execute,copy_table,NATIVE_SCHEMA,NATIVE_DDL
+from native_values import encode,decode
 from compact_record import ITEM_SCHEMA,EDGE_SCHEMA,DDL,EDGE_DDL
 
 def main():
@@ -13,13 +14,13 @@ def main():
         db=lb.Database(str(path),buffer_pool_size=128*1024**2,max_num_threads=2)
         c=lb.Connection(db)
         q=lambda s:execute(c,s)
-        q('CREATE NODE TABLE JNative(id STRING PRIMARY KEY, sourceKey STRING, version STRING, payload STRING)')
+        q(NATIVE_DDL)
         q(DDL)
         q(EDGE_DDL)
         text='🐞 Unicode \n "quoted" '+('x'*1024*1024)
-        native=[dict(id='obs',sourceKey='a',version='v',payload=text)]
-        items=[dict(id=i,sourceKey='a',version='v',active=True,record='{}',searchable=i) for i in ['a','b']]
-        edges=[dict(source='a',target='b',edgeKey='e',data='{}')]
+        native=[dict(id='obs',sourceKey='a',version='v',payload=encode(text))]
+        items=[dict(id=i,sourceKey='a',version='v',active=True,record=encode({}),searchable=i) for i in ['a','b']]
+        edges=[dict(source='a',target='b',edgeKey='e',data=encode({}))]
         q('BEGIN TRANSACTION')
         copy_table(c,'JNative',native,NATIVE_SCHEMA)
         q('COMMIT')
@@ -32,8 +33,8 @@ def main():
         c.close();db.close()
         db=lb.Database(str(path),buffer_pool_size=128*1024**2,max_num_threads=2)
         c=lb.Connection(db)
-        assert q('MATCH (n:JNative) RETURN n.payload')==[[text]]
-        assert q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) RETURN a.id,b.id,e.edgeKey,e.data')==[['a','b','e','{}']]
+        assert decode(q('MATCH (n:JNative) RETURN n.payload')[0][0])==text
+        assert q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) RETURN a.id,b.id,e.edgeKey,e.data')==[['a','b','e',encode({})]]
         assert q('MATCH (n:JItem) RETURN count(n)')==[[2]]
         c.close();db.close()
         print('PASS: exact 1 MiB payload; separate native/writer commits; native edge, reopen')

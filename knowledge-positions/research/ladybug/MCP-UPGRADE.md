@@ -15,4 +15,39 @@ No extractor, emitter, KP writer, storage schema or enrichment architecture chan
 - Native stdio contract suite: seven tests passed (scope, authorization, discovery, retries, reset, evidence, actual loopback transport). Independent test: modern raw HTTP 2026-07-28 server/discover, tools/call, resources/list and prompts/list passed without initialize or session header, fresh client for each request. No paid APIs.
 - Independent real MCP fixture: ranked source/excerpt and exact byte hash; stale text rejected; fuzzy serialization typo; ranked + graph expansion; no-hit case. Additional ranked acceptance test in test_ranked_mcp.py.
 - Initial real-corpus run, 173k positions: 0.5–0.9 seconds per natural-language question, verified text immediately; full-text search and vector documentation reached; memory documentation reached. Shrinkage, duplicate text and erased-text ranking needed refinement. This is a discovery improvement, not a 5/5 truth claim.
-- Current SDF all-checklist acceptance remains NO-GO. Independent one-record trial found both native markdown text and root lexical value via public readback; exact physical duplication remains to be verified. No storage architecture change attempted. Native physical shrink not proven. Full protocol optionality matrix, all algorithms, holdouts, modern cross-process receipt and complete checklist remain independently unverified. 
+- Current SDF all-checklist acceptance remains NO-GO. Independent one-record trial found both native markdown text and root lexical value via public readback; exact physical duplication remains to be verified. No storage architecture change attempted. Native physical shrink not proven. Full protocol optionality matrix, all algorithms, holdouts, modern cross-process receipt and complete checklist remain independently unverified.
+
+## 0.6.0 clean rebuild upgrade
+
+The physical database is disposable; authoritative sources and accepted intelligence/learned-use evidence are not. Do not migrate derived physical layouts or introduce a second knowledge store. Old layout opens fail closed with `native_layout_upgrade_required`. No extension installation is necessary for the new layout.
+
+1. Stop the old MCP so the native ownership lock is released. Record exact source root, authority, approved remote source references/modes, and old release identity.
+2. If accepted discoveries or learned resonance exist, retain those through the existing runtime/maintenance interfaces **before** retiring that database. Rebuild supports supplied accepted findings. The explicit clean_rebuild host operation captures accepted findings and learned-use events through the old installed Kit, rescans authoritative sources, restores durable evidence via existing maintenance methods and reports unresolved findings. The native fresh-to-fresh boundary is tested; the actual 0.5.0 installed cross-layout command is not yet verified. Do not retire the old instance until transfer and identity verification pass. If no durable contributions exist, rebuild directly.
+3. Update the existing branch checkout (no new branch), install pinned requirements, and reuse the existing verified universal extractor binary. If missing, use the existing native-adapter/build.sh against the pinned upstream checkout; do not replace the extractor.
+4. Build into a fresh disposable path and scan. Use the same authority, roots and source modes. Restore applicable accepted findings and learned-use state; verify all source versions, IDs, native observations, graph integrity, touch state and resonance. Unresolved records are not silently accepted or dropped.
+5. Stop the test owner; point the same named MCP entry at the verified new database and restart. Initialize, list tools, call capabilities, list_projects and run evidence-bearing ranked/hybrid and exact tests. Only after those gates pass retire the disposable old projection.
+
+Example (replace absolute paths and authority with the existing installation's actual values; do not use these placeholders literally):
+
+```sh
+git switch ladybug-sdf-1.2.0-conformance
+git pull --ff-only
+cd knowledge-positions/research/ladybug
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+export JITK_LADYBUG_EXTRACTOR=/absolute/adapter-build/target/release/jitk-ladybug-native-adapter
+# If there are no accepted discoveries or learned-use events:
+python jitk_ladybug.py --db /absolute/state/rebuild-0.6.0.lbdb --root /absolute/source --authority my-repository --admin scan_ladybug
+# Otherwise, use a DIFFERENT fresh destination and the unchanged old installation.
+# No old database is deleted or altered by the new runtime.
+python jitk_ladybug.py --db /absolute/state/rebuild-0.6.0-durable.lbdb --root /absolute/source --authority my-repository --admin clean_rebuild_ladybug '{"old_db":"/absolute/state/old.lbdb","old_install":"/absolute/old/ladybug","old_python":"/absolute/old/ladybug/.venv/bin/python","confirm":true}'
+python jitk_ladybug.py --db /absolute/state/rebuild-0.6.0.lbdb --root /absolute/source --authority my-repository status_ladybug
+```
+
+Consumer MCP copy command for Codex (replace paths; existing registration must be removed/replaced only on cutover):
+
+```sh
+codex mcp add just-in-time-knowledge-ladybug --env JITK_LADYBUG_EXTRACTOR=/absolute/adapter-build/target/release/jitk-ladybug-native-adapter -- /absolute/ladybug/.venv/bin/python /absolute/ladybug/jitk_ladybug.py --db /absolute/state/rebuild-0.6.0.lbdb --root /absolute/source --authority my-repository mcp
+```
+
+Use the verified destination path in the MCP command (including the durable rebuild path when used). Equivalent existing MCP host JSON configuration is in IMPLEMENTATION.md. No paid endpoint, background service, sidecar or JSON extension was introduced. This is a pre-1.0 candidate; full SDF acceptance and target-host upgrade are not presumed.

@@ -4,29 +4,31 @@ is reconstructible from its exact ordered native units. Native JEdge still owns
 the independently checkable graph projection. Only non-reconstructible deltas
 are stored in the record extension column.
 """
-import json, hashlib
+import hashlib
+from native_values import VALUE_TYPE, VALUE_DDL, encode, decode
 import pyarrow as pa
 FIELDS = [('id',pa.string()),('sourceKey',pa.string()),('version',pa.string()),('active',pa.bool_()),
           ('kind',pa.string()),('unitKey',pa.string()),('startByte',pa.int64()),('endByte',pa.int64()),
           ('startChar',pa.int64()),('endChar',pa.int64()),('nameFromSpan',pa.bool_()),
           ('locationUnit',pa.string()),('name',pa.string()),('lexical',pa.string()),('nativeId',pa.string()),
           ('spanHash',pa.string()),('authorHash',pa.string()),('machineHash',pa.string()),('logicalHash',pa.string()),
-          ('touch',pa.int32()),('hasLink',pa.bool_()),('record',pa.string()),('searchable',pa.string())]
+          ('touch',pa.int32()),('hasLink',pa.bool_()),('record',VALUE_TYPE),('searchable',pa.string())]
 ITEM_SCHEMA=pa.schema(FIELDS)
 NAMES=[name for name,_ in FIELDS]
 COLUMNS=','.join(NAMES)
 SELECT=','.join('n.'+name for name in NAMES)
 DDL='CREATE NODE TABLE IF NOT EXISTS JItem('+','.join(
-    name+' '+('STRING' if typ==pa.string() else 'BOOL' if typ==pa.bool_() else 'INT32' if typ==pa.int32() else 'INT64')+(' PRIMARY KEY' if name=='id' else '')
+    name+' '+(VALUE_DDL if typ==VALUE_TYPE else 'STRING' if typ==pa.string() else 'BOOL' if typ==pa.bool_() else 'INT32' if typ==pa.int32() else 'INT64')+(' PRIMARY KEY' if name=='id' else '')
     for name,typ in FIELDS)+', vec FLOAT[512])'
-# Native JSON access searches the accepted finding's only persisted text, not a copy.
-_FINDINGS="json_extract(coalesce(n.record,'{\"findings\":[]}'),'findings')"
-_FINDING=f"json_extract({_FINDINGS},i)"
-_MACHINE=(f"ANY(i IN range(0,CAST(json_array_length({_FINDINGS}) AS INT64)-1) WHERE "
-          f"json_extract({_FINDING},'status') <> '\"unresolved\"' AND "
-          f"(lower(json_extract({_FINDING},'explanation')) CONTAINS qj OR "
-          f"lower(json_extract({_FINDING},'structured_delta')) CONTAINS qj))")
-LEXICAL=f"(lower(n.sourceKey) CONTAINS lower($q) OR lower(coalesce(n.name,'')) CONTAINS lower($q) OR lower(coalesce(n.lexical,substring(s.lexical,n.startChar+1,n.endChar-n.startChar),'')) CONTAINS lower($q) OR {_MACHINE})"
+# Native typed fields: search the actual accepted finding values, never a text copy.
+# Finding status is checked on the same object (parent ordinal).
+_MACHINE=("ANY(x IN n.record WHERE struct_extract(x,'owner')>=0 "
+          "AND (lower(struct_extract(x,'text')) CONTAINS qj OR lower(struct_extract(x,'field')) CONTAINS qj) "
+          "AND NOT list_contains(excluded,struct_extract(x,'owner')))")
+LEXICAL_WITH=(" WITH n,s,lower($q) AS qj,"
+              "list_transform(list_filter(n.record,x -> struct_extract(x,'field')='status' "
+              "AND struct_extract(x,'text')='unresolved'),x -> struct_extract(x,'parent')) AS excluded ")
+LEXICAL=f"(lower(n.sourceKey) CONTAINS lower($q) OR lower(coalesce(n.name,'')) CONTAINS lower($q) OR lower(coalesce(n.lexical,substring(s.sourceText,n.startChar+1,n.endChar-n.startChar),'')) CONTAINS lower($q) OR {_MACHINE})"
 
 def pack_finding(f):
     # Multi-evidence retains the first reference exactly once physically.
@@ -62,7 +64,7 @@ def pack(r, dump, char_span=None):
     extra={'proximity':{k:v for k,v in r['proximity'].items() if k!='vector'},'findings':[pack_finding(f) for f in r['findings']],
            'relation_keys':[hashlib.sha256(dump(x).encode()).hexdigest() for x in r['relations'] if not (x['origin']=='native-parser' and x['predicate']=='contains')]}
     # Empty touch-zero extension maps to NULL; all information is reconstructible.
-    extension=None if extra=={'proximity':{'status':'unknown'},'findings':[],'relation_keys':[]} else dump(extra)
+    extension=None if extra=={'proximity':{'status':'unknown'},'findings':[],'relation_keys':[]} else encode(extra)
     return dict(id=r['id'],sourceKey=s['key'],version=s['version'],active=True,kind=r['kind'],unitKey=r['unit_key'],
                 startByte=span[0],endByte=span[1],startChar=chars[0],endChar=chars[1],nameFromSpan=name_ref,locationUnit=l['unit'],name=None if name_ref else r['values']['name'],lexical=None if char_span is not None else r['values']['lexical'],
                 nativeId=n['observation_id'],spanHash=r['evidence']['span_sha256'],authorHash=e['author_sha256'],
@@ -71,7 +73,7 @@ def pack(r, dump, char_span=None):
 
 def unpack(row, authority, native, observed):
     v=dict(zip(NAMES,row)); span=None if v['startByte'] is None else [v['startByte'],v['endByte']]
-    extra=json.loads(v['record']) if v['record'] is not None else {'proximity':{'status':'unknown'},'findings':[],'relations':[]}
+    extra=decode(v['record']) if v['record'] is not None else {'proximity':{'status':'unknown'},'findings':[],'relations':[]}
     return {'schema':'ukc/1','id':v['id'],'source':{'authority':authority,'key':v['sourceKey'],'version':v['version']},
       'kind':v['kind'],'unit_key':v['unitKey'],'normalization':'ladybug-universal-v1',
       'location':{'status':'known' if span else 'unknown','unit':v['locationUnit'],'span':span},
@@ -83,11 +85,11 @@ def unpack(row, authority, native, observed):
 
 EDGE_FIELDS=[('source',pa.string()),('target',pa.string()),('edgeKey',pa.string()),('predicate',pa.string()),
              ('origin',pa.string()),('qualification',pa.string()),('ordinal',pa.int64()),
-             ('childKey',pa.string()),('sourceVersion',pa.string()),('data',pa.string())]
+             ('childKey',pa.string()),('sourceVersion',pa.string()),('data',VALUE_TYPE)]
 EDGE_SCHEMA=pa.schema(EDGE_FIELDS)
 EDGE_NAMES=[name for name,_ in EDGE_FIELDS]
 EDGE_SELECT='a.id,b.id,'+','.join('e.'+name for name in EDGE_NAMES[2:])
-EDGE_DDL='CREATE REL TABLE IF NOT EXISTS JEdge(FROM JItem TO JItem,'+','.join(name+' '+('INT64' if typ==pa.int64() else 'STRING') for name,typ in EDGE_FIELDS[2:])+')'
+EDGE_DDL='CREATE REL TABLE IF NOT EXISTS JEdge(FROM JItem TO JItem,'+','.join(name+' '+(VALUE_DDL if typ==VALUE_TYPE else 'INT64' if typ==pa.int64() else 'STRING') for name,typ in EDGE_FIELDS[2:])+')'
 
 def pack_edge(e,dump,sha):
     evidence=e['evidence']; contains=e['origin']=='native-parser' and e['predicate']=='contains'
@@ -100,7 +102,7 @@ def pack_edge(e,dump,sha):
     return dict(source=e['subject'],target=e['target'],edgeKey=sha(dump(e)),predicate=e['predicate'],
                 origin=e['origin'],qualification=e['qualification'],ordinal=e.get('order'),
                 childKey=evidence.get('child_key'),sourceVersion=evidence.get('source_version'),
-                data=None if contains else dump(details))
+                data=None if contains else encode(details))
 
 def unpack_edge(row,dump,sha,reference_lookup=None):
     v=dict(zip(EDGE_NAMES,row))
@@ -111,7 +113,7 @@ def unpack_edge(row,dump,sha,reference_lookup=None):
            'qualification':v['qualification'],'order':v['ordinal'],
            'evidence':{'child_key':v['childKey'],'source_version':v['sourceVersion']}}
     else:
-        details=json.loads(v['data'])
+        details=decode(v['data'])
         if 'subject' in details: # existing native row, validate without rewriting
             e=details
         else:

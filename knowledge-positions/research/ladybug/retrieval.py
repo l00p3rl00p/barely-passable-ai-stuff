@@ -111,7 +111,7 @@ def ranked(k,query,options):
     if options.get('kind') not in (None,'source'): raise ValueError('ranked supports source root positions')
     if 'threshold' in options: raise ValueError('ranked scores are not normalized; threshold not applicable')
     if not q: return {'results':[], 'coverage':{'complete':False,'limitations':['No discriminating query terms']},'graph':None}
-    rows=k.q("MATCH (n:JItem) WHERE n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,n.version,n.lexical ORDER BY n.sourceKey LIMIT $cap",p=options.get('source_prefix',''),cap=cap+1)
+    rows=k.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,n.version,s.sourceText ORDER BY n.sourceKey LIMIT $cap",p=options.get('source_prefix',''),cap=cap+1)
     df=Counter(); docs=[]; limitations=[]; remote_attempts=0
     k.remote_fetch_budget=options.get('remote_limit',10)
     if len(rows)>cap: limitations.append('Source candidate budget reached')
@@ -208,7 +208,7 @@ def search(k,query,method,options):
             # Scope and bound are enforced before deterministic scoring. Native source
             # root text and named units are reused, never copied into another index.
             cap=options.get('candidate_limit',5000)
-            rows=k.q("MATCH (n:JItem),(s:JItem) WHERE s.nativeId=n.nativeId AND s.kind='source' AND n.active=true AND (n.kind='source' OR n.name IS NOT NULL OR n.nameFromSpan=true) AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,coalesce(n.name,CASE WHEN n.nameFromSpan=true THEN substring(s.lexical,n.startChar+1,n.endChar-n.startChar) ELSE NULL END),n.lexical,n.kind ORDER BY n.sourceKey,n.id LIMIT $cap",p=prefix,cap=cap+1)
+            rows=k.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.kind='source' OR n.name IS NOT NULL OR n.nameFromSpan=true) AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,coalesce(n.name,CASE WHEN n.nameFromSpan=true THEN substring(s.sourceText,n.startChar+1,n.endChar-n.startChar) ELSE NULL END),coalesce(n.lexical,substring(s.sourceText,n.startChar+1,n.endChar-n.startChar)),n.kind ORDER BY n.sourceKey,n.id LIMIT $cap",p=prefix,cap=cap+1)
             if len(rows)>cap: limitations.append('similarity candidate budget reached')
             scored=[]
             for i,p,name,lex,typ in rows[:cap]:

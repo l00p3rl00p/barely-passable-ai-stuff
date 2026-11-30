@@ -1,5 +1,6 @@
 import tempfile, pathlib, json, math, unittest
 from jitk_ladybug import Kit,sha,identity
+from native_values import decode,encode
 class NativeTest(unittest.TestCase):
  def test_lifecycle(self):
   with tempfile.TemporaryDirectory() as d:
@@ -161,7 +162,7 @@ class NativeTest(unittest.TestCase):
     k.store_observations=observe
     self.assertEqual(k.scan()['status'],'complete')
     after={r['id']:r for r in k.records()};self.assertEqual(set(before),set(after))
-    self.assertEqual(k.q('MATCH (n:JItem) WHERE n.lexical IS NOT NULL AND n.lexical <> $empty RETURN count(n)',empty=''),[[1]])
+    self.assertEqual(k.q('MATCH (n:JItem) WHERE n.lexical IS NOT NULL AND n.lexical <> $empty RETURN count(n)',empty=''),[[0]])
     self.assertEqual(k.count_matches('brown fox','lexical'),4)
     self.assertEqual(k.verify()['issues'],[])
     target=next(r for r in after.values() if r['kind']=='markdown_event' and r['values']['name'])
@@ -169,10 +170,10 @@ class NativeTest(unittest.TestCase):
     self.assertEqual(k.enrich_deterministic(i)['touch'],1)
     self.assertEqual(k.enrich(i,v,'discovery','Unique fox finding',i,'one-record-op','Exact original evidence','brown fox')['touch'],2)
     stored,searchable,vec=k.q('MATCH (n:JItem {id:$i}) RETURN n.record,n.searchable,n.vec',i=i)[0]
-    self.assertNotIn('vector',json.loads(stored)['proximity']);self.assertIsNone(searchable);self.assertEqual(len(vec),512)
-    self.assertNotIn('relations',json.loads(stored));self.assertTrue(json.loads(stored)['relation_keys'])
+    self.assertNotIn('vector',decode(stored)['proximity']);self.assertIsNone(searchable);self.assertEqual(len(vec),512)
+    self.assertNotIn('relations',decode(stored));self.assertTrue(decode(stored)['relation_keys'])
     for edge_data, in k.q('MATCH (a:JItem {id:$i})-[e:JEdge]->() RETURN e.data',i=i):
-     if edge_data: self.assertNotIn('subject',json.loads(edge_data)); self.assertNotIn('target',json.loads(edge_data))
+     if edge_data: self.assertNotIn('subject',decode(edge_data)); self.assertNotIn('target',decode(edge_data))
     self.assertEqual(k.count_matches('Unique fox finding','lexical'),1)
     self.assertEqual(k.verify()['issues'],[])
     self.assertEqual({r['id'] for r in k.records()},set(before))
