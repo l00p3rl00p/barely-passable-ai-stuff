@@ -15,7 +15,7 @@ def package(source, output, generic_skill):
     if output.exists():
         raise ValueError('Package output already exists.')
     output.mkdir(parents=True)
-    for name in FILES + ('ACCESS.md', 'MCP-UPGRADE.md', 'IMPLEMENTATION.md', 'RUNBOOK.md'):
+    for name in FILES + ('MCP-UPGRADE.md', 'IMPLEMENTATION.md', 'RUNBOOK.md'):
         shutil.copy2(source / name, output / name)
     for skill in (source / 'skills' / 'knowledge-positions-ladybug', Path(generic_skill)):
         if not (skill / 'SKILL.md').is_file():
