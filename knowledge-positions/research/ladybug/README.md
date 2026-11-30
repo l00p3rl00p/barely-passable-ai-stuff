@@ -1,6 +1,6 @@
 # Ladybug JITK — current implementation and acceptance
 
-Current candidate uses SDF 1.3.0 pinned to `d976840c8b8ff406a2ba8a60cdec73fb702e25af`. See [Implementation](IMPLEMENTATION.md), [full conformance assessment](CONFORMANCE.md), and [MCP evidence](MCP-CONFORMANCE.md). **Full acceptance remains NO-GO.** The existing universal Rust extractor is reused; native emission, same-record KP writer, enrichment, maintenance and the public MCP are independent responsibilities. Historical experimental schema documentation follows.
+Current candidate is implementation 0.5.0, using SDF 1.4.0 pinned to `98779dbfadb4bd3d51485045a8b49207b42cc184`. Historical measurements below retain their original version. See [Implementation](IMPLEMENTATION.md), [full conformance assessment](CONFORMANCE.md), and [MCP evidence](MCP-CONFORMANCE.md). **Full acceptance remains NO-GO.** The existing universal Rust extractor is reused; native emission, same-record KP writer, enrichment, maintenance and the public MCP are independent responsibilities. Historical experimental schema documentation follows.
 
 ---
 type: MarkdownDocument

@@ -1,6 +1,6 @@
 # Just-in-Time Knowledge — Ladybug candidate
 
-Framework pin: `d976840c8b8ff406a2ba8a60cdec73fb702e25af` (SDF 1.3.0, including mandatory OR-09). Existing native kit initially verified against ef80c404. See [MCP-CONFORMANCE.md](MCP-CONFORMANCE.md) for historical 1.2.0 seam verification and [REAL-CORPUS-TEST.md](REAL-CORPUS-TEST.md) for current runtime evidence. This is an independent target implementation, not a port of OmniGraph. Existing schema.cypher and vector-index.cypher remain intact as historical native projection experiments. The runtime uses separate J-prefixed tables in a fresh dedicated database. Do not aim it at an existing production database.
+Current release identity: implementation 0.5.0, SDF 1.4.0 at `98779dbfadb4bd3d51485045a8b49207b42cc184`. Historical SDF 1.3.0 evidence remains version-specific. Existing native kit initially verified against ef80c404. See [MCP-CONFORMANCE.md](MCP-CONFORMANCE.md) for historical 1.2.0 seam verification and [REAL-CORPUS-TEST.md](REAL-CORPUS-TEST.md) for current runtime evidence. This is an independent target implementation, not a port of OmniGraph. Existing schema.cypher and vector-index.cypher remain intact as historical native projection experiments. The runtime uses separate J-prefixed tables in a fresh dedicated database. Do not aim it at an existing production database.
 
 ## Current implementation — 2026-11-30
 
@@ -42,6 +42,19 @@ Do not use `--admin` for an unprivileged consumer process. The actual user insta
 
 ## Install and run
 
+### Installation acceptance and recovery
+
+A checkout or a connected transport is not an operational installation. Before testing retrieval:
+
+1. Confirm the checked-out commit and response from `capabilities_ladybug` match the intended release. Restart old server processes after upgrading; do not reuse their method catalogue.
+2. Install the pinned Python dependencies and build the unchanged shared extractor as below. Confirm the MCP process receives the absolute executable path, not just the interactive shell.
+3. The native JSON extension must be available to the Ladybug process. On restricted networks the driver's automatic download may fail even when the host HTTPS proxy works. If that happens, use the exact official extension URL named in the error and install the matching binary into the engine-created cache path. For Ladybug 0.23.1 on Linux x86-64 the observed URL was https://extension.ladybugdb.com/v0.23.0/linux_amd64/json/libjson.lbug_extension and cache path was `~/.lbdb/extension/0.23.0/linux_amd64/json/libjson.lbug_extension`. Other platforms or versions must use their actual native paths. Do not bypass the extension or rewrite queries to conceal the dependency.
+4. Restore the **same** existing database, exact bound root and authority. A restored database without its authoritative source files is not a fully operational knowledge installation. Recover exact original bytes from the recorded source revision/hash; never silently replace them with newer files, reset the database, or claim an unverified excerpt. For reference sources restore the approved host configuration.
+5. Initialize the actual MCP client, list tools, call capabilities and list_projects, then execute a real ranked or hybrid query and resolve one hit with exact evidence. A partial result with inaccessible sources is an installation/coverage issue, not proof of poor retrieval. Verify admission separately via the authorized scanner; consumer mode intentionally hides administrative tools.
+
+Hybrid example: `method:"hybrid", options:{"methods":["ranked","fuzzy","vector","resonance"],"hops":2,"limit":5}`. Graph traversal is requested with hops and bounds, not as an entry in the hybrid methods array. Use standalone graph search only with a known canonical ID. Check coverage before interpreting missing vector or resonance hits.
+
+
 Current candidate: see [executed evidence](jitk-info/IMPLEMENTATION-EVIDENCE.md). The parser is the existing shared Rust extractor, not a Python reader. Build the adapter before running the CLI or MCP; use the exact upstream checkout identified in the research README.
 
 ```sh
@@ -80,7 +93,7 @@ MCP host config (replace paths with actual absolute paths; consumer mode intenti
 }
 ```
 
-MCP stdio servers do not inherit the host shell environment: without the `env` entry (or the adapter on the server's PATH) every scan/rescan returns `partial` with `universal_extractor_unavailable`. For trusted host administration only, add --admin before mcp, or use CLI. Do not expose this admin instance to a normal LLM consumer. All tools use the _ladybug suffix; the CLI uses the identical method. MCP uses the normative SDF 1.3.0 request/response schemas: scope is an explicit object with project equal to the configured authority. No partition support. Explicit sources are individual authorized local paths or file URIs. The public CLI can use the same validated operation seam without an MCP connection: use request with an operation and args object. Legacy CLI signatures remain available for compatibility. For repeated public calls without MCP, use session instead of request: send one JSON operation/args object per input line and receive one result per line. It owns the same native database until stdin closes, preserving session-only retrieval receipts for explicit resonance. No new daemon, service or storage path.
+MCP stdio servers do not inherit the host shell environment: without the `env` entry (or the adapter on the server's PATH) every scan/rescan returns `partial` with `universal_extractor_unavailable`. For trusted host administration only, add --admin before mcp, or use CLI. Do not expose this admin instance to a normal LLM consumer. All tools use the _ladybug suffix; the CLI uses the identical method. MCP exposes the current implementation identity and live request/response schemas: scope is an explicit object with project equal to the configured authority. No partition support. Explicit sources are individual authorized local paths, file URIs, or approved HTTPS locators (see REMOTE-SOURCES.md). The public CLI can use the same validated operation seam without an MCP connection: use request with an operation and args object. Legacy CLI signatures remain available for compatibility. For repeated public calls without MCP, use session instead of request: send one JSON operation/args object per input line and receive one result per line. It owns the same native database until stdin closes, preserving session-only retrieval receipts for explicit resonance. No new daemon, service or storage path.
 
 **[SUPERSEDED 2026-11-30, in part]** "returns `partial` with `universal_extractor_unavailable`" above: the envelope code is `incomplete_native_payload`; `universal_extractor_unavailable` is the per-source failure message.
 

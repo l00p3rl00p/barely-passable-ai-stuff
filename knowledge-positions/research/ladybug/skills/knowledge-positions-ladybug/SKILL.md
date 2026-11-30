@@ -52,8 +52,10 @@ A host may bypass automatic discovery for prompts under 15 trimmed characters an
 Source: [M] round-2 self-use log and the documentation reingest of 2026-11-30; the large-database timing is from the round-2 DSH run only.
 
 - Literal lexical results remain unranked; use ranked discovery first. Inspect matched terms, verified evidence and coverage; a missing hit is not proof of absent knowledge.
-- Hits carry only identity and source on the public MCP; resolve to see text.
-- A `completed` vector search with no hits can mean the records are simply unenriched.
-- Large databases answer slowly (minutes at about 600 thousand records).
+- Historical pre-0.4 search hits carried only identity and source. Current ranked/hybrid hits include verified excerpts when original source bytes are accessible; a missing excerpt requires diagnosis or resolve, not a claim that the source is absent.
+- Historical pre-0.5 vector searches could return completed with no hits on unenriched records. Current vector coverage can be partial; inspect limitations and enrich only when authorized.
+- Historical DSH literal lexical timing reached minutes at about 600 thousand records; do not apply that timing to current ranked/hybrid operations without measuring.
 
 For deep investigations, prefer one deterministic hybrid context request with selected methods (ranked, fuzzy, vector, resonance) and bounded graph hops; inspect method signals, source groups, verified evidence and limitations. Direct code callers use kit.search_context; neither MCP nor model execution is required to assemble context. Use source_mode for approved HTTPS scans; see REMOTE-SOURCES.md.
+
+For hybrid requests use base methods such as ranked, fuzzy, vector, resonance and specify `hops` independently for native graph expansion. A missing source file after workspace recovery is not a retrieval miss. Check the actual release and project, and resolve an original evidence span before judging the installation.
