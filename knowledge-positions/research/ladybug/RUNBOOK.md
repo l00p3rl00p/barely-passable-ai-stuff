@@ -4,7 +4,7 @@ title: "Load and use"
 ---
 # Load and use
 
-**Current operational installation (0.6.0):** follow [Implementation](IMPLEMENTATION.md#install-and-run) and the [clean-rebuild upgrade and MCP copy command](MCP-UPGRADE.md#060-clean-rebuild-upgrade). The only JITK MCP entry is `just-in-time-knowledge-ladybug`, using `jitk_ladybug.py` and the unchanged universal extractor. Do not use the official general-purpose Ladybug MCP or load the historical schema into this database. Old physical layouts are disposable; preserve authoritative sources and accepted intelligence / learned use, and cut over only after verification.
+**Current operational installation:** use [Implementation](IMPLEMENTATION.md#install-and-run). Routine compatible updates use [the stop/copy/restart updater](MCP-UPGRADE.md#routine-compatible-update-default); only incompatible physical layouts use [clean rebuild](MCP-UPGRADE.md#060-clean-rebuild-upgrade). Keep the existing JITK entry point and unchanged universal extractor.
 
 ## Historical native schema experiment — not an installation route
 

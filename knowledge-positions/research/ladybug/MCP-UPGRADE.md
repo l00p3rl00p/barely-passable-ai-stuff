@@ -1,3 +1,21 @@
+# Routine compatible update (default)
+
+Do not rebuild or re-ingest a working database for a retrieval, MCP, documentation or skill update. The existing stable install, database path, authority, source inventory, virtual environment, extractor and client registrations stay in place. Use a separate verified release checkout; no new service is required.
+
+Run the release's `update.py` on the actual owner host, using its existing stop/start commands and its live MCP verification command:
+
+```sh
+python3 update.py --install "$JITK_INSTALL" \
+  --stop "$JITK_STOP" --start "$JITK_START" --verify "$JITK_VERIFY" \
+  --skills-dir "$HOME/.agents/skills" --skills-dir "$HOME/.claude/skills"
+```
+
+These shell variables are the existing installation's absolute directory and host-specific commands, not new configuration files. Resolve them once from the existing service/MCP registration; do not guess the paths. For stdio, stop the owning client/process and restart the client; for a shared service use its existing supervisor. Stop must wait for owner exit. Start must establish readiness. Verify must call the live MCP capabilities, check the version against the incoming implementation.json, list sources and retrieve a known source-backed result, returning nonzero on failure. Add only the actual client skill roots in use. Keep existing generic SDF skills synchronized from their authoritative checkout when changed.
+
+The updater stages files, stops the owner, copies the explicit runtime files and selected Ladybug skills, starts and verifies; a failed verification stops the new owner, restores the previous files and restarts the previous release. It does not open, copy, migrate or erase any database. It rejects changed native layout/storage files or requirements before stopping; review those changes separately and install dependencies only when required. A genuine layout change uses the separate clean rebuild below, not this routine path. Keep the existing entry point and configuration: edit client/service files only when a specific release requires it. Do not introduce an extra daemon, database or permanent update cache.
+
+A private hosted gateway is separately deployed through its existing project; verify the real native connection after updating the owner. A healthy gateway alone does not prove the native service is reachable.
+
 # Ladybug operational MCP 0.4.0 — release evidence
 
 SDF target: 1.4.0, 98779dbfadb4bd3d51485045a8b49207b42cc184.

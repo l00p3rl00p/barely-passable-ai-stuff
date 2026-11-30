@@ -40,13 +40,15 @@ Do not use `--admin` for an unprivileged consumer process. The actual user insta
 
 ## Install and run
 
+Routine updates of a compatible installation use [the stop/copy/restart updater](MCP-UPGRADE.md#routine-compatible-update-default), not a rebuild.
+
 ### Installation acceptance and recovery
 
 A checkout or a connected transport is not an operational installation. Before testing retrieval:
 
 1. Confirm the checked-out commit and response from `capabilities_ladybug` match the intended release. Restart old server processes after upgrading; do not reuse their method catalogue.
 2. Install the pinned Python dependencies and build the unchanged shared extractor as below. Confirm the MCP process receives the absolute executable path, not just the interactive shell.
-3. The 0.6.0 native layout does not load or install the JSON extension. Confirm the database is freshly reconstructed for this layout; see [upgrade instructions](MCP-UPGRADE.md#060-clean-rebuild-upgrade).
+3. The 0.6.0 native layout does not load or install the JSON extension. An already compatible database stays in place; reconstruct only an older incompatible layout; see [upgrade instructions](MCP-UPGRADE.md#060-clean-rebuild-upgrade).
 4. Restore the **same** existing database, exact bound root and authority. A restored database without its authoritative source files is not a fully operational knowledge installation. Recover exact original bytes from the recorded source revision/hash; never silently replace them with newer files, reset the database, or claim an unverified excerpt. For reference sources restore the approved host configuration.
 5. Initialize the actual MCP client, list tools, call capabilities and list_projects, then execute a real ranked or hybrid query and resolve one hit with exact evidence. A partial result with inaccessible sources is an installation/coverage issue, not proof of poor retrieval. Verify admission separately via the authorized scanner; consumer mode intentionally hides administrative tools.
 
