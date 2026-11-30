@@ -7,7 +7,7 @@ from mcp_seam import FIELDS, REV, ENVELOPE
 
 # MCP stdio intentionally does not inherit arbitrary parent environment variables.
 # Explicitly forward the configured verified extractor, not any substitute.
-MCP_ENV={k:v for k,v in os.environ.items() if k in ('JITK_LADYBUG_EXTRACTOR','JITK_LADYBUG_BUFFER_MB')}
+MCP_ENV={k:v for k,v in os.environ.items() if k in ('JITK_LADYBUG_EXTRACTOR','JITK_LADYBUG_BUFFER_MB','PYTHONPATH')}
 
 class NativeMCP(unittest.IsolatedAsyncioTestCase):
     async def test_optional_loopback_http(self):
@@ -22,7 +22,7 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                 async with ClientSession(r,w) as s:
                     await s.initialize()
                     out=await s.call_tool('scan_ladybug',{'scope':{'project':'transport-test'},'sources':['actual.txt']})
-                    self.assertEqual(out.structuredContent['outcome'],'completed')
+                    self.assertEqual(out.structured_content['outcome'],'completed')
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
             token=secrets.token_urlsafe(40); url=f'http://127.0.0.1:{port}/mcp'
@@ -38,14 +38,14 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                             await asyncio.sleep(.1)
                     else: self.fail('Loopback MCP did not start')
                 async with httpx.AsyncClient(trust_env=False,headers={'Authorization':'Bearer '+token}) as client:
-                    async with streamable_http_client(url,http_client=client) as (r,w,_):
+                    async with streamable_http_client(url,http_client=client) as (r,w):
                         async with ClientSession(r,w) as s:
                             await s.initialize(); tools=(await s.list_tools()).tools
                             self.assertEqual(len(tools),15)
                             self.assertNotIn('reset_all_ladybug',[t.name for t in tools])
                             out=await s.call_tool('answer_ladybug',{'scope':{'project':'transport-test'},'question':{'kind':'count','query':'Native evidence','method':'lexical'}})
-                            self.assertEqual(out.structuredContent['outcome'],'completed')
-                            self.assertGreater(out.structuredContent['data']['answer']['value'],0)
+                            self.assertEqual(out.structured_content['outcome'],'completed')
+                            self.assertGreater(out.structured_content['data']['answer']['value'],0)
             finally:
                 process.terminate()
                 await asyncio.to_thread(process.wait,10)
@@ -60,8 +60,8 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                 return StdioServerParameters(command=sys.executable,env=MCP_ENV,args=['jitk_ladybug.py','--db',str(db),'--root',str(root),'--authority','fixture','--admin','mcp'])
             async def call(s,op,outcome='completed',**args):
                 res=await s.call_tool(op+'_ladybug',{'scope':{'project':'fixture'},**args})
-                self.assertFalse(res.isError,res)
-                r=res.structuredContent; jsonschema.validate(r,ENVELOPE)
+                self.assertFalse(res.is_error,res)
+                r=res.structured_content; jsonschema.validate(r,ENVELOPE)
                 self.assertEqual(r['outcome'],outcome,r)
                 return r['data']
             db=p/'initial.lbdb'; recovery=p/'recovery.lbdb'
@@ -139,7 +139,7 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     'jitk_ladybug.py','--db',str(db),'--root',str(root),'--authority','fixture','--admin','mcp'])
             async def call(session,op,expected='completed',**args):
                 reply=await session.call_tool(op+'_ladybug',{'scope':{'project':'fixture'},**args})
-                self.assertFalse(reply.isError,reply); out=reply.structuredContent
+                self.assertFalse(reply.is_error,reply); out=reply.structured_content
                 jsonschema.validate(out,ENVELOPE); self.assertEqual(out['outcome'],expected,out)
                 return out
             async with stdio_client(server(p/'original.lbdb')) as (r,w):
@@ -248,8 +248,8 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     await s.initialize()
                     async def call(op,expected='completed',**args):
                         res=await s.call_tool(op+'_ladybug',{'scope':{'project':'fixture'},**args})
-                        self.assertFalse(res.isError,res)
-                        out=res.structuredContent; jsonschema.validate(out,ENVELOPE)
+                        self.assertFalse(res.is_error,res)
+                        out=res.structured_content; jsonschema.validate(out,ENVELOPE)
                         self.assertEqual(out['outcome'],expected,out)
                         return out['data']
                     async def find(text):
@@ -298,11 +298,11 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     await s.initialize()
                     replay=await s.call_tool('rebuild_ladybug',{'scope':{'project':'fixture'},
                         'sources':['a.md','b.md'],'accepted_findings':events,'confirm':True})
-                    self.assertFalse(replay.isError)
-                    self.assertEqual(replay.structuredContent['outcome'],'completed',replay)
-                    self.assertEqual(replay.structuredContent['data']['receipt']['relinked_findings'],['prior-one','prior-two'])
+                    self.assertFalse(replay.is_error)
+                    self.assertEqual(replay.structured_content['outcome'],'completed',replay)
+                    self.assertEqual(replay.structured_content['data']['receipt']['relinked_findings'],['prior-one','prior-two'])
                     rec=await s.call_tool('get_ladybug',{'scope':{'project':'fixture'},'id':new_a})
-                    record=rec.structuredContent['data']['record']
+                    record=rec.structured_content['data']['record']
                     self.assertEqual(record['findings'],restored['findings'])
                     self.assertEqual(record['lifecycle']['touch'],3)
     async def test_native_empty_contract_without_extractor(self):
@@ -315,21 +315,21 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
             async with stdio_client(server) as (r,w):
                 async with ClientSession(r,w) as s:
                     info=await s.initialize()
-                    self.assertEqual(info.serverInfo.name,'just-in-time-knowledge-ladybug')
+                    self.assertEqual(info.server_info.name,'just-in-time-knowledge-ladybug')
                     tools={t.name:t for t in (await s.list_tools()).tools}
                     self.assertEqual(set(op+'_ladybug' for op in FIELDS)-tools.keys(),set())
                     async def call(op,**args):
                         if op not in ('capabilities','list_projects'): args.setdefault('scope',scope)
                         res=await s.call_tool(op+'_ladybug',args)
-                        self.assertFalse(res.isError,res)
-                        out=res.structuredContent
-                        jsonschema.validate(out,tools[op+'_ladybug'].outputSchema)
+                        self.assertFalse(res.is_error,res)
+                        out=res.structured_content
+                        jsonschema.validate(out,tools[op+'_ladybug'].output_schema)
                         return out
                     self.assertEqual((await call('status'))['outcome'],'completed')
                     res=await call('answer',question={'kind':'count','method':'lexical','query':'absent'})
                     self.assertEqual(res['data']['answer']['value'],0)
                     self.assertTrue(res['data']['coverage']['complete'])
-                    for op,args in (('search',{'method':'graph','query':'absent'}),('answer',{'question':{'kind':'count','method':'graph','query':'absent'}})):
+                    for op,args in (('search',{'method':'not_a_method','query':'absent'}),('answer',{'question':{'kind':'count','method':'not_a_method','query':'absent'}})):
                         result=await call(op,**args)
                         self.assertEqual(result['outcome'],'unsupported')
                         self.assertEqual(result['errors'][0]['code'],'unsupported_method')
@@ -348,8 +348,8 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
             async def call(s,op,expected=None,code=None,**args):
                 if op not in ('capabilities','list_projects') and 'scope' not in args: args['scope']=scope
                 response=await s.call_tool(op+'_ladybug',args)
-                self.assertFalse(response.isError, response)
-                r=response.structuredContent
+                self.assertFalse(response.is_error, response)
+                r=response.structured_content
                 self.assertIsNotNone(r); jsonschema.validate(r,ENVELOPE)
                 self.assertEqual(r['operation'],op)
                 if expected: self.assertEqual(r['outcome'],expected,r)
@@ -359,17 +359,17 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
             consumer=StdioServerParameters(command=sys.executable,env=MCP_ENV,args=base+['mcp'])
             async with stdio_client(admin) as (r,w):
                 async with ClientSession(r,w) as s:
-                    self.assertEqual((await s.initialize()).serverInfo.name,'just-in-time-knowledge-ladybug')
+                    self.assertEqual((await s.initialize()).server_info.name,'just-in-time-knowledge-ladybug')
                     tools={t.name:t for t in (await s.list_tools()).tools}
                     self.assertTrue(all(op+'_ladybug' in tools for op in FIELDS))
                     for t in tools.values():
-                        jsonschema.Draft202012Validator.check_schema(t.inputSchema)
-                        jsonschema.Draft202012Validator.check_schema(t.outputSchema)
+                        jsonschema.Draft202012Validator.check_schema(t.input_schema)
+                        jsonschema.Draft202012Validator.check_schema(t.output_schema)
                     caps=(await call(s,'capabilities','completed'))['data']
                     self.assertEqual(set(caps['operations']),set(FIELDS))
                     self.assertEqual(caps['identity']['spec_revision'],REV)
                     self.assertEqual(caps['identity']['framework_id'],'jitk-kp-sdf')
-                    self.assertEqual(caps['identity']['sdf_version'],'1.3.0')
+                    self.assertEqual(caps['identity']['sdf_version'],'1.4.0')
                     self.assertEqual(caps['identity'],(await call(s,'status','completed'))['data']['identity'])
                     self.assertEqual((await call(s,'list_projects','completed'))['data']['projects'],[scope])
                     for op,a in [('admit',dict(source={},observations=[])),('put_vector',dict(id='ukc:v1:'+'a'*64,descriptor={},values=[1])),('upsert_relation',dict(edge={},evidence=[])),('reset_schema',dict(confirm=True))]:

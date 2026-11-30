@@ -1,10 +1,10 @@
 {
   "framework_id": "jitk-kp-sdf",
-  "sdf_version": "1.3.0",
-  "spec_revision": "d976840c8b8ff406a2ba8a60cdec73fb702e25af",
+  "sdf_version": "1.4.0",
+  "spec_revision": "98779dbfadb4bd3d51485045a8b49207b42cc184",
   "record_contract": "ukc/1",
   "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug",
-  "implementation_version": "0.3.0",
+  "implementation_version": "0.4.0",
   "destination": "ladybug",
   "roles": [
     "scanner",
@@ -18,8 +18,8 @@
   ],
   "conformance": {
     "SDF-ID-01": {
-      "status": "pass",
-      "evidence": "test_mcp_seam.py; pinned 1.3.0 revision and discovery/status identity agree."
+      "status": "unverified",
+      "evidence": "New SDF pin and actual discovery tested separately; full conformance not established."
     },
     "SDF-MCP-01": {
       "status": "unverified",
@@ -104,6 +104,14 @@
     "UKC-20": {
       "status": "unverified",
       "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+    },
+    "SDF-MCP-02": {
+      "status": "unverified",
+      "evidence": "Operational MCP upgrade; execute the complete checklist, no conformance claim."
+    },
+    "SDF-ARCH-01": {
+      "status": "unverified",
+      "evidence": "Independent fox fixture exposes duplicate logical text; native representation check pending."
     }
   },
   "implementation_language": "Python 3.12",

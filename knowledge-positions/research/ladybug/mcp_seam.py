@@ -3,18 +3,20 @@
 Single bound project; no partition support. Native storage and algorithms stay
 in Kit. Incomplete backend capabilities are reported rather than invented.
 """
-import asyncio, base64, json, uuid
+import asyncio, base64, json, uuid, hmac, secrets
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 import jsonschema
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
-from mcp.types import Tool
+from mcp.types import Tool, ToolAnnotations
+from mcp import types as mt
+from retrieval import METHODS, BASE, ALGORITHMS, search as compound_search, traverse
 from jitk_ladybug import dump, sha, SPACE, parse, identity, stable_observation, stable_unit, vector
 
 DEST='ladybug'
-REV='d976840c8b8ff406a2ba8a60cdec73fb702e25af'
+REV='98779dbfadb4bd3d51485045a8b49207b42cc184'
 TEXT={'type':'string','minLength':1,'pattern':r'\S'}
 ID={'type':'string','pattern':'^ukc:v1:[a-f0-9]{64}$'}
 BOOL={'type':'boolean'}
@@ -24,6 +26,11 @@ def arr(item): return {'type':'array','items':item,'minItems':1,'uniqueItems':Tr
 def obj(props,required=()): return {'type':'object','properties':props,'required':list(required),'additionalProperties':False}
 SCOPE=obj({'project':TEXT,'partition':TEXT},['project'])
 SOURCES=arr(TEXT); IDS=arr(ID)
+HOPS={'type':'integer','minimum':1,'maximum':3}
+BOUNDED={'type':'integer','minimum':1,'maximum':5000}
+GRAPH_FILTERS=obj({'relation_types':arr(TEXT),'direction':{'enum':['incoming','outgoing','both']},'limit':LIMIT,'hops':HOPS,'node_limit':LIMIT,'algorithm':{'enum':list(ALGORITHMS)},'target':ID})
+SEARCH_OPTIONS=obj({'limit':LIMIT,'source_prefix':TEXT,'kind':TEXT,'threshold':{'type':'number','minimum':0,'maximum':1},'candidate_limit':BOUNDED,'methods':arr({'enum':list(BASE)}),'hops':HOPS,'node_limit':LIMIT,'edge_limit':LIMIT,'relation_types':arr(TEXT),'direction':{'enum':['incoming','outgoing','both']}})
+SUGGESTIONS={'exact':'Known canonical ID, path or exact name','structural':'Known source path/structure','graph':'Known canonical ID; bounded graph traversal','fuzzy':'Imperfect spelling or names; bounded existing values','token_overlap':'Related terms without an embedding','ranked':'Unknown topic: ranked source passages with verified excerpts, no known path needed','vector':'Compatible enriched vectors only','hybrid':'Combine explicitly selected methods and optional graph expansion','lexical':'Explicit last-resort discovery; exact literal questions remain valid'}
 # required keys and optional properties are explicitly specified for every operation.
 FIELDS={
  'capabilities':({},[]),'list_projects':({},[]),'status':({'operation_id':TEXT},[]),
@@ -37,14 +44,14 @@ FIELDS={
  'upsert_relation':({'edge':OBJ,'evidence':{'type':'array','items':OBJ}},['edge','evidence']),
  'maintain':({'apply':BOOL},[]),'verify':({'ids':IDS},['ids']),
  'get':({'id':ID},['id']),'resolve':({'id':ID},['id']),
- 'neighbors':({'id':ID,'filters':obj({'relation_types':arr(TEXT),'direction':{'enum':['incoming','outgoing','both']},'limit':LIMIT})},['id']),
+ 'neighbors':({'id':ID,'filters':GRAPH_FILTERS},['id']),
  'answer':({'question':{'oneOf':[
      obj({'kind':{'const':'count'},'query':TEXT,'method':{'enum':['exact','lexical','structural','vector']},'options':obj({})},['kind','query','method']),
-     obj({'kind':{'const':'list'},'query':TEXT,'method':{'enum':['exact','lexical','structural','vector']},'options':obj({'limit':LIMIT})},['kind','query','method']),
+     obj({'kind':{'const':'list'},'query':TEXT,'method':{'enum':list(METHODS)},'options':SEARCH_OPTIONS},['kind','query','method']),
      *[obj({'kind':{'const':kind},'id':ID},['kind','id']) for kind in ('get','resolve')],
-     obj({'kind':{'const':'neighbors'},'id':ID,'filters':obj({'relation_types':arr(TEXT),'direction':{'enum':['incoming','outgoing','both']},'limit':LIMIT})},['kind','id'])
+     obj({'kind':{'const':'neighbors'},'id':ID,'filters':GRAPH_FILTERS},['kind','id'])
  ]}},['question']),
- 'search':({'query':TEXT,'method':{'enum':['exact','lexical','structural','vector']},'options':obj({'limit':LIMIT})},['query','method']),
+ 'search':({'query':TEXT,'method':{'enum':list(METHODS)},'options':SEARCH_OPTIONS},['query','method']),
  'reset_knowledge':({'confirm':BOOL,'sources':SOURCES},['confirm']),
  'reset_enrichment':({'confirm':BOOL,'ids':IDS},['confirm']),
  'reset_all':({'confirm':BOOL},['confirm']),'reset_schema':({'confirm':BOOL},['confirm']),
@@ -81,6 +88,26 @@ class Seam:
     def __init__(self,kit):
         if not kit.authority.strip(): raise ValueError('project authority must be nonempty')
         self.k=kit
+        # Native operational signing key, not a second knowledge store. Created
+        # once at server initialization; resolving a record performs no write.
+        key=kit.q("MATCH (n:JConfig {id:'mcp_receipt_key'}) RETURN n.value")
+        if not key:
+            secret=secrets.token_hex(32)
+            kit.q("CREATE (n:JConfig {id:'mcp_receipt_key',value:$v})",v=secret)
+        else: secret=key[0][0]
+        self.receipt_key=bytes.fromhex(secret)
+    def receipt(self,id,version):
+        nonce=uuid.uuid4().hex
+        msg=dump([self.k.authority,id,version,nonce]).encode()
+        return nonce+'.'+hmac.new(self.receipt_key,msg,'sha256').hexdigest()
+    def valid_receipt(self,id,receipt):
+        try:
+            nonce,signature=receipt.split('.')
+            if len(nonce)!=32 or len(signature)!=64: return False
+            version=self.k.get(id)['source']['version']
+            msg=dump([self.k.authority,id,version,nonce]).encode()
+            return hmac.compare_digest(signature,hmac.new(self.receipt_key,msg,'sha256').hexdigest())
+        except (ValueError,KeyError): return False
     def identity(self):
         return json.loads(Path(__file__).with_name('implementation.json').read_text())
     def availability(self,op):
@@ -91,7 +118,7 @@ class Seam:
         return {'availability':'supported'}
     def allowed(self,op): return not (op in ADMIN and not self.k.admin)
     def tools(self):
-        return [Tool(name=op+'_ladybug',description=('Ladybug canonical '+op if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
+        return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS,destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS,openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
     def envelope(self,op,scope, outcome='completed',data=None,errors=None,operation_id=None):
         return {'operation':op,'destination':DEST,'scope':scope,'outcome':outcome,'data':data or {},'errors':errors or [],'operation_id':operation_id}
     def project(self): return {'project':self.k.authority}
@@ -173,7 +200,7 @@ class Seam:
             except jsonschema.ValidationError as e:
                 # A well-typed but unadvertised method is not a malformed request.
                 candidate=args.get('method') if op=='search' else args.get('question',{}).get('method') if op=='answer' and isinstance(args.get('question'),dict) else None
-                if isinstance(candidate,str) and candidate not in ('exact','structural','lexical','vector'):
+                if isinstance(candidate,str) and candidate not in METHODS:
                     raise Fault('unsupported_method','Method is not advertised by this target','unsupported')
                 raise Fault('invalid_input',e.message)
             if op not in UNSCOPED: self.check_scope(scope)
@@ -422,7 +449,7 @@ class Seam:
     def execute(self,op,a,oid):
         k=self.k; done='completed'; no='no_op'
         if op=='capabilities':
-            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items()],'methods':['exact','lexical','structural','vector'],'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
+            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items()],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
         if op=='list_projects': return done,{'projects':[self.project()]}
         if op=='status':
             if a.get('operation_id'):
@@ -452,11 +479,13 @@ class Seam:
         if op=='resolve':
             rec=self.get(a['id']); out=k.resolve(a['id'])
             if out['status']!='exact': raise Fault(out['status'],'Original span could not be resolved')
-            retrieval_id=uuid.uuid4().hex if self.active(a['id']) else None
-            if retrieval_id: k.retrieved.add((a['id'],retrieval_id))
+            retrieval_id=self.receipt(a['id'],rec['source']['version']) if self.active(a['id']) else None
             return done,{'source':{'id':a['id'],'locator':rec['source'],'version':rec['source']['version'],'integrity':rec['evidence'],'span':rec['location'],'bytes_base64':out['bytes_base64'],'text':out['text'],'retrieval_id':retrieval_id}}
         if op=='neighbors':
-            self.get(a['id']); f=a.get('filters',{}); edges=k.neighbors(a['id'])
+            self.get(a['id']); f=a.get('filters',{});
+            if any(x in f for x in ('hops','algorithm','target','node_limit')):
+                result=traverse(k,a['id'],f); return ('completed' if result['coverage']['complete'] else 'partial'),result
+            edges=k.neighbors(a['id'])
             edges=[e for e in edges if (not f.get('relation_types') or e['predicate'] in f['relation_types']) and (f.get('direction','both')=='both' or (e['subject'] if f['direction']=='outgoing' else e['target'])==a['id'])]
             return done,{'edges':edges[:f.get('limit',20)]}
         if op=='answer':
@@ -472,9 +501,10 @@ class Seam:
                     return 'partial',{'answer':{'kind':kind,'value':None},'evidence':[{'method':method,'query':query,'indexed_matches':value}],'leads':[],'coverage':{'complete':False,'limitations':['Unenriched positions lack vectors; full population count unknown']}}
             elif kind=='list':
                 method=question['method']; query=question['query']; limit=question.get('options',{}).get('limit',20); coverage['limit']=limit
-                _,data=self.execute('search',{'query':query,'method':method,'options':{'limit':limit}},oid)
+                _,data=self.execute('search',{'query':query,'method':method,'options':question.get('options',{'limit':limit})},oid)
                 value=data['results']; leads=value
-                if k.count_matches(query,'location' if method=='structural' else method)>limit: limitations.append('Bounded list limit='+str(limit))
+                if method in ('exact','structural','lexical','vector') and k.count_matches(query,'location' if method=='structural' else method)>limit: limitations.append('Bounded list limit='+str(limit))
+                limitations.extend(data.get('coverage',{}).get('limitations',[]))
                 if method=='vector' and k.q('MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL RETURN count(n)')[0][0]: limitations.append('Unenriched positions lack vectors')
             else:
                 if kind=='resolve':
@@ -486,6 +516,8 @@ class Seam:
                     value=data[{'get':'record','neighbors':'edges'}[kind]]
                 if kind=='neighbors':
                     f=question.get('filters',{}); limit=f.get('limit',20); coverage['limit']=limit
+                    if any(x in f for x in ('hops','algorithm','target','node_limit')):
+                        value=data['edges']; limitations.extend(data.get('coverage',{}).get('limitations',[])); return ('partial' if limitations else done),{'answer':{'kind':kind,'value':value},'evidence':[{'question':question,'algorithm':data.get('algorithm'),'result':data.get('result'),'view':data.get('view')}],'leads':[{'id':question['id'],'source':k.get(question['id'])['source']}],'coverage':{'complete':not limitations,'limitations':limitations,**coverage}}
                     all_edges=[e for e in k.neighbors(question['id']) if (not f.get('relation_types') or e['predicate'] in f['relation_types']) and (f.get('direction','both')=='both' or (e['subject'] if f['direction']=='outgoing' else e['target'])==question['id'])]
                     if len(all_edges)>limit: limitations.append('Bounded neighbors limit='+str(limit))
                     expected=[]
@@ -498,9 +530,12 @@ class Seam:
                 leads=[{'id':question['id'],'source':k.get(question['id'])['source']}]
             return ('partial' if limitations else done),{'answer':{'kind':kind,'value':value},'evidence':[{'operation':kind,'question':question,'scope':self.project()}],'leads':leads,'coverage':{'complete':not limitations,'limitations':limitations,**coverage}}
         if op=='search':
-            method=a['method']; out=k.search(a['query'],'location' if method=='structural' else method,a.get('options',{}).get('limit',20))
+            method=a['method']; options=a.get('options',{})
+            if method not in ('exact','lexical','structural','vector') or set(options)-{'limit'}:
+                result=compound_search(k,a['query'],method,options); result['suggested_methods']=[{'method':m,'reason':SUGGESTIONS[m]} for m in ('ranked','exact','structural','graph','fuzzy','token_overlap','vector','hybrid','lexical') if m!=method] if not result['results'] else []; return ('completed' if result['coverage']['complete'] else 'partial'),result
+            out=k.search(a['query'],'location' if method=='structural' else method,options.get('limit',20))
             for row in out: row['method']=method; row['source']=self.get(row['id'])['source']
-            return done,{'results':out}
+            return done,{'results':out,'suggested_methods':[{'method':m,'reason':SUGGESTIONS[m]} for m in ('ranked','exact','structural','graph','fuzzy','token_overlap','vector','hybrid','lexical') if m!=method] if not out else []}
         if op=='enrich_deterministic':
             records=self.selected(a.get('ids'),a.get('sources')); results=[]
             for r in records: results.append({'id':r['id'],**k.enrich_deterministic(r['id'])})
@@ -554,7 +589,11 @@ class Seam:
             before_digest=sha(dump(active))
             derived_before=sum(r['lifecycle']['touch']>0 or r['proximity'].get('status')=='known' or bool(r['findings']) for r in selected)
             if op=='reset_enrichment': k.reset_enrichment('.','reset_enrichment_ladybug',ids)
-            else: k.reset_resonance('.','reset_resonance_ladybug',ids)
+            else:
+                k.reset_resonance('.','reset_resonance_ladybug',ids)
+                secret=secrets.token_hex(32)
+                k.q("MATCH (n:JConfig {id:'mcp_receipt_key'}) SET n.value=$v",v=secret)
+                self.receipt_key=bytes.fromhex(secret)
             learned_cleared=learned_before-k.q('MATCH (u:JUse) RETURN count(u)')[0][0]
             knowledge_same=before_digest==sha(dump(k.records()))
             return (no if (op=='resonance_reset' and not learned_cleared or op=='reset_enrichment' and not derived_before) else done),{'receipt':{'scope':self.project(),'removed_derived_state':derived_before if op=='reset_enrichment' else 0,'cleared_learned_use':learned_cleared,'retained_knowledge':len(k.records()),'retained_discoveries':len(k.events()),'resonance_effect':'unchanged' if op=='reset_enrichment' else 'cleared','unchanged_knowledge':knowledge_same}}
@@ -600,8 +639,10 @@ class Seam:
             self.require_active(a['id'])
             key=sha(dump([a['id'],a['retrieval_id']]))
             existing=k.q('MATCH (n:JUse {id:$k}) RETURN n.cue',k=key)
-            if not existing and (a['id'],a['retrieval_id']) not in k.retrieved: raise Fault('invalid_input','Independent successful retrieval receipt required')
-            res=k.reinforce(a['id'],a['cue'],a['retrieval_id'])
+            if not existing and not self.valid_receipt(a['id'],a['retrieval_id']): raise Fault('invalid_input','Independent successful retrieval receipt required')
+            pair=(a['id'],a['retrieval_id']); k.retrieved.add(pair)
+            try: res=k.reinforce(a['id'],a['cue'],a['retrieval_id'])
+            finally: k.retrieved.discard(pair)
             key=sha(dump([a['id'],a['retrieval_id']]))
             day=k.q('MATCH (n:JUse {id:$k}) RETURN n.day',k=key)[0][0]
             count=k.q('MATCH (n:JUse) WHERE n.item=$i AND n.cue=$c AND n.day=$d RETURN count(n)',i=a['id'],c=a['cue'],d=day)[0][0]
@@ -610,15 +651,35 @@ class Seam:
         raise Fault('unsupported_operation','Operation not implemented','unsupported')
 
 def make_server(kit):
-    seam=Seam(kit); server=Server('just-in-time-knowledge-ladybug',version='0.3.0')
-    @server.list_tools()
-    async def tools(): return seam.tools()
-    @server.call_tool(validate_input=False)
-    async def call(name,arguments):
+    seam=Seam(kit)
+    instructions="Use ranked for natural-language questions with unknown source, then structural, graph, fuzzy, vector or hybrid where useful. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
+    resource_uri="jitk://capabilities"
+    prompt_name="investigate"
+    def result(name,arguments):
         op=name.removesuffix('_ladybug')
         if name!=op+'_ladybug': return seam.envelope(op,None,'unsupported',errors=[{'code':'unsupported_operation','message':'Unknown target tool'}])
         return seam.invoke(op,arguments)
-    return server
+    # Official SDK v2 handles both the 2026 stateless request envelope and legacy
+    # initialization. Keep the exact same existing SDF operation seam.
+    async def tools(ctx,params): return mt.ListToolsResult(tools=seam.tools())
+    async def call(ctx,params):
+        data=result(params.name,params.arguments or {})
+        return mt.CallToolResult(content=[mt.TextContent(type='text',text=dump(data))],structuredContent=data,isError=False)
+    async def resources(ctx,params):
+        return mt.ListResourcesResult(resources=[mt.Resource(name='JITK capability guide',uri=resource_uri,description=instructions,mimeType='application/json')])
+    async def read(ctx,params):
+        if str(params.uri)!=resource_uri: raise ValueError('unknown resource')
+        return mt.ReadResourceResult(contents=[mt.TextResourceContents(uri=resource_uri,mimeType='application/json',text=dump(seam.invoke('capabilities',{})['data']))])
+    async def prompts(ctx,params):
+        return mt.ListPromptsResult(prompts=[mt.Prompt(name=prompt_name,description=instructions,arguments=[mt.PromptArgument(name='question',description='Investigation goal',required=True),mt.PromptArgument(name='method',description='Optional retrieval method',required=False)])])
+    async def prompt(ctx,params):
+        if params.name!=prompt_name or not (params.arguments or {}).get('question'): raise ValueError('invalid prompt')
+        return mt.GetPromptResult(messages=[mt.PromptMessage(role='user',content=mt.TextContent(type='text',text=instructions+'\nQuestion: '+params.arguments['question']))])
+    async def completion(ctx,params):
+        arg=params.argument; values=[m for m in METHODS if m.startswith(arg.value)] if arg.name=='method' and getattr(params.ref,'name',None)==prompt_name else []
+        return mt.CompleteResult(completion=mt.Completion(values=values,total=len(values),hasMore=False))
+    return Server('just-in-time-knowledge-ladybug',version='0.4.0',instructions=instructions,
+                  on_list_tools=tools,on_call_tool=call,on_list_resources=resources,on_read_resource=read,on_list_prompts=prompts,on_get_prompt=prompt,on_completion=completion)
 
 def serve(kit):
     server=make_server(kit)
