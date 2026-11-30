@@ -114,7 +114,7 @@ Two errors in the pushed text itself:
 
 ### Search
 
-**The overall verdict "search is poor" is withdrawn pending a recheck done properly through the JITK MCP.** The items below are observations from specific runs, not a verdict. A further report on non-lexical methods is pending (end of this section).
+**The overall verdict "search is poor" is withdrawn pending a recheck done properly through the JITK MCP.** The items below are observations from specific runs, not a verdict. A further report on non-lexical methods is summarized at the end of this section.
 
 Observed on the official docs corpus (38,246 positions), kit at `c6d0eaa` (ANSWERS-search.md, about 85% by its author):
 
@@ -130,7 +130,7 @@ Rechecked through the MCP on a **different** corpus (the kept review database), 
 - JITK **does** answer the memory question (`SPILL_TO_DISK`; CLI buffer pool default).
 - The file-shrink and compression questions were not rechecked by the coordinator.
 
-NON-LEXICAL-ANSWERS.md: **pending** at the time of writing.
+[NON-LEXICAL-ANSWERS.md](NON-LEXICAL-ANSWERS.md), five questions without lexical search: **PARTIAL**. Repeated text under OR-02 and the first storage fix were answered; file shrink, load memory and full-text/vector search only partly. Full source path, `get` and links did most of the work; vector search returned nothing. Its statement that the official docs are missing from the corpus is wrong (see its top correction).
 
 ### Duplication
 
@@ -211,6 +211,7 @@ The reproduction scripts (fox experiment, record diff, space report, phase memor
 - [ANSWERS-search.md](ANSWERS-search.md)
 - [ANSWERS-duplication.md](ANSWERS-duplication.md)
 - [SEARCH-MISS-REPORT.md](SEARCH-MISS-REPORT.md) (read its top correction first)
+- [NON-LEXICAL-ANSWERS.md](NON-LEXICAL-ANSWERS.md) (read its top correction first)
 - [fix2-long-text-row-native-copy.PROPOSAL.patch](fix2-long-text-row-native-copy.PROPOSAL.patch) (unapplied)
 
 An owner experiment brief referred to in FIXES.md is deliberately not copied.
