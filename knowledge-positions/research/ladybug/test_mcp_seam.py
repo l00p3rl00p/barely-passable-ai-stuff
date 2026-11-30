@@ -1,9 +1,13 @@
 """Actual stdio contract acceptance. No mock Ladybug engine."""
-import asyncio, json, pathlib, sys, tempfile, unittest
+import asyncio, json, os, pathlib, sys, tempfile, unittest
 import jsonschema
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp_seam import FIELDS, REV, ENVELOPE
+
+# MCP stdio intentionally does not inherit arbitrary parent environment variables.
+# Explicitly forward the configured verified extractor, not any substitute.
+MCP_ENV={k:v for k,v in os.environ.items() if k in ('JITK_LADYBUG_EXTRACTOR','JITK_LADYBUG_BUFFER_MB')}
 
 class NativeMCP(unittest.IsolatedAsyncioTestCase):
     async def test_multievidence_rebuild_export(self):
@@ -14,7 +18,7 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
             for name,body in [('a.txt','Alpha'),('b.txt','Beta'),('c.txt','Gamma')]:
                 (root/name).write_text(body)
             def server(db):
-                return StdioServerParameters(command=sys.executable,args=['jitk_ladybug.py','--db',str(db),'--root',str(root),'--authority','fixture','--admin','mcp'])
+                return StdioServerParameters(command=sys.executable,env=MCP_ENV,args=['jitk_ladybug.py','--db',str(db),'--root',str(root),'--authority','fixture','--admin','mcp'])
             async def call(s,op,outcome='completed',**args):
                 res=await s.call_tool(op+'_ladybug',{'scope':{'project':'fixture'},**args})
                 self.assertFalse(res.isError,res)
@@ -55,11 +59,22 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     await call(s,'enrich','failed',target=target,delta=delta,evidence=evidence)
                     await call(s,'rebuild',sources=['a.txt','b.txt','c.txt'],accepted_findings=[event],confirm=True)
                     (root/'c.txt').write_text('Changed')
-                    await call(s,'rescan',sources=['c.txt'])
+                    await call(s,'rescan','partial',sources=['c.txt'])
                     self.assertFalse(any(e.get('evidence',{}).get('operation_id')=='multi' for e in (await call(s,'neighbors',id=a))['edges']))
                     self.assertFalse((await call(s,'verify',ids=[a]))['valid'])
+            # Both databases reference the same authoritative fixture directory.
+            # Restore independent evidence changed by the recovery-db experiment
+            # before isolating the b.txt projection corruption in the initial DB.
+            (root/'c.txt').write_text('Gamma')
             k=Kit(db,root,'fixture',True)
             try:
+                physical=json.loads(k.q('MATCH (n:JItem {id:$id}) RETURN n.record',id=a)[0][0])['findings'][0]
+                self.assertEqual(len(physical['evidence_refs']),2)
+                self.assertFalse({'evidence_id','evidence_quote','qualification'} & set(physical))
+                edge_data=json.loads(k.q("MATCH (n:JItem {id:$id})-[e:JEdge]->(t:JItem) WHERE e.predicate='supports' RETURN e.data",id=a)[0][0])
+                self.assertTrue(edge_data['references_from_finding'])
+                self.assertNotIn('references',edge_data['evidence'])
+                self.assertNotIn('Beta',json.dumps(edge_data))
                 native=k.get(b)['native']['observation_id']
                 k.q('MATCH (n:JNative {id:$id}) SET n.payload=$p',id=native,p='{"fake":true}')
                 self.assertTrue(any(i['issue']=='native_payload_mismatch' for i in k.status()['issues']))
@@ -69,7 +84,221 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     await s.initialize()
                     self.assertFalse((await call(s,'verify',ids=[b]))['valid'])
                     self.assertEqual((await call(s,'export_okf','partial',ids=[b]))['assets'],[])
+                    reset=(await call(s,'reset_knowledge',sources=['b.txt'],confirm=True))['receipt']
+                    self.assertEqual(reset['relinked_findings'],['multi'])
+                    self.assertTrue((await call(s,'verify',ids=[b]))['valid'])
             print('Native adversarial: multi-evidence atomicity, structured search, cross-DB rebuild, stale-edge exclusion, OKF roundtrip and corruption rejection PASS')
+    async def test_native_okf_source_backed_literal_import(self):
+        """Actual parser→native export/import with exact source and native payloads."""
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp); root=p/'src'; root.mkdir()
+            code=root/'sample.py'; markdown=root/'evidence.md'
+            code.write_text('def café(x):\n    return x + 1 # “punctuation”\n')
+            markdown.write_text('# Evidence\n\nLiteral “quoted” punctuation — café.\n')
+            def server(db):
+                return StdioServerParameters(command=sys.executable,env=MCP_ENV,args=[
+                    'jitk_ladybug.py','--db',str(db),'--root',str(root),'--authority','fixture','--admin','mcp'])
+            async def call(session,op,expected='completed',**args):
+                reply=await session.call_tool(op+'_ladybug',{'scope':{'project':'fixture'},**args})
+                self.assertFalse(reply.isError,reply); out=reply.structuredContent
+                jsonschema.validate(out,ENVELOPE); self.assertEqual(out['outcome'],expected,out)
+                return out
+            async with stdio_client(server(p/'original.lbdb')) as (r,w):
+                async with ClientSession(r,w) as s:
+                    await s.initialize(); await call(s,'scan')
+                    async def records(name):
+                        leads=(await call(s,'search',query=name,method='structural'))['data']['results']
+                        return [(await call(s,'get',id=row['id']))['data']['record'] for row in leads]
+                    py=await records('sample.py'); md=await records('evidence.md')
+                    source=next(x for x in py if x['kind']=='source')
+                    evidence=next(x for x in md if x['kind']=='source')
+                    unit=next(x for x in md if x['values']['name']=='Literal “quoted” punctuation — café.')
+                    await call(s,'enrich_deterministic',ids=[unit['id'],source['id']])
+                    target={'id':source['id'],'expected_source_version':source['source']['version']}
+                    refs=[{'id':evidence['id'],'qualification':'Exact original source','quote':'Literal “quoted” punctuation — café.'}]
+                    for i in range(2):
+                        await call(s,'enrich',target=target,delta={'category':'discovery','explanation':f'Original accepted finding {i}'},evidence=refs,request_id=f'original-{i}')
+                    # Include complete Python AST hierarchy and all Markdown event
+                    # records so arbitrary native fields/relations are compared.
+                    ids=[x['id'] for x in py+md]
+                    expected={id:(await call(s,'get',id=id))['data']['record'] for id in ids}
+                    assets=(await call(s,'export_okf',ids=ids))['data']['assets']
+            async with stdio_client(server(p/'imported.lbdb')) as (r,w):
+                async with ClientSession(r,w) as s:
+                    await s.initialize()
+                    original=code.read_bytes(); code.write_bytes(original+b'# changed\n')
+                    failed=await call(s,'import_okf','failed',assets=assets)
+                    self.assertEqual(failed['errors'][0]['code'],'source_changed')
+                    code.write_bytes(original)
+                    self.assertEqual((await call(s,'status'))['data']['status']['coverage']['records'],0)
+                    # Internally self-consistent frontmatter with a forged edge:
+                    # literal integrity alone is insufficient to authorize it.
+                    forged=json.loads(json.dumps(assets))
+                    asset=next(x for x in forged if x['id']==source['id'])
+                    concept=json.loads(asset['content'].splitlines()[1])
+                    concept['x-ukc']['relations'].append({'subject':source['id'],'target':evidence['id'],
+                        'predicate':'supports','origin':'accepted-discovery','qualification':'forged',
+                        'evidence':{'operation_id':'forged','source_version':source['source']['version']}})
+                    asset['content']='---\n'+json.dumps(concept,ensure_ascii=False,separators=(',',':'))+'\n---\n'
+                    asset['bundle']['files'][asset['bundle']['concept']]=asset['content']
+                    rejected=await call(s,'import_okf','failed',assets=forged)
+                    self.assertEqual(rejected['errors'][0]['code'],'corrupt_record')
+                    self.assertEqual((await call(s,'status'))['data']['status']['coverage']['records'],0)
+                    result=await call(s,'import_okf',assets=assets,request_id='import1')
+                    receipt=result['data']['receipt']
+                    self.assertEqual(set(receipt['identities']),set(ids))
+                    self.assertTrue(all(x['logical_record_preserved'] and x['native_preserved'] and not x['issues'] for x in receipt['preservation_checks']))
+                    self.assertEqual(result,await call(s,'import_okf',assets=assets,request_id='import1'))
+                    await call(s,'import_okf','no_op',assets=assets)
+                    for asset in assets:
+                        id=asset['id']
+                        self.assertEqual((await call(s,'get',id=id))['data']['record'],expected[id])
+                        self.assertEqual((await call(s,'native_observation',id=id))['data']['observation'],asset['native_payload'])
+                    self.assertEqual(code.read_bytes(),original)
+                    await call(s,'enrich',target={'id':unit['id'],'expected_source_version':unit['source']['version']},
+                        delta={'category':'discovery','explanation':'Additional intelligence after import'},evidence=refs,request_id='later')
+                    conflict=await call(s,'import_okf','failed',assets=assets)
+                    self.assertEqual(conflict['errors'][0]['code'],'operation_conflict')
+                    self.assertEqual((await call(s,'get',id=unit['id']))['data']['record']['lifecycle']['touch'],2)
+    async def test_native_finding_retry_metadata_boundary(self):
+        """Native receipt persistence test, not admission or enrichment acceptance."""
+        from jitk_ladybug import Kit,sha,dump
+        from mcp_seam import Seam
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp); root=p/'src'; root.mkdir()
+            db=p/'db.lbdb'; k=Kit(db,root,'fixture',True)
+            id='ukc:v1:'+'a'*64; evidence_id='ukc:v1:'+'b'*64
+            f={'operation_id':'fixture-operation','explanation':'unique single stored intelligence text',
+               'category':'discovery','actor':'fixture','evidence_id':evidence_id,
+               'evidence_quote':'evidence text','qualification':'fixture'}
+            event={'id':id,'version':'sha256:'+'c'*64,'finding':f}
+            try:
+                # Independently retained accepted-event fixture only. This does not
+                # exercise the unavailable extractor or claim evidence acceptance.
+                with k.tx(): k.retain_finding(event)
+                seam=Seam(k)
+                result=seam.envelope('enrich',{'project':'fixture'},data={'receipt':{
+                    'status':'accepted','id':id,'touch':2,'finding':f,
+                    'evidence':k.finding_refs(f),'visibility':'native record and evidence edges'}},operation_id=f['operation_id'])
+                seam.confirmed_request(f['operation_id'],sha(dump(['test'])),
+                                       'enrich',result)
+                stored=seam.request(f['operation_id'])
+                self.assertNotIn(f['explanation'],dump(stored))
+                self.assertNotIn('evidence',stored['result']['data']['receipt'])
+                self.assertEqual(stored['finding_operation_id'],f['operation_id'])
+                self.assertEqual(k.events(),[event])
+                self.assertEqual(seam.replay_request(stored),result)
+            finally: k.close()
+            k=Kit(db,root,'fixture',True)
+            try:
+                seam=Seam(k)
+                self.assertEqual(seam.replay_request(seam.request(f['operation_id'])),result)
+                self.assertEqual(k.events(),[event])
+            finally: k.close()
+    async def test_native_cross_version_reconciliation(self):
+        """Public rescan/reset preserves accepted intelligence at verified moved units."""
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp); root=p/'src'; root.mkdir(); db=p/'db.lbdb'
+            a=root/'a.md'; b=root/'b.md'
+            a.write_text('# Topic\n\nUnique owner sentence.\n')
+            b.write_text('# Evidence\n\nUnique reference sentence.\n')
+            server=StdioServerParameters(command=sys.executable,env=MCP_ENV,args=[
+                'jitk_ladybug.py','--db',str(db),'--root',str(root),'--authority','fixture','--admin','mcp'])
+            async with stdio_client(server) as (r,w):
+                async with ClientSession(r,w) as s:
+                    await s.initialize()
+                    async def call(op,expected='completed',**args):
+                        res=await s.call_tool(op+'_ladybug',{'scope':{'project':'fixture'},**args})
+                        self.assertFalse(res.isError,res)
+                        out=res.structuredContent; jsonschema.validate(out,ENVELOPE)
+                        self.assertEqual(out['outcome'],expected,out)
+                        return out['data']
+                    async def find(text):
+                        rows=(await call('search',method='exact',query=text))['results']
+                        self.assertEqual(len(rows),1,rows)
+                        return rows[0]['id']
+                    await call('scan')
+                    old_a=await find('Unique owner sentence.')
+                    old_b=await find('Unique reference sentence.')
+                    rec=(await call('get',id=old_a))['record']
+                    await call('enrich_deterministic',ids=[old_a])
+                    target={'id':old_a,'expected_source_version':rec['source']['version']}
+                    delta={'category':'discovery','explanation':'Prior accepted intelligence'}
+                    evidence=[{'id':old_b,'qualification':'Exact source evidence','quote':'Unique reference sentence.'}]
+                    first=dict(target=target,delta=delta,evidence=evidence,request_id='prior-one')
+                    await call('enrich',**first)
+                    await call('enrich',target=target,delta={**delta,'explanation':'Second independent accepted finding'},
+                               evidence=evidence,request_id='prior-two')
+                    self.assertEqual((await call('get',id=old_a))['record']['lifecycle']['touch'],3)
+                    a.write_text('New unrelated prefix.\n\n'+a.read_text())
+                    b.write_text('Another unrelated prefix.\n\n'+b.read_text())
+                    receipt=(await call('rescan',sources=['a.md','b.md']))['receipt']
+                    self.assertEqual(receipt['relinked_findings'],['prior-one','prior-two'])
+                    self.assertEqual(receipt['unresolved_findings'],[])
+                    new_a=await find('Unique owner sentence.'); new_b=await find('Unique reference sentence.')
+                    self.assertNotEqual((old_a,old_b),(new_a,new_b))
+                    moved=(await call('get',id=new_a))['record']
+                    self.assertEqual(moved['lifecycle']['touch'],3)
+                    self.assertEqual(len(moved['findings']),2)
+                    self.assertEqual({f['evidence_id'] for f in moved['findings']},{new_b})
+                    self.assertEqual({f['binding_history'][0]['id'] for f in moved['findings']},{old_a})
+                    replay=(await call('enrich',**first))['receipt']
+                    self.assertEqual(replay['current_id'],new_a)
+                    self.assertEqual(replay['finding']['evidence_id'],new_b)
+                    reset=(await call('reset_knowledge',confirm=True,sources=['a.md','b.md']))['receipt']
+                    self.assertEqual(reset['relinked_findings'],['prior-one','prior-two'])
+                    restored=(await call('get',id=new_a))['record']
+                    self.assertEqual(restored['lifecycle']['touch'],3)
+                    self.assertEqual(restored['findings'],moved['findings'])
+                    self.assertTrue((await call('verify',ids=[new_a,new_b]))['valid'])
+                    events=[{'id':new_a,'version':restored['source']['version'],'finding':f} for f in restored['findings']]
+            recovery=StdioServerParameters(command=sys.executable,env=MCP_ENV,args=[
+                'jitk_ladybug.py','--db',str(p/'recovery.lbdb'),'--root',str(root),'--authority','fixture','--admin','mcp'])
+            async with stdio_client(recovery) as (r,w):
+                async with ClientSession(r,w) as s:
+                    await s.initialize()
+                    replay=await s.call_tool('rebuild_ladybug',{'scope':{'project':'fixture'},
+                        'sources':['a.md','b.md'],'accepted_findings':events,'confirm':True})
+                    self.assertFalse(replay.isError)
+                    self.assertEqual(replay.structuredContent['outcome'],'completed',replay)
+                    self.assertEqual(replay.structuredContent['data']['receipt']['relinked_findings'],['prior-one','prior-two'])
+                    rec=await s.call_tool('get_ladybug',{'scope':{'project':'fixture'},'id':new_a})
+                    record=rec.structuredContent['data']['record']
+                    self.assertEqual(record['findings'],restored['findings'])
+                    self.assertEqual(record['lifecycle']['touch'],3)
+    async def test_native_empty_contract_without_extractor(self):
+        """Real stdio and Ladybug operations not requiring source admission."""
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp); root=p/'src'; root.mkdir()
+            db=p/'empty.lbdb'; scope={'project':'fixture'}
+            base=['jitk_ladybug.py','--db',str(db),'--root',str(root),'--authority','fixture','--admin','mcp']
+            server=StdioServerParameters(command=sys.executable,env=MCP_ENV,args=base)
+            async with stdio_client(server) as (r,w):
+                async with ClientSession(r,w) as s:
+                    info=await s.initialize()
+                    self.assertEqual(info.serverInfo.name,'just-in-time-knowledge-ladybug')
+                    tools={t.name:t for t in (await s.list_tools()).tools}
+                    self.assertEqual(set(op+'_ladybug' for op in FIELDS)-tools.keys(),set())
+                    async def call(op,**args):
+                        if op not in ('capabilities','list_projects'): args.setdefault('scope',scope)
+                        res=await s.call_tool(op+'_ladybug',args)
+                        self.assertFalse(res.isError,res)
+                        out=res.structuredContent
+                        jsonschema.validate(out,tools[op+'_ladybug'].outputSchema)
+                        return out
+                    self.assertEqual((await call('status'))['outcome'],'completed')
+                    res=await call('answer',question={'kind':'count','method':'lexical','query':'absent'})
+                    self.assertEqual(res['data']['answer']['value'],0)
+                    self.assertTrue(res['data']['coverage']['complete'])
+                    for op,args in (('search',{'method':'graph','query':'absent'}),('answer',{'question':{'kind':'count','method':'graph','query':'absent'}})):
+                        result=await call(op,**args)
+                        self.assertEqual(result['outcome'],'unsupported')
+                        self.assertEqual(result['errors'][0]['code'],'unsupported_method')
+                    result=await call('reset_all',confirm=True,request_id='reset-empty')
+                    self.assertEqual(result['outcome'],'completed')
+                    self.assertEqual(await call('reset_all',confirm=True,request_id='reset-empty'),result)
+                    self.assertEqual((await call('status',operation_id='reset-empty'))['data']['status']['state'],'completed')
+                    self.assertEqual((await call('reset_all',confirm=False))['errors'][0]['code'],'confirmation_required')
     async def test_wire(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=pathlib.Path(tmp); root=p/'src'; root.mkdir()
@@ -87,8 +316,8 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                 if expected: self.assertEqual(r['outcome'],expected,r)
                 if code: self.assertEqual(r['errors'][0]['code'],code,r)
                 return r
-            admin=StdioServerParameters(command=sys.executable,args=base+['--admin','mcp'])
-            consumer=StdioServerParameters(command=sys.executable,args=base+['mcp'])
+            admin=StdioServerParameters(command=sys.executable,env=MCP_ENV,args=base+['--admin','mcp'])
+            consumer=StdioServerParameters(command=sys.executable,env=MCP_ENV,args=base+['mcp'])
             async with stdio_client(admin) as (r,w):
                 async with ClientSession(r,w) as s:
                     self.assertEqual((await s.initialize()).serverInfo.name,'just-in-time-knowledge-ladybug')
@@ -104,8 +333,9 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(caps['identity']['sdf_version'],'1.3.0')
                     self.assertEqual(caps['identity'],(await call(s,'status','completed'))['data']['identity'])
                     self.assertEqual((await call(s,'list_projects','completed'))['data']['projects'],[scope])
-                    for op,a in [('admit',dict(source={},observations=[])),('put_vector',dict(id='ukc:v1:'+'a'*64,descriptor={},values=[1])),('upsert_relation',dict(edge={},evidence=[])),('import_okf',dict(assets=[{}])),('reset_schema',dict(confirm=True))]:
+                    for op,a in [('admit',dict(source={},observations=[])),('put_vector',dict(id='ukc:v1:'+'a'*64,descriptor={},values=[1])),('upsert_relation',dict(edge={},evidence=[])),('reset_schema',dict(confirm=True))]:
                         await call(s,op,'unsupported','unsupported_operation',**a)
+                    await call(s,'import_okf','failed','corrupt_record',assets=[{}])
                     await call(s,'status','failed','invalid_scope',scope={'project':'wrong'})
                     await call(s,'status','failed','invalid_scope',scope={'project':'fixture','partition':'wrong'})
                     await call(s,'scan','failed','invalid_input',sources=[])
@@ -179,16 +409,21 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     (root/'a.md').write_text('# New alpha')
                     stale=(await call(s,'answer','partial',question={'kind':'count','query':'Alpha','method':'lexical'}))['data']
                     self.assertIsNone(stale['answer']['value']); self.assertEqual(stale['coverage']['stale_sources'],1)
-                    await call(s,'rescan','completed',sources=['a.md'])
+                    changed=await call(s,'rescan','partial',sources=['a.md'])
+                    self.assertEqual(changed['data']['receipt']['unresolved_findings'],['e1'])
                     (root/'a.md').write_text(original_a)
-                    self.assertFalse((await call(s,'verify','completed',ids=[a]))['data']['valid'])
-                    await call(s,'enrich_deterministic','failed','version_conflict',ids=[a])
-                    self.assertFalse((await call(s,'get','completed',id=a))['data']['active'])
-                    await call(s,'rescan','completed',sources=['a.md'])
+                    # Superseded disposable rows are pruned after accepted evidence
+                    # is retained. A historical ID must not resolve until readmitted.
+                    await call(s,'verify','failed','invalid_identity',ids=[a])
+                    await call(s,'enrich_deterministic','failed','invalid_identity',ids=[a])
+                    await call(s,'get','failed','invalid_identity',id=a)
+                    restored=await call(s,'rescan','completed',sources=['a.md'])
+                    self.assertEqual(restored['data']['receipt']['relinked_findings'],['e1'])
+                    self.assertEqual((await call(s,'get','completed',id=a))['data']['record']['lifecycle']['touch'],2)
                     (root/'b.md').unlink()
-                    await call(s,'rescan','completed',sources=['b.md'])
-                    self.assertFalse((await call(s,'verify','completed',ids=[b]))['data']['valid'])
-                    await call(s,'resolve','failed','source_inaccessible',id=b)
+                    await call(s,'rescan','partial',sources=['b.md'])
+                    await call(s,'verify','failed','invalid_identity',ids=[b])
+                    await call(s,'resolve','failed','invalid_identity',id=b)
                     reset=await call(s,'reset_all','completed',confirm=True,request_id='reset1')
                     await call(s,'scan','completed',sources=['a.md'])
             async with stdio_client(admin) as (r,w):
@@ -208,5 +443,5 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     caps=await call(s,'capabilities','completed')
                     self.assertEqual(caps['data']['operations']['reset_all']['availability'],'blocked')
             print('SDF-ID-01: identity fields, discovery/status consistency PASS')
-            print('SDF-MCP-01 seam: 27 operation declarations, typed envelopes, scope, privilege, retry, selected reset, evidence, retrieval, and real stdio behavior PASS; unsupported backend features remain explicit.')
+            print('MCP exercised subset: 27 operation declarations, typed envelopes, scope, privilege, retry, selected reset, evidence, retrieval and real stdio behavior PASS; full SDF-MCP-01 not established.')
 if __name__=='__main__': unittest.main()

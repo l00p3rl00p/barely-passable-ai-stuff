@@ -3,3 +3,5 @@ pyarrow==26.0.1
 mcp==1.29.0
 PyYAML==6.0.3
 jsonschema==4.26.0
+
+networkx==3.7

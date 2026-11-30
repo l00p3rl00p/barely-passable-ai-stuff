@@ -144,6 +144,40 @@ class NativeTest(unittest.TestCase):
     self.assertEqual(health['health'],'issues')
     self.assertTrue(any(x['issue']=='corrupt_edge_payload' for x in health['issues']))
    finally:k.close()
+ def test_one_record_gate(self):
+  from native_observations import extract, stable_observation
+  with tempfile.TemporaryDirectory() as d:
+   p=pathlib.Path(d); root=p/'src';root.mkdir()
+   raw='🍀 The quick brown fox jumped over the lazy dog'.encode(); (root/'fox.md').write_bytes(raw)
+   k=Kit(p/'data.lbdb',root,'fixture',True)
+   try:
+    observed=extract(raw,'fox.md'); before={}; emit=k.store_observations
+    def observe(rows):
+     emit(rows)
+     before.update(k.q('MATCH (n:JItem) RETURN n.id,n.touch'))
+     self.assertTrue(before); self.assertEqual(set(before.values()),{None})
+     with self.assertRaisesRegex(ValueError,'unknown_id'): k.get(next(iter(before)))
+     self.assertEqual(stable_observation(k.read_observation(rows[0][0])),stable_observation(observed))
+    k.store_observations=observe
+    self.assertEqual(k.scan()['status'],'complete')
+    after={r['id']:r for r in k.records()};self.assertEqual(set(before),set(after))
+    self.assertEqual(k.q('MATCH (n:JItem) WHERE n.lexical IS NOT NULL AND n.lexical <> $empty RETURN count(n)',empty=''),[[1]])
+    self.assertEqual(k.count_matches('brown fox','lexical'),4)
+    self.assertEqual(k.verify()['issues'],[])
+    target=next(r for r in after.values() if r['kind']=='markdown_event' and r['values']['name'])
+    i=target['id'];v=target['source']['version']
+    self.assertEqual(k.enrich_deterministic(i)['touch'],1)
+    self.assertEqual(k.enrich(i,v,'discovery','Unique fox finding',i,'one-record-op','Exact original evidence','brown fox')['touch'],2)
+    stored,searchable,vec=k.q('MATCH (n:JItem {id:$i}) RETURN n.record,n.searchable,n.vec',i=i)[0]
+    self.assertNotIn('vector',json.loads(stored)['proximity']);self.assertIsNone(searchable);self.assertEqual(len(vec),512)
+    self.assertNotIn('relations',json.loads(stored));self.assertTrue(json.loads(stored)['relation_keys'])
+    for edge_data, in k.q('MATCH (a:JItem {id:$i})-[e:JEdge]->() RETURN e.data',i=i):
+     if edge_data: self.assertNotIn('subject',json.loads(edge_data)); self.assertNotIn('target',json.loads(edge_data))
+    self.assertEqual(k.count_matches('Unique fox finding','lexical'),1)
+    self.assertEqual(k.verify()['issues'],[])
+    self.assertEqual({r['id'] for r in k.records()},set(before))
+    self.assertFalse(any(x.suffix in ('.json','.jsonl','.xml','.csv') for x in p.iterdir()))
+   finally:k.close()
  def test_native_finding_atomicity(self):
   with tempfile.TemporaryDirectory() as d:
    p=pathlib.Path(d); root=p/'src';root.mkdir();(root/'a.txt').write_text('alpha')

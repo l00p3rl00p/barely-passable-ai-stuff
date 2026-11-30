@@ -63,7 +63,7 @@ def stable_unit(value):
         return {k:v for k,v in value.items() if k!='native_id'}
     return value
 
-def markdown_group(obs, ordinal):
+def markdown_group(obs, ordinal=None):
     """Return nearest source-observed Start event enclosing this event.
     Only matching native Start/End tags establish a group; unmatched stays unknown.
     """
@@ -83,5 +83,7 @@ def markdown_group(obs, ordinal):
                 stack.clear()
         elif stack:
             groups[i]=stack[-1][0]
+    if ordinal is None:
+        return {member:parent for member,parent in groups.items() if parent in matched}
     parent=groups.get(ordinal)
     return parent if parent in matched else None

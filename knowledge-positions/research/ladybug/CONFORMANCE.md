@@ -1,3 +1,78 @@
+# Current acceptance report — 2026-11-30
+
+**NO-GO for full SDF certification.** SDF 1.3.0, authoritative main revision `d976840c8b8ff406a2ba8a60cdec73fb702e25af`. Actual Ladybug 0.23.1; pinned universal Rust extractor reused unchanged. Existing branch only. Independent red team and separate scope monitor reviewed corrections. No replacement architecture, parser, shadow knowledge store or CI run. Historical findings below are not current certification.
+
+## Executed acceptance checklist
+
+| Requirement | Result and evidence |
+|---|---|
+| SDF-ID-01 | Pass: actual identity and discovery pin. |
+| SDF-MCP-01 | Partial: 27 operation declarations and actual stdio tests; full reader coverage and user's installed MCP unverified. |
+| UKC-01 | Partial: exact canonical retrieval and source resolution; not all shared fixtures. |
+| UKC-02 | Partial/no-go: SDF and documentation graph audits zero findings; original comparative runs did not complete. |
+| UKC-03 | Partial: exact source-backed Unicode Tree-sitter and Markdown OKF native roundtrip, touch and evidence preserved; forged relation denied before admission. Full shared interchange not executed. |
+| UKC-04 | Partial: unknown locations and unsupported formats represented explicitly; all fixtures not executed. |
+| UKC-05 | Partial: immediate touch-0, zero mandatory LLM on actual corpora; largest original runs incomplete. |
+| UKC-06 | Partial: observed and repaired native links; shared proof incomplete. |
+| UKC-07 | Partial: accepted findings, idempotence, stage 3 freeze, evidence and touch preservation across verified reset/rescan. |
+| UKC-08 | Partial: deterministic native vector, missing-vector repair, profile checks; cross-language parity unverified. |
+| UKC-09 | Partial: SDF/Ladybug investigation via MCP and Kit; historical original proof not completed. |
+| UKC-10 | Partial: currency, unique structural/span evidence rebinding; ambiguous/stale evidence retained without promotion. |
+| UKC-11 | Partial: scoped reset/rebuild reattached accepted enrichments and learned-use state, including corrupt projection; physical reclaim unresolved. |
+| UKC-12 | Unverified: independent cross-language parity. |
+| UKC-13 | Partial: actual scope/authority and typed authorization tests. |
+| UKC-14 | Partial: actual code, HTML, Markdown, text, Word and PDF; not every reader. |
+| UKC-15 | Blocked: historical OpenKC/GPS proof runner absent. |
+| UKC-16 | Unverified: exact Woburn fixture. |
+| UKC-17 | Blocked: original seven-source runner absent; CSV and opaque unsupported by pinned parser, no substitute. |
+| UKC-18 | Partial: independent two-database native recovery and exact source replay; not full shared cold-run protocol. |
+| UKC-19 | Partial: actual native parser exact readback in tested formats; all native variants not exercised. |
+| UKC-20 | Partial: 12 detached NetworkX graph algorithms against actual native topology; every-reader and cross-language crosswalk unverified. |
+
+## Scanner-emitter checklist (1–21)
+
+| # | Disposition |
+|---|---|
+| 1 | Partial: actual supported formats; unsupported variants fail closed. |
+| 2 | Pass on tested native outputs: exact fields/readback. |
+| 3 | Pass on tested native outputs: order, coordinates including Unicode. |
+| 4 | Pass on tested native relationships; original full-corpus proof incomplete. |
+| 5 | Partial: real Word embedded PNG metadata; all binary members not exercised. |
+| 6 | Partial: actual malformed Python and PDF runtime failure diagnostic; all variants not exercised. |
+| 7 | Partial: native oversized chunk roundtrip; original large corpus scaling fails. |
+| 8 | Pass on tested canonical IDs and same physical item. |
+| 9 | Pass on tested repeat scans, revised rescans, scoped reset and evidence rebind. |
+| 10 | Pass: unchanged pinned Rust adapter compiled. |
+| 11 | Pass on executed tests; complete shared suite unavailable. |
+| 12 | Pass: actual native Ladybug transactions and reads. |
+| 13 | Partial: native failure and authorization tests; all failure cases not executed. |
+| 14 | Unverified: actual retryable native failure protocol. |
+| 15 | Unverified: uncertain-outcome failure injection; no blind replay in emitter. |
+| 16 | Pass on tested native emission: single explicit native transaction per batch; no separate confirmation write. |
+| 17 | Pass on tested runtime: no emitted report/shadow payload file. |
+| 18 | Pass: receipt belongs to KP writer, not emitter. |
+| 19 | Pass on tested boundary: emitter reserves physical native identity only, KP writer updates same row. |
+| 20 | Partial: actual timing, storage, RSS measured; no full repeated benchmark distribution. |
+| 21 | Documentation updated to distinguish observed behavior and unresolved cases. |
+
+## Operational requirements OR01–OR09
+
+| ID | Disposition |
+|---|---|
+| OR01 | Partial: native operation boundaries and exact source preservation exercised. |
+| OR02 | Partial: same physical item before/after writer, source-span lexical/name references. Root lexical text still overlaps original compressed parser observation where parser supplies it; not a proof of zero duplication for every format. |
+| OR03 | Partial: native graph and source evidence verification, original comparative incomplete. |
+| OR04 | Partial: single native vector, relation keys and native relationships, multi-evidence ref compaction, actual lossless roundtrip. |
+| OR05 | Partial: versioned source admission and stable scoped repair on tests. |
+| OR06 | Partial: reset/rebuild, touch and resonance preservation, independent checks; all failure cases not exercised. |
+| OR07 | **Fail:** docs footprint regression and original comparative corpus noncompletion; no 50 GB proof. |
+| OR08 | Partial: actual operational surfaces, installed user environment not verified. |
+| OR09 | Pass on exercised runtime: no auxiliary persisted ingestion or intelligence payload. |
+
+Independent final combined suite: **24/24 passed in 44.636 seconds** (actual extractor, PDFium8125 and native Ladybug). MCP-specific suite 6/6 in 29.945 seconds. Rust adapter unit tests 8 pass, 1 ignored (Chromium). See [corpus evidence](REAL-CORPUS-TEST.md), [MCP evidence](MCP-CONFORMANCE.md), and [implementation](IMPLEMENTATION.md). These are measured results, not an acceptance waiver.
+
+---
+
 # Native conformance — Ladybug candidate (2026-11-29)
 
 **Disposition: partial implementation, not UKC/1 core certified and not production stable.** Pin ef80c4049d0fecd153160aac1173fb20bae0d056. No mock target used. Runtime Python 3.12, real-ladybug 0.15.3.

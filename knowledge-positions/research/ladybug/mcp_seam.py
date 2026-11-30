@@ -3,17 +3,18 @@
 Single bound project; no partition support. Native storage and algorithms stay
 in Kit. Incomplete backend capabilities are reported rather than invented.
 """
-import asyncio, json, uuid
+import asyncio, base64, json, uuid
+from collections import Counter
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 import jsonschema
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 from mcp.types import Tool
-from jitk_ladybug import dump, sha, SPACE
+from jitk_ladybug import dump, sha, SPACE, parse, identity, stable_observation, stable_unit, vector
 
 DEST='ladybug'
-REV='1e9a3a88dd721d3dad9e617f1cbaf831260ec034'
+REV='d976840c8b8ff406a2ba8a60cdec73fb702e25af'
 TEXT={'type':'string','minLength':1,'pattern':r'\S'}
 ID={'type':'string','pattern':'^ukc:v1:[a-f0-9]{64}$'}
 BOOL={'type':'boolean'}
@@ -57,7 +58,7 @@ EXTENSIONS={
 UNSCOPED={'capabilities','list_projects'}
 MUTATIONS={'scan','rescan','admit','enrich_deterministic','enrich','put_vector','upsert_relation','maintain','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reinforce','resonance_reset'}
 ADMIN={'scan','rescan','admit','enrich_deterministic','put_vector','upsert_relation','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reset'}
-UNSUPPORTED={'admit':'External scanner observation admission not wired', 'put_vector':'External profile validation not implemented','upsert_relation':'External edge admission not implemented','import_okf':'Portable import not implemented','reset_schema':'Existing schema preserved; no administrative schema reset'}
+UNSUPPORTED={'admit':'External scanner observation admission not wired', 'put_vector':'External profile validation not implemented','upsert_relation':'External edge admission not implemented','reset_schema':'Existing schema preserved; no administrative schema reset'}
 OUTCOMES=['completed','no_op','accepted','running','partial','failed','blocked','unsupported','unknown']
 ENVELOPE=obj({'operation':TEXT,'destination':{'const':DEST},'scope':{'anyOf':[SCOPE,{'type':'null'}]},'outcome':{'enum':OUTCOMES},'data':OBJ,'errors':{'type':'array','items':obj({'code':TEXT,'message':TEXT},['code','message'])},'operation_id':{'type':['string','null']}},['operation','destination','scope','outcome','data','errors','operation_id'])
 # Operation-specific successful data requirements.
@@ -86,6 +87,7 @@ class Seam:
         if op in ADMIN and not self.k.admin: return {'availability':'blocked','reason':'administrative execution context required'}
         if op in UNSUPPORTED: return {'availability':'unsupported','reason':UNSUPPORTED[op]}
         if op=='export_okf': return {'availability':'supported','reason':'source-backed assets; stale evidence reported partial'}
+        if op=='import_okf': return {'availability':'supported','reason':'source-backed producer assets only; exact current authoritative source required; no source replacement'}
         return {'availability':'supported'}
     def allowed(self,op): return not (op in ADMIN and not self.k.admin)
     def tools(self):
@@ -120,6 +122,13 @@ class Seam:
             if key in out: raise Fault('invalid_input','Duplicate source locator')
             out.append(key)
         return out
+    def active_index(self,keys=None):
+        # Scope/corruption preflight must not deserialize the projections being repaired.
+        condition='n.active=true'
+        params={}
+        if keys is not None and '.' not in keys:
+            condition+=' AND n.sourceKey IN $keys'; params['keys']=keys
+        return dict(self.k.q('MATCH (n:JItem) WHERE '+condition+' RETURN n.id,n.sourceKey',**params))
     def selected(self,ids=None,sources=None):
         keys=self.sources(sources)
         if ids is not None:
@@ -132,6 +141,28 @@ class Seam:
         return json.loads(rows[0][0]) if rows else None
     def put_request(self,key,value):
         self.k.q('MERGE (n:JConfig {id:$k}) SET n.value=$v',k='mcp:'+key,v=dump(value))
+    def confirmed_request(self,key,digest,op,result):
+        # Keep retry metadata in Ladybug, not a second copy of accepted intelligence.
+        stored=json.loads(dump(result))
+        value={'digest':digest,'operation':op,'state':result['outcome'],'result':stored,'admin':self.k.admin}
+        if op=='enrich' and result['outcome'] in ('completed','no_op'):
+            receipt=stored['data']['receipt']
+            value['finding_operation_id']=receipt.pop('finding')['operation_id']
+            receipt.pop('evidence')
+        self.put_request(key,value)
+    def replay_request(self,previous):
+        result=previous['result']
+        finding_op=previous.get('finding_operation_id')
+        if finding_op:
+            matches=[e for e in self.k.events() if e['finding']['operation_id']==finding_op]
+            if len(matches)!=1:
+                raise Fault('unknown_outcome','Accepted finding is not currently recoverable; inspect native state','unknown')
+            event=matches[0]; f=event['finding']
+            receipt=result['data']['receipt']
+            receipt.update(finding=f,evidence=self.k.finding_refs(f))
+            if event['id']!=receipt['id']:
+                receipt.update(current_id=event['id'],visibility='prior acknowledgement; finding rebound to current identity')
+        return result
     def invoke(self,op,args):
         scope=args.get('scope') if isinstance(args,dict) else None
         scope=scope if isinstance(scope,dict) and not list(jsonschema.Draft202012Validator(SCOPE).iter_errors(scope)) else None
@@ -139,7 +170,12 @@ class Seam:
         try:
             if op not in FIELDS and op not in EXTENSIONS: raise Fault('unsupported_operation','Unknown operation','unsupported')
             try: jsonschema.validate(args,schema(op),format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER)
-            except jsonschema.ValidationError as e: raise Fault('invalid_input',e.message)
+            except jsonschema.ValidationError as e:
+                # A well-typed but unadvertised method is not a malformed request.
+                candidate=args.get('method') if op=='search' else args.get('question',{}).get('method') if op=='answer' and isinstance(args.get('question'),dict) else None
+                if isinstance(candidate,str) and candidate not in ('exact','structural','lexical','vector'):
+                    raise Fault('unsupported_method','Method is not advertised by this target','unsupported')
+                raise Fault('invalid_input',e.message)
             if op not in UNSCOPED: self.check_scope(scope)
             if not self.allowed(op) or op=='maintain' and args.get('apply') and not self.k.admin: raise Fault('unauthorized','Administrative execution context required','blocked')
             if op in UNSUPPORTED: raise Fault('unsupported_operation',UNSUPPORTED[op],'unsupported')
@@ -151,16 +187,23 @@ class Seam:
                 previous=self.request(opid)
                 if previous:
                     if previous['digest']!=digest: raise Fault('operation_conflict','Request ID was used with different request')
-                    if previous.get('result'): return previous['result']
+                    if previous.get('result'): return self.replay_request(previous)
                     raise Fault('unknown_outcome','Prior request has no confirmed result; reconcile before retry','unknown')
                 self.put_request(opid,{'digest':digest,'operation':op,'state':'pending','admin':self.k.admin})
                 intent=True
             outcome,data=self.execute(op,args,opid)
             errors=[]
-            if outcome=='partial':
-                errors=[{'code':'incomplete_native_payload','message':'Operation completed partially; inspect receipt or failure details'}]
+            if outcome=='partial' and op!='answer':
+                receipt=data.get('receipt',{})
+                if receipt.get('unresolved_findings'):
+                    errors.append({'code':'version_conflict','message':'Retained findings could not all be verified against current evidence'})
+                if receipt.get('prune_blocked_sources'):
+                    errors.append({'code':'native_failure','message':'Obsolete native projections could not be fully pruned; inspect receipt'})
+                if receipt.get('failures') or data.get('failures'):
+                    errors.append({'code':'incomplete_native_payload' if op in ('scan','rescan','reset_knowledge','rebuild') else 'native_failure','message':'Operation completed partially; inspect per-item failures'})
+
             result=self.envelope(op,scope,outcome,data,errors,operation_id=opid)
-            if intent: self.put_request(opid,{'digest':digest,'operation':op,'state':outcome,'result':result,'admin':self.k.admin})
+            if intent: self.confirmed_request(opid,digest,op,result)
             return result
         except Fault as e:
             result=self.envelope(op,scope,e.outcome,errors=[{'code':e.code,'message':e.message}],operation_id=opid)
@@ -181,8 +224,15 @@ class Seam:
     def validate_external(self,events,existing):
         refs=arr(obj({'id':ID,'qualification':TEXT,'quote':TEXT},['id','qualification','quote']))
         delta_props={key:FIELDS['enrich'][0]['delta']['properties'][key] for key in ('facts','relationships','investigation')}
-        finding=obj({'evidence_quote':TEXT,'category':{'enum':['discovery','critical_insight','investigation']},'explanation':TEXT,'evidence_id':ID,'operation_id':TEXT,'qualification':TEXT,'actor':TEXT,'evidence_refs':refs,'structured_delta':obj(delta_props)},['evidence_quote','category','explanation','evidence_id','operation_id','qualification','actor'])
-        spec=obj({'id':ID,'version':{'type':'string','pattern':'^sha256:[a-f0-9]{64}$'},'finding':finding},['id','version','finding'])
+        version={'type':'string','pattern':'^sha256:[a-f0-9]{64}$'}
+        optional_hash={'anyOf':[{'type':'string','pattern':'^[a-f0-9]{64}$'},{'type':'null'}]}
+        optional_offset={'type':['integer','null'],'minimum':0}
+        anchor=obj({'source':TEXT,'kind':TEXT,'hash':optional_hash,'start':optional_offset,
+                    'end':optional_offset,'context':optional_hash},['source','kind','hash','start','end','context'])
+        history={'type':'array','items':obj({'id':ID,'version':version,'anchor':anchor,
+            'evidence':arr(obj({'id':ID,'version':{'anyOf':[version,{'type':'null'}]},'anchor':anchor},['id','version']))},['id','version','evidence'])}
+        finding=obj({'evidence_quote':TEXT,'category':{'enum':['discovery','critical_insight','investigation']},'explanation':TEXT,'evidence_id':ID,'operation_id':TEXT,'qualification':TEXT,'actor':TEXT,'evidence_refs':refs,'structured_delta':obj(delta_props),'binding_history':history},['evidence_quote','category','explanation','evidence_id','operation_id','qualification','actor'])
+        spec=obj({'id':ID,'version':version,'finding':finding},['id','version','finding'])
         known={e['finding']['operation_id']:e for e in existing}; out=[]
         for event in events:
             try: jsonschema.validate(event,spec)
@@ -196,6 +246,179 @@ class Seam:
             if op not in known: known[op]=event; out.append(event)
             elif event not in out: out.append(event)
         return out
+    def import_assets(self,assets):
+        """Source-backed OKF import; no source creation, conversion or shadow store.
+        Verify the full portable assets and current actual parser output before
+        entering the same native emitter/KP writer boundary as normal admission.
+        """
+        k=self.k; groups={}; wanted={}; bases={}; events=[]; pending=[]
+        for asset in assets:
+            try:
+                r=k.validate_okf_asset(asset)
+                if set(r)!= {'schema','id','source','kind','unit_key','normalization','location','relations','proximity','values','native','evidence','lifecycle','findings','evolution'}:
+                    raise ValueError('unmapped fields')
+                b=asset['bundle']; raw=base64.b64decode(b['files'][b['source_asset']],validate=True)
+                obs=asset['native_payload']
+                key=r['source']['key']; version=r['source']['version']; id=r['id']
+                if id in wanted: raise ValueError('duplicate asset identity')
+            except Exception as e:
+                raise Fault('corrupt_record','Malformed or inconsistent OKF asset: '+type(e).__name__)
+            if r['source']['authority']!=k.authority:
+                raise Fault('invalid_scope','Asset authority differs from bound project')
+            try: source=k.path(key)
+            except ValueError: raise Fault('invalid_scope','Asset source escapes bound project')
+            if k.key(source)!=key: raise Fault('invalid_scope','Asset source key is not canonical')
+            try: current=source.read_bytes()
+            except OSError: raise Fault('source_inaccessible','Authoritative source must already exist: '+key)
+            if current!=raw: raise Fault('source_changed','Asset bytes do not match current authoritative source: '+key)
+            if key not in groups:
+                actual=parse(current,key)
+                if actual.get('completion')!='complete' or obs.get('completion')!='complete':
+                    raise Fault('incomplete_native_payload','Native observation is incomplete: '+key)
+                # Process-local Tree-sitter IDs are intentionally excluded from
+                # reparse comparisons only; the original asset IDs are preserved
+                # exactly by the existing emitter and writer.
+                if stable_observation(actual)!=stable_observation(obs):
+                    raise Fault('corrupt_record','Asset native observation differs from actual extractor output: '+key)
+                records=k.make_records(key,current,obs)
+                groups[key]=(identity(k.authority,key,version,'native','source'),key,version,obs,current)
+                bases.update({item['id']:item for item in records})
+            elif groups[key][3]!=obs:
+                raise Fault('operation_conflict','Conflicting exact native observations for one source: '+key)
+            base=bases.get(id)
+            if base is None or any(r[field]!=base[field] for field in ('schema','id','source','kind','unit_key','normalization','location','values','native','evidence')):
+                raise Fault('corrupt_record','Asset logical record does not match native writer mapping: '+id)
+            try:
+                touch=r['lifecycle']['touch']
+                if type(touch) is not int or not 0<=touch<=3 or not isinstance(r['findings'],list) or not isinstance(r['relations'],list):
+                    raise ValueError('invalid lifecycle or access')
+                if touch<2 and r['findings'] or len(r['findings'])>max(0,touch-1):
+                    raise ValueError('invalid accepted touch state')
+                if any(f.get('status')=='unresolved' for f in r['findings']):
+                    raise ValueError('unresolved finding')
+                author=sha(dump({'kind':r['kind'],'values':r['values'],'native':stable_unit(r['native']['value'])}))
+                machine=sha(dump(r['findings']))
+                if r['evolution']!={'profile':'ladybug-logical-v1','author_sha256':author,'machine_sha256':machine,'logical_sha256':sha(dump([author,machine]))}:
+                    raise ValueError('logical hashes disagree')
+                text=k.search_text(r); v=vector(text)
+                proximity={'status':'unknown'} if touch==0 else {'status':'known' if v else 'unknown','space':SPACE,
+                    'dimensions':512,'encoder':'sha256 signed counts; Unicode casefold word runs; L2; float32 storage',
+                    'input_sha256':sha(text),'vector':v}
+                if r['proximity']!=proximity: raise ValueError('derived proximity disagrees')
+                if any(e not in r['relations'] for e in base['relations']) or any(e['subject']!=id or e['origin'] not in ('native-parser','deterministic-enrichment','accepted-discovery') for e in r['relations']):
+                    raise ValueError('invalid relations')
+            except (ValueError,KeyError,TypeError,AttributeError):
+                raise Fault('corrupt_record','Asset derived fields or lifecycle disagree with target contract: '+id)
+            wanted[id]=r
+            events.extend({'id':id,'version':version,'finding':f} for f in r['findings'])
+        existing_events=k.events()
+        events=self.validate_external(events,existing_events)
+        # Verify evidence and dependencies against supplied native writer records OR
+        # already-admitted current native records, never an invented external source.
+        for event in events:
+            f=event['finding']
+            if f['explanation'].rstrip().endswith('?'):
+                raise Fault('unqualified_relation','Unqualified accepted finding')
+            for ref in k.finding_refs(f):
+                item=bases.get(ref['id'])
+                if item:
+                    span=item['location']['span']; raw=groups[item['source']['key']][4]
+                    text=raw[span[0]:span[1]].decode('utf-8',errors='replace') if span else ''
+                else:
+                    try: out=k.resolve(ref['id'])
+                    except ValueError: out={'status':'unknown'}
+                    text=out.get('text','') if out['status']=='exact' and self.active(ref['id']) else ''
+                if not ref['quote'] or ref['quote'] not in text:
+                    raise Fault('unqualified_relation','Accepted evidence is missing or not current: '+ref['id'])
+        # Validate the exact supported relation candidates *before* admission.
+        # Reuse the normal writer/enricher's own pure generators, never trust
+        # an artifact-supplied predicate, target or qualification by itself.
+        def current_root(key):
+            if key in groups:
+                return identity(k.authority,key,groups[key][2],'source','source')
+            receipts=k.q('MATCH (n:JReceipt {sourceKey:$k}) RETURN n.version',k=key)
+            if not receipts: return None
+            version=receipts[0][0]
+            try: actual='sha256:'+sha(k.path(key).read_bytes())
+            except (ValueError,OSError): return None
+            candidate=identity(k.authority,key,version,'source','source')
+            return candidate if actual==version and self.active(candidate) else None
+        def reference_version(id):
+            if id in bases: return bases[id]['source']['version']
+            return self.require_active(id)['source']['version']
+        for id,r in wanted.items():
+            expected=list(bases[id]['relations'])
+            _,observed=k.observed_link(r,current_root)
+            if observed: expected.append(observed)
+            group=k.deterministic_group_edge(r,obs=groups[r['source']['key']][3])
+            if group and (r['lifecycle']['touch']==1 or r['lifecycle']['touch']>1 and group in r['relations']):
+                expected.append(group)
+            for finding in r['findings']:
+                expected.extend(k.finding_edges(id,r['source']['version'],finding,reference_version))
+            if Counter(map(dump,expected))!=Counter(map(dump,r['relations'])):
+                raise Fault('corrupt_record','Asset relations differ from verified native/evidence-backed candidates: '+id)
+        for id,r in wanted.items():
+            for edge in r['relations']:
+                target=edge['target']
+                if target not in bases:
+                    try: target_rec=self.require_active(target)
+                    except (ValueError,Fault): raise Fault('version_conflict','Relationship dependency must be admitted or included: '+target)
+                    if 'sha256:'+sha(k.path(target_rec['source']['key']).read_bytes())!=target_rec['source']['version']:
+                        raise Fault('source_changed','Relationship dependency is stale: '+target)
+        # Existing source records are not rewritten on import; differing state is
+        # an explicit conflict. A fresh source follows normal native admission.
+        for key,p in groups.items():
+            native_id,_,version,obs,_=p
+            current_ids=self.active_index([key])
+            receipt=k.q('MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count',k=key)
+            if current_ids or receipt:
+                if receipt!=[[version,len(current_ids)]] or not current_ids or k.read_observation(native_id)!=obs:
+                    raise Fault('operation_conflict','Existing source differs from exact imported observation: '+key)
+                for id,r in wanted.items():
+                    if r['source']['key']==key and (id not in current_ids or k.get(id)!=r):
+                        raise Fault('operation_conflict','Existing logical record differs; import will not overwrite it: '+id)
+                continue
+            if k.q('MATCH (n:JItem) WHERE n.sourceKey=$key RETURN count(n)',key=key)[0][0]:
+                raise Fault('operation_conflict','Historical native records require explicit knowledge reconciliation: '+key)
+            pending.append(p)
+        results=[]; batch=[]; byte_count=0
+        for p in pending:
+            size=len(p[4])
+            if batch and (len(batch)>=16 or byte_count+size>2*1024*1024):
+                results.extend(k.admit_pending(batch)); batch=[]; byte_count=0
+            batch.append(p); byte_count+=size
+        if batch: results.extend(k.admit_pending(batch))
+        if pending: k.finalize_scan(results)
+        failures=[row for row in results if row['status']=='failed']
+        new_keys={p[1] for p in pending}
+        if not failures:
+            for id,r in wanted.items():
+                if r['source']['key'] in new_keys and (r['lifecycle']['touch']==1 or any(e['origin']=='deterministic-enrichment' for e in r['relations'])):
+                    response=k.enrich_deterministic(id)
+                    if response['status'] not in ('complete','unchanged'): failures.append({'id':id,'error':'deterministic access unresolved'})
+            known={e['finding']['operation_id'] for e in existing_events}
+            with k.tx():
+                for event in events:
+                    if event['finding']['operation_id'] not in known: k.retain_finding(event)
+            reconciliation=k.reconcile_lifecycle({},events,list(groups),results)
+        else: reconciliation={'unresolved_findings':[e['finding']['operation_id'] for e in events]}
+        unresolved=reconciliation['unresolved_findings']
+        checks=[]
+        for id,r in wanted.items():
+            try:
+                actual=k.get(id)
+                preservation=actual==r
+                native=k.native_observation(id)==groups[r['source']['key']][3]
+                issues=k.verify_record(id)
+            except (ValueError,KeyError,TypeError,AttributeError):
+                preservation=native=False; issues=['incomplete_native_payload']
+            checks.append({'id':id,'logical_record_preserved':preservation,'native_preserved':native,'issues':issues})
+            if not preservation or not native or issues: failures.append({'id':id,'error':'literal preservation verification failed'})
+        return ('partial' if failures or unresolved else 'completed' if pending else 'no_op'),{'receipt':{
+            'identities':sorted(wanted),'admitted':len(wanted)-len({x.get('id') for x in failures if x.get('id') in wanted}),
+            'native_source_records_admitted':sum(row.get('count',0) for row in results if row['status']=='admitted'),
+            'preservation_checks':checks,'conflicts':[],'failures':failures,'unresolved_findings':unresolved,
+            'retained_sources':True}}
     def execute(self,op,a,oid):
         k=self.k; done='completed'; no='no_op'
         if op=='capabilities':
@@ -209,17 +432,22 @@ class Seam:
             h=k.status(); return done,{'identity':self.identity(),'status':{'state':'ready','health':h['health'],'freshness':{'issues':h['issues']},'coverage':{'records':h['records']},'checked_at':h['checked_at'],'maintenance':h}}
         if op in ('scan','rescan'):
             keys=self.sources(a.get('sources')); selections=keys if keys is not None else ['.']
-            before={r['id'] for r in k.records()}
+            before=self.active_index(keys)
             # Preflight explicit selection before any native writes.
             for key in selections:
                 if key!='.' and not k.path(key).is_file() and op=='scan': raise Fault('source_inaccessible','Selected source is absent')
-                if key!='.' and op=='rescan' and not k.path(key).exists() and not any(r['source']['key']==key for r in k.records()): raise Fault('source_inaccessible','Selected source was never admitted')
-            rows=[]; unresolved=[]
-            for key in selections:
-                r=getattr(k,op)(key); rows.extend(r['results']); unresolved.extend(r.get('unresolved_findings',[]))
+                if key!='.' and op=='rescan' and not k.path(key).exists() and key not in before.values(): raise Fault('source_inaccessible','Selected source was never admitted')
+            rows=[]; unresolved=[]; relinked=[]; prune={}
+            if op=='rescan':
+                report=k.rescan_many(selections)
+                rows=report['results']; unresolved=report.get('unresolved_findings',[]); relinked=report.get('relinked_findings',[])
+                prune={name:report[name] for name in ('pruned_records','pruned_observations','prune_blocked_sources') if name in report}
+            else:
+                for key in selections: rows.extend(k.scan(key)['results'])
             failures=[r for r in rows if r['status']=='failed']; admitted=sum(r['count'] for r in rows if r['status']=='admitted')
-            receipt={'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'failures':failures,'sources':rows,'changed':sum(r['status']=='admitted' for r in rows),'unchanged':sum(r['status']=='unchanged' for r in rows),'removed':len(before-{r['id'] for r in k.records()}),'completion':not failures,'unresolved_findings':sorted(set(unresolved))}
-            return ('partial' if failures else no if not admitted and not receipt['removed'] else done),{'receipt':receipt}
+            after=self.active_index(keys)
+            receipt={'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'failures':failures,'sources':rows,'changed':sum(r['status']=='admitted' for r in rows),'unchanged':sum(r['status']=='unchanged' for r in rows),'removed':len(before.keys()-after.keys()),'completion':not failures and not unresolved and not prune.get('prune_blocked_sources'),'relinked_findings':sorted(set(relinked)),'unresolved_findings':sorted(set(unresolved)),**prune}
+            return ('partial' if failures or unresolved or prune.get('prune_blocked_sources') else no if not admitted and not receipt['removed'] and not relinked else done),{'receipt':receipt}
         if op=='get': return done,{'record':self.get(a['id']),'source_status':k.resolve(a['id'])['status'],'active':self.active(a['id'])}
         if op=='resolve':
             rec=self.get(a['id']); out=k.resolve(a['id'])
@@ -291,15 +519,20 @@ class Seam:
             finding=out['finding']
             return (no if out['status']=='unchanged' else done),{'receipt':{'status':'no_op' if out['status']=='unchanged' else 'accepted','id':t['id'],'touch':k.get(t['id'])['lifecycle']['touch'],'evidence':k.finding_refs(finding),'finding':finding,'visibility':'native record and evidence edges' if out['status']!='unchanged' else 'existing accepted record'}}
         if op=='maintain':
-            before=k.maintain(); apply=a.get('apply',False); after=k.maintain(apply=True) if apply else None
-            health=k.maintain() if apply else before
-            remaining=after['after'] if after else before['issues']
-            repairs=[x for x in before['issues'] if x not in remaining] if apply else []
-            return done,{'health':health,'findings':before['issues'],'repairs':repairs,'verification':{'applied':apply,'remaining':remaining,'valid':not remaining}}
+            apply=a.get('apply',False)
+            if apply:
+                result=k.maintain(apply=True)
+                findings=result['before']; remaining=result['after']
+                health=k.maintain()
+                repairs=[x for x in findings if x not in remaining]
+            else:
+                health=k.maintain()
+                findings=remaining=health['issues']; repairs=[]
+            return done,{'health':health,'findings':findings,'repairs':repairs,'verification':{'applied':apply,'remaining':remaining,'valid':not remaining}}
         if op=='verify':
             ids=set(a['ids']); records=[]; findings=[]
             for i in ids:
-                if not k.q('MATCH (n:JItem {id:$id}) RETURN n.id',id=i): raise Fault('invalid_input','Unknown record ID')
+                if not k.q('MATCH (n:JItem {id:$id}) RETURN n.id',id=i): raise Fault('invalid_identity','Unknown record ID')
                 try: records.append(self.get(i))
                 except (ValueError,KeyError,TypeError,AttributeError): findings.append({'id':i,'issue':'native_payload_mismatch'})
             try: k.events()
@@ -330,7 +563,7 @@ class Seam:
             selections=keys if keys is not None else ['.']
             for key in selections:
                 if key!='.' and not k.path(key).is_file(): raise Fault('source_inaccessible','Selected source is missing')
-            before={r['id'] for r in k.records() if keys is None or r['source']['key'] in keys}; findings=k.events()
+            before=self.active_index(keys); findings=k.events()
             supplied=[]
             if op=='rebuild':
                 supplied=self.validate_external(a['accepted_findings'],findings)
@@ -347,18 +580,14 @@ class Seam:
                 cleared={table:counts[table]-after_counts[table] for table in counts}
                 return done,{'receipt':{'scope':self.project(),'cleared':cleared,'active_records_cleared':len(before),'retained_sources':True,'retained_findings':len(findings)}}
             r=k.reset_knowledge_many(selections,'reset_knowledge_ladybug')
-            unresolved=r['unresolved_findings']; failed=[x for x in r['scan']['results'] if x['status']=='failed']
-            after={r['id'] for r in k.records() if keys is None or r['source']['key'] in keys}
-            relinked=0
-            for e in findings:
-                if e['id'] not in after:
-                    if e in supplied: unresolved.append(e['finding']['operation_id'])
-                    continue
-                f=e['finding']; edges=k.neighbors(e['id'])
-                visible=all(any(edge.get('evidence',{}).get('operation_id')==f['operation_id'] and edge['target']==ref['id'] for edge in edges) for ref in k.finding_refs(f))
-                if visible: relinked+=1
-                else: unresolved.append(f['operation_id'])
-            return ('partial' if unresolved or failed else done),{'receipt':{'scope':self.project(),'removed':len(before),'rebuilt':len(after),'retained_findings':len(findings),'relinked':relinked,'unresolved_findings':unresolved,'failures':failed,'retained_sources':True}}
+            unresolved=set(r['unresolved_findings']); failed=[x for x in r['scan']['results'] if x['status']=='failed']
+            after=self.active_index(keys)
+            relinked=set(r['relinked_findings'])
+            # Explicit supplied discoveries outside the reconstructed scope are not a
+            # completed replay. Never infer reconciliation from an old canonical ID.
+            unresolved.update(e['finding']['operation_id'] for e in supplied if e['finding']['operation_id'] not in relinked)
+            return ('partial' if unresolved or failed else done),{'receipt':{'scope':self.project(),'removed':len(before),'rebuilt':len(after),'retained_findings':len(findings),'relinked':len(relinked),'relinked_findings':sorted(relinked),'unresolved_findings':sorted(unresolved),'failures':failed,'retained_sources':True}}
+        if op=='import_okf': return self.import_assets(a['assets'])
         if op=='export_okf':
             assets=[]; failures=[]
             for id in a['ids']:

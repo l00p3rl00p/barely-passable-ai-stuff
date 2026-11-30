@@ -1,3 +1,26 @@
+# Current comparative and self-ingestion runs — 2026-11-30
+
+Actual Ladybug 0.23.1, universal extractor unchanged. All measurements below are from native execution, not estimates. **Full comparative acceptance remains no-go.**
+
+| Corpus | Input bytes | Files | KP | Native relationships | Native DB bytes | Scan seconds | Checker issues |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Authoritative SDF and paper, main d976840 | 581,849 | 55 | 35,753 | 35,966 | 40,157,184 | 16.006 | 0 |
+| Official Ladybug docs, db6b7c5 | 1,221,341 | 156 | 38,246 | 38,090 | 82,477,056 | 16.433 | 0 |
+| DSH, exact original manifest | 2,560,079 | 194 | — | — | — | — | Not completed: killed |
+| Barely Passable, exact original manifest | 3,041,867 | 189 | — | — | — | — | No complete receipt observed |
+
+SDF baseline prior to corrections: 42,090,496 bytes, 9.408 s; revised storage -4.59%. Docs prior integrated typed result 53,194,752 bytes; current 82,477,056 is **55.05% larger**, approximately 67.53x input. Not an efficiency pass. Peak docs RSS 1,287,968 KiB. Native space telemetry: JItem 52,547,584; JEdge 9,089,024; JNative 4,411,392; free 4,722,688 bytes. Single-source reset/rebuild grew the file to 86,822,912 bytes; physical reclamation remains unverified. DSH was terminated with exit 137; Barely Passable had no complete receipt and an approximately 141 MiB partial file. No claims of original full-corpus integrity, speed or capacity. Source checksums matched original manifests.
+
+## Self-improvement through the actual implementation
+
+The 55-file authoritative SDF/paper corpus was ingested and queried via public stdio MCP. Exact lexical queries returned evidence on unchanged access rebinding (4), single vector storage (8), auxiliary payload prohibition (4), verified replay/rebinding (6). Actual source resolution, neighbors, deterministic selection, vector search and reinforcement/activation were exercised; public verification returned true. The 156 official Ladybug docs were ingested and queried through MCP for checkpoint, free space, COPY, transactions and maintenance; actual code performed subsequent native admission, reset and independent checks. No separate knowledge payload files were added. Twelve detached graph algorithms ran against the actual graph projected by the existing Kit; no alternate persisted graph.
+
+One-record exercise: the fox sentence produces four native units (source, Start, Text, End), four reserved identities, zero visible before KP writing and the same four identities afterward. Native parser observation remained exact (457 serialized bytes); one lexical property, no duplicate name, no checker findings. Native allocated bytes at checkpoints: blank 65,536; emitter 258,048; writer 540,672; deterministic enrichment 1,871,872; accepted enrichment 3,026,944. These are allocation changes, not per-record data sizes.
+
+Actual Word, two-page PDF with matching PDFium ABI, HTML, malformed Python, Markdown and text readback passed. CSV and opaque not supported by pinned parser; no substitute. Live Chromium web path unexecuted. Exact full original comparisons remain acceptance blockers.
+
+---
+
 # Ladybug comparative rerun — 2026-11-29
 
 **Disposition:** real source ingestion and five blind investigations succeeded; **full native graph integrity failed**. The corrections prevent falsely complete observed-graph receipts and missing-neighbor coverage, but do not establish large-corpus stability. SDF 1.3.0 normative pin remains 1e9a3a8; reporting-only guidance at 55fdf7c. No normative contract changes. Baseline runtime 5ad64ab; corrected code and test hashes in [comparative JSON](COMPARATIVE-RESULTS.json).

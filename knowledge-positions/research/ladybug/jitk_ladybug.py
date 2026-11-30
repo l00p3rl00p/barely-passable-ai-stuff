@@ -9,7 +9,7 @@ import ladybug as lb
 import yaml
 from native_observations import extract as parse, writer_units, PARSER, stable_observation, stable_unit, markdown_group
 from native_bulk import execute, copy_table, NATIVE_SCHEMA
-from compact_record import ITEM_SCHEMA, NAMES, SELECT, DDL, LEXICAL, pack, unpack, EDGE_SCHEMA, EDGE_NAMES, EDGE_SELECT, EDGE_DDL, pack_edge, unpack_edge
+from compact_record import ITEM_SCHEMA, NAMES, SELECT, DDL, LEXICAL, pack, unpack, EDGE_SCHEMA, EDGE_NAMES, EDGE_SELECT, EDGE_DDL, pack_edge, unpack_edge, pack_finding, unpack_finding
 import pyarrow as pa
 
 def dump(x): return json.dumps(x, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
@@ -48,10 +48,18 @@ class Kit:
             DDL,
             EDGE_DDL,
             'CREATE NODE TABLE IF NOT EXISTS JReceipt(sourceKey STRING PRIMARY KEY, version STRING, count INT64)',
-            'CREATE NODE TABLE IF NOT EXISTS JUse(id STRING PRIMARY KEY, item STRING, cue STRING, day STRING)',
+            'CREATE NODE TABLE IF NOT EXISTS JUse(id STRING PRIMARY KEY, item STRING, cue STRING, day STRING, anchor STRING)',
             'CREATE NODE TABLE IF NOT EXISTS JRetainedFinding(operationId STRING PRIMARY KEY, item STRING, version STRING, finding STRING)',
             'CREATE NODE TABLE IF NOT EXISTS JConfig(id STRING PRIMARY KEY, value STRING)',
         ]: self.q(q)
+        # Add only derived coordinate fields, never modify parser observations.
+        columns={r[1] for r in self.q("CALL table_info('JItem') RETURN *")}
+        for name,typ in (('startChar','INT64'),('endChar','INT64'),('nameFromSpan','BOOL')):
+            if name not in columns: self.q('ALTER TABLE JItem ADD '+name+' '+typ)
+        # Native JSON query support, no duplicate machine-text search payload.
+        try: self.q('LOAD EXTENSION JSON')
+        except RuntimeError:
+            self.q('INSTALL JSON'); self.q('LOAD EXTENSION JSON')
         binding=dump({'authority':authority,'root':str(self.root),'native_layout':'universal-0.23.1-typed-v2'})
         existing=self.q("MATCH (n:JConfig {id:'scope'}) RETURN n.value")
         if existing and existing!=[[binding]]:
@@ -60,6 +68,10 @@ class Kit:
             if self.q('MATCH (n:JItem) RETURN count(n)')[0][0]:
                 self.close(); raise ValueError('unbound existing kit requires explicit migration')
             self.q("CREATE (n:JConfig {id:'scope',value:$v})",v=binding)
+        # Native lifecycle metadata only. Existing learned-use records are preserved.
+        if not any(row[1]=='anchor' for row in self.q("CALL table_info('JUse') RETURN *")):
+            self.q('ALTER TABLE JUse ADD anchor STRING')
+
     def close(self):
         try: self.c.close(); self.db.close()
         finally: self.lock.close()
@@ -102,11 +114,60 @@ class Kit:
                 parent=0 if u['parent'] is None else u['parent']+1
                 observed[ids[parent]].append({'subject':ids[parent],'target':ids[i],'predicate':'contains','origin':'native-parser',
                     'qualification':'observed','evidence':{'source_version':v['version'],'child_key':u['key']},'order':i})
-            cache[ref]=(native,observed)
-        native,observed=cache[ref]
-        return unpack(row,self.authority,native[v['unitKey']],observed.get(v['id'],[]))
+            roots=self.q("MATCH (s:JItem) WHERE s.nativeId=$ref AND s.kind='source' RETURN s.lexical",ref=ref)
+            root_text=roots[0][0] if roots else None
+            actual=defaultdict(dict)
+            for edge_row in self.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.nativeId=$ref AND (e.origin<>'native-parser' OR e.predicate<>'contains') RETURN "+EDGE_SELECT,ref=ref):
+                try: actual[edge_row[0]][edge_row[2]]=unpack_edge(edge_row,dump,sha,self.edge_references)
+                except (ValueError,TypeError,KeyError): pass # independent audit reports malformed actual edge
+            cache[ref]=(native,observed,root_text,actual,obs)
+        native,observed,root_text,actual,obs=cache[ref]
+        record=unpack(row,self.authority,native[v['unitKey']],observed.get(v['id'],[]))
+        if v['startChar'] is not None:
+            if root_text is None or not 0<=v['startChar']<=v['endChar']<=len(root_text):
+                raise ValueError('invalid lexical reference')
+            record['values']['lexical']=root_text[v['startChar']:v['endChar']]
+            if v['nameFromSpan']: record['values']['name']=record['values']['lexical']
+        # Relationship references are metadata; a complete edge is persisted only
+        # in the native graph. Independently rederive a missing expected edge.
+        keys=json.loads(v['record'] or '{}').get('relation_keys',[])
+        if keys:
+            candidates=dict(actual.get(v['id'],{}))
+            if any(key not in candidates for key in keys):
+                for e in self.reconstruct_relations(record,obs): candidates[sha(dump(e))]=e
+            if any(key not in candidates for key in keys): raise ValueError('unresolved expected native relation')
+            record['relations'].extend(candidates[key] for key in keys)
+        if record['proximity'].get('status')=='known':
+            record['proximity']['vector']=vector(self.search_text(record))
+        return record
+    def reconstruct_relations(self,r,obs):
+        # Only already-declared relationships, validated by the stored hash, are
+        # materialized by unpack; candidates are not automatic new discoveries.
+        candidates=[]; source=r['source']; id=r['id']
+        if r['kind']=='markdown_event':
+            ordinal=int(r['unit_key'].split('/')[0]); parent=markdown_group(obs,ordinal)
+            if parent is not None:
+                target=identity(self.authority,source['key'],source['version'],'markdown_event',f'{parent}/event')
+                if target!=id:
+                    candidates.append({'subject':id,'target':target,'predicate':'part_of','origin':'deterministic-enrichment','qualification':'derived','evidence':{'source_version':source['version'],'start_event':parent,'member_event':ordinal}})
+            event=r['native']['value'].get('event'); start=event.get('Start') if isinstance(event,dict) else None
+            link=start.get('Link') if isinstance(start,dict) else None
+            href=link.get('dest_url') if isinstance(link,dict) else None
+            if href and '://' not in href and not href.startswith('#'):
+                try:
+                    key=self.key(self.path(str(Path(source['key']).parent/href.split('#')[0])))
+                    versions={v for v, in self.q('MATCH (n:JItem) WHERE n.sourceKey=$key AND n.kind=$kind RETURN n.version',key=key,kind='source')}
+                    versions.update(v for v, in self.q('MATCH (n:JReceipt {sourceKey:$key}) RETURN n.version',key=key))
+                    for version in sorted(versions):
+                        target=identity(self.authority,key,version,'source','source')
+                        candidates.append({'subject':id,'target':target,'predicate':'links_to','origin':'native-parser','qualification':'observed','evidence':{'href':href,'source_version':source['version']}})
+                except ValueError: pass
+        for f in r['findings']:
+            try: candidates.extend(self.finding_edges(id,source['version'],f))
+            except ValueError: pass
+        return candidates
     def get(self,id: str):
-        rows=self.q('MATCH (n:JItem {id:$id}) RETURN '+SELECT,id=id)
+        rows=self.q('MATCH (n:JItem {id:$id}) WHERE n.touch IS NOT NULL RETURN '+SELECT,id=id)
         if not rows: raise ValueError('unknown_id')
         r=self.unpack_row(rows[0],{}); self.path(r['source']['key']); return r
     def records(self,scope='.',active=True):
@@ -122,17 +183,24 @@ class Kit:
         author=sha(dump({'kind':r['kind'],'values':r['values'],'native':stable_unit(r['native']['value'])}))
         machine=sha(dump(r.get('findings',[])))
         r['evolution']={'profile':'ladybug-logical-v1','author_sha256':author,'machine_sha256':machine,'logical_sha256':sha(dump([author,machine]))}
-        row=pack(r,dump)
+        coords=self.q('MATCH (n:JItem {id:$id}) RETURN n.startChar,n.endChar',id=r['id'])
+        char_span=coords[0] if coords and coords[0][0] is not None else None
+        row=pack(r,dump,char_span)
         setters=','.join('n.'+k+'=$'+k for k in NAMES if k!='id')
         self.q('MERGE (n:JItem {id:$id}) SET '+setters,**row)
     def search_text(self,r):
         return ' '.join([r['source']['key'],str(r['values'].get('name') or ''),r['values'].get('lexical',''),*(f['explanation']+' '+dump(f.get('structured_delta',{})) if 'structured_delta' in f else f['explanation'] for f in r.get('findings',[]) if f.get('status')!='unresolved')])
+    def edge_references(self,owner,operation):
+        rows=self.q('MATCH (n:JItem {id:$id}) RETURN n.record',id=owner)
+        for f in json.loads(rows[0][0] or '{}').get('findings',[]) if rows else []:
+            if f['operation_id']==operation: return self.finding_refs(unpack_finding(f))
+        raise ValueError('missing edge finding evidence')
     def edge(self,e):
         row=pack_edge(e,dump,sha)
         setters=','.join('e.'+k+'=$'+k for k in EDGE_NAMES[3:])
         self.q('MATCH (a:JItem {id:$source}),(b:JItem {id:$target}) MERGE (a)-[e:JEdge {edgeKey:$edgeKey}]->(b) SET '+setters,**row)
     def make_records(self,key,raw,obs):
-        version='sha256:'+sha(raw); source={'authority':self.authority,'key':key,'version':version}
+        source_digest=sha(raw); version='sha256:'+source_digest; source={'authority':self.authority,'key':key,'version':version}
         units=[{'key':'source','kind':'source','name':None,'span':[0,len(raw)],'native':{'parser':obs['parser']},'parent':None}]+writer_units(obs)
         # Native Tree-sitter field-name relationships identify the name node.
         # Read the source coordinates, not a second parser or heuristic.
@@ -149,7 +217,7 @@ class Kit:
             r={'schema':'ukc/1','id':id,'source':source,'kind':u['kind'],'unit_key':u['key'],'normalization':'ladybug-universal-v1',
             'location':{'status':'known' if span else 'unknown','unit':'utf8-byte' if obs['parser']!='opaque' else 'byte','span':span},
             'relations':[],'proximity':{'status':'unknown'},'values':{'name':u['name'],'lexical':lex},'native':{'parser':obs['parser'],'value':u['native'],'observation_id':identity(self.authority,key,version,'native','source')},
-            'evidence':{'source_sha256':sha(raw),'span_sha256':sha(body) if body is not None else None},'lifecycle':{'touch':0},'findings':[]}
+            'evidence':{'source_sha256':source_digest,'span_sha256':sha(body) if body is not None else None},'lifecycle':{'touch':0},'findings':[]}
             out.append(r)
         for i,u in enumerate(units[1:],1):
             p=0 if u['parent'] is None else u['parent']+1
@@ -159,7 +227,7 @@ class Kit:
         self.store_observations([(id,key,version,obs)])
     def store_observations(self,observations):
         if not observations: return
-        native=[]; chunks=[]; ids=[]
+        native=[]; chunks=[]; ids=[]; units=[]
         for id,key,version,obs in observations:
             ids.append(id); payload=dump(obs)
             if len(payload.encode())>128*1024:
@@ -168,11 +236,22 @@ class Kit:
                 chunks.extend(dict(id=id+':'+str(i),observationId=id,ordinal=i,payload=part) for i,part in enumerate(parts))
                 payload=dump({'storage':'zlib-base64-chunks-v1','sha256':sha(payload),'count':len(parts)})
             native.append(dict(id=id,sourceKey=key,version=version,payload=payload))
+            # Physical ownership only: reserve the native unit's one canonical
+            # destination node. No KP access fields, evidence inference or touch.
+            if obs['completion']=='complete':
+                for u in [{'key':'source','kind':'source'}]+writer_units(obs):
+                    uid=identity(self.authority,key,version,u['kind'],u['key'])
+                    units.append(dict(id=uid,sourceKey=key,version=version,kind=u['kind'],
+                                      unitKey=u['key'],nativeId=id,active=False))
         with self.tx():
             self.q('MATCH (c:JNativeChunk) WHERE c.observationId IN $ids DELETE c',ids=ids)
             self.q('MATCH (n:JNative) WHERE n.id IN $ids DELETE n',ids=ids)
             copy_table(self.c,'JNativeChunk',chunks,pa.schema([('id',pa.string()),('observationId',pa.string()),('ordinal',pa.int64()),('payload',pa.string())]))
             copy_table(self.c,'JNative',native,NATIVE_SCHEMA)
+            # Fragments are the exact supplied observation owned by these records,
+            # not a second logical KP representation. Repeated IDs are untouched.
+            existing={r[0] for r in self.q('MATCH (n:JItem) WHERE n.nativeId IN $ids RETURN n.id',ids=ids)}
+            copy_table(self.c,'JItem',[u for u in units if u['id'] not in existing],ITEM_SCHEMA)
     def read_observation(self,id):
         rows=self.q('MATCH (n:JNative {id:$id}) RETURN n.payload',id=id)
         if not rows: raise ValueError('incomplete_native_payload')
@@ -204,6 +283,13 @@ class Kit:
                 pending.append((native_id,key,version,obs,raw))
             except Exception as e:
                 results.append({'key':key,'status':'failed','error':str(e)})
+        return self.admit_pending(pending,results)
+    def admit_pending(self,pending,results=None):
+        """Existing native emitter → KP writer boundary for verified observations.
+        Normal scan parses input; explicit interchange verifies original source
+        and its native observation before entering exactly this same boundary.
+        """
+        results=[] if results is None else results
         if not pending: return results
         # Only native admission belongs in this call. Any uncertain outcome
         # propagates; do not retry a native transaction blindly.
@@ -217,21 +303,43 @@ class Kit:
             ready.append((key,version,self.make_records(key,raw,obs)))
         if not ready: return results
         keys=[k for k,v,r in ready]
+        # One source lexical value, byte-to-character coordinates for native views.
+        # Never derive offsets across undecodable byte sequences.
+        charmaps={}; spans={key:{v for rec in records for v in (rec['location']['span'] or [])}
+                            for key,version,records in ready}
+        for _,key,version,_,raw in pending:
+            if key not in spans: continue
+            boundaries=spans[key]
+            if raw.isascii():
+                charmaps[key]={b:b for b in boundaries}; continue
+            try: source_text=raw.decode('utf-8')
+            except UnicodeDecodeError: continue
+            offsets={0:0}; byte=0
+            for i,ch in enumerate(source_text,1):
+                byte+=len(ch.encode('utf-8'))
+                if byte in boundaries: offsets[byte]=i
+            charmaps[key]=offsets
         with self.tx():
-            existing={row[0] for row in self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys RETURN n.id',keys=keys)}
+            existing={row[0]:row[1] for row in self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys RETURN n.id,n.touch',keys=keys)}
             fresh=[]; edges=[]; all_ids=[]
             for key,version,records in ready:
                 for r in records:
                     all_ids.append(r['id'])
-                    if r['id'] in existing: continue
+                    if r['id'] not in existing: raise ValueError('missing_emitted_native_identity')
+                    if existing[r['id']] is not None: continue
                     author=sha(dump({'kind':r['kind'],'values':r['values'],'native':stable_unit(r['native']['value'])}))
                     machine=sha(dump(r.get('findings',[])))
                     r['evolution']={'profile':'ladybug-logical-v1','author_sha256':author,'machine_sha256':machine,'logical_sha256':sha(dump([author,machine]))}
-                    fresh.append(pack(r,dump))
+                    span=r['location']['span']; offsets=charmaps.get(key,{})
+                    char_span=([offsets[span[0]],offsets[span[1]]] if r['kind']!='source' and span and span[0] in offsets and span[1] in offsets else None)
+                    fresh.append(pack(r,dump,char_span))
                     for e in r['relations']:
                         edges.append(pack_edge(e,dump,sha))
             self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys SET n.active=false',keys=keys)
-            copy_table(self.c,'JItem',fresh,ITEM_SCHEMA)
+            # KP writer updates the already emitted native records in-place.
+            setters=','.join('n.'+f.name+'=CAST(row.'+f.name+' AS '+('STRING' if pa.types.is_string(f.type) else 'BOOL' if pa.types.is_boolean(f.type) else 'INT32' if pa.types.is_int32(f.type) else 'INT64')+')' for f in ITEM_SCHEMA if f.name not in ('id','sourceKey','version','kind','unitKey','nativeId'))
+            for start in range(0,len(fresh),512):
+                self.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET '+setters,rows=fresh[start:start+512])
             copy_table(self.c,'JEdge',edges,EDGE_SCHEMA)
             # Native vectorized membership update; one explicit transaction.
             self.q('MATCH (n:JItem) WHERE n.id IN $ids SET n.active=true',ids=all_ids)
@@ -248,7 +356,7 @@ class Kit:
         edge_rows=self.q(edge_query+' RETURN '+EDGE_SELECT) if key=='.' else self.q(edge_query+' AND (a.sourceKey=$k OR a.sourceKey STARTS WITH $prefix) RETURN '+EDGE_SELECT,k=key,prefix=key+'/')
         actual=set()
         for row in edge_rows:
-            try: actual.add((row[0],row[1],row[2],dump(unpack_edge(row,dump,sha))))
+            try: actual.add((row[0],row[1],row[2],dump(unpack_edge(row,dump,sha,self.edge_references))))
             except (ValueError,KeyError,TypeError): pass
         gaps=[]
         for source,record in rows:
@@ -288,6 +396,17 @@ class Kit:
     def checkpoint_if_needed(self,force=False):
         wal=self.dbpath.with_suffix(self.dbpath.suffix+'.wal')
         if force and wal.exists(): self.q('CHECKPOINT')
+    def observed_link(self,r,root_for):
+        key=r['source']['key']; event=r['native']['value'].get('event')
+        start=event.get('Start') if isinstance(event,dict) else None
+        link=start.get('Link') if isinstance(start,dict) else None
+        href=link.get('dest_url') if isinstance(link,dict) else None
+        if not href or '://' in href or href.startswith('#'): return False,None
+        try: target_key=self.key(self.path(str(Path(key).parent/href.split('#')[0])))
+        except ValueError: return False,None
+        target=root_for(target_key)
+        return True,({'subject':r['id'],'target':target,'predicate':'links_to','origin':'native-parser',
+            'qualification':'observed','evidence':{'href':href,'source_version':r['source']['version']}} if target else None)
     def link_sources(self,scope):
         scopekey=self.key(self.path(scope)); roots={}
         for key,version in self.q('MATCH (r:JReceipt) RETURN r.sourceKey,r.version'):
@@ -302,17 +421,8 @@ class Kit:
             r=self.unpack_row(row,cache); key=r['source']['key']
             if scopekey!='.' and key!=scopekey and not key.startswith(scopekey+'/'): continue
             if key not in roots: continue
-            event=r['native']['value'].get('event')
-            start=event.get('Start') if isinstance(event,dict) else None
-            link=start.get('Link') if isinstance(start,dict) else None
-            href=link.get('dest_url') if isinstance(link,dict) else None
-            if not href or '://' in href or href.startswith('#'): continue
-            try: target_key=self.key(self.path(str(Path(key).parent/href.split('#')[0])))
-            except ValueError: continue
-            desired=None
-            if target_key in roots:
-                desired={'subject':r['id'],'target':roots[target_key],'predicate':'links_to','origin':'native-parser',
-                    'qualification':'observed','evidence':{'href':href,'source_version':r['source']['version']}}
+            valid,desired=self.observed_link(r,roots.get)
+            if not valid: continue
             previous=[e for e in r['relations'] if e['predicate']=='links_to' and e['origin']=='native-parser']
             removed=[e for e in previous if e!=desired]
             added=desired is not None and desired not in previous
@@ -347,32 +457,317 @@ class Kit:
         repaired=self.finalize_scan(results,scope)
         return {'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':time.monotonic()-start,'llm_calls':0,'reconciled_observed_edges':repaired}
     def rescan(self,scope: str='.'):
-        # Explicit deleted source locator can be reconciled without scanning an absent file.
-        result=self.scan(scope) if self.path(scope).exists() else {'status':'complete','results':[],'seconds':0,'llm_calls':0}
-        present={r['key'] for r in result['results']}
-        missing={r['source']['key'] for r in self.records(scope) if r['source']['key'] not in present and not self.path(r['source']['key']).exists()}
+        return self.rescan_many([scope])
+
+    def lifecycle_anchors(self,scopes=None):
+        """Read typed evidence; derive structural fingerprints from existing observations.
+        A corrupt observation does not prevent same-version reset, but cannot establish
+        a cross-version equivalence. Context is computed once per selected observation.
+        """
+        anchors={}; observations=defaultdict(dict)
+        for i,key,version,kind,span_hash,start,end,touch,active,name,name_ref,unit,ref in self.q(
+                'MATCH (n:JItem) RETURN n.id,n.sourceKey,n.version,n.kind,n.spanHash,n.startByte,n.endByte,n.touch,n.active,n.name,n.nameFromSpan,n.unitKey,n.nativeId ORDER BY n.sourceKey'):
+            anchors[i]={'source':key,'version':version,'kind':kind,'hash':span_hash,
+                        'start':start,'end':end,'touch':touch,'active':active,
+                        'named':name is not None or bool(name_ref),'context':None,'observation':ref}
+            if scopes is None or self.scope_match(key,scopes):
+                observations[ref][unit]=i
+        for ref,by_unit in observations.items():
+            try:
+                obs=self.read_observation(ref)
+                units=writer_units(obs)
+                groups=markdown_group(obs)
+                contexts={}
+                def context(index):
+                    if index in contexts: return contexts[index]
+                    unit=units[index]; value=unit['native']; parent=unit['parent']
+                    if unit['kind']=='markdown_event':
+                        value=value['event']
+                        ordinal=int(unit['key'].split('/')[0])
+                        enclosing=groups.get(ordinal)
+                        parent=markdown_indices.get(enclosing)
+                    elif isinstance(value,dict) and 'native_id' in value:
+                        # Tree-sitter native coordinates, ordinals and process IDs
+                        # are not logical shape. Keep field, grammar and node flags.
+                        fields=('kind','grammar_name','field','named','extra','missing',
+                                'error','has_error','child_count','named_child_count','descendant_count')
+                        value={k:value.get(k) for k in fields}
+                        if parent is not None and units[parent]['parent'] is None:
+                            parent=None  # document root is deliberately disposable
+                    enclosing=None
+                    if parent is not None:
+                        pid=by_unit.get(units[parent]['key'])
+                        enclosing=[context(parent),anchors[pid]['hash'] if pid else None]
+                    contexts[index]=sha(dump([unit['kind'],value,enclosing]))
+                    return contexts[index]
+                markdown_indices={int(u['key'].split('/')[0]):i for i,u in enumerate(units) if u['kind']=='markdown_event'}
+                for index,unit in enumerate(units):
+                    if unit['key'] in by_unit:
+                        anchors[by_unit[unit['key']]]['context']=context(index)
+                if 'source' in by_unit: anchors[by_unit['source']]['context']=sha('source')
+            except (ValueError,TypeError,KeyError,IndexError,RecursionError):
+                # Native corruption is reported by independent verification.
+                # Without structure no cross-version relink is authorized.
+                for i in by_unit.values(): anchors[i]['context']=None
+        counts=Counter(self.anchor_key(a,version=True) for a in anchors.values())
+        for a in anchors.values(): a['unique']=counts[self.anchor_key(a,version=True)]==1
+        return anchors
+
+    @staticmethod
+    def anchor_key(a,version=False):
+        key=(a['source'],a['kind'],a['hash'],a['named'],a.get('context'))
+        return key+(a['version'],) if version else key
+
+    def lifecycle_resolver(self,old,now):
+        """Verify source-versioned spans before reconnecting unchanged logical units.
+        An ambiguous repeated unit is never chosen by nearest-coordinate guessing.
+        """
+        current_index=defaultdict(list)
+        for i,a in now.items():
+            if a['active']: current_index[self.anchor_key(a)].append(i)
+        rawcache={}; verified={}; mapped={}
+        def exact(i):
+            if i in verified: return verified[i]
+            a=now.get(i)
+            if not a or not a['active'] or a['hash'] is None or a['start'] is None or a['end'] is None:
+                verified[i]=False; return False
+            key=a['source']
+            if key not in rawcache:
+                # One source at a time; maintenance must not retain corpus bytes.
+                rawcache.clear()
+                try:
+                    raw=self.path(key).read_bytes(); rawcache[key]=(raw,'sha256:'+sha(raw))
+                except (OSError,ValueError): rawcache[key]=(None,None)
+            raw,version=rawcache[key]
+            verified[i]=bool(raw is not None and version==a['version'] and
+                0<=a['start']<=a['end']<=len(raw) and sha(raw[a['start']:a['end']])==a['hash'])
+            return verified[i]
+        def resolve(i):
+            if i in mapped: return mapped[i]
+            before=old.get(i)
+            if exact(i) and (before is None or all(before[k]==now[i][k] for k in ('source','version','kind'))):
+                mapped[i]=i; return i
+            if not before or not before['unique'] or not before['hash'] or not before.get('context') or before['start']==before['end']:
+                mapped[i]=None; return None
+            candidates=current_index[self.anchor_key(before)]
+            result=candidates[0] if len(candidates)==1 and exact(candidates[0]) else None
+            mapped[i]=result
+            return result
+        return resolve,exact
+
+    @staticmethod
+    def scope_match(key,scopes):
+        return any(scope=='.' or key==scope or key.startswith(scope+'/') for scope in scopes)
+
+    def rescan_many(self,scopes):
+        scopekeys=[self.key(self.path(s)) for s in scopes]
+        old=self.lifecycle_anchors(scopekeys)
+        events=self.events()
+        results=[]; seconds=0
+        for scope in scopes:
+            if self.path(scope).exists():
+                receipt=self.scan(scope)
+                results.extend(receipt['results']); seconds+=receipt['seconds']
+        present={r['key'] for r in results}
+        missing={a['source'] for a in old.values() if a['active'] and
+                 self.scope_match(a['source'],scopekeys) and a['source'] not in present and
+                 not self.path(a['source']).exists()}
         if missing:
             with self.tx():
-                keys=sorted(missing)
-                self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys SET n.active=false',keys=keys)
-                self.q('MATCH (r:JReceipt) WHERE r.sourceKey IN $keys DELETE r',keys=keys)
+                self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys SET n.active=false',keys=sorted(missing))
+                self.q('MATCH (r:JReceipt) WHERE r.sourceKey IN $keys DELETE r',keys=sorted(missing))
         self.link_sources('.')
-        active={r['id'] for r in self.records()}
-        result['unresolved_findings']=[e['finding']['operation_id'] for e in self.events() if e['id'] not in active or any(ref['id'] not in active for ref in self.finding_refs(e['finding']))]
-        for r in self.records():
-            changed=False
-            for f in r['findings']:
-                if any(not self.current(ref['id']) for ref in self.finding_refs(f)) and f.get('status')!='unresolved':
-                    f['status']='unresolved'; changed=True
-            if changed:
-                with self.tx():
-                    # Historical accepted material is retained, not searchable as current.
-                    for edge in r['relations']:
-                        if edge['origin']=='accepted-discovery' and any(f.get('status')=='unresolved' and f['operation_id']==edge['evidence'].get('operation_id') for f in r['findings']):
-                            self.q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE e.edgeKey=$key DELETE e',key=sha(dump(edge)))
-                    if r['proximity'].get('status')=='known': self.refresh(r)
-                    else: self.save(r)
-        return result
+        reconciliation=self.reconcile_lifecycle(old,events,scopekeys,results)
+        prune=self.prune_obsolete({r['key'] for r in results if r['status']=='admitted'},missing,old)
+        reconciliation['unresolved_findings']=sorted(set(reconciliation['unresolved_findings']+prune['unresolved_findings']))
+        reconciliation['pruned_records']=prune['records']
+        reconciliation['pruned_observations']=prune['observations']
+        reconciliation['prune_blocked_sources']=prune['blocked']
+        return {'status':'partial' if any(r['status']=='failed' for r in results) or reconciliation['unresolved_findings'] or prune['blocked'] else 'complete',
+                'results':results,'seconds':seconds,'llm_calls':0,**reconciliation}
+
+    def prune_obsolete(self,admitted,missing,anchors):
+        """Remove obsolete scoped projections only after current source/receipt checks.
+        Originals remain authoritative; durable findings are retained before deletion.
+        """
+        out={'records':0,'observations':0,'unresolved_findings':[],'blocked':[]}
+        for key in sorted(admitted|missing):
+            if key in missing:
+                if self.path(key).exists(): out['blocked'].append(key); continue
+                version=None
+            else:
+                try: version='sha256:'+sha(self.path(key).read_bytes())
+                except OSError: out['blocked'].append(key); continue
+                receipt=self.q('MATCH (r:JReceipt {sourceKey:$key}) RETURN r.version,r.count',key=key)
+                count=self.q('MATCH (n:JItem) WHERE n.sourceKey=$key AND n.version=$version AND n.active=true RETURN count(n)',key=key,version=version)[0][0]
+                active_count=self.q('MATCH (n:JItem) WHERE n.sourceKey=$key AND n.active=true RETURN count(n)',key=key)[0][0]
+                if receipt!=[[version,count]] or count==0 or active_count!=count:
+                    out['blocked'].append(key); continue
+            with self.tx():
+                where=' WHERE n.sourceKey=$key AND n.active=false'
+                params={'key':key}
+                # Unresolved discoveries keep original evidence anchors, not obsolete
+                # parser payloads. A concurrent change cannot interleave on this owner.
+                for event in self.attached_findings(where,params):
+                    self.retain_finding(event,anchors,unresolved=True)
+                    out['unresolved_findings'].append(event['finding']['operation_id'])
+                ids=[i for i, in self.q('MATCH (n:JItem)'+where+' RETURN n.id',**params)]
+                obs_where=' WHERE n.sourceKey=$key' + ('' if version is None else ' AND n.version<>$version')
+                obs_params={'key':key} if version is None else {'key':key,'version':version}
+                observations=[i for i, in self.q('MATCH (n:JNative)'+obs_where+' RETURN n.id',**obs_params)]
+                if ids:
+                    self.retain_use_anchors(ids,anchors)
+                    self.q('MATCH (n:JItem)'+where+' DETACH DELETE n',**params)
+                if observations:
+                    self.q('MATCH (c:JNativeChunk) WHERE c.observationId IN $ids DELETE c',ids=observations)
+                    self.q('MATCH (n:JNative)'+obs_where+' DELETE n',**obs_params)
+                out['records']+=len(ids); out['observations']+=len(observations)
+        return out
+
+    def retain_use_anchors(self,ids,anchors):
+        """Retain one compact fingerprint per absent learned-use item, not per use."""
+        for start in range(0,len(ids),256):
+            rows=self.q('MATCH (u:JUse) WHERE u.item IN $ids RETURN u.item,min(u.id),count(u.anchor)',ids=ids[start:start+256])
+            updates=[{'id':representative,'anchor':dump(anchors[i])}
+                     for i,representative,existing in rows if i in anchors and not existing]
+            if updates:
+                self.q('UNWIND $rows AS row MATCH (u:JUse {id:row.id}) SET u.anchor=row.anchor',rows=updates)
+
+    def retained_use_anchors(self):
+        return {i:json.loads(a) for i,a in self.q('MATCH (u:JUse) WHERE u.anchor IS NOT NULL RETURN u.item,u.anchor')}
+
+    def retained_use_items(self,scopekeys,ids=None):
+        return [i for i,a in self.retained_use_anchors().items()
+                if (ids is None or i in ids) and self.scope_match(a['source'],scopekeys)]
+
+    def reconcile_lifecycle(self,old,events,scopes,results):
+        """Target-native maintenance, distinct from extractor/emitter/admission.
+        Replay restores an existing contribution; it never calls the acceptance path.
+        """
+        retained=self.retained_entries()
+        for _,anchors in retained.values():
+            for i,a in anchors.items(): old.setdefault(i,a)
+        for i,a in self.retained_use_anchors().items(): old.setdefault(i,a)
+
+        now=self.lifecycle_anchors(scopes)
+        mapping,exact=self.lifecycle_resolver(old,now)
+        selected=lambda i: bool((old.get(i) or now.get(i)) and self.scope_match((old.get(i) or now[i])['source'],scopes))
+        retained_ids={i for _,anchors in retained.values() for i in anchors}
+
+        # Restore deterministic access only where a scoped logical unit was previously
+        # evaluated. Newly admitted/missing units remain eligible for the independent
+        # deterministic worker; they are not a prerequisite for touch-0 publication.
+        evaluated={}
+        for i,a in old.items():
+            if selected(i) and (a['active'] or i in retained_ids) and a['touch']>0:
+                dest=mapping(i)
+                if dest and now[dest]['touch']<a['touch']: evaluated[dest]=max(evaluated.get(dest,0),a['touch'])
+        deterministic=[]
+        by_observation=defaultdict(list)
+        for dest in evaluated:
+            by_observation[now[dest]['observation']].append(dest)
+        for observation,ids in by_observation.items():
+            cache={}; groups=None
+            for start in range(0,len(ids),256):
+                rows=self.q('MATCH (n:JItem) WHERE n.id IN $ids RETURN '+SELECT,ids=ids[start:start+256])
+                for row in rows:
+                    r=self.unpack_row(row,cache); dest=r['id']; touch=evaluated[dest]
+                    if r['lifecycle']['touch']==0:
+                        if groups is None and r['kind']=='markdown_event':
+                            groups=markdown_group(self.read_observation(observation))
+                        self._enrich_deterministic(dest,r,verified=True,groups=groups)
+                        deterministic.append(dest)
+                    # Replay preserves the intelligence-stage budget, not a new touch.
+                    if r['lifecycle']['touch']<touch:
+                        with self.tx():
+                            r['lifecycle']['touch']=touch; self.save(r)
+
+        relinked=[]; unresolved=[]
+        for event in events:
+            f=event['finding']; op=f['operation_id']; source=event['id']
+            refs=[e['id'] for e in self.finding_refs(f)]
+            if not any(selected(i) for i in [source,*refs]): continue
+            dest=mapping(source)
+            rebound={i:mapping(i) for i in refs}
+            if not dest or any(v is None for v in rebound.values()):
+                self.detach_for_reconciliation(event,old,retained,unresolved=True)
+                unresolved.append(op); continue
+            updated=json.loads(dump(f))
+            updated['evidence_id']=rebound.get(updated['evidence_id'],updated['evidence_id'])
+            for e in updated.get('evidence_refs',[]): e['id']=rebound[e['id']]
+            for relation in updated.get('structured_delta',{}).get('relationships',[]):
+                relation['subject']=dest
+                relation['target']=rebound.get(relation['target'],relation['target'])
+            if dest!=source or any(i!=v for i,v in rebound.items()):
+                def previous(i,version=None):
+                    a=old.get(i) or now.get(i) or {}
+                    result={'id':i,'version':version or a.get('version')}
+                    if a:
+                        result['anchor']={k:a.get(k) for k in ('source','kind','hash','start','end','context')}
+                    return result
+                history=previous(source,event['version'])
+                history['evidence']=[previous(i) for i in refs]
+                updated.setdefault('binding_history',[]).append(history)
+            try:
+                target=self.validate_finding(dest,now[dest]['version'],updated)
+                desired=self.finding_edges(dest,now[dest]['version'],updated)
+            except (ValueError,KeyError):
+                self.detach_for_reconciliation(event,old,retained,unresolved=True)
+                unresolved.append(op); continue
+            attached=any(x['operation_id']==op and x.get('status')!='unresolved' for x in target['findings'])
+            if dest==source and updated==f and attached and all(e in self.neighbors(dest) for e in desired):
+                continue
+            with self.tx():
+                # If the prior owner still exists, remove its materialized copy first.
+                if op not in retained and source!=dest:
+                    self.remove_attached_finding(source,op,now.get(source,{}).get('active',False))
+                self.remove_finding_edges(target,op)
+                target['findings']=[x for x in target['findings'] if x['operation_id']!=op]
+                target['findings'].append(updated)
+                for edge in desired:
+                    target['relations'].append(edge); self.edge(edge)
+                prior=old.get(source,{}).get('touch',0)
+                # Legacy retained findings without stored touch metadata: stage derives
+                # from accepted contributions, not an additional intelligence operation.
+                target['lifecycle']['touch']=max(target['lifecycle']['touch'],prior,
+                                                min(3,len(target['findings'])+1))
+                self.refresh(target)
+                self.q('MATCH (n:JRetainedFinding {operationId:$op}) DELETE n',op=op)
+            relinked.append(op)
+
+        # Retain learned-use observations; verified moved units keep their usage.
+        with self.tx():
+            for i, in self.q('MATCH (u:JUse) RETURN DISTINCT u.item'):
+                if not selected(i): continue
+                dest=mapping(i)
+                if dest:
+                    self.q('MATCH (u:JUse) WHERE u.item=$old SET u.item=$new,u.anchor=NULL',old=i,new=dest)
+        return {'relinked_findings':sorted(set(relinked)),
+                'unresolved_findings':sorted(set(unresolved)),
+                'deterministic_restored':sorted(deterministic)}
+
+    def remove_finding_edges(self,r,op):
+        edges=[e for e in r['relations'] if e['origin']=='accepted-discovery' and e['evidence'].get('operation_id')==op]
+        if edges:
+            self.q('MATCH ()-[e:JEdge]->() WHERE e.edgeKey IN $keys DELETE e',keys=[sha(dump(e)) for e in edges])
+            r['relations']=[e for e in r['relations'] if e not in edges]
+
+    def remove_attached_finding(self,id,op,active):
+        r=self.get(id)
+        self.remove_finding_edges(r,op)
+        r['findings']=[f for f in r['findings'] if f['operation_id']!=op]
+        if r['proximity'].get('status')=='known': self.refresh(r)
+        else: self.save(r)
+        if not active: self.q('MATCH (n:JItem {id:$id}) SET n.active=false',id=id)
+
+    def detach_for_reconciliation(self,event,anchors,retained,unresolved=False):
+        """Atomically retire stale links and retain the original accepted finding."""
+        op=event['finding']['operation_id']; source=event['id']
+        with self.tx():
+            self.retain_finding(event,anchors,unresolved)
+            if op not in retained:
+                self.remove_attached_finding(source,op,bool(self.q(
+                    'MATCH (n:JItem {id:$id}) RETURN n.active',id=source)[0][0]))
     def resolve(self,id: str):
         r=self.get(id); p=self.path(r['source']['key'])
         try: raw=p.read_bytes()
@@ -422,7 +817,10 @@ class Kit:
         return sorted(out,key=lambda r:(-r['score'],r['id']))[:limit]
     def reset_resonance(self,scope: str,confirm: str,ids=None):
         self.require_reset(confirm,'reset_resonance_ladybug')
+        scopekey=self.key(self.path(scope))
         with self.tx():
+            retained_ids=self.retained_use_items([scopekey],ids)
+            if retained_ids: self.q('MATCH (n:JUse) WHERE n.item IN $ids DELETE n',ids=retained_ids)
             for r in self.records(scope):
                 if ids is not None and r['id'] not in ids: continue
                 self.q('MATCH (n:JUse) WHERE n.item=$i DELETE n',i=r['id'])
@@ -430,10 +828,10 @@ class Kit:
         self.retrieved={pair for pair in self.retrieved if pair[0] not in selected}
         return {'status':'complete'}
     def neighbors(self,id: str):
-        return [unpack_edge(row,dump,sha) for row in self.q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE (a.id=$id OR b.id=$id) AND a.active=true AND b.active=true RETURN '+EDGE_SELECT,id=id)]
+        return [unpack_edge(row,dump,sha,self.edge_references) for row in self.q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE (a.id=$id OR b.id=$id) AND a.active=true AND b.active=true RETURN '+EDGE_SELECT,id=id)]
     def expected_observed_neighbors(self,id):
         target=self.get(id); key=target['source']['key']; cache={}
-        rows=self.q('MATCH (n:JItem) WHERE n.active=true AND (n.sourceKey=$key OR n.record CONTAINS $id) RETURN '+SELECT,key=key,id=id)
+        rows=self.q('MATCH (n:JItem) WHERE n.active=true AND (n.sourceKey=$key OR n.hasLink=true) RETURN '+SELECT,key=key)
         return [e for row in rows for e in self.unpack_row(row,cache)['relations'] if e['origin']=='native-parser' and id in (e['subject'],e['target'])]
     def search(self,query: str,method: str='lexical',limit: int=20):
         if not 1<=limit<=100: raise ValueError('invalid limit')
@@ -445,10 +843,10 @@ class Kit:
         if method not in ('lexical','exact','location'): raise ValueError('unsupported_method')
         if method=='exact':
             return [{'id':r['id'],'method':method,'currency':self.resolve(r['id'])['status']} for r in self.exact_matches(query)[:limit]]
-        rows=self.q('MATCH (n:JItem) WHERE n.active=true AND '+('n.sourceKey=$q' if method=='location' else LEXICAL)+' RETURN n.id LIMIT $l',q=query,l=limit)
+        rows=self.q(('MATCH (n:JItem),(s:JItem) WHERE s.nativeId=n.nativeId AND s.kind=\'source\' WITH n,s,lower($qj) AS qj ' if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+('n.sourceKey=$q' if method=='location' else LEXICAL)+' RETURN n.id LIMIT $l',q=query,l=limit,**({'qj':dump(query)[1:-1]} if method=='lexical' else {}))
         return [{'id':i,'method':method,'currency':self.resolve(i)['status']} for i, in rows]
     def exact_matches(self,query):
-        rows=self.q('MATCH (n:JItem) WHERE n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q) RETURN '+SELECT+' ORDER BY n.sourceKey',q=query)
+        rows=self.q("MATCH (n:JItem),(s:JItem) WHERE s.nativeId=n.nativeId AND s.kind='source' AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.lexical,n.startChar+1,n.endChar-n.startChar)=$q)) RETURN "+SELECT+' ORDER BY n.sourceKey',q=query)
         cache={}; return [self.unpack_row(row,cache) for row in rows]
     def admission_coverage(self):
         expected={self.key(p):p for p in self.files('.')}
@@ -469,7 +867,7 @@ class Kit:
             return self.q('MATCH (n:JItem) WHERE n.active=true AND n.vec IS NOT NULL AND array_cosine_similarity(n.vec,CAST($v AS FLOAT[512]))>0 RETURN count(DISTINCT n.id)',v=v)[0][0]
         if method not in ('lexical','location'): raise ValueError('unsupported_method')
         condition='n.sourceKey=$q' if method=='location' else LEXICAL
-        return self.q('MATCH (n:JItem) WHERE n.active=true AND '+condition+' RETURN count(DISTINCT n.id)',q=query)[0][0]
+        return self.q(('MATCH (n:JItem),(s:JItem) WHERE s.nativeId=n.nativeId AND s.kind=\'source\' WITH n,s,lower($qj) AS qj ' if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+condition+' RETURN count(DISTINCT n.id)',q=query,**({'qj':dump(query)[1:-1]} if method=='lexical' else {}))[0][0]
     def refresh(self,r):
         text=self.search_text(r); v=vector(text)
         r['proximity']={'status':'known' if v else 'unknown','space':SPACE,'dimensions':512,'encoder':'sha256 signed counts; Unicode casefold word runs; L2; float32 storage','input_sha256':sha(text),'vector':v}
@@ -477,20 +875,23 @@ class Kit:
         self.save(r)
         self.q('MATCH (n:JItem {id:$id}) SET n.vec=CAST($v AS FLOAT[512])',id=r['id'],v=v)
     def enrich_deterministic(self,id: str):
-        r=self.get(id)
-        if self.resolve(id)['status']!='exact': return {'status':'unresolved_location'}
+        return self._enrich_deterministic(id,self.get(id))
+    def deterministic_group_edge(self,r,obs=None,groups=None):
+        if r['kind']!='markdown_event': return None
+        ordinal=int(r['unit_key'].split('/')[0])
+        parent=groups.get(ordinal) if groups is not None else markdown_group(
+            obs if obs is not None else self.read_observation(r['native']['observation_id']),ordinal)
+        if parent is None: return None
+        source=r['source']; id=r['id']
+        target=identity(self.authority,source['key'],source['version'],'markdown_event',f'{parent}/event')
+        if target==id: return None
+        return {'subject':id,'target':target,'predicate':'part_of','origin':'deterministic-enrichment',
+            'qualification':'derived','evidence':{'source_version':source['version'],'start_event':parent,'member_event':ordinal}}
+    def _enrich_deterministic(self,id,r,verified=False,groups=None):
+        if not verified and self.resolve(id)['status']!='exact': return {'status':'unresolved_location'}
         if r['lifecycle']['touch']>=3: return {'status':'unchanged','reason':'frozen'}
-        edge=None
-        if r['kind']=='markdown_event':
-            ordinal=int(r['unit_key'].split('/')[0])
-            parent=markdown_group(self.read_observation(r['native']['observation_id']),ordinal)
-            if parent is not None:
-                source=r['source']
-                target=identity(self.authority,source['key'],source['version'],'markdown_event',f'{parent}/event')
-                if target!=id:
-                    candidate={'subject':id,'target':target,'predicate':'part_of','origin':'deterministic-enrichment',
-                        'qualification':'derived','evidence':{'source_version':source['version'],'start_event':parent,'member_event':ordinal}}
-                    if candidate not in r['relations']: edge=candidate
+        candidate=self.deterministic_group_edge(r,groups=groups)
+        edge=candidate if candidate and candidate not in r['relations'] else None
         if not edge and r['proximity'].get('input_sha256')==sha(self.search_text(r)) and self.vector_ok(r):
             return {'status':'unchanged'}
         with self.tx():
@@ -500,23 +901,47 @@ class Kit:
         return {'status':'complete','id':id,'touch':r['lifecycle']['touch'],'llm_calls':0}
     def attached_findings(self,where='',params=None):
         for id,version,record in self.q('MATCH (n:JItem)'+where+' RETURN n.id,n.version,n.record',**(params or {})):
-            for f in json.loads(record or '{}').get('findings',[]):
+            for stored in json.loads(record or '{}').get('findings',[]):
+                f=unpack_finding(stored)
                 yield {'id':id,'version':version,'finding':{k:v for k,v in f.items() if k!='status'}}
+    def retained_entries(self):
+        """Use the existing native retention record, not a second durable store.
+        The wrapper adds only identity/evidence anchors needed after projection deletion.
+        Older plain finding values remain readable.
+        """
+        entries={}
+        for i,v,raw in self.q('MATCH (n:JRetainedFinding) RETURN n.item,n.version,n.finding'):
+            value=json.loads(raw)
+            finding=unpack_finding(value.get('finding',value))
+            entries[finding['operation_id']]=({'id':i,'version':v,'finding':finding},value.get('anchors',{}))
+        return entries
+    def unresolved_retained(self):
+        out=[]
+        for i,v,raw in self.q('MATCH (n:JRetainedFinding) RETURN n.item,n.version,n.finding'):
+            value=json.loads(raw)
+            if value.get('unresolved'):
+                out.append({'id':i,'version':v,'operation_id':value['finding']['operation_id'],'anchors':value.get('anchors',{})})
+        return out
     def events(self):
-        retained=[{'id':i,'version':v,'finding':json.loads(f)} for i,v,f in
-                  self.q('MATCH (n:JRetainedFinding) RETURN n.item,n.version,n.finding')]
-        entries=list(self.attached_findings())+retained
+        entries=list(self.attached_findings())+[event for event,_ in self.retained_entries().values()]
         if len({e['finding']['operation_id'] for e in entries})!=len(entries):
             raise ValueError('duplicate native finding')
         return entries
-    def retain_finding(self,event):
+    def retain_finding(self,event,anchors=None,unresolved=False):
         f=event['finding']; op=f['operation_id']
         existing=self.q('MATCH (n:JRetainedFinding {operationId:$op}) RETURN n.item,n.version,n.finding',op=op)
-        values=[event['id'],event['version'],dump(f)]
-        if existing and existing!=[values]: raise ValueError('duplicate_conflict')
-        if not existing:
-            self.q('CREATE (:JRetainedFinding {operationId:$op,item:$id,version:$version,finding:$f})',
-                   op=op,id=event['id'],version=event['version'],f=values[2])
+        if existing:
+            i,v,raw=existing[0]; value=json.loads(raw)
+            if [i,v,unpack_finding(value.get('finding',value))]!=[event['id'],event['version'],f]: raise ValueError('duplicate_conflict')
+            if unresolved and not value.get('unresolved'):
+                value={'finding':pack_finding(f),'anchors':value.get('anchors',{}),'unresolved':True}
+                self.q('MATCH (n:JRetainedFinding {operationId:$op}) SET n.finding=$f',op=op,f=dump(value))
+            return
+        anchors=anchors if anchors is not None else self.lifecycle_anchors()
+        ids=[event['id'],*(ref['id'] for ref in self.finding_refs(f))]
+        value={'finding':pack_finding(f),'anchors':{i:anchors[i] for i in ids if i in anchors},'unresolved':unresolved}
+        self.q('CREATE (:JRetainedFinding {operationId:$op,item:$id,version:$version,finding:$f})',
+               op=op,id=event['id'],version=event['version'],f=dump(value))
     @staticmethod
     def finding_refs(f):
         return f.get('evidence_refs') or [{'id':f['evidence_id'],'qualification':f['qualification'],'quote':f['evidence_quote']}]
@@ -538,14 +963,18 @@ class Kit:
             if relation['subject']!=id or not self.current(relation['target']): raise ValueError('unqualified_relation')
             if relation['target'] not in {e['id'] for e in refs}: raise ValueError('unqualified_relation')
         return r
-    def finding_edges(self,id,version,f):
+    def finding_edges(self,id,version,f,reference_version=None):
+        if reference_version is None:
+            def reference_version(id):
+                rows=self.q('MATCH (n:JItem {id:$id}) RETURN n.version',id=id)
+                if not rows: raise ValueError('unknown_id')
+                return rows[0][0]
         refs=self.finding_refs(f); result=[]
         for e in refs:
-            other=self.get(e['id'])
-            result.append({'subject':id,'target':e['id'],'predicate':'derived_from','origin':'accepted-discovery','qualification':e['qualification'],'evidence':{'source_version':version,'reference_version':other['source']['version'],'operation_id':f['operation_id']}})
+            result.append({'subject':id,'target':e['id'],'predicate':'derived_from','origin':'accepted-discovery','qualification':e['qualification'],'evidence':{'source_version':version,'reference_version':reference_version(e['id']),'operation_id':f['operation_id']}})
         for relation in f.get('structured_delta',{}).get('relationships',[]):
             target=relation['target']
-            result.append({'subject':id,'target':target,'predicate':relation['predicate'],'origin':'accepted-discovery','qualification':relation['qualification'],'evidence':{'source_version':version,'reference_version':self.get(target)['source']['version'],'operation_id':f['operation_id'],'references':refs}})
+            result.append({'subject':id,'target':target,'predicate':relation['predicate'],'origin':'accepted-discovery','qualification':relation['qualification'],'evidence':{'source_version':version,'reference_version':reference_version(target),'operation_id':f['operation_id'],'references':refs}})
         return result
     def enrich(self,id: str,expected_version: str,category: str,explanation: str,evidence_id: str,operation_id: str,qualification: str='',evidence_quote: str=''):
         f={'evidence_quote':evidence_quote,'category':category,'explanation':explanation,'evidence_id':evidence_id,'operation_id':operation_id,'qualification':qualification,'actor':os.environ.get('JITK_ACTOR','local-process')}
@@ -563,10 +992,10 @@ class Kit:
         op=f['operation_id']
         for x in r['findings']:
             if x['operation_id']==op:
-                if {k:v for k,v in x.items() if k!='status'}!=f: raise ValueError('duplicate_conflict')
+                if {k:v for k,v in x.items() if k not in ('status','binding_history')}!={k:v for k,v in f.items() if k!='binding_history'}: raise ValueError('duplicate_conflict')
                 return {'status':'unchanged','finding':x}
             if x['explanation']==f['explanation'] and x['evidence_id']==f['evidence_id']:
-                comparable=lambda v:{k:item for k,item in v.items() if k not in ('operation_id','status','actor')}
+                comparable=lambda v:{k:item for k,item in v.items() if k not in ('operation_id','status','actor','binding_history')}
                 if comparable(x)!=comparable(f): raise ValueError('duplicate_conflict')
                 return {'status':'unchanged','finding':x}
         if r['lifecycle']['touch']>=3: raise ValueError('frozen')
@@ -602,6 +1031,11 @@ class Kit:
                 if not isinstance(r,dict) or r.get('id')!=id or not {'source','location','relations','proximity','evidence','native','findings'}<=r.keys():
                     raise ValueError('invalid record shape')
                 records[id]=r; vectors[id]=vec
+                stored=dict(zip(NAMES,row[:-1])); extra=json.loads(stored['record'] or '{}')
+                if (stored['kind']!='source' and stored['lexical'] or stored['searchable'] or
+                    'vector' in extra.get('proximity',{}) or extra.get('relations') or
+                    any(f.get('evidence_refs') and 'evidence_id' in f for f in extra.get('findings',[]))):
+                    problems.append({'id':id,'source_key':key,'issue':'duplicate_legacy_representation','repair':'authorized reset_knowledge to rebuild in place'})
             except (ValueError,TypeError,KeyError):
                 problems.append({'id':id,'source_key':key,'issue':'native_payload_mismatch'})
         links=defaultdict(set)
@@ -609,7 +1043,11 @@ class Kit:
         for row in self.q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.active=true AND b.active=true RETURN '+EDGE_SELECT):
             a,b=row[:2]
             try:
-                parsed=unpack_edge(row,dump,sha)
+                parsed=unpack_edge(row,dump,sha,self.edge_references)
+                if row[-1]:
+                    physical=json.loads(row[-1])
+                    if 'subject' in physical or 'references' in physical.get('evidence',{}):
+                        problems.append({'id':a,'target':b,'source_key':source_keys.get(a),'issue':'duplicate_legacy_representation','repair':'authorized reset_knowledge to rebuild in place'})
                 if not isinstance(parsed,dict) or parsed.get('subject')!=a or parsed.get('target')!=b:
                     raise ValueError('invalid edge endpoints')
                 canonical=dump(parsed)
@@ -620,7 +1058,7 @@ class Kit:
                 links[a].add(canonical);links[b].add(canonical)
             except (ValueError,TypeError):
                 problems.append({'id':a,'target':b,'source_key':source_keys.get(a),'issue':'corrupt_edge_payload'})
-        return {'records':records,'vectors':vectors,'links':links,'raw':{},'problems':problems,'source_keys':source_keys}
+        return {'records':records,'vectors':vectors,'links':links,'raw':{},'problems':problems,'source_keys':source_keys,'unresolved_ids':{f['id'] for f in self.unresolved_retained()}}
     def snapshot_state(self,r,snapshot):
         key=r['source']['key']; rawcache=snapshot['raw']
         if key not in rawcache:
@@ -644,6 +1082,10 @@ class Kit:
         record_count=sum(selected(source) for source in snapshot['source_keys'].values())
         try: self.events()
         except ValueError as e: issues.append({'issue':'native_finding_integrity','detail':str(e)})
+        for finding in self.unresolved_retained():
+            if any(selected(a['source']) for a in finding['anchors'].values()):
+                issues.append({'id':finding['id'],'issue':'unresolved_discovery_evidence','operation_id':finding['operation_id']})
+
         verification_cache={}; already=set(); edge_repairs=[]; vector_repairs=[]
         for r in records:
             id=r['id']; state=self.snapshot_state(r,snapshot)
@@ -672,8 +1114,13 @@ class Kit:
                     # Use native vector-array updates in one transaction.
                     for id,v in vector_repairs:
                         self.q('MATCH (n:JItem {id:$id}) SET n.vec=CAST($v AS FLOAT[512])',id=id,v=v)
+            # Explicit repair may rematerialize previously retained accepted
+            # discoveries without consuming another intelligence contribution.
+            retained=[event for event,_ in self.retained_entries().values()]
+            replay=self.reconcile_lifecycle(self.lifecycle_anchors([key]),retained,[key],[]) if retained else {
+                'relinked_findings':[],'unresolved_findings':[],'deterministic_restored':[]}
             self.checkpoint_if_needed(force=True)
-            return {'before':issues,'after':self.maintain(scope)['issues']}
+            return {'before':issues,'after':self.maintain(scope)['issues'],**replay}
         return {'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':record_count,'issues':issues,'health':'issues' if issues else 'ok'}
     def status(self,scope: str='.'):
         result=self.maintain(scope)
@@ -698,24 +1145,67 @@ class Kit:
             p=pack(r,dump)
             rows.append(dict(id=p['id'],record=p['record'],machineHash=machine,logicalHash=logical))
         if rows:
+            anchors=self.lifecycle_anchors()
             with self.tx():
-                for event in retained: self.retain_finding(event)
+                for event in retained: self.retain_finding(event,anchors)
                 if edges: self.q('MATCH ()-[e:JEdge]->() WHERE e.edgeKey IN $keys DELETE e',keys=edges)
                 self.q("UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.record=row.record,n.machineHash=row.machineHash,n.logicalHash=row.logicalHash,n.touch=0,n.vec=NULL,n.searchable=''",rows=rows)
         return {'status':'complete','durable_findings_retained':True}
+    def prepare_reset_dependencies(self,scopes,anchors,events,unresolved=False):
+        """Retire incoming affected references before their old endpoints disappear.
+        The outside owner's unrelated discoveries and touch state are unchanged.
+        """
+        selected={i for i,a in anchors.items() if self.scope_match(a['source'],scopes)}
+        retained=self.retained_entries()
+        for event in events:
+            op=event['finding']['operation_id']
+            if event['id'] in selected or op in retained: continue
+            if any(ref['id'] in selected for ref in self.finding_refs(event['finding'])):
+                self.detach_for_reconciliation(event,anchors,retained,unresolved=unresolved)
+        # Native source-observed links are reconstructable from their parser event.
+        # Clear only outside owners' links to endpoints in the reset scope, while
+        # both old endpoints still exist to verify their stored relation keys.
+        cache={}; changes=[]
+        for row in self.q('MATCH (n:JItem) WHERE n.active=true AND n.hasLink=true RETURN '+SELECT):
+            if row[0] in selected: continue
+            r=self.unpack_row(row,cache)
+            removed=[e for e in r['relations'] if e['origin']=='native-parser' and
+                     e['predicate']=='links_to' and e['target'] in selected]
+            if removed:
+                r['relations']=[e for e in r['relations'] if e not in removed]
+                changes.append((r,removed))
+        if changes:
+            with self.tx():
+                for r,removed in changes:
+                    self.q('MATCH ()-[e:JEdge]->() WHERE e.edgeKey IN $keys DELETE e',keys=[sha(dump(e)) for e in removed])
+                    self.save(r)
+
     def reset_all(self,scope: str,confirm: str):
-        return self._reset_all(scope,confirm,False)
-    def _reset_all(self,scope,confirm,_preserve_use):
+        self.require_reset(confirm,'reset_all_ladybug')
+        key=self.key(self.path(scope))
+        if key=='.': return self._reset_all(scope,confirm,False)
+        anchors=self.lifecycle_anchors([key])
+        self.prepare_reset_dependencies([key],anchors,self.events(),unresolved=True)
+        return self._reset_all(scope,confirm,False,anchors)
+    def _reset_all(self,scope,confirm,_preserve_use,anchors=None):
         self.require_reset(confirm,'reset_all_ladybug'); self.events()
         scopekey=self.key(self.path(scope))
+        anchors=anchors if anchors is not None else self.lifecycle_anchors([scopekey])
         where='' if scopekey=='.' else ' WHERE n.sourceKey=$key OR n.sourceKey STARTS WITH $prefix'
         params={} if not where else {'key':scopekey,'prefix':scopekey+'/'}
         with self.tx():
-            for event in self.attached_findings(where,params): self.retain_finding(event)
+            for event in self.attached_findings(where,params): self.retain_finding(event,anchors)
             ids=[i for i, in self.q('MATCH (n:JItem)'+where+' RETURN n.id',**params)]
             observations=[i for i, in self.q('MATCH (n:JNative)'+where+' RETURN n.id',**params)]
-            if ids and not _preserve_use:
-                self.q('MATCH (n:JUse) WHERE n.item IN $ids DELETE n',ids=ids)
+            if _preserve_use:
+                self.retain_use_anchors(ids,anchors)
+            else:
+                if scopekey=='.':
+                    self.q('MATCH (n:JUse) DELETE n')
+                else:
+                    if ids: self.q('MATCH (n:JUse) WHERE n.item IN $ids DELETE n',ids=ids)
+                    retained_ids=self.retained_use_items([scopekey])
+                    if retained_ids: self.q('MATCH (n:JUse) WHERE n.item IN $ids DELETE n',ids=retained_ids)
             selected=set(ids); self.retrieved={pair for pair in self.retrieved if pair[0] not in selected}
             self.q('MATCH (n:JItem)'+where+' DETACH DELETE n',**params)
             if observations: self.q('MATCH (n:JNativeChunk) WHERE n.observationId IN $ids DELETE n',ids=observations)
@@ -726,42 +1216,27 @@ class Kit:
         return self.reset_knowledge_many([scope],confirm)
     def reset_knowledge_many(self,scopes,confirm):
         self.require_reset(confirm,'reset_knowledge_ladybug')
+        scopekeys=[self.key(self.path(scope)) for scope in scopes]
+        old=self.lifecycle_anchors(scopekeys)
         events=self.events()
-        old_ids={r['id'] for scope in scopes for r in self.records(scope)}
+        self.prepare_reset_dependencies(scopekeys,old,events)
         # Clear all selected sources before rebuilding any, so cross-source
         # discovery edges are not deleted by a later source reset.
-        for scope in scopes: self._reset_all(scope,'reset_all_ladybug',True)
+        for scope in scopes: self._reset_all(scope,'reset_all_ladybug',True,old)
         results=[]; seconds=0
         for scope in scopes:
+            if not self.path(scope).exists(): continue
             receipt=self.scan(scope); results.extend(receipt['results']); seconds+=receipt['seconds']
         result={'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':seconds,'llm_calls':0}
-        unresolved=[]
-        ids={r['id'] for scope in scopes for r in self.records(scope)}
-        for event in events:
-            if event['id'] not in ids:
-                if event['id'] in old_ids: unresolved.append(event['id'])
-                continue
-            f=event['finding']
-            try: self.accept_finding(event['id'],event['version'],f)
-            except Exception as e: unresolved.append(str(e))
-        # Existing records outside the selection retain their accepted edges.
-        # Re-materialize only recorded, current evidence links to rebuilt IDs.
-        active={r['id'] for r in self.records()}
-        for r in self.records():
-            if r['id'] in ids: continue
-            for edge in r['relations']:
-                if edge['target'] in old_ids and edge['target'] not in ids:
-                    unresolved.append(edge['target'])
-                if edge['target'] in ids and edge['target'] in active and self.resolve(r['id'])['status']=='exact' and self.resolve(edge['target'])['status']=='exact':
-                    if edge not in self.neighbors(r['id']): self.edge(edge)
-        return {'scan':result,'unresolved_findings':sorted(set(unresolved))}
+        reconciliation=self.reconcile_lifecycle(old,events,scopekeys,results)
+        return {'scan':result,**reconciliation}
     def native_observation(self,id: str):
         r=self.get(id)
         return self.read_observation(r['native']['observation_id'])
     def verify(self,scope: str='.'):
         return self.maintain(scope)
     def capabilities(self):
-        return {'target':'ladybug','runtime':'ladybug 0.23.1','extractor':PARSER,'vector_space':SPACE,'unsupported':['full universal Rust scanner fidelity verification','markdown observed links and touch-1 grouping verification','schema reset','cross-version finding relocation','OKF import','native HNSW extension','complete resonance conformance']}
+        return {'target':'ladybug','runtime':'ladybug 0.23.1','extractor':PARSER,'vector_space':SPACE,'unsupported':['full universal Rust scanner fidelity verification','schema reset','native HNSW extension','complete resonance conformance']}
     def verify_record(self,id,cache=None,snapshot=None):
         r=snapshot['records'][id] if snapshot is not None else self.get(id); issues=[]
         status=self.snapshot_state(r,snapshot) if snapshot is not None else self.resolve(id)['status']
@@ -769,6 +1244,11 @@ class Kit:
             rows=self.q('MATCH (n:JItem {id:$id}) RETURN n.active',id=id)
             if not rows or not rows[0][0]: issues.append('inactive_record')
         if status not in ('exact','unresolved_location'): return issues+[status]
+        if snapshot is not None:
+            if id in snapshot.get('unresolved_ids',set()): issues.append('unresolved_discovery_evidence')
+        elif any(f['id']==id for f in self.unresolved_retained()):
+            issues.append('unresolved_discovery_evidence')
+
         if cache is None: cache={}
         key=(r['source']['key'],r['source']['version'])
         if key not in cache:

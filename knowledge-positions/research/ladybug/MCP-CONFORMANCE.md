@@ -1,3 +1,11 @@
+# Current MCP verification — 2026-11-30
+
+SDF 1.3.0 pin d976840c8b8ff406a2ba8a60cdec73fb702e25af. Actual native Ladybug and unchanged universal extractor, not a simulated target. Independent combined suite 24/24 in 44.636 seconds; MCP-specific suite 6/6 in 29.945 seconds. 27 operation declarations exercised through real stdio.
+
+Verified source-backed OKF import/export across two native databases, Unicode Tree-sitter/Markdown exact observations and logical records, preserved touch and evidence, forged relationship rejection before any native writes, reset of corrupted projection, idempotent accepted findings, multi-evidence ref compaction, scoped authorization and typed failures. Actual SDF and Ladybug documentation ingested and investigated through public MCP, including resolve, graph, vector, resonance and verify. The user's own installed MCP remains unverified; full SDF-MCP-01 acceptance is not established.
+
+---
+
 # SDF 1.2.0 — historical Ladybug MCP seam verification
 
 For the current SDF 1.3.0 implementation, 27 operations, deterministic answer, and actual corpus investigation see [REAL-CORPUS-TEST.md](REAL-CORPUS-TEST.md).

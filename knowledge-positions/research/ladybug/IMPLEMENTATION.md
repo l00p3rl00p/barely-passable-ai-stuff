@@ -1,6 +1,35 @@
 # Just-in-Time Knowledge — Ladybug candidate
 
-Framework pin: 1e9a3a88dd721d3dad9e617f1cbaf831260ec034 (restored SDF 1.3.0; identical specification tree to 29ab4d1). Existing native kit initially verified against ef80c404. See [MCP-CONFORMANCE.md](MCP-CONFORMANCE.md) for historical 1.2.0 seam verification and [REAL-CORPUS-TEST.md](REAL-CORPUS-TEST.md) for current runtime evidence. This is an independent target implementation, not a port of OmniGraph. Existing schema.cypher and vector-index.cypher remain intact as historical native projection experiments. The runtime uses separate J-prefixed tables in a fresh dedicated database. Do not aim it at an existing production database.
+Framework pin: `d976840c8b8ff406a2ba8a60cdec73fb702e25af` (SDF 1.3.0, including mandatory OR-09). Existing native kit initially verified against ef80c404. See [MCP-CONFORMANCE.md](MCP-CONFORMANCE.md) for historical 1.2.0 seam verification and [REAL-CORPUS-TEST.md](REAL-CORPUS-TEST.md) for current runtime evidence. This is an independent target implementation, not a port of OmniGraph. Existing schema.cypher and vector-index.cypher remain intact as historical native projection experiments. The runtime uses separate J-prefixed tables in a fresh dedicated database. Do not aim it at an existing production database.
+
+## Current implementation — 2026-11-30
+
+**Architecture unchanged; acceptance remains NO-GO.** The current evidence and complete gate-by-gate assessment are in [CONFORMANCE.md](CONFORMANCE.md). The extractor and its serializer are the existing upstream pinned sources; no local parser, fallback, or replacement is used. The following is the actual target-native physical implementation, not a new architecture.
+
+1. **Extractor:** `native-adapter/build.sh` verifies the four upstream Git blob hashes before compiling the established Rust extractor/serializer. `native_observations.extract` invokes that executable. The caller retains complete supplied native output, ordinal and diagnostics, including failed prefixes. No parser-source edits. A PDF runtime requires `JITK_PDFIUM_LIB` pointing to an ABI-compatible library (tested Chromium 8125). The current shared CSV parser gap is explicit, not papered over.
+2. **Emitter:** `Kit.store_observations` stores the exact supplied observation once in `JNative` and its native `JNativeChunk` fragments when needed. The physical fragment ID is not a second knowledge identity. Native unit keys reserve the single shared destination `JItem` identities in the same native emission transaction; rows are inactive, with no KP values or touch. Native acknowledgement ends emission. These are the shared holistic destination records, not a second KP-layer copy. The emitter does not set KP semantics, derive enrichment, create confirmation files, or perform independent readback verification.
+3. **KP writer:** `Kit.admit_pending` independently reads the stored native output, maps the unchanged common-record crosswalk, and uses bounded native set updates on exactly the already emitted IDs. No additional KP nodes. Native `JEdge` holds observed relationships. Valid UTF-8 source text has one source-level lexical value, with byte/character span references and exact-name references instead of copying the text into overlapping units. Source-level lexical access still requires the source text alongside the lossless native observation; this is not a zero-byte-overhead representation. The writer publishes touch 0 and native admission receipts atomically per bounded batch. Incomplete parser output is retained but not exposed as complete KPs.
+4. **Enricher:** `Kit.enrich_deterministic`, `Kit.enrich_delta`, and `compact_record.py` update those exact identities. The vector is stored once in native `n.vec`; only deterministic access metadata remains in the record. Accepted finding prose is stored once and native JSON queries search it directly; the official Ladybug JSON extension is loaded/installed as a native query capability, not a data store. Complete edge values live only in native `JEdge`, with the record retaining relationship hashes; missing declared edges can be independently regenerated from original evidence and verified hashes. Multi-evidence primary references and structured-edge quotes are resolved from the owning accepted operation rather than copied. No extra touch on replay.
+5. **Maintainer:** `Kit.rescan_many`, `reset_knowledge_many`, `reconcile_lifecycle`, `prune_obsolete`, and `maintain` use native source/version receipts, span hashes and structural fingerprints to reconnect verified unchanged logical units. A changed source gets the canonical versioned identity mandated by UKC-ID-1; ambiguous or changed evidence remains unresolved. Scoped reset retains findings and learned-use anchors natively before removing disposable observations, reconstructs touch-0 knowledge, restores deterministic access and replays accepted intelligence without another contribution. Obsolete scoped disposable payload is pruned only after native current-source reconciliation. Explicitly authorized repair verifies relations/vectors independently and does not invent missing evidence.
+6. **Public operations:** `mcp_seam.Seam` exposes the canonical MCP operations using the same Kit; no alternate implementation. Source-backed OKF import validates the original authoritative file and real parser output before admission, then uses the existing emission and writer path. Retry receipts retain operation identity/references rather than another accepted finding payload. Use the existing native code or MCP for investigations, not ad hoc database access. The independent checker and fault-injection tests inspect real native state outside the runtime path.
+
+Native indexes, transaction/WAL files and the zero-payload owner lock are not alternate knowledge stores. No assistant-created runtime auxiliary knowledge file, shadow index or external discovery store is introduced.
+
+### Executed entry point and tests
+
+```sh
+export JITK_LADYBUG_EXTRACTOR=/absolute/path/to/adapter-build/target/release/jitk-ladybug-native-adapter
+# Required only when PDF sources are used:
+export JITK_PDFIUM_LIB=/absolute/path/to/pdfium8125/lib/libpdfium.so
+python jitk_ladybug.py --db /absolute/path/to/knowledge.lbdb --root /absolute/path/to/sources --authority my-source --admin mcp
+# Run independent acceptance tests with an isolated database:
+python -m unittest test_ladybug test_lifecycle test_mcp_seam test_algorithms -v
+python native-adapter/test_bulk.py
+python native-adapter/test_grouping.py
+```
+
+Do not use `--admin` for an unprivileged consumer process. The actual user installation was not accessible in this environment. Use the existing CLI/MCP entry point, not a separate service.
+
 
 ## Install and run
 
@@ -11,7 +40,7 @@ native-adapter/build.sh /absolute/path/to/quatrus-scratchpad /absolute/path/to/a
 export JITK_LADYBUG_EXTRACTOR=/absolute/path/to/adapter-build/target/release/jitk-ladybug-native-adapter
 ```
 
-Use a fresh derived database; the prior layout is not migrated in place.
+Use an isolated derived database for testing. An existing integrated native v2 database receives additive coordinate/anchor columns. Status diagnoses old duplicate representations; an explicitly authorized `reset_knowledge` reconstructs those projections in place while preserving readable accepted discoveries and learned-use state. Do not delete the database file to perform this upgrade. Other historical layouts are not implicitly migrated.
 
 Python 3.12 used in verification. From this directory:
 

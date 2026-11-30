@@ -2,6 +2,21 @@
 
 Target-specific report, not a normative framework change. See [comparative results](COMPARATIVE-RESULTS.json) and [real corpus report](REAL-CORPUS-TEST.md).
 
+## Current corrective red-team cycle (2026-11-30)
+
+The SDF already required same-record serialization, source-version rebinding, retained accepted intelligence and independent conformance. The previous implementation violated that contract in its destination mapping and lifecycle. This is not evidence that the architecture was wrong. The current changes preserve shared extractor provenance and all SDF files.
+
+| Finding | Correction | Actual proof / remaining gap |
+|---|---|---|
+| Writer created a second set of rows and copied overlapping source spans. | One native identity reserved by emission; KP update in place; shared source text/coordinates and exact-name references. | Native fox fixture: four emitted IDs, zero prematurely visible KPs, same four IDs after writer, one lexical value and zero copied full-sentence name fields. Source-level lexical access still coexists with original parser payload; physical storage regression remains. |
+| Enricher duplicated vector, machine search text and complete graph edges. | Native vector only, native finding text query, native typed relationship with hash references, structured evidence resolved through accepted operation. | Native one-record test and independent missing-edge audit/repair; explicit corrupt-edge refusal remains safe. |
+| Changed source caused every versioned ID to change without verified rebinding. | Evidence/context-based reconciliation, obsolete projected record pruning, native unresolved retention and resonance anchors. | Actual shifted-coordinate, changed-context, ambiguity, and multi-source reset fixtures. No stale semantic finding promoted. |
+| Corrupt native observation blocked reset by forcing record hydration before deletion. | Retain readable accepted findings and use typed evidence/receipts before reconstructing; defer hydration of damaged disposable fields. | Actual native corruption injection followed by reset, restored accepted intelligence and touch, independent checker healthy. |
+| MCP persistence duplicated the accepted response; portable import lacked source validation. | Operation references, actual source-backed OKF validation/admission and replay. | Public stdio cross-version recovery and source-backed native roundtrip tests; malformed input fail-closed checks. |
+| Review treated missing mandatory behavior as minor. | Independent Luna scope monitor, repeated independent code/runtime red-team checks, source-linked SDF and official Ladybug corpora used via actual JITK code/MCP. | No full-conformance claim: all required unexecuted or failed cases remain acceptance blockers. |
+
+Historical evidence below is preserved, not relabeled as current.
+
 | Lesson ID | Observation | Root cause | Correction applied | Verification evidence | Applicability | Remaining limitation |
 |---|---|---|---|---|---|---|
 | L-01 | Concurrent native open/WAL errors | Native owner conflict; disk pressure may contribute | Owner guard and cooperative source-boundary access | E-HIST, E-B10 | NATIVE | No simultaneous independent native DB objects |
