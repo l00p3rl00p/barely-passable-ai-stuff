@@ -21,3 +21,17 @@ Target-specific report, not a normative framework change. See [comparative resul
 ### Clean-rebuild reproduction (2026-11-29)
 
 A new disposable database was created from the same pinned DSH sources with no previous database, WAL or discovery journal. The original source repositories were unchanged. No concurrent database operations or manual repairs occurred during the run. All 194 source-boundary checks passed, but final reconciliation returned partial (26,866 positions, 338.231 seconds, zero LLM calls, 7,798 observed-edge repairs reported, two failed source rows with 37 remaining missing edges). Fresh independent public status reported 7,116 findings: 7,073 corrupt edge payload/endpoint, 37 missing edge, six missing observed edge. The diagnostic counts overlap. This reproduces the graph-integrity defect without inherited database state; cause remains unconfirmed. The source of truth is durable and the derived graph remains disposable. See [clean rebuild evidence](comparison-evidence/clean-rebuild-dsh.json).
+
+## Non-negotiable implementation rule — reuse settled code; authorize replacement
+
+**Owner directive, 2026-11-29. Applies across the development ecosystem, including implementers and independent reviewers.**
+
+- Reuse existing, settled components as designed. Do not silently rewrite, replace, duplicate or bypass them without a justified reason, an explanation and explicit authorization.
+- A broken component, unavailable dependency, build failure or environment limitation is a reason to investigate and report the blocker, not authorization to create a substitute.
+- Independent implementation applies only to components designated for independent implementation; shared components remain shared.
+- A rewrite or redesign may be the correct solution. Identify the deficiency, present evidence, explain the proposed correction and its impact, assess regression risk, and obtain explicit authorization before materially replacing or redesigning a settled component.
+- Once authorized, implement and verify the change without regressions. Routine fixes within the authorized scope do not need repeated permission.
+- Independent red-team reviews must verify actual component provenance and execution against the approved architecture before accepting functional test results. Unauthorized substitution is a blocking architectural failure, not a minor residual obligation. Passing tests does not legitimize it.
+- Challenge the design openly. Never override it silently because an agent thinks it knows better.
+
+**Reuse is the default. Replacement requires authorization.**
