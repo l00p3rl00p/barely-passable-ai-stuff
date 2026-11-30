@@ -42,7 +42,7 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     async with streamable_http_client(url,http_client=client) as (r,w):
                         async with ClientSession(r,w) as s:
                             await s.initialize(); tools=(await s.list_tools()).tools
-                            self.assertEqual(len(tools),15)
+                            self.assertEqual(len(tools),16)
                             self.assertNotIn('reset_all_ladybug',[t.name for t in tools])
                             out=await s.call_tool('answer_ladybug',{'scope':{'project':'transport-test'},'question':{'kind':'count','query':'Native evidence','method':'lexical'}})
                             self.assertEqual(out.structured_content['outcome'],'completed')

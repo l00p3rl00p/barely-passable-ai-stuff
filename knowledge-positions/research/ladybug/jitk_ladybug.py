@@ -109,6 +109,22 @@ class Kit:
     def remote_meta(self,key):
         row=self.q("MATCH (n:JConfig {id:$id}) RETURN n.value",id='remote:'+key)
         return decode(row[0][0]) if row else None
+    def list_sources(self):
+        """Inventory native source tags without opening or fetching any source."""
+        receipts={key:(version,count) for key,version,count in self.q(
+            'MATCH (r:JReceipt) RETURN r.sourceKey,r.version,r.count')}
+        remotes={tag[len('remote:'):]:decode(value) for tag,value in self.q(
+            "MATCH (n:JConfig) WHERE n.id STARTS WITH 'remote:' RETURN n.id,n.value")}
+        result=[]
+        for key in sorted(receipts.keys() | remotes.keys()):
+            version,count=receipts.get(key,(None,0))
+            meta=remotes.get(key)
+            result.append({'key':key,'locator':meta['url'] if meta else key,
+                           'mode':meta['mode'] if meta else 'ingest',
+                           'kind':'https' if meta else 'file',
+                           'version':version,'count':count,
+                           'state':'admitted' if key in receipts else 'registered_pending'})
+        return result
     def source_bytes(self,key):
         meta=self.remote_meta(key) if key.startswith('remote/') else None
         if not meta: return self.path(key).read_bytes()
@@ -1489,7 +1505,7 @@ class Kit:
         return r
     def reset_schema(self): return {'status':'unsupported','reason':'preserve existing schema; administrative deployment not implemented'}
 
-OPERATIONS=['scan','rescan','get','resolve','neighbors','search','enrich_deterministic','enrich','maintain','status','list_projects','reset_enrichment','reset_all','reset_knowledge','reset_schema','capabilities','export_okf','retrieve','reinforce','activation','reset_resonance','native_observation','verify']
+OPERATIONS=['scan','rescan','get','resolve','neighbors','search','enrich_deterministic','enrich','maintain','status','list_projects','list_sources','reset_enrichment','reset_all','reset_knowledge','reset_schema','capabilities','export_okf','retrieve','reinforce','activation','reset_resonance','native_observation','verify']
 def cooperative_scan(db,root,authority,admin,scope='.'):
     """One native owner at a time; publish each source before the next opens.
     No secondary server/store. A pending consumer can read between sources.

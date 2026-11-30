@@ -63,7 +63,8 @@ FIELDS={
  'resonance_reinforce':({'id':ID,'cue':TEXT,'retrieval_id':TEXT},['id','cue','retrieval_id']),
  'resonance_reset':({'confirm':BOOL,'ids':IDS},['confirm'])}
 EXTENSIONS={
- 'native_observation':({'id':ID},['id'],'Read stored parser observation')}
+ 'native_observation':({'id':ID},['id'],'Read stored parser observation'),
+ 'list_sources':({},[],'List registered native source tags, locators, modes and admission versions without reading sources')}
 UNSCOPED={'capabilities','list_projects'}
 MUTATIONS={'scan','rescan','admit','enrich_deterministic','enrich','put_vector','upsert_relation','maintain','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reinforce','resonance_reset'}
 ADMIN={'scan','rescan','admit','enrich_deterministic','put_vector','upsert_relation','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reset'}
@@ -71,7 +72,7 @@ UNSUPPORTED={'admit':'External scanner observation admission not wired', 'put_ve
 OUTCOMES=['completed','no_op','accepted','running','partial','failed','blocked','unsupported','unknown']
 ENVELOPE=obj({'operation':TEXT,'destination':{'const':DEST},'scope':{'anyOf':[SCOPE,{'type':'null'}]},'outcome':{'enum':OUTCOMES},'data':OBJ,'errors':{'type':'array','items':obj({'code':TEXT,'message':TEXT},['code','message'])},'operation_id':{'type':['string','null']}},['operation','destination','scope','outcome','data','errors','operation_id'])
 # Operation-specific successful data requirements.
-DATA_FIELDS={'capabilities':['identity','operations','extensions','methods','profiles'],'list_projects':['projects'],'status':['identity','status'],'maintain':['health','findings','repairs','verification'],'verify':['findings','valid'],'get':['record'],'resolve':['source'],'neighbors':['edges'],'search':['results'],'answer':['answer','evidence','leads','coverage'],'export_okf':['assets'],'resonance_activate':['results'],'native_observation':['observation']}
+DATA_FIELDS={'capabilities':['identity','operations','extensions','methods','profiles'],'list_projects':['projects'],'list_sources':['sources'],'status':['identity','status'],'maintain':['health','findings','repairs','verification'],'verify':['findings','valid'],'get':['record'],'resolve':['source'],'neighbors':['edges'],'search':['results'],'answer':['answer','evidence','leads','coverage'],'export_okf':['assets'],'resonance_activate':['results'],'native_observation':['observation']}
 def schema(op):
     fields,required=(FIELDS.get(op) or EXTENSIONS[op][:2]); fields=dict(fields); required=list(required)
     if op not in UNSCOPED: fields['scope']=SCOPE; required.append('scope')
@@ -80,7 +81,7 @@ def schema(op):
 def output_schema(op):
     result=json.loads(json.dumps(ENVELOPE)); result['properties']['operation']={'const':op}
     fields=DATA_FIELDS.get(op,['receipt'])
-    data_types={'evidence':'array','leads':'array','extensions':'array','methods':'array','profiles':'array','projects':'array','findings':'array','repairs':'array','valid':'boolean','edges':'array','results':'array','assets':'array'}
+    data_types={'evidence':'array','leads':'array','extensions':'array','methods':'array','profiles':'array','projects':'array','sources':'array','findings':'array','repairs':'array','valid':'boolean','edges':'array','results':'array','assets':'array'}
     result['allOf']=[{'if':{'properties':{'outcome':{'enum':['completed','no_op']}}},'then':{'properties':{'data':{'required':fields,'properties':{k:{'type':data_types.get(k,'object')} for k in fields}}}}}]
     return result
 class Fault(Exception):
@@ -459,6 +460,7 @@ class Seam:
         if op=='capabilities':
             return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items()],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL; operator allowlist; no redirects; content digest pinned','reference_search':'ranked fetches bounded remote candidates on demand; offline content discovery is unavailable','refresh':'URL version is content-pinned; a changed URL fails closed; use a new immutable locator for new content','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Private authenticated source adapters not implemented']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
         if op=='list_projects': return done,{'projects':[self.project()]}
+        if op=='list_sources': return done,{'sources':k.list_sources()}
         if op=='status':
             if a.get('operation_id'):
                 job=self.request(a['operation_id'])

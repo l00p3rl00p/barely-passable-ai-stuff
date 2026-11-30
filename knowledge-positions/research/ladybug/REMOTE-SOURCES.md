@@ -53,3 +53,20 @@ budget. Earlier Loomyn independent repeat: 11 files, 23,113 positions, 23,102 ed
 18.66 MB native, 9.08 MB reference; warm median 91.88 vs 369.76 ms; cold 108.45 vs
 335.60 ms; 84/84 verified spans. Native public operation seam and experimental remote
 connector fetch, not wire-to-wire. No source copy remained during remote retrieval.
+
+## Native source inventory
+
+Call `list_sources_ladybug` with the existing project scope, or use the local
+`list_sources` operation. This read-only extension deterministically returns
+the existing native JReceipt source tags and registered JConfig remote locators,
+sorted by source key. Each entry reports key, locator, mode, kind, admitted
+version, position count and admission state. Local locators are root-relative;
+an unadmitted remote registration is explicitly marked registered_pending.
+No filesystem walk, extraction, remote request, enrichment, payload copy or
+additional persistent registry is involved. Scan/rescan remain the existing
+admission operations; standalone removal and safe mode conversion are not
+provided by this inventory operation.
+
+Acceptance checks: empty inventory; local and remote tags in stable order;
+reference and ingest modes distinguished; pending registration distinguished;
+listing works without source access; actual MCP discovery and invocation.

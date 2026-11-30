@@ -46,6 +46,28 @@ class NativeStorage(unittest.TestCase):
                 self.assertEqual(k.audit_snapshot()['problems'],[])
             finally:k.close()
 
+    def test_source_inventory_without_source_access(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            p=pathlib.Path(d); root=p/'sources';root.mkdir();k=Kit(p/'data',root,'test',True)
+            try:
+                self.assertEqual(k.list_sources(),[])
+                admitted(k,'fox.md',FOX.encode(),{'event':{'Text':FOX},'range':[0,len(FOX)]})
+                k.path('fox.md').unlink()
+                for key,mode in [('remote/a','reference'),('remote/b','ingest')]:
+                    k.q('CREATE (n:JConfig {id:$id,value:$v})',id='remote:'+key,
+                        v=encode({'url':'https://example.com/'+key,'mode':mode}))
+                k.q('CREATE (r:JReceipt {sourceKey:$key,version:$v,count:3})',key='remote/a',v='sha256:example')
+                with patch.object(k,'source_bytes',side_effect=AssertionError),patch('remote_sources.fetch',side_effect=AssertionError):
+                    rows=k.list_sources()
+                    self.assertEqual(rows,k.list_sources())
+                self.assertEqual([(r['key'],r['mode'],r['state']) for r in rows],
+                    [('fox.md','ingest','admitted'),('remote/a','reference','admitted'),
+                     ('remote/b','ingest','registered_pending')])
+                self.assertEqual(rows[1]['locator'],'https://example.com/remote/a')
+                self.assertIsNone(rows[2]['version'])
+            finally:k.close()
+
     def test_tree_typed_and_unknown(self):
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d);root=p/'sources';root.mkdir();k=Kit(p/'data',root,'test',True)
@@ -87,13 +109,17 @@ class NativeStorageMCP(unittest.IsolatedAsyncioTestCase):
                 async with ClientSession(r,w) as session:
                     await session.initialize()
                     tools=await session.list_tools()
-                    self.assertEqual(len(tools.tools),15)
+                    self.assertEqual(len(tools.tools),16)
                     async def call(op,**kw):
                         result=await session.call_tool(op+'_ladybug',({} if op in ('capabilities','list_projects') else {'scope':{'project':'test'}})|kw)
                         self.assertFalse(result.is_error,result)
                         return result.structured_content
                     cap=await call('capabilities')
                     self.assertEqual(cap['data']['identity']['implementation_version'],'0.6.0')
+                    inventory=await call('list_sources')
+                    self.assertEqual(inventory['data']['sources'],[{'key':'fox.md','locator':'fox.md',
+                        'mode':'ingest','kind':'file','version':'sha256:'+sha(FOX.encode()),
+                        'count':2,'state':'admitted'}])
                     ranked=await call('search',query='quick brown fox',method='ranked',options={'limit':1})
                     self.assertEqual(ranked['data']['results'][0]['evidence']['text'],FOX)
                     hits=await call('search',query='brown fox',method='lexical')
