@@ -100,7 +100,7 @@ Corrective DSH unchanged scan: 247.445 s, outcome partial, 95 failed source rows
 | grouping | parser-derived hierarchy | hybrid | PARTIAL |
 | relationships | native edges plus evidence validation | hybrid | PARTIAL |
 | health | native snapshot and independent source comparison | hybrid | PARTIAL |
-| transactions | native transaction and journal | hybrid | PARTIAL |
+| transactions | native transaction (historical result) | hybrid | PARTIAL |
 | concurrency | POSIX owner guard; cooperative scan | implementation | PARTIAL |
 | persistence | native checkpoint/reopen | native | PASS |
 | reconstruction | source + durable accepted discoveries | hybrid | PARTIAL |
@@ -137,7 +137,7 @@ Corrective DSH unchanged scan: 247.445 s, outcome partial, 95 failed source rows
 | REC-11 | full reset | Fresh chunk deletion and wire test | PASS | E-NATIVE, E-MCP, E-HIST |
 | REC-12 | reconstruction | Fresh second DB durable finding replay | PASS | E-NATIVE, E-MCP, E-HIST |
 | REC-13 | fresh reopen | Fresh native reopen and public DSH count | PASS | E-NATIVE, E-MCP, E-HIST |
-| REC-14 | interruption | Native transaction abort journal recovery; general crash recovery unverified | PARTIAL | E-NATIVE, E-MCP, E-HIST |
+| REC-14 | interruption | Historical native transaction abort recovery; general crash recovery unverified | PARTIAL | E-NATIVE, E-MCP, E-HIST |
 
 ## Conformance
 | ID | Expected | Observed | Status | Evidence |

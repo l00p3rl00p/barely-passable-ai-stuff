@@ -37,7 +37,6 @@ class Kit:
         except BlockingIOError:
             self.lock.close()
             raise ValueError('database_busy: one Ladybug database owner at a time')
-        self.journal=self.dbpath.with_suffix('.discoveries.jsonl')
         try:
             self.db=lb.Database(str(self.dbpath),buffer_pool_size=int(os.environ.get("JITK_LADYBUG_BUFFER_MB","1024"))*1024*1024,max_num_threads=2,checkpoint_threshold=128*1024*1024); self.c=lb.Connection(self.db)
         except BaseException:
@@ -50,6 +49,7 @@ class Kit:
             EDGE_DDL,
             'CREATE NODE TABLE IF NOT EXISTS JReceipt(sourceKey STRING PRIMARY KEY, version STRING, count INT64)',
             'CREATE NODE TABLE IF NOT EXISTS JUse(id STRING PRIMARY KEY, item STRING, cue STRING, day STRING)',
+            'CREATE NODE TABLE IF NOT EXISTS JRetainedFinding(operationId STRING PRIMARY KEY, item STRING, version STRING, finding STRING)',
             'CREATE NODE TABLE IF NOT EXISTS JConfig(id STRING PRIMARY KEY, value STRING)',
         ]: self.q(q)
         binding=dump({'authority':authority,'root':str(self.root),'native_layout':'universal-0.23.1-typed-v2'})
@@ -498,44 +498,25 @@ class Kit:
                 r['relations'].append(edge); self.edge(edge)
             self.refresh(r)
         return {'status':'complete','id':id,'touch':r['lifecycle']['touch'],'llm_calls':0}
-    def journal_state(self):
-        if not self.journal.exists(): return {},{}
-        pending={}; committed={}
-        for line in self.journal.read_text().splitlines():
-            if not line: continue
-            e=json.loads(line)
-            if 'finding' in e:
-                op=e['finding']['operation_id']
-                if op in pending or op in committed: raise ValueError('duplicate journal intent')
-                pending[op]=e
-            elif 'commit' in e:
-                op=e['commit']
-                if op not in pending: raise ValueError('orphan journal commit')
-                committed[op]=pending.pop(op)
-            elif 'abort' in e:
-                op=e['abort']
-                if op not in pending: raise ValueError('orphan journal abort')
-                pending.pop(op)
-            else: raise ValueError('unknown journal entry')
-        return pending,committed
+    def attached_findings(self,where='',params=None):
+        for id,version,record in self.q('MATCH (n:JItem)'+where+' RETURN n.id,n.version,n.record',**(params or {})):
+            for f in json.loads(record or '{}').get('findings',[]):
+                yield {'id':id,'version':version,'finding':{k:v for k,v in f.items() if k!='status'}}
     def events(self):
-        pending,committed=self.journal_state()
-        if pending: raise ValueError('unresolved journal transaction; inspect native state before reset or retry')
-        return list(committed.values())
-    def reconcile_journal(self):
-        if not self.admin: raise PermissionError('admin required')
-        pending,_=self.journal_state()
-        result=[]
-        for op,e in pending.items():
-            try: r=self.get(e['id'])
-            except ValueError: raise ValueError('unknown native outcome; original record unavailable')
-            accepted=e['finding'] in r['findings']
-            marker={'commit' if accepted else 'abort':op}
-            self.append_event(marker); result.append(marker)
-        return {'status':'complete','reconciled':result}
-    def append_event(self,event):
-        with self.journal.open('a') as stream:
-            stream.write(dump(event)+'\n'); stream.flush(); os.fsync(stream.fileno())
+        retained=[{'id':i,'version':v,'finding':json.loads(f)} for i,v,f in
+                  self.q('MATCH (n:JRetainedFinding) RETURN n.item,n.version,n.finding')]
+        entries=list(self.attached_findings())+retained
+        if len({e['finding']['operation_id'] for e in entries})!=len(entries):
+            raise ValueError('duplicate native finding')
+        return entries
+    def retain_finding(self,event):
+        f=event['finding']; op=f['operation_id']
+        existing=self.q('MATCH (n:JRetainedFinding {operationId:$op}) RETURN n.item,n.version,n.finding',op=op)
+        values=[event['id'],event['version'],dump(f)]
+        if existing and existing!=[values]: raise ValueError('duplicate_conflict')
+        if not existing:
+            self.q('CREATE (:JRetainedFinding {operationId:$op,item:$id,version:$version,finding:$f})',
+                   op=op,id=event['id'],version=event['version'],f=values[2])
     @staticmethod
     def finding_refs(f):
         return f.get('evidence_refs') or [{'id':f['evidence_id'],'qualification':f['qualification'],'quote':f['evidence_quote']}]
@@ -595,13 +576,12 @@ class Kit:
         durable=[e['finding'] for e in events if e['id']==id and e['version']==expected_version]
         if not existing and any(x['operation_id'] not in {y['operation_id'] for y in r['findings']} for x in durable):
             raise ValueError('version_conflict')
-        if not existing: self.append_event(event)
         with self.tx():
             r['findings'].append(f)
             for edge in self.finding_edges(id,expected_version,f):
                 if edge not in r['relations']: r['relations'].append(edge); self.edge(edge)
             r['lifecycle']['touch']=max(2,r['lifecycle']['touch']+1); self.refresh(r)
-        if not existing: self.append_event({'commit':op})
+            self.q('MATCH (n:JRetainedFinding {operationId:$op}) DELETE n',op=op)
         return {'status':'complete','touch':r['lifecycle']['touch'],'id':id,'finding':f}
     @staticmethod
     def vector_matches(r,actual):
@@ -663,7 +643,7 @@ class Kit:
         issues.extend(p for p in snapshot['problems'] if selected(p.get('source_key')))
         record_count=sum(selected(source) for source in snapshot['source_keys'].values())
         try: self.events()
-        except ValueError as e: issues.append({'issue':'journal_pending','detail':str(e)})
+        except ValueError as e: issues.append({'issue':'native_finding_integrity','detail':str(e)})
         verification_cache={}; already=set(); edge_repairs=[]; vector_repairs=[]
         for r in records:
             id=r['id']; state=self.snapshot_state(r,snapshot)
@@ -704,13 +684,14 @@ class Kit:
         if not self.admin or confirm!=operation: raise PermissionError('explicit admin and matching confirmation required')
     def reset_enrichment(self,scope: str,confirm: str,ids=None):
         self.require_reset(confirm,'reset_enrichment_ladybug')
-        rows=[]; edges=[]
+        rows=[]; edges=[]; retained=[]
         for r in self.records(scope):
             if ids is not None and r['id'] not in ids: continue
             removed=[e for e in r['relations'] if e['origin'] in ('accepted-discovery','deterministic-enrichment')]
             if not removed and r['lifecycle']['touch']==0 and not r['findings'] and r['proximity']=={'status':'unknown'}: continue
             edges.extend(sha(dump(e)) for e in removed)
             r['relations']=[e for e in r['relations'] if e not in removed]
+            retained.extend({'id':r['id'],'version':r['source']['version'],'finding':{k:v for k,v in f.items() if k!='status'}} for f in r['findings'])
             r['findings']=[]; r['proximity']={'status':'unknown'}; r['lifecycle']={'touch':0}
             author=r['evolution']['author_sha256']; machine=sha(dump([])); logical=sha(dump([author,machine]))
             r['evolution'].update(machine_sha256=machine,logical_sha256=logical)
@@ -718,6 +699,7 @@ class Kit:
             rows.append(dict(id=p['id'],record=p['record'],machineHash=machine,logicalHash=logical))
         if rows:
             with self.tx():
+                for event in retained: self.retain_finding(event)
                 if edges: self.q('MATCH ()-[e:JEdge]->() WHERE e.edgeKey IN $keys DELETE e',keys=edges)
                 self.q("UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.record=row.record,n.machineHash=row.machineHash,n.logicalHash=row.logicalHash,n.touch=0,n.vec=NULL,n.searchable=''",rows=rows)
         return {'status':'complete','durable_findings_retained':True}
@@ -729,6 +711,7 @@ class Kit:
         where='' if scopekey=='.' else ' WHERE n.sourceKey=$key OR n.sourceKey STARTS WITH $prefix'
         params={} if not where else {'key':scopekey,'prefix':scopekey+'/'}
         with self.tx():
+            for event in self.attached_findings(where,params): self.retain_finding(event)
             ids=[i for i, in self.q('MATCH (n:JItem)'+where+' RETURN n.id',**params)]
             observations=[i for i, in self.q('MATCH (n:JNative)'+where+' RETURN n.id',**params)]
             if ids and not _preserve_use:
@@ -869,7 +852,7 @@ class Kit:
         return r
     def reset_schema(self): return {'status':'unsupported','reason':'preserve existing schema; administrative deployment not implemented'}
 
-OPERATIONS=['scan','rescan','get','resolve','neighbors','search','enrich_deterministic','enrich','maintain','status','list_projects','reset_enrichment','reset_all','reset_knowledge','reset_schema','capabilities','export_okf','retrieve','reinforce','activation','reset_resonance','native_observation','verify','reconcile_journal']
+OPERATIONS=['scan','rescan','get','resolve','neighbors','search','enrich_deterministic','enrich','maintain','status','list_projects','reset_enrichment','reset_all','reset_knowledge','reset_schema','capabilities','export_okf','retrieve','reinforce','activation','reset_resonance','native_observation','verify']
 def cooperative_scan(db,root,authority,admin,scope='.'):
     """One native owner at a time; publish each source before the next opens.
     No secondary server/store. A pending consumer can read between sources.
@@ -896,7 +879,7 @@ def cooperative_scan(db,root,authority,admin,scope='.'):
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--db',required=True); p.add_argument('--root',required=True); p.add_argument('--authority',required=True); p.add_argument('--admin',action='store_true'); p.add_argument('--cooperative',action='store_true',help='release native owner after each scanned source'); p.add_argument('--wait-lock',action='store_true',help='wait for current native owner'); p.add_argument('operation'); p.add_argument('args',nargs='?',default='{}'); a=p.parse_args()
     legacy_op=a.operation.removesuffix('_ladybug')
-    legacy_admin={'scan','rescan','enrich_deterministic','reset_enrichment','reset_all','reset_knowledge','reset_schema','reset_resonance','reconcile_journal'}
+    legacy_admin={'scan','rescan','enrich_deterministic','reset_enrichment','reset_all','reset_knowledge','reset_schema','reset_resonance'}
     if legacy_op in legacy_admin and not a.admin:
         print(json.dumps({'status':'blocked','code':'unauthorized','message':'Administrative execution context required'})); return
     if a.cooperative:
@@ -912,7 +895,7 @@ def main():
     except RuntimeError as e:
         if a.operation=='mcp':
             print('native database unavailable: '+str(e),file=sys.stderr); raise SystemExit(1)
-        print(json.dumps({'status':'failed','code':'native_failure','message':'Native database open failed; preserve source and discovery journal, reconstruct derived projection','detail':str(e)})); return
+        print(json.dumps({'status':'failed','code':'native_failure','message':'Native database open failed; preserve authoritative source and native accepted findings','detail':str(e)})); return
     try:
         if a.operation in ('request','session'):
             from mcp_seam import Seam

@@ -144,22 +144,43 @@ class NativeTest(unittest.TestCase):
     self.assertEqual(health['health'],'issues')
     self.assertTrue(any(x['issue']=='corrupt_edge_payload' for x in health['issues']))
    finally:k.close()
- def test_journal_abort_retry(self):
+ def test_native_finding_atomicity(self):
   with tempfile.TemporaryDirectory() as d:
    p=pathlib.Path(d); root=p/'src';root.mkdir();(root/'a.txt').write_text('alpha')
    k=Kit(p/'data.lbdb',root,'fixture',True)
    try:
-    k.scan(); a=k.search('alpha')[0]['id']; v=k.get(a)['source']['version']
+    # Controlled emitter-boundary fixture: real native transaction, no extractor changes.
+    from jitk_ladybug import dump
+    from native_observations import PARSER
+    raw=b'alpha'; key='a.txt'; v='sha256:'+sha(raw)
+    obs={'parser':PARSER,'payload':[{'ordinal':0,'kind':'text','payload':dump('alpha')}],'completion':'complete','diagnostic':None}
+    ref=identity(k.authority,key,v,'native','source'); k.store_observation(ref,key,v,obs)
+    records=k.make_records(key,raw,obs)
+    with k.tx():
+     for r in records: k.save(r)
+     for r in records:
+      for e in r['relations']: k.edge(e)
+    a=records[0]['id']
     original=k.refresh
     def native_failure(r):
      k.q('CREATE (n:JItem {id:$id})',id=a)
     k.refresh=native_failure
     with self.assertRaises(RuntimeError): k.enrich(a,v,'discovery','Finding',a,'op','Verified reference','alpha')
     self.assertEqual(k.get(a)['lifecycle']['touch'],0)
-    self.assertTrue(any(i['issue']=='journal_pending' for i in k.status()['issues']))
-    self.assertEqual(k.reconcile_journal()['reconciled'],[{'abort':'op'}])
+    self.assertEqual(k.events(),[])
     k.refresh=original
     self.assertEqual(k.enrich(a,v,'discovery','Finding',a,'op','Verified reference','alpha')['touch'],2)
     self.assertEqual(len(k.events()),1)
+    self.assertEqual(k.q('MATCH (n:JRetainedFinding) RETURN count(n)'),[[0]])
+    k.reset_enrichment('.','reset_enrichment_ladybug')
+    self.assertEqual(k.get(a)['findings'],[])
+    self.assertEqual(k.q('MATCH (n:JRetainedFinding) RETURN count(n)'),[[1]])
+    event=k.events()[0]
+    self.assertEqual(k.accept_finding(a,v,event['finding'])['touch'],2)
+    self.assertEqual(k.q('MATCH (n:JRetainedFinding) RETURN count(n)'),[[0]])
+    k.reset_all('.','reset_all_ladybug')
+    self.assertEqual(k.q('MATCH (n:JItem) RETURN count(n)'),[[0]])
+    self.assertEqual(k.events(),[event])
+    self.assertFalse(any(f.suffix in ('.json','.jsonl','.xml') for f in p.iterdir()))
    finally:k.close()
 if __name__=='__main__': unittest.main()

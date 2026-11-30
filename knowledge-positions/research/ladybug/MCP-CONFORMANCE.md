@@ -34,11 +34,10 @@ Consumer role is OS-owned stdio without --admin, not a caller-supplied identity.
 ## Native extensions
 
 native_observation_ladybug: read stored native parser output.
-native_reconcile_journal_ladybug: trusted administrator reconciles the existing durable intent/commit journal against native state. Both are separately declared with input and output schemas. Legacy CLI is retained for compatibility; this standardized wire contract is the MCP entry point and delegates to the existing Kit methods.
 
 ## Retry behavior
 
-For every exposed mutation, the seam persists request ID, canonical payload fingerprint, execution role and result in the existing native JConfig table. No additional database. Identical acknowledged request returns the actual recorded envelope even after restart; different payload conflicts; pending receipt returns unknown_outcome, never reruns. Status polling is read-only and does not perform maintenance. A crash between native commit and receipt acknowledgement can leave unknown state. Administrator must reconcile actual native effects before issuing another request; full crash-window automated reconciliation is not claimed. Existing discovery-journal reconciliation is separate from general request receipts. Request log retained across reset_all so reset retries cannot destroy later admissions.
+For every exposed mutation, the seam persists request ID, canonical payload fingerprint, execution role and result in the existing native JConfig table. No additional database. Identical acknowledged request returns the actual recorded envelope even after restart; different payload conflicts; pending receipt returns unknown_outcome, never reruns. Status polling is read-only and does not perform maintenance. A crash between native commit and receipt acknowledgement can leave unknown state. Administrator must reconcile actual native effects before issuing another request; full crash-window automated reconciliation is not claimed. Accepted findings and their native updates share one transaction. Request log retained across reset_all so reset retries cannot destroy later admissions.
 
 ## Independent adversarial review and correction
 

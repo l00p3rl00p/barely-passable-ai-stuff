@@ -53,11 +53,10 @@ FIELDS={
  'resonance_reinforce':({'id':ID,'cue':TEXT,'retrieval_id':TEXT},['id','cue','retrieval_id']),
  'resonance_reset':({'confirm':BOOL,'ids':IDS},['confirm'])}
 EXTENSIONS={
- 'native_observation':({'id':ID},['id'],'Read stored parser observation'),
- 'native_reconcile_journal':({},[],'Admin: reconcile durable discovery intents against native state')}
+ 'native_observation':({'id':ID},['id'],'Read stored parser observation')}
 UNSCOPED={'capabilities','list_projects'}
-MUTATIONS={'scan','rescan','admit','enrich_deterministic','enrich','put_vector','upsert_relation','maintain','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reinforce','resonance_reset','native_reconcile_journal'}
-ADMIN={'scan','rescan','admit','enrich_deterministic','put_vector','upsert_relation','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reset','native_reconcile_journal'}
+MUTATIONS={'scan','rescan','admit','enrich_deterministic','enrich','put_vector','upsert_relation','maintain','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reinforce','resonance_reset'}
+ADMIN={'scan','rescan','admit','enrich_deterministic','put_vector','upsert_relation','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reset'}
 UNSUPPORTED={'admit':'External scanner observation admission not wired', 'put_vector':'External profile validation not implemented','upsert_relation':'External edge admission not implemented','import_okf':'Portable import not implemented','reset_schema':'Existing schema preserved; no administrative schema reset'}
 OUTCOMES=['completed','no_op','accepted','running','partial','failed','blocked','unsupported','unknown']
 ENVELOPE=obj({'operation':TEXT,'destination':{'const':DEST},'scope':{'anyOf':[SCOPE,{'type':'null'}]},'outcome':{'enum':OUTCOMES},'data':OBJ,'errors':{'type':'array','items':obj({'code':TEXT,'message':TEXT},['code','message'])},'operation_id':{'type':['string','null']}},['operation','destination','scope','outcome','data','errors','operation_id'])
@@ -200,7 +199,7 @@ class Seam:
     def execute(self,op,a,oid):
         k=self.k; done='completed'; no='no_op'
         if op=='capabilities':
-            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'read-only' if n=='native_observation' else 'admin journal reconciliation','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items()],'methods':['exact','lexical','structural','vector'],'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
+            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items()],'methods':['exact','lexical','structural','vector'],'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
         if op=='list_projects': return done,{'projects':[self.project()]}
         if op=='status':
             if a.get('operation_id'):
@@ -304,7 +303,7 @@ class Seam:
                 try: records.append(self.get(i))
                 except (ValueError,KeyError,TypeError,AttributeError): findings.append({'id':i,'issue':'native_payload_mismatch'})
             try: k.events()
-            except ValueError as e: findings.append({'issue':'journal_pending','detail':str(e)})
+            except ValueError as e: findings.append({'issue':'native_finding_integrity','detail':str(e)})
             for r in records:
                 id=r['id']
                 for issue in k.verify_record(id):
@@ -336,9 +335,10 @@ class Seam:
             if op=='rebuild':
                 supplied=self.validate_external(a['accepted_findings'],findings)
                 existing={e['finding']['operation_id'] for e in findings}
-                for event in supplied:
-                    if event['finding']['operation_id'] not in existing:
-                        k.append_event(event); k.append_event({'commit':event['finding']['operation_id']}); existing.add(event['finding']['operation_id'])
+                with k.tx():
+                    for event in supplied:
+                        if event['finding']['operation_id'] not in existing:
+                            k.retain_finding(event); existing.add(event['finding']['operation_id'])
                 findings=k.events()
             if op=='reset_all':
                 counts={table:k.q(f'MATCH (n:{table}) RETURN count(n)')[0][0] for table in ('JItem','JNative','JNativeChunk','JReceipt','JUse')}
@@ -378,7 +378,6 @@ class Seam:
             count=k.q('MATCH (n:JUse) WHERE n.item=$i AND n.cue=$c AND n.day=$d RETURN count(n)',i=a['id'],c=a['cue'],d=day)[0][0]
             return (no if res['status']=='unchanged' else done),{'receipt':{'id':a['id'],'date':day,'cue':a['cue'],'count':count}}
         if op=='native_observation': return done,{'observation':k.native_observation(a['id'])}
-        if op=='native_reconcile_journal': return done,{'receipt':k.reconcile_journal()}
         raise Fault('unsupported_operation','Operation not implemented','unsupported')
 
 def serve(kit):

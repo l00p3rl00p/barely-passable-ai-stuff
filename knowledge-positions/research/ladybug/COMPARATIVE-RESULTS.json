@@ -186,7 +186,7 @@
     },
     {
       "capability": "transactions",
-      "mechanism": "native transaction and journal",
+      "mechanism": "native transaction (historical result)",
       "responsibility": "hybrid",
       "status": "PARTIAL",
       "evidence": [
@@ -1284,7 +1284,7 @@
       "id": "REC-14",
       "status": "PARTIAL",
       "expected": "interruption",
-      "observed": "Native transaction abort journal recovery; general crash recovery unverified",
+      "observed": "Historical native transaction abort recovery; general crash recovery unverified",
       "evidence": [
         "E-NATIVE",
         "E-MCP",
