@@ -21,6 +21,8 @@
 | Structural / lexical / graph / vector retrieval (separate rows) | | | | |
 | Deterministic grouping / relationships | | | | |
 | Health / transactions / concurrency / persistence | | | | |
+| Native physical maintenance / reclamation / index health | | | | |
+| Independent logical knowledge health | | | | |
 | Reconstruction / resonance / portability | | | | |
 
 ## C. Corpus profile and manifest
@@ -129,10 +131,25 @@ Use disposable projections for destructive/fault-injection tests. Never destroy 
 | Structural / lexical / graph / vector / deterministic answer | | | ms | | |
 | Original-source resolution | | | ms | | |
 | Maintenance / independent verification / reconstruction | | | s | | |
-| Database footprint / peak RSS | | | bytes | | |
+| Original source bytes (fixed manifest) | | | bytes | | |
+| Database footprint before native maintenance | | | bytes | | |
+| Database footprint after native maintenance | | | bytes | | |
+| Storage amplification after native maintenance | | | ratio | | |
+| Peak RSS | | | bytes | | |
 | Compulsory LLM calls | | | count | | |
 
 For short repeatable operations target one fresh-process call (not necessarily cold OS cache) and 20 warm calls using identical requests. Preserve raw samples, median, nearest-rank p95 (n=20 is descriptive), timing boundary and environment. For expensive operations report individual runs. Report unmeasured as null, not zero. Do not rank unlike environments without qualification.
+
+### Native maintenance and storage comparability
+
+Record the native maintenance mechanism, mode (automatic/manual), policy and scope, operation receipts, duration, status, and independent logical health/retrieval checks before and after. Measure an isolated equivalent corpus projection with the same declared retention and index policy; include the database, necessary indexes, WAL/sidecars and retained versions consistently. Disclose separately temporary artifacts, shared branches, unrelated fixtures, caches, and apparent versus allocated bytes. Do not attribute a shared cluster's footprint to a single corpus or compare it to an isolated database.
+
+| Corpus/scope | Source bytes | Pre-maintenance database bytes | Native mechanism/policy | Post-maintenance database bytes | Reclaimed bytes | Post-maintenance amplification | Health verified | Evidence ID |
+|---|---:|---:|---|---:|---:|---:|---|---|
+
+Reclaimed bytes = pre-maintenance minus post-maintenance bytes (negative if growth occurred); amplification = post-maintenance footprint / admitted original source bytes. Report null when unavailable, incomparable, or the denominator is zero; do not estimate a missing measurement. When no manual action is needed, verify the engine's native automatic maintenance and measure its settled state. Record a clean reconstruction separately if used to distinguish live-record representation overhead from retained history. Do not require shrinkage as a universal pass criterion.
+
+In machine-readable `performance`, use the metric names in the preceding table, bytes or ratio units, corpus revision, scope, measurement basis (apparent/allocated), native maintenance status/policy and evidence references. Preserve before/after logical integrity checks under `recovery_tests` as supplemental evidence, without changing the normative scenario IDs. The [native maintenance lesson](IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#cross-target-lesson-native-storage-maintenance-is-part-of-graph-health) lists illustrative native mechanisms.
 
 ## J. Evidence sample (illustrative, not execution)
 
@@ -185,6 +202,10 @@ Illustrative comparison layout (not results):
 | Eligible sources admitted | — | — |
 | First retrievable (s) | — | — |
 | Total ingestion (s) | — | — |
+| Original source bytes | — | — |
+| Database bytes before native maintenance | — | — |
+| Database bytes after native maintenance | — | — |
+| Post-maintenance storage amplification | — | — |
 | Blind correctness /10 | — | — |
 | Blind evidence /10 | — | — |
 | Blind coverage /10 | — | — |

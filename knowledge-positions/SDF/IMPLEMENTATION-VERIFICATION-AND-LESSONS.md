@@ -20,6 +20,27 @@ Record observations, evidence, confirmed root cause or hypothesis, lesson, imple
 
 Classify each lesson as UNIVERSAL, NATIVE, IMPLEMENTATION or ENVIRONMENT. Only a demonstrated universal deficiency warrants a proposed surgical change to the exact normative document/section/requirement. Fix implementation mistakes within the implementation.
 
+### Cross-target lesson: native storage maintenance is part of graph health
+
+Logical correctness alone does not establish a healthy, economical knowledge store. A destination may retain obsolete versions, unused branches, transaction logs, free pages, stale indexes or fragmented files after the knowledge graph has been repaired. Use the destination's own supported maintenance lifecycle rather than implementing another storage engine inside JITK.
+
+- **Level 1 — native system health:** inventory native capabilities and their actual operating state; use or verify engine-managed compaction, reclamation, checkpointing, index maintenance and consistency checks as applicable. Document what happens automatically and what requires a scheduled or authorized call. Do not force a maintenance operation the engine does not need.
+- **Level 2 — independent knowledge health:** mechanically check canonical identity, current source coverage, evidence, relationships, orphaned or broken links, enrichment integrity and applicable retrieval access. Diagnose, repair through the destination's native mechanisms where available, and independently verify the result. Native storage health does not prove knowledge health, and vice versa.
+- Status can report both levels without mutating data. Maintenance runs behind the admission/retrieval path; coordinate native locks, writers, active branches and retention policies. Preserve authoritative sources and durable accepted discoveries; derived projections remain rebuildable. A reset or reconstruction is a legitimate recovery option, not a failure of principle.
+
+Illustrative native mechanisms (not prescribed implementations or claims of successful execution):
+
+| Destination | Native maintenance examples | What the evaluator checks |
+|---|---|---|
+| OmniGraph 0.15.0 | `optimize` (compaction/index reconciliation); `cleanup` (obsolete unpinned versions and forks); branch-specific `index build` | Correct retention, maintenance execution, physical reclamation and live KP/edge retrieval; optimization alone does not perform version GC. Direct maintenance requires coordination with writers. |
+| [SQLite](https://sqlite.org/lang_vacuum.html) | `VACUUM`, configured auto-vacuum | Free-page reuse versus actual file reclamation; preserved records and indexes. |
+| [PostgreSQL](https://www.postgresql.org/docs/current/routine-vacuuming.html) | Autovacuum/routine `VACUUM`; selective full rewrite when necessary | Dead tuple reclamation, index/statistics health; distinguish reusable space from returned disk space and account for locking. |
+| [Ladybug](https://docs.ladybugdb.com/cypher/transaction/) | `CHECKPOINT`; [configured checkpoint threshold](https://docs.ladybugdb.com/cypher/configuration/) | WAL consolidation and persistent availability; checkpointing alone is not evidence of physical compaction or shrinkage. Discover supported reclamation or rebuild mechanisms for the tested version. |
+| [ClickHouse](https://clickhouse.com/resources/engineering/clickhouse-optimize-table-final) | Native background merges, configured lifecycle policies | Observe pending parts/merges and actual storage; avoid forced routine large merges merely to satisfy a checklist. |
+| Human-readable Markdown/Obsidian vault | Native link-aware rename/move and backlink discovery; filesystem/history retention where configured | Links remain resolvable after change, orphan diagnosis agrees with independent checks; distinguish vault content from retained Git/history and application caches. |
+
+Observed motivation: the [OmniGraph evaluation](https://github.com/l00p3rl00p/quatrus-scratchpad/tree/ae61e6eb33621aca015618c6407bc718a709da20/jitk/rust-scanner/omnigraph-writer) admitted 5,601,946 original bytes, but its shared test cluster contained multiple benchmark branches, disposable fixtures and history. The recorded final apparent footprint was 551,432,389 bytes; native optimize/cleanup were absent from its maintainer. This does not establish isolated corpus storage amplification or the amount reclaimable. The lesson is UNIVERSAL; repair and native execution evidence belong to the independent implementation. Do not label the correction applied until executed and verified.
+
 ## 2. Observed runtime evidence
 
 Identify implementation and pinned framework revisions, native engine/runtime versions, configuration, machine/storage constraints and exact source revisions. For each test preserve command/public request, input, expected and actual output, timing, status, errors and evidence ID. Preserve actual output (or an immutable reference to it), redact secrets, and label summaries/excerpts. Separate test assertions from observed native results.
