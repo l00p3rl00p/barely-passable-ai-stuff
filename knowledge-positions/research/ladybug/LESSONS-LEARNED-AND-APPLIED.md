@@ -2,7 +2,7 @@
 
 Target-specific report, not a normative framework change. See [comparative results](COMPARATIVE-RESULTS.json) and [real corpus report](REAL-CORPUS-TEST.md).
 
-**2026-11-30 update:** the newest lessons, including c6d0eaa and its limits, are in "Round 2 lessons" at the end of this file. Acceptance remains **NO-GO**.
+**2026-11-30 update:** Round 2 evidence remains historical; the latest installation/retrieval recovery is recorded at the end of this file. Acceptance remains **NO-GO**.
 
 ## Current corrective red-team cycle (2026-11-30)
 
@@ -120,3 +120,18 @@ Newer than the section above. Full detail: [review report](reviews/2026-11-30/RE
 - **Memory.** 1024 MiB is the kit's cap, not Ladybug's default. [M] At Ladybug's native default (19.2 GiB on a 24 GiB Mac) the exact DSH manifest passes; at the 1 GiB cap it also passed twice when the Python driver's statement cache was cleared after each COPY (scratch only; ladybug-python PR 84, not in the installed release, was not run). So "2048 MB" is not the only way it completes. Nothing was changed in the product. The 10 GB Linux box was not tested.
 - **"80%".** The docs state it for the CLI (and Explorer). The library default comes from the Python docstring and source.
 - **Search.** The overall poor-search verdict is **withdrawn pending a recheck** through the JITK MCP. The listed items remain observations from those runs. Whether they are acceptance failures is an owner decision; the "listed with the mandatory failures" wording above should not be read as settled.
+
+
+## Round 3 — installation recovery and correct self-use (2026-11-30)
+
+Tested implementation 0.5.0, commit `d75ddfbec893c9d5f4c9bc7e7003133404bf9e6d`, SDF 1.4.0 pin `98779dbfadb4bd3d51485045a8b49207b42cc184`, Ladybug 0.23.1, MCP SDK 2.3.0, Python 3.12, Linux x86-64. Recovery was on the existing Q JITK database materialized in a fresh workspace, not the other reviewer's Mac and not a clean corpus benchmark. See [runtime evidence](OBSERVED-RUNTIME-EVIDENCE.txt#) (Round 3 at end), the [review](reviews/2026-11-30/README.md) and installation guidance at `ce8615a4648eeececfb72276a79688b96c5a1b91`.
+
+| ID / class | Observed failure or lesson | Applied correction and result | Remaining limitation |
+|---|---|---|---|
+| L-05 ENVIRONMENT | Fresh workspace had no checkout, runtime or adapter; pinned packages alone did not make MCP operational. Native JSON automatic download failed through the engine. | Recovered intended checkout and pinned Python dependencies. Downloaded the exact official engine-requested Linux binary through the host HTTPS configuration and placed it in the engine-created cache. Actual public capability call and stdio initialization then completed. | Shared Rust adapter was not restored in this session; new ingestion unverified. No substitute parser. |
+| L-06 UNIVERSAL | Persistent native database restored but bound original source directory was empty. Search found recorded KPs but returned inaccessible evidence. | Preserved same database and scope. Recovered implementation document from Git commit c6d0eaa by exact recorded SHA-256 and resolved it successfully. Recovered official MCP specification and Ladybug docs under their exact recorded keys; verified excerpts returned. | Entire original corpus not recovered; remaining misses cannot establish absence. No reset/rescan or production DB replacement. |
+| L-07 IMPLEMENTATION | Older README/runbook/skill advertised old SDF or old search limitations; a hybrid request listing graph as a base method was rejected by live schema. | Updated existing docs/skill at ce8615a; use live capability discovery and graph hops separately from hybrid base methods. Actual corrected hybrid calls executed. | Compound search remains bounded and partial; no blanket ranking or coverage claim. |
+| L-08 UNIVERSAL | Review mixed versions, corpora and test configurations, and sometimes substituted grep, guessed exact paths or detached graph analysis over manually chosen hits for native discovery. | Historical report preserved with its corrections. Use actual installed revision, project, capabilities, ranked/compound retrieval, evidence and coverage; separate independent ground-truth checks from consumer evaluation. | Latest other-agent runtime not accessed or modified; do not attribute all older failures to usage. |
+| L-09 UNIVERSAL | Zero vector hits before enrichment, inaccessible source, and wrong-scope results can look like missing knowledge. | Distinguish candidate discovery, method prerequisites, source currency, coverage and exact verification; report partial/unknown instead of a negative fact. | Lexical-hash proximity is not semantic embedding; do not claim otherwise. |
+
+**Acceptance remains NO-GO.** Retrieval recovery is not new admission certification, full corpus recovery, native reclamation or a solution to earlier same-record payload duplication. Cross-target application belongs to the SDF verification guidance, not a Ladybug-specific architecture change.

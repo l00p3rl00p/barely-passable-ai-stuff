@@ -55,3 +55,17 @@ Final corrected full DSH status exit=0
 Health result raw summaries and samples: comparison-evidence/health-summary.json. Full raw health outputs were large; this summary is explicitly not full raw log.
 
 Actual public CLI commands/results, receipt and warm timing samples: comparison-evidence/*.json. Public trace removes huge repeated native/bytes payloads, retaining exact source locators and hashes.
+
+
+=== Round 3: actual installation recovery, 2026-11-30 (observed summaries, not raw transcript) ===
+Checkout d75ddfbec893c9d5f4c9bc7e7003133404bf9e6d; SDF 1.4.0 98779dbfadb4bd3d51485045a8b49207b42cc184.
+Python 3.12, ladybug 0.23.1, mcp 2.3.0, pyarrow 26.0.1, Linux x86-64. Restored existing q-jitk.lbdb (227 MiB displayed); no destructive operation or new ingestion.
+Actual MCP ClientSession.initialize initially failed: native database unavailable: IO exception: Failed to download extension: json at URL https://extension.ladybugdb.com/v0.23.0/linux_amd64/json/libjson.lbug_extension (ERROR: Could not establish connection).
+Host HTTPS GET of that exact official URL succeeded (855032 bytes ELF x86-64 shared object); installed to ~/.lbdb/extension/0.23.0/linux_amd64/json/libjson.lbug_extension (engine-created path).
+Public request capabilities completed. Real stdio initialize, list_tools (15 consumer tools), capabilities (implementation 0.5.0, SDF 1.4.0, 10 methods, 14 graph algorithms), list_projects (q-jitk) completed.
+Hybrid search with options.methods [ranked,fuzzy,graph] failed invalid_input: graph not in base method enum. Corrected to [ranked,fuzzy] and hops=1.
+Initial unscoped query stateless MCP streamable HTTP: 12.05s partial, three candidates but no exact excerpts (source root missing; remote budget/coverage limitations). Restored implementation document from c6d0eaac46a38314c9ce0afd5cb1c526049357d4, recorded SHA-256 47be9f42de5e9e7d2686339e4c0d6b361ab37dc6adafdafce9a64f88e4098eda; public resolve completed, byte span [0,17561].
+Restored MCP spec from 1f91d4918d3ac1bcba1ecfa06832c2ef1429994c: streamable-http.mdx SHA-256 7e3219370e5921c0ad4e4ccc4c1d2f3648ad6820516491a5bd4f0471940824c9, changelog.mdx ffa5c93d58138bc9d3981e8c05693332a07a3771001c98bd2f87400a4380654a; both matched recorded versions.
+Real stdio search: hybrid [ranked,fuzzy], limit=3, hops=1, remote_limit=0, source_prefix=mcp-spec/: stateless MCP streamable HTTP 4.09s partial; exact verified excerpts from both restored 2026-07-28 sources. One older source inaccessible.
+Same request options with source_prefix=ladybug-docs/: memory question 5.94s partial; full text/vector question 4.66s partial. In both initial calls docs had been restored to wrong path, so no verified excerpts. Corrected root to recorded ladybug-docs/src/content/docs/ from official docs db6b7c5. Public CLI request (same seam) repeated memory question: partial, exact evidence from CLI and bulk insert docs; concurrency hit exact but no excerpt. Not a full-corpus benchmark.
+Documentation/skill correction published ce8615a4648eeececfb72276a79688b96c5a1b91. Other agent's separate installation not verified. Adapter unavailable, no fresh scan, full conformance NO-GO.
