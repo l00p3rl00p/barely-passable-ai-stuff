@@ -414,7 +414,7 @@ class NativeMCP(unittest.IsolatedAsyncioTestCase):
                     await call(s,'verify','completed',ids=[b])
                     await call(s,'enrich_deterministic','completed',ids=[b],sources=['b.md'])
                     await call(s,'enrich_deterministic','no_op',ids=[b],sources=['a.md'])
-                    await call(s,'search','completed',query='Graph',method='vector',options={'limit':1})
+                    await call(s,'search','partial',query='Graph',method='vector',options={'limit':1})
                     await call(s,'maintain','completed',apply=False)
                     await call(s,'maintain','completed',apply=True)
                     target={'id':a,'expected_source_version':rec['source']['version']}

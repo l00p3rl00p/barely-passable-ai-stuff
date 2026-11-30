@@ -55,3 +55,5 @@ Source: [M] round-2 self-use log and the documentation reingest of 2026-11-30; t
 - Hits carry only identity and source on the public MCP; resolve to see text.
 - A `completed` vector search with no hits can mean the records are simply unenriched.
 - Large databases answer slowly (minutes at about 600 thousand records).
+
+For deep investigations, prefer one deterministic hybrid context request with selected methods (ranked, fuzzy, vector, resonance) and bounded graph hops; inspect method signals, source groups, verified evidence and limitations. Direct code callers use kit.search_context; neither MCP nor model execution is required to assemble context. Use source_mode for approved HTTPS scans; see REMOTE-SOURCES.md.

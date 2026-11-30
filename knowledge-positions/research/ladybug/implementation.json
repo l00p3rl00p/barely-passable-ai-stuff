@@ -4,7 +4,7 @@
   "spec_revision": "98779dbfadb4bd3d51485045a8b49207b42cc184",
   "record_contract": "ukc/1",
   "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug",
-  "implementation_version": "0.4.0",
+  "implementation_version": "0.5.0",
   "destination": "ladybug",
   "roles": [
     "scanner",
@@ -107,7 +107,7 @@
     },
     "SDF-MCP-02": {
       "status": "unverified",
-      "evidence": "Operational MCP upgrade; execute the complete checklist, no conformance claim."
+      "evidence": "Remote HTTPS modes and deterministic multi-method context; full SDF checklist remains no-go pending independent review."
     },
     "SDF-ARCH-01": {
       "status": "unverified",

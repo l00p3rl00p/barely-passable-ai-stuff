@@ -11,6 +11,7 @@ from native_observations import extract as parse, writer_units, PARSER, stable_o
 from native_bulk import execute, copy_table, NATIVE_SCHEMA
 from compact_record import ITEM_SCHEMA, NAMES, SELECT, DDL, LEXICAL, pack, unpack, EDGE_SCHEMA, EDGE_NAMES, EDGE_SELECT, EDGE_DDL, pack_edge, unpack_edge, pack_finding, unpack_finding
 import pyarrow as pa
+import remote_sources as remote
 
 def dump(x): return json.dumps(x, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
 def sha(x): return hashlib.sha256(x if isinstance(x,bytes) else x.encode()).hexdigest()
@@ -30,7 +31,7 @@ def vector(text):
 
 class Kit:
     def __init__(self,db,root,authority,admin=False,wait_lock=False):
-        self.retrieved=set(); self.root=Path(root).resolve(strict=True); self.authority=authority; self.admin=admin
+        self.remote_cache={}; self.remote_fetch_budget=None; self.remote_fetches=0; self.remote_observation_cache={}; self.retrieved=set(); self.root=Path(root).resolve(strict=True); self.authority=authority; self.admin=admin
         self.dbpath=Path(db).resolve()
         if self.dbpath.is_relative_to(self.root): raise ValueError('database must be outside source scope')
         self.dbpath.parent.mkdir(parents=True,exist_ok=True)
@@ -98,6 +99,37 @@ class Kit:
         p=(self.root/key).resolve()
         if not p.is_relative_to(self.root): raise ValueError('source_inaccessible')
         return p
+    def remote_meta(self,key):
+        row=self.q("MATCH (n:JConfig {id:$id}) RETURN n.value",id='remote:'+key)
+        return json.loads(row[0][0]) if row else None
+    def source_bytes(self,key):
+        meta=self.remote_meta(key) if key.startswith('remote/') else None
+        if not meta: return self.path(key).read_bytes()
+        if remote.locator(meta['url'])!=key: raise ValueError('corrupt_record')
+        if key not in self.remote_cache:
+            if self.remote_fetch_budget is not None and self.remote_fetches>=self.remote_fetch_budget: raise ValueError('source_inaccessible')
+            self.remote_fetches+=1
+            if len(self.remote_cache)>=4: self.remote_cache.clear()
+            self.remote_cache[key]=remote.fetch(meta['url'])
+        return self.remote_cache[key]
+    def scan_remote(self,url,mode):
+        if not self.admin: raise PermissionError('administrative execution context required')
+        key=remote.locator(url); meta=self.remote_meta(key)
+        if meta and meta['mode']!=mode: raise ValueError('version_conflict')
+        if not meta and self.path(key).exists(): raise ValueError('version_conflict')
+        raw=remote.fetch(url); version='sha256:'+sha(raw)
+        receipt=self.q('MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count',k=key)
+        if receipt:
+            if receipt[0][0]!=version: raise ValueError('source_changed')
+            return {'key':key,'status':'unchanged','count':receipt[0][1],'source_mode':mode,'url':url}
+        obs=parse(raw,key)
+        if obs['completion']!='complete': raise ValueError('incomplete_native_payload')
+        native_id=identity(self.authority,key,version,'native','source')
+        self.remote_cache[key]=raw
+        # Metadata is an authoritative locator, never a source payload copy.
+        self.q('MERGE (n:JConfig {id:$id}) SET n.value=$v',id='remote:'+key,v=dump({'url':url,'mode':mode}))
+        rows=self.admit_pending([(native_id,key,version,obs,raw)],references={native_id:url} if mode=='reference' else {})
+        return {**rows[0],'source_mode':mode,'url':url}
     def files(self,scope):
         p=self.path(scope)
         if p.is_file(): return [p]
@@ -118,14 +150,20 @@ class Kit:
                     'qualification':'observed','evidence':{'source_version':v['version'],'child_key':u['key']},'order':i})
             roots=self.q("MATCH (s:JItem) WHERE s.nativeId=$ref AND s.kind='source' RETURN s.lexical",ref=ref)
             root_text=roots[0][0] if roots else None
+            ref_values=None
+            meta=self.remote_meta(v['sourceKey']) if v['sourceKey'].startswith('remote/') else None
+            if meta and meta['mode']=='reference':
+                raw=self.source_bytes(v['sourceKey'])
+                ref_values={r['unit_key']:r['values'] for r in self.make_records(v['sourceKey'],raw,obs)}
             actual=defaultdict(dict)
             for edge_row in self.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.nativeId=$ref AND (e.origin<>'native-parser' OR e.predicate<>'contains') RETURN "+EDGE_SELECT,ref=ref):
                 try: actual[edge_row[0]][edge_row[2]]=unpack_edge(edge_row,dump,sha,self.edge_references)
                 except (ValueError,TypeError,KeyError): pass # independent audit reports malformed actual edge
-            cache[ref]=(native,observed,root_text,actual,obs)
-        native,observed,root_text,actual,obs=cache[ref]
+            cache[ref]=(native,observed,root_text,actual,obs,ref_values)
+        native,observed,root_text,actual,obs,ref_values=cache[ref]
         record=unpack(row,self.authority,native[v['unitKey']],observed.get(v['id'],[]))
-        if v['startChar'] is not None:
+        if ref_values is not None: record['values']=ref_values[v['unitKey']]
+        elif v['startChar'] is not None:
             if root_text is None or not 0<=v['startChar']<=v['endChar']<=len(root_text):
                 raise ValueError('invalid lexical reference')
             record['values']['lexical']=root_text[v['startChar']:v['endChar']]
@@ -188,6 +226,10 @@ class Kit:
         coords=self.q('MATCH (n:JItem {id:$id}) RETURN n.startChar,n.endChar',id=r['id'])
         char_span=coords[0] if coords and coords[0][0] is not None else None
         row=pack(r,dump,char_span)
+        meta=self.remote_meta(r['source']['key']) if r['source']['key'].startswith('remote/') else None
+        if meta and meta['mode']=='reference':
+            row['lexical']=None
+            if r['kind']=='markdown_event': row['name']=None
         setters=','.join('n.'+k+'=$'+k for k in NAMES if k!='id')
         self.q('MERGE (n:JItem {id:$id}) SET '+setters,**row)
     def search_text(self,r):
@@ -233,11 +275,12 @@ class Kit:
         return out
     def store_observation(self,id,key,version,obs):
         self.store_observations([(id,key,version,obs)])
-    def store_observations(self,observations):
+    def store_observations(self,observations,references=None):
+        references=references or {}
         if not observations: return
         native=[]; chunks=[]; ids=[]; units=[]
         for id,key,version,obs in observations:
-            ids.append(id); payload=dump(obs)
+            ids.append(id); payload=dump(obs) if id not in references else dump({"storage":"external-reference-v1","url":references[id],"parser":obs["parser"],"stable_sha256":sha(dump(stable_observation(obs)))})
             if len(payload.encode())>128*1024:
                 encoded=base64.b64encode(zlib.compress(payload.encode(),level=6)).decode()
                 parts=[encoded[i:i+65536] for i in range(0,len(encoded),65536)]
@@ -261,9 +304,18 @@ class Kit:
             existing={r[0] for r in self.q('MATCH (n:JItem) WHERE n.nativeId IN $ids RETURN n.id',ids=ids)}
             copy_table(self.c,'JItem',[u for u in units if u['id'] not in existing],ITEM_SCHEMA)
     def read_observation(self,id):
-        rows=self.q('MATCH (n:JNative {id:$id}) RETURN n.payload',id=id)
+        rows=self.q('MATCH (n:JNative {id:$id}) RETURN n.payload,n.sourceKey,n.version',id=id)
         if not rows: raise ValueError('incomplete_native_payload')
         meta=json.loads(rows[0][0])
+        if meta.get('storage')=='external-reference-v1':
+            key,version=rows[0][1:]; raw=self.source_bytes(key)
+            if 'sha256:'+sha(raw)!=version: raise ValueError('source_changed')
+            if id not in self.remote_observation_cache:
+                obs=parse(raw,key)
+                if sha(dump(stable_observation(obs)))!=meta['stable_sha256']: raise ValueError('corrupt_record')
+                if len(self.remote_observation_cache)>=4: self.remote_observation_cache.clear()
+                self.remote_observation_cache[id]=obs
+            return self.remote_observation_cache[id]
         if meta.get('storage')!='zlib-base64-chunks-v1': return meta
         parts=self.q('MATCH (c:JNativeChunk) WHERE c.observationId=$id RETURN c.ordinal,c.payload ORDER BY c.ordinal',id=id)
         if [x[0] for x in parts]!=list(range(meta['count'])): raise ValueError('incomplete_native_payload')
@@ -282,6 +334,7 @@ class Kit:
         for p in paths:
             key=self.key(p)
             try:
+                if key.startswith('remote/') and self.remote_meta(key): raise ValueError('version_conflict')
                 raw=p.read_bytes(); version='sha256:'+sha(raw)
                 receipt=self.q('MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count',k=key)
                 count=self.q('MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v AND n.active=true RETURN count(n)',k=key,v=version)[0][0]
@@ -292,7 +345,8 @@ class Kit:
             except Exception as e:
                 results.append({'key':key,'status':'failed','error':str(e)})
         return self.admit_pending(pending,results)
-    def admit_pending(self,pending,results=None):
+    def admit_pending(self,pending,results=None,references=None):
+        references=references or {}
         """Existing native emitter → KP writer boundary for verified observations.
         Normal scan parses input; explicit interchange verifies original source
         and its native observation before entering exactly this same boundary.
@@ -301,10 +355,10 @@ class Kit:
         if not pending: return results
         # Only native admission belongs in this call. Any uncertain outcome
         # propagates; do not retry a native transaction blindly.
-        self.store_observations([(id,key,version,obs) for id,key,version,obs,raw in pending])
+        self.store_observations([(id,key,version,obs) for id,key,version,obs,raw in pending],references)
         ready=[]
-        for id,key,version,_,raw in pending:
-            obs=self.read_observation(id)
+        for id,key,version,original,raw in pending:
+            obs=original if id in references else self.read_observation(id)
             if obs['completion']!='complete':
                 results.append({'key':key,'status':'failed','error':'universal extraction incomplete: '+str(obs['diagnostic'])})
                 continue
@@ -340,7 +394,12 @@ class Kit:
                     r['evolution']={'profile':'ladybug-logical-v1','author_sha256':author,'machine_sha256':machine,'logical_sha256':sha(dump([author,machine]))}
                     span=r['location']['span']; offsets=charmaps.get(key,{})
                     char_span=([offsets[span[0]],offsets[span[1]]] if r['kind']!='source' and span and span[0] in offsets and span[1] in offsets else None)
-                    fresh.append(pack(r,dump,char_span))
+                    row=pack(r,dump,char_span)
+                    if r['native']['observation_id'] in references:
+                        row['lexical']=None
+                        # Source-derived names are also reconstructed; keep no copied body.
+                        if r['kind']=='markdown_event': row['name']=None
+                    fresh.append(row)
                     for e in r['relations']:
                         edges.append(pack_edge(e,dump,sha))
             self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys SET n.active=false',keys=keys)
@@ -382,7 +441,7 @@ class Kit:
             if i not in records: return False
             key,version=records[i]
             if key not in current_versions:
-                try: current_versions[key]='sha256:'+sha(self.path(key).read_bytes())
+                try: current_versions[key]='sha256:'+sha(self.source_bytes(key))
                 except (OSError,ValueError): current_versions[key]=None
             return current_versions[key]==version
         for _,edge in gaps:
@@ -418,14 +477,16 @@ class Kit:
     def link_sources(self,scope):
         scopekey=self.key(self.path(scope)); roots={}
         for key,version in self.q('MATCH (r:JReceipt) RETURN r.sourceKey,r.version'):
+            if key.startswith('remote/') and self.remote_meta(key): continue
             try:
-                if 'sha256:'+sha(self.path(key).read_bytes())==version:
+                if 'sha256:'+sha(self.source_bytes(key))==version:
                     roots[key]=identity(self.authority,key,version,'source','source')
-            except OSError: continue
+            except (OSError,ValueError): continue
         rows=self.q('MATCH (n:JItem) WHERE n.active=true AND n.hasLink=true RETURN '+SELECT+' ORDER BY n.sourceKey')
         cache={}
         updates=[]; obsolete=[]; edges=[]
         for row in rows:
+            if row[1].startswith('remote/') and self.remote_meta(row[1]): continue
             r=self.unpack_row(row,cache); key=r['source']['key']
             if scopekey!='.' and key!=scopekey and not key.startswith(scopekey+'/'): continue
             if key not in roots: continue
@@ -544,7 +605,7 @@ class Kit:
                 # One source at a time; maintenance must not retain corpus bytes.
                 rawcache.clear()
                 try:
-                    raw=self.path(key).read_bytes(); rawcache[key]=(raw,'sha256:'+sha(raw))
+                    raw=self.source_bytes(key); rawcache[key]=(raw,'sha256:'+sha(raw))
                 except (OSError,ValueError): rawcache[key]=(None,None)
             raw,version=rawcache[key]
             verified[i]=bool(raw is not None and version==a['version'] and
@@ -576,10 +637,17 @@ class Kit:
             if self.path(scope).exists():
                 receipt=self.scan(scope)
                 results.extend(receipt['results']); seconds+=receipt['seconds']
+            scopekey=self.key(self.path(scope))
+            for key,value in self.q("MATCH (n:JConfig) WHERE n.id STARTS WITH 'remote:' RETURN n.id,n.value"):
+                source=key.removeprefix('remote:')
+                if not self.scope_match(source,[scopekey]): continue
+                meta=json.loads(value)
+                try: results.append(self.scan_remote(meta['url'],meta['mode']))
+                except (ValueError,PermissionError) as error: results.append({'key':source,'status':'failed','error':str(error)})
         present={r['key'] for r in results}
         missing={a['source'] for a in old.values() if a['active'] and
                  self.scope_match(a['source'],scopekeys) and a['source'] not in present and
-                 not self.path(a['source']).exists()}
+                 not self.path(a['source']).exists() and not (a['source'].startswith('remote/') and self.remote_meta(a['source']))}
         if missing:
             with self.tx():
                 self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys SET n.active=false',keys=sorted(missing))
@@ -604,8 +672,8 @@ class Kit:
                 if self.path(key).exists(): out['blocked'].append(key); continue
                 version=None
             else:
-                try: version='sha256:'+sha(self.path(key).read_bytes())
-                except OSError: out['blocked'].append(key); continue
+                try: version='sha256:'+sha(self.source_bytes(key))
+                except (OSError,ValueError): out['blocked'].append(key); continue
                 receipt=self.q('MATCH (r:JReceipt {sourceKey:$key}) RETURN r.version,r.count',key=key)
                 count=self.q('MATCH (n:JItem) WHERE n.sourceKey=$key AND n.version=$version AND n.active=true RETURN count(n)',key=key,version=version)[0][0]
                 active_count=self.q('MATCH (n:JItem) WHERE n.sourceKey=$key AND n.active=true RETURN count(n)',key=key)[0][0]
@@ -776,10 +844,16 @@ class Kit:
             if op not in retained:
                 self.remove_attached_finding(source,op,bool(self.q(
                     'MATCH (n:JItem {id:$id}) RETURN n.active',id=source)[0][0]))
+    def source_position(self,id):
+        rows=self.q('MATCH (n:JItem {id:$id}) WHERE n.touch IS NOT NULL RETURN n.sourceKey,n.version,n.startByte,n.endByte,n.locationUnit,n.spanHash,n.kind,n.unitKey',id=id)
+        if not rows: return None
+        key,v,a,b,unit,h,kind,unit_key=rows[0]
+        if identity(self.authority,key,v,kind,unit_key)!=id: raise ValueError('corrupt_record')
+        return {'id':id,'kind':kind,'source':{'authority':self.authority,'key':key,'version':v},'location':{'status':'known' if a is not None else 'unknown','unit':unit,'span':[a,b] if a is not None else None},'evidence':{'span_sha256':h,'source_sha256':v.removeprefix('sha256:')}}
     def resolve(self,id: str):
-        r=self.get(id); p=self.path(r['source']['key'])
-        try: raw=p.read_bytes()
-        except OSError: return {'status':'source_inaccessible'}
+        r=self.source_position(id) or self.get(id); p=self.path(r['source']['key'])
+        try: raw=self.source_bytes(r['source']['key'])
+        except (OSError,ValueError): return {'status':'source_inaccessible'}
         if 'sha256:'+sha(raw)!=r['source']['version']: return {'status':'source_changed'}
         span=r['location']['span']
         if span is None: return {'status':'unresolved_location'}
@@ -837,35 +911,55 @@ class Kit:
         return {'status':'complete'}
     def neighbors(self,id: str):
         return [unpack_edge(row,dump,sha,self.edge_references) for row in self.q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE (a.id=$id OR b.id=$id) AND a.active=true AND b.active=true RETURN '+EDGE_SELECT,id=id)]
+    def bounded_neighbors(self,id,direction,kinds,limit):
+        predicate={'both':'(a.id=$id OR b.id=$id)','incoming':'b.id=$id','outgoing':'a.id=$id'}[direction]
+        params={'id':id,'limit':limit+1}
+        if kinds: predicate+=' AND e.predicate IN $kinds'; params['kinds']=kinds
+        rows=self.q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE '+predicate+' AND a.active=true AND b.active=true RETURN '+EDGE_SELECT+' ORDER BY e.edgeKey LIMIT $limit',**params)
+        return [unpack_edge(row,dump,sha,self.edge_references) for row in rows[:limit]],len(rows)>limit
     def expected_observed_neighbors(self,id):
         target=self.get(id); key=target['source']['key']; cache={}
         rows=self.q('MATCH (n:JItem) WHERE n.active=true AND (n.sourceKey=$key OR n.hasLink=true) RETURN '+SELECT,key=key)
         return [e for row in rows for e in self.unpack_row(row,cache)['relations'] if e['origin']=='native-parser' and id in (e['subject'],e['target'])]
-    def search(self,query: str,method: str='lexical',limit: int=20):
+    def search_context(self,query,options=None):
+        """Public deterministic context assembly: no MCP, model or extra store."""
+        from retrieval import search
+        self.remote_cache.clear(); self.remote_observation_cache.clear(); self.remote_fetch_budget=None; self.remote_fetches=0
+        options=dict(options or {})
+        if not 1<=options.get('limit',20)<=100 or not 0<=options.get('hops',0)<=3: raise ValueError('invalid context bounds')
+        try: return search(self,query,'hybrid',options)
+        finally:
+            self.remote_cache.clear(); self.remote_observation_cache.clear(); self.remote_fetch_budget=None
+    def search(self,query: str,method: str='lexical',limit: int=20,source_prefix='',kind=None):
         if not 1<=limit<=100: raise ValueError('invalid limit')
+        filters=' AND n.sourceKey STARTS WITH $prefix'+(' AND n.kind=$kind' if kind else '')
+        params={'prefix':source_prefix,**({'kind':kind} if kind else {})}
         if method=='vector':
             v=vector(query)
             if v is None: return []
-            rows=self.q('MATCH (n:JItem) WHERE n.active=true AND n.vec IS NOT NULL RETURN n.id,array_cosine_similarity(n.vec,CAST($v AS FLOAT[512])) AS score ORDER BY score DESC LIMIT $limit',v=v,limit=limit)
+            rows=self.q('MATCH (n:JItem) WHERE n.active=true AND n.vec IS NOT NULL'+filters+' RETURN n.id,array_cosine_similarity(n.vec,CAST($v AS FLOAT[512])) AS score ORDER BY score DESC LIMIT $limit',v=v,limit=limit,**params)
             return [{'id':i,'score':s,'method':method,'currency':self.resolve(i)['status']} for i,s in rows if s>0]
         if method not in ('lexical','exact','location'): raise ValueError('unsupported_method')
         if method=='exact':
-            return [{'id':r['id'],'method':method,'currency':self.resolve(r['id'])['status']} for r in self.exact_matches(query)[:limit]]
-        rows=self.q(('MATCH (n:JItem),(s:JItem) WHERE s.nativeId=n.nativeId AND s.kind=\'source\' WITH n,s,lower($qj) AS qj ' if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+('n.sourceKey=$q' if method=='location' else LEXICAL)+' RETURN n.id LIMIT $l',q=query,l=limit,**({'qj':dump(query)[1:-1]} if method=='lexical' else {}))
+            return [{'id':r['id'],'method':method,'currency':self.resolve(r['id'])['status']} for r in [r for r in self.exact_matches(query) if r['source']['key'].startswith(source_prefix) and (kind is None or r['kind']==kind)][:limit]]
+        rows=self.q(('MATCH (n:JItem),(s:JItem) WHERE s.nativeId=n.nativeId AND s.kind=\'source\' WITH n,s,lower($qj) AS qj ' if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+('n.sourceKey=$q' if method=='location' else LEXICAL)+filters+" RETURN n.id ORDER BY CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l",q=query,l=limit,**params,**({'qj':dump(query)[1:-1]} if method=='lexical' else {}))
         return [{'id':i,'method':method,'currency':self.resolve(i)['status']} for i, in rows]
     def exact_matches(self,query):
-        rows=self.q("MATCH (n:JItem),(s:JItem) WHERE s.nativeId=n.nativeId AND s.kind='source' AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.lexical,n.startChar+1,n.endChar-n.startChar)=$q)) RETURN "+SELECT+' ORDER BY n.sourceKey',q=query)
+        rows=self.q("MATCH (n:JItem),(s:JItem) WHERE s.nativeId=n.nativeId AND s.kind='source' AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.lexical,n.startChar+1,n.endChar-n.startChar)=$q)) RETURN "+SELECT+" ORDER BY n.sourceKey,CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id",q=query)
         cache={}; return [self.unpack_row(row,cache) for row in rows]
     def admission_coverage(self):
         expected={self.key(p):p for p in self.files('.')}
+        expected.update({key:None for key, in self.q("MATCH (r:JReceipt) WHERE r.sourceKey STARTS WITH 'remote/' RETURN r.sourceKey") if self.remote_meta(key)})
         admitted={k:(v,n) for k,v,n in self.q('MATCH (r:JReceipt) RETURN r.sourceKey,r.version,r.count')}
         active_counts=dict(self.q('MATCH (n:JItem) WHERE n.active=true RETURN n.sourceKey,count(n)'))
         common=expected.keys() & admitted.keys()
-        stale=unavailable=0
+        stale=unavailable=0; remote_unverified=0
         for key in common:
-            try: stale+=('sha256:'+sha(expected[key].read_bytes())!=admitted[key][0])
-            except OSError: unavailable+=1
-        return {'expected_sources':len(expected),'admitted_sources':len(common),'missing_sources':len(expected.keys()-admitted.keys()),'absent_sources':len(admitted.keys()-expected.keys()),'stale_sources':stale,'unavailable_sources':unavailable,'count_mismatch_sources':sum(active_counts.get(k,0)!=admitted[k][1] for k in common)}
+            if key.startswith('remote/') and self.remote_meta(key):
+                remote_unverified+=1; continue
+            try: stale+=('sha256:'+sha(self.source_bytes(key))!=admitted[key][0])
+            except (OSError,ValueError): unavailable+=1
+        return {'expected_sources':len(expected),'admitted_sources':len(common),'missing_sources':len(expected.keys()-admitted.keys()),'absent_sources':len(admitted.keys()-expected.keys()),'stale_sources':stale,'unavailable_sources':unavailable,'remote_freshness_unverified':remote_unverified,'count_mismatch_sources':sum(active_counts.get(k,0)!=admitted[k][1] for k in common)}
     def count_matches(self,query,method):
         if method=='exact':
             return len(self.exact_matches(query))
@@ -1044,8 +1138,8 @@ class Kit:
                     'vector' in extra.get('proximity',{}) or extra.get('relations') or
                     any(f.get('evidence_refs') and 'evidence_id' in f for f in extra.get('findings',[]))):
                     problems.append({'id':id,'source_key':key,'issue':'duplicate_legacy_representation','repair':'authorized reset_knowledge to rebuild in place'})
-            except (ValueError,TypeError,KeyError):
-                problems.append({'id':id,'source_key':key,'issue':'native_payload_mismatch'})
+            except (ValueError,TypeError,KeyError) as error:
+                problems.append({'id':id,'source_key':key,'issue':str(error) if str(error) in ('source_changed','source_inaccessible') else 'native_payload_mismatch'})
         links=defaultdict(set)
         declared={i:{dump(e) for e in r['relations']} for i,r in records.items()}
         for row in self.q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.active=true AND b.active=true RETURN '+EDGE_SELECT):
@@ -1071,7 +1165,7 @@ class Kit:
         key=r['source']['key']; rawcache=snapshot['raw']
         if key not in rawcache:
             try:
-                raw=self.path(key).read_bytes();rawcache[key]=(raw,'sha256:'+sha(raw))
+                raw=self.source_bytes(key);rawcache[key]=(raw,'sha256:'+sha(raw))
             except (OSError,ValueError):rawcache[key]=(None,None)
         raw,version=rawcache[key]
         if raw is None:return 'source_inaccessible'
@@ -1219,12 +1313,19 @@ class Kit:
             if observations: self.q('MATCH (n:JNativeChunk) WHERE n.observationId IN $ids DELETE n',ids=observations)
             self.q('MATCH (n:JNative)'+where+' DELETE n',**params)
             self.q('MATCH (n:JReceipt)'+where+' DELETE n',**params)
+            if not _preserve_use:
+                for key, in self.q("MATCH (n:JConfig) WHERE n.id STARTS WITH 'remote:' RETURN n.id"):
+                    if self.scope_match(key.removeprefix('remote:'),[scopekey]):
+                        self.q('MATCH (n:JConfig {id:$id}) DELETE n',id=key)
         return {'status':'complete','durable_findings_retained':True}
     def reset_knowledge(self,scope: str,confirm: str):
         return self.reset_knowledge_many([scope],confirm)
     def reset_knowledge_many(self,scopes,confirm):
         self.require_reset(confirm,'reset_knowledge_ladybug')
         scopekeys=[self.key(self.path(scope)) for scope in scopes]
+        for key,version in self.q("MATCH (r:JReceipt) WHERE r.sourceKey STARTS WITH 'remote/' RETURN r.sourceKey,r.version"):
+            if self.scope_match(key,scopekeys) and self.remote_meta(key):
+                if 'sha256:'+sha(self.source_bytes(key))!=version: raise ValueError('source_changed')
         old=self.lifecycle_anchors(scopekeys)
         events=self.events()
         self.prepare_reset_dependencies(scopekeys,old,events)
@@ -1233,8 +1334,15 @@ class Kit:
         for scope in scopes: self._reset_all(scope,'reset_all_ladybug',True,old)
         results=[]; seconds=0
         for scope in scopes:
-            if not self.path(scope).exists(): continue
-            receipt=self.scan(scope); results.extend(receipt['results']); seconds+=receipt['seconds']
+            if self.path(scope).exists():
+                receipt=self.scan(scope); results.extend(receipt['results']); seconds+=receipt['seconds']
+            scopekey=self.key(self.path(scope))
+            for key,value in self.q("MATCH (n:JConfig) WHERE n.id STARTS WITH 'remote:' RETURN n.id,n.value"):
+                source=key.removeprefix('remote:')
+                if not self.scope_match(source,[scopekey]): continue
+                meta=json.loads(value)
+                try: results.append(self.scan_remote(meta['url'],meta['mode']))
+                except (ValueError,PermissionError) as error: results.append({'key':source,'status':'failed','error':str(error)})
         result={'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':seconds,'llm_calls':0}
         reconciliation=self.reconcile_lifecycle(old,events,scopekeys,results)
         return {'scan':result,**reconciliation}
@@ -1260,7 +1368,7 @@ class Kit:
         if cache is None: cache={}
         key=(r['source']['key'],r['source']['version'])
         if key not in cache:
-            raw=snapshot['raw'][key[0]][0] if snapshot is not None else self.path(r['source']['key']).read_bytes()
+            raw=snapshot['raw'][key[0]][0] if snapshot is not None else self.source_bytes(r['source']['key'])
             obs=parse(raw,r['source']['key'])
             try:
                 stored=self.read_observation(r['native']['observation_id'])
@@ -1308,7 +1416,7 @@ class Kit:
         r=self.get(id)
         issues=self.verify_record(id)
         if issues: raise ValueError('corrupt_record' if any(x not in ('source_changed','source_inaccessible','inactive_record','unresolved_discovery_evidence') for x in issues) else issues[0])
-        raw=self.path(r['source']['key']).read_bytes()
+        raw=self.source_bytes(r['source']['key'])
         obs=self.native_observation(id)
         obj_hash=id.split(':')[-1]
         concept='concepts/'+obj_hash+'.md'

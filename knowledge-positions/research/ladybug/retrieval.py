@@ -6,9 +6,9 @@ from collections import Counter
 from functools import lru_cache
 import networkx as nx
 
-METHODS=('exact','structural','vector','fuzzy','token_overlap','ranked','graph','hybrid','lexical')
+METHODS=('exact','structural','vector','fuzzy','token_overlap','ranked','resonance','graph','hybrid','lexical')
 ALGORITHMS=('bfs','dfs','shortest_path','reachable','topological_sort','union_find','cycle','connected_components','bipartite','flood_fill','minimum_spanning_forest','ancestors','descendants','neighborhood')
-BASE=('exact','structural','vector','fuzzy','token_overlap','ranked','lexical')
+BASE=('exact','structural','vector','fuzzy','token_overlap','ranked','resonance','lexical')
 def terms(s): return set(re.findall(r'\w+',str(s).casefold()))
 def similarity(query, candidate, method):
     q=terms(query); c=terms(candidate)
@@ -17,17 +17,27 @@ def similarity(query, candidate, method):
     return sum(max(SequenceMatcher(None,a,b,autojunk=False).ratio() for b in c) for a in q)/len(q)
 
 def traverse(k, root, filters):
-    k.get(root)
+    if not k.source_position(root): raise ValueError("unknown_id")
     direction=filters.get('direction','both'); kinds=filters.get('relation_types',[])
     hops=filters.get('hops',1); budget=filters.get('node_limit',100); limit=filters.get('limit',20)
-    seen={root}; queue=deque([(root,0)]); edges={}; truncated=False
+    seen={root}; queue=deque([(root,0)]); edges={}; truncated=False; stale=False
+    currency={}
+    def current(i):
+        if i not in currency:
+            try: currency[i]=k.resolve(i)['status'] in ('exact','unresolved_location')
+            except (ValueError,OSError): currency[i]=False
+        return currency[i]
     while queue:
         u,depth=queue.popleft()
         if depth>=hops: continue
-        for e in k.neighbors(u):
+        if not current(u): stale=True; continue
+        rows,more=k.bounded_neighbors(u,direction,kinds,limit)
+        if more: truncated=True
+        for e in rows:
             if kinds and e['predicate'] not in kinds: continue
             if direction=='outgoing' and e['subject']!=u or direction=='incoming' and e['target']!=u: continue
             v=e['target'] if e['subject']==u else e['subject']
+            if not current(v): stale=True; continue
             key=(e['subject'],e['target'],e['predicate'],str(e['evidence']))
             if key not in edges and len(edges)>=limit:
                 truncated=True; continue
@@ -47,7 +57,7 @@ def traverse(k, root, filters):
     algorithm=filters.get('algorithm','bfs'); target=filters.get('target')
     if algorithm=='shortest_path':
         if not target: raise ValueError('shortest_path requires target')
-        k.get(target)
+        if not k.source_position(target): raise ValueError("unknown_id")
         result=nx.shortest_path(g,root,target) if target in g and nx.has_path(g,root,target) else None
     elif algorithm=='dfs': result=list(nx.dfs_preorder_nodes(g,root))
     elif algorithm=='reachable': result=bool(target in g and nx.has_path(g,root,target)) if target else sorted(nx.descendants(g,root))
@@ -69,6 +79,7 @@ def traverse(k, root, filters):
     else: result=list(nx.bfs_tree(g,root))
     limitations=[]
     if truncated: limitations.append('node or edge budget reached')
+    if stale: limitations.append('Stale or inaccessible graph endpoints excluded')
     # A bounded view cannot establish absence of a path outside its radius.
     if algorithm=='topological_sort' and result is None: limitations.append('cycle in selected directed graph; topological order not applicable')
     if target and (result is None or result is False): limitations.append('no path in bounded returned graph; global reachability unknown')
@@ -101,9 +112,19 @@ def ranked(k,query,options):
     if 'threshold' in options: raise ValueError('ranked scores are not normalized; threshold not applicable')
     if not q: return {'results':[], 'coverage':{'complete':False,'limitations':['No discriminating query terms']},'graph':None}
     rows=k.q("MATCH (n:JItem) WHERE n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,n.version,n.lexical ORDER BY n.sourceKey LIMIT $cap",p=options.get('source_prefix',''),cap=cap+1)
-    df=Counter(); docs=[]; limitations=[]
+    df=Counter(); docs=[]; limitations=[]; remote_attempts=0
+    k.remote_fetch_budget=options.get('remote_limit',10)
     if len(rows)>cap: limitations.append('Source candidate budget reached')
     for i,path,version,body in rows[:cap]:
+        if not body and path.startswith('remote/') and k.remote_meta(path):
+            if remote_attempts>=options.get('remote_limit',10):
+                limitations.append('Remote candidate fetch budget reached'); continue
+            remote_attempts+=1
+            try:
+                raw=k.source_bytes(path)
+                if 'sha256:'+hashlib.sha256(raw).hexdigest()!=version: limitations.append('source_changed'); continue
+                body=raw.decode('utf8')
+            except (ValueError,OSError,UnicodeError): limitations.append('remote source inaccessible or not UTF-8 text'); continue
         if not body:
             limitations.append('Some source roots have no native text'); continue
         title=Counter(tokens(path)); lines=body.splitlines(keepends=True)
@@ -138,8 +159,8 @@ def ranked(k,query,options):
     results=[]; rejected=[]
     for score,i,path,v,body,offset,p,matched in sorted(hits,key=lambda h:(-h[0],h[2]))[:min(len(hits),max(limit*3,limit+10))]:
         if len(results)>=limit: break
-        try: raw=k.path(path).read_bytes()
-        except OSError: raw=None
+        try: raw=k.source_bytes(path)
+        except (OSError,ValueError): raw=None
         currency='source_inaccessible' if raw is None else 'source_changed' if 'sha256:'+hashlib.sha256(raw).hexdigest()!=v else 'exact'
         evidence=None
         if currency=='exact':
@@ -151,34 +172,43 @@ def ranked(k,query,options):
                 currency='unresolved_location'; limitations.append('Some native text cannot be mapped to exact source bytes')
         else: limitations.append(currency)
         hit={'id':i,'source':{'authority':k.authority,'key':path,'version':v},'method':'ranked','matched_methods':['ranked'],'score':score,'currency':currency,'matched_terms':sorted(matched),'excerpt_matches':sorted(set(tokens(evidence['text'])) & set(q)) if evidence else [],'title_matches':sorted(set(tokens(path)) & set(q)),'expanded_terms':sorted(set(q)-original),'evidence':evidence}
+        if path.startswith('remote/') and k.remote_meta(path): hit['source']['url']=k.remote_meta(path)['url']; hit['source']['mode']=k.remote_meta(path)['mode']
         if evidence is None: rejected.append(hit)
         else: results.append(hit)
     if len(results)<limit: results.extend(rejected[:limit-len(results)])
     if len(hits)>limit: limitations.append('Ranked result limit reached')
+    if k.remote_fetches>=k.remote_fetch_budget and k.remote_fetch_budget>0: limitations.append('Remote fetch limit reached; additional remote evidence may be unavailable')
     return {'results':results,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations)),'sources_considered':min(len(rows),cap)},'rejected_leads':rejected,'graph':None}
 
 def search(k,query,method,options):
     if method=='ranked': return ranked(k,query,options)
     limit=options.get('limit',20); prefix=options.get('source_prefix',''); kind=options.get('kind')
     threshold=options.get('threshold',0.72 if method=='fuzzy' else 0.1)
-    limitations=[]; candidates={}; ranks={}
-    def accept(i,score,m):
+    limitations=[]; candidates={}; ranks={}; method_counts={}
+    def accept(i,score,m,raw_score=None):
         if i in ranks:
             r={'source':ranks[i]['source'],'kind':'source'}
-        else: r=k.get(i)
+        else: r=k.source_position(i)
+        if not r: return
         if prefix and not r['source']['key'].startswith(prefix) or kind and r['kind']!=kind: return
-        if i not in candidates: candidates[i]={'id':i,'source':r['source'],'method':method,'currency':ranks[i]['currency'] if i in ranks else k.resolve(i)['status'],'score':0,'matched_methods':[]}
-        if m not in candidates[i]['matched_methods']: candidates[i]['matched_methods'].append(m)
+        if i not in candidates: candidates[i]={'id':i,'source':r['source'],'method':method,'currency':ranks[i]['currency'] if i in ranks else k.resolve(i)['status'],'score':0,'matched_methods':[],'signals':{}}
+        if m in candidates[i]['matched_methods']: return
+        candidates[i]['matched_methods'].append(m)
         candidates[i]['score']+=score
+        candidates[i]['signals'][m]={'score':raw_score if raw_score is not None else score,'fusion_contribution':score}
         if i in ranks: candidates[i]['evidence']=ranks[i]['evidence']; candidates[i]['matched_terms']=ranks[i]['matched_terms']
     def base(m):
+        if m=='resonance':
+            rows=k.activation(query,limit=min(100,options.get('candidate_limit',limit)))
+            if not rows: limitations.append('No matching learned-use observations; resonance cannot corroborate')
+            return [(r['id'],r['score']) for r in rows]
         if m=='ranked':
             r=ranked(k,query,options); limitations.extend(r['coverage']['limitations']); ranks.update({x['id']:x for x in r['results']}); return [(x['id'],x['score']) for x in r['results']]
         if m in ('fuzzy','token_overlap'):
             # Scope and bound are enforced before deterministic scoring. Native source
             # root text and named units are reused, never copied into another index.
             cap=options.get('candidate_limit',5000)
-            rows=k.q("MATCH (n:JItem) WHERE n.active=true AND (n.kind='source' OR n.name IS NOT NULL) AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,n.name,n.lexical,n.kind ORDER BY n.sourceKey,n.id LIMIT $cap",p=prefix,cap=cap+1)
+            rows=k.q("MATCH (n:JItem),(s:JItem) WHERE s.nativeId=n.nativeId AND s.kind='source' AND n.active=true AND (n.kind='source' OR n.name IS NOT NULL OR n.nameFromSpan=true) AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,coalesce(n.name,CASE WHEN n.nameFromSpan=true THEN substring(s.lexical,n.startChar+1,n.endChar-n.startChar) ELSE NULL END),n.lexical,n.kind ORDER BY n.sourceKey,n.id LIMIT $cap",p=prefix,cap=cap+1)
             if len(rows)>cap: limitations.append('similarity candidate budget reached')
             scored=[]
             for i,p,name,lex,typ in rows[:cap]:
@@ -191,19 +221,23 @@ def search(k,query,method,options):
                 floor=options.get('threshold',0.72 if m=='fuzzy' else 0.1)
                 if score>=floor: scored.append((score,i))
             return [(i,s) for s,i in sorted(scored,key=lambda x:(-x[0],x[1]))[:limit]]
-        rows=k.search(query,'location' if m=='structural' else m,min(100,options.get('candidate_limit',100)))
-        if len(rows)>=min(100,options.get('candidate_limit',100)): limitations.append(m+' candidate result bound reached')
-        if m=='vector' and k.q("MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL RETURN count(n)")[0][0]: limitations.append('unenriched records lack vectors')
+        rows=k.search(query,'location' if m=='structural' else m,min(100,options.get('candidate_limit',max(limit*3,10))),source_prefix=prefix,kind=kind)
+        if len(rows)>=min(100,options.get('candidate_limit',max(limit*3,10))): limitations.append(m+' candidate result bound reached')
+        if m=='vector':
+            if k.q("MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL RETURN count(n)")[0][0]: limitations.append('unenriched records lack vectors')
+            limitations.append('Vector scores are lexical hash proximity, not semantic confidence')
+            if 'threshold' in options: rows=[r for r in rows if r.get('score',0)>=options['threshold']]
         return [(r['id'],r.get('score',1.0)) for r in rows]
     if method=='graph':
         view=traverse(k,query,{**options,'limit':options.get('edge_limit',100),'hops':options.get('hops',3)})
         for i in view['ids']: accept(i,1.0,'graph')
         limitations+=view['coverage']['limitations']
     else:
-        methods=options.get('methods',['ranked','structural','vector']) if method=='hybrid' else [method]
+        methods=options.get('methods',['ranked','structural','vector','resonance']) if method=='hybrid' else [method]
         for m in methods:
-            for rank,(i,score) in enumerate(base(m)):
-                accept(i,1/(rank+1) if method=='hybrid' else score,m)
+            hits=base(m); method_counts[m]=len(hits)
+            for rank,(i,score) in enumerate(hits):
+                accept(i,1/(rank+1) if method=='hybrid' else score,m,score)
         view=None
         if options.get('hops',0):
             view=[]
@@ -215,4 +249,18 @@ def search(k,query,method,options):
                 for i in g['ids'][1:]: accept(i,0.1,'graph')
     results=sorted(candidates.values(),key=lambda r:(-r['score'],r['id']))
     if len(results)>limit: limitations.append('result limit reached')
-    return {'results':results[:limit],'coverage':{'complete':not limitations,'limitations':sorted(set(limitations))},'graph':view}
+    selected=results[:limit]
+    groups={}
+    for row in selected:
+        group=groups.setdefault(row['source']['key'],{'source':row['source'],'ids':[],'methods':[]})
+        group['ids'].append(row['id'])
+        group['methods']=sorted(set(group['methods'])|set(row['matched_methods']))
+        if method=='hybrid' and row.get('evidence') is None and row['currency']=='exact':
+            try:
+                resolved=k.resolve(row['id'])
+                if resolved['status']=='exact':
+                    raw=resolved['text']; record=k.source_position(row['id']); span=record['location']['span']
+                    if span and len(raw.encode('utf8'))<=1400 and hashlib.sha256(raw.encode('utf8')).hexdigest()==record['evidence']['span_sha256']:
+                        row['evidence']={'text':raw,'byte_span':span,'span_sha256':record['evidence']['span_sha256']}
+            except (ValueError,OSError): limitations.append('Some contextual evidence unavailable')
+    return {'results':selected,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations))},'graph':view,'context':{'method_hits':method_counts,'source_groups':list(groups.values()),'interpretation':'Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.'}}

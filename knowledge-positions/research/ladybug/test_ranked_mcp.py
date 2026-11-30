@@ -23,6 +23,16 @@ class RankedMCP(unittest.IsolatedAsyncioTestCase):
                     e=hit['evidence']; a,b=e['byte_span']; self.assertEqual(text.encode()[a:b],e['text'].encode())
                     self.assertEqual(hashlib.sha256(e['text'].encode()).hexdigest(),e['span_sha256'])
                     self.assertEqual((await call('search',query='xqzvzzq',method='ranked'))['data']['results'],[])
+                    await call('enrich_deterministic',ids=[hit['id']])
+                    resolution=await call('resolve',id=hit['id'])
+                    receipt=resolution['data']['source']['retrieval_id']
+                    await call('resonance_reinforce',id=hit['id'],cue='native parser events',retrieval_id=receipt)
+                    context=await call('search',query='native parser events',method='hybrid',options={'methods':['ranked','vector','resonance'],'hops':1,'limit':5})
+                    self.assertIn('context',context['data'],context)
+                    self.assertGreater(context['data']['context']['method_hits']['resonance'],0)
+                    self.assertGreater(context['data']['context']['method_hits']['vector'],0)
+                    self.assertTrue(context['data']['graph'])
+                    self.assertTrue(any('resonance' in x['signals'] and 'vector' in x['signals'] for x in context['data']['results']))
                     (root/'alpha.md').write_text('Changed source')
                     stale=(await call('search',query='native parser event',method='ranked',options={'limit':2}))['data']['results'][0]
                     self.assertEqual(stale['currency'],'source_changed'); self.assertIsNone(stale['evidence'])

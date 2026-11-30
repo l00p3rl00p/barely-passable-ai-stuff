@@ -12,6 +12,7 @@ from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 from mcp.types import Tool, ToolAnnotations
 from mcp import types as mt
+import remote_sources as remote
 from retrieval import METHODS, BASE, ALGORITHMS, search as compound_search, traverse
 from jitk_ladybug import dump, sha, SPACE, parse, identity, stable_observation, stable_unit, vector
 
@@ -29,12 +30,12 @@ SOURCES=arr(TEXT); IDS=arr(ID)
 HOPS={'type':'integer','minimum':1,'maximum':3}
 BOUNDED={'type':'integer','minimum':1,'maximum':5000}
 GRAPH_FILTERS=obj({'relation_types':arr(TEXT),'direction':{'enum':['incoming','outgoing','both']},'limit':LIMIT,'hops':HOPS,'node_limit':LIMIT,'algorithm':{'enum':list(ALGORITHMS)},'target':ID})
-SEARCH_OPTIONS=obj({'limit':LIMIT,'source_prefix':TEXT,'kind':TEXT,'threshold':{'type':'number','minimum':0,'maximum':1},'candidate_limit':BOUNDED,'methods':arr({'enum':list(BASE)}),'hops':HOPS,'node_limit':LIMIT,'edge_limit':LIMIT,'relation_types':arr(TEXT),'direction':{'enum':['incoming','outgoing','both']}})
-SUGGESTIONS={'exact':'Known canonical ID, path or exact name','structural':'Known source path/structure','graph':'Known canonical ID; bounded graph traversal','fuzzy':'Imperfect spelling or names; bounded existing values','token_overlap':'Related terms without an embedding','ranked':'Unknown topic: ranked source passages with verified excerpts, no known path needed','vector':'Compatible enriched vectors only','hybrid':'Combine explicitly selected methods and optional graph expansion','lexical':'Explicit last-resort discovery; exact literal questions remain valid'}
+SEARCH_OPTIONS=obj({'limit':LIMIT,'source_prefix':TEXT,'kind':TEXT,'threshold':{'type':'number','minimum':0,'maximum':1},'candidate_limit':BOUNDED,'remote_limit':{'type':'integer','minimum':0,'maximum':50},'methods':arr({'enum':list(BASE)}),'hops':HOPS,'node_limit':LIMIT,'edge_limit':LIMIT,'relation_types':arr(TEXT),'direction':{'enum':['incoming','outgoing','both']}})
+SUGGESTIONS={'exact':'Known canonical ID, path or exact name','structural':'Known source path/structure','graph':'Known canonical ID; bounded graph traversal','fuzzy':'Imperfect spelling or names; bounded existing values','token_overlap':'Related terms without an embedding','resonance':'Previously reinforced evidence matching the cue; learned-use signal, not authority','ranked':'Unknown topic: ranked source passages with verified excerpts, no known path needed','vector':'Compatible enriched vectors only','hybrid':'Combine explicitly selected methods and optional graph expansion','lexical':'Explicit last-resort discovery; exact literal questions remain valid'}
 # required keys and optional properties are explicitly specified for every operation.
 FIELDS={
  'capabilities':({},[]),'list_projects':({},[]),'status':({'operation_id':TEXT},[]),
- 'scan':({'sources':SOURCES},[]),'rescan':({'sources':SOURCES},[]),
+ 'scan':({'sources':SOURCES,'source_mode':{'enum':list(remote.MODES)}},[]),'rescan':({'sources':SOURCES,'source_mode':{'enum':list(remote.MODES)}},[]),
  'admit':({'source':OBJ,'observations':{'type':'array','items':OBJ}},['source','observations']),
  'enrich_deterministic':({'ids':IDS,'sources':SOURCES},[]),
  'enrich':({'target':obj({'id':ID,'expected_source_version':TEXT},['id','expected_source_version']),
@@ -118,7 +119,7 @@ class Seam:
         return {'availability':'supported'}
     def allowed(self,op): return not (op in ADMIN and not self.k.admin)
     def tools(self):
-        return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS,destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS,openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
+        return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector, resonance or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS,destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS,openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
     def envelope(self,op,scope, outcome='completed',data=None,errors=None,operation_id=None):
         return {'operation':op,'destination':DEST,'scope':scope,'outcome':outcome,'data':data or {},'errors':errors or [],'operation_id':operation_id}
     def project(self): return {'project':self.k.authority}
@@ -140,7 +141,9 @@ class Seam:
                 u=urlparse(source)
                 if u.netloc not in ('','localhost') or u.query or u.fragment: raise Fault('invalid_scope','Invalid local source URI')
                 source=unquote(u.path)
-            elif '://' in source: raise Fault('unsupported_adapter','Only local file sources are supported','unsupported')
+            elif source.startswith('https://'):
+                out.append(remote.locator(source)); continue
+            elif '://' in source: raise Fault('unsupported_adapter','Only local file and approved HTTPS sources are supported','unsupported')
             try: p=self.k.path(source)
             except ValueError: raise Fault('invalid_scope','Source escapes bound project')
             if p==self.k.root: raise Fault('invalid_input','An explicit source cannot select the entire project')
@@ -191,6 +194,10 @@ class Seam:
                 receipt.update(current_id=event['id'],visibility='prior acknowledgement; finding rebound to current identity')
         return result
     def invoke(self,op,args):
+        self.k.remote_cache.clear(); self.k.remote_observation_cache.clear(); self.k.remote_fetches=0; self.k.remote_fetch_budget=None
+        try: return self._invoke(op,args)
+        finally: self.k.remote_cache.clear(); self.k.remote_observation_cache.clear(); self.k.remote_fetch_budget=None
+    def _invoke(self,op,args):
         scope=args.get('scope') if isinstance(args,dict) else None
         scope=scope if isinstance(scope,dict) and not list(jsonschema.Draft202012Validator(SCOPE).iter_errors(scope)) else None
         opid=None; intent=False
@@ -449,7 +456,7 @@ class Seam:
     def execute(self,op,a,oid):
         k=self.k; done='completed'; no='no_op'
         if op=='capabilities':
-            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items()],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
+            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items()],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL; operator allowlist; no redirects; content digest pinned','reference_search':'ranked fetches bounded remote candidates on demand; offline content discovery is unavailable','refresh':'URL version is content-pinned; a changed URL fails closed; use a new immutable locator for new content','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Private authenticated source adapters not implemented']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
         if op=='list_projects': return done,{'projects':[self.project()]}
         if op=='status':
             if a.get('operation_id'):
@@ -458,6 +465,20 @@ class Seam:
                 return done,{'identity':self.identity(),'status':{'operation_id':a['operation_id'],'state':'unknown' if job['state']=='pending' else job['state'],'outcome':job.get('result',{}).get('outcome','unknown')}}
             h=k.status(); return done,{'identity':self.identity(),'status':{'state':'ready','health':h['health'],'freshness':{'issues':h['issues']},'coverage':{'records':h['records']},'checked_at':h['checked_at'],'maintenance':h}}
         if op in ('scan','rescan'):
+            selections=a.get('sources',[])
+            if any(x.startswith('https://') for x in selections):
+                if len(selections)>50: raise Fault('invalid_input','Remote scan allows at most 50 explicit sources per request')
+                if not all(x.startswith('https://') for x in selections): raise Fault('invalid_input','Use separate local and remote requests')
+                rows=[]
+                for url in selections:
+                    try:
+                        key=remote.locator(url); registered=k.remote_meta(key)
+                        mode=a.get('source_mode',registered['mode'] if registered else remote.default_mode())
+                        rows.append(k.scan_remote(url,mode))
+                    except (ValueError,PermissionError) as error: rows.append({'status':'failed','error':str(error),'source_index':len(rows)})
+                failures=[r for r in rows if r['status']=='failed']; admitted=sum(r.get('count',0) for r in rows if r['status']=='admitted')
+                return ('partial' if failures else done if admitted else no),{'receipt':{'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'sources':rows,'failures':failures,'completion':not failures}}
+            if a.get('source_mode')=='reference': raise Fault('invalid_input','Reference mode requires explicit HTTPS sources')
             keys=self.sources(a.get('sources')); selections=keys if keys is not None else ['.']
             before=self.active_index(keys)
             # Preflight explicit selection before any native writes.
@@ -477,10 +498,10 @@ class Seam:
             return ('partial' if failures or unresolved or prune.get('prune_blocked_sources') else no if not admitted and not receipt['removed'] and not relinked else done),{'receipt':receipt}
         if op=='get': return done,{'record':self.get(a['id']),'source_status':k.resolve(a['id'])['status'],'active':self.active(a['id'])}
         if op=='resolve':
-            rec=self.get(a['id']); out=k.resolve(a['id'])
+            rec=k.source_position(a['id']) or self.get(a['id']); out=k.resolve(a['id'])
             if out['status']!='exact': raise Fault(out['status'],'Original span could not be resolved')
             retrieval_id=self.receipt(a['id'],rec['source']['version']) if self.active(a['id']) else None
-            return done,{'source':{'id':a['id'],'locator':rec['source'],'version':rec['source']['version'],'integrity':rec['evidence'],'span':rec['location'],'bytes_base64':out['bytes_base64'],'text':out['text'],'retrieval_id':retrieval_id}}
+            return done,{'source':{'id':a['id'],'locator':{**rec['source'],**({'url':k.remote_meta(rec['source']['key'])['url']} if rec['source']['key'].startswith('remote/') and k.remote_meta(rec['source']['key']) else {})},'version':rec['source']['version'],'integrity':rec['evidence'],'span':rec['location'],'bytes_base64':out['bytes_base64'],'text':out['text'],'retrieval_id':retrieval_id}}
         if op=='neighbors':
             self.get(a['id']); f=a.get('filters',{});
             if any(x in f for x in ('hops','algorithm','target','node_limit')):
@@ -491,7 +512,7 @@ class Seam:
         if op=='answer':
             question=a['question']; kind=question['kind']; leads=[]; limitations=[]
             coverage=k.admission_coverage() if kind in ('count','list') else {}
-            if any(coverage.get(key) for key in ('missing_sources','absent_sources','stale_sources','unavailable_sources','count_mismatch_sources')): limitations.append('Project admission incomplete or reconciliation required')
+            if any(coverage.get(key) for key in ('missing_sources','absent_sources','stale_sources','unavailable_sources','count_mismatch_sources','remote_freshness_unverified')): limitations.append('Project admission incomplete or reconciliation required')
             if kind=='count':
                 method=question['method']; query=question['query']
                 value=k.count_matches(query,'location' if method=='structural' else method)
@@ -503,6 +524,8 @@ class Seam:
                 method=question['method']; query=question['query']; limit=question.get('options',{}).get('limit',20); coverage['limit']=limit
                 _,data=self.execute('search',{'query':query,'method':method,'options':question.get('options',{'limit':limit})},oid)
                 value=data['results']; leads=value
+                if data.get('context'): coverage['context']=data['context']
+                if data.get('graph'): coverage['graph']=data['graph']
                 if method in ('exact','structural','lexical','vector') and k.count_matches(query,'location' if method=='structural' else method)>limit: limitations.append('Bounded list limit='+str(limit))
                 limitations.extend(data.get('coverage',{}).get('limitations',[]))
                 if method=='vector' and k.q('MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL RETURN count(n)')[0][0]: limitations.append('Unenriched positions lack vectors')
@@ -531,11 +554,11 @@ class Seam:
             return ('partial' if limitations else done),{'answer':{'kind':kind,'value':value},'evidence':[{'operation':kind,'question':question,'scope':self.project()}],'leads':leads,'coverage':{'complete':not limitations,'limitations':limitations,**coverage}}
         if op=='search':
             method=a['method']; options=a.get('options',{})
-            if method not in ('exact','lexical','structural','vector') or set(options)-{'limit'}:
-                result=compound_search(k,a['query'],method,options); result['suggested_methods']=[{'method':m,'reason':SUGGESTIONS[m]} for m in ('ranked','exact','structural','graph','fuzzy','token_overlap','vector','hybrid','lexical') if m!=method] if not result['results'] else []; return ('completed' if result['coverage']['complete'] else 'partial'),result
+            if method not in ('exact','lexical','structural') or set(options)-{'limit'}:
+                result=k.search_context(a['query'],options) if method=='hybrid' else compound_search(k,a['query'],method,options); result['suggested_methods']=[{'method':m,'reason':SUGGESTIONS[m]} for m in ('ranked','exact','structural','graph','fuzzy','token_overlap','vector','resonance','hybrid','lexical') if m!=method] if not result['results'] else []; return ('completed' if result['coverage']['complete'] else 'partial'),result
             out=k.search(a['query'],'location' if method=='structural' else method,options.get('limit',20))
             for row in out: row['method']=method; row['source']=self.get(row['id'])['source']
-            return done,{'results':out,'suggested_methods':[{'method':m,'reason':SUGGESTIONS[m]} for m in ('ranked','exact','structural','graph','fuzzy','token_overlap','vector','hybrid','lexical') if m!=method] if not out else []}
+            return done,{'results':out,'suggested_methods':[{'method':m,'reason':SUGGESTIONS[m]} for m in ('ranked','exact','structural','graph','fuzzy','token_overlap','vector','resonance','hybrid','lexical') if m!=method] if not out else []}
         if op=='enrich_deterministic':
             records=self.selected(a.get('ids'),a.get('sources')); results=[]
             for r in records: results.append({'id':r['id'],**k.enrich_deterministic(r['id'])})
@@ -568,8 +591,15 @@ class Seam:
             ids=set(a['ids']); records=[]; findings=[]
             for i in ids:
                 if not k.q('MATCH (n:JItem {id:$id}) RETURN n.id',id=i): raise Fault('invalid_identity','Unknown record ID')
-                try: records.append(self.get(i))
-                except (ValueError,KeyError,TypeError,AttributeError): findings.append({'id':i,'issue':'native_payload_mismatch'})
+                try:
+                    position=k.source_position(i)
+                    if position:
+                        state=k.resolve(i)['status']
+                        if state not in ('exact','unresolved_location'):
+                            findings.append({'id':i,'issue':state}); continue
+                    records.append(self.get(i))
+                except (ValueError,KeyError,TypeError,AttributeError) as error:
+                    findings.append({'id':i,'issue':str(error) if str(error) in ('source_changed','source_inaccessible') else 'native_payload_mismatch'})
             try: k.events()
             except ValueError as e: findings.append({'issue':'native_finding_integrity','detail':str(e)})
             for r in records:
@@ -652,7 +682,7 @@ class Seam:
 
 def make_server(kit):
     seam=Seam(kit)
-    instructions="Use ranked for natural-language questions with unknown source, then structural, graph, fuzzy, vector or hybrid where useful. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
+    instructions="Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
     resource_uri="jitk://capabilities"
     prompt_name="investigate"
     def result(name,arguments):
@@ -678,7 +708,7 @@ def make_server(kit):
     async def completion(ctx,params):
         arg=params.argument; values=[m for m in METHODS if m.startswith(arg.value)] if arg.name=='method' and getattr(params.ref,'name',None)==prompt_name else []
         return mt.CompleteResult(completion=mt.Completion(values=values,total=len(values),hasMore=False))
-    return Server('just-in-time-knowledge-ladybug',version='0.4.0',instructions=instructions,
+    return Server('just-in-time-knowledge-ladybug',version='0.5.0',instructions=instructions,
                   on_list_tools=tools,on_call_tool=call,on_list_resources=resources,on_read_resource=read,on_list_prompts=prompts,on_get_prompt=prompt,on_completion=completion)
 
 def serve(kit):
