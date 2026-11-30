@@ -20,7 +20,7 @@ Worktree `<repo>/../worktrees/ladybug-docs`, branch `ladybug-sdf-1.2.0-conforman
 Numbers were taken from the round-2 reports and not re-measured. Checked here: `git diff c0361a2 c6d0eaa` equals `recommended-v2-f-1b-e.patch` apart from index lines, and `jitk_ladybug.py:43` sets the 1024 MB default.
 
 ## Kept JITK copy
-- Database: `~/Developer/jitk-data/ladybug-review/knowledge.lbdb` (not inside a git repo)
+- Database: `<kept-dir>/knowledge.lbdb` (not inside a git repo)
 - Beside it: `corpus/` (copied sources; needed for exact resolve), `venv/` (copy of the round-2 venv, ladybug 0.23.1; uses the uv Python 3.12 under `~/.local`), `bin/` (extractor), `home/`, `query.sh`, `scan-1.json`, `rescan-2.json`, `proof-*.json`
 - Authority / project: `ladybug-review`
 - `query.sh` and the commands below run the code in the worktree above. If that worktree is removed, point them at another checkout at c6d0eaa or later.
@@ -29,12 +29,12 @@ Numbers were taken from the round-2 reports and not re-measured. Checked here: `
 
 ## Query it
 ```sh
-~/Developer/jitk-data/ladybug-review/query.sh "A byte-decoding test is not a binary detector"
-~/Developer/jitk-data/ladybug-review/query.sh --resolve <id-from-a-hit>
+<kept-dir>/query.sh "A byte-decoding test is not a binary detector"
+<kept-dir>/query.sh --resolve <id-from-a-hit>
 ```
 Refresh after source edits (admin; first re-copy the edited files into `corpus/`):
 ```sh
-K=~/Developer/jitk-data/ladybug-review
+K=<kept-dir>
 cd <repo>/../worktrees/ladybug-docs/knowledge-positions/research/ladybug
 HOME=$K/home JITK_LADYBUG_EXTRACTOR=$K/bin/jitk-ladybug-native-adapter PYTHONDONTWRITEBYTECODE=1 \
   $K/venv/bin/python jitk_ladybug.py --db $K/knowledge.lbdb --root $K/corpus --authority ladybug-review --admin rescan_ladybug
