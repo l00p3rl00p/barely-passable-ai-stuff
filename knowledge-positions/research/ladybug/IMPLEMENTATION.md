@@ -28,6 +28,13 @@ python native-adapter/test_bulk.py
 python native-adapter/test_grouping.py
 ```
 
+An optional, explicitly selected HTTP transport for a private Site or local UI uses the **same** native MCP server and consumer tool schemas. It is disabled by default, binds only to `127.0.0.1`, requires a caller-provided `JITK_MCP_TOKEN` of at least 32 characters, and rejects administrative mode. No external host, tunnel, credential creation or paid API is enabled by this code. If an already authorized private HTTPS route exists, configure its upstream to the loopback MCP (preserve the upstream loopback Host header). Never expose the native DB or an admin process.
+
+```sh
+# Only on the intended native host; reuse your existing configured token.
+python jitk_ladybug.py --db /absolute/state/knowledge.lbdb --root /absolute/source --authority q-jitk mcp '{"transport":"http","port":8765}'
+```
+
 Do not use `--admin` for an unprivileged consumer process. The actual user installation was not accessible in this environment. Use the existing CLI/MCP entry point, not a separate service.
 
 

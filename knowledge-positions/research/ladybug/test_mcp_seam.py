@@ -10,6 +10,45 @@ from mcp_seam import FIELDS, REV, ENVELOPE
 MCP_ENV={k:v for k,v in os.environ.items() if k in ('JITK_LADYBUG_EXTRACTOR','JITK_LADYBUG_BUFFER_MB')}
 
 class NativeMCP(unittest.IsolatedAsyncioTestCase):
+    async def test_optional_loopback_http(self):
+        import secrets, socket, subprocess
+        import httpx
+        from mcp.client.streamable_http import streamable_http_client
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp); root=p/'src'; root.mkdir()
+            (root/'actual.txt').write_text('Native evidence for MCP transport.')
+            args=['jitk_ladybug.py','--db',str(p/'native.lbdb'),'--root',str(root),'--authority','transport-test']
+            async with stdio_client(StdioServerParameters(command=sys.executable,args=args+['--admin','mcp'],env=MCP_ENV)) as (r,w):
+                async with ClientSession(r,w) as s:
+                    await s.initialize()
+                    out=await s.call_tool('scan_ladybug',{'scope':{'project':'transport-test'},'sources':['actual.txt']})
+                    self.assertEqual(out.structuredContent['outcome'],'completed')
+            with socket.socket() as sock:
+                sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
+            token=secrets.token_urlsafe(40); url=f'http://127.0.0.1:{port}/mcp'
+            process=subprocess.Popen([sys.executable,*args,'mcp',json.dumps({'transport':'http','port':port})],
+                env={**os.environ,'JITK_MCP_TOKEN':token},stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            try:
+                async with httpx.AsyncClient(trust_env=False) as unauthorized:
+                    for _ in range(100):
+                        try:
+                            response=await unauthorized.post(url,json={})
+                            self.assertEqual(response.status_code,401); break
+                        except httpx.ConnectError:
+                            await asyncio.sleep(.1)
+                    else: self.fail('Loopback MCP did not start')
+                async with httpx.AsyncClient(trust_env=False,headers={'Authorization':'Bearer '+token}) as client:
+                    async with streamable_http_client(url,http_client=client) as (r,w,_):
+                        async with ClientSession(r,w) as s:
+                            await s.initialize(); tools=(await s.list_tools()).tools
+                            self.assertEqual(len(tools),15)
+                            self.assertNotIn('reset_all_ladybug',[t.name for t in tools])
+                            out=await s.call_tool('answer_ladybug',{'scope':{'project':'transport-test'},'question':{'kind':'count','query':'Native evidence','method':'lexical'}})
+                            self.assertEqual(out.structuredContent['outcome'],'completed')
+                            self.assertGreater(out.structuredContent['data']['answer']['value'],0)
+            finally:
+                process.terminate()
+                await asyncio.to_thread(process.wait,10)
     async def test_multievidence_rebuild_export(self):
         from jitk_ladybug import Kit
         import base64

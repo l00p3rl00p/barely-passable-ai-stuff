@@ -609,7 +609,7 @@ class Seam:
         if op=='native_observation': return done,{'observation':k.native_observation(a['id'])}
         raise Fault('unsupported_operation','Operation not implemented','unsupported')
 
-def serve(kit):
+def make_server(kit):
     seam=Seam(kit); server=Server('just-in-time-knowledge-ladybug',version='0.3.0')
     @server.list_tools()
     async def tools(): return seam.tools()
@@ -618,6 +618,40 @@ def serve(kit):
         op=name.removesuffix('_ladybug')
         if name!=op+'_ladybug': return seam.envelope(op,None,'unsupported',errors=[{'code':'unsupported_operation','message':'Unknown target tool'}])
         return seam.invoke(op,arguments)
+    return server
+
+def serve(kit):
+    server=make_server(kit)
     async def run():
         async with stdio_server() as (r,w): await server.run(r,w,server.create_initialization_options())
     asyncio.run(run())
+
+def serve_http(kit,port):
+    """Optional loopback-only consumer transport; reuse exactly the stdio server."""
+    import hmac, os
+    import uvicorn
+    from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
+    from mcp.server.transport_security import TransportSecuritySettings
+    from starlette.responses import JSONResponse
+    if kit.admin: raise ValueError('HTTP MCP is consumer-only')
+    token=os.environ.get('JITK_MCP_TOKEN','')
+    if len(token)<32: raise ValueError('HTTP MCP requires JITK_MCP_TOKEN (at least 32 characters)')
+    if type(port) is not int or not 1<=port<=65535: raise ValueError('Invalid MCP HTTP port')
+    manager=StreamableHTTPSessionManager(make_server(kit),json_response=True,stateless=True,
+        security_settings=TransportSecuritySettings(allowed_hosts=[f'127.0.0.1:{port}',f'localhost:{port}']))
+    async def app(scope,receive,send):
+        if scope['type']=='lifespan':
+            async with manager.run():
+                if (await receive())['type']=='lifespan.startup':
+                    await send({'type':'lifespan.startup.complete'})
+                if (await receive())['type']=='lifespan.shutdown':
+                    await send({'type':'lifespan.shutdown.complete'})
+            return
+        if scope['type']!='http': return
+        if scope['path']!='/mcp':
+            await JSONResponse({'error':'not_found'},status_code=404)(scope,receive,send); return
+        authorization=dict(scope['headers']).get(b'authorization',b'')
+        if not hmac.compare_digest(authorization,('Bearer '+token).encode()):
+            await JSONResponse({'error':'unauthorized'},status_code=401)(scope,receive,send); return
+        await manager.handle_request(scope,receive,send)
+    uvicorn.run(app,host='127.0.0.1',port=port,log_level='warning',access_log=False)

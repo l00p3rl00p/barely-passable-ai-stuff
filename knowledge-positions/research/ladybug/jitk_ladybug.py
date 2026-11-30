@@ -1389,8 +1389,12 @@ def main():
                     result={'status':'failed','code':'invalid_input','message':'Expected JSON operation and args'}
                 print(json.dumps(result,ensure_ascii=False),flush=True)
         elif a.operation=='mcp':
-            from mcp_seam import serve
-            serve(kit)
+            from mcp_seam import serve, serve_http
+            options=json.loads(a.args)
+            if options=={}: serve(kit)
+            elif isinstance(options,dict) and set(options)=={'transport','port'} and options['transport']=='http':
+                serve_http(kit,options['port'])
+            else: raise ValueError('Unsupported MCP transport options')
         else:
             op=a.operation.removesuffix('_ladybug')
             if op not in OPERATIONS: raise ValueError('unsupported operation')
