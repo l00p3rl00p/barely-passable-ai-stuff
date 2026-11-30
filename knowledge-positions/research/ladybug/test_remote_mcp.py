@@ -64,3 +64,57 @@ class RemoteMode(unittest.TestCase):
                         self.assertEqual(k.remote_cache,{})
                     finally: k.close()
             finally: server.shutdown(); server.server_close(); thread.join()
+
+    def test_full_reference_search_coverage(self):
+        """Actual HTTPS + native DB, supplied observation fixture at emitter boundary."""
+        from jitk_ladybug import sha, identity, dump
+        from native_observations import PARSER
+        from native_values import encode
+        import remote_sources
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td); root=p/'root'; root.mkdir()
+            cert=p/'cert.pem'; key=p/'key.pem'
+            subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-keyout',str(key),'-out',str(cert),'-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost'],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            bodies={}; requested=[]
+            class Handler(BaseHTTPRequestHandler):
+                def do_GET(self):
+                    requested.append(self.path)
+                    self.send_response(200); self.end_headers(); self.wfile.write(bodies[self.path])
+                def log_message(self,*args): pass
+            server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+            context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); context.load_cert_chain(cert,key)
+            server.socket=context.wrap_socket(server.socket,server_side=True)
+            thread=threading.Thread(target=server.serve_forever,daemon=True); thread.start()
+            host='localhost:'+str(server.server_port)
+            try:
+                with patch.dict(os.environ,{'SSL_CERT_FILE':str(cert),'JITK_LADYBUG_REMOTE_HOSTS':host,'NO_PROXY':'localhost'}):
+                    k=Kit(p/'native.lbdb',root,'fixture',admin=True); s=Seam(k)
+                    try:
+                        urls=sorted(('https://'+host+'/doc'+str(i)+'.md' for i in range(12)),key=remote_sources.locator)
+                        for j,url in enumerate(urls):
+                            text='Unique zebraphrase evidence' if j==11 else 'Ordinary unrelated content'
+                            raw=text.encode(); bodies[url.split(host)[1]]=raw
+                            source=remote_sources.locator(url); version='sha256:'+sha(raw)
+                            ident=identity(k.authority,source,version,'native','source')
+                            obs={'parser':PARSER,'payload':[{'ordinal':0,'kind':'markdown','payload':dump({'event':{'Text':text},'range':[0,len(raw)]})}],'completion':'complete','diagnostic':None}
+                            k.q('CREATE (n:JConfig {id:$id,value:$v})',id='remote:'+source,v=encode({'url':url,'mode':'reference'}))
+                            self.assertEqual(k.admit_pending([(ident,source,version,obs,raw)],references={ident:url})[0]['status'],'admitted')
+                        requested.clear()
+                        def search(**opts):
+                            return s.invoke('search',{'scope':{'project':'fixture'},'query':'zebraphrase','method':'ranked','options':{'limit':1,**opts}})
+                        r=search(); self.assertEqual(r['outcome'],'completed',r)
+                        self.assertEqual(r['data']['coverage']['sources_searched'],12)
+                        self.assertEqual(len(requested),12)
+                        self.assertEqual(r['data']['results'][0]['source']['url'],urls[-1])
+                        self.assertEqual(r['data']['results'][0]['evidence']['text'],'Unique zebraphrase evidence')
+                        requested.clear()
+                        limited=search(remote_limit=10); self.assertEqual(limited['outcome'],'partial')
+                        self.assertEqual(len(requested),10); self.assertEqual(limited['data']['results'],[])
+                        self.assertEqual(search(remote_limit=100,batch_size=10)['data']['coverage']['sources_searched'],12)
+                        self.assertEqual(search(batch_size=20,limit=150)['outcome'],'completed')
+                        requested.clear()
+                        many=s.invoke('search',{'scope':{'project':'fixture'},'query':'content','method':'ranked','options':{'limit':1}})
+                        self.assertEqual(many['outcome'],'completed'); self.assertTrue(many['data']['coverage']['results_truncated'])
+                        self.assertEqual(len(requested),12); self.assertEqual(len(many['data']['results']),1)
+                    finally: k.close()
+            finally: server.shutdown(); server.server_close(); thread.join()

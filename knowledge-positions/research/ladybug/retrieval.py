@@ -107,26 +107,43 @@ def ranked(k,query,options):
     original=set(tokens(query)); q=Counter({w:1.0 for w in original})
     for w in original:
         for synonym in EXPANSIONS.get(w,[]): q.setdefault(stem(synonym),0.35)
-    limit=options.get('limit',20); cap=options.get('candidate_limit',5000)
+    limit=options.get('limit',20); cap=options.get('candidate_limit')
     if options.get('kind') not in (None,'source'): raise ValueError('ranked supports source root positions')
     if 'threshold' in options: raise ValueError('ranked scores are not normalized; threshold not applicable')
     if not q: return {'results':[], 'coverage':{'complete':False,'limitations':['No discriminating query terms']},'graph':None}
-    rows=k.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,n.version,s.sourceText ORDER BY n.sourceKey LIMIT $cap",p=options.get('source_prefix',''),cap=cap+1)
+    query_rows="MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,n.version,s.sourceText ORDER BY n.sourceKey,n.id SKIP $skip LIMIT $batch"
+    batch_size=options.get('batch_size',20)
+    if type(batch_size) is not int or batch_size<1: raise ValueError('invalid batch size')
     df=Counter(); docs=[]; limitations=[]; remote_attempts=0
-    k.remote_fetch_budget=options.get('remote_limit',10)
-    if len(rows)>cap: limitations.append('Source candidate budget reached')
-    for i,path,version,body in rows[:cap]:
+    k.remote_fetch_budget=options.get('remote_limit')
+    considered=0; searched=0
+    def source_rows():
+        skip=0
+        while True:
+            # One extra row only when an explicit scope budget needs a coverage check.
+            batch=batch_size if cap is None else min(batch_size,cap+1-skip)
+            rows=k.q(query_rows,p=options.get('source_prefix',''),skip=skip,batch=batch)
+            for row in rows:
+                if cap is not None and skip>=cap:
+                    limitations.append('Source candidate budget reached'); return
+                skip+=1
+                yield row
+            if len(rows)<batch: return
+    for i,path,version,body in source_rows():
+        considered+=1
+        verified_remote=False
         if not body and path.startswith('remote/') and k.remote_meta(path):
-            if remote_attempts>=options.get('remote_limit',10):
+            if k.remote_fetch_budget is not None and remote_attempts>=k.remote_fetch_budget:
                 limitations.append('Remote candidate fetch budget reached'); continue
             remote_attempts+=1
             try:
                 raw=k.source_bytes(path)
                 if 'sha256:'+hashlib.sha256(raw).hexdigest()!=version: limitations.append('source_changed'); continue
-                body=raw.decode('utf8')
+                body=raw.decode('utf8'); verified_remote=True
             except (ValueError,OSError,UnicodeError): limitations.append('remote source inaccessible or not UTF-8 text'); continue
         if not body:
             limitations.append('Some source roots have no native text'); continue
+        searched+=1
         title=Counter(tokens(path)); lines=body.splitlines(keepends=True)
         # Sliding bounded passages, with overlap to preserve adjacent context.
         passages=[]; start=0
@@ -141,12 +158,12 @@ def ranked(k,query,options):
         for offset,p in passages:
             counts=Counter(tokens(p)); seen.update(counts)
             matched=set(q)&(counts.keys()|title.keys())
-            if matched: scored.append((offset,p,counts,matched))
+            if matched: scored.append((len(body[:offset].encode('utf8')),p,Counter({w:counts[w] for w in matched}),matched))
         df.update(seen & q.keys())
-        if scored: docs.append((i,path,version,body,title,scored))
-    idf={w:math.log(1+(len(rows)-df[w]+.5)/(df[w]+.5)) for w in q}
+        if scored: docs.append((i,path,version,title,scored,verified_remote))
+    idf={w:math.log(1+(searched-df[w]+.5)/(df[w]+.5)) for w in q}
     hits=[]
-    for i,path,v,body,title,passages in docs:
+    for i,path,v,title,passages,verified_remote in docs:
         best=None
         for offset,p,counts,matched in passages:
             # Saturating term frequency, inverse source frequency and coverage.
@@ -155,18 +172,18 @@ def ranked(k,query,options):
             if query.casefold() in p.casefold(): score+=sum(idf.values())
             if len(original & matched)>=2: score*=1.25
             if best is None or score>best[0]: best=(score,offset,p,matched)
-        hits.append((best[0],i,path,v,body,*best[1:]))
+        hits.append((best[0],i,path,v,*best[1:],verified_remote))
     results=[]; rejected=[]
-    for score,i,path,v,body,offset,p,matched in sorted(hits,key=lambda h:(-h[0],h[2]))[:min(len(hits),max(limit*3,limit+10))]:
+    for score,i,path,v,bstart,p,matched,verified_remote in sorted(hits,key=lambda h:(-h[0],h[2])):
         if len(results)>=limit: break
-        try: raw=k.source_bytes(path)
+        try: raw=None if verified_remote else k.source_bytes(path)
         except (OSError,ValueError): raw=None
-        currency='source_inaccessible' if raw is None else 'source_changed' if 'sha256:'+hashlib.sha256(raw).hexdigest()!=v else 'exact'
+        currency='exact' if verified_remote else 'source_inaccessible' if raw is None else 'source_changed' if 'sha256:'+hashlib.sha256(raw).hexdigest()!=v else 'exact'
         evidence=None
         if currency=='exact':
             # Native root text may be transformed for non-text sources. Only expose verified bytes.
-            snippet=p[:1400]; bstart=len(body[:offset].encode('utf8')); b=snippet.encode('utf8')
-            if raw[bstart:bstart+len(b)]==b:
+            snippet=p[:1400]; b=snippet.encode('utf8')
+            if verified_remote or raw[bstart:bstart+len(b)]==b:
                 evidence={'text':snippet,'byte_span':[bstart,bstart+len(b)],'span_sha256':hashlib.sha256(b).hexdigest()}
             else:
                 currency='unresolved_location'; limitations.append('Some native text cannot be mapped to exact source bytes')
@@ -176,9 +193,7 @@ def ranked(k,query,options):
         if evidence is None: rejected.append(hit)
         else: results.append(hit)
     if len(results)<limit: results.extend(rejected[:limit-len(results)])
-    if len(hits)>limit: limitations.append('Ranked result limit reached')
-    if k.remote_fetches>=k.remote_fetch_budget and k.remote_fetch_budget>0: limitations.append('Remote fetch limit reached; additional remote evidence may be unavailable')
-    return {'results':results,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations)),'sources_considered':min(len(rows),cap)},'rejected_leads':rejected,'graph':None}
+    return {'results':results,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations)),'sources_considered':considered,'batch_size':batch_size,'sources_searched':searched,'remote_attempted':remote_attempts,'matching_sources':len(hits),'results_truncated':len(hits)>limit},'rejected_leads':rejected,'graph':None}
 
 def search(k,query,method,options):
     if method=='ranked': return ranked(k,query,options)

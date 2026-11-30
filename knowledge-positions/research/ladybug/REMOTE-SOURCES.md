@@ -26,8 +26,13 @@ current authoritative bytes; remote ingest is not advertised as an offline sourc
 A changed URL fails closed; use a new immutable URL for new content. Remote relative
 cross-document links are not yet materialized. Raw HTTPS response bytes are not rendered
 browser DOM. Private authenticated repository adapters are not yet implemented.
-Reference ranked search fetches a bounded number of candidates (remote_limit defaults
-to 10, 0 disables remote fetches, maximum 50); offline full-text discovery is unavailable.
+Reference ranked search considers all scoped source roots by default, fetching each
+reference as needed. Default batch_size=20, adjustable per request; batches
+continue until the scoped population is exhausted. Result limit defaults to 20
+and controls returned matches, not search coverage; callers can request more.
+Only explicit caller candidate_limit or remote_limit restricts source coverage;
+remote_limit=0 disables remote fetches. Report partial coverage if a limit excludes
+sources or a source fails verification. Offline full-text discovery is unavailable.
 Actual fetches may use a small request-local transient cache, never a persistent copy.
 Full lifecycle and protocol conformance remain no-go pending complete independent tests.
 

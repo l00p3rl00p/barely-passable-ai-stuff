@@ -115,7 +115,7 @@ class NativeStorageMCP(unittest.IsolatedAsyncioTestCase):
                         self.assertFalse(result.is_error,result)
                         return result.structured_content
                     cap=await call('capabilities')
-                    self.assertEqual(cap['data']['identity']['implementation_version'],'0.6.0')
+                    self.assertEqual(cap['data']['identity']['implementation_version'],__import__('json').loads(pathlib.Path(__file__).with_name('implementation.json').read_text())['implementation_version'])
                     inventory=await call('list_sources')
                     self.assertEqual(inventory['data']['sources'],[{'key':'fox.md','locator':'fox.md',
                         'mode':'ingest','kind':'file','version':'sha256:'+sha(FOX.encode()),
