@@ -4,6 +4,10 @@ title: "Native access"
 ---
 # Native access
 
+**Current JITK 0.6.0:** use the scoped `just-in-time-knowledge-ladybug` MCP or the same `jitk_ladybug.py` CLI. The native database is not a consumer interface. See [implementation](IMPLEMENTATION.md) and [installation/cutover](MCP-UPGRADE.md#060-clean-rebuild-upgrade). Only explicitly authorized host maintenance or independent native tests should inspect native state directly.
+
+## Historical native schema experiment
+
 LadybugDB is embedded. Do not manufacture equivalents to OmniGraph policy YAML, identities or branches. Use native opening modes and OS permissions.
 
 Read-only human or agent CLI:

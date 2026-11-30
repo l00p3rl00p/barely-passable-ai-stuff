@@ -1,5 +1,7 @@
 # Ladybug JITK engineering knowledge
 
+**Current candidate 0.6.0:** native typed storage replaces serialized storage containers; see [current evidence](IMPLEMENTATION-EVIDENCE.md), [lessons](../LESSONS-LEARNED-AND-APPLIED.md#round-4--native-storage-not-serialized-knowledge-containers-060), and [upgrade](../MCP-UPGRADE.md#060-clean-rebuild-upgrade). Historical research artifacts below are evidence, not runtime inputs, payload stores or an installation path. Do not create a new auxiliary knowledge store.
+
 This directory is the durable source-linked investigation record. `questions.jsonl` is directly queryable by ID or text, with stable source links and evidence classes. It contains research-derived answers, actual full documentation and Rust SDK source-directory admission/recall evidence, and selected Python SDK admission evidence. Community posts are leads; official source and actual native execution establish behavior.
 
 ## Reproduce

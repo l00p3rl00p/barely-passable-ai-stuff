@@ -1,5 +1,9 @@
 # Current MCP verification — 2026-11-30
 
+**0.6.0 candidate:** 11 targeted tests passed, including actual native stdio initialization, 15 consumer tools, implementation identity, ranked evidence and lexical retrieval, empty contract and native retry metadata. Full 32-test suite: 11 passed, 6 skipped, 5 failures, 10 errors; shared extractor executable unavailable after the locked dependency build was blocked by HTTP 403. The actual installed MCP and full SDF acceptance remain unverified/no-go. See [current conformance](CONFORMANCE.md#addendum--060-native-typed-correction-2026-11-30) and [upgrade](MCP-UPGRADE.md#060-clean-rebuild-upgrade).
+
+## Historical 1.3.0 verification (not 0.6.0 results)
+
 SDF 1.3.0 pin d976840c8b8ff406a2ba8a60cdec73fb702e25af. Actual native Ladybug and unchanged universal extractor, not a simulated target. Independent combined suite 24/24 in 44.636 seconds; MCP-specific suite 6/6 in 29.945 seconds. 27 operation declarations exercised through real stdio.
 
 Verified source-backed OKF import/export across two native databases, Unicode Tree-sitter/Markdown exact observations and logical records, preserved touch and evidence, forged relationship rejection before any native writes, reset of corrupted projection, idempotent accepted findings, multi-evidence ref compaction, scoped authorization and typed failures. Actual SDF and Ladybug documentation ingested and investigated through public MCP, including resolve, graph, vector, resonance and verify. The user's own installed MCP remains unverified; full SDF-MCP-01 acceptance is not established.

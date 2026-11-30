@@ -1,4 +1,6 @@
-# Current comparative and self-ingestion runs — 2026-11-30
+# Comparative and self-ingestion runs — 2026-11-30
+
+**0.6.0:** real-source comparative reruns have not been completed. The 10,000-node direct typed result (454,656 bytes) is a synthetic boundary test, not corpus storage or retrieval performance. Prior corpus measurements below are preserved as historical evidence and must not be attributed to 0.6.0. See [current conformance](CONFORMANCE.md#addendum--060-native-typed-correction-2026-11-30).
 
 Actual Ladybug 0.23.1, universal extractor unchanged. All measurements below are from native execution, not estimates. **Full comparative acceptance remains no-go.**
 

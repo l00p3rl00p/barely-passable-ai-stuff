@@ -6,6 +6,8 @@ description: Use the just-in-time-knowledge-ladybug MCP for source-backed local 
 
 Use the existing generic [JITK skill](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/skills/knowledge-positions/SKILL.md) as the storage-independent working method. This skill is its Ladybug MCP binding, not a second knowledge framework. Retrieve technical, domain and SDF knowledge through JITK itself; do not preload the manual or duplicate the knowledge in this skill.
 
+The current candidate is 0.6.0. For installation or upgrade, use the [single supported runbook](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/ladybug-sdf-1.2.0-conformance/knowledge-positions/research/ladybug/MCP-UPGRADE.md#060-clean-rebuild-upgrade). Verify the live implementation version; never substitute the general-purpose Ladybug MCP, old schema experiment or a different database. A stale installation is not a retrieval-method failure. No extension download is required by 0.6.0.
+
 ## 1. Ground the operation in the live MCP
 
 - Reuse a sufficient working context or existing host-supplied JIT packet. If the source or ID is known, go directly to it. Otherwise prefer Ladybug JITK as the first local discovery route when available.
