@@ -1,0 +1,42 @@
+{
+  "sources": [
+    {
+      "repository": "https://github.com/LadybugDB/ladybug-docs",
+      "revision": "db6b7c5300831d0b999f18022a311cf0dedf45b7",
+      "scope": "src/content/docs",
+      "files": 156,
+      "bytes": 1221341,
+      "positions": 38246,
+      "native_database_bytes": 371310592,
+      "verification": "no issues in independently checked documentation corpus",
+      "batched_native_database_bytes": 169451520,
+      "batched_seconds": 13.818218541
+    },
+    {
+      "repository": "https://github.com/LadybugDB/ladybug-rust",
+      "revision": "63b7c8dbfc5fd6bca770aacdd64af8523c75338c",
+      "scope": [
+        "src/connection.rs",
+        "src/database.rs",
+        "src/query_result.rs"
+      ],
+      "positions": 17028,
+      "verification": "no issues for selected files"
+    },
+    {
+      "repository": "https://github.com/LadybugDB/ladybug-python",
+      "revision": "6c736715698d61d7f3053a5aa15ebfc0cfbd2dba",
+      "scope": [
+        "src_py/connection.py",
+        "src_py/database.py",
+        "src_py/query_result.py"
+      ],
+      "verification": "initial 256MiB per-source attempt native overflow corruption; fresh bounded Arrow batch with 1GiB succeeded, independent checker zero issues",
+      "positions": 16790,
+      "native_database_bytes": 61575168
+    }
+  ],
+  "engine": "ladybug 0.23.1",
+  "extractor": "619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+  "database_artifacts": "disposable; reconstruct from exact upstream revisions. Only deterministic Q&A, source manifest and evidence committed."
+}

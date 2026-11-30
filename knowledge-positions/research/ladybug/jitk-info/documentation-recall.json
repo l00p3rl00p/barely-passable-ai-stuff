@@ -1,0 +1,808 @@
+{
+  "COPY FROM": [
+    {
+      "id": "ukc:v1:89979c5792ef45e4187292aaa0c009bf8a75ca29d6a14452a2473d9a881cd5a4",
+      "source": "client-apis/python.mdx",
+      "span": [
+        0,
+        18408
+      ]
+    },
+    {
+      "id": "ukc:v1:7a429aefad530c5ddd5ee1e73f6a114ee36d11236f09a2b770b39bc5974373cd",
+      "source": "client-apis/python.mdx",
+      "span": [
+        10661,
+        10675
+      ]
+    },
+    {
+      "id": "ukc:v1:5ec0f73bd198571847ee4672cfe89ce3f1165849ed230872c815452826bb14a4",
+      "source": "client-apis/python.mdx",
+      "span": [
+        10665,
+        10674
+      ]
+    },
+    {
+      "id": "ukc:v1:f2502ef9e726b02c9010e20bc7fb79b0755046feb551ccc94419f1ae56b66cdb",
+      "source": "client-apis/python.mdx",
+      "span": [
+        10661,
+        10675
+      ]
+    },
+    {
+      "id": "ukc:v1:aa51e291b80ae94d1d3d57bd7d0334c8d18b0adcfa36fd5e57096b15cb6b7dd3",
+      "source": "client-apis/python.mdx",
+      "span": [
+        10727,
+        10808
+      ]
+    },
+    {
+      "id": "ukc:v1:666098910c302e1fa17df1edb0857ce9253c8748ba697560c2bdf8e572af2020",
+      "source": "client-apis/python.mdx",
+      "span": [
+        10727,
+        10787
+      ]
+    },
+    {
+      "id": "ukc:v1:fa8a92d6cb69d93f5698ce970c2147436921c5b76a84b134f31ffbd7c1842a52",
+      "source": "client-apis/python.mdx",
+      "span": [
+        10787,
+        10798
+      ]
+    },
+    {
+      "id": "ukc:v1:5175abcad5b90c4c3a729ecf05d4708e1fd4f47d553378744d8ec89ff2317777",
+      "source": "client-apis/python.mdx",
+      "span": [
+        10727,
+        10808
+      ]
+    },
+    {
+      "id": "ukc:v1:a1226aaa8ff01bfb34c4e5606d4884aa128446a8bf63676b0288d0eeb5e8aa01",
+      "source": "client-apis/python.mdx",
+      "span": [
+        11318,
+        11399
+      ]
+    },
+    {
+      "id": "ukc:v1:b7e48f4f78c51232dbbf6670b71a752a71b739b91df613f334cd89e181a65b6f",
+      "source": "client-apis/python.mdx",
+      "span": [
+        11318,
+        11378
+      ]
+    },
+    {
+      "id": "ukc:v1:bc766443727c18f838511553927a5b0a17e3bf35a9c63152bba6d74bcc4ce788",
+      "source": "client-apis/python.mdx",
+      "span": [
+        11378,
+        11389
+      ]
+    },
+    {
+      "id": "ukc:v1:72b2931d20c46198381bbed8e1dce3d53e6242c64d8bfbd4a2a817d89ee5c397",
+      "source": "client-apis/python.mdx",
+      "span": [
+        11318,
+        11399
+      ]
+    }
+  ],
+  "CHECKPOINT_THRESHOLD": [
+    {
+      "id": "ukc:v1:8c37e72f2851a6e103908f2b87897eea4c005f1dc48ecb0ff1cb05fa1f147804",
+      "source": "cypher/configuration.md",
+      "span": [
+        0,
+        3643
+      ]
+    },
+    {
+      "id": "ukc:v1:b7a0a66e1dcf5eb2a36de56d8a28a35bda1c5ca6e073bd986a676b92643db298",
+      "source": "cypher/configuration.md",
+      "span": [
+        435,
+        2553
+      ]
+    },
+    {
+      "id": "ukc:v1:45ab91ed4f3423cbbe2b579613052f89dbe9885df3c99417f106619576210ea5",
+      "source": "cypher/configuration.md",
+      "span": [
+        2043,
+        2225
+      ]
+    },
+    {
+      "id": "ukc:v1:3e71445643a239dc9b8e249b705968258209e62faa646460869dd22de0f65f3b",
+      "source": "cypher/configuration.md",
+      "span": [
+        2044,
+        2068
+      ]
+    },
+    {
+      "id": "ukc:v1:1f4773f8307ba974edceb24ae29345b3e9b6a8b74f2fadcbcca62db494064b77",
+      "source": "cypher/configuration.md",
+      "span": [
+        2045,
+        2067
+      ]
+    },
+    {
+      "id": "ukc:v1:bfa782b520b6e3f00a47b34051470e8050d1f0bd4140844d3dd35b94f3be5370",
+      "source": "cypher/configuration.md",
+      "span": [
+        2044,
+        2068
+      ]
+    },
+    {
+      "id": "ukc:v1:9a8ba93a1e27bf598504593bc3456c3156119e38ed9d44fa8779b12768110f12",
+      "source": "cypher/configuration.md",
+      "span": [
+        2043,
+        2225
+      ]
+    },
+    {
+      "id": "ukc:v1:bd0f4a3fc3009ea3ac77e4497020d625cddd6b4264f6fc178982d216831900ed",
+      "source": "cypher/configuration.md",
+      "span": [
+        435,
+        2553
+      ]
+    },
+    {
+      "id": "ukc:v1:8bd996d583f38c6fd9099c2cc938d7db41881463dcc8f0883042630b3d81153a",
+      "source": "cypher/configuration.md",
+      "span": [
+        2581,
+        2811
+      ]
+    },
+    {
+      "id": "ukc:v1:2dea347a72de7d3c7760a9567c8e930b0aecaa05ea9806e737d5a18203d5c1e5",
+      "source": "cypher/configuration.md",
+      "span": [
+        2659,
+        2811
+      ]
+    },
+    {
+      "id": "ukc:v1:a97017975acf474cc37c8fb38f4fa5f8fc28887df438f8c1fd955f9f2ec423f7",
+      "source": "cypher/configuration.md",
+      "span": [
+        2660,
+        2726
+      ]
+    },
+    {
+      "id": "ukc:v1:c394ccb5f4f1fd4574ed4d4055aa13657c8698a21671ccd696f74dd18c1aba95",
+      "source": "cypher/configuration.md",
+      "span": [
+        2695,
+        2717
+      ]
+    }
+  ],
+  "disk_size_info": [],
+  "primary key index": [
+    {
+      "id": "ukc:v1:ef19505073ff7a178064ceabeba0dd5a961d6eec0fef88d28897357c8f977dbb",
+      "source": "cypher/difference.md",
+      "span": [
+        0,
+        5465
+      ]
+    },
+    {
+      "id": "ukc:v1:7f7f4653dab6ba942859f646b2bfc1b80b0fc90eeee5b6256a0290e275f99bfe",
+      "source": "cypher/difference.md",
+      "span": [
+        5218,
+        5464
+      ]
+    },
+    {
+      "id": "ukc:v1:a787eb644ef4178929fa2acb74a7658c5073dd328b7a9d0ab03bc78f019dd16d",
+      "source": "cypher/difference.md",
+      "span": [
+        5316,
+        5412
+      ]
+    },
+    {
+      "id": "ukc:v1:a3df3f5f8d13f8c6b5524befd518bc0e0d5e4fbc654e60a9917426733680a81a",
+      "source": "cypher/difference.md",
+      "span": [
+        5218,
+        5464
+      ]
+    },
+    {
+      "id": "ukc:v1:7d5eff1708b71d88de08a63d4deaeace1329df639283e1171685d27dac174daf",
+      "source": "cypher/indexes.md",
+      "span": [
+        0,
+        2438
+      ]
+    },
+    {
+      "id": "ukc:v1:c4fe84d2177aee34c8f23214e345546b4528d892e7afc26cbf600132c6bce102",
+      "source": "cypher/indexes.md",
+      "span": [
+        0,
+        118
+      ]
+    },
+    {
+      "id": "ukc:v1:26d313e93062b67d2d5f38a12d2d0356496ffc2ba28758f62cfc1a567bba0807",
+      "source": "cypher/indexes.md",
+      "span": [
+        4,
+        115
+      ]
+    },
+    {
+      "id": "ukc:v1:71769f4bbcd63fb395c3d78e34aa46d97a98cf5fc19c9293d352cc3b69980df6",
+      "source": "cypher/indexes.md",
+      "span": [
+        0,
+        118
+      ]
+    },
+    {
+      "id": "ukc:v1:7c47c9c304f0c3002e7818077a20ac6acaf1b81b9723cb8ee7bf388811a8f250",
+      "source": "cypher/indexes.md",
+      "span": [
+        120,
+        539
+      ]
+    },
+    {
+      "id": "ukc:v1:8416a3b4de5dee1732b5acee9780e274dfb51a20b7fa6eac1e665fcb7c48f5be",
+      "source": "cypher/indexes.md",
+      "span": [
+        120,
+        217
+      ]
+    },
+    {
+      "id": "ukc:v1:b42cf1f1f4472dfc1c83f369f472c2c00fe7560355afb1a06a054e1a8eef0d23",
+      "source": "cypher/indexes.md",
+      "span": [
+        120,
+        539
+      ]
+    },
+    {
+      "id": "ukc:v1:cb1743d7eefa3052febd5db5920b3120be98f0ae26226d719139f1cc946905bf",
+      "source": "cypher/indexes.md",
+      "span": [
+        2364,
+        2438
+      ]
+    }
+  ],
+  "PyArrow": [
+    {
+      "id": "ukc:v1:89979c5792ef45e4187292aaa0c009bf8a75ca29d6a14452a2473d9a881cd5a4",
+      "source": "client-apis/python.mdx",
+      "span": [
+        0,
+        18408
+      ]
+    },
+    {
+      "id": "ukc:v1:266a123fd004ad91f47e3126762b7a9754c42d06d54ec94c816e6a184095e91b",
+      "source": "client-apis/python.mdx",
+      "span": [
+        5598,
+        5801
+      ]
+    },
+    {
+      "id": "ukc:v1:e5cd1d172fd53d618ee3cf98fb1cb7cd97fd7b2c59a600a0edd2502faefb61e5",
+      "source": "client-apis/python.mdx",
+      "span": [
+        5598,
+        5698
+      ]
+    },
+    {
+      "id": "ukc:v1:d4fea81e5d3bfd694d6c191d3f0b489af100b04805a19e464d98fa0688cfad1f",
+      "source": "client-apis/python.mdx",
+      "span": [
+        5598,
+        5801
+      ]
+    },
+    {
+      "id": "ukc:v1:a750977b3cbb85fc4f4a4ecc9bf38a9d083a05b87fc4cef02418368223410025",
+      "source": "client-apis/python.mdx",
+      "span": [
+        5828,
+        6022
+      ]
+    },
+    {
+      "id": "ukc:v1:613d2544702ec110ca6251455930fe5fe71a58fbef5b2345eb9d37ff2a665eb1",
+      "source": "client-apis/python.mdx",
+      "span": [
+        5828,
+        5931
+      ]
+    },
+    {
+      "id": "ukc:v1:9de239fd068d80fc8c05c8210ef2d8e78ebfe30a03cba8f135599338965bef61",
+      "source": "client-apis/python.mdx",
+      "span": [
+        5828,
+        6022
+      ]
+    },
+    {
+      "id": "ukc:v1:59eedc0140619df1a737e21b2715170fe5e5d720678a0ca00d050b37a99cb510",
+      "source": "client-apis/python.mdx",
+      "span": [
+        8295,
+        8394
+      ]
+    },
+    {
+      "id": "ukc:v1:9db40b3a5dac4915bcd819845a3a48f0b93f077d258892e1b0fbb2d8bb83ea53",
+      "source": "client-apis/python.mdx",
+      "span": [
+        8295,
+        8369
+      ]
+    },
+    {
+      "id": "ukc:v1:5ad0dd62ba208f5ef59abf117aa82e770cb0be610504659bef0504a92e834756",
+      "source": "client-apis/python.mdx",
+      "span": [
+        8295,
+        8394
+      ]
+    },
+    {
+      "id": "ukc:v1:a67e5115a0c3d5f817441df37da8426ad20ce33d09ebd35099c73390ea6246dd",
+      "source": "client-apis/python.mdx",
+      "span": [
+        8395,
+        8840
+      ]
+    },
+    {
+      "id": "ukc:v1:a720a352f066250c901c34d1d321de1e73d3a6ab70dc40379e4985b2104266ba",
+      "source": "client-apis/python.mdx",
+      "span": [
+        8401,
+        8837
+      ]
+    }
+  ],
+  "compression": [
+    {
+      "id": "ukc:v1:7d5eff1708b71d88de08a63d4deaeace1329df639283e1171685d27dac174daf",
+      "source": "cypher/indexes.md",
+      "span": [
+        0,
+        2438
+      ]
+    },
+    {
+      "id": "ukc:v1:49f726d40cd98c20b65ad00d6bebcc2f3d9bcf9a4d966fa679e323bb383c2089",
+      "source": "cypher/indexes.md",
+      "span": [
+        999,
+        1185
+      ]
+    },
+    {
+      "id": "ukc:v1:a3c9a45ce656bfbdc5574febe0ed05fa98da16ca72c448026a637fa8e9caf4f5",
+      "source": "cypher/indexes.md",
+      "span": [
+        999,
+        1184
+      ]
+    },
+    {
+      "id": "ukc:v1:4a61593a16fa2e5551ee45ff3caff6f9334b1f9672a19c2e6ede8ff5a56d4f78",
+      "source": "cypher/indexes.md",
+      "span": [
+        999,
+        1185
+      ]
+    },
+    {
+      "id": "ukc:v1:9ef80aba8c17d4bb92986a1308dc085e89557f62f43744324f81e0b6b389249e",
+      "source": "extensions/attach/iceberg.md",
+      "span": [
+        0,
+        11239
+      ]
+    },
+    {
+      "id": "ukc:v1:fdd701d0d04eea7c3cdb64cf76290222301c2cc7f14444b2345d0c6dcb0b32a5",
+      "source": "extensions/attach/iceberg.md",
+      "span": [
+        9776,
+        9810
+      ]
+    },
+    {
+      "id": "ukc:v1:8cab7932621ae5873afde7a07cfbcd94565085bdc68ffc9677758e6c0b19adb4",
+      "source": "extensions/attach/iceberg.md",
+      "span": [
+        9781,
+        9809
+      ]
+    },
+    {
+      "id": "ukc:v1:a344ef9bf8e852ba2bc1f75e166f7239b74f65bee54ec277755189f24b140c8d",
+      "source": "extensions/attach/iceberg.md",
+      "span": [
+        9776,
+        9810
+      ]
+    },
+    {
+      "id": "ukc:v1:df429f35a3163d220959a4e845f490c5532ad862e4bf7816cc5c3ad705332645",
+      "source": "client-apis/cli.mdx",
+      "span": [
+        0,
+        10945
+      ]
+    },
+    {
+      "id": "ukc:v1:5afe57e47336ed94f6bf181bc06ccec95da9fc13cae1be908202f6dfc464133f",
+      "source": "client-apis/cli.mdx",
+      "span": [
+        1447,
+        3237
+      ]
+    },
+    {
+      "id": "ukc:v1:8d41176c15673db0c602ad9dfe82d850130c65ef9a14d5fe4c728aeadfa0d023",
+      "source": "client-apis/cli.mdx",
+      "span": [
+        1455,
+        3234
+      ]
+    },
+    {
+      "id": "ukc:v1:c4dd3e16b114a5b9f5fbeb1f4589d629a82604a6ff10de9301419cce58f7d769",
+      "source": "client-apis/cli.mdx",
+      "span": [
+        1447,
+        3237
+      ]
+    }
+  ],
+  "checkpoint": [
+    {
+      "id": "ukc:v1:8c37e72f2851a6e103908f2b87897eea4c005f1dc48ecb0ff1cb05fa1f147804",
+      "source": "cypher/configuration.md",
+      "span": [
+        0,
+        3643
+      ]
+    },
+    {
+      "id": "ukc:v1:b7a0a66e1dcf5eb2a36de56d8a28a35bda1c5ca6e073bd986a676b92643db298",
+      "source": "cypher/configuration.md",
+      "span": [
+        435,
+        2553
+      ]
+    },
+    {
+      "id": "ukc:v1:45ab91ed4f3423cbbe2b579613052f89dbe9885df3c99417f106619576210ea5",
+      "source": "cypher/configuration.md",
+      "span": [
+        2043,
+        2225
+      ]
+    },
+    {
+      "id": "ukc:v1:3e71445643a239dc9b8e249b705968258209e62faa646460869dd22de0f65f3b",
+      "source": "cypher/configuration.md",
+      "span": [
+        2044,
+        2068
+      ]
+    },
+    {
+      "id": "ukc:v1:1f4773f8307ba974edceb24ae29345b3e9b6a8b74f2fadcbcca62db494064b77",
+      "source": "cypher/configuration.md",
+      "span": [
+        2045,
+        2067
+      ]
+    },
+    {
+      "id": "ukc:v1:bfa782b520b6e3f00a47b34051470e8050d1f0bd4140844d3dd35b94f3be5370",
+      "source": "cypher/configuration.md",
+      "span": [
+        2044,
+        2068
+      ]
+    },
+    {
+      "id": "ukc:v1:d2d9f3bce753819712e56b583082ae0d43d87ee80ca0cea6dbde2e95f570a850",
+      "source": "cypher/configuration.md",
+      "span": [
+        2069,
+        2198
+      ]
+    },
+    {
+      "id": "ukc:v1:85e83759f0206dd60f29d1a9744888496ae68a29f07ab2578876ae15d8b625d8",
+      "source": "cypher/configuration.md",
+      "span": [
+        2070,
+        2148
+      ]
+    },
+    {
+      "id": "ukc:v1:13f392d83694e7140d7b308ff4b1d486a8951755fd23839f4b702d160828fe9e",
+      "source": "cypher/configuration.md",
+      "span": [
+        2069,
+        2198
+      ]
+    },
+    {
+      "id": "ukc:v1:9a8ba93a1e27bf598504593bc3456c3156119e38ed9d44fa8779b12768110f12",
+      "source": "cypher/configuration.md",
+      "span": [
+        2043,
+        2225
+      ]
+    },
+    {
+      "id": "ukc:v1:bd0f4a3fc3009ea3ac77e4497020d625cddd6b4264f6fc178982d216831900ed",
+      "source": "cypher/configuration.md",
+      "span": [
+        435,
+        2553
+      ]
+    },
+    {
+      "id": "ukc:v1:8bd996d583f38c6fd9099c2cc938d7db41881463dcc8f0883042630b3d81153a",
+      "source": "cypher/configuration.md",
+      "span": [
+        2581,
+        2811
+      ]
+    }
+  ],
+  "coverage": {
+    "expected_sources": 156,
+    "admitted_sources": 156,
+    "missing_sources": 0,
+    "absent_sources": 0,
+    "stale_sources": 0,
+    "unavailable_sources": 0,
+    "count_mismatch_sources": 0
+  },
+  "storage": [
+    [
+      "header",
+      "database_header",
+      1,
+      4096
+    ],
+    [
+      "catalog",
+      "catalog",
+      1,
+      4096
+    ],
+    [
+      "metadata",
+      "metadata",
+      62,
+      253952
+    ],
+    [
+      "node_table",
+      "JConfig",
+      2,
+      8192
+    ],
+    [
+      "index",
+      "JConfig._PK:hash_index_headers",
+      2,
+      8192
+    ],
+    [
+      "index",
+      "JConfig._PK:disk_array_headers",
+      3,
+      12288
+    ],
+    [
+      "index",
+      "JConfig._PK:primary_slots",
+      2,
+      8192
+    ],
+    [
+      "index",
+      "JConfig._PK:string_overflow",
+      1,
+      4096
+    ],
+    [
+      "node_table",
+      "JUse",
+      0,
+      0
+    ],
+    [
+      "node_table",
+      "JItem",
+      75254,
+      308240384
+    ],
+    [
+      "index",
+      "JItem._PK:hash_index_headers",
+      2,
+      8192
+    ],
+    [
+      "index",
+      "JItem._PK:disk_array_headers",
+      3,
+      12288
+    ],
+    [
+      "index",
+      "JItem._PK:primary_slots",
+      768,
+      3145728
+    ],
+    [
+      "index",
+      "JItem._PK:overflow_slots",
+      512,
+      2097152
+    ],
+    [
+      "index",
+      "JItem._PK:string_overflow",
+      777,
+      3182592
+    ],
+    [
+      "node_table",
+      "JNativeChunk",
+      26,
+      106496
+    ],
+    [
+      "index",
+      "JNativeChunk._PK:hash_index_headers",
+      2,
+      8192
+    ],
+    [
+      "index",
+      "JNativeChunk._PK:disk_array_headers",
+      3,
+      12288
+    ],
+    [
+      "index",
+      "JNativeChunk._PK:primary_slots",
+      6,
+      24576
+    ],
+    [
+      "index",
+      "JNativeChunk._PK:string_overflow",
+      4,
+      16384
+    ],
+    [
+      "node_table",
+      "JReceipt",
+      10,
+      40960
+    ],
+    [
+      "index",
+      "JReceipt._PK:hash_index_headers",
+      2,
+      8192
+    ],
+    [
+      "index",
+      "JReceipt._PK:disk_array_headers",
+      3,
+      12288
+    ],
+    [
+      "index",
+      "JReceipt._PK:primary_slots",
+      230,
+      942080
+    ],
+    [
+      "index",
+      "JReceipt._PK:string_overflow",
+      115,
+      471040
+    ],
+    [
+      "node_table",
+      "JNative",
+      1077,
+      4411392
+    ],
+    [
+      "index",
+      "JNative._PK:hash_index_headers",
+      2,
+      8192
+    ],
+    [
+      "index",
+      "JNative._PK:disk_array_headers",
+      3,
+      12288
+    ],
+    [
+      "index",
+      "JNative._PK:primary_slots",
+      234,
+      958464
+    ],
+    [
+      "index",
+      "JNative._PK:string_overflow",
+      118,
+      483328
+    ],
+    [
+      "rel_table",
+      "JEdge:JItem->JItem",
+      9555,
+      39137280
+    ],
+    [
+      "free_space",
+      "free_pages",
+      1872,
+      7667712
+    ],
+    [
+      "total",
+      "file_total",
+      90652,
+      371310592
+    ]
+  ],
+  "verification": {
+    "target": "ladybug",
+    "scope": ".",
+    "checked_at": "2026-11-30T05:39:11.864421+00:00",
+    "records": 38246,
+    "issues": [],
+    "health": "ok"
+  }
+}

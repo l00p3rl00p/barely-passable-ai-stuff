@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
 import ladybug as lb
 import yaml
-from native_observations import extract as parse, writer_units, PARSER, stable_observation, stable_unit
+from native_observations import extract as parse, writer_units, PARSER, stable_observation, stable_unit, markdown_group
 from native_bulk import execute, copy_table, NATIVE_SCHEMA, ITEM_SCHEMA, EDGE_SCHEMA
 import pyarrow as pa
 
@@ -67,11 +67,18 @@ class Kit:
     @contextmanager
     def tx(self):
         self.q('BEGIN TRANSACTION')
-        try: yield; self.q('COMMIT')
+        try: yield
         except BaseException:
             try: self.q('ROLLBACK')
             except Exception: pass
             raise
+        # A failed commit may already be durable. Never rollback/replay an
+        # unknown outcome. Follow the native explicit checkpoint-only remedy.
+        try: self.q('COMMIT')
+        except RuntimeError as error:
+            if 'Transaction committed successfully, but the checkpoint it requires failed' not in str(error):
+                raise
+            self.q('CHECKPOINT')
     def path(self,key):
         p=(self.root/key).resolve()
         if not p.is_relative_to(self.root): raise ValueError('source_inaccessible')
@@ -120,17 +127,23 @@ class Kit:
             out[p]['relations'].append({'subject':out[p]['id'],'target':out[i]['id'],'predicate':'contains','origin':'native-parser','qualification':'observed','evidence':{'source_version':version,'child_key':u['key']},'order':i})
         return out
     def store_observation(self,id,key,version,obs):
-        payload=dump(obs); chunks=[]
-        if len(payload.encode())>128*1024:
-            encoded=base64.b64encode(zlib.compress(payload.encode(),level=6)).decode()
-            parts=[encoded[i:i+65536] for i in range(0,len(encoded),65536)]
-            chunks=[dict(id=id+':'+str(i),observationId=id,ordinal=i,payload=part) for i,part in enumerate(parts)]
-            payload=dump({'storage':'zlib-base64-chunks-v1','sha256':sha(payload),'count':len(parts)})
+        self.store_observations([(id,key,version,obs)])
+    def store_observations(self,observations):
+        if not observations: return
+        native=[]; chunks=[]; ids=[]
+        for id,key,version,obs in observations:
+            ids.append(id); payload=dump(obs)
+            if len(payload.encode())>128*1024:
+                encoded=base64.b64encode(zlib.compress(payload.encode(),level=6)).decode()
+                parts=[encoded[i:i+65536] for i in range(0,len(encoded),65536)]
+                chunks.extend(dict(id=id+':'+str(i),observationId=id,ordinal=i,payload=part) for i,part in enumerate(parts))
+                payload=dump({'storage':'zlib-base64-chunks-v1','sha256':sha(payload),'count':len(parts)})
+            native.append(dict(id=id,sourceKey=key,version=version,payload=payload))
         with self.tx():
-            self.q('MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c',id=id)
-            self.q('MATCH (n:JNative {id:$id}) DELETE n',id=id)
+            self.q('MATCH (c:JNativeChunk) WHERE c.observationId IN $ids DELETE c',ids=ids)
+            self.q('MATCH (n:JNative) WHERE n.id IN $ids DELETE n',ids=ids)
             copy_table(self.c,'JNativeChunk',chunks,pa.schema([('id',pa.string()),('observationId',pa.string()),('ordinal',pa.int64()),('payload',pa.string())]))
-            copy_table(self.c,'JNative',[dict(id=id,sourceKey=key,version=version,payload=payload)],NATIVE_SCHEMA)
+            copy_table(self.c,'JNative',native,NATIVE_SCHEMA)
     def read_observation(self,id):
         rows=self.q('MATCH (n:JNative {id:$id}) RETURN n.payload',id=id)
         if not rows: raise ValueError('incomplete_native_payload')
@@ -144,34 +157,59 @@ class Kit:
             return json.loads(raw)
         except (ValueError,zlib.error,KeyError): raise ValueError('corrupt_record') from None
     def scan_one(self,p):
-        key=self.key(p); raw=p.read_bytes(); version='sha256:'+sha(raw)
-        receipt=self.q('MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count',k=key)
-        count=self.q('MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v AND n.active=true RETURN count(n)',k=key,v=version)[0][0]
-        if receipt==[[version,count]] and count>0 and self.q('MATCH (n:JNative {id:$id}) RETURN n.payload',id=identity(self.authority,key,version,'native','source')) and self.read_observation(identity(self.authority,key,version,'native','source')).get('parser')==PARSER: return {'key':key,'status':'unchanged','count':count}
-        obs=parse(raw,key); native_id=identity(self.authority,key,version,'native','source')
-        # Independent native emission transaction; writer reads stored observation afterwards.
-        self.store_observation(native_id,key,version,obs)
-        obs=self.read_observation(native_id)
-        if obs['completion']!='complete':
-            raise ValueError('universal extraction incomplete: '+str(obs['diagnostic']))
-        records=self.make_records(key,raw,obs)
+        return self.scan_batch([p])[0]
+    def scan_batch(self,paths):
+        """One bounded native emission and separate KP transaction.
+        Source observations are unchanged; batch boundaries do not group knowledge.
+        """
+        results=[]; pending=[]
+        for p in paths:
+            key=self.key(p)
+            try:
+                raw=p.read_bytes(); version='sha256:'+sha(raw)
+                receipt=self.q('MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count',k=key)
+                count=self.q('MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v AND n.active=true RETURN count(n)',k=key,v=version)[0][0]
+                if receipt==[[version,count]] and count>0:
+                    results.append({'key':key,'status':'unchanged','count':count}); continue
+                obs=parse(raw,key); native_id=identity(self.authority,key,version,'native','source')
+                pending.append((native_id,key,version,obs,raw))
+            except Exception as e:
+                results.append({'key':key,'status':'failed','error':str(e)})
+        if not pending: return results
+        # Only native admission belongs in this call. Any uncertain outcome
+        # propagates; do not retry a native transaction blindly.
+        self.store_observations([(id,key,version,obs) for id,key,version,obs,raw in pending])
+        ready=[]
+        for id,key,version,_,raw in pending:
+            obs=self.read_observation(id)
+            if obs['completion']!='complete':
+                results.append({'key':key,'status':'failed','error':'universal extraction incomplete: '+str(obs['diagnostic'])})
+                continue
+            ready.append((key,version,self.make_records(key,raw,obs)))
+        if not ready: return results
+        keys=[k for k,v,r in ready]
         with self.tx():
-            self.q('MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version<>$v SET n.active=false',k=key,v=version)
-            existing={row[0] for row in self.q('MATCH (n:JItem) WHERE n.sourceKey=$key AND n.version=$version RETURN n.id',key=key,version=version)}
-            fresh=[]; edges=[]
-            for r in records:
-                if r['id'] in existing: continue
-                author=sha(dump({'kind':r['kind'],'values':r['values'],'native':stable_unit(r['native']['value'])}))
-                machine=sha(dump(r.get('findings',[])))
-                r['evolution']={'profile':'ladybug-logical-v1','author_sha256':author,'machine_sha256':machine,'logical_sha256':sha(dump([author,machine]))}
-                fresh.append(dict(id=r['id'],sourceKey=key,version=version,active=True,record=dump(r),searchable=self.search_text(r)))
-                for e in r['relations']:
-                    edges.append(dict(source=e['subject'],target=e['target'],edgeKey=sha(dump(e)),data=dump(e)))
+            existing={row[0] for row in self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys RETURN n.id',keys=keys)}
+            fresh=[]; edges=[]; all_ids=[]
+            for key,version,records in ready:
+                for r in records:
+                    all_ids.append(r['id'])
+                    if r['id'] in existing: continue
+                    author=sha(dump({'kind':r['kind'],'values':r['values'],'native':stable_unit(r['native']['value'])}))
+                    machine=sha(dump(r.get('findings',[])))
+                    r['evolution']={'profile':'ladybug-logical-v1','author_sha256':author,'machine_sha256':machine,'logical_sha256':sha(dump([author,machine]))}
+                    fresh.append(dict(id=r['id'],sourceKey=key,version=version,active=True,record=dump(r),searchable=self.search_text(r)))
+                    for e in r['relations']:
+                        edges.append(dict(source=e['subject'],target=e['target'],edgeKey=sha(dump(e)),data=dump(e)))
+            self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys SET n.active=false',keys=keys)
             copy_table(self.c,'JItem',fresh,ITEM_SCHEMA)
             copy_table(self.c,'JEdge',edges,EDGE_SCHEMA)
-            self.q('MATCH (n:JItem) WHERE n.sourceKey=$key AND n.version=$version SET n.active=true',key=key,version=version)
-            self.q('MERGE (r:JReceipt {sourceKey:$k}) SET r.version=$v,r.count=$n',k=key,v=version,n=len(records))
-        return {'key':key,'status':'admitted','count':len(records)}
+            # Native vectorized membership update; one explicit transaction.
+            self.q('MATCH (n:JItem) WHERE n.id IN $ids SET n.active=true',ids=all_ids)
+            for key,version,records in ready:
+                self.q('MERGE (r:JReceipt {sourceKey:$k}) SET r.version=$v,r.count=$n',k=key,v=version,n=len(records))
+        results.extend({'key':key,'status':'admitted','count':len(records)} for key,version,records in ready)
+        return results
     def observed_edge_gaps(self,scope='.',contains_only=False):
         # Compare actual native endpoints and canonical payload, not node receipts.
         # Source observations in records are authoritative for deterministic topology.
@@ -253,12 +291,21 @@ class Kit:
                         r['relations'].append(edge); self.save(r); self.edge(edge)
                     self.checkpoint_if_needed()
     def scan(self,scope: str='.'):
-        start=time.monotonic(); results=[]
+        start=time.monotonic(); results=[]; batch=[]; source_bytes=0
+        max_sources=16; max_source_bytes=2*1024*1024
+        def flush():
+            nonlocal batch,source_bytes
+            if not batch: return
+            rows=self.scan_batch(batch)
+            results.extend(rows)
+            if os.environ.get('JITK_SCAN_PROGRESS'):
+                for r in rows: print(dump(r),file=sys.stderr,flush=True)
+            batch=[];source_bytes=0
         for p in self.files(scope):
-            try: result=self.scan_one(p)
-            except Exception as e: result={'key':self.key(p),'status':'failed','error':str(e)}
-            results.append(result)
-            if os.environ.get('JITK_SCAN_PROGRESS'): print(dump(result),file=sys.stderr,flush=True)
+            size=p.stat().st_size
+            if batch and (len(batch)>=max_sources or source_bytes+size>max_source_bytes): flush()
+            batch.append(p);source_bytes+=size
+        flush()
         repaired=self.finalize_scan(results,scope)
         return {'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':time.monotonic()-start,'llm_calls':0,'reconciled_observed_edges':repaired}
     def rescan(self,scope: str='.'):
@@ -389,8 +436,24 @@ class Kit:
     def enrich_deterministic(self,id: str):
         r=self.get(id)
         if self.resolve(id)['status']!='exact': return {'status':'unresolved_location'}
-        if r['proximity'].get('input_sha256')==sha(self.search_text(r)) and self.vector_ok(r): return {'status':'unchanged'}
-        with self.tx(): self.refresh(r)
+        if r['lifecycle']['touch']>=3: return {'status':'unchanged','reason':'frozen'}
+        edge=None
+        if r['kind']=='markdown_event':
+            ordinal=int(r['unit_key'].split('/')[0])
+            parent=markdown_group(self.read_observation(r['native']['observation_id']),ordinal)
+            if parent is not None:
+                source=r['source']
+                target=identity(self.authority,source['key'],source['version'],'markdown_event',f'{parent}/event')
+                if target!=id:
+                    candidate={'subject':id,'target':target,'predicate':'part_of','origin':'deterministic-enrichment',
+                        'qualification':'derived','evidence':{'source_version':source['version'],'start_event':parent,'member_event':ordinal}}
+                    if candidate not in r['relations']: edge=candidate
+        if not edge and r['proximity'].get('input_sha256')==sha(self.search_text(r)) and self.vector_ok(r):
+            return {'status':'unchanged'}
+        with self.tx():
+            if edge:
+                r['relations'].append(edge); self.edge(edge)
+            self.refresh(r)
         return {'status':'complete','id':id,'touch':r['lifecycle']['touch'],'llm_calls':0}
     def journal_state(self):
         if not self.journal.exists(): return {},{}

@@ -4,7 +4,17 @@ set -euo pipefail
 upstream="$(cd "${1:?path to quatrus-scratchpad checkout required}" && pwd)"
 here="$(cd "$(dirname "$0")" && pwd)"
 build_dir="${2:?absolute external build directory required}"
+# Fail rather than silently compile a different shared parser/serializer.
+verify_blob() {
+  test "$(git hash-object "$upstream/$1")" = "$2" ||
+    { echo "Upstream shared source mismatch: $1" >&2; exit 1; }
+}
+verify_blob extractor-review/Cargo.toml 331f85f554f098128cf388038c625646fee33e95
+verify_blob extractor-review/extract.rs 14ad5ae58634d86e6a61044226cc37c0e5b416a1
+verify_blob extractor-review/chromium.rs 861980d4f7a79b0bc42dedf741a14d717359b344
+verify_blob jitk/rust-scanner/omnigraph-writer/src/payload.rs 62a6fcad92b03effd8c0b262e4102feb47dc3770
 mkdir -p "$build_dir/src"
+cp "$here/Cargo.lock" "$build_dir/Cargo.lock"
 cp "$here/main.rs" "$build_dir/src/main.rs"
 cp "$upstream/jitk/rust-scanner/omnigraph-writer/src/payload.rs" "$build_dir/src/shared_payload.rs"
 cat > "$build_dir/Cargo.toml" <<EOF
@@ -23,4 +33,4 @@ serde_json = "1"
 tree-sitter = "0.27"
 zip = "=9.8.2"
 EOF
-cargo build --release --manifest-path "$build_dir/Cargo.toml"
+cargo build --locked --release --manifest-path "$build_dir/Cargo.toml"

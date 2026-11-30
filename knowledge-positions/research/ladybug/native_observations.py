@@ -60,3 +60,26 @@ def stable_unit(value):
     if isinstance(value,dict) and 'native_id' in value:
         return {k:v for k,v in value.items() if k!='native_id'}
     return value
+
+def markdown_group(obs, ordinal):
+    """Return nearest source-observed Start event enclosing this event.
+    Only matching native Start/End tags establish a group; unmatched stays unknown.
+    """
+    def tag(v):
+        return next(iter(v)) if isinstance(v,dict) else v
+    stack=[]; groups={}; matched=set()
+    for row in obs['payload']:
+        if row['kind']!='markdown': continue
+        i=row['ordinal']; event=json.loads(row['payload'])['event']
+        if isinstance(event,dict) and 'Start' in event:
+            if stack: groups[i]=stack[-1][0]
+            stack.append((i,tag(event['Start'])))
+        elif isinstance(event,dict) and 'End' in event:
+            if stack and stack[-1][1]==tag(event['End']):
+                groups[i]=stack[-1][0]; matched.add(stack.pop()[0])
+            else:
+                stack.clear()
+        elif stack:
+            groups[i]=stack[-1][0]
+    parent=groups.get(ordinal)
+    return parent if parent in matched else None

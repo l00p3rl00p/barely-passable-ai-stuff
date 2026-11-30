@@ -3,10 +3,7 @@
 No parsing, KP classification, receipts, verification queries, or retries.
 Caller supplies a completed bounded transport batch and owns transaction policy.
 """
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import pyarrow as pa
-import pyarrow.parquet as pq
 
 def execute(connection, query, parameters=None):
     result = connection.execute(query, parameters)
@@ -21,12 +18,11 @@ def copy_table(connection, table, rows, schema):
         return
     if table not in {'JNative','JNativeChunk','JItem','JEdge'}:
         raise ValueError('unsupported native table')
-    with TemporaryDirectory(prefix='jitk-ladybug-') as temp:
-        path=Path(temp)/'batch.parquet'
-        pq.write_table(pa.Table.from_pylist(rows,schema=schema),path)
-        # tempfile-generated path, no untrusted Cypher fragment.
-        columns = "(id, sourceKey, version, active, record, searchable)" if table == "JItem" else ""
-        execute(connection, f"COPY {table}{columns} FROM '{path}'")
+    batch=pa.Table.from_pylist(rows,schema=schema)
+    columns = "(id, sourceKey, version, active, record, searchable)" if table == "JItem" else ""
+    ack = execute(connection, f"COPY {table}{columns} FROM $batch", {"batch":batch})
+    if ack and len(ack[0])>1 and isinstance(ack[0][1],int) and ack[0][1]:
+        raise RuntimeError(f"native COPY returned {ack[0][1]} warnings; refusing partial batch")
 
 NATIVE_SCHEMA = pa.schema([
     ('id',pa.string()),('sourceKey',pa.string()),('version',pa.string()),

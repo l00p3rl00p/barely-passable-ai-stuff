@@ -1,0 +1,259 @@
+{
+  "initial": {
+    "status": "complete",
+    "results": [
+      {
+        "key": "README.md",
+        "status": "admitted",
+        "count": 101
+      },
+      {
+        "key": "native_observations.py",
+        "status": "admitted",
+        "count": 1080
+      }
+    ],
+    "seconds": 1.0227395019999221,
+    "llm_calls": 0,
+    "reconciled_observed_edges": 0
+  },
+  "repeat": {
+    "status": "complete",
+    "results": [
+      {
+        "key": "README.md",
+        "status": "unchanged",
+        "count": 101
+      },
+      {
+        "key": "native_observations.py",
+        "status": "unchanged",
+        "count": 1080
+      }
+    ],
+    "seconds": 0.002188183000043864,
+    "llm_calls": 0,
+    "reconciled_observed_edges": 0
+  },
+  "records": 1181,
+  "reopened": true,
+  "enrichment": {
+    "status": "complete",
+    "id": "ukc:v1:2b45aee92f15a0f87afae1107eb860938c79a9bc5e92478e8bb4521537e3bc08",
+    "touch": 1,
+    "llm_calls": 0
+  },
+  "source_bytes": 5347,
+  "database_bytes": 7610368,
+  "native_storage": {
+    "disk": [
+      [
+        "header",
+        "database_header",
+        1,
+        4096
+      ],
+      [
+        "catalog",
+        "catalog",
+        1,
+        4096
+      ],
+      [
+        "metadata",
+        "metadata",
+        5,
+        20480
+      ],
+      [
+        "node_table",
+        "JNative",
+        15,
+        61440
+      ],
+      [
+        "index",
+        "JNative._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JNative._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JNative._PK:primary_slots",
+        4,
+        16384
+      ],
+      [
+        "index",
+        "JNative._PK:string_overflow",
+        3,
+        12288
+      ],
+      [
+        "node_table",
+        "JReceipt",
+        7,
+        28672
+      ],
+      [
+        "index",
+        "JReceipt._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JReceipt._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JReceipt._PK:primary_slots",
+        4,
+        16384
+      ],
+      [
+        "index",
+        "JReceipt._PK:string_overflow",
+        2,
+        8192
+      ],
+      [
+        "node_table",
+        "JNativeChunk",
+        14,
+        57344
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:primary_slots",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JNativeChunk._PK:string_overflow",
+        2,
+        8192
+      ],
+      [
+        "node_table",
+        "JItem",
+        657,
+        2691072
+      ],
+      [
+        "index",
+        "JItem._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JItem._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JItem._PK:primary_slots",
+        510,
+        2088960
+      ],
+      [
+        "index",
+        "JItem._PK:string_overflow",
+        256,
+        1048576
+      ],
+      [
+        "node_table",
+        "JUse",
+        0,
+        0
+      ],
+      [
+        "node_table",
+        "JConfig",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JConfig._PK:hash_index_headers",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JConfig._PK:disk_array_headers",
+        3,
+        12288
+      ],
+      [
+        "index",
+        "JConfig._PK:primary_slots",
+        2,
+        8192
+      ],
+      [
+        "index",
+        "JConfig._PK:string_overflow",
+        1,
+        4096
+      ],
+      [
+        "rel_table",
+        "JEdge:JItem->JItem",
+        288,
+        1179648
+      ],
+      [
+        "free_space",
+        "free_pages",
+        57,
+        233472
+      ],
+      [
+        "total",
+        "file_total",
+        1858,
+        7610368
+      ]
+    ],
+    "free_space": [
+      [
+        1795,
+        5
+      ],
+      [
+        723,
+        13
+      ],
+      [
+        106,
+        39
+      ]
+    ]
+  },
+  "verification": "no issues in tested slice"
+}
