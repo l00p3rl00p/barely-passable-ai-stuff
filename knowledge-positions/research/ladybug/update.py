@@ -13,6 +13,7 @@ FILES = (
     'clean_rebuild.py', 'compact_record.py', 'native_bulk.py',
     'native_observations.py', 'native_values.py', 'implementation.json',
     'requirements.txt', 'schema.cypher', 'vector-index.cypher', 'update.py',
+    'install.py',
 )
 # Changes to the native storage/adapter/dependency boundary require the existing
 # separate compatibility procedure, not a speculative in-place migration.
@@ -27,7 +28,9 @@ def run(command):
     subprocess.run(command, shell=True, check=True)
 
 
-def update(source, target, stop, start, verify, skill_dirs=()):
+def update(source, target, stop, start, verify, skill_dirs=(), configure=None, undo_configure=None):
+    if bool(configure) != bool(undo_configure):
+        raise ValueError("Configuration changes require an explicit rollback command.")
     source, target = Path(source).resolve(), Path(target).resolve()
     if source == target:
         raise ValueError('Use a separate release checkout, not the running install.')
@@ -45,9 +48,11 @@ def update(source, target, stop, start, verify, skill_dirs=()):
         raise ValueError('Native layout changed or unknown; use explicit rebuild procedure.')
     copies = [(source / name, target / name) for name in FILES]
     for root in skill_dirs:
-        skill = source / 'skills' / 'knowledge-positions-ladybug'
-        destination = Path(root).expanduser().resolve() / skill.name
-        copies.extend((p, destination / p.relative_to(skill)) for p in skill.rglob('*') if p.is_file())
+        for skill in (source / 'skills').iterdir():
+            if not (skill / 'SKILL.md').is_file():
+                continue
+            destination = Path(root).expanduser().resolve() / skill.name
+            copies.extend((p, destination / p.relative_to(skill)) for p in skill.rglob('*') if p.is_file())
     for src, dst in copies:
         if not src.is_file() or dst.is_symlink() or (dst.exists() and not dst.is_file()):
             raise ValueError(f'Cannot safely replace {dst}')
@@ -63,10 +68,14 @@ def update(source, target, stop, start, verify, skill_dirs=()):
             saved.append((incoming, previous, dst))
         run(stop)
         started = False
+        configured = False
         try:
             for incoming, _, dst in saved:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(incoming, dst)
+            if configure:
+                configured = True
+                configure()
             started = True
             run(start)
             run(verify)
@@ -78,6 +87,8 @@ def update(source, target, stop, start, verify, skill_dirs=()):
                     shutil.copy2(previous, dst)
                 else:
                     dst.unlink(missing_ok=True)
+            if configured:
+                undo_configure()
             run(start)
             raise
 

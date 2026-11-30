@@ -2,13 +2,20 @@
 
 Do not rebuild or re-ingest a working database for a retrieval, MCP, documentation or skill update. The existing stable install, database path, authority, source inventory, virtual environment, extractor and client registrations stay in place. Use a separate verified release checkout; no new service is required.
 
-Run the release's `update.py` on the actual owner host, using its existing stop/start commands and its live MCP verification command:
+## Package and install in one command
+
+The package contains only runtime Python modules, implementation manifest, pinned requirements, schema/index declarations, installer/updater, both JITK skill directories, existing native adapter build recipe and MCP registration/runbook instructions. The verified platform-specific extractor binary is an explicit existing dependency, not rebuilt on a compatible update. No database, source inventory, research files, private endpoint or credentials are packaged.
+
+Run from any directory against the verified release checkout:
 
 ```sh
-python3 update.py --install "$JITK_INSTALL" \
+python3 "$JITK_RELEASE/package.py" --install "$JITK_INSTALL" \
+  --extractor "$JITK_LADYBUG_EXTRACTOR" \
   --stop "$JITK_STOP" --start "$JITK_START" --verify "$JITK_VERIFY" \
   --skills-dir "$HOME/.agents/skills" --skills-dir "$HOME/.claude/skills"
 ```
+
+The packager stages the release and invokes the installer directly. For a fresh install omit --stop and supply --configure with the existing client registration command; the installer creates its venv and installs pinned dependencies once. The registration command receives absolute JITK_INSTALL, JITK_PYTHON and JITK_LADYBUG_EXTRACTOR environment variables. For an existing install the installer delegates to update.py and retains the existing registrations. If a particular release needs a configuration change, supply --configure and --undo-configure with the existing host configuration and rollback commands; the installer applies them after copying and before restart, and rolls back on failure. Do not silently rewrite settings. Optional --output creates a reusable package directory; --package-only --output PATH makes a package without installing, then its install.py works from any directory. No permanent staging package is required for a normal run.
 
 These shell variables are the existing installation's absolute directory and host-specific commands, not new configuration files. Resolve them once from the existing service/MCP registration; do not guess the paths. For stdio, stop the owning client/process and restart the client; for a shared service use its existing supervisor. Stop must wait for owner exit. Start must establish readiness. Verify must call the live MCP capabilities, check the version against the incoming implementation.json, list sources and retrieve a known source-backed result, returning nonzero on failure. Add only the actual client skill roots in use. Keep existing generic SDF skills synchronized from their authoritative checkout when changed.
 
