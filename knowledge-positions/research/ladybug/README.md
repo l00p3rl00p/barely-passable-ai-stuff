@@ -6,6 +6,8 @@ title: "Knowledge Positions — LadybugDB"
 
 **Knowledge = { Position. Relation. Proximity. Resonance. }**
 
+**Current candidate (2026-11-30):** [native implementation evidence](jitk-info/IMPLEMENTATION-EVIDENCE.md) and [queryable research corpus](jitk-info/README.md). The prior local-reader implementation has been replaced by the shared Rust extractor adapter; historical reports below are not current acceptance results. Full SDF conformance and efficient physical storage remain no-go.
+
 For the latest comparative rerun (five blind questions passed; full graph health failed), see [results](COMPARATIVE-RESULTS.json), [lessons](LESSONS-LEARNED-AND-APPLIED.md), [runtime evidence](OBSERVED-RUNTIME-EVIDENCE.txt) and [real-corpus test](REAL-CORPUS-TEST.md).
 
 For SDF 1.3.0 actual CLI corpus evidence, see [real-corpus test](REAL-CORPUS-TEST.md) and [implementation identity](implementation.json). Historical SDF 1.2.0 MCP evidence is retained in [MCP conformance](MCP-CONFORMANCE.md).

@@ -5,12 +5,11 @@ from pathlib import Path
 from contextlib import contextmanager
 from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
-import real_ladybug as lb
-from markdown_it import MarkdownIt
+import ladybug as lb
 import yaml
-from tree_sitter import Language, Parser
-import tree_sitter_javascript as tsjs
-import tree_sitter_typescript as tsts
+from native_observations import extract as parse, writer_units, PARSER, stable_observation, stable_unit
+from native_bulk import execute, copy_table, NATIVE_SCHEMA, ITEM_SCHEMA, EDGE_SCHEMA
+import pyarrow as pa
 
 def dump(x): return json.dumps(x, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
 def sha(x): return hashlib.sha256(x if isinstance(x,bytes) else x.encode()).hexdigest()
@@ -25,60 +24,6 @@ def vector(text):
         h=hashlib.sha256(t.encode()).digest(); v[int.from_bytes(h[:4],'big')%512]+=1 if h[4]&1 else -1
     norm=math.sqrt(sum(x*x for x in v))
     return [x/norm for x in v] if norm else None
-def token_native(t):
-    return {k: ([token_native(c) for c in v] if k=='children' and v is not None else v) for k,v in ((k,getattr(t,k)) for k in t.__slots__)}
-def parse(raw,key):
-    """Limited local native reader, not the universal Rust scanner."""
-    ext=Path(key).suffix.lower()
-    if ext in {'.js','.mjs','.cjs','.jsx','.ts','.tsx'}:
-        language=Language(tsts.language_tsx() if ext=='.tsx' else tsts.language_typescript() if ext=='.ts' else tsjs.language())
-        parser=Parser(language)
-        tree=parser.parse(raw)
-        def encode(n):
-            return {'type':n.type,'grammar_name':n.grammar_name,'start_byte':n.start_byte,'end_byte':n.end_byte,'start_point':list(n.start_point),'end_point':list(n.end_point),'named':n.is_named,'extra':n.is_extra,'error':n.is_error,'missing':n.is_missing,'has_error':n.has_error,'children':[{'field':n.field_name_for_child(i),'node':encode(c)} for i,c in enumerate(n.children)]}
-        payload=encode(tree.root_node)
-        def walk(n,path,parent):
-            selected=n.is_named and n.type in ('function_declaration','generator_function_declaration','class_declaration','method_definition','interface_declaration','type_alias_declaration','enum_declaration','variable_declarator','import_statement','export_statement')
-            if selected:
-                name=n.child_by_field_name('name')
-                index=len(units)
-                units.append({'key':path,'kind':n.type,'name':raw[name.start_byte:name.end_byte].decode('utf-8','replace') if name else None,'span':[n.start_byte,n.end_byte],'parent':parent,'native':{'type':n.type,'start_byte':n.start_byte,'end_byte':n.end_byte,'has_error':n.has_error,'tree_path':path}})
-                parent=index
-            for i,c in enumerate(n.children): walk(c,path+'/'+str(i),parent)
-        units=[]
-        walk(tree.root_node,'tree',None)
-        return {'parser':'tree-sitter/'+('typescript-0.23.2' if ext in ('.ts','.tsx') else 'javascript-0.25.0'),'payload':payload,'units':units}
-    try: s=raw.decode('utf-8')
-    except UnicodeDecodeError:
-        return {'parser':'opaque','payload':None,'units':[]}
-    lines=s.splitlines(keepends=True); offsets=[0]
-    for line in lines: offsets.append(offsets[-1]+len(line.encode()))
-    units=[]
-    if ext=='.py':
-        tree=ast.parse(s)
-        def walk(n,parent,path):
-            index=len(units); name=getattr(n,'name',None)
-            span=None
-            if hasattr(n,'lineno') and hasattr(n,'end_lineno'):
-                span=[offsets[n.lineno-1]+n.col_offset,offsets[n.end_lineno-1]+n.end_col_offset]
-            units.append({'key':path,'kind':type(n).__name__,'name':name,'span':span,'parent':parent,'native':ast.dump(n,include_attributes=True)})
-            for i,c in enumerate(ast.iter_child_nodes(n)): walk(c,index,path+'/'+str(i))
-        walk(tree,None,'ast')
-        return {'parser':'python-ast/'+sys.version.split()[0],'payload':ast.dump(tree,include_attributes=True),'units':units}
-    if ext=='.md':
-        tokens=MarkdownIt('commonmark').parse(s)
-        stack=[]
-        for i,t in enumerate(tokens):
-            if t.nesting==-1 and stack: stack.pop()
-            units.append({'key':f'token/{i}','kind':t.type,'name':None,'span':[offsets[t.map[0]],offsets[t.map[1]]] if t.map else None,'parent':stack[-1] if stack else None,'native':token_native(t)})
-            if t.type=='heading_open' and i+1<len(tokens) and tokens[i+1].type=='inline':
-                units[-1]['name']=tokens[i+1].content
-            if t.nesting==1: stack.append(i)
-        return {'parser':'markdown-it-py/4.3.0 commonmark','payload':[token_native(t) for t in tokens],'units':units}
-    if ext=='.csv': payload=list(csv.reader(io.StringIO(s,newline=''))); parser='python-csv/'+sys.version.split()[0]
-    elif ext=='.json': payload=json.loads(s); parser='python-json/'+sys.version.split()[0]
-    else: payload=s; parser='utf8-text'
-    return {'parser':parser,'payload':payload,'units':[]}
 
 class Kit:
     def __init__(self,db,root,authority,admin=False,wait_lock=False):
@@ -106,7 +51,7 @@ class Kit:
             'CREATE NODE TABLE IF NOT EXISTS JUse(id STRING PRIMARY KEY, item STRING, cue STRING, day STRING)',
             'CREATE NODE TABLE IF NOT EXISTS JConfig(id STRING PRIMARY KEY, value STRING)',
         ]: self.q(q)
-        binding=dump({'authority':authority,'root':str(self.root)})
+        binding=dump({'authority':authority,'root':str(self.root),'native_layout':'universal-0.23.1-v1'})
         existing=self.q("MATCH (n:JConfig {id:'scope'}) RETURN n.value")
         if existing and existing!=[[binding]]:
             self.close(); raise ValueError('target scope mismatch')
@@ -118,13 +63,7 @@ class Kit:
         try: self.c.close(); self.db.close()
         finally: self.lock.close()
     def q(self,query,**p):
-        # The 0.15.x binding crashes on long string parameters; serialize
-        # only typed values into fixed internal Cypher templates.
-        def literal(v):
-            if v is None: return 'NULL'
-            return json.dumps(v,ensure_ascii=False,allow_nan=False)
-        query=re.sub(r'\$([A-Za-z][A-Za-z0-9_]*)',lambda m:literal(p[m.group(1)]),query)
-        return self.c.execute(query).get_all()
+        return execute(self.c, query, p or None)
     @contextmanager
     def tx(self):
         self.q('BEGIN TRANSACTION')
@@ -152,7 +91,7 @@ class Kit:
         rows=self.q('MATCH (n:JItem) WHERE n.active=$active RETURN n.sourceKey,n.record',active=active)
         return [json.loads(r) for k,r in rows if scope=='.' or k==scope or k.startswith(scope+'/')]
     def save(self,r,searchable=None):
-        author=sha(dump({'kind':r['kind'],'values':r['values'],'native':r['native']['value']}))
+        author=sha(dump({'kind':r['kind'],'values':r['values'],'native':stable_unit(r['native']['value'])}))
         machine=sha(dump(r.get('findings',[])))
         r['evolution']={'profile':'ladybug-logical-v1','author_sha256':author,'machine_sha256':machine,'logical_sha256':sha(dump([author,machine]))}
         if searchable is None: searchable=self.search_text(r)
@@ -165,13 +104,13 @@ class Kit:
         self.q('MATCH (a:JItem {id:$a}),(b:JItem {id:$b}) MERGE (a)-[e:JEdge {edgeKey:$k}]->(b) SET e.data=$data',a=e['subject'],b=e['target'],k=k,data=dump(e))
     def make_records(self,key,raw,obs):
         version='sha256:'+sha(raw); source={'authority':self.authority,'key':key,'version':version}
-        units=[{'key':'source','kind':'source','name':None,'span':[0,len(raw)],'native':{'parser':obs['parser']},'parent':None}]+obs['units']
+        units=[{'key':'source','kind':'source','name':None,'span':[0,len(raw)],'native':{'parser':obs['parser']},'parent':None}]+writer_units(obs)
         out=[]
         for u in units:
             id=identity(self.authority,key,version,u['kind'],u['key'])
             span=u['span']; body=raw[span[0]:span[1]] if span else None
             lex=body.decode('utf-8',errors='replace') if body is not None and obs['parser']!='opaque' else ''
-            r={'schema':'ukc/1','id':id,'source':source,'kind':u['kind'],'unit_key':u['key'],'normalization':'ladybug-local-v1',
+            r={'schema':'ukc/1','id':id,'source':source,'kind':u['kind'],'unit_key':u['key'],'normalization':'ladybug-universal-v1',
             'location':{'status':'known' if span else 'unknown','unit':'utf8-byte' if obs['parser']!='opaque' else 'byte','span':span},
             'relations':[],'proximity':{'status':'unknown'},'values':{'name':u['name'],'lexical':lex},'native':{'parser':obs['parser'],'value':u['native'],'observation_id':identity(self.authority,key,version,'native','source')},
             'evidence':{'source_sha256':sha(raw),'span_sha256':sha(body) if body is not None else None},'lifecycle':{'touch':0},'findings':[]}
@@ -181,16 +120,17 @@ class Kit:
             out[p]['relations'].append({'subject':out[p]['id'],'target':out[i]['id'],'predicate':'contains','origin':'native-parser','qualification':'observed','evidence':{'source_version':version,'child_key':u['key']},'order':i})
         return out
     def store_observation(self,id,key,version,obs):
-        payload=dump(obs)
+        payload=dump(obs); chunks=[]
+        if len(payload.encode())>128*1024:
+            encoded=base64.b64encode(zlib.compress(payload.encode(),level=6)).decode()
+            parts=[encoded[i:i+65536] for i in range(0,len(encoded),65536)]
+            chunks=[dict(id=id+':'+str(i),observationId=id,ordinal=i,payload=part) for i,part in enumerate(parts)]
+            payload=dump({'storage':'zlib-base64-chunks-v1','sha256':sha(payload),'count':len(parts)})
         with self.tx():
             self.q('MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c',id=id)
-            if len(payload.encode())>128*1024:
-                encoded=base64.b64encode(zlib.compress(payload.encode(),level=6)).decode()
-                parts=[encoded[i:i+65536] for i in range(0,len(encoded),65536)]
-                for i,part in enumerate(parts):
-                    self.q('CREATE (c:JNativeChunk {id:$key,observationId:$id,ordinal:$i,payload:$p})',key=id+':'+str(i),id=id,i=i,p=part)
-                payload=dump({'storage':'zlib-base64-chunks-v1','sha256':sha(payload),'count':len(parts)})
-            self.q('MERGE (n:JNative {id:$id}) SET n.sourceKey=$k,n.version=$v,n.payload=$p',id=id,k=key,v=version,p=payload)
+            self.q('MATCH (n:JNative {id:$id}) DELETE n',id=id)
+            copy_table(self.c,'JNativeChunk',chunks,pa.schema([('id',pa.string()),('observationId',pa.string()),('ordinal',pa.int64()),('payload',pa.string())]))
+            copy_table(self.c,'JNative',[dict(id=id,sourceKey=key,version=version,payload=payload)],NATIVE_SCHEMA)
     def read_observation(self,id):
         rows=self.q('MATCH (n:JNative {id:$id}) RETURN n.payload',id=id)
         if not rows: raise ValueError('incomplete_native_payload')
@@ -207,19 +147,29 @@ class Kit:
         key=self.key(p); raw=p.read_bytes(); version='sha256:'+sha(raw)
         receipt=self.q('MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count',k=key)
         count=self.q('MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v AND n.active=true RETURN count(n)',k=key,v=version)[0][0]
-        if receipt==[[version,count]] and count>0: return {'key':key,'status':'unchanged','count':count}
+        if receipt==[[version,count]] and count>0 and self.q('MATCH (n:JNative {id:$id}) RETURN n.payload',id=identity(self.authority,key,version,'native','source')) and self.read_observation(identity(self.authority,key,version,'native','source')).get('parser')==PARSER: return {'key':key,'status':'unchanged','count':count}
         obs=parse(raw,key); native_id=identity(self.authority,key,version,'native','source')
         # Independent native emission transaction; writer reads stored observation afterwards.
         self.store_observation(native_id,key,version,obs)
         obs=self.read_observation(native_id)
+        if obs['completion']!='complete':
+            raise ValueError('universal extraction incomplete: '+str(obs['diagnostic']))
         records=self.make_records(key,raw,obs)
         with self.tx():
             self.q('MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version<>$v SET n.active=false',k=key,v=version)
+            existing={row[0] for row in self.q('MATCH (n:JItem) WHERE n.sourceKey=$key AND n.version=$version RETURN n.id',key=key,version=version)}
+            fresh=[]; edges=[]
             for r in records:
-                if not self.q('MATCH (n:JItem {id:$id}) RETURN n.id',id=r['id']): self.save(r)
-                else: self.q('MATCH (n:JItem {id:$id}) SET n.active=true',id=r['id'])
-            for r in records:
-                for e in r['relations']: self.edge(e)
+                if r['id'] in existing: continue
+                author=sha(dump({'kind':r['kind'],'values':r['values'],'native':stable_unit(r['native']['value'])}))
+                machine=sha(dump(r.get('findings',[])))
+                r['evolution']={'profile':'ladybug-logical-v1','author_sha256':author,'machine_sha256':machine,'logical_sha256':sha(dump([author,machine]))}
+                fresh.append(dict(id=r['id'],sourceKey=key,version=version,active=True,record=dump(r),searchable=self.search_text(r)))
+                for e in r['relations']:
+                    edges.append(dict(source=e['subject'],target=e['target'],edgeKey=sha(dump(e)),data=dump(e)))
+            copy_table(self.c,'JItem',fresh,ITEM_SCHEMA)
+            copy_table(self.c,'JEdge',edges,EDGE_SCHEMA)
+            self.q('MATCH (n:JItem) WHERE n.sourceKey=$key AND n.version=$version SET n.active=true',key=key,version=version)
             self.q('MERGE (r:JReceipt {sourceKey:$k}) SET r.version=$v,r.count=$n',k=key,v=version,n=len(records))
         return {'key':key,'status':'admitted','count':len(records)}
     def observed_edge_gaps(self,scope='.',contains_only=False):
@@ -262,20 +212,11 @@ class Kit:
         after=self.observed_edge_gaps(scope) if gaps else []
         return max(0,len(gaps)-len(after)),after
     def finalize_scan(self,results,scope='.'):
-        self.link_sources('.')
-        self.checkpoint_if_needed(force=True)
-        repaired,gaps=self.reconcile_observed_edges(scope)
-        missing=defaultdict(int)
-        for key,_ in gaps: missing[key]+=1
-        for r in results:
-            if r['key'] in missing:
-                r.update(status='failed',error='native_observed_edge_incomplete',missing_observed_edges=missing.pop(r['key']))
-        for key,count in missing.items():
-            results.append({'key':key,'status':'failed','error':'native_observed_edge_incomplete','missing_observed_edges':count})
-        return repaired+sum(r.get('reconciled_observed_edges',0) for r in results)
+        # Native acknowledgement already completed. Verification is independent.
+        return 0
     def checkpoint_if_needed(self,force=False):
         wal=self.dbpath.with_suffix(self.dbpath.suffix+'.wal')
-        if wal.exists() and (force or wal.stat().st_size>2*1024*1024): self.q('CHECKPOINT')
+        if force and wal.exists(): self.q('CHECKPOINT')
     def link_sources(self,scope):
         scopekey=self.key(self.path(scope))
         allroots={}
@@ -316,16 +257,6 @@ class Kit:
         for p in self.files(scope):
             try: result=self.scan_one(p)
             except Exception as e: result={'key':self.key(p),'status':'failed','error':str(e)}
-            # Native checkpoint failure is not an ordinary per-source rejection.
-            # Stop rather than continue writing into an uncertain projection.
-            self.checkpoint_if_needed()
-            if result['status']!='failed':
-                gaps=self.observed_edge_gaps(result['key'],contains_only=True)
-                if gaps:
-                    self.repair_observed_edges(gaps)
-                    after=self.observed_edge_gaps(result['key'],contains_only=True)
-                    result['reconciled_observed_edges']=max(0,len(gaps)-len(after))
-                    if after: result.update(status='failed',error='native_observed_edge_incomplete')
             results.append(result)
             if os.environ.get('JITK_SCAN_PROGRESS'): print(dump(result),file=sys.stderr,flush=True)
         repaired=self.finalize_scan(results,scope)
@@ -586,12 +517,18 @@ class Kit:
             except (ValueError,TypeError):
                 problems.append({'id':id,'source_key':key,'issue':'corrupt_record_payload'})
         links=defaultdict(set)
+        declared={i:{dump(e) for e in r['relations']} for i,r in records.items()}
         for a,b,edge in self.q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.active=true AND b.active=true RETURN a.id,b.id,e.data'):
             try:
                 parsed=json.loads(edge)
                 if not isinstance(parsed,dict) or parsed.get('subject')!=a or parsed.get('target')!=b:
                     raise ValueError('invalid edge endpoints')
-                canonical=dump(parsed);links[a].add(canonical);links[b].add(canonical)
+                canonical=dump(parsed)
+                if canonical in links[a]:
+                    problems.append({'id':a,'target':b,'source_key':source_keys.get(a),'issue':'duplicate_edge'})
+                if a in records and canonical not in declared[a]:
+                    problems.append({'id':a,'target':b,'source_key':source_keys.get(a),'issue':'unexpected_edge'})
+                links[a].add(canonical);links[b].add(canonical)
             except (ValueError,TypeError):
                 problems.append({'id':a,'target':b,'source_key':source_keys.get(a),'issue':'corrupt_edge_payload'})
         return {'records':records,'vectors':vectors,'links':links,'raw':{},'problems':problems,'source_keys':source_keys}
@@ -643,7 +580,10 @@ class Kit:
             self.checkpoint_if_needed(force=True)
             return {'before':issues,'after':self.maintain(scope)['issues']}
         return {'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':record_count,'issues':issues,'health':'issues' if issues else 'ok'}
-    def status(self,scope: str='.'): return self.maintain(scope)
+    def status(self,scope: str='.'):
+        result=self.maintain(scope)
+        result['native_storage']={'disk':self.q('CALL disk_size_info() RETURN *'),'free_space':self.q('CALL fsm_info() RETURN *')}
+        return result
     def list_projects(self): return {'authority':self.authority,'root':str(self.root),'target':'ladybug'}
     def require_reset(self,confirm,operation):
         if not self.admin or confirm!=operation: raise PermissionError('explicit admin and matching confirmation required')
@@ -717,7 +657,7 @@ class Kit:
     def verify(self,scope: str='.'):
         return self.maintain(scope)
     def capabilities(self):
-        return {'target':'ladybug','runtime':'real-ladybug 0.15.3','local_readers':['python AST','CommonMark tokens','Tree-sitter JavaScript/TypeScript','CSV','JSON','UTF8 text','opaque bytes'],'vector_space':SPACE,'unsupported':['universal Rust scanner integration','schema reset','cross-version finding relocation','OKF import','native HNSW extension','complete resonance conformance']}
+        return {'target':'ladybug','runtime':'ladybug 0.23.1','extractor':PARSER,'vector_space':SPACE,'unsupported':['full universal Rust scanner fidelity verification','markdown observed links and touch-1 grouping verification','schema reset','cross-version finding relocation','OKF import','native HNSW extension','complete resonance conformance']}
     def verify_record(self,id,cache=None,snapshot=None):
         r=snapshot['records'][id] if snapshot is not None else self.get(id); issues=[]
         status=self.snapshot_state(r,snapshot) if snapshot is not None else self.resolve(id)['status']
@@ -732,7 +672,7 @@ class Kit:
             obs=parse(raw,r['source']['key'])
             try: stored=self.read_observation(r['native']['observation_id'])
             except ValueError: stored=None
-            cache[key]=(obs==stored,{x['id']:x for x in self.make_records(r['source']['key'],raw,obs)})
+            cache[key]=(stored is not None and stable_observation(obs)==stable_observation(stored),{x['id']:x for x in self.make_records(r['source']['key'],raw,stored or obs)})
         native_matches,expected_records=cache[key]
         if not native_matches: issues.append('native_payload_mismatch')
         expected=expected_records.get(id)
@@ -818,14 +758,6 @@ def cooperative_scan(db,root,authority,admin,scope='.'):
         try:
             try: result=k.scan_one(k.path(key))
             except Exception as e: result={'key':key,'status':'failed','error':str(e)}
-            k.checkpoint_if_needed(force=True)
-            if result['status']!='failed':
-                gaps=k.observed_edge_gaps(key,contains_only=True)
-                if gaps:
-                    k.repair_observed_edges(gaps)
-                    after=k.observed_edge_gaps(key,contains_only=True)
-                    result['reconciled_observed_edges']=max(0,len(gaps)-len(after))
-                    if after: result.update(status='failed',error='native_observed_edge_incomplete')
             results.append(result)
         finally: k.close()
         # A receipt is visible after the owning database closes, before the
