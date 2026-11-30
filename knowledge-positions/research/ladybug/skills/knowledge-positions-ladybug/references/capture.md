@@ -1,5 +1,7 @@
 # Capture and contribution
 
+**Historical schema experiment only.** These examples do not describe the current J-prefixed runtime or public consumer MCP. Do not execute them as a usage path; use the parent SKILL.md and live MCP capabilities.
+
 Canonical research/library govern admission. No second implementation included; do not claim library validation unless it ran. Position, Relation, Proximity, Resonance (research only). Source remains authoritative.
 
 New records include id, kind, source_id, source_precision, status, enrichment_touches=1, enrichment_touch_limit=3, enrichment_frozen=false plus verified source/version/span/position and available metadata. Canonical identity/hash rules apply. Unverified locator-only fields stay null rather than fabricated; container coordinates must not pretend to be UTF-8 offsets. Use scanner-compatible lexical-hash-512, not the incompatible capture.py variant. Unknown vectors remain unknown. No LLM extension.

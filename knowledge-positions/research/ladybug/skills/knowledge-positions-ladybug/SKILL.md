@@ -1,52 +1,48 @@
 ---
 name: knowledge-positions-ladybug
-description: Reuse, coordinate, discover and contribute source-backed knowledge in native LadybugDB. First local knowledge-discovery tool; load only when relevant.
+description: Use the just-in-time-knowledge-ladybug MCP for source-backed local knowledge discovery, retrieval, evidence verification, qualified enrichment, resonance and authorized maintenance. Invoke when the task calls for Ladybug JITK, or when a relevant local knowledge question needs more context and this MCP is available. Not a native database administration or schema-design skill.
 ---
-# Knowledge Positions — just in time
+# Use Ladybug JITK
 
-**Knowledge = { Position. Relation. Proximity. Resonance. }**
+Use the existing generic [JITK skill](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/skills/knowledge-positions/SKILL.md) as the storage-independent working method. This skill is its Ladybug MCP binding, not a second knowledge framework. Retrieve technical, domain and SDF knowledge through JITK itself; do not preload the manual or duplicate the knowledge in this skill.
 
-Position is where and within where; relation is qualified association; proximity is clustering in a declared space; resonance is independently observed learned use; the candidate implements the daily-bucket profile with verification limits.
+## 1. Ground the operation in the live MCP
 
-## 1. Knowledge access escalation
+- Reuse a sufficient working context or existing host-supplied JIT packet. If the source or ID is known, go directly to it. Otherwise prefer Ladybug JITK as the first local discovery route when available.
+- At first use of an unfamiliar connection, inspect the actual MCP tool list and call `capabilities_ladybug({})` and `list_projects_ladybug({})`. Reuse known discovery within the same connection; do not repeat it on every lookup. Select the actual authorized project, not a guessed filesystem path or another database. All other calls take `scope: {"project": "<actual project>"}`; partitions are not supported by the current implementation. Inspect the live input/output schemas before unfamiliar operations.
+- Check `status_ladybug` if admission, coverage, health, identity or currency matters. A ready server is not proof the requested sources have been admitted.
+- Use the configured MCP `just-in-time-knowledge-ladybug`. All currently exposed tool names end in `_ladybug`. Availability and role are discovered, never assumed. Do not issue raw Cypher, open the DB, start a competing owner, invent a method or use a different store as a substitute. If MCP is unavailable, diagnose it; use the existing validated public CLI `request` or `session` seam only against the intended authorized database when it is safe and no MCP owner holds its lock. Report the actual limitation if those are unavailable. Known authoritative source files can still be read directly to resolve an evidence gap, without claiming a JITK result.
 
-Begin with the original human prompt, working context, and any JIT packet already supplied. Pass these four decision gates in order. They are not four mandatory retrieval operations.
+## 2. Choose the smallest useful route
 
-| Gate | Question |
+Examples below show arguments in addition to the actual project scope. Use the live schemas as authority, and substitute real queries/IDs returned by the MCP.
+
+| Need | MCP tool and relevant arguments |
 |---|---|
-| 1. Reuse | Is the necessary knowledge already in context? |
-| 2. Direct access | Is the location or node identity already known? |
-| 3. Explore | Can a known node's immediate associations resolve the question? |
-| 4. Discover | Is a new knowledge search necessary? |
+| Count or bounded list | `answer_ladybug`: `question: {"kind":"count","query":"<term>","method":"lexical"}`; for list use `kind:"list"` and `options:{"limit":5}` inside question. |
+| Candidate discovery | `search_ladybug`: `query:"<term>", method:"lexical", options:{"limit":5}`. |
+| Known canonical identity | `get_ladybug`: `id:"<returned ukc ID>"`. |
+| Original evidence | `resolve_ladybug`: `id:"<returned ukc ID>"`; check exact source/version/span and integrity. |
+| Native relationships | `neighbors_ladybug`: `id:"<returned ukc ID>", filters:{"direction":"both","limit":5}`; optionally restrict relation types. |
+| Native parser output needed for investigation | `native_observation_ladybug`: `id:"<returned ukc ID>"`. Not a separate knowledge record. |
+| Independent integrity check | `verify_ladybug`: `ids:["<returned ukc ID>"]`. |
 
-**Stop if sufficient. Escalate only if insufficient.** Do not query again merely because a new tool call, agent, or turn begins. Reuse previously verified unchanged evidence and known coordinates. Do not reload the corpus, whole cookbook, or full graph inventory by default. Investigate only the additional knowledge needed for the task.
+Choose `exact` for identities/names, `structural` for source/location, `lexical` for language or code terms and `vector` for compatible proximity where advertised and present. Pivot among these and native relationships using the same canonical IDs. Tree-sitter structure is available through observed records and relationships; detached graph algorithms or fuzzy ranking may operate on retrieved data when useful, but are not invented MCP methods or new persistent stores. Similarity is a lead, not evidence. Usually return at most five useful items and traverse no more than three hops; stop earlier when sufficient.
 
-### 5. Agentic coordination (continuous, not a fifth retrieval gate)
+Inspect the returned envelope (`outcome`, `data`, `errors`, `operation_id`), not just transport success. For deterministic answers check `data.coverage.complete`, limitations, evidence and leads before claiming counts or completeness. A partial/unknown result, stale source, unsupported method or failed resolution is not a negative fact. Return the best grounded answer and enough canonical IDs/source references to continue. Read actual original evidence for consequential claims; no unnecessary retrieval or corpus-wide discovery.
 
-Agent coordination, when supplied by the host, can update the knowledge available at any of gates 1–4. Relevant contributions, handoffs, and shared work can supply context, identify a known position, expose a relationship, or reveal an unresolved discovery need. Incorporate relevant updates when available, then reassess sufficiency from gate 1. Do not duplicate another agent's completed discovery or poll unnecessarily.
+## 3. Evolve only what was actually learned
 
-## 2. Automatic JITK contract (host responsibility)
+- Read-only requests never enrich, reinforce, rescan or apply maintenance. When writes are authorized, preserve a useful new finding through `enrich_ladybug` with the actual target ID and expected source version, a qualified `delta` (category, explanation and optional supported facts/relations), and nonempty `evidence` containing actual IDs, qualification and exact verified quotes. Keep a stable `request_id` for the same mutation; never manufacture evidence or a new ID to retry an uncertain operation. Admission is touch 0, deterministic access touch 1, qualified contributions touches 2 and 3; do not force touches or rewrite frozen records. Accept native receipts and verification, not assumed success.
+- Use `resonance_activate_ladybug` with the actual activity `cue` as an optional read-only lead, independently retrieve relevant evidence, and reinforce only knowledge actually used when authorized. `resolve_ladybug` returns an independent `retrieval_id` for active exact evidence; pass that ID with the record ID and cue to `resonance_reinforce_ladybug` in the same server session. Never reinforce activation alone or reward mere candidate discovery. Resonance is distinct from enrichment.
+- For an unknown mutation outcome inspect `status_ladybug` with the returned `operation_id`; reconcile before retrying. Identical confirmed replay uses the identical request ID and arguments; changed intent requires a new operation. Do not silently hide failed or unresolved evidence.
 
-When a host implements prompt-triggered JITK:
+## 4. Use the existing operational boundary
 
-- Prompts under **15 trimmed characters** bypass automatic discovery.
-- Otherwise, identify the likely subject and automatically query LadybugDB.
-- Return **up to five relevant results**, with identities, provenance, positions and immediate associations. Return fewer or none when appropriate.
-- Preserve the original human prompt unchanged; supply the bounded knowledge packet separately before intelligence begins work.
-- Do not require the consuming LLM to initiate the lookup.
+Ordinary agents use the consumer MCP. Administrative operations require explicitly authorized host context and native capabilities; do not escalate privileges yourself. Use scoped `scan_ladybug` / `rescan_ladybug` to admit or refresh authorized sources, `enrich_deterministic_ladybug` on selected IDs/sources, and `maintain_ladybug` with `apply:false` for read-only diagnosis. Apply maintenance or resets only when authorized, using the exact requested scope and confirmation schema. `reset_knowledge_ladybug` reconstructs selected source knowledge and reconciles retained enrichment; inspect unresolved findings and failures. Enrichment and resonance resets have distinct effects; never substitute a full reset. Do not infer physical reclamation from successful deletion. No raw database writes, duplicate extractor, auxiliary persisted knowledge file, or new service.
 
-With a relevant packet, even a fresh session starts at gate 1 with useful knowledge. Do not repeat the host's discovery. An empty or bypassed packet does not establish that knowledge does not exist; use the gates when the task warrants it.
+If the user asks about how the implementation works, use JITK to retrieve the relevant implementation/SDF source and verify it. For an actual installation or interface failure only, consult the existing [implementation runbook](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/ladybug-sdf-1.2.0-conformance/knowledge-positions/research/ladybug/IMPLEMENTATION.md) and the live code. Historical native schema examples under references/ are not instructions for the current consumer MCP.
 
-This is the host integration contract, not an assertion that a prompt hook is installed. The portable LadybugDB representation and this skill work without automatic JITK. Do not simulate an automatic lookup or claim it ran when no host packet exists.
+## Host-provided automatic JITK (when implemented)
 
-## 3. Local discovery priority
-
-LadybugDB is the **first point of local knowledge discovery**, not grep, glob, broad filesystem scans, or other local research tools. This does not require a graph call when gate 1 already suffices or a known source can be accessed directly at gate 2.
-
-Use other local tools to verify, read, or extend initially discovered knowledge, follow known source coordinates, or resolve a specific remaining gap after LadybugDB is insufficient. Do not replace graph discovery with habitual filesystem reconnaissance. Web research and other MCP services remain available whenever the task requires them; this rule does not prohibit or delay external research. Respect native access permissions and domain residence.
-
-## 4. Contribution and progressive disclosure
-
-Read and verify relevant original evidence before relying on it. After meaningful work, preserve useful findings and qualified relationships without waiting for the human to request writeback. Do not manufacture a contribution. Admission is touch 0; deterministic access is touch 1, qualified intelligence contributions are touches 2 and 3, then grow outward. Do not use synthetic semantic inference or an embedding provider.
-
-Use the public just-in-time-knowledge-ladybug MCP/CLI described in IMPLEMENTATION.md for consumer operations. The native Cypher references describe the historical schema and are administrator-only, not a consumer write interface. Respect actual connection and OS access restrictions; do not assume branch policies or native coordination.
+A host may bypass automatic discovery for prompts under 15 trimmed characters and supply up to five relevant source-backed results separately from the unchanged prompt. Use an existing packet without repeating its discovery; incorporate agent handoffs and reassess sufficiency. Do not assume such a hook is installed, simulate it, or interpret an empty packet as proof of absence. Ordinary MCP use works independently of that host integration.

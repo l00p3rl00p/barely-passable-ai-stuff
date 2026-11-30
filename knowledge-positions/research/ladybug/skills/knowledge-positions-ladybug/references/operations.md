@@ -1,5 +1,7 @@
 # Native operations
 
+**Historical schema experiment only.** These examples do not describe the current J-prefixed runtime or public consumer MCP. Do not execute them as a usage path; use the parent SKILL.md and live MCP capabilities.
+
 Use the configured database, not a second graph. Existing native client or official MCP query tool. Bind parameters where supported; with query-text-only tools safely encode literals, never concatenate untrusted input.
 
 ```cypher
