@@ -92,6 +92,11 @@ def reset_database(state, inventory, action):
             kit.q('CHECKPOINT')
             kit.close()
             kit = None
+            if sys.platform == 'darwin':
+                # Native owner has closed; hold the original inode through publication.
+                import fcntl
+                try: fcntl.flock(file_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError: raise ValueError('database_busy: native file already owned')
             info = db.stat()
             if (info.st_dev, info.st_ino) != identity:
                 raise ValueError('Database moved or replaced; reset cancelled')

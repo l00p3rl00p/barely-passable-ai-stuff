@@ -49,14 +49,17 @@ class Kit:
             lock_info=os.fstat(self.lock.fileno()); path_info=lockpath.stat()
             if (lock_info.st_dev,lock_info.st_ino)!=(path_info.st_dev,path_info.st_ino): raise ValueError('Database lock replaced while acquiring; reconnect')
             if not allow_create and not self.dbpath.is_file(): raise ValueError('Database no longer exists')
-            if self.dbpath.is_file():
+            if self.dbpath.is_file() and sys.platform != 'darwin':
                 self.file_lock=os.open(self.dbpath,os.O_RDONLY|os.O_NOFOLLOW)
                 try: fcntl.flock(self.file_lock,fcntl.LOCK_EX | (0 if wait_lock else fcntl.LOCK_NB))
                 except BlockingIOError: raise ValueError('database_busy: native file already owned')
             self.db=lb.Database(str(self.dbpath),buffer_pool_size=int(os.environ.get("JITK_LADYBUG_BUFFER_MB","1024"))*1024*1024,max_num_threads=2,checkpoint_threshold=128*1024*1024); self.c=lb.Connection(self.db)
             if self.file_lock is None:
                 self.file_lock=os.open(self.dbpath,os.O_RDONLY|os.O_NOFOLLOW)
-                fcntl.flock(self.file_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                # Darwin Ladybug owns the native flock; a second open-file
+                # description cannot acquire it, even in this process.
+                if sys.platform != 'darwin':
+                    fcntl.flock(self.file_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             info=os.fstat(self.file_lock); self.file_identity=(info.st_dev,info.st_ino)
         except BaseException:
             if self.file_lock is not None: os.close(self.file_lock)

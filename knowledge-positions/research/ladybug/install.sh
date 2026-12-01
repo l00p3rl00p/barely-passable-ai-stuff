@@ -83,7 +83,11 @@ selected=0
 if [ -f "$JITK_DB" ]; then
   selected=1
 else
-  echo "Selected database missing: $JITK_DB. Installing software only; no database or registration created."
+  if [ "$choice" = 4 ] && [ "$fresh_name" != - ]; then
+    echo "Creating fresh database: $JITK_DB"
+  else
+    echo "Selected database missing: $JITK_DB. Installing software only; no database or registration created."
+  fi
 fi
 managed=0
 port="${JITK_SHARED_PORT:-}"
@@ -115,7 +119,7 @@ fi
 if [ "$managed" = 1 ]; then
   "${service_python[@]}" stop "$state" "$JITK_DB"
 fi
-uv tool install --force --python 3.12 --from "git+$repo@$revision#subdirectory=knowledge-positions/research/ladybug" jitk-ladybug
+uv tool install --force --python 3.12 --from "$kit" jitk-ladybug
 # A fresh shell may already have the path even if this invoking shell predates it.
 if ! "${SHELL:-/bin/bash}" -lc 'case ":$PATH:" in *":$UV_TOOL_BIN_DIR:"*) exit 0;; *) exit 1;; esac'; then
   uv tool update-shell
