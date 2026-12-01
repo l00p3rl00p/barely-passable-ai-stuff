@@ -13,7 +13,7 @@ title: "Knowledge Positions SDF — specification and developer guide"
 
 ![Knowledge Positions: source-backed knowledge navigation](diagrams/knowledge-loop.svg)
 
-**Framework release:** SDF 1.6.0 (`jitk-kp-sdf`). **Normative record contract:** UKC/1 candidate. **Target:** any execution language. **Authority:** the linked normative UKC contract sections own their requirements. Research and experiments supply context and evidence; optional companion profiles apply only when selected.
+**Framework release:** SDF 1.6.1 (`jitk-kp-sdf`). **Normative record contract:** UKC/1 candidate. **Target:** any execution language. **Authority:** the linked normative UKC contract sections own their requirements. Research and experiments supply context and evidence; optional companion profiles apply only when selected.
 
 ## Start here
 
