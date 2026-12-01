@@ -96,6 +96,8 @@ A bound MCP connection must not be assumed to search other domains. **Cross-doma
 
 Do not spend more time protecting, backing up, migrating or repairing a database than it would take to reconstruct it. If rescanning is faster, rescan. Preserve the sources and accepted discoveries, not the database for its own sake. Both humans and AI must remember: JITK exists to use knowledge, not to maintain databases.
 
+**When preserving, migrating or recovering the derived database becomes more important than retrieving, applying and evolving the knowledge it represents, the implementation has lost sight of JITK's purpose.**
+
 ### Existing higher-order specifications
 
 These existing specifications extend the practical guidance beyond the introductory paper and core method; neither is rewritten or treated as a new foundational identity:
