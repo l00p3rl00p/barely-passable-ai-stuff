@@ -10,6 +10,8 @@ bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-a
 
 The default local database and MCP connection are `jitk-knowledge.lbdb` and `jitk-knowledge`. For simultaneous local and private cloud clients, follow the [shared-owner runbook](knowledge-positions/research/ladybug/RUNBOOK.md#shared-owner-0610).
 
+For an older native executable, use the [pinned adapter upgrade](knowledge-positions/research/ladybug/RUNBOOK.md#upgrade-the-native-adapter). For source permissions or slow status, use the [source-access checker](knowledge-positions/research/ladybug/RUNBOOK.md#owner-context-source-access-checker) and [operational diagnostics](knowledge-positions/research/ladybug/RUNBOOK.md#slow-status-and-database-naming--operational-acceptance). An executed search with explicitly partial source coverage is not full corpus acceptance.
+
 Keep knowledge domains independently scoped and let the intelligence retrieve from the explicitly selected domains as needed. JITK can bring independently resolved evidence into one investigation without merging databases, copying originals or weakening their access boundaries. For named database selection and an optional authenticated gateway, see the [owner workspace](knowledge-positions/research/ladybug/RUNBOOK.md#owner-workspace--ordinary-knowledge-operations-0624) and [gateway configuration](knowledge-positions/research/ladybug/RUNBOOK.md#gateway-configuration-pattern).
 
 Start at [Knowledge Positions](knowledge-positions/README.md). To build or verify a kit, go directly to the [SDF developer guide](knowledge-positions/SDF/README.md). To read the research, use [the paper](knowledge-positions/paper/README.md).

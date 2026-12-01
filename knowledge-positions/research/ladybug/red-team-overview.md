@@ -33,3 +33,11 @@ A separate mission watchdog and independent authorization, provider, extractor/S
 | Full SDF, Office body-text ranked retrieval and production Mac installer | UNVERIFIED; no full conformance claim. |
 
 Published native revision: [0.6.22](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/ec798621c2503f8fd1d16eaa526fedc584b40bbc). Shared serializer revision: [6d175a6](https://github.com/l00p3rl00p/quatrus-scratchpad/commit/6d175a657f35d73a8fce7652f5f8de8407fa93f2). The independent gate is distinct from the user-facing production acceptance; consult [actual runtime evidence](MCP-ACCEPTANCE.md#scoped-remote-source-admission--repair-investigation-2026-12-01) and [applied lessons](LESSONS-LEARNED-AND-APPLIED.md#remote-source-admission-and-private-reference-fidelity-0621--0622-2026-12-01).
+
+## 2026-12-01 — 0.6.24 installed-owner follow-up
+
+The prior 0.6.22 deployment limitation is superseded for native connectivity: the operator's real Mac upgrade built the pinned adapter and installed the six skills; live MCP discovery confirmed the new source-access and status audit capabilities. The existing 19-source domain returned 15 searched originals and six exact excerpts. The final installer exception came from its completed-only ranked verdict; four changed sources remained excluded. The corrected verifier and focused regression assertions passed, including the actual live partial response. See [installed-owner evidence](MCP-ACCEPTANCE.md#installed-owner-verification-and-source-freshness-2026-12-01).
+
+Native pre-parser access, exact source identity, status polling and rename boundaries retain their existing development evidence in [MCP acceptance](MCP-ACCEPTANCE.md). Private-provider read authorization remains a separate gate: the two real Dropbox references were denied before parsing in the native owner. No new independent red-team review or full SDF certification is claimed for this follow-up. No provider credential, live source mutation, gateway replacement or database reset occurred.
+
+Full populated status acceptance remains open: valid running receipts were followed by two invalid native JSON response errors during polling. An unconfirmed audit is not a health result. No gateway change was justified or made on this evidence alone.

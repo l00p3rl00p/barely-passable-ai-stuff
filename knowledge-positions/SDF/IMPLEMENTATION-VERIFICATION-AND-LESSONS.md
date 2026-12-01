@@ -152,3 +152,7 @@ The middle ground is disciplined autonomy:
 Creative reasoning, initiative and better solutions are encouraged. Non-negotiables are boundaries for that creativity, not obstacles to reinterpret. The human should not have to repeatedly defend settled decisions or supervise ordinary execution.
 
 **Autonomy is authority to execute the agreed mission, not authority to redefine it.**
+
+## Cross-target operational lesson — readiness, freshness and database identity (2026-12-01)
+
+The Ladybug case separates authenticated transport readiness, execution of real retrieval, exact evidence currency and complete admitted-corpus acceptance. An installer must not equate a truthful partial ranked result containing verified original spans with a failed connection, nor label that result complete coverage. A full fresh audit can be long-running; use the existing operation envelope and same-scope polling rather than cached health or a second writer. A file rename is not a native project-authority rename: path-bound service identity and canonical source authority must remain explicit. See the [actual Ladybug execution evidence](../research/ladybug/MCP-ACCEPTANCE.md#installed-owner-verification-and-source-freshness-2026-12-01) and [operational runbook](../research/ladybug/RUNBOOK.md#slow-status-and-database-naming--operational-acceptance). This is implementation evidence and a cross-target diagnostic lesson, not a change to canonical SDF operation semantics or a conformance certification.

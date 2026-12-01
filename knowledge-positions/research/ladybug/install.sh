@@ -231,22 +231,7 @@ for client in codex claude antigravity; do
 done
 fi
 if [ "$managed" = 1 ]; then
-  "$UV_TOOL_DIR/jitk-ladybug/bin/python" - "$bin" "$port" <<'PY_MCP'
-import asyncio, os, sys
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
-async def probe():
-    async with stdio_client(StdioServerParameters(command=sys.argv[1], args=['shared-proxy', sys.argv[2]], env=dict(os.environ))) as (r,w):
-        async with ClientSession(r,w) as session:
-            await session.initialize()
-            projects = await session.call_tool('list_projects_ladybug', {})
-            project = projects.structured_content['data']['projects'][0]['project']
-            result = await session.call_tool('search_ladybug', {'scope': {'project': project}, 'query': 'installation verification', 'method': 'ranked'})
-            if result.is_error or result.structured_content['outcome'] != 'completed':
-                raise RuntimeError('Shared MCP retrieval failed')
-            print('Shared MCP retrieval verified (search execution, not populated-corpus acceptance)')
-asyncio.run(probe())
-PY_MCP
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/install_probe.py" "$bin" "$port"
 fi
 
 echo "Installed: $bin"

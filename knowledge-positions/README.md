@@ -7,7 +7,7 @@ tags: [topic]
 
 # Knowledge Positions
 
-**Current framework:** SDF 1.3.0 — [authoritative specification](unified-knowledge-context.md#contract-sections) · [canonical MCP contract](contracts/mcp-operations.md) · [conformance](conformance/requirements.md). The developer guide and examples are not the normative contract.
+**Current framework:** SDF 1.5.0 — [authoritative specification](unified-knowledge-context.md#contract-sections) · [canonical MCP contract](contracts/mcp-operations.md) · [conformance](conformance/requirements.md). The developer guide and examples are not the normative contract.
 
 ## Purpose
 
@@ -59,7 +59,7 @@ You do not need to read the whole directory.
 | Use knowledge tools as an agent | [JITK skill](skills/jitk/README.md) — independent of whether KP is available. |
 | Run the historical Python reference example | [Python getting started](#install-and-run-your-first-example). |
 | Read the research and experiments | [The paper](paper/README.md) — separate from the implementation contract. |
-| Install and use the Ladybug JITK implementation | [Ladybug JITK](research/ladybug/README.md) and [shared-owner runbook](research/ladybug/RUNBOOK.md#shared-owner-0610) — full SDF certification remains unestablished. |
+| Install and use the Ladybug JITK implementation | [Ladybug JITK](research/ladybug/README.md) and [shared-owner runbook](research/ladybug/RUNBOOK.md#shared-owner-0610), [source access](research/ladybug/RUNBOOK.md#owner-context-source-access-checker) and [operational acceptance](research/ladybug/MCP-ACCEPTANCE.md). The native Ladybug 0.6.24 implementation is still pinned to SDF 1.4.0; full certification remains unestablished. |
 
 **Not sure? Open the SDF guide first.** The rest of this README explains the existing Python reference library; it is not a prerequisite for Rust or another kit.
 
