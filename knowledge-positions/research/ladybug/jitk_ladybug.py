@@ -30,6 +30,13 @@ def vector(text):
     norm=math.sqrt(sum(x*x for x in v))
     return [x/norm for x in v] if norm else None
 
+def knowledge_input(r):
+    return ' '.join([r['source']['key'],str(r['values'].get('name') or ''),r['values'].get('lexical',''),*(f['explanation']+' '+dump(f.get('structured_delta',{})) if 'structured_delta' in f else f['explanation'] for f in r.get('findings',[]) if f.get('status')!='unresolved')])
+def deterministic_proximity(r):
+    text=knowledge_input(r)
+    v=vector(text)
+    return {'status':'known' if v else 'unknown','space':SPACE,'dimensions':512,'encoder':'sha256 signed counts; Unicode casefold word runs; L2; float32 storage','input_sha256':sha(text),'vector':v}
+
 class Kit:
     def __init__(self,db,root,authority,admin=False,wait_lock=False,allow_create=True,remote_credential_db=None):
         self.remote_cache={}; self.remote_fetch_budget=None; self.remote_fetches=0; self.remote_observation_cache={}; self.retrieved=set(); self.root=Path(root).resolve(strict=True) if root is not None else None; self.authority=authority; self.admin=admin
@@ -96,7 +103,7 @@ class Kit:
         ]: self.q(q)
         # Add only derived coordinate fields, never modify parser observations.
         columns={r[1] for r in self.q("CALL table_info('JItem') RETURN *")}
-        for name,typ in (('startChar','INT64'),('endChar','INT64'),('nameFromSpan','BOOL')):
+        for name,typ in (('startChar','INT64'),('endChar','INT64'),('nameFromSpan','BOOL'),('deterministicAssessment','STRING')):
             if name not in columns: self.q('ALTER TABLE JItem ADD '+name+' '+typ)
         binding={'authority':self.authority,'root':str(self.root),'native_layout':'universal-0.23.1-typed-v3'}
         existing=self.q("MATCH (n:JConfig {id:'scope'}) RETURN n.value")
@@ -251,6 +258,9 @@ class Kit:
         # Only already-declared relationships, validated by the stored hash, are
         # materialized by unpack; candidates are not automatic new discoveries.
         candidates=[]; source=r['source']; id=r['id']
+        if r['kind']=='office_xml_node':
+            group=self.deterministic_group_edge(r,obs=obs)
+            if group: candidates.append(group)
         if r['kind']=='markdown_event':
             ordinal=int(r['unit_key'].split('/')[0]); parent=markdown_group(obs,ordinal)
             if parent is not None:
@@ -305,8 +315,7 @@ class Kit:
             if r['kind']=='markdown_event': row['name']=None
         setters=','.join('n.'+k+'='+('CAST($'+k+' AS '+VALUE_DDL+')' if k=='record' else '$'+k) for k in NAMES if k!='id')
         self.q('MERGE (n:JItem {id:$id}) SET '+setters,**row)
-    def search_text(self,r):
-        return ' '.join([r['source']['key'],str(r['values'].get('name') or ''),r['values'].get('lexical',''),*(f['explanation']+' '+dump(f.get('structured_delta',{})) if 'structured_delta' in f else f['explanation'] for f in r.get('findings',[]) if f.get('status')!='unresolved')])
+    def search_text(self,r): return knowledge_input(r)
     def edge_references(self,owner,operation):
         rows=self.q('MATCH (n:JItem {id:$id}) RETURN n.record',id=owner)
         for f in nullable(rows[0][0]).get('findings',[]) if rows else []:
@@ -316,8 +325,8 @@ class Kit:
         row=pack_edge(e,dump,sha)
         setters=','.join('e.'+k+'='+('CAST($'+k+' AS '+VALUE_DDL+')' if k=='data' else '$'+k) for k in EDGE_NAMES[3:])
         self.q('MATCH (a:JItem {id:$source}),(b:JItem {id:$target}) MERGE (a)-[e:JEdge {edgeKey:$edgeKey}]->(b) SET '+setters,**row)
-    def make_records(self,key,raw,obs):
-        source_digest=sha(raw); version='sha256:'+source_digest; source={'authority':self.authority,'key':key,'version':version}
+    def admission_units(self,key,raw,obs):
+        # The same existing writer crosswalk; reused for deterministic assessment.
         meta=self.remote_meta(key) if key.startswith('remote/') else None
         source_name=remote.provenance(meta['url']).get('provider_filename') if meta else None
         units=[{'key':'source','kind':'source','name':source_name,'span':[0,len(raw)],'native':{'parser':obs['parser']},'parent':None}]+writer_units(obs)
@@ -328,7 +337,10 @@ class Kit:
             if isinstance(native,dict) and native.get('field')=='name' and u['parent'] is not None and u['span']:
                 a,b=u['span']
                 units[u['parent']+1]['name']=raw[a:b].decode('utf-8',errors='replace')
-        text_bytes=any(row['kind'] in TEXT_OUTPUT_KINDS for row in obs['payload'])
+        return units,any(row['kind'] in TEXT_OUTPUT_KINDS for row in obs['payload'])
+    def make_records(self,key,raw,obs):
+        source_digest=sha(raw); version='sha256:'+source_digest; source={'authority':self.authority,'key':key,'version':version}
+        units,text_bytes=self.admission_units(key,raw,obs)
         out=[]
         for u in units:
             id=identity(self.authority,key,version,u['kind'],u['key'])
@@ -865,8 +877,9 @@ class Kit:
                 for row in rows:
                     r=self.unpack_row(row,cache); dest=r['id']; touch=evaluated[dest]
                     if r['lifecycle']['touch']==0:
-                        if groups is None and r['kind']=='markdown_event':
-                            groups=markdown_group(self.read_observation(observation))
+                        if groups is None and r['kind'] in ('markdown_event','office_xml_node'):
+                            from deterministic_enrichment import targets
+                            obs=self.read_observation(observation); groups=targets(obs,writer_units(obs))
                         self._enrich_deterministic(dest,r,verified=True,groups=groups)
                         deterministic.append(dest)
                     # Replay preserves the intelligence-stage budget, not a new touch.
@@ -1105,24 +1118,19 @@ class Kit:
         condition='n.sourceKey=$q' if method=='location' else LEXICAL
         return self.q(('MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId'+LEXICAL_WITH if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+condition+' RETURN count(DISTINCT n.id)',q=query)[0][0]
     def refresh(self,r):
-        text=self.search_text(r); v=vector(text)
-        r['proximity']={'status':'known' if v else 'unknown','space':SPACE,'dimensions':512,'encoder':'sha256 signed counts; Unicode casefold word runs; L2; float32 storage','input_sha256':sha(text),'vector':v}
+        r['proximity']=deterministic_proximity(r); v=r['proximity']['vector']
         if r['lifecycle']['touch']==0: r['lifecycle']['touch']=1
         self.save(r)
         self.q('MATCH (n:JItem {id:$id}) SET n.vec=CAST($v AS FLOAT[512])',id=r['id'],v=v)
     def enrich_deterministic(self,id: str):
         return self._enrich_deterministic(id,self.get(id))
     def deterministic_group_edge(self,r,obs=None,groups=None):
-        if r['kind']!='markdown_event': return None
-        ordinal=int(r['unit_key'].split('/')[0])
-        parent=groups.get(ordinal) if groups is not None else markdown_group(
-            obs if obs is not None else self.read_observation(r['native']['observation_id']),ordinal)
-        if parent is None: return None
-        source=r['source']; id=r['id']
-        target=identity(self.authority,source['key'],source['version'],'markdown_event',f'{parent}/event')
-        if target==id: return None
-        return {'subject':id,'target':target,'predicate':'part_of','origin':'deterministic-enrichment',
-            'qualification':'derived','evidence':{'source_version':source['version'],'start_event':parent,'member_event':ordinal}}
+        from deterministic_enrichment import group_edge, targets
+        if r['kind'] not in ('markdown_event','office_xml_node'): return None
+        if groups is None:
+            if obs is None: obs=self.read_observation(r['native']['observation_id'])
+            groups=targets(obs,writer_units(obs))
+        return group_edge(self.authority,r['source'],r['unit_key'],r['kind'],groups.get(r['unit_key']))
     def _enrich_deterministic(self,id,r,verified=False,groups=None):
         if not verified and self.resolve(id)['status']!='exact': return {'status':'unresolved_location'}
         if r['lifecycle']['touch']>=3: return {'status':'unchanged','reason':'frozen'}
@@ -1134,6 +1142,8 @@ class Kit:
             if edge:
                 r['relations'].append(edge); self.edge(edge)
             self.refresh(r)
+            from deterministic_enrichment import RULE
+            self.q('MATCH (n:JItem {id:$id}) SET n.deterministicAssessment=$rule',id=id,rule=RULE)
         return {'status':'complete','id':id,'touch':r['lifecycle']['touch'],'llm_calls':0}
     def attached_findings(self,where='',params=None):
         for id,version,record in self.q('MATCH (n:JItem)'+where+' RETURN n.id,n.version,n.record',**(params or {})):
@@ -1363,7 +1373,7 @@ class Kit:
             p=r['proximity']
             return p.get('status')!='known' or (p.get('vector') is not None and p.get('dimensions')==512 and
                    p.get('encoder')=='sha256 signed counts; Unicode casefold word runs; L2; float32 storage')
-        def verify_access(id):
+        def verify_access(id,native_group=False):
             if id not in verified:
                 r=snapshot['records'].get(id)
                 if r is None or id in problem_ids:
@@ -1371,7 +1381,7 @@ class Kit:
                 found=set(self.verify_record(id,verification_cache,snapshot))
                 if not profile_valid(r): found.add('vector_profile_mismatch')
                 verified[id]=(self.snapshot_state(r,snapshot),found)
-            return verified[id][0]=='exact' and not (verified[id][1]-physical_faults)
+            return (verified[id][0]=='exact' or (native_group and verified[id][0]=='unresolved_location' and snapshot['records'][id]['kind']=='office_xml_node')) and not (verified[id][1]-physical_faults)
         integrity_ok=not any(x['issue']=='native_finding_integrity' for x in issues)
         for r in records:
             id=r['id']; state=self.snapshot_state(r,snapshot)
@@ -1389,7 +1399,8 @@ class Kit:
                         issues.append({'id':id,'issue':'unresolved_discovery_evidence','edge':edge})
                         continue
                     issues.append({'id':id,'issue':'missing_edge','edge':edge})
-                    if apply and integrity_ok and verify_access(id) and verify_access(edge['target']) and not snapshot['problems']:
+                    native_group=edge['origin']=='deterministic-enrichment' and edge['predicate']=='part_of' and r['kind']=='office_xml_node'
+                    if apply and integrity_ok and verify_access(id,native_group) and verify_access(edge['target'],native_group) and not snapshot['problems']:
                         edge_repairs.append(pack_edge(edge,dump,sha))
         already={(x.get('id'),x['issue']) for x in issues}
         for r in records:
@@ -1423,6 +1434,8 @@ class Kit:
     def status(self,scope: str='.'):
         result=self.maintain(scope)
         result['database']=self.dbpath.name
+        from deterministic_enrichment import stats
+        result['deterministic_enrichment']=stats(self)
         result['native_storage']={'disk':self.q('CALL disk_size_info() RETURN *'),'free_space':self.q('CALL fsm_info() RETURN *')}
         return result
     def list_projects(self): return {'authority':self.authority,'root':str(self.root),'target':'ladybug'}
@@ -1430,9 +1443,10 @@ class Kit:
         if not self.admin or confirm!=operation: raise PermissionError('explicit admin and matching confirmation required')
     def reset_enrichment(self,scope: str,confirm: str,ids=None):
         self.require_reset(confirm,'reset_enrichment_ladybug')
-        rows=[]; edges=[]; retained=[]
+        rows=[]; edges=[]; retained=[]; deferred_ids=[]
         for r in self.records(scope):
             if ids is not None and r['id'] not in ids: continue
+            deferred_ids.append(r['id'])
             removed=[e for e in r['relations'] if e['origin'] in ('accepted-discovery','deterministic-enrichment')]
             if not removed and r['lifecycle']['touch']==0 and not r['findings'] and r['proximity']=={'status':'unknown'}: continue
             edges.extend(sha(dump(e)) for e in removed)
@@ -1449,6 +1463,9 @@ class Kit:
                 for event in retained: self.retain_finding(event,anchors,reason='explicit_reset')
                 if edges: self.q('MATCH ()-[e:JEdge]->() WHERE e.edgeKey IN $keys DELETE e',keys=edges)
                 self.q("UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.record=CAST(row.record AS "+VALUE_DDL+"),n.machineHash=row.machineHash,n.logicalHash=row.logicalHash,n.touch=0,n.vec=NULL,n.searchable=''",rows=rows)
+            from deterministic_enrichment import DEFERRED
+            for start in range(0,len(deferred_ids),512):
+                self.q('MATCH (n:JItem) WHERE n.id IN $ids SET n.deterministicAssessment=$marker',ids=deferred_ids[start:start+512],marker=DEFERRED)
             self.defer_reset_retained([self.key(self.path(scope))],ids,owner_only=True)
         return {'status':'complete','durable_findings_retained':True}
     def prepare_reset_dependencies(self,scopes,anchors,events,unresolved=False):
@@ -1586,7 +1603,8 @@ class Kit:
                 expected=self.make_records(r['source']['key'],raw,stored) if native_matches else self.make_records(r['source']['key'],raw,obs)
             except (ValueError,KeyError,TypeError,AttributeError):
                 native_matches=False; expected=self.make_records(r['source']['key'],raw,obs)
-            cache[key]=(native_matches,{x['id']:x for x in expected},markdown_group(obs) if any(x['kind']=='markdown_event' for x in expected) else None)
+            from deterministic_enrichment import targets
+            cache[key]=(native_matches,{x['id']:x for x in expected},targets(obs,writer_units(obs)))
         native_matches,expected_records,groups=cache[key]
         if not native_matches: issues.append('native_payload_mismatch')
         expected=expected_records.get(id)
@@ -1612,12 +1630,16 @@ class Kit:
                 if edge.get('evidence',{}).get('reference_version') not in (None,other['source']['version']): issues.append('relation_version_mismatch')
                 if dump(edge) not in actual_edges: issues.append('missing_edge')
             except ValueError: issues.append('unresolved_relation')
-        if status=='exact' and r['lifecycle']['touch']>0:
+        if r['lifecycle']['touch']>0 and status in ('exact','unresolved_location'):
             group=self.deterministic_group_edge(r,groups=groups)
             declared_groups={dump(e) for e in r['relations'] if e['origin']=='deterministic-enrichment' and e['predicate']=='part_of'}
             expected_groups={dump(group)} if group else set()
-            if declared_groups!=expected_groups: issues.append('deterministic_scope_mismatch')
-            if r['proximity'].get('input_sha256')!=sha(self.search_text(r)):
+            # Do not retroactively require new Office shortcuts on legacy touched
+            # records that were never assessed under this rule. Check all recorded
+            # groups, and preserve the established Markdown audit.
+            if (r['kind']=='markdown_event' and status=='exact' or declared_groups) and declared_groups!=expected_groups:
+                issues.append('deterministic_scope_mismatch')
+            if (r['proximity']!={'status':'unknown'} or not declared_groups) and r['proximity'].get('input_sha256')!=sha(self.search_text(r)):
                 issues.append('deterministic_access_unverified')
         if r['proximity'].get('status')=='known':
             text=self.search_text(r)
@@ -1715,10 +1737,13 @@ def main():
         if legacy_op=='clean_rebuild':
             from clean_rebuild import rebuild
             print(json.dumps(rebuild(kit,**json.loads(a.args)),ensure_ascii=False))
-        elif a.operation in ('request','session'):
+        elif a.operation=='session':
+            from mcp_seam import serve_session
+            serve_session(kit)
+        elif a.operation=='request':
             from mcp_seam import Seam
             seam=Seam(kit)
-            lines=sys.stdin if a.operation=='session' else [a.args]
+            lines=[a.args]
             for line in lines:
                 try:
                     request=json.loads(line)

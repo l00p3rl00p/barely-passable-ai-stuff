@@ -35,6 +35,10 @@ async def main():
             with kit.tx():
                 kit.q('MATCH ()-[e:JEdge]->() WHERE e.edgeKey=$key DELETE e',key=sha(dump(edge)))
                 kit.q('MATCH (n:JItem {id:$id}) SET n.vec=NULL',id=id)
+        # Keep the test of independent Refresh isolated from newly automatic
+        # post-admission assessment. Explicitly reset only the not-yet-touched
+        # positions; they must remain deferred even when a hosted owner starts.
+        k.reset_enrichment('.', 'reset_enrichment_ladybug', ids=[i for i,t in before.items() if t==0])
         break_projection(k); k.close()
         with socket.socket() as sock:
             sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]

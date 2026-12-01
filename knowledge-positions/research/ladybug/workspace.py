@@ -9,6 +9,7 @@ import os
 import re
 from contextlib import contextmanager
 from pathlib import Path
+from threading import RLock
 
 from shared_service import database_binding, token_for, check_shared
 
@@ -26,6 +27,7 @@ class Workspace:
         from database_management import home
         self.anchor = anchor_kit
         self.state = Path(state if state is not None else home()).resolve()
+        self.idle_lock=RLock()
 
     @staticmethod
     def stem(name):
@@ -90,19 +92,20 @@ class Workspace:
 
     @contextmanager
     def idle_kit(self,path):
-        from jitk_ladybug import Kit
-        try:
-            kit=Kit(path,None,None,allow_create=False)
-        except ValueError as error:
-            if str(error).startswith('database_busy:'):
-                raise WorkspaceError('database_busy','Database has an existing native owner; connect through its verified endpoint','blocked') from None
-            raise WorkspaceError('database_unavailable','Managed database could not be opened using its native scope') from None
-        except (OSError,RuntimeError):
-            raise WorkspaceError('database_unavailable','Managed native database is unavailable') from None
-        try:
-            yield kit
-        finally:
-            kit.close()
+        with self.idle_lock:
+            from jitk_ladybug import Kit
+            try:
+                kit=Kit(path,None,None,allow_create=False)
+            except ValueError as error:
+                if str(error).startswith('database_busy:'):
+                    raise WorkspaceError('database_busy','Database has an existing native owner; connect through its verified endpoint','blocked') from None
+                raise WorkspaceError('database_unavailable','Managed database could not be opened using its native scope') from None
+            except (OSError,RuntimeError):
+                raise WorkspaceError('database_unavailable','Managed native database is unavailable') from None
+            try:
+                yield kit
+            finally:
+                kit.close()
 
     @staticmethod
     def _call(client, endpoint, headers, op, args, *, dispatched=False):
@@ -270,6 +273,37 @@ class Workspace:
             if scope is not None and (not isinstance(scope,dict) or scope.get('project')!=kit.authority):
                 raise WorkspaceError('invalid_scope','Operation scope differs from the selected native project')
             return invoke_local(kit,op,args)
+
+    def touch1_idle_step(self,seam):
+        """One bounded batch in an exact idle domain using the existing router."""
+        from deterministic_enrichment import Worker
+        from time import monotonic
+        names=self.names()
+        seam.touch1_idle_retry={name:until for name,until in seam.touch1_idle_retry.items() if name in names and until>monotonic()}
+        prior=seam.touch1_idle_path
+        if prior in names:
+            i=names.index(prior)
+            names=names[i:]+names[:i]
+        for name in names:
+            if name in seam.touch1_idle_retry: continue
+            try:
+                path=self.resolve(name)
+                if path==self.anchor.dbpath or self.active_service(path):
+                    continue
+                with self.idle_kit(path) as kit:
+                    if kit.authority!=path.stem or kit.authority==self.anchor.authority:
+                        continue
+                    if seam.touch1_idle_path!=name:
+                        seam.touch1_idle_worker=Worker()
+                        seam.touch1_idle_path=name
+                    result=seam.touch1_idle_worker.step(kit)
+                    if result['state']=='working': return result
+                    if result['state']=='blocked': seam.touch1_idle_retry[name]=monotonic()+60
+                    seam.touch1_idle_path=None
+                    seam.touch1_idle_worker=Worker()
+            except (WorkspaceError,ValueError,OSError,RuntimeError):
+                continue
+        return None
 
     def refresh_idle(self,invoke_local):
         """Refresh only idle managed domains; active services schedule their own."""

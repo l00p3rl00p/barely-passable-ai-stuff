@@ -37,7 +37,22 @@ def pdf():
     xref=len(raw)
     return raw+b'xref\n0 6\n0000000000 65535 f \n'+b''.join(f'{x:010d} 00000 n \n'.encode() for x in offsets[1:])+f'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n'.encode()
 
+def assess(k,key,count):
+    from deterministic_enrichment import Worker,stats
+    pending=stats(k)['pending']
+    assert pending==count,(key,pending,count)
+    worker=Worker(); done=0
+    while True:
+        r=worker.step(k)
+        if r['state']=='idle': break
+        assert r['state']=='working' and r['llm_calls']==0,(key,r)
+        done+=r['assessed']
+    assert done==count and stats(k)['pending']==0,(key,done,count)
+    assert k.q('MATCH (n:JItem) WHERE n.active=true AND n.sourceKey=$k RETURN count(n)',k=key)==[[count]]
+    print('PASS Touch 1',key,done,flush=True)
+
 def main():
+    touch1='--touch1' in sys.argv
     word='<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Clo</w:t></w:r><w:r><w:t>use evidence</w:t></w:r></w:p></w:body></w:document>'
     drawing='<a:p xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:r><a:t>Clo</a:t></a:r><a:r><a:t>use evidence</a:t></a:r></a:p>'
     sheet='<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><r><t>Clo</t></r><r><t>use evidence</t></r></si></sst>'
@@ -166,6 +181,7 @@ def main():
                             assert metrics['skill_recommendations']['jitk']>=1 and metrics['skill_fetches']['jitk']==1
                             print('PASS',mode,'observed usage, explicit feedback, idempotency, skill recommendation vs fetch',flush=True)
                         print('PASS',mode,name,kind,flush=True)
+                        if touch1: assess(k,prefix,receipt['count'])
                     for ext,raw in images.items():
                         image=k.scan_remote(f'https://localhost:{server.server_port}/{mode}/image.{ext}',mode)
                         out=seam.invoke('search',{'scope':scope,'query':'Clouse','method':'ranked','options':{'source_prefix':image['key']}})
@@ -176,6 +192,7 @@ def main():
                         assert image_resolved['data']['retrieval_receipt']['extent']=='whole_original'
                         assert image_resolved['data']['retrieval_receipt']['evidence_bytes']==len(raw)
                         print('PASS',mode,'image.'+ext,'metadata only; exact original resolve',flush=True)
+                        if touch1: assess(k,image['key'],image['count'])
                     if mode=='reference':
                         assert k.q('MATCH (n:JNativeChunk) RETURN count(n)')==[[0]]
                         assert all(v[0] is None for v in k.q('MATCH (n:JNative) RETURN n.sourceText'))

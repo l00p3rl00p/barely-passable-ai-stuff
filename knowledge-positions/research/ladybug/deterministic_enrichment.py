@@ -1,0 +1,184 @@
+"""One native owner, one deterministic post-admission assessment.
+
+No source copy, extra index, LLM, or second writer. The operational assessment
+column records no-ops as well as completed deltas. Source preparation is reused
+for bounded native transactions; every accepted delta stays on its existing KP.
+"""
+from collections import defaultdict
+from datetime import datetime, timezone
+from time import monotonic
+from native_observations import markdown_group, stable_unit
+from native_retrieval import _WORD, _DRAWING, _SHEET
+from native_values import encode, decode, VALUE_DDL
+from compact_record import pack_edge, EDGE_NAMES
+
+RULE='native-touch1-v1'
+DEFERRED='explicit-reset'
+BATCH=256
+# The original lexical-hash profile is retained. Bound the automatically
+# selected lexical entry points; no vector for a filename-only or markup-only KP.
+MAX_VECTOR_BYTES=8192
+PENDING="n.active=true AND n.touch=0 AND (n.deterministicAssessment IS NULL OR (n.deterministicAssessment<>$rule AND n.deterministicAssessment<>$deferred))"
+
+def targets(obs, units):
+    """Native structural grouping, not semantic inference or parser replacement."""
+    result={f'{member}/event':(f'{parent}/event','markdown_event')
+            for member,parent in markdown_group(obs).items()}
+    nearest={}
+    for index,u in enumerate(units):
+        if u['kind']!='office_xml_node': continue
+        n=u['native']; p=u['parent']; ancestor=nearest.get(p)
+        tag=n.get('tag'); ns=n.get('namespace')
+        is_group=(ns in _WORD and tag in ('p','tbl','tr','tc','body','sdt')) or (
+            ns in _DRAWING and tag=='p') or (ns in _SHEET and tag in ('si','is','c','row','worksheet'))
+        # Native hierarchy is already available. A shortcut to an actual
+        # enclosing text container improves access from nested text/containers.
+        if ancestor is not None and p!=ancestor and (n.get('node_type')=='Text' or is_group):
+            result[u['key']]=(units[ancestor]['key'],'office_xml_node')
+        nearest[index]=index if is_group else ancestor
+    return result
+
+def group_edge(authority, source, member, kind, group):
+    from jitk_ladybug import identity
+    if not group: return None
+    parent, parent_kind=group
+    subject=identity(authority,source['key'],source['version'],kind,member)
+    target=identity(authority,source['key'],source['version'],parent_kind,parent)
+    if subject==target: return None
+    if kind=='markdown_event':
+        # Preserve established edge identity/provenance for already touched MD.
+        evidence={'source_version':source['version'],'start_event':int(parent.split('/')[0]),'member_event':int(member.split('/')[0])}
+    else:
+        evidence={'source_version':source['version'],'rule':'office-native-group-v1','member_unit':member,'group_unit':parent}
+    return {'subject':subject,'target':target,'predicate':'part_of','origin':'deterministic-enrichment','qualification':'derived','evidence':evidence}
+
+def vector_candidate(unit, values, text_output):
+    span=unit['span']
+    if not text_output or not span or not 0<span[1]-span[0]<=MAX_VECTOR_BYTES or not values['lexical'].strip():
+        return False
+    if unit['kind']=='source': return True
+    if unit['kind']=='markdown_event':
+        event=unit['native'].get('event')
+        return isinstance(event,dict) and 'Start' in event
+    # Tree-sitter name comes only from the exact observed field-name relationship.
+    return bool(isinstance(unit['native'],dict) and 'native_id' in unit['native'] and unit['native'].get('named') and values['name'])
+
+def stats(k):
+    """Native counts; no source resolution or full status audit required here."""
+    rows=k.q("MATCH (n:JItem) WHERE n.active=true AND n.touch IS NOT NULL RETURN n.touch,n.deterministicAssessment,count(n)")
+    out={'rule':RULE,'pending':0,'assessed_noop':0,'deferred':0,'touch_1':0,'touch_2_3':0,'active':0}
+    for touch,marker,count in rows:
+        out['active']+=count
+        if touch>=2: out['touch_2_3']+=count
+        elif touch==1: out['touch_1']+=count
+        elif marker==DEFERRED: out['deferred']+=count
+        elif marker==RULE: out['assessed_noop']+=count
+        else: out['pending']+=count
+    return out
+
+class Worker:
+    """Owned by the existing MCP process; no independent DB connection."""
+    def __init__(self):
+        self.context=None
+        self.blocked={}
+        self.last={'state':'idle','assessed':0,'changed':0,'no_op':0,'llm_calls':0}
+    def prepare(self,k,key,version,ref):
+        from jitk_ladybug import identity, sha
+        if ref!=identity(k.authority,key,version,'native','source'):
+            raise ValueError('invalid_identity')
+        # Read and verify original once for all pending positions of this epoch.
+        raw=k.source_bytes(key)
+        if 'sha256:'+sha(raw)!=version: raise ValueError('source_changed')
+        obs=k.read_observation(ref)
+        if obs['completion']!='complete': raise ValueError('incomplete_native_payload')
+        units,text_output=k.admission_units(key,raw,obs)
+        receipt=k.q('MATCH (r:JReceipt {sourceKey:$key}) RETURN r.version,r.count',key=key)
+        if receipt!=[[version,len(units)]]: raise ValueError('incomplete_admission')
+        if k.q('MATCH (n:JItem) WHERE n.active=true AND n.nativeId=$ref RETURN count(n)',ref=ref)!=[[len(units)]]:
+            raise ValueError('incomplete_admission')
+        return {'key':key,'version':version,'ref':ref,'file_identity':k.file_identity,'raw':raw,'units':{u['key']:u for u in units},
+                'groups':targets(obs,units[1:]),'text_output':text_output and obs['parser']!='opaque'}
+    def step(self,k):
+        from jitk_ladybug import identity, sha, dump, deterministic_proximity
+        k.verify_file_identity()
+        now=monotonic()
+        self.blocked={key:until for key,until in self.blocked.items() if until>now}
+        params={'rule':RULE,'deferred':DEFERRED,'skip':list(self.blocked)}
+        row=[]
+        if self.context is not None and self.context['file_identity']==k.file_identity:
+            row=k.q('MATCH (n:JItem) WHERE '+PENDING+' AND n.sourceKey=$key AND n.version=$v AND n.nativeId=$ref RETURN n.sourceKey,n.version,n.nativeId LIMIT 1',rule=RULE,deferred=DEFERRED,key=self.context['key'],v=self.context['version'],ref=self.context['ref'])
+        if not row:
+            row=k.q('MATCH (n:JItem) WHERE '+PENDING+' AND NOT n.sourceKey IN $skip RETURN n.sourceKey,n.version,n.nativeId LIMIT 1',**params)
+        if not row:
+            self.context=None
+            self.last={'state':'blocked' if self.blocked else 'idle','assessed':0,'changed':0,'no_op':0,'llm_calls':0,'blocked_sources':len(self.blocked)}
+            return self.last
+        key,version,ref=row[0]
+        try:
+            if self.context is None or self.context['file_identity']!=k.file_identity or (self.context['key'],self.context['version'],self.context['ref'])!=(key,version,ref):
+                self.context=None
+                k.remote_cache.clear(); k.remote_observation_cache.clear(); k.remote_fetch_budget=None
+                try: self.context=self.prepare(k,key,version,ref)
+                finally: k.remote_cache.clear(); k.remote_observation_cache.clear()
+            ctx=self.context
+            batch=k.q('MATCH (n:JItem) WHERE '+PENDING+' AND n.sourceKey=$key AND n.version=$v AND n.nativeId=$ref RETURN n.id,n.kind,n.unitKey,n.startByte,n.endByte,n.spanHash,n.authorHash,n.machineHash,n.logicalHash,n.record,n.vec IS NOT NULL LIMIT '+str(BATCH),rule=RULE,deferred=DEFERRED,key=key,v=version,ref=ref)
+            changes=[]; vectors=[]; edges=[]; noops=[]
+            source={'authority':k.authority,'key':key,'version':version}
+            for id,kind,unit_key,a,b,span_hash,author_hash,machine_hash,logical_hash,extension,has_vector in batch:
+                u=ctx['units'].get(unit_key)
+                if u is None or kind!=u['kind'] or id!=identity(k.authority,key,version,kind,unit_key):
+                    raise ValueError('invalid_identity')
+                span=u['span']; body=ctx['raw'][span[0]:span[1]] if span else None
+                if (None if a is None else [a,b])!=span or span_hash!=(sha(body) if body is not None else None):
+                    raise ValueError('corrupt_record')
+                values={'name':u['name'],'lexical':body.decode('utf-8',errors='replace') if body is not None and ctx['text_output'] else ''}
+                # Validate the existing writer's exact author evidence before
+                # changing any derived field, including no-op assessment.
+                if author_hash!=sha(dump({'kind':kind,'values':values,'native':stable_unit(u['native'])})):
+                    raise ValueError('corrupt_record')
+                e=group_edge(k.authority,source,unit_key,kind,ctx['groups'].get(unit_key))
+                p=deterministic_proximity({'source':source,'values':values,'findings':[]}) if vector_candidate(u,values,ctx['text_output']) else None
+                if p and p['status']!='known': p=None
+                extra=decode(extension) if extension is not None else {'proximity':{'status':'unknown'},'findings':[],'relation_keys':[]}
+                if extra.get('findings') or extra.get('proximity',{}).get('status')!='unknown' or has_vector or machine_hash!=sha(dump([])) or logical_hash!=sha(dump([author_hash,machine_hash])):
+                    raise ValueError('corrupt_record')
+                if not e and not p:
+                    noops.append(id); continue
+                extra.setdefault('relation_keys',[])
+                if e:
+                    packed=pack_edge(e,dump,sha)
+                    if packed['edgeKey'] not in extra['relation_keys']:
+                        extra['relation_keys'].append(packed['edgeKey']); edges.append(packed)
+                    else: e=None
+                if p:
+                    vectors.append({'id':id,'vector':p['vector']})
+                    extra['proximity']={k:v for k,v in p.items() if k!='vector'}
+                if not e and not p: noops.append(id); continue
+                changes.append({'id':id,'record':encode(extra)})
+            if edges:
+                targets_set={e['target'] for e in edges}
+                native_targets={x[0] for x in k.q('MATCH (n:JItem) WHERE n.active=true AND n.sourceKey=$key AND n.version=$v AND n.id IN $ids RETURN n.id',key=key,v=version,ids=sorted(targets_set))}
+                if targets_set!=native_targets: raise ValueError('unresolved_group_target')
+            # Atomic bounded native transaction. Touch advances only on a
+            # substantive supported delta; no-op markers aren't knowledge.
+            with k.tx():
+                if edges:
+                    # Existing native edge identity and MERGE; one parameterized
+                    # batch avoids repeated COPY allocations on large backlogs.
+                    setters=','.join('e.'+name+'=CAST(row.'+name+' AS '+(VALUE_DDL if name=='data' else 'INT64' if name=='ordinal' else 'STRING')+')' for name in EDGE_NAMES[3:])
+                    k.q('UNWIND $rows AS row MATCH (a:JItem {id:row.source}),(b:JItem {id:row.target}) MERGE (a)-[e:JEdge {edgeKey:row.edgeKey}]->(b) SET '+setters,rows=edges)
+                if changes:
+                    k.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.record=CAST(row.record AS '+VALUE_DDL+'),n.touch=1,n.deterministicAssessment=$rule',rows=changes,rule=RULE)
+                if vectors:
+                    k.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.vec=CAST(row.vector AS FLOAT[512])',rows=vectors)
+                if noops:
+                    k.q('MATCH (n:JItem) WHERE n.id IN $ids SET n.deterministicAssessment=$rule',ids=noops,rule=RULE)
+            self.last={'state':'working','assessed':len(batch),'changed':len(changes),'no_op':len(noops),'groups':len(edges),'vectors':len(vectors),'llm_calls':0,'checked_at':datetime.now(timezone.utc).isoformat()}
+            return self.last
+        except (ValueError,OSError,KeyError,TypeError,RuntimeError) as error:
+            self.context=None; self.blocked[key]=monotonic()+60
+            # Never expose provider credentials or raw content. Retry the
+            # pending native epoch later; no completed marker for failures.
+            code=str(error) if str(error) in ('invalid_identity','source_changed','source_inaccessible','corrupt_record','incomplete_admission','unresolved_group_target','incomplete_native_payload') else 'deterministic_assessment_failed'
+            self.last={'state':'blocked','error':code,'assessed':0,'changed':0,'no_op':0,'llm_calls':0,'blocked_sources':len(self.blocked)}
+            return self.last

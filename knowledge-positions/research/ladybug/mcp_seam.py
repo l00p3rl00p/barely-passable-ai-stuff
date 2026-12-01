@@ -104,6 +104,8 @@ def output_schema(op):
 class Fault(Exception):
     def __init__(self,code,message,outcome='failed'):
         self.code=code; self.message=message; self.outcome=outcome
+TOUCH1_INTAKE={'scan','rescan','import_okf','rebuild','reset_knowledge'}
+
 class Seam:
     def __init__(self,kit,local_management=False,remote_source_enabled=False,workspace=None,workspace_local=False):
         if not kit.authority.strip(): raise ValueError('project authority must be nonempty')
@@ -116,6 +118,12 @@ class Seam:
         self.remote_source_enabled=remote_source_enabled
         self.workspace=workspace; self.workspace_local=workspace_local
         self.sdk_anchor_lock=asyncio.Lock()
+        from deterministic_enrichment import Worker
+        self.touch1_worker=Worker()
+        self.touch1_wake=asyncio.Event()
+        self.touch1_idle_worker=Worker()
+        self.touch1_idle_path=None
+        self.touch1_idle_retry={}
         # Read-only audit jobs are owner-local, bounded and never persisted as knowledge.
         self.status_jobs={}
         # Native operational signing key, not a second knowledge store. Created
@@ -176,7 +184,9 @@ class Seam:
         if scope==self.project() or op=='native_skill':
             observed=self.metrics.observe(op,outcome,data)
             if observed: data['retrieval_receipt']=observed
-            if op=='status': data['retrieval_metrics']=self.metrics.snapshot()
+            if op=='status':
+                data['retrieval_metrics']=self.metrics.snapshot()
+                data['deterministic_enrichment']={**data.get('deterministic_enrichment',{}),'last_batch':self.touch1_worker.last}
         return {'operation':op,'destination':DEST,'scope':scope,'outcome':outcome,'data':data,'errors':errors or [],'operation_id':operation_id}
     def project(self): return {'project':self.k.authority}
     def check_scope(self,scope):
@@ -365,7 +375,10 @@ class Seam:
             result=await self.status_sdk(args,route)
             if result is not None: return result
         if route is not None:
-            return await to_thread.run_sync(self.invoke,op,args)
+            result=await to_thread.run_sync(self.invoke,op,args)
+            if op in TOUCH1_INTAKE and result['outcome'] in ('completed','partial','no_op'):
+                self.touch1_wake.set()
+            return result
         if op in ('capabilities','list_projects'):
             # Owner handshake reads immutable identity/capability metadata and
             # does not access the native connection or mutable retrieval caches.
@@ -373,7 +386,10 @@ class Seam:
         if op=='list_databases' and self.workspace is not None and self.workspace_authorized():
             return await to_thread.run_sync(self._invoke,op,args)
         async with self.sdk_anchor_lock:
-            return await to_thread.run_sync(self.invoke,op,args)
+            result=await to_thread.run_sync(self.invoke,op,args)
+        if op in TOUCH1_INTAKE and result['outcome'] in ('completed','partial','no_op'):
+            self.touch1_wake.set()
+        return result
     def invoke(self,op,args):
         scope=self.routed_scope(op,args)
         if scope is not None:
@@ -670,7 +686,7 @@ class Seam:
             except ValueError as error: raise Fault(str(error),'Feedback requires an actual recent receipt from this owner and a non-conflicting outcome')
             return (done if changed else no),{'receipt':{'event_id':a['event_id'],'outcome':a['outcome']}}
         if op=='capabilities':
-            return done,{'identity':self.identity(),'workspace':{'enabled':bool(self.workspace is not None and self.workspace_authorized()),'selection':'explicit scope.project; no implicit federation'},'status_audit':{'mode':'fresh read-only maintenance verification','slow_response':'running with operation_id; poll the same explicit scope using the returned ID','retention':'bounded owner-process jobs; no cached health substitute'},'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'owner-local operational counter' if n=='native_retrieval_feedback' else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'retrieval_metrics':{'status':'status_ladybug.data.retrieval_metrics','feedback':'native_retrieval_feedback_ladybug; report once per actual receipt after using the result','scope':'owner-local, bounded, not stored as knowledge; unreported is unknown'},'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL or dropbox://file/id:<id>/<rev>/<encoded-name>; operator allowlist; no redirects; content digest pinned','source_admission':{'authorized':bool(k.admin or self.source_authorized() or self.workspace_authorized()),'remote_scope':'ordinary owner workspace operations on explicit selected project' if self.workspace_authorized() else 'explicit remote locators only; legacy separate database-bound bearer grant for shared HTTP'},'private_provider':'Dropbox reference mode only: read-only download of operator-approved file IDs and exact provider revision; credentials configured separately for this database','source_access':{'boundary':'authorized original read before parser in the selected owner process','configured_readers':bool(os.environ.get('JITK_LADYBUG_SOURCE_READERS')),'github':'exact commit-pinned raw GitHub locators may reuse installed gh after an HTTP access denial; availability checked on read','failure':'source_inaccessible with safe per-item access reason and action; no interactive credential input'},'reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'Remote source versions are content-pinned; changed content or pinned provider revision fails closed','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Ranked retrieves exact UTF-8 original spans and verified native Office XML, PDF page and transcoded text positions; metadata-only images have no searchable body without a supported native text observation']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
+            return done,{'identity':self.identity(),'workspace':{'enabled':bool(self.workspace is not None and self.workspace_authorized()),'selection':'explicit scope.project; no implicit federation'},'deterministic_enrichment':{'trigger':'automatic independent hosted owner worker after acknowledged intake and on restart','scope':'all admitted active pending KPs in exact owned scope; verified no-ops and prior touches skipped; reset deferrals preserved','batch_size':256,'llm_calls':0,'access':'native groups, useful bounded lexical entry points; no forced vector per item','status':'status_ladybug.data.deterministic_enrichment'},'status_audit':{'mode':'fresh read-only maintenance verification','slow_response':'running with operation_id; poll the same explicit scope using the returned ID','retention':'bounded owner-process jobs; no cached health substitute'},'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'owner-local operational counter' if n=='native_retrieval_feedback' else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'retrieval_metrics':{'status':'status_ladybug.data.retrieval_metrics','feedback':'native_retrieval_feedback_ladybug; report once per actual receipt after using the result','scope':'owner-local, bounded, not stored as knowledge; unreported is unknown'},'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL or dropbox://file/id:<id>/<rev>/<encoded-name>; operator allowlist; no redirects; content digest pinned','source_admission':{'authorized':bool(k.admin or self.source_authorized() or self.workspace_authorized()),'remote_scope':'ordinary owner workspace operations on explicit selected project' if self.workspace_authorized() else 'explicit remote locators only; legacy separate database-bound bearer grant for shared HTTP'},'private_provider':'Dropbox reference mode only: read-only download of operator-approved file IDs and exact provider revision; credentials configured separately for this database','source_access':{'boundary':'authorized original read before parser in the selected owner process','configured_readers':bool(os.environ.get('JITK_LADYBUG_SOURCE_READERS')),'github':'exact commit-pinned raw GitHub locators may reuse installed gh after an HTTP access denial; availability checked on read','failure':'source_inaccessible with safe per-item access reason and action; no interactive credential input'},'reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'Remote source versions are content-pinned; changed content or pinned provider revision fails closed','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Ranked retrieves exact UTF-8 original spans and verified native Office XML, PDF page and transcoded text positions; metadata-only images have no searchable body without a supported native text observation']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
         if op in LOCAL_MANAGEMENT:
             import database_management as dm
             if op=='list_databases':
@@ -694,7 +710,7 @@ class Seam:
                         job.get('workspace_operation') and not (self.k.admin or self.workspace_authorized())):
                     raise Fault('invalid_input','Unknown operation ID')
                 return done,{'identity':self.identity(),'status':{'operation_id':a['operation_id'],'state':'unknown' if job['state']=='pending' else job['state'],'outcome':job.get('result',{}).get('outcome','unknown')}}
-            h=k.status(); return done,{'identity':self.identity(),'status':{'state':'ready','health':h['health'],'freshness':{'issues':h['issues']},'coverage':{'records':h['records']},'checked_at':h['checked_at'],'maintenance':h}}
+            h=k.status(); return done,{'identity':self.identity(),'status':{'state':'ready','health':h['health'],'freshness':{'issues':h['issues']},'coverage':{'records':h['records']},'checked_at':h['checked_at'],'maintenance':h},'deterministic_enrichment':h['deterministic_enrichment']}
         if op in ('scan','rescan'):
             selections=a.get('sources',[])
             if any(remote.is_remote(x) for x in selections):
@@ -967,10 +983,82 @@ def serve(kit):
     seam=Seam(kit,local_management=bool(os.environ.get('JITK_HOME')),workspace=workspace,workspace_local=workspace is not None)
     server=make_server(kit,seam=seam)
     async def run():
+        worker=asyncio.create_task(owner_touch1(kit,seam))
         try:
             async with stdio_server() as (r,w): await server.run(r,w,server.create_initialization_options())
-        finally: await seam.wait_status_jobs()
+        finally:
+            worker.cancel()
+            await asyncio.gather(worker,return_exceptions=True)
+            await seam.wait_status_jobs()
     asyncio.run(run())
+
+
+def serve_session(kit):
+    """The existing persistent JSON-lines owner has the same intake lifecycle."""
+    import sys
+    from anyio import to_thread
+    seam=Seam(kit)
+    async def run():
+        task=asyncio.create_task(owner_touch1(kit,seam))
+        try:
+            while line:=await asyncio.to_thread(sys.stdin.readline):
+                try:
+                    request=json.loads(line)
+                    op=request['operation'].removesuffix('_ladybug')
+                    # Preserve the CLI session's synchronous response semantics.
+                    async with seam.sdk_anchor_lock:
+                        result=await to_thread.run_sync(seam.invoke,op,request['args'])
+                    if op in TOUCH1_INTAKE and result['outcome'] in ('completed','partial','no_op'):
+                        seam.touch1_wake.set()
+                except (ValueError,KeyError,TypeError,AttributeError):
+                    result={'status':'failed','code':'invalid_input','message':'Expected JSON operation and args'}
+                print(json.dumps(result,ensure_ascii=False),flush=True)
+        finally:
+            task.cancel()
+            await asyncio.gather(task,return_exceptions=True)
+    asyncio.run(run())
+
+
+async def owner_touch1(kit,seam):
+    """Independent bounded post-admission worker on the existing owner lock.
+
+    The native KP acknowledgement precedes work. A brief yield lets foreground
+    callers queue between batches; cancellation waits for the current worker
+    before the existing owner releases its database.
+    """
+    import logging
+    from anyio import to_thread
+    log=logging.getLogger(__name__)
+    async def worker(fn,*args):
+        task=asyncio.create_task(to_thread.run_sync(fn,*args))
+        try: return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            await asyncio.gather(task,return_exceptions=True)
+            raise
+    idle_turn=0
+    await asyncio.sleep(.25)
+    while True:
+        try:
+            async with seam.sdk_anchor_lock:
+                result=await worker(seam.touch1_worker.step,kit)
+            if result['state']=='blocked':
+                log.warning('JITK Touch 1 pending: %s',result.get('error','source retry deferred'))
+            idle_work=False
+            if seam.workspace is not None:
+                if idle_turn%8==0 or result['state']!='working':
+                    idle=await worker(seam.workspace.touch1_idle_step,seam)
+                    idle_work=idle is not None and idle.get('state')=='working'
+                idle_turn+=1
+            if result['state']=='working' or idle_work:
+                await asyncio.sleep(.05)
+                continue
+        except Exception as error:
+            log.warning('JITK Touch 1 worker pending; next retry or owner restart resumes (%s)',type(error).__name__)
+        # Wake after intake; poll is also restart/backlog/retry recovery.
+        try: await asyncio.wait_for(seam.touch1_wake.wait(),timeout=10)
+        except TimeoutError: pass
+        seam.touch1_wake.clear()
+        await asyncio.sleep(.1)
 
 async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
     """Keep the existing owner and daily registry cadence; run the same Refresh as MCP."""
@@ -1044,13 +1132,15 @@ def serve_http(kit,port,binding=None):
             async with manager.run():
                 if (await receive())['type']=='lifespan.startup':
                     maintenance = asyncio.create_task(owner_maintenance(kit,seam))
+                    touch1 = asyncio.create_task(owner_touch1(kit,seam))
                     try:
                         await send({'type':'lifespan.startup.complete'})
                         if (await receive())['type']=='lifespan.shutdown':
                             await send({'type':'lifespan.shutdown.complete'})
                     finally:
                         maintenance.cancel()
-                        await asyncio.gather(maintenance, return_exceptions=True)
+                        touch1.cancel()
+                        await asyncio.gather(maintenance,touch1,return_exceptions=True)
                         await seam.wait_status_jobs()
             return
         if scope['type']!='http': return
