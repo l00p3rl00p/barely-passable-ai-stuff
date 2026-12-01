@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'JITK_HOME': 
     a.write_bytes(b'original')
     b.write_bytes(b'other')
     assert selected_database(root, name='knowledge', migrate=True) == a
-    assert selected_database(root) == root/'jitk-knowledge.lbdb'
+    assert selected_database(root) == root/'databases/jitk-knowledge/jitk-knowledge.lbdb'
     set_default(root, b)
     assert selected_database(root) == b
     assert named_database('knowledge')[1] == a
@@ -24,5 +24,8 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'JITK_HOME': 
     b.unlink()
     assert selected_database(root) == b and not b.exists()
     assert a.read_bytes() == b'original'
-    assert not next(row for row in list_databases() if row['name']=='custom')['exists']
+    assert not any(row['name']=='custom' for row in list_databases())
+    nested=root/'databases/knowledge/knowledge.lbdb'; nested.parent.mkdir(parents=True); nested.write_bytes(b'nested')
+    assert selected_database(root,name='knowledge')==nested
+    assert selected_database(root,name=str(a))==a
 print('PASS: exact names, preserved existing files, persistent default, missing default not recreated')

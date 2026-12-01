@@ -17,7 +17,12 @@ def selected_database(state, migrate=False, name=None):
     path = Path(value).expanduser()
     if not path.suffix:
         path = path.with_suffix('.lbdb')
-    path = state/path
+    if not path.is_absolute() and len(path.parts)==1:
+        nested = state/'databases'/path.stem/path.name
+        flat = state/path
+        path = nested if nested.exists() or not flat.exists() else flat
+    else:
+        path = state/path
     if path.is_symlink():
         raise ValueError('Database symlinks are not managed')
     return path.resolve()

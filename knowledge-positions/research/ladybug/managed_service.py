@@ -28,6 +28,20 @@ class Service:
         self.path = (Path.home() / 'Library/LaunchAgents' / (self.label + '.plist')
                      if self.mac else Path.home() / '.config/systemd/user' / self.unit)
 
+        # A manually relocated database may retain its original launchd label.
+        if self.mac:
+            matches = []
+            for candidate in self.path.parent.glob('org.jitk.jitk-ladybug-*.plist'):
+                data = plistlib.loads(candidate.read_bytes())
+                env = data.get('EnvironmentVariables', {})
+                if env.get('JITK_DB') and Path(env['JITK_DB']).expanduser().resolve() == self.db:
+                    matches.append((candidate, data['Label']))
+            if len(matches) > 1:
+                raise ValueError('Multiple managed services bind this database; resolve duplicates before proceeding')
+            if matches:
+                self.path, self.label = matches[0]
+                self.name = self.label.removeprefix('org.jitk.')
+
     def available(self):
         if self.mac:
             return run(['launchctl', 'print', self.domain], False).returncode == 0
@@ -72,6 +86,8 @@ class Service:
         raise ValueError('Managed service has no configured port')
 
     def start(self, port):
+        if not self.db.is_file():
+            raise ValueError('Database does not exist; create it explicitly')
 
         port = port_number(port)
         # Fail before installing a restart loop against an unrelated listener.

@@ -23,50 +23,64 @@ def named_database(name):
     if not re.fullmatch(r'[A-Za-z0-9_-]+(?:\.lbdb)?', name):
         raise ValueError('Use a database name containing letters, digits, hyphens or underscores')
     stem = name.removesuffix('.lbdb')
-    exact = home() / (stem + '.lbdb')
-    path = selected_database(home(), name=str(exact))
+    path = selected_database(home(), name=stem + '.lbdb')
     if path.is_symlink():
         raise ValueError('Database symlinks are not managed')
     return path.stem, path
 
 
-def catalog():
-    path = home()/'database-catalog.json'
-    return json.loads(path.read_text()) if path.is_file() else {}
+def live_registrations():
+    """Discover actual client configuration; never read inventory exports."""
+    import tomllib
+    roots = {'codex':Path.home()/'.codex/config.toml',
+             'claude':Path.home()/'.claude.json',
+             'antigravity':Path.home()/'.gemini/config/mcp_config.json'}
+    rows = {}
+    for client, file in roots.items():
+        if not file.is_file():
+            continue
+        try:
+            config = tomllib.loads(file.read_text()) if client=='codex' else json.loads(file.read_text())
+        except (OSError, ValueError):
+            continue
+        for name, entry in config.get('mcp_servers' if client=='codex' else 'mcpServers',{}).items():
+            if not isinstance(entry,dict) or Path(entry.get('command') or '').name!='jitk-ladybug':
+                continue
+            env=entry.get('env') or {}
+            args=entry.get('args') or []
+            db=env.get('JITK_DB')
+            if '--db' in args and args.index('--db')+1<len(args):
+                db=args[args.index('--db')+1]
+            if not db:
+                continue
+            path=selected_database(home(),name=db)
+            port=args[1] if len(args)>1 and args[0]=='shared-proxy' else None
+            rows.setdefault(str(path),{})[client]={'name':name,'port':port}
+    return rows
 
 
 def remember_database(path, client=None, connection=None, port=None):
-    path = Path(path).resolve()
-    state = home()
-    state.mkdir(parents=True, exist_ok=True)
-    with (state/'database-catalog.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        rows = catalog()
-        row = rows.setdefault(str(path), {'name':path.stem,'registrations':{}})
-        if client:
-            row['registrations'][client] = {'name':connection,'port':port}
-        fd, temp = tempfile.mkstemp(dir=state, prefix='.catalog-')
-        try:
-            with os.fdopen(fd,'w') as out:
-                json.dump(rows,out,indent=2)
-                out.write('\n')
-            os.replace(temp,state/'database-catalog.json')
-        finally:
-            Path(temp).unlink(missing_ok=True)
+    # Human-readable export of the current client settings, not a registry.
+    from source_inventory import export_configuration
+    path=Path(path).resolve()
+    registrations=live_registrations().get(str(path),{})
+    if client:
+        registrations[client]={'name':connection,'port':port}
+    export_configuration(path, registrations)
 
 
 def list_databases(active=None):
     from source_inventory import registry_path
-    rows = []
-    saved = catalog()
-    paths = {str(p.resolve()) for p in home().glob('*.lbdb') if p.is_file() and not p.is_symlink()} | set(saved)
+    rows=[]
+    saved=live_registrations()
+    paths={str(p.resolve()) for p in [*home().glob('*.lbdb'),*home().glob('databases/*/*.lbdb')]
+           if p.is_file() and not p.is_symlink()} | set(saved)
     for path in sorted(paths):
         p=Path(path)
-        entry=saved.get(path,{})
         rows.append({'name':p.stem,'path':path,'mcp_name':p.stem,
                      'active':p.resolve()==active,'exists':p.is_file(),
                      'source_inventory':str(registry_path(p)),
-                     'registrations':entry.get('registrations',{})})
+                     'registrations':saved.get(path,{})})
     return rows
 
 
@@ -78,6 +92,7 @@ def create_database(name):
             raise ValueError('Database path is not a file')
         remember_database(path)
         return {'name': stem, 'created': False}
+    path.parent.mkdir(parents=True, exist_ok=True)
     root = home() / 'sources'
     root.mkdir(parents=True, exist_ok=True)
     kit = Kit(path, root, 'jitk')
@@ -172,6 +187,17 @@ def cli(args):
 if __name__ == '__main__':
     if len(sys.argv) in (4, 5) and sys.argv[1] == 'install-register':
         port = int(sys.argv[4]) if len(sys.argv) == 5 and sys.argv[4] != 'stdio' else None
-        print(json.dumps(register_connection(sys.argv[2], sys.argv[3], replace=True, shared_port=port)))
+        path=Path(sys.argv[2]).resolve()
+        client=sys.argv[3]
+        actual=live_registrations()
+        current=actual.get(str(path),{}).get(client)
+        name=current['name'] if current else path.stem
+        if any(p!=str(path) and entries.get(client,{}).get('name')==name for p,entries in actual.items()):
+            raise SystemExit(f'Existing MCP registration {name} has a different database path; no configuration overwritten')
+        if current and current.get('port') is not None and str(current['port'])==str(port):
+            remember_database(path,client,name,port)
+            print(json.dumps({'name':name,'database':path.stem,'client':client,'registered':True,'unchanged':True}))
+        else:
+            print(json.dumps(register_connection(path,client,replace=True,shared_port=port,connection_name=name)))
     else:
         cli(sys.argv[1:])

@@ -43,9 +43,8 @@ def guide(seam, intent, target=None):
                 matches = get_close_matches(target, names, n=len(names)) if names else []
             return {'intent': intent, 'question': 'Which existing database did you mean? Choose an exact name; no database will be created.',
                     'databases': rows, 'matches': matches, 'choices': []}
-        from source_inventory import registered_sources
         sources = k.list_sources()
-        keys = sorted({row['key'] for row in sources+registered_sources(k.dbpath,k.root,k.authority)})
+        keys = sorted({row['key'] for row in sources})
         matches = [key for key in keys if target and target.casefold() in key.casefold()]
         if target and not matches:
             matches = get_close_matches(target, keys, n=len(keys)) if keys else []

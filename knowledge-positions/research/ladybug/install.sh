@@ -19,14 +19,18 @@ state="$(cd "$state" && pwd)"
 export JITK_HOME="$state"
 JITK_DB="$(uv run --no-project --python 3.12 python "$kit/database_selection.py" "$state")"
 export JITK_DB
-if [ ! -f "$JITK_DB" ] && { [ -e "$state/default-database" ] || [ -x "$state/bin/jitk-ladybug" ]; }; then
-  echo "Selected database is missing: $JITK_DB. Select an existing JITK_DB or create one explicitly; no database created." >&2
-  exit 1
+selected=0
+if [ -f "$JITK_DB" ]; then
+  selected=1
+else
+  echo "Selected database missing: $JITK_DB. Installing software only; no database or registration created."
 fi
 managed=0
 port="${JITK_SHARED_PORT:-}"
 service_python=(uv run --no-project --python 3.12 python "$kit/managed_service.py")
-if "${service_python[@]}" available "$state" "$JITK_DB"; then
+if [ "$selected" = 0 ]; then
+  :
+elif "${service_python[@]}" available "$state" "$JITK_DB"; then
   managed=1
   port="${port:-$("${service_python[@]}" port "$state" "$JITK_DB")}"
 elif [ "$(uname -s)" = Darwin ]; then
@@ -86,27 +90,12 @@ if [ -n "$extractor" ]; then
   test -x "$extractor"
   export JITK_LADYBUG_EXTRACTOR="$extractor"
 fi
-if [ ! -f "$JITK_DB" ]; then
-  "$UV_TOOL_DIR/jitk-ladybug/bin/python" - "$JITK_DB" "$state" <<'PY_CREATE'
-import sys
-from pathlib import Path
-from jitk_ladybug_runtime import entrypoint
-sys.path.insert(0, str(entrypoint.HERE))
-from jitk_ladybug import Kit
-root = Path(sys.argv[2])/'sources'
-root.mkdir(parents=True, exist_ok=True)
-kit = Kit(sys.argv[1], root, 'jitk')
-kit.close()
-PY_CREATE
-fi
-if [ ! -e "$state/default-database" ]; then
-  printf '%s\n' "$JITK_DB" > "$state/default-database"
-fi
 if [ "$action" != keep ]; then
   inventory="$("$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/source_inventory.py" export "$bin" "$state")"
   "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/source_inventory.py" "$action" "$state" "$inventory"
 fi
 # Verify the installed native database and actual stdio MCP before registering.
+if [ "$selected" = 1 ]; then
 "$(uv tool dir)/jitk-ladybug/bin/python" - "$bin" <<'PY'
 import asyncio, os, sys
 from mcp import ClientSession, StdioServerParameters
@@ -122,6 +111,7 @@ async def probe():
             print("Ladybug MCP", result.structured_content["data"]["identity"]["implementation_version"], "—", len(tools.tools), "tools")
 asyncio.run(probe())
 PY
+fi
 packaged_skills="$("$UV_TOOL_DIR/jitk-ladybug/bin/python" -c 'from pathlib import Path; import jitk_ladybug_runtime as m; print(Path(m.__file__).parent / "skills")')"
 for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills"; do
   mkdir -p "$dir"
@@ -137,6 +127,7 @@ if [ "$managed" = 1 ]; then
   "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/managed_service.py" start "$state" "$JITK_DB" "$port"
 
 fi
+if [ "$selected" = 1 ]; then
 for client in codex claude antigravity; do
   if [ "$client" = antigravity ]; then
     [ -d "$HOME/.gemini" ] || continue
@@ -145,6 +136,7 @@ for client in codex claude antigravity; do
   fi
   "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/database_management.py" install-register "$JITK_DB" "$client" "$([ "$managed" = 1 ] && echo "$port" || echo stdio)"
 done
+fi
 if [ "$managed" = 1 ]; then
   "$UV_TOOL_DIR/jitk-ladybug/bin/python" - "$bin" "$port" <<'PY_MCP'
 import asyncio, os, sys

@@ -3,6 +3,8 @@ import asyncio
 import os
 from pathlib import Path
 import shutil
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import socket
 import subprocess
 import tempfile
@@ -16,10 +18,12 @@ async def main():
     assert binary
     with tempfile.TemporaryDirectory() as d:
         env = dict(os.environ, JITK_HOME=d, JITK_DB='jitk-handar')
-        db = Path(d) / 'jitk-handar.lbdb'
+        db = Path(d) / 'databases/jitk-handar/jitk-handar.lbdb'
+        db.parent.mkdir(parents=True)
         root = Path(d)/'original-source-root'
         root.mkdir()
-        subprocess.run([binary, '--db', str(db), '--root', str(root), '--authority', 'original-owner', 'status'], env=env, check=True, stdout=subprocess.DEVNULL)
+        from jitk_ladybug import Kit
+        k=Kit(db,root,'original-owner'); k.close()
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             port = sock.getsockname()[1]
@@ -39,7 +43,7 @@ async def main():
                 else:
                     raise AssertionError('Shared MCP never ready')
             assert (Path(str(db)+'.mcp-token').stat().st_mode & 0o777) == 0o600
-            from jitk_ladybug_runtime.shared_service import check_shared
+            from shared_service import check_shared
             await asyncio.to_thread(check_shared, db, port)
             # Even a copied valid token must not permit wrong database routing.
             other = Path(d) / 'other' / db.name
@@ -63,7 +67,7 @@ async def main():
             assert 'database_busy' in blocked.stdout, blocked
             async def query(s):
                 init = await s.initialize()
-                assert init.server_info.version == '0.6.16'
+                assert init.server_info.version == '0.6.17'
                 tools = {x.name for x in (await s.list_tools()).tools}
                 assert 'native_skill_ladybug' in tools and 'scan_ladybug' not in tools
                 assert 'create_database_ladybug' not in tools
@@ -75,7 +79,7 @@ async def main():
                 assert guide['data']['database']==db.name
                 discovery = (await s.call_tool('guide_ladybug', {'intent':'find','target':'missing'})).structured_content['data']['guidance']
                 assert discovery['available_sources']==[] and 'local_database_discovery' in discovery
-                assert list(Path(d).glob('inventory/*/sources.jsonl'))
+                assert (db.parent/(db.stem+'-sources.jsonl')).is_file()
                 cap = (await s.call_tool('capabilities_ladybug', {})).structured_content
                 assert cap['data']['identity']['database'] == db.name
                 projects = (await s.call_tool('list_projects_ladybug', {})).structured_content

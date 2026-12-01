@@ -1550,7 +1550,7 @@ def cooperative_scan(db,root,authority,admin,scope='.'):
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--db',required=True); p.add_argument('--root'); p.add_argument('--authority'); p.add_argument('--admin',action='store_true'); p.add_argument('--cooperative',action='store_true',help='release native owner after each scanned source'); p.add_argument('--wait-lock',action='store_true',help='wait for current native owner'); p.add_argument('operation'); p.add_argument('args',nargs='?',default='{}'); a=p.parse_args()
     legacy_op=a.operation.removesuffix('_ladybug')
-    if a.operation=='mcp' and not Path(a.db).is_file():
+    if not Path(a.db).is_file():
         raise SystemExit('Database does not exist; create it explicitly before connecting')
     legacy_admin={'scan','rescan','enrich_deterministic','reset_enrichment','reset_all','reset_knowledge','reset_schema','reset_resonance','clean_rebuild'}
     if legacy_op in legacy_admin and not a.admin:

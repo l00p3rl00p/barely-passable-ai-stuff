@@ -483,9 +483,7 @@ class Seam:
                 r=dm.create_database(a['name']); return (done if r['created'] else no),{'receipt':r}
             return done,{'receipt':dm.register_database(a['name'],a['client'])}
         if op=='list_projects': return done,{'projects':[self.project()]}
-        if op=='list_sources':
-            from source_inventory import registered_sources
-            return done,{'sources':k.list_sources(),'registered_sources':registered_sources(k.dbpath,k.root,k.authority)}
+        if op=='list_sources': return done,{'sources':k.list_sources()}
         if op=='status':
             if a.get('operation_id'):
                 job=self.request(a['operation_id'])

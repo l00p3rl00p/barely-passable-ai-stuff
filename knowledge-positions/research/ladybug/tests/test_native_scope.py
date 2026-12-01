@@ -1,9 +1,9 @@
 """Native scope recovery, and a missing registered file must fail closed."""
 import os, subprocess, tempfile, sys
 from pathlib import Path
-from jitk_ladybug_runtime import entrypoint
-sys.path.insert(0, str(entrypoint.HERE))
+from pathlib import Path
 from jitk_ladybug import Kit
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mcp_seam import Seam
 with tempfile.TemporaryDirectory() as tmp:
     state=Path(tmp)
