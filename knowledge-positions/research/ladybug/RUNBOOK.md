@@ -19,7 +19,7 @@ overwrite or refresh requires a recovery inventory first.
 
 ## Manage databases without reinstalling
 
-A fresh default installation creates only `jitk-knowledge.lbdb` and its matching MCP registration. Additional databases are strictly operator-created and operator-registered; they are not part of installation. For example, `jitk-knowledge` may hold coding and SDF sources, `NovelWriting` may hold characters and manuscripts, `household` may hold cookbooks and home maintenance, and `research` may hold experiments and references. These are examples, not automatically created databases. The operator may combine or separate subject areas as desired.
+A fresh installation without an explicit database selection installs software only. Complete Clean Build prompts for a fresh database name (or software only) and registers the explicitly selected database. Additional databases are strictly operator-created and operator-registered; they are not part of installation. For example, `jitk-knowledge` may hold coding and SDF sources, `NovelWriting` may hold characters and manuscripts, `household` may hold cookbooks and home maintenance, and `research` may hold experiments and references. These are examples, not automatically created databases. The operator may combine or separate subject areas as desired.
 
 In the local installed MCP, use:
 
