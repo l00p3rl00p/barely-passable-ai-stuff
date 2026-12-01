@@ -14,7 +14,7 @@ from mcp.server.stdio import stdio_server
 from mcp.types import Tool, ToolAnnotations
 from mcp import types as mt
 import remote_sources as remote
-from skill_resources import skill_manifest, read_skill, skill_bundle
+from skill_resources import skill_manifest, read_skill, skill_bundle, skill_discovery, guidance
 from retrieval import METHODS, BASE, ALGORITHMS, search as compound_search, traverse
 from jitk_ladybug import dump, sha, SPACE, parse, identity, stable_observation, stable_unit, vector
 
@@ -64,7 +64,7 @@ FIELDS={
  'resonance_reinforce':({'id':ID,'cue':TEXT,'retrieval_id':TEXT},['id','cue','retrieval_id']),
  'resonance_reset':({'confirm':BOOL,'ids':IDS},['confirm'])}
 EXTENSIONS={
- 'native_skill':({'name':{'enum':['jitk','jitk-ladybug']}},['name'],'Return release-owned skill files and prerequisite chain in dependency order; use when local skills are absent'),
+ 'native_skill':({'name':{'enum':['jitk','jitk-ladybug','ladybug-skill']}},['name'],'Return release-owned JITK skill files in prerequisite order, or the official ladybug-skill reference for authorized engine development; use only when relevant'),
  'native_observation':({'id':ID},['id'],'Read stored parser observation'),
  'list_sources':({},[],'List registered native source tags, locators, modes and admission versions without reading sources'),
  'list_databases':({},[],'List local managed database names and identify the active database'),
@@ -131,7 +131,10 @@ class Seam:
     def tools(self):
         return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector, resonance or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS and op not in {'create_database','register_database'},destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS and op!='register_database',openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
     def envelope(self,op,scope, outcome='completed',data=None,errors=None,operation_id=None):
-        return {'operation':op,'destination':DEST,'scope':scope,'outcome':outcome,'data':data or {},'errors':errors or [],'operation_id':operation_id}
+        data = dict(data or {})
+        hint = guidance(op,outcome,data,errors or [])
+        if hint: data['skill_guidance'] = hint
+        return {'operation':op,'destination':DEST,'scope':scope,'outcome':outcome,'data':data,'errors':errors or [],'operation_id':operation_id}
     def project(self): return {'project':self.k.authority}
     def check_scope(self,scope):
         if scope['project']!=self.k.authority or 'partition' in scope: raise Fault('invalid_scope','Unknown project or unsupported partition')
@@ -467,7 +470,7 @@ class Seam:
         k=self.k; done='completed'; no='no_op'
         if op=='native_skill': return done,{'skills':skill_bundle(a['name'])}
         if op=='capabilities':
-            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL; operator allowlist; no redirects; content digest pinned','reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'URL version is content-pinned; a changed URL fails closed; use a new immutable locator for new content','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Private authenticated source adapters not implemented']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
+            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL; operator allowlist; no redirects; content digest pinned','reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'URL version is content-pinned; a changed URL fails closed; use a new immutable locator for new content','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Private authenticated source adapters not implemented']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
         if op in LOCAL_MANAGEMENT:
             import database_management as dm
             if op=='list_databases': return done,{'receipt':{'databases':dm.list_databases(k.dbpath)}}
@@ -701,7 +704,7 @@ class Seam:
 
 def make_server(kit,local_management=False):
     seam=Seam(kit,local_management=local_management)
-    instructions="Discover capabilities and the bound project first. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
+    instructions="Discover capabilities and the bound project first. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Load only the relevant skill when guidance is needed. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
     resource_uri="jitk://capabilities"
     prompt_name="investigate"
     def result(name,arguments):

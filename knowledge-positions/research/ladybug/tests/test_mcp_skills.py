@@ -26,14 +26,21 @@ async def main():
                         return (await s.call_tool(name+'_ladybug',args)).structured_content
                     cap = (await call('capabilities',{}))['data']
                     assert cap['identity']['database']=='jitk-knowledge.lbdb'
+                    assert [x['name'] for x in cap['skill_discovery']]==['jitk','jitk-ladybug','ladybug-skill']
+                    upstream = (await call('native_skill',{'name':'ladybug-skill'}))['data']['skills'][0]
+                    assert upstream['distribution']=='upstream-reference' and 'files' not in upstream
+                    assert 'not' in upstream['boundary'].lower()
                     scope = {'project':(await call('list_projects',{}))['data']['projects'][0]['project']}
                     # No skills requested before independent search.
                     out = await call('search',{'scope':scope,'query':'missing topic','method':'ranked'})
                     assert out['outcome']=='completed' and out['data']['results']==[]
+                    assert out['data']['skill_guidance']['name']=='jitk'
                     wrong = await call('search',{'scope':{'project':'other'},'query':'x','method':'ranked'})
                     assert wrong['errors'][0]['code']=='invalid_scope'
                     forbidden = await call('maintain',{'scope':scope,'apply':True})
                     assert forbidden['errors'][0]['code']=='unauthorized'
+                    assert forbidden['data']['skill_guidance']['name']=='jitk-ladybug'
+                    assert 'skill_guidance' not in (await call('list_projects',{}))['data']
                     bundle = (await call('native_skill',{'name':'jitk-ladybug'}))['data']['skills']
                     assert [x['name'] for x in bundle]==['jitk','jitk-ladybug']
                     assert bundle[1]['requires']==['jitk']

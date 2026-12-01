@@ -8,6 +8,12 @@ First load and apply the existing generic [JITK skill](https://github.com/l00p3r
 
 For installation or upgrade, use the [single supported runbook](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/research/ladybug/RUNBOOK.md). Verify the live implementation version; never substitute the general-purpose Ladybug MCP, old schema experiment or a different database. A stale installation is not a retrieval-method failure.
 
+## Skill selection
+
+Use `jitk` for knowledge methodology and `jitk-ladybug` for the actual implementation's operations. Capabilities exposes skill discovery and the MCP may return a short skill pointer when a search is incomplete or an operational action needs diagnosis. Load only what is relevant and not already in context.
+
+For explicitly authorized native engine development, driver integration or isolated diagnostics only, the official upstream [ladybug-skill](https://github.com/LadybugDB/ladybug-skill) is discoverable by name through native_skill_ladybug. It does not grant permission to open or query a live JITK store directly, replace the shared extractor or change the architecture.
+
 ## 1. Ground the operation in the live MCP
 
 - Reuse a sufficient working context or existing host-supplied JIT packet. If the source or ID is known, go directly to it. Otherwise prefer Ladybug JITK as the first local discovery route when available.
