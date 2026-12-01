@@ -5,6 +5,7 @@ in Kit. Incomplete backend capabilities are reported rather than invented.
 """
 import asyncio, base64, json, uuid, hmac, secrets, os
 from collections import Counter
+from contextvars import ContextVar
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 import jsonschema
@@ -75,6 +76,10 @@ LOCAL_MANAGEMENT={'list_databases','create_database','register_database'}
 UNSCOPED={'capabilities','list_projects','native_skill','guide'} | LOCAL_MANAGEMENT
 MUTATIONS={'scan','rescan','admit','enrich_deterministic','enrich','put_vector','upsert_relation','maintain','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reinforce','resonance_reset'}
 ADMIN={'scan','rescan','admit','enrich_deterministic','put_vector','upsert_relation','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reset'}
+# Only the existing scan/rescan operations, not native administrative access.
+SOURCE_ADMISSION=frozenset({'scan','rescan'})
+SOURCE_FAILURES=frozenset({'source_inaccessible','source_changed','version_conflict','dropbox_read_access_unconfigured','dropbox_read_access_unavailable','invalid_source_mode'})
+_remote_source_authorized=ContextVar('remote_source_authorized',default=False)
 UNSUPPORTED={'admit':'External scanner observation admission not wired', 'put_vector':'External profile validation not implemented','upsert_relation':'External edge admission not implemented','reset_schema':'Existing schema preserved; no administrative schema reset'}
 OUTCOMES=['completed','no_op','accepted','running','partial','failed','blocked','unsupported','unknown']
 ENVELOPE=obj({'operation':TEXT,'destination':{'const':DEST},'scope':{'anyOf':[SCOPE,{'type':'null'}]},'outcome':{'enum':OUTCOMES},'data':OBJ,'errors':{'type':'array','items':obj({'code':TEXT,'message':TEXT},['code','message'])},'operation_id':{'type':['string','null']}},['operation','destination','scope','outcome','data','errors','operation_id'])
@@ -95,10 +100,11 @@ class Fault(Exception):
     def __init__(self,code,message,outcome='failed'):
         self.code=code; self.message=message; self.outcome=outcome
 class Seam:
-    def __init__(self,kit,local_management=False):
+    def __init__(self,kit,local_management=False,remote_source_enabled=False):
         if not kit.authority.strip(): raise ValueError('project authority must be nonempty')
         self.k=kit
         self.local_management=local_management
+        self.remote_source_enabled=remote_source_enabled
         # Native operational signing key, not a second knowledge store. Created
         # once at server initialization; resolving a record performs no write.
         key=kit.q("MATCH (n:JConfig {id:'mcp_receipt_key'}) RETURN n.value")
@@ -121,14 +127,21 @@ class Seam:
         except (ValueError,KeyError): return False
     def identity(self):
         return {**json.loads(Path(__file__).with_name('implementation.json').read_text()), 'database': self.k.dbpath.name}
+    def source_authorized(self):
+        return self.remote_source_enabled and _remote_source_authorized.get()
+    def source_grant(self,op):
+        return op in SOURCE_ADMISSION and not self.k.admin and self.source_authorized()
+    def request_authority(self,op):
+        return {'admin':self.k.admin, **({'source_admission':True} if self.source_grant(op) else {})}
     def availability(self,op):
         if op in LOCAL_MANAGEMENT and not self.local_management: return {'availability':'blocked','reason':'local installed stdio only'}
-        if op in ADMIN and not self.k.admin: return {'availability':'blocked','reason':'administrative execution context required'}
+        if op in ADMIN and not self.k.admin and not self.source_grant(op): return {'availability':'blocked','reason':'administrative execution context or applicable source admission authorization required'}
         if op in UNSUPPORTED: return {'availability':'unsupported','reason':UNSUPPORTED[op]}
+        if self.source_grant(op): return {'availability':'supported','reason':'authorized source admission for explicit remote locators only; no local path or implicit scope'}
         if op=='export_okf': return {'availability':'supported','reason':'source-backed assets; stale evidence reported partial'}
         if op=='import_okf': return {'availability':'supported','reason':'source-backed producer assets only; exact current authoritative source required; no source replacement'}
         return {'availability':'supported'}
-    def allowed(self,op): return (op not in LOCAL_MANAGEMENT or self.local_management) and not (op in ADMIN and not self.k.admin)
+    def allowed(self,op): return (op not in LOCAL_MANAGEMENT or self.local_management) and not (op in ADMIN and not self.k.admin and not self.source_grant(op))
     def tools(self):
         return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector, resonance or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS and op not in {'create_database','register_database'},destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS and op!='register_database',openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
     def envelope(self,op,scope, outcome='completed',data=None,errors=None,operation_id=None):
@@ -156,9 +169,11 @@ class Seam:
                 u=urlparse(source)
                 if u.netloc not in ('','localhost') or u.query or u.fragment: raise Fault('invalid_scope','Invalid local source URI')
                 source=unquote(u.path)
-            elif source.startswith('https://'):
-                out.append(remote.locator(source)); continue
-            elif '://' in source: raise Fault('unsupported_adapter','Only local file and approved HTTPS sources are supported','unsupported')
+            elif remote.is_remote(source):
+                key=remote.locator(source)
+                if key in out: raise Fault('invalid_input','Duplicate source locator')
+                out.append(key); continue
+            elif '://' in source: raise Fault('unsupported_adapter','Only local file and approved HTTPS or private Dropbox sources are supported','unsupported')
             try: p=self.k.path(source)
             except ValueError: raise Fault('invalid_scope','Source escapes bound project')
             if p==self.k.root: raise Fault('invalid_input','An explicit source cannot select the entire project')
@@ -189,7 +204,7 @@ class Seam:
     def confirmed_request(self,key,digest,op,result):
         # Keep retry metadata in Ladybug, not a second copy of accepted intelligence.
         stored=json.loads(dump(result))
-        value={'digest':digest,'operation':op,'state':result['outcome'],'result':stored,'admin':self.k.admin}
+        value={'digest':digest,'operation':op,'state':result['outcome'],'result':stored,**self.request_authority(op)}
         if op=='enrich' and result['outcome'] in ('completed','no_op'):
             receipt=stored['data']['receipt']
             value['finding_operation_id']=receipt.pop('finding')['operation_id']
@@ -228,19 +243,23 @@ class Seam:
                     raise Fault('unsupported_method','Method is not advertised by this target','unsupported')
                 raise Fault('invalid_input',e.message)
             if op not in UNSCOPED: self.check_scope(scope)
-            if not self.allowed(op) or op=='maintain' and args.get('apply') and not self.k.admin: raise Fault('unauthorized','Administrative execution context required','blocked')
+            if not self.allowed(op) or op=='maintain' and args.get('apply') and not self.k.admin: raise Fault('unauthorized','Administrative execution context or applicable source admission authorization required','blocked')
+            if self.source_grant(op) and (not args.get('sources') or not all(remote.is_remote(s) for s in args['sources'])):
+                raise Fault('unauthorized','Source admission authorization requires explicit remote locators','blocked')
             if op in UNSUPPORTED: raise Fault('unsupported_operation',UNSUPPORTED[op],'unsupported')
             if 'confirm' in args and args['confirm'] is not True: raise Fault('confirmation_required','Explicit true confirmation required')
             mutation=op in MUTATIONS and (op!='maintain' or args.get('apply',False))
             if mutation:
                 opid=args.get('request_id') or uuid.uuid4().hex
-                digest=sha(dump([op,args,self.k.admin]))
+                # Preserve prior request IDs; remote source grants are distinct
+                # from consumer and local administrative execution contexts.
+                digest=sha(dump([op,args,self.k.admin]+(['remote-source-admission'] if self.source_grant(op) else [])))
                 previous=self.request(opid)
                 if previous:
                     if previous['digest']!=digest: raise Fault('operation_conflict','Request ID was used with different request')
                     if previous.get('result'): return self.replay_request(previous)
                     raise Fault('unknown_outcome','Prior request has no confirmed result; reconcile before retry','unknown')
-                self.put_request(opid,{'digest':digest,'operation':op,'state':'pending','admin':self.k.admin})
+                self.put_request(opid,{'digest':digest,'operation':op,'state':'pending',**self.request_authority(op)})
                 intent=True
             outcome,data=self.execute(op,args,opid)
             errors=[]
@@ -251,23 +270,29 @@ class Seam:
                 if receipt.get('prune_blocked_sources'):
                     errors.append({'code':'native_failure','message':'Obsolete native projections could not be fully pruned; inspect receipt'})
                 if receipt.get('failures') or data.get('failures'):
-                    errors.append({'code':'incomplete_native_payload' if op in ('scan','rescan','reset_knowledge','rebuild') else 'native_failure','message':'Operation completed partially; inspect per-item failures'})
+                    failures=receipt.get('failures',[]) or data.get('failures',[])
+                    codes={r.get('error','').split(':',1)[0] for r in failures if isinstance(r,dict) and isinstance(r.get('error'),str)}
+                    known_source_failures=codes & SOURCE_FAILURES
+                    for code in sorted(known_source_failures):
+                        errors.append({'code':code,'message':'Source operation could not be completed; inspect per-item failures'})
+                    if not known_source_failures or codes-known_source_failures:
+                        errors.append({'code':'incomplete_native_payload' if op in ('scan','rescan','reset_knowledge','rebuild') else 'native_failure','message':'Operation completed partially; inspect per-item failures'})
 
             result=self.envelope(op,scope,outcome,data,errors,operation_id=opid)
             if intent: self.confirmed_request(opid,digest,op,result)
             return result
         except Fault as e:
             result=self.envelope(op,scope,e.outcome,errors=[{'code':e.code,'message':e.message}],operation_id=opid)
-            if intent: self.put_request(opid,{'digest':digest,'operation':op,'state':e.outcome,'result':result,'admin':self.k.admin})
+            if intent: self.put_request(opid,{'digest':digest,'operation':op,'state':e.outcome,'result':result,**self.request_authority(op)})
             return result
         except (ValueError,PermissionError) as e:
             code=str(e)
-            known={'unknown_id','source_inaccessible','source_changed','unresolved_location','corrupt_record','unqualified_relation','version_conflict','duplicate_conflict','frozen','unsupported_method','incomplete_native_payload','universal_extractor_unavailable'}
+            known={'unknown_id','source_inaccessible','source_changed','unresolved_location','corrupt_record','unqualified_relation','version_conflict','duplicate_conflict','frozen','unsupported_method','incomplete_native_payload','universal_extractor_unavailable'} | SOURCE_FAILURES
             code='invalid_identity' if code=='unknown_id' else 'operation_conflict' if code=='duplicate_conflict' else code if code in known else ('unauthorized' if isinstance(e,PermissionError) else 'invalid_input')
             if intent and str(e) not in known and not isinstance(e,PermissionError):
                 return self.envelope(op,scope,'unknown',errors=[{'code':'unknown_outcome','message':'Native operation did not return a confirmed outcome; inspect status before retry'}],operation_id=opid)
             result=self.envelope(op,scope,'failed',errors=[{'code':code,'message':str(e)}],operation_id=opid)
-            if intent: self.put_request(opid,{'digest':digest,'operation':op,'state':'failed','result':result,'admin':self.k.admin})
+            if intent: self.put_request(opid,{'digest':digest,'operation':op,'state':'failed','result':result,**self.request_authority(op)})
             return result
         except Exception:
             # A native exception after intent may have committed effects. No automatic retry.
@@ -477,7 +502,7 @@ class Seam:
             return done,{'guidance':guide(self,a['intent'],a.get('target'))}
         if op=='native_skill': return done,{'skills':skill_bundle(a['name'])}
         if op=='capabilities':
-            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL; operator allowlist; no redirects; content digest pinned','reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'URL version is content-pinned; a changed URL fails closed; use a new immutable locator for new content','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Private authenticated source adapters not implemented']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
+            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL or dropbox://file/id:<id>/<rev>/<encoded-name>; operator allowlist; no redirects; content digest pinned','source_admission':{'authorized':bool(k.admin or self.source_authorized()),'remote_scope':'explicit remote locators only; separate database-bound bearer grant for shared HTTP'},'private_provider':'Dropbox reference mode only: read-only download of operator-approved file IDs and exact provider revision; credentials configured separately for this database','reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'Remote source versions are content-pinned; changed content or pinned provider revision fails closed','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Ranked reference-body search currently requires UTF-8 text; binary Office sources can be retrieved by source key, exact filename and native observation']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
         if op in LOCAL_MANAGEMENT:
             import database_management as dm
             if op=='list_databases': return done,{'receipt':{'databases':dm.list_databases(k.dbpath)}}
@@ -489,24 +514,24 @@ class Seam:
         if op=='status':
             if a.get('operation_id'):
                 job=self.request(a['operation_id'])
-                if not job or job.get('admin') and not self.k.admin: raise Fault('invalid_input','Unknown operation ID')
+                if not job or job.get('admin') and not self.k.admin or job.get('source_admission') and not (self.k.admin or self.source_authorized()): raise Fault('invalid_input','Unknown operation ID')
                 return done,{'identity':self.identity(),'status':{'operation_id':a['operation_id'],'state':'unknown' if job['state']=='pending' else job['state'],'outcome':job.get('result',{}).get('outcome','unknown')}}
             h=k.status(); return done,{'identity':self.identity(),'status':{'state':'ready','health':h['health'],'freshness':{'issues':h['issues']},'coverage':{'records':h['records']},'checked_at':h['checked_at'],'maintenance':h}}
         if op in ('scan','rescan'):
             selections=a.get('sources',[])
-            if any(x.startswith('https://') for x in selections):
+            if any(remote.is_remote(x) for x in selections):
                 if len(selections)>50: raise Fault('invalid_input','Remote scan allows at most 50 explicit sources per request')
-                if not all(x.startswith('https://') for x in selections): raise Fault('invalid_input','Use separate local and remote requests')
+                if not all(remote.is_remote(x) for x in selections): raise Fault('invalid_input','Use separate local and remote requests')
                 rows=[]
                 for url in selections:
                     try:
                         key=remote.locator(url); registered=k.remote_meta(key)
-                        mode=a.get('source_mode',registered['mode'] if registered else remote.default_mode())
-                        rows.append(k.scan_remote(url,mode))
+                        mode=a.get('source_mode',registered['mode'] if registered else 'reference' if remote.kind(url)=='dropbox' else remote.default_mode())
+                        rows.append(k.scan_remote(url,mode,remote_admission=self.source_grant(op)))
                     except (ValueError,PermissionError) as error: rows.append({'status':'failed','error':str(error),'source_index':len(rows)})
                 failures=[r for r in rows if r['status']=='failed']; admitted=sum(r.get('count',0) for r in rows if r['status']=='admitted')
                 return ('partial' if failures else done if admitted else no),{'receipt':{'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'sources':rows,'failures':failures,'completion':not failures}}
-            if a.get('source_mode')=='reference': raise Fault('invalid_input','Reference mode requires explicit HTTPS sources')
+            if a.get('source_mode')=='reference': raise Fault('invalid_input','Reference mode requires explicit remote sources')
             keys=self.sources(a.get('sources')); selections=keys if keys is not None else ['.']
             before=self.active_index(keys)
             # Preflight explicit selection before any native writes.
@@ -709,8 +734,8 @@ class Seam:
         if op=='native_observation': return done,{'observation':k.native_observation(a['id'])}
         raise Fault('unsupported_operation','Operation not implemented','unsupported')
 
-def make_server(kit,local_management=False):
-    seam=Seam(kit,local_management=local_management)
+def make_server(kit,local_management=False,remote_source_enabled=False):
+    seam=Seam(kit,local_management=local_management,remote_source_enabled=remote_source_enabled)
     instructions="For ambiguous human operational intents (reset, replace, find or connect), call guide_ladybug and present its numbered choices and consequences before asking for explicit selection. Never infer consent from an ambiguous intent. Discover capabilities and the bound project first. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Load only the relevant skill when guidance is needed. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
     resource_uri="jitk://capabilities"
     prompt_name="investigate"
@@ -749,7 +774,7 @@ def serve(kit):
     asyncio.run(run())
 
 def serve_http(kit,port,binding=None):
-    """Optional loopback-only consumer transport; reuse exactly the stdio server."""
+    """Loopback-only transport; reuse exactly the stdio server and scoped grants."""
     import hmac, os
     import uvicorn
     from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
@@ -759,7 +784,7 @@ def serve_http(kit,port,binding=None):
     token=os.environ.get('JITK_MCP_TOKEN','')
     if len(token)<32: raise ValueError('HTTP MCP requires JITK_MCP_TOKEN (at least 32 characters)')
     if type(port) is not int or not 1<=port<=65535: raise ValueError('Invalid MCP HTTP port')
-    manager=StreamableHTTPSessionManager(make_server(kit),json_response=True,stateless=True,
+    manager=StreamableHTTPSessionManager(make_server(kit,remote_source_enabled=(binding is not None)),json_response=True,stateless=True,
         security_settings=TransportSecuritySettings(allowed_hosts=[f'127.0.0.1:{port}',f'localhost:{port}']))
     async def maintain_inventory():
         import asyncio, logging
@@ -798,13 +823,27 @@ def serve_http(kit,port,binding=None):
             except (OSError,ValueError): current = ''
             if not hmac.compare_digest(current,token):
                 await JSONResponse({'error':'authentication_changed_restart_required'},status_code=401)(scope,receive,send); return
-        authorization=dict(scope['headers']).get(b'authorization',b'')
+        headers=dict(scope['headers'])
+        authorization=headers.get(b'authorization',b'')
+        admission=False
         if not hmac.compare_digest(authorization,('Bearer '+token).encode()):
-            await JSONResponse({'error':'unauthorized'},status_code=401)(scope,receive,send); return
-        if binding is not None and not hmac.compare_digest(dict(scope['headers']).get(b'x-jitk-database-binding',b''),binding.encode()):
+            # Read the optional grant on every request for immediate revocation.
+            # The original consumer token never gains this authority.
+            if binding is not None:
+                try: scoped=token_for(kit.dbpath,admission=True)
+                except (OSError,ValueError): scoped=None
+                admission=bool(scoped and not hmac.compare_digest(scoped,token) and
+                               hmac.compare_digest(authorization,('Bearer '+scoped).encode()))
+            if not admission:
+                await JSONResponse({'error':'unauthorized'},status_code=401)(scope,receive,send); return
+        if binding is not None and not hmac.compare_digest(headers.get(b'x-jitk-database-binding',b''),binding.encode()):
             await JSONResponse({'error':'database_binding_mismatch'},status_code=403)(scope,receive,send); return
         try: kit.verify_file_identity()
         except ValueError:
             await JSONResponse({'error':'database_path_changed'},status_code=503)(scope,receive,send); return
-        await manager.handle_request(scope,receive,send)
+        context=_remote_source_authorized.set(admission)
+        try:
+            await manager.handle_request(scope,receive,send)
+        finally:
+            _remote_source_authorized.reset(context)
     uvicorn.run(app,host='127.0.0.1',port=port,log_level='warning',access_log=False)

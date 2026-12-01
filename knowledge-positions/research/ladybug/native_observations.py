@@ -1,28 +1,83 @@
 """Existing universal extractor transport; no local parser and no fallback."""
-import json, os, subprocess
+import hashlib, json, os, subprocess, threading
 from pathlib import Path
 
 PARSER = 'jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0'
 
 def extract(raw, key):
     executable=os.environ.get('JITK_LADYBUG_EXTRACTOR','jitk-ladybug-native-adapter')
-    try: p=subprocess.run([executable,key],input=raw,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    try: child=subprocess.Popen([executable,key],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     except FileNotFoundError:
         # Name the actual cause; MCP stdio does not inherit the parent environment.
         raise ValueError('universal_extractor_unavailable: set JITK_LADYBUG_EXTRACTOR (MCP: server env) to the built jitk-ladybug-native-adapter') from None
-    rows=[json.loads(line) for line in p.stdout.splitlines()]
-    if [r['ordinal'] for r in rows]!=list(range(len(rows))):
-        raise ValueError('universal extractor transport order mismatch')
-    # Store all supplied outputs, including failure-prefix output. Failure must
-    # remain visible and must not be represented as successfully admitted.
-    return {'parser':PARSER,'payload':rows,'completion':'complete' if not p.returncode else 'partial_or_failed',
-            'diagnostic':p.stderr.decode('utf-8',errors='replace') if p.returncode else None}
+    rows=[]; interrupted_output=False; stderr=[]
+    # The existing adapter consumes its source stdin before emitting native rows.
+    # Read output one row at a time rather than retaining an additional full
+    # transport bytes copy (the Office XML observation can be very large).
+    with child:
+        diagnostic=threading.Thread(target=lambda:stderr.append(child.stderr.read()))
+        diagnostic.start()
+        try:
+            try: child.stdin.write(raw)
+            except BrokenPipeError: pass
+            finally:
+                try: child.stdin.close()
+                except BrokenPipeError: pass
+            for line in child.stdout:
+                if interrupted_output: continue
+                try:
+                    if not line.endswith(b'\n'): raise ValueError('incomplete native row')
+                    row=json.loads(line)
+                    if not isinstance(row,dict) or row.get('ordinal')!=len(rows): raise ValueError('native row order mismatch')
+                except (ValueError,UnicodeError):
+                    interrupted_output=True
+                    continue
+                rows.append(row)
+            child.wait()
+        except BaseException:
+            if child.poll() is None: child.kill()
+            child.wait()
+            raise
+        finally:
+            diagnostic.join()
+    if interrupted_output and not child.returncode:
+        raise ValueError('universal extractor transport invalid')
+    # Preserve only the complete ordered prefix on interruption; never mark it
+    # an admitted or successfully completed extraction.
+    return {'parser':PARSER,'payload':rows,'completion':'complete' if not child.returncode else 'partial_or_failed',
+            'diagnostic':('extractor exit '+str(child.returncode)+(' (incomplete transport row)' if interrupted_output else '')+' '+stderr[0].decode('utf-8',errors='replace')).rstrip() if child.returncode else None}
+
+def decode_payload(row):
+    """Decode the existing transport exactly, sharing equal immutable XML values.
+
+    The serializer repeats the in-scope namespace dictionary array for every
+    XML node. Reusing equal values in this temporary Python object graph changes
+    neither JSON, node identity nor persisted data; all callers treat native
+    Office observations as immutable.
+    """
+    if row['kind']!='office_xml': return json.loads(row['payload'])
+    ns_entries={}; ns_lists={}; names={}
+    def hook(value):
+        if value.keys()=={'name','uri'} and all(x is None or isinstance(x,str) for x in value.values()):
+            # Canonical native namespace definition.
+            pair=(value['name'],value['uri'])
+            return ns_entries.setdefault(pair,value)
+        if isinstance(value.get('namespaces'),list):
+            array=value['namespaces']
+            key=tuple(id(x) for x in array)
+            value['namespaces']=ns_lists.setdefault(key,array)
+        for field in ('tag','namespace','node_type'):
+            item=value.get(field)
+            if isinstance(item,str): value[field]=names.setdefault(item,item)
+        return value
+    return json.loads(row['payload'],object_hook=hook)
+
 
 def writer_units(obs):
     """Touch-0 crosswalk; derive positions from stored native fields only."""
     units=[]
     for row in obs['payload']:
-        kind=row['kind']; seq=row['ordinal']; value=json.loads(row['payload'])
+        kind=row['kind']; seq=row['ordinal']; value=decode_payload(row)
         if kind=='tree_sitter':
             base=len(units)
             for i,node in enumerate(value['nodes']):
@@ -53,13 +108,25 @@ def stable_observation(obs):
     out=dict(obs)
     rows=[]
     for row in obs['payload']:
-        value=json.loads(row['payload'])
+        value=decode_payload(row)
         if row['kind']=='tree_sitter':
             for node in value['nodes']:
                 node.pop('native_id',None)
         rows.append(dict(ordinal=row['ordinal'],kind=row['kind'],payload=value))
     out['payload']=rows
     return out
+
+def stable_observation_digest(obs):
+    """Same SHA256 as the canonical dump of stable_observation, bounded encoding."""
+    digest=hashlib.sha256()
+    encoder=json.JSONEncoder(ensure_ascii=False,sort_keys=True,separators=(',',':'))
+    parts=[]; size=0
+    for part in encoder.iterencode(stable_observation(obs)):
+        parts.append(part); size+=len(part)
+        if size>=1024*1024:
+            digest.update(''.join(parts).encode()); parts=[]; size=0
+    if parts: digest.update(''.join(parts).encode())
+    return digest.hexdigest()
 
 def stable_unit(value):
     if isinstance(value,dict) and 'native_id' in value:

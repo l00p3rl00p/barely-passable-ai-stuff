@@ -67,13 +67,13 @@ def reset_database(state, inventory, action):
                 shutil.rmtree(abandoned)
         with tempfile.TemporaryDirectory(dir=db.parent,prefix=prefix) as folder:
             stage = Path(folder)/db.name
-            replacement = Kit(stage, root, authority, True)
+            replacement = Kit(stage, root, authority, True, remote_credential_db=db)
             try:
                 if action == 'refresh':
                     failures = []
                     for source in sources:
                         try:
-                            if source['kind'] == 'https':
+                            if source['kind'] in ('https','dropbox'):
                                 result = replacement.scan_remote(source['locator'], source['mode'])
                             else:
                                 result = replacement.scan(source['key'])

@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
 import ladybug as lb
 import yaml
-from native_observations import extract as parse, writer_units, PARSER, stable_observation, stable_unit, markdown_group
+from native_observations import extract as parse, writer_units, PARSER, stable_observation, stable_observation_digest, stable_unit, markdown_group
 from native_bulk import execute, copy_table, NATIVE_SCHEMA, NATIVE_DDL, CHUNK_SCHEMA, CHUNK_DDL, TREE_KEYS
 from native_values import VALUE_TYPE, VALUE_DDL, encode, decode, nullable
 from compact_record import ITEM_SCHEMA, NAMES, SELECT, DDL, LEXICAL, LEXICAL_WITH, pack, unpack, EDGE_SCHEMA, EDGE_NAMES, EDGE_SELECT, EDGE_DDL, pack_edge, unpack_edge, pack_finding, unpack_finding
@@ -31,9 +31,10 @@ def vector(text):
     return [x/norm for x in v] if norm else None
 
 class Kit:
-    def __init__(self,db,root,authority,admin=False,wait_lock=False,allow_create=True):
+    def __init__(self,db,root,authority,admin=False,wait_lock=False,allow_create=True,remote_credential_db=None):
         self.remote_cache={}; self.remote_fetch_budget=None; self.remote_fetches=0; self.remote_observation_cache={}; self.retrieved=set(); self.root=Path(root).resolve(strict=True) if root is not None else None; self.authority=authority; self.admin=admin
         self.dbpath=Path(db).resolve()
+        self.remote_credential_db=Path(remote_credential_db).resolve() if remote_credential_db is not None else self.dbpath
         if (root is None) != (authority is None): raise ValueError('Supply root and authority together')
         if (self.root is None or not allow_create) and not self.dbpath.is_file(): raise ValueError('Database does not exist; create it explicitly')
         if self.root is not None and self.dbpath.is_relative_to(self.root): raise ValueError('database must be outside source scope')
@@ -154,9 +155,10 @@ class Kit:
             meta=remotes.get(key)
             result.append({'key':key,'locator':meta['url'] if meta else key,
                            'mode':meta['mode'] if meta else 'ingest',
-                           'kind':'https' if meta else 'file',
+                           'kind':remote.kind(meta['url']) if meta else 'file',
                            'version':version,'count':count,
-                           'state':'admitted' if key in receipts else 'registered_pending'})
+                           'state':'admitted' if key in receipts else 'registered_pending',
+                           **(remote.provenance(meta['url']) if meta else {})})
         return result
     def source_bytes(self,key):
         meta=self.remote_meta(key) if key.startswith('remote/') else None
@@ -166,19 +168,21 @@ class Kit:
             if self.remote_fetch_budget is not None and self.remote_fetches>=self.remote_fetch_budget: raise ValueError('source_inaccessible')
             self.remote_fetches+=1
             if len(self.remote_cache)>=4: self.remote_cache.clear()
-            self.remote_cache[key]=remote.fetch(meta['url'])
+            self.remote_cache[key]=remote.fetch(meta['url'],self.remote_credential_db)
         return self.remote_cache[key]
-    def scan_remote(self,url,mode):
-        if not self.admin: raise PermissionError('administrative execution context required')
+    def scan_remote(self,url,mode,*,remote_admission=False):
+        if not self.admin and not remote_admission: raise PermissionError('source admission authorization required')
         key=remote.locator(url); meta=self.remote_meta(key)
+        if remote.kind(url)=='dropbox' and mode!='reference': raise ValueError('invalid_source_mode: Dropbox requires reference mode')
         if meta and meta['mode']!=mode: raise ValueError('version_conflict')
+        if meta and meta['url']!=url: raise ValueError('source_changed')
         if not meta and self.path(key).exists(): raise ValueError('version_conflict')
-        raw=remote.fetch(url); version='sha256:'+sha(raw)
+        raw=remote.fetch(url,self.remote_credential_db); version='sha256:'+sha(raw)
         receipt=self.q('MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count',k=key)
         if receipt:
             if receipt[0][0]!=version: raise ValueError('source_changed')
             return {'key':key,'status':'unchanged','count':receipt[0][1],'source_mode':mode,'url':url}
-        obs=parse(raw,key)
+        obs=parse(raw,remote.extractor_key(url,key))
         if obs['completion']!='complete': raise ValueError('incomplete_native_payload')
         native_id=identity(self.authority,key,version,'native','source')
         self.remote_cache[key]=raw
@@ -307,7 +311,9 @@ class Kit:
         self.q('MATCH (a:JItem {id:$source}),(b:JItem {id:$target}) MERGE (a)-[e:JEdge {edgeKey:$edgeKey}]->(b) SET '+setters,**row)
     def make_records(self,key,raw,obs):
         source_digest=sha(raw); version='sha256:'+source_digest; source={'authority':self.authority,'key':key,'version':version}
-        units=[{'key':'source','kind':'source','name':None,'span':[0,len(raw)],'native':{'parser':obs['parser']},'parent':None}]+writer_units(obs)
+        meta=self.remote_meta(key) if key.startswith('remote/') else None
+        source_name=remote.provenance(meta['url']).get('provider_filename') if meta else None
+        units=[{'key':'source','kind':'source','name':source_name,'span':[0,len(raw)],'native':{'parser':obs['parser']},'parent':None}]+writer_units(obs)
         # Native Tree-sitter field-name relationships identify the name node.
         # Read the source coordinates, not a second parser or heuristic.
         for u in units[1:]:
@@ -349,7 +355,7 @@ class Kit:
                 if 'sha256:'+sha(raw)!=version: raise ValueError('source_changed')
                 source_text=raw.decode('utf-8',errors='replace')
             if id in references:
-                meta={"storage":"external-reference-v1","url":references[id],"parser":obs["parser"],"stable_sha256":sha(dump(stable_observation(obs)))}
+                meta={"storage":"external-reference-v1","url":references[id],"parser":obs["parser"],"stable_sha256":stable_observation_digest(obs)}
             else:
                 # Decode the settled extractor's wire representation exactly once
                 # at the destination boundary. Persist native typed fields only.
@@ -392,8 +398,8 @@ class Kit:
             key,version=rows[0][1:3]; raw=self.source_bytes(key)
             if 'sha256:'+sha(raw)!=version: raise ValueError('source_changed')
             if id not in self.remote_observation_cache:
-                obs=parse(raw,key)
-                if sha(dump(stable_observation(obs)))!=meta['stable_sha256']: raise ValueError('corrupt_record')
+                obs=parse(raw,remote.extractor_key(self.remote_meta(key)['url'],key))
+                if stable_observation_digest(obs)!=meta['stable_sha256']: raise ValueError('corrupt_record')
                 if len(self.remote_observation_cache)>=4: self.remote_observation_cache.clear()
                 self.remote_observation_cache[id]=obs
             return self.remote_observation_cache[id]

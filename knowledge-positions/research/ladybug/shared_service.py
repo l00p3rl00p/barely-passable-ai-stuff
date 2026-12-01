@@ -18,12 +18,12 @@ def database_binding(db):
     return hashlib.sha256(os.fsencode(Path(db).resolve())).hexdigest()
 
 
-def token_file(db):
-    return Path(str(db) + '.mcp-token')
+def token_file(db, *, admission=False):
+    return Path(str(db) + ('.mcp-admission-token' if admission else '.mcp-token'))
 
 
-def token_for(db, create=False):
-    path = token_file(db)
+def token_for(db, create=False, *, admission=False):
+    path = token_file(db, admission=admission)
     if create:
         # Publish a complete token atomically; SIGKILL cannot leave an empty token.
         import tempfile
@@ -48,6 +48,31 @@ def token_for(db, create=False):
     if len(token) < 32 or len(token) >= 256 or not token.isascii() or not all(c.isalnum() or c in '-_' for c in token):
         raise ValueError('Invalid shared MCP token')
     return token
+
+
+def manage_admission_token(db, action):
+    """Local operator grants/revokes source admission for exactly this database.
+
+    Reuse the existing bearer credential format and owner-only token files.
+    The shared HTTP listener reads the admission credential per request, so
+    revocation applies without a restart. Never display the credential itself.
+    """
+    if not db.is_file():
+        raise ValueError('Source admission authorization requires an existing database')
+    path = token_file(db, admission=True)
+    if action == 'create':
+        consumer = token_for(db, create=True)
+        scoped = token_for(db, create=True, admission=True)
+        if secrets.compare_digest(consumer, scoped):
+            raise ValueError('Admission and consumer credentials must be distinct')
+    elif action == 'revoke':
+        path.unlink(missing_ok=True)
+    else:
+        raise ValueError('Use source-admission-token create or revoke')
+    return {'database': str(db), 'database_binding': database_binding(db),
+            'credential_file': str(path), 'operations': ['scan', 'rescan'],
+            'authorization': 'granted' if action == 'create' else 'revoked',
+            'selection': 'explicit remote sources only'}
 
 
 def serve_shared(db, root, authority, port):

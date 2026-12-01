@@ -67,6 +67,24 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 
 perform_install() {
+# Honor an explicit binary first, then an explicitly requested shared checkout.
+# Reject a malformed explicit request before stopping or removing any owner.
+explicit_extractor="${JITK_LADYBUG_EXTRACTOR:-}"
+upstream="${JITK_EXTRACTOR_CHECKOUT:-}"
+if [ -n "$explicit_extractor" ]; then
+  if [ ! -f "$explicit_extractor" ] || [ ! -x "$explicit_extractor" ]; then
+    echo "Explicit JITK_LADYBUG_EXTRACTOR is not an executable file." >&2
+    exit 1
+  fi
+  explicit_extractor="$(cd "$(dirname "$explicit_extractor")" && pwd -P)/$(basename "$explicit_extractor")"
+elif [ -n "$upstream" ]; then
+  if [ ! -d "$upstream/extractor-review" ] || ! command -v cargo >/dev/null 2>&1; then
+    echo 'Explicit JITK_EXTRACTOR_CHECKOUT requires the shared extractor checkout and cargo.' >&2
+    exit 1
+  fi
+  upstream="$(cd "$upstream" && pwd -P)"
+  bash "$kit/native-adapter/build.sh" "$upstream" "$state/adapter" --verify-only
+fi
 if [ "$choice" = 4 ]; then
   uv run --no-project --python 3.12 python "$kit/clean_install.py" "$state"
   unset JITK_DB JITK_SHARED_PORT
@@ -129,16 +147,17 @@ export PATH="$UV_TOOL_BIN_DIR:$PATH"
 JITK_PDFIUM_LIB="$(bash "$kit/native-adapter/install-pdfium.sh" "$state" "$UV_TOOL_DIR/jitk-ladybug/bin/python")"
 export JITK_PDFIUM_LIB
 echo "PDFium 8125: $JITK_PDFIUM_LIB"
-# Reuse the explicitly supplied or installed extractor. Build only from the
-# established, verified shared source checkout if it is already available.
-extractor="${JITK_LADYBUG_EXTRACTOR:-$(command -v jitk-ladybug-native-adapter || true)}"
-if [ -z "$extractor" ] && [ -x "$state/adapter/target/release/jitk-ladybug-native-adapter" ]; then
-  extractor="$state/adapter/target/release/jitk-ladybug-native-adapter"
-fi
-upstream="${JITK_EXTRACTOR_CHECKOUT:-}"
-if [ -z "$extractor" ] && [ -n "$upstream" ] && [ -d "$upstream/extractor-review" ] && command -v cargo >/dev/null 2>&1; then
+# A deliberately requested verified checkout rebuilds the adapter even when
+# an older binary is present. Otherwise preserve existing executable discovery.
+extractor="$explicit_extractor"
+if [ -z "$extractor" ] && [ -n "$upstream" ]; then
   bash "$kit/native-adapter/build.sh" "$upstream" "$state/adapter"
   extractor="$state/adapter/target/release/jitk-ladybug-native-adapter"
+elif [ -z "$extractor" ]; then
+  extractor="$(command -v jitk-ladybug-native-adapter || true)"
+  if [ -z "$extractor" ] && [ -x "$state/adapter/target/release/jitk-ladybug-native-adapter" ]; then
+    extractor="$state/adapter/target/release/jitk-ladybug-native-adapter"
+  fi
 fi
 if [ -n "$extractor" ]; then
   test -x "$extractor"

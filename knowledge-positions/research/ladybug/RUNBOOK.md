@@ -17,6 +17,20 @@ The initial default is jitk-knowledge.lbdb; a later default is not imposed.
 Keep preserves the selected database and existing source inventory; explicit
 overwrite or refresh requires a recovery inventory first.
 
+## Upgrade the native adapter
+
+The universal Rust extractor remains pinned to the same parser source. The Office XML serializer now streams all original native fields instead of materializing the entire XML value tree; existing installations may still have the previous native executable. To build the corrected serializer, use a separate verified checkout of the existing `quatrus-scratchpad` repository. The exact source revision containing the updated shared serializer is `6d175a657f35d73a8fce7652f5f8de8407fa93f2`, with serializer blob `27ae9ff59179e502cb87f07c4c0b9f68bf10ae79`. The other three pinned extractor files are unchanged. For example, create a detached worktree from an existing authorized checkout without switching or overwriting a working branch:
+
+```bash
+git -C /path/to/quatrus-scratchpad fetch origin 6d175a657f35d73a8fce7652f5f8de8407fa93f2
+git -C /path/to/quatrus-scratchpad worktree add --detach /path/to/jitk-extractor-release 6d175a657f35d73a8fce7652f5f8de8407fa93f2
+JITK_DB=research JITK_DATABASE_ACTION=keep \
+  JITK_EXTRACTOR_CHECKOUT=/path/to/jitk-extractor-release \
+  bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
+```
+
+Use the exact existing database name and actual authorized checkout/worktree paths. Cargo and the exact source pins are verified before stopping the native owner. An explicit invalid checkout fails instead of silently reusing an outdated executable. An explicitly supplied `JITK_LADYBUG_EXTRACTOR` executable still takes precedence; if using the checkout-build route, do not set that override. Without either explicit setting the installer retains its established executable discovery/reuse behavior. No schema change, database reset, extractor-parser revision change or separate source pipeline is required. Keep the source checkout outside the disposable installation directory.
+
 ## Manage databases without reinstalling
 
 A fresh installation without an explicit database selection installs software only. Complete Clean Build prompts for a fresh database name (or software only) and registers the explicitly selected database. Additional databases are strictly operator-created and operator-registered; they are not part of installation. For example, `jitk-knowledge` may hold coding and SDF sources, `NovelWriting` may hold characters and manuscripts, `household` may hold cookbooks and home maintenance, and `research` may hold experiments and references. These are examples, not automatically created databases. The operator may combine or separate subject areas as desired.
@@ -65,7 +79,7 @@ jitk-ladybug service-start
 ```
 
 Stop before direct administrative CLI operations, then restart the service
-after the operation. The shared HTTP tool surface remains consumer-only.
+after the operation. The shared HTTP tool surface remains consumer-only by default; a separate, revocable source-admission credential can authorize a narrowly scoped set of remote source operations.
 For a development-only foreground test, the existing shared-service and
 register-shared commands remain available; never run them alongside a
 managed owner of the same database.
@@ -75,9 +89,10 @@ messages to the same service using the SDK transport; it never opens the
 database in each client. The owner creates a mode-0600 token alongside the
 selected database; the proxy reads it locally. Never print or share that
 token. The service stays loopback-only, rejects unauthenticated requests,
-and checks the exact selected database binding on every request. Use canonical names for service and registration; a legacy naming collision is rejected. It exposes only the existing remote consumer tool set (including skills);
-local administrative/database-management CLI operations still require an
-appropriate local context. For a private OpenAI Secure MCP Tunnel, configure
+and checks the exact selected database binding on every request. Use canonical names for service and registration; a legacy naming collision is rejected. The normal credential exposes the existing remote consumer tool set (including skills);
+scoped source admission is separately authorized as described below.
+Administrative/database-management operations still require an appropriate
+local context. For a private OpenAI Secure MCP Tunnel, configure
 its local stdio command to run `jitk-ladybug shared-proxy 8765` with the same
 JITK_HOME and JITK_DB environment (default `jitk-knowledge`). This does not require Tailscale, a public
 listener, or handing the cloud the local bearer token. Tunnel provisioning
@@ -87,6 +102,65 @@ Use capabilities and list_projects from both clients to verify the same
 version, database and authority, then run an actual query. Use service-stop before opening a direct CLI/stdio owner. The standard installer manages the selected service and registrations on upgrade. A custom
 database root/authority remains supported by the original explicit HTTP MCP
 entry point; shared-service uses the managed default root and authority only.
+
+## Scoped remote source admission
+
+Authentication, the native database binding, the MCP transport and the single native owner are unchanged. The operator may explicitly grant ordinary source admission to a remote caller without granting destructive administrative operations. The normal `.mcp-token` remains a consumer credential, including for previously registered stdio proxy clients. Do not replace it on disk or make the service an administrator.
+
+After upgrading the installed package and starting the selected service, create the separate grant locally (use the exact existing database name):
+
+```bash
+JITK_DB=research jitk-ladybug source-admission-token create
+```
+
+The command identifies the exact owner-only `.mcp-admission-token` credential file and database binding without printing the credential. Configure the explicitly authorized client or private gateway to use the contents of that file as its bearer credential, with the existing exact `X-JITK-Database-Binding` header. Keep the credential in the client/gateway's secret storage; never put it in source locators, tool arguments, logs or source control. The API does not accept a user-supplied role or scope override. Requests authenticate and check the database binding independently of transport; the admission grant is scoped to explicit remote source locators for `scan_ladybug` and `rescan_ladybug`. It does not authorize implicit whole-root scanning, access to arbitrary local filesystem paths, external observation `admit_ladybug` (not implemented), low-level writes, maintenance with `apply: true`, local management or resets/rebuild. Revocation takes effect for subsequent requests without restarting the service:
+
+```bash
+JITK_DB=research jitk-ladybug source-admission-token revoke
+```
+
+Verify live `capabilities_ladybug`, `list_projects_ladybug` and `tools/list` using each credential; only the admission credential should be able to request an explicitly authorized remote source. The `scope.project` must exactly equal the existing authority. An unavailable extractor or source/provider permission still blocks actual admission; a successful MCP connection is not evidence of admission. Keep the existing HTTP host and origin checks and loopback binding.
+
+### Private Dropbox references
+
+A private Dropbox document can be fetched by the native owner using an explicitly provisioned, read-only Dropbox credential rather than making the document public or copying it to a replacement source. The credential configuration is local to the exact database: `<database-path>.dropbox-read.json`, owner-only regular file (mode 0600). Example structure (placeholder values only):
+
+```json
+{
+  "allowed_file_ids": ["id:example"],
+  "refresh_token": "<provisioned Dropbox refresh token>",
+  "app_key": "<Dropbox app key>",
+  "app_secret": "<Dropbox app secret>"
+}
+```
+
+Use the local interactive command (no credential is printed or accepted as a command-line argument) to provision the file:
+
+```bash
+JITK_DB=research jitk-ladybug dropbox-read configure
+```
+
+To deliberately replace an existing configuration, use `dropbox-read configure --replace`. For a short-lived access token, the alternative format has `allowed_file_ids` and `access_token` rather than the refresh credentials. Provision access through the official Dropbox API/OAuth app with `files.content.read` and only the intended account/content; the native allowlist further restricts individual file IDs. Do not reuse the MCP bearer as a Dropbox credential, ask the model to access secrets, forward client OAuth tokens to another service, create public links, or grant write scopes. Do not commit the credential file. Consult the [official Dropbox HTTP API](https://www.dropbox.com/developers/documentation/http/documentation#files-download) and [OAuth guide](https://developers.dropbox.com/oauth-guide) for provider credential provisioning and refresh.
+
+The private locator identifies the actual provider file ID, revision and name, not a transient download URL or a local filesystem copy:
+
+```text
+dropbox://file/id:example/a1b2c3d4e5f6/example%20document.docx
+```
+
+Use the exact Dropbox-returned `id`, `rev`, and filename, percent-encoding the filename as a URI path segment. Dropbox sources require `reference` mode; `ingest` is explicitly rejected. A representative ordinary admission call is:
+
+```json
+{
+  "scope": {"project": "research"},
+  "sources": ["dropbox://file/id:example/a1b2c3d4e5f6/example%20document.docx"],
+  "source_mode": "reference"
+}
+```
+
+Send these arguments to `scan_ladybug` through the source-admission credential. The native owner checks the authorized ID, uses the pinned revision, verifies the returned provider identity, revision, filename, size and Dropbox content hash, and then hands the original bytes to the same universal extractor/native emitter/KP writer. The source key is tied to the provider file ID; the admission version is the SHA-256 of the original bytes. Reference mode retains native metadata and the digest, not a second persistent content copy; subsequent source-backed retrieval re-fetches the pinned provider revision. If the reference cannot be fetched or validated, report the failure rather than falling back to cached/exported content. A changed provider locator or source mode requires explicit source lifecycle action, not silent replacement.
+
+Inspect the actual outcome and operation ID, then use `list_sources_ladybug`, source-backed search, resolve and verify to establish successful admission and retrieval. Distinguish inaccessible sources, incomplete extraction and exact-scope denial. For a cloud gateway, confirm it exposes the actual native scan/rescan operations and is configured with the intended admission credential—native discovery does not by itself publish new connector tools. Existing clients using the consumer credential continue to discover their original tool surface.
 
 ## Installed skills
 

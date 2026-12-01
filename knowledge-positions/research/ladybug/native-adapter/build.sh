@@ -12,7 +12,10 @@ verify_blob() {
 verify_blob extractor-review/Cargo.toml 331f85f554f098128cf388038c625646fee33e95
 verify_blob extractor-review/extract.rs 7925639856be51dd543283cb78f59767d2b4d15b
 verify_blob extractor-review/chromium.rs 861980d4f7a79b0bc42dedf741a14d717359b344
-verify_blob jitk/rust-scanner/omnigraph-writer/src/payload.rs 62a6fcad92b03effd8c0b262e4102feb47dc3770
+verify_blob jitk/rust-scanner/omnigraph-writer/src/payload.rs 27ae9ff59179e502cb87f07c4c0b9f68bf10ae79
+if [ "${3:-}" = --verify-only ]; then
+  exit 0
+fi
 mkdir -p "$build_dir/src"
 cp "$here/Cargo.lock" "$build_dir/Cargo.lock"
 cp "$here/main.rs" "$build_dir/src/main.rs"
