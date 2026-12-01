@@ -14,6 +14,8 @@ Choose keep for a normal upgrade; overwrite creates an empty selected database; 
 
 ## Manage databases without reinstalling
 
+A fresh default installation creates only `knowledge.lbdb` and its matching MCP registration. Additional databases are strictly operator-created and operator-registered; they are not part of installation. For example, `knowledge` may hold coding and SDF sources, `NovelWriting` may hold characters and manuscripts, `household` may hold cookbooks and home maintenance, and `research` may hold experiments and references. These are examples, not automatically created databases. The operator may combine or separate subject areas as desired.
+
 In the local installed MCP, use:
 
 | Tool | Arguments | Action |
