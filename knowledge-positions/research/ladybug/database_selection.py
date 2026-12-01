@@ -26,7 +26,9 @@ def selected_database(state, migrate=False, name=None):
     if canonical.is_symlink() or legacy.is_symlink():
         raise ValueError('Database symlinks are not managed')
     if canonical.exists() and legacy.exists() and canonical != legacy:
-        raise ValueError(f'Both {canonical.name} and {legacy.name} exist; resolve the conflict explicitly')
+        if migrate:
+            print(f'Using {canonical.name}; existing {legacy.name} left unchanged', file=sys.stderr)
+        return canonical
     if legacy.exists() and legacy != canonical:
         if not migrate:
             return legacy
