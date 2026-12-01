@@ -164,7 +164,6 @@ def register_connection(path, client, replace=False, shared_port=None, connectio
 def cli(args):
     op = args[0]
     if op == 'databases' and len(args) == 1:
-        from database_selection import selected_database
         result = list_databases(selected_database(home()))
     elif op == 'set-default' and len(args) == 2:
         path = selected_database(home(), name=args[1])

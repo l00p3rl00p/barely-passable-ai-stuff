@@ -117,3 +117,7 @@ Call `guide_ladybug` with intent reset, replace, find, connect or help. Present 
 ## Durable operational inventory
 
 Each database has a human-readable NAME.toml registration export and NAME-sources.jsonl source export alongside its database file, with ten daily dated metadata snapshots in backups/. The export includes the source mode (reference or ingest). Exports are never read into discovery or automatically imported. The application uses live native data and actual client registrations. Existing databases are not moved; new managed databases use databases/NAME/NAME.lbdb. No database files are backed up. No extra daemon. A missing file fails closed, even with explicit CLI root/authority. An installer without an existing selected database installs software only.
+
+### Interrupted installation and maintenance
+
+Only one installer per installation path may run; the kernel releases its mutex if the process dies. An overwrite or refresh prepares a temporary native replacement under the existing database ownership lock. It publishes only after successful native checkpoint/close; a failed refresh or killed staging process leaves the original intact. A retry under the same ownership lock removes abandoned rebuild staging. Do not manually delete, rename or change permissions on a live lock. If a database path changes while open, MCP rejects requests until the original path is restored or the owner is stopped and explicitly reconnected. Complete Clean Build rechecks the service supervisor and installation directory identity before deleting.

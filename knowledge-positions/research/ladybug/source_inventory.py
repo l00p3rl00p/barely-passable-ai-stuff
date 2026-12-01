@@ -26,8 +26,6 @@ def write_inventory(db, root, authority, sources):
 
 def export_existing(executable, state):
     state = Path(state).resolve()
-    from jitk_ladybug_runtime import entrypoint
-    sys.path.insert(0, str(entrypoint.HERE))
     from jitk_ladybug import Kit
     db = selected_database(state)
     kit = Kit(db, None, None)
@@ -39,8 +37,6 @@ def export_existing(executable, state):
 
 def reset_database(state, inventory, action):
     # Reuse the installed runtime and its existing database ownership guard.
-    from jitk_ladybug_runtime import entrypoint
-    sys.path.insert(0, str(entrypoint.HERE))
     from jitk_ladybug import Kit
     state = Path(state).resolve()
     db = selected_database(state)
@@ -51,42 +47,65 @@ def reset_database(state, inventory, action):
     sources = manifest['sources']
     if action == 'refresh' and sources and not os.environ.get('JITK_LADYBUG_EXTRACTOR'):
         raise ValueError('Refresh requires the existing universal extractor; database not reset.')
-    kit = Kit(db, root, authority, True)
+    # Build the replacement alongside the original. Publish only after a
+    # successful native close/checkpoint; an interrupted refresh leaves the
+    # original projection and the source manifest intact.
+    import tempfile
+    import shutil
+    kit = Kit(db, root, authority, True, allow_create=False)
+    lock = None
+    prefix = '.' + db.name + '.rebuild-'
     try:
         if kit.list_sources() != sources:
             raise ValueError('Source inventory changed; rerun the installer.')
-        # Retain the same exclusive ownership lock while closing and removing
-        # the derived file. No database backup, migration or source deletion.
+        kit.verify_file_identity()
+        identity = kit.file_identity
         lock = os.dup(kit.lock.fileno())
-    finally:
-        kit.close()
-    try:
-        db.unlink()
-        db.with_suffix(db.suffix + '.wal').unlink(missing_ok=True)
-    finally:
-        os.close(lock)
-    kit = Kit(db, root, authority, True)
-    try:
-        if action == 'refresh':
-            failures = []
-            for source in sources:
-                try:
-                    if source['kind'] == 'https':
-                        result = kit.scan_remote(source['locator'], source['mode'])
-                        if result['status'] == 'failed':
+        for abandoned in db.parent.glob(prefix+'*'):
+            if abandoned.is_dir() and not abandoned.is_symlink():
+                shutil.rmtree(abandoned)
+        with tempfile.TemporaryDirectory(dir=db.parent,prefix=prefix) as folder:
+            stage = Path(folder)/db.name
+            replacement = Kit(stage, root, authority, True)
+            try:
+                if action == 'refresh':
+                    failures = []
+                    for source in sources:
+                        try:
+                            if source['kind'] == 'https':
+                                result = replacement.scan_remote(source['locator'], source['mode'])
+                            else:
+                                result = replacement.scan(source['key'])
+                            if result['status'] not in ('complete','admitted','unchanged'):
+                                failures.append(source['key'])
+                        except Exception as error:
+                            print(f"{source['key']}: {error}",file=sys.stderr)
                             failures.append(source['key'])
-                    else:
-                        result = kit.scan(source['key'])
-                        if result['status'] != 'complete':
-                            failures.append(source['key'])
-                except Exception as error:
-                    print(f"{source['key']}: {error}", file=sys.stderr)
-                    failures.append(source['key'])
-            if failures:
-                raise RuntimeError(f'Refresh incomplete: {len(failures)} failed sources. Inventory: {inventory}')
-        print(f'{action}: {len(kit.list_sources())} source registrations')
+                    if failures:
+                        raise RuntimeError(f'Refresh incomplete: {len(failures)} failed sources; original database unchanged. Inventory: {inventory}')
+                count = len(replacement.list_sources())
+                replacement.q('CHECKPOINT')
+            finally:
+                replacement.close()
+            kit.verify_file_identity()
+            kit.q('CHECKPOINT')
+            kit.close()
+            kit = None
+            info = db.stat()
+            if (info.st_dev, info.st_ino) != identity:
+                raise ValueError('Database moved or replaced; reset cancelled')
+            for path in (db,stage):
+                wal = path.with_suffix(path.suffix+'.wal')
+                if wal.exists() and wal.stat().st_size:
+                    raise RuntimeError('Nonempty WAL after checkpoint; replacement cancelled')
+                wal.unlink(missing_ok=True)
+            os.replace(stage,db)
+            print(f'{action}: {count} source registrations')
     finally:
-        kit.close()
+        if kit is not None:
+            kit.close()
+        if lock is not None:
+            os.close(lock)
 
 
 

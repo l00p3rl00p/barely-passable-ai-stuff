@@ -217,6 +217,8 @@ class Seam:
         scope=scope if isinstance(scope,dict) and not list(jsonschema.Draft202012Validator(SCOPE).iter_errors(scope)) else None
         opid=None; intent=False
         try:
+            try: self.k.verify_file_identity()
+            except ValueError as error: raise Fault('database_unavailable',str(error)) from error
             if op not in FIELDS and op not in EXTENSIONS: raise Fault('unsupported_operation','Unknown operation','unsupported')
             try: jsonschema.validate(args,schema(op),format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER)
             except jsonschema.ValidationError as e:
@@ -765,6 +767,7 @@ def serve_http(kit,port,binding=None):
         from source_inventory import snapshot_registry
         while True:
             try:
+                kit.verify_file_identity()
                 snapshot_registry(kit.dbpath, kit.root, kit.authority, kit.list_sources())
             except Exception:
                 logging.getLogger(__name__).exception('Operational inventory backup failed; existing inventory preserved')
@@ -794,5 +797,8 @@ def serve_http(kit,port,binding=None):
             await JSONResponse({'error':'unauthorized'},status_code=401)(scope,receive,send); return
         if binding is not None and not hmac.compare_digest(dict(scope['headers']).get(b'x-jitk-database-binding',b''),binding.encode()):
             await JSONResponse({'error':'database_binding_mismatch'},status_code=403)(scope,receive,send); return
+        try: kit.verify_file_identity()
+        except ValueError:
+            await JSONResponse({'error':'database_path_changed'},status_code=503)(scope,receive,send); return
         await manager.handle_request(scope,receive,send)
     uvicorn.run(app,host='127.0.0.1',port=port,log_level='warning',access_log=False)

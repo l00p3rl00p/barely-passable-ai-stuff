@@ -66,6 +66,7 @@ if ! command -v uv >/dev/null 2>&1; then
   export PATH="$HOME/.local/bin:$PATH"
 fi
 
+perform_install() {
 if [ "$choice" = 4 ]; then
   uv run --no-project --python 3.12 python "$kit/clean_install.py" "$state"
   unset JITK_DB JITK_SHARED_PORT
@@ -218,3 +219,8 @@ echo "Database: $JITK_DB"
 if [ -z "$extractor" ]; then
   echo "MCP installed and verified; source admission requires the existing universal extractor (JITK_LADYBUG_EXTRACTOR)." >&2
 fi
+
+}
+export -f perform_install
+export state kit revision repo choice action fresh_name
+uv run --no-project --python 3.12 python "$kit/install_lock.py" "$state" bash -euo pipefail -c perform_install

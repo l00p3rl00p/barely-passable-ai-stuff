@@ -27,6 +27,7 @@ def clean(state):
     if state.is_symlink() or state.resolve() != home/'jitk/jit-ladybug':
         raise ValueError('Complete Clean Build requires the standard, non-symlink installation path')
     state = state.resolve()
+    state_identity = (state.stat().st_dev,state.stat().st_ino) if state.exists() else None
     # Read client configuration before touching anything. Malformed config aborts.
     codex = home/'.codex/config.toml'
     names = [name for name, entry in tomllib.loads(codex.read_text()).get('mcp_servers', {}).items()
@@ -38,7 +39,8 @@ def clean(state):
             path = p.resolve()
             if not path.is_relative_to(home):
                 raise ValueError('Client configuration outside home; resolve it explicitly: '+str(p))
-            configs[path] = json.loads(path.read_text())
+            raw = path.read_text()
+            configs[path] = (raw,json.loads(raw))
     if names and not shutil.which('codex'):
         raise RuntimeError('Codex registrations exist but Codex CLI is unavailable')
     if state.exists() and not shutil.which('lsof'):
@@ -88,7 +90,7 @@ def clean(state):
         run('codex','mcp','remove',name)
     if names and any(owned(e) for e in tomllib.loads(codex.read_text()).get('mcp_servers',{}).values()):
         raise RuntimeError('Codex Ladybug registrations remain')
-    for path, config in configs.items():
+    for path, (original,config) in configs.items():
         changed = False
         for scope in [config, *config.get('projects',{}).values()]:
             servers = scope.get('mcpServers',{})
@@ -97,6 +99,8 @@ def clean(state):
                     del servers[name]
                     changed = True
         if changed:
+            if path.read_text() != original:
+                raise RuntimeError('MCP client configuration changed during cleanup; retry with clients closed')
             # Existing permissions and symlink targets remain intact.
             import tempfile
             fd, temp = tempfile.mkstemp(dir=path.parent, prefix='.jitk-clean-')
@@ -120,6 +124,11 @@ def clean(state):
             time.sleep(1)
         else:
             raise RuntimeError('Installation still open or lsof could not verify it; close clients and retry')
+        info=state.stat()
+        if state_identity != (info.st_dev,info.st_ino) or state.is_symlink():
+            raise RuntimeError('Installation path changed during cleanup; refusing deletion')
+        if sys.platform == 'darwin' and loaded():
+            raise RuntimeError('Ladybug service restarted during cleanup; retry')
         shutil.rmtree(state)
     for base in (home/'.agents/skills',home/'.claude/skills',home/'.gemini/config/skills'):
         for name in ('jitk-ladybug','knowledge-positions-ladybug'):

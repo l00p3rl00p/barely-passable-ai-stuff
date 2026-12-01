@@ -25,13 +25,20 @@ def token_file(db):
 def token_for(db, create=False):
     path = token_file(db)
     if create:
+        # Publish a complete token atomically; SIGKILL cannot leave an empty token.
+        import tempfile
+        fd, staging = tempfile.mkstemp(prefix='.token-', dir=path.parent)
         try:
-            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-        except FileExistsError:
-            pass
-        else:
             with os.fdopen(fd, 'w') as f:
                 f.write(secrets.token_urlsafe(48) + '\n')
+                f.flush()
+                os.fsync(f.fileno())
+            try:
+                os.link(staging, path)
+            except FileExistsError:
+                pass
+        finally:
+            Path(staging).unlink(missing_ok=True)
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd) as f:
         info = os.fstat(f.fileno())
@@ -59,6 +66,8 @@ def serve_shared(db, root, authority, port):
 def check_shared(db, port):
     from mcp.types import LATEST_PROTOCOL_VERSION
     import httpx2 as httpx
+    if not Path(db).is_file():
+        raise ValueError('Selected database no longer exists')
     token = token_for(db)
     try:
         with httpx.Client(trust_env=False, timeout=5) as http:

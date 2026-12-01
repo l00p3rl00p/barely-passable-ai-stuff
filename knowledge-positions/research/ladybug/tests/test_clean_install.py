@@ -58,3 +58,45 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'HOME':tmp}):
     except ValueError: pass
     else: raise AssertionError('unsafe path accepted')
 print('PASS: supervisor-first removal, unrelated services/sources preserved, active file owner blocks deletion, unsafe root rejected')
+
+# A human moves the install directory and puts something else at the same path
+# while cleanup is waiting for a process. Never erase the replacement.
+with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'HOME':tmp}):
+    h=Path(tmp); root=h/'jitk/jit-ladybug'; root.mkdir(parents=True)
+    (root/'old').write_text('old')
+    moved=root.with_name('old-install')
+    def swap(*args,check=True):
+        if args[0]=='lsof':
+            root.rename(moved)
+            root.mkdir()
+            (root/'new').write_text('new')
+            return CompletedProcess(args,1,'','')
+        if args[:2]==('launchctl','list'):
+            return CompletedProcess(args,0,'','')
+        raise AssertionError(args)
+    with patch('clean_install.sys.platform','darwin'),patch('clean_install.run',swap):
+        try: clean(root)
+        except RuntimeError as e: assert 'path changed' in str(e)
+        else: raise AssertionError('replacement directory deleted')
+    assert (root/'new').read_text()=='new' and (moved/'old').read_text()=='old'
+    print('PASS: renamed/replaced clean-build directory is not deleted')
+
+# Supervisor reappears after initial shutdown; keep all installation files.
+with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'HOME':tmp}):
+    h=Path(tmp); root=h/'jitk/jit-ladybug'; root.mkdir(parents=True)
+    (root/'data').write_text('old')
+    restarted=False
+    def relaunch(*args,check=True):
+        global restarted
+        if args[0]=='lsof':
+            restarted=True
+            return CompletedProcess(args,1,'','')
+        if args[:2]==('launchctl','list'):
+            return CompletedProcess(args,0,'123 0 '+PREFIX+'a'*24 if restarted else '','')
+        raise AssertionError(args)
+    with patch('clean_install.sys.platform','darwin'),patch('clean_install.run',relaunch):
+        try: clean(root)
+        except RuntimeError as e: assert 'restarted' in str(e)
+        else: raise AssertionError('restarted supervisor not detected')
+    assert (root/'data').read_text()=='old'
+    print('PASS: service restarted midway through clean build blocks deletion')

@@ -67,7 +67,7 @@ async def main():
             assert 'database_busy' in blocked.stdout, blocked
             async def query(s):
                 init = await s.initialize()
-                assert init.server_info.version == '0.6.17'
+                assert init.server_info.version == __import__('json').loads((Path(__file__).resolve().parents[1]/'implementation.json').read_text())['implementation_version']
                 tools = {x.name for x in (await s.list_tools()).tools}
                 assert 'native_skill_ladybug' in tools and 'scan_ladybug' not in tools
                 assert 'create_database_ladybug' not in tools

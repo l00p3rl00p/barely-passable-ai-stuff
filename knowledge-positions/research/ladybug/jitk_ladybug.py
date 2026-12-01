@@ -31,20 +31,25 @@ def vector(text):
     return [x/norm for x in v] if norm else None
 
 class Kit:
-    def __init__(self,db,root,authority,admin=False,wait_lock=False):
+    def __init__(self,db,root,authority,admin=False,wait_lock=False,allow_create=True):
         self.remote_cache={}; self.remote_fetch_budget=None; self.remote_fetches=0; self.remote_observation_cache={}; self.retrieved=set(); self.root=Path(root).resolve(strict=True) if root is not None else None; self.authority=authority; self.admin=admin
         self.dbpath=Path(db).resolve()
         if (root is None) != (authority is None): raise ValueError('Supply root and authority together')
-        if self.root is None and not self.dbpath.is_file(): raise ValueError('Database does not exist; create it explicitly')
+        if (self.root is None or not allow_create) and not self.dbpath.is_file(): raise ValueError('Database does not exist; create it explicitly')
         if self.root is not None and self.dbpath.is_relative_to(self.root): raise ValueError('database must be outside source scope')
         self.dbpath.parent.mkdir(parents=True,exist_ok=True)
-        self.lock=self.dbpath.with_suffix(self.dbpath.suffix+'.lock').open('a')
+        lockpath=self.dbpath.with_suffix(self.dbpath.suffix+'.lock')
+        self.lock=os.fdopen(os.open(lockpath,os.O_WRONLY|os.O_CREAT|os.O_NOFOLLOW,0o600),'a')
         try: fcntl.flock(self.lock,fcntl.LOCK_EX | (0 if wait_lock else fcntl.LOCK_NB))
         except BlockingIOError:
             self.lock.close()
             raise ValueError('database_busy: one Ladybug database owner at a time')
         try:
+            lock_info=os.fstat(self.lock.fileno()); path_info=lockpath.stat()
+            if (lock_info.st_dev,lock_info.st_ino)!=(path_info.st_dev,path_info.st_ino): raise ValueError('Database lock replaced while acquiring; reconnect')
+            if not allow_create and not self.dbpath.is_file(): raise ValueError('Database no longer exists')
             self.db=lb.Database(str(self.dbpath),buffer_pool_size=int(os.environ.get("JITK_LADYBUG_BUFFER_MB","1024"))*1024*1024,max_num_threads=2,checkpoint_threshold=128*1024*1024); self.c=lb.Connection(self.db)
+            info=self.dbpath.stat(); self.file_identity=(info.st_dev,info.st_ino)
         except BaseException:
             self.lock.close()
             raise
@@ -92,6 +97,10 @@ class Kit:
         if not any(row[1]=='anchor' for row in self.q("CALL table_info('JUse') RETURN *")):
             self.q('ALTER TABLE JUse ADD anchor '+VALUE_DDL)
 
+    def verify_file_identity(self):
+        try: info=self.dbpath.stat()
+        except OSError as error: raise ValueError('Database path changed while open; stop and reconnect') from error
+        if (info.st_dev,info.st_ino)!=self.file_identity: raise ValueError('Database file replaced while open; stop and reconnect')
     def close(self):
         try: self.c.close(); self.db.close()
         finally: self.lock.close()
@@ -1529,11 +1538,11 @@ def cooperative_scan(db,root,authority,admin,scope='.'):
     No secondary server/store. A pending consumer can read between sources.
     """
     start=time.monotonic(); results=[]
-    k=Kit(db,root,authority,admin,wait_lock=True)
+    k=Kit(db,root,authority,admin,wait_lock=True,allow_create=False)
     try: sources=[k.key(p) for p in k.files(scope)]
     finally: k.close()
     for key in sources:
-        k=Kit(db,root,authority,admin,wait_lock=True)
+        k=Kit(db,root,authority,admin,wait_lock=True,allow_create=False)
         try:
             try: result=k.scan_one(k.path(key))
             except Exception as e: result={'key':key,'status':'failed','error':str(e)}
@@ -1542,7 +1551,7 @@ def cooperative_scan(db,root,authority,admin,scope='.'):
         # A receipt is visible after the owning database closes, before the
         # next source opens. Waiting CLI readers can acquire the same lock.
         if os.environ.get('JITK_SCAN_PROGRESS'): print(dump(result),file=sys.stderr,flush=True)
-    k=Kit(db,root,authority,admin,wait_lock=True)
+    k=Kit(db,root,authority,admin,wait_lock=True,allow_create=False)
     try:
         repaired=k.finalize_scan(results,scope)
     finally: k.close()
@@ -1558,7 +1567,7 @@ def main():
     if a.cooperative:
         if legacy_op!='scan': p.error('--cooperative applies to the standalone scan operation')
         print(json.dumps(cooperative_scan(a.db,a.root,a.authority,a.admin,**json.loads(a.args)),ensure_ascii=False)); return
-    try: kit=Kit(a.db,a.root,a.authority,a.admin,wait_lock=a.wait_lock)
+    try: kit=Kit(a.db,a.root,a.authority,a.admin,wait_lock=a.wait_lock,allow_create=False)
     except ValueError as e:
         if str(e).startswith(('database_busy:','native_layout_upgrade_required:')):
             if a.operation=='mcp':
