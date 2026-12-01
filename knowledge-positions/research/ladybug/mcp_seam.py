@@ -3,7 +3,7 @@
 Single bound project; no partition support. Native storage and algorithms stay
 in Kit. Incomplete backend capabilities are reported rather than invented.
 """
-import asyncio, base64, json, uuid, hmac, secrets
+import asyncio, base64, json, uuid, hmac, secrets, os
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlparse, unquote
@@ -64,8 +64,12 @@ FIELDS={
  'resonance_reset':({'confirm':BOOL,'ids':IDS},['confirm'])}
 EXTENSIONS={
  'native_observation':({'id':ID},['id'],'Read stored parser observation'),
- 'list_sources':({},[],'List registered native source tags, locators, modes and admission versions without reading sources')}
-UNSCOPED={'capabilities','list_projects'}
+ 'list_sources':({},[],'List registered native source tags, locators, modes and admission versions without reading sources'),
+ 'list_databases':({},[],'List local managed database names and identify the active database'),
+ 'create_database':({'name':TEXT,'confirm':BOOL},['name','confirm'],'Create independent local database without changing current binding'),
+ 'register_database':({'name':TEXT,'client':{'enum':['codex','claude','antigravity']},'confirm':BOOL},['name','client','confirm'],'Register existing local database using its name as the MCP name; restart client')}
+LOCAL_MANAGEMENT={'list_databases','create_database','register_database'}
+UNSCOPED={'capabilities','list_projects'} | LOCAL_MANAGEMENT
 MUTATIONS={'scan','rescan','admit','enrich_deterministic','enrich','put_vector','upsert_relation','maintain','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reinforce','resonance_reset'}
 ADMIN={'scan','rescan','admit','enrich_deterministic','put_vector','upsert_relation','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reset'}
 UNSUPPORTED={'admit':'External scanner observation admission not wired', 'put_vector':'External profile validation not implemented','upsert_relation':'External edge admission not implemented','reset_schema':'Existing schema preserved; no administrative schema reset'}
@@ -88,9 +92,10 @@ class Fault(Exception):
     def __init__(self,code,message,outcome='failed'):
         self.code=code; self.message=message; self.outcome=outcome
 class Seam:
-    def __init__(self,kit):
+    def __init__(self,kit,local_management=False):
         if not kit.authority.strip(): raise ValueError('project authority must be nonempty')
         self.k=kit
+        self.local_management=local_management
         # Native operational signing key, not a second knowledge store. Created
         # once at server initialization; resolving a record performs no write.
         key=kit.q("MATCH (n:JConfig {id:'mcp_receipt_key'}) RETURN n.value")
@@ -114,14 +119,15 @@ class Seam:
     def identity(self):
         return {**json.loads(Path(__file__).with_name('implementation.json').read_text()), 'database': self.k.dbpath.name}
     def availability(self,op):
+        if op in LOCAL_MANAGEMENT and not self.local_management: return {'availability':'blocked','reason':'local installed stdio only'}
         if op in ADMIN and not self.k.admin: return {'availability':'blocked','reason':'administrative execution context required'}
         if op in UNSUPPORTED: return {'availability':'unsupported','reason':UNSUPPORTED[op]}
         if op=='export_okf': return {'availability':'supported','reason':'source-backed assets; stale evidence reported partial'}
         if op=='import_okf': return {'availability':'supported','reason':'source-backed producer assets only; exact current authoritative source required; no source replacement'}
         return {'availability':'supported'}
-    def allowed(self,op): return not (op in ADMIN and not self.k.admin)
+    def allowed(self,op): return (op not in LOCAL_MANAGEMENT or self.local_management) and not (op in ADMIN and not self.k.admin)
     def tools(self):
-        return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector, resonance or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS,destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS,openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
+        return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector, resonance or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS and op not in {'create_database','register_database'},destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS and op!='register_database',openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
     def envelope(self,op,scope, outcome='completed',data=None,errors=None,operation_id=None):
         return {'operation':op,'destination':DEST,'scope':scope,'outcome':outcome,'data':data or {},'errors':errors or [],'operation_id':operation_id}
     def project(self): return {'project':self.k.authority}
@@ -458,7 +464,13 @@ class Seam:
     def execute(self,op,a,oid):
         k=self.k; done='completed'; no='no_op'
         if op=='capabilities':
-            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items()],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL; operator allowlist; no redirects; content digest pinned','reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'URL version is content-pinned; a changed URL fails closed; use a new immutable locator for new content','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Private authenticated source adapters not implemented']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
+            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL; operator allowlist; no redirects; content digest pinned','reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'URL version is content-pinned; a changed URL fails closed; use a new immutable locator for new content','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Private authenticated source adapters not implemented']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
+        if op in LOCAL_MANAGEMENT:
+            import database_management as dm
+            if op=='list_databases': return done,{'receipt':{'databases':dm.list_databases(k.dbpath)}}
+            if op=='create_database':
+                r=dm.create_database(a['name']); return (done if r['created'] else no),{'receipt':r}
+            return done,{'receipt':dm.register_database(a['name'],a['client'])}
         if op=='list_projects': return done,{'projects':[self.project()]}
         if op=='list_sources': return done,{'sources':k.list_sources()}
         if op=='status':
@@ -684,8 +696,8 @@ class Seam:
         if op=='native_observation': return done,{'observation':k.native_observation(a['id'])}
         raise Fault('unsupported_operation','Operation not implemented','unsupported')
 
-def make_server(kit):
-    seam=Seam(kit)
+def make_server(kit,local_management=False):
+    seam=Seam(kit,local_management=local_management)
     instructions="Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
     resource_uri="jitk://capabilities"
     prompt_name="investigate"
@@ -716,7 +728,7 @@ def make_server(kit):
                   on_list_tools=tools,on_call_tool=call,on_list_resources=resources,on_read_resource=read,on_list_prompts=prompts,on_get_prompt=prompt,on_completion=completion)
 
 def serve(kit):
-    server=make_server(kit)
+    server=make_server(kit,local_management=bool(os.environ.get('JITK_HOME')))
     async def run():
         async with stdio_server() as (r,w): await server.run(r,w,server.create_initialization_options())
     asyncio.run(run())

@@ -96,39 +96,18 @@ async def probe():
             print("Ladybug MCP", result.structured_content["data"]["identity"]["implementation_version"], "—", len(tools.tools), "tools")
 asyncio.run(probe())
 PY
-name="${JITK_MCP_NAME:-just-in-time-knowledge-ladybug}"
 for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills"; do
   mkdir -p "$dir"
   cp -R "$kp/skills/knowledge-positions" "$kit/skills/knowledge-positions-ladybug" "$dir/"
 done
-if command -v codex >/dev/null 2>&1; then
-  opts=(--env "JITK_DB=$JITK_DB" --env "JITK_HOME=$state" --env "JITK_PDFIUM_LIB=$JITK_PDFIUM_LIB")
-  if [ -n "$extractor" ]; then opts+=(--env "JITK_LADYBUG_EXTRACTOR=$extractor"); fi
-  codex mcp add "$name" "${opts[@]}" -- "$bin"
-fi
-if command -v claude >/dev/null 2>&1; then
-  opts=(-e "JITK_DB=$JITK_DB" -e "JITK_HOME=$state" -e "JITK_PDFIUM_LIB=$JITK_PDFIUM_LIB")
-  if [ -n "$extractor" ]; then opts+=(-e "JITK_LADYBUG_EXTRACTOR=$extractor"); fi
-  if claude mcp get "$name" >/dev/null 2>&1; then
-    claude mcp remove "$name" --scope user
+for client in codex claude antigravity; do
+  if [ "$client" = antigravity ]; then
+    [ -d "$HOME/.gemini" ] || continue
+  else
+    command -v "$client" >/dev/null 2>&1 || continue
   fi
-  claude mcp add --scope user --transport stdio "$name" "${opts[@]}" -- "$bin"
-fi
-# Edit only the named server in the official Antigravity global configuration.
-if [ -d "$HOME/.gemini" ]; then
-  "$UV_TOOL_DIR/jitk-ladybug/bin/python" - "$HOME/.gemini/config/mcp_config.json" "$name" "$bin" "$state" "$extractor" <<'PYCFG'
-import json, pathlib, sys
-p = pathlib.Path(sys.argv[1])
-p.parent.mkdir(parents=True, exist_ok=True)
-config = json.loads(p.read_text()) if p.exists() else {}
-import os
-env = {"JITK_DB": os.environ["JITK_DB"], "JITK_HOME": sys.argv[4], "JITK_PDFIUM_LIB": os.environ["JITK_PDFIUM_LIB"]}
-if sys.argv[5]:
-    env["JITK_LADYBUG_EXTRACTOR"] = sys.argv[5]
-config.setdefault("mcpServers", {})[sys.argv[2]] = {"command": sys.argv[3], "args": [], "env": env}
-p.write_text(json.dumps(config, indent=2) + "\n")
-PYCFG
-fi
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/database_management.py" install-register "$JITK_DB" "$client"
+done
 echo "Installed: $bin"
 echo "Database: $JITK_DB"
 if [ -z "$extractor" ]; then

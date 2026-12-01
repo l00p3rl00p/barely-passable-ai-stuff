@@ -1,0 +1,115 @@
+"""Local database management: no federation or separate installation."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+def home():
+    return Path(os.environ.get('JITK_HOME', Path.home() / 'jitk/jit-ladybug')).expanduser().resolve()
+
+
+def named_database(name):
+    if not re.fullmatch(r'[A-Za-z0-9_-]+(?:\.lbdb)?', name):
+        raise ValueError('Use a database name containing letters, digits, hyphens or underscores')
+    stem = name.removesuffix('.lbdb')
+    path = home() / (stem + '.lbdb')
+    if path.is_symlink():
+        raise ValueError('Database symlinks are not managed')
+    return stem, path
+
+
+def list_databases(active=None):
+    return [{'name': p.stem, 'active': p.resolve() == active}
+            for p in sorted(home().glob('*.lbdb')) if p.is_file() and not p.is_symlink()]
+
+
+def create_database(name):
+    from jitk_ladybug import Kit
+    stem, path = named_database(name)
+    if path.exists():
+        if not path.is_file():
+            raise ValueError('Database path is not a file')
+        return {'name': stem, 'created': False}
+    root = home() / 'sources'
+    root.mkdir(parents=True, exist_ok=True)
+    kit = Kit(path, root, 'jitk')
+    kit.close()
+    return {'name': stem, 'created': True}
+
+
+def register_database(name, client):
+    stem, path = named_database(name)
+    return register_connection(path, client)
+
+
+def register_connection(path, client, replace=False):
+    path = Path(path).resolve()
+    stem = path.stem
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', stem):
+        raise ValueError('Database name must be a valid MCP name')
+    if not path.is_file():
+        raise ValueError('Create the database first')
+    binary = home() / 'bin/jitk-ladybug'
+    if not binary.is_file():
+        raise ValueError('Install Ladybug first')
+    env = {'JITK_HOME': str(home()), 'JITK_DB': str(path)}
+    for key in ('JITK_PDFIUM_LIB', 'JITK_LADYBUG_EXTRACTOR'):
+        if os.environ.get(key):
+            env[key] = os.environ[key]
+    if client == 'codex':
+        cmd = shutil.which('codex')
+        if not cmd: raise ValueError('Codex not installed')
+        if not replace and subprocess.run([cmd, 'mcp', 'get', stem], capture_output=True).returncode == 0:
+            raise ValueError('Connection name already registered; inspect it before changing it')
+        args = [cmd, 'mcp', 'add', stem]
+        for key, value in env.items(): args += ['--env', key+'='+value]
+        args += ['--', str(binary)]
+    elif client == 'claude':
+        cmd = shutil.which('claude')
+        if not cmd: raise ValueError('Claude Code not installed')
+        if subprocess.run([cmd, 'mcp', 'get', stem], capture_output=True).returncode == 0:
+            if not replace: raise ValueError('Connection name already registered; inspect it before changing it')
+            subprocess.run([cmd, 'mcp', 'remove', stem, '--scope', 'user'], check=True)
+        args = [cmd, 'mcp', 'add', '--scope', 'user', '--transport', 'stdio', stem]
+        for key, value in env.items(): args += ['-e', key+'='+value]
+        args += ['--', str(binary)]
+    elif client == 'antigravity':
+        p = Path.home() / '.gemini/config/mcp_config.json'
+        if replace: p.parent.mkdir(parents=True, exist_ok=True)
+        if not p.parent.is_dir(): raise ValueError('Antigravity configuration not found')
+        config = json.loads(p.read_text()) if p.exists() else {}
+        servers = config.setdefault('mcpServers', {})
+        if stem in servers and not replace: raise ValueError('Connection name already registered; inspect it before changing it')
+        servers[stem] = {'command': str(binary), 'args': [], 'env': env}
+        p.write_text(json.dumps(config, indent=2)+'\n')
+        return {'name': stem, 'client': client, 'registered': True}
+    else:
+        raise ValueError('Unknown client')
+    result = subprocess.run(args, capture_output=True, text=True)
+    if result.returncode:
+        raise ValueError('Client registration failed: '+result.stderr.strip())
+    return {'name': stem, 'client': client, 'registered': True}
+
+
+def cli(args):
+    op = args[0]
+    if op == 'databases' and len(args) == 1:
+        from database_selection import selected_database
+        result = list_databases(selected_database(home()))
+    elif op == 'create-database' and len(args) == 2:
+        result = create_database(args[1])
+    elif op == 'register-database' and len(args) == 3:
+        result = register_database(args[1], args[2])
+    else:
+        raise SystemExit('Usage: jitk-ladybug databases | create-database NAME | register-database NAME codex|claude|antigravity')
+    print(json.dumps(result))
+
+if __name__ == '__main__':
+    if len(sys.argv) == 4 and sys.argv[1] == 'install-register':
+        print(json.dumps(register_connection(sys.argv[2], sys.argv[3], replace=True)))
+    else:
+        cli(sys.argv[1:])

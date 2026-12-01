@@ -1,93 +1,49 @@
 # Run Ladybug JITK
 
-## 1. Installation and configuration
+## Install or upgrade
 
-One installed runtime can serve multiple independent databases. Do not install a separate copy of the runtime for each database.
+Run the [README installer](README.md) once. The default database and MCP name are `knowledge.lbdb` and `knowledge`. To select an existing database during installation:
 
-| Setting | Meaning | Default |
+```bash
+JITK_DB=q-jitk-reference bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
+```
+
+The selected database name (without .lbdb) is the registration name. An absolute path is accepted for JITK_DB; otherwise it resolves beneath JITK_HOME (default ~/jitk/jit-ladybug). Names for registration use letters, digits, hyphens and underscores. An existing legacy registration under another name is not removed automatically; remove it through the client if it duplicates the new connection. Do not have two active owners of the same database.
+
+Choose keep for a normal upgrade; overwrite creates an empty selected database; refresh reconstructs it from registered sources. The installer saves a source-only timestamped .bak inventory for the selected existing database and retains the latest 20 in its directory. No database copies. Stop clients before updating the shared executable. Other independent database files are not reset.
+
+## Manage databases without reinstalling
+
+In the local installed MCP, use:
+
+| Tool | Arguments | Action |
 |---|---|---|
-| `JITK_HOME` | Installation directory | `~/jitk/jit-ladybug` |
-| `JITK_DB` | One database name or absolute path | `knowledge.lbdb` |
-| `JITK_MCP_NAME` | Name used by the installer when registering the MCP in clients | `just-in-time-knowledge-ladybug` |
-| `JITK_DATABASE_ACTION` | Optional noninteractive installer choice: keep, overwrite, refresh | Interactive choice for existing database |
+| list_databases_ladybug | none | List managed local database names and mark the bound database |
+| create_database_ladybug | name, confirm=true | Create a new independent database, leave the current database unchanged |
+| register_database_ladybug | name, client, confirm=true | Register an existing database with Codex, Claude Code or Antigravity using that same name |
 
-`JITK_DB` accepts **one** value, not a list. Relative names resolve beneath JITK_HOME; names without an extension receive .lbdb. A shell export affects commands launched from that shell; the installer stores the resolved database path in each named client registration. Changing the shell variable later does not change an existing registration. Explicit CLI --db, --root and --authority may be supplied together to bind an existing database with a nondefault source root or authority. The installer uses the default root (JITK_HOME/sources) and authority (jitk); do not silently rebind a database with a different established scope.
+Clients: codex, claude, antigravity. Confirm creation/registration explicitly. Registration refuses to replace an existing name. Restart the client to discover the new MCP connection. These tools are available only on the installed local stdio MCP; the remote HTTP MCP cannot enumerate or change local database registrations. No federation or cross-domain search.
 
-### Install or update the default
-
-```bash
-JITK_DB=knowledge.lbdb JITK_MCP_NAME=just-in-time-knowledge-ladybug bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
-```
-
-### Bind two independent databases
-
-Use a distinct MCP name for each database. These example names can be changed. The same installer updates the same runtime and registers only the named connection. Existing other named connections are not removed.
+Equivalent commands after installation:
 
 ```bash
-JITK_DB=q-jitk-reference.lbdb JITK_MCP_NAME=jitk-engineering bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
+jitk-ladybug databases
+jitk-ladybug create-database handar
+jitk-ladybug register-database handar codex
+jitk-ladybug register-database handar claude
+jitk-ladybug register-database handar antigravity
 ```
 
-```bash
-JITK_DB=handar.lbdb JITK_MCP_NAME=jitk-handar bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
-```
+Use only the clients you have installed. The database is handar.lbdb, the MCP connection is handar. No second configuration variable, package installation or database copy. Local management lists/creates named files in the installation directory; the installer can bind an explicitly supplied absolute external database path. Two external paths with the same database name cannot be registered under that same name in one client.
 
-Run commands separately, choosing keep for any existing database you want to retain. A nonexistent selected database is created. The old default connection, if registered, is not renamed or removed by creating a new named connection. Do not retain two active names for the same file in one client.
-
-If the runtime is already installed and current, register another database without upgrading using the client's supported command. The installed entry point discovers the canonical PDFium library and Rust adapter automatically when present.
-
-Codex:
-```bash
-codex mcp add jitk-handar --env JITK_DB=handar.lbdb -- "$HOME/jitk/jit-ladybug/bin/jitk-ladybug"
-```
-
-Claude Code:
-```bash
-claude mcp add --scope user --transport stdio jitk-handar -e JITK_DB=handar.lbdb -- "$HOME/jitk/jit-ladybug/bin/jitk-ladybug"
-```
-
-For Antigravity or registration in all supported clients, use the installer above. These examples assume the default installation path, source root and authority. An independently configured HTTP service must use its own existing launch configuration; installation does not automatically reconfigure the hosted gateway or tunnel.
-
-## 2. Discover and verify databases
-
-List database files in the default installation directory (not external locations):
-
-```bash
-find "$HOME/jitk/jit-ladybug" -type f -name '*.lbdb'
-```
-
-List and inspect registered connections:
+## Verify and use
 
 ```bash
 codex mcp list
-codex mcp get jitk-engineering
 claude mcp list
-claude mcp get jitk-engineering
+JITK_DB=handar jitk-ladybug status
 ```
 
-Antigravity registrations are in ~/.gemini/config/mcp_config.json. Restart the client to load changed registrations. Through each MCP, call capabilities_ladybug and inspect data.identity.database, then list_projects_ladybug and list_sources_ladybug for the returned project. This verifies actual scope rather than relying on a filename or client label. Names are not proof of access to the intended sources.
+Close the database's active MCP owner before inspecting it via CLI. Each MCP capabilities response identifies the bound database; list_projects_ladybug and list_sources_ladybug verify project and source scope. The default root is JITK_HOME/sources, authority jitk. For a database whose existing authority or source root differs, use the explicit CLI --db, --root and --authority together rather than silently rebinding its scope. A misspelled JITK_DB may create a new empty file; check the inventory.
 
-For CLI inspection, close the MCP owner of that database first:
-```bash
-JITK_DB=q-jitk-reference.lbdb jitk-ladybug status
-JITK_DB=handar.lbdb jitk-ladybug status
-```
-
-If PATH has not refreshed, open a new terminal or use the absolute executable path. A missing or misspelled filename may create a new empty database, so check the path before using an existing knowledge base. There is no native list_databases operation; filesystem listing and client configuration are separate inventories.
-
-## 3. Upgrade, reset and recovery
-
-Close all clients/services using the shared installation before replacing its runtime. Run the same installer with the selected database and its existing registration name. Choose:
-
-1. Keep — upgrade runtime, retain selected database.
-2. Overwrite — discard selected derived database and create an empty one.
-3. Refresh — reconstruct selected database from its registered sources.
-
-The source-only .bak inventory is exported for the selected existing database; only the latest 20 in its directory are retained. It is not a database backup or a continuously maintained side store. Overwrite and refresh affect only the selected file. Other database files remain unchanged. A single runtime upgrade applies to all clients using that executable, but the installer verifies and refreshes only the selected connection; verify other connections before returning them to service.
-
-One native owner per database at a time: if a database is busy, close the active owner before opening it through another client or CLI. Different database files can be opened concurrently. Multiple MCP connections are not native cross-domain search, which is outside the current rollout. Each MCP serves one bound project authority and does not support partitions.
-
-## 4. Dependencies and help
-
-Use `jitk-ladybug --help` for CLI help. The entry point without arguments starts scoped stdio MCP. The installer places pinned PDFium under JITK_HOME/pdfium/8125/lib and supplies JITK_PDFIUM_LIB. It reuses the established Rust extractor; if absent, source admission is unavailable. Reinvoke the installer to repair missing dependencies. No secondary database is necessary for installation.
-
-See [Getting started](README.md) for the authoritative installer and release identity. Full SDF acceptance is not established.
+The entry point without arguments launches stdio MCP. Use jitk-ladybug --help for existing operations. PDFium and the established Rust adapter are discovered at their installed paths; repair missing dependencies using the README installer. A separately configured HTTP service retains its own launch configuration. Full SDF acceptance is not established.
