@@ -109,3 +109,11 @@ JITK_DB=handar jitk-ladybug status
 Close the database's active MCP owner before inspecting it via CLI. Each MCP capabilities response identifies the bound database; list_projects_ladybug and list_sources_ladybug verify project and source scope. The default root is JITK_HOME/sources, authority jitk. For a database whose existing authority or source root differs, use the explicit CLI --db, --root and --authority together rather than silently rebinding its scope. A missing JITK_DB fails closed.
 
 The entry point without arguments launches stdio MCP. Use jitk-ladybug --help for existing operations. PDFium and the established Rust adapter are discovered at their installed paths. To build a missing adapter, supply the verified shared source checkout with JITK_EXTRACTOR_CHECKOUT, or supply the existing executable with JITK_LADYBUG_EXTRACTOR. Repair missing dependencies using the README installer. Managed shared mode is the installer default where a native user service manager is available. A separately configured HTTP service retains its own launch configuration. Full SDF acceptance is not established.
+
+## Guided operations
+
+Call `guide_ladybug` with intent reset, replace, find, connect or help. Present live choices and consequences before any confirmed action. The same tool is exposed through stdio and shared HTTP; consumer HTTP remains scoped and cannot execute administrative resets or enumerate unrelated databases. The local database list remains available via `jitk-ladybug databases`.
+
+## Durable operational inventory
+
+The running shared owner snapshots source attachments into a per-database `sources.jsonl` in `JITK_HOME/inventory/`; it preserves previously registered sources across projection reset. Daily UTC snapshots retain ten calendar days. Ladybug-owned default and service configuration snapshots are independently stored in `JITK_HOME/configuration/`; client credentials and source content are excluded. No additional daemon, duplicate database, or knowledge JSONL is created. An offline service takes its next snapshot at startup; days offline are not fabricated. Explicit reset recovery inventories remain available separately.

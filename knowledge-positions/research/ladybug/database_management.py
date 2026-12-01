@@ -1,5 +1,7 @@
 """Local database management: no federation or separate installation."""
 import json
+import fcntl
+import tempfile
 import os
 import re
 import shutil
@@ -28,15 +30,43 @@ def named_database(name):
     return path.stem, path
 
 
+def catalog():
+    path = home()/'database-catalog.json'
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def remember_database(path, client=None, connection=None, port=None):
+    path = Path(path).resolve()
+    state = home()
+    state.mkdir(parents=True, exist_ok=True)
+    with (state/'database-catalog.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        rows = catalog()
+        row = rows.setdefault(str(path), {'name':path.stem,'registrations':{}})
+        if client:
+            row['registrations'][client] = {'name':connection,'port':port}
+        fd, temp = tempfile.mkstemp(dir=state, prefix='.catalog-')
+        try:
+            with os.fdopen(fd,'w') as out:
+                json.dump(rows,out,indent=2)
+                out.write('\n')
+            os.replace(temp,state/'database-catalog.json')
+        finally:
+            Path(temp).unlink(missing_ok=True)
+
+
 def list_databases(active=None):
+    from source_inventory import registry_path
     rows = []
-    for p in sorted(home().glob('*.lbdb')):
-        if not p.is_file() or p.is_symlink():
-            continue
-        connection = p.stem
-        conflict = False
-        rows.append({'name': p.stem, 'path': str(p), 'mcp_name': connection,
-                     'active': p.resolve() == active, 'registration_conflict': conflict})
+    saved = catalog()
+    paths = {str(p.resolve()) for p in home().glob('*.lbdb') if p.is_file() and not p.is_symlink()} | set(saved)
+    for path in sorted(paths):
+        p=Path(path)
+        entry=saved.get(path,{})
+        rows.append({'name':p.stem,'path':path,'mcp_name':p.stem,
+                     'active':p.resolve()==active,'exists':p.is_file(),
+                     'source_inventory':str(registry_path(p)),
+                     'registrations':entry.get('registrations',{})})
     return rows
 
 
@@ -46,11 +76,13 @@ def create_database(name):
     if path.exists():
         if not path.is_file():
             raise ValueError('Database path is not a file')
+        remember_database(path)
         return {'name': stem, 'created': False}
     root = home() / 'sources'
     root.mkdir(parents=True, exist_ok=True)
     kit = Kit(path, root, 'jitk')
     kit.close()
+    remember_database(path)
     return {'name': stem, 'created': True}
 
 
@@ -103,12 +135,14 @@ def register_connection(path, client, replace=False, shared_port=None, connectio
         if connection in servers and not replace: raise ValueError('Connection name already registered; inspect it before changing it')
         servers[connection] = {'command': str(binary), 'args': launch_args, 'env': env}
         p.write_text(json.dumps(config, indent=2)+'\n')
+        remember_database(path,client,connection,shared_port)
         return {'name': connection, 'database': stem, 'client': client, 'registered': True}
     else:
         raise ValueError('Unknown client')
     result = subprocess.run(args, capture_output=True, text=True)
     if result.returncode:
         raise ValueError('Client registration failed: '+result.stderr.strip())
+    remember_database(path,client,connection,shared_port)
     return {'name': connection, 'database': stem, 'client': client, 'registered': True}
 
 

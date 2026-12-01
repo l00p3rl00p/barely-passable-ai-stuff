@@ -21,3 +21,15 @@ This checklist is normative for every SDF kit exposing MCP. Protocol compliance 
 **Execution clarification (MCP-02, 07–12):** use the intended installed client and scope; confirm release identity, live schemas, method prerequisites and actual exact source resolution. Distinguish an unavailable dependency, missing source/coverage, invalid request, retrieval miss and agent reasoning error. After repair rerun the same request and measure elapsed retrieval time; historical results are not current release results. See the [cross-target recovery evidence guidance](../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#cross-target-lesson-verify-the-actual-installation-corpus-retrieval-and-agent-use-separately).
 
 Official protocol: https://modelcontextprotocol.io/specification/2026-07-28 — repository https://github.com/modelcontextprotocol/modelcontextprotocol at revision 1f91d4918d3ac1bcba1ecfa06832c2ef1429994c. Earlier negotiated revisions have their own requirements; do not mix them.
+
+**Execution clarification (MCP-02, MCP-04, MCP-05, MCP-11 — operator guidance):**
+The same human-facing operational intent applies across storage engines.
+For ambiguous reset, replacement, discovery or attachment requests, use live
+capabilities and authorized inventory to return structured choices describing
+effects, preservation, scope, prerequisites and whether execution is authorized.
+Ask for an explicit choice and confirmation before destructive actions; no
+implicit state or consent. Expose the existing target skill and common JITK
+skill, and guide an agent to the appropriate supported operation. Native
+implementation differs by target; do not introduce a second execution layer
+or widen a consumer's authorization to provide guidance. Verify missing target,
+ambiguous request, denied execution and independent reconnect behavior.

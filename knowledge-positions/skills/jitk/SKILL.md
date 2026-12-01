@@ -73,3 +73,17 @@ This is a **working-method reference**, not a requirement to install a particula
 
 **More detail, only if needed:** [Knowledge Positions SDK](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/README.md). Normal JITK use needs no SDK lookup.
 <!-- knowledge-positions-jitk:end -->
+
+## Help the human operate knowledge, not storage primitives
+
+When the human asks to reset, replace, find or connect without specifying the
+exact operation, discover the target's actual capabilities, scope and available
+inventory. Use the target's operation-guidance capability when available;
+otherwise compose the same guidance from live discovery. Offer numbered choices
+with consequences, retained knowledge, required inputs and authorization state.
+Ask the human to select the intended action before destructive execution.
+Never interpret ambiguity as consent, invent a missing database, rename an
+operator-owned file or infer a scope from an unrelated default. If an attachment
+or source is not found, show the available authorized inventory or discovery
+path. Preserve the operator's configuration. The target implements its own
+native method; the human-facing intent, skill and evidence contract are shared.

@@ -77,3 +77,5 @@ For hybrid requests use base methods such as ranked, fuzzy, vector, resonance an
 ## Optional skill-aware resonance
 
 If skill guidance helped retrieve useful source evidence, use the skill bundle's resonance_cue from capabilities, resolve the actual record, and explicitly reinforce that record using its successful retrieval receipt. Activate the same cue to recall useful evidence. Do not reinforce merely because a skill was loaded, or interpret use as proof of effectiveness.
+
+For ambiguous operational intent use `guide_ladybug` with intent reset, replace, find, connect or help. Present its numbered choices, preservation and authorization state to the human. Guide is read-only; do not treat its confirm=false argument as consent. Scoped HTTP cannot enumerate unrelated databases or execute administrative resets; use authorized local administration when required.

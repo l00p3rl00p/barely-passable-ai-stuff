@@ -64,21 +64,22 @@ FIELDS={
  'resonance_reinforce':({'id':ID,'cue':TEXT,'retrieval_id':TEXT},['id','cue','retrieval_id']),
  'resonance_reset':({'confirm':BOOL,'ids':IDS},['confirm'])}
 EXTENSIONS={
+ 'guide':({'intent':{'enum':['help','find','connect','reset','replace']},'target':TEXT},['intent'],'Explain live intent choices and consequences; ask the human to select; never perform a mutation'),
  'native_skill':({'name':{'enum':['jitk','jitk-ladybug','ladybug-skill']}},['name'],'Return release-owned JITK skill files in prerequisite order, or the official ladybug-skill reference for authorized engine development; use only when relevant'),
  'native_observation':({'id':ID},['id'],'Read stored parser observation'),
  'list_sources':({},[],'List registered native source tags, locators, modes and admission versions without reading sources'),
  'list_databases':({},[],'List local managed database names and identify the active database'),
  'create_database':({'name':TEXT,'confirm':BOOL},['name','confirm'],'Create independent local database without changing current binding'),
- 'register_database':({'name':TEXT,'client':{'enum':['codex','claude','antigravity']},'confirm':BOOL},['name','client','confirm'],'Register existing local database using its name with the jitk- prefix as the MCP name; restart client')}
+ 'register_database':({'name':TEXT,'client':{'enum':['codex','claude','antigravity']},'confirm':BOOL},['name','client','confirm'],'Register existing local database using its exact filename stem as the MCP name; restart client')}
 LOCAL_MANAGEMENT={'list_databases','create_database','register_database'}
-UNSCOPED={'capabilities','list_projects','native_skill'} | LOCAL_MANAGEMENT
+UNSCOPED={'capabilities','list_projects','native_skill','guide'} | LOCAL_MANAGEMENT
 MUTATIONS={'scan','rescan','admit','enrich_deterministic','enrich','put_vector','upsert_relation','maintain','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reinforce','resonance_reset'}
 ADMIN={'scan','rescan','admit','enrich_deterministic','put_vector','upsert_relation','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reset'}
 UNSUPPORTED={'admit':'External scanner observation admission not wired', 'put_vector':'External profile validation not implemented','upsert_relation':'External edge admission not implemented','reset_schema':'Existing schema preserved; no administrative schema reset'}
 OUTCOMES=['completed','no_op','accepted','running','partial','failed','blocked','unsupported','unknown']
 ENVELOPE=obj({'operation':TEXT,'destination':{'const':DEST},'scope':{'anyOf':[SCOPE,{'type':'null'}]},'outcome':{'enum':OUTCOMES},'data':OBJ,'errors':{'type':'array','items':obj({'code':TEXT,'message':TEXT},['code','message'])},'operation_id':{'type':['string','null']}},['operation','destination','scope','outcome','data','errors','operation_id'])
 # Operation-specific successful data requirements.
-DATA_FIELDS={'native_skill':['skills'],'capabilities':['identity','operations','extensions','methods','profiles'],'list_projects':['projects'],'list_sources':['sources'],'status':['identity','status'],'maintain':['health','findings','repairs','verification'],'verify':['findings','valid'],'get':['record'],'resolve':['source'],'neighbors':['edges'],'search':['results'],'answer':['answer','evidence','leads','coverage'],'export_okf':['assets'],'resonance_activate':['results'],'native_observation':['observation']}
+DATA_FIELDS={'guide':['guidance'],'native_skill':['skills'],'capabilities':['identity','operations','extensions','methods','profiles'],'list_projects':['projects'],'list_sources':['sources'],'status':['identity','status'],'maintain':['health','findings','repairs','verification'],'verify':['findings','valid'],'get':['record'],'resolve':['source'],'neighbors':['edges'],'search':['results'],'answer':['answer','evidence','leads','coverage'],'export_okf':['assets'],'resonance_activate':['results'],'native_observation':['observation']}
 def schema(op):
     fields,required=(FIELDS.get(op) or EXTENSIONS[op][:2]); fields=dict(fields); required=list(required)
     if op not in UNSCOPED: fields['scope']=SCOPE; required.append('scope')
@@ -469,6 +470,9 @@ class Seam:
             'retained_sources':True}}
     def execute(self,op,a,oid):
         k=self.k; done='completed'; no='no_op'
+        if op=='guide':
+            from operation_guidance import guide
+            return done,{'guidance':guide(self,a['intent'],a.get('target'))}
         if op=='native_skill': return done,{'skills':skill_bundle(a['name'])}
         if op=='capabilities':
             return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL; operator allowlist; no redirects; content digest pinned','reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'URL version is content-pinned; a changed URL fails closed; use a new immutable locator for new content','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Private authenticated source adapters not implemented']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
@@ -479,7 +483,9 @@ class Seam:
                 r=dm.create_database(a['name']); return (done if r['created'] else no),{'receipt':r}
             return done,{'receipt':dm.register_database(a['name'],a['client'])}
         if op=='list_projects': return done,{'projects':[self.project()]}
-        if op=='list_sources': return done,{'sources':k.list_sources()}
+        if op=='list_sources':
+            from source_inventory import registered_sources
+            return done,{'sources':k.list_sources(),'registered_sources':registered_sources(k.dbpath,k.root,k.authority)}
         if op=='status':
             if a.get('operation_id'):
                 job=self.request(a['operation_id'])
@@ -705,7 +711,7 @@ class Seam:
 
 def make_server(kit,local_management=False):
     seam=Seam(kit,local_management=local_management)
-    instructions="Discover capabilities and the bound project first. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Load only the relevant skill when guidance is needed. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
+    instructions="For ambiguous human operational intents (reset, replace, find or connect), call guide_ladybug and present its numbered choices and consequences before asking for explicit selection. Never infer consent from an ambiguous intent. Discover capabilities and the bound project first. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Load only the relevant skill when guidance is needed. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
     resource_uri="jitk://capabilities"
     prompt_name="investigate"
     def result(name,arguments):
@@ -755,13 +761,32 @@ def serve_http(kit,port,binding=None):
     if type(port) is not int or not 1<=port<=65535: raise ValueError('Invalid MCP HTTP port')
     manager=StreamableHTTPSessionManager(make_server(kit),json_response=True,stateless=True,
         security_settings=TransportSecuritySettings(allowed_hosts=[f'127.0.0.1:{port}',f'localhost:{port}']))
+    async def maintain_inventory():
+        import asyncio, logging
+        from datetime import datetime, timezone, timedelta
+        from source_inventory import snapshot_registry
+        while True:
+            try:
+                snapshot_registry(kit.dbpath, kit.root, kit.authority, kit.list_sources())
+            except Exception:
+                logging.getLogger(__name__).exception('Operational inventory backup failed; existing inventory preserved')
+            now = datetime.now(timezone.utc)
+            tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+            await asyncio.sleep((tomorrow-now).total_seconds())
+
     async def app(scope,receive,send):
         if scope['type']=='lifespan':
+            import asyncio
             async with manager.run():
                 if (await receive())['type']=='lifespan.startup':
-                    await send({'type':'lifespan.startup.complete'})
-                if (await receive())['type']=='lifespan.shutdown':
-                    await send({'type':'lifespan.shutdown.complete'})
+                    backup = asyncio.create_task(maintain_inventory())
+                    try:
+                        await send({'type':'lifespan.startup.complete'})
+                        if (await receive())['type']=='lifespan.shutdown':
+                            await send({'type':'lifespan.shutdown.complete'})
+                    finally:
+                        backup.cancel()
+                        await asyncio.gather(backup, return_exceptions=True)
             return
         if scope['type']!='http': return
         if scope['path']!='/mcp':

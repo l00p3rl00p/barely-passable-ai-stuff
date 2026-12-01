@@ -74,3 +74,7 @@ non-default scope. Actual owner termination/restart and duplicate rejection
 passed. No user-specific paths or names; no change to extractor, emission,
 writing, enrichment or stored knowledge schema. Live Mac recovery, populated
 source retrieval and full installer rollback remain unverified.
+
+## 0.6.16 — guided operations and operational inventory
+
+Guidance is read-only and stateless. The shared HTTP consumer returns four reset choices with false confirmation and actual authorization state; no administrative permissions widened. Snapshot regression covers retained source attachment after empty projection and ten daily backups with configuration separate. Existing source files and knowledge schema unchanged. Live Mac acceptance and full SDF conformance remain unverified.

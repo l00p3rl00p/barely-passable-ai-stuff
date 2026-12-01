@@ -10,11 +10,14 @@ with tempfile.TemporaryDirectory() as tmp:
     root=state/'non-default-source-root'; root.mkdir()
     db=state/'custom-name.lbdb'
     k=Kit(db,root,'custom-authority'); k.close()
+    os.environ['JITK_HOME']=tmp
     k=Kit(db,None,None)
     assert k.root==root and k.authority=='custom-authority'
     response=Seam(k).invoke('list_projects',{})
     assert response['data']['database']==db.name
     assert response['data']['projects'][0]['project']=='custom-authority'
+    guide=Seam(k,local_management=True).invoke('guide',{'intent':'find','target':'missing'})
+    assert guide['data']['guidance']['databases'] and not guide['data']['guidance']['matches']
     k.close()
     missing=state/'missing.lbdb'
     proc=subprocess.run(['jitk-ladybug'],env=dict(os.environ,JITK_HOME=tmp,JITK_DB=str(missing)),capture_output=True)

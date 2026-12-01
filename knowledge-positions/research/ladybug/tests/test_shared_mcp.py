@@ -63,10 +63,19 @@ async def main():
             assert 'database_busy' in blocked.stdout, blocked
             async def query(s):
                 init = await s.initialize()
-                assert init.server_info.version == '0.6.15'
+                assert init.server_info.version == '0.6.16'
                 tools = {x.name for x in (await s.list_tools()).tools}
                 assert 'native_skill_ladybug' in tools and 'scan_ladybug' not in tools
                 assert 'create_database_ladybug' not in tools
+                assert 'guide_ladybug' in tools
+                guide = (await s.call_tool('guide_ladybug', {'intent':'reset'})).structured_content
+                options = guide['data']['guidance']['choices']
+                assert len(options)==4 and all(x['arguments']['confirm'] is False for x in options)
+                assert all(x['availability']['availability']=='blocked' for x in options)
+                assert guide['data']['database']==db.name
+                discovery = (await s.call_tool('guide_ladybug', {'intent':'find','target':'missing'})).structured_content['data']['guidance']
+                assert discovery['available_sources']==[] and 'local_database_discovery' in discovery
+                assert list(Path(d).glob('inventory/*/sources.jsonl'))
                 cap = (await s.call_tool('capabilities_ladybug', {})).structured_content
                 assert cap['data']['identity']['database'] == db.name
                 projects = (await s.call_tool('list_projects_ladybug', {})).structured_content
