@@ -10,6 +10,17 @@ def verified_hit(hit):
         return False
     raw = evidence['text'].encode('utf-8')
     span = evidence.get('byte_span')
+    native=evidence.get('native_span')
+    if isinstance(native,dict):
+        pos=evidence.get('text_range_utf8_byte'); span=native.get('span')
+        digest=lambda x: isinstance(x,str) and len(x)==64 and all(c in '0123456789abcdef' for c in x)
+        pair=lambda x: isinstance(x,list) and len(x)==2 and all(type(n) is int for n in x) and 0<=x[0]<=x[1]
+        return (bool(raw) and pair(pos) and pos[1]-pos[0]==len(raw) and pair(span)
+                and native.get('basis') in ('native_parser_input','native_parser_output')
+                and evidence.get('basis')==native.get('basis')
+                and evidence.get('excerpt_sha256')==hashlib.sha256(raw).hexdigest()
+                and all(digest(evidence.get(k)) for k in ('span_sha256','source_sha256','text_sha256'))
+                and hit.get('source',{}).get('version')=='sha256:'+evidence['source_sha256'])
     return (
         bool(raw) and isinstance(span, list) and len(span) == 2
         and all(type(n) is int for n in span) and span[0] >= 0

@@ -23,6 +23,7 @@ async def main():
                     assert init.instructions and 'capabilities' in init.instructions
                     tools = {x.name:x for x in (await s.list_tools()).tools}
                     assert tools['native_skill_ladybug'].annotations.read_only_hint
+                    assert not tools['native_retrieval_feedback_ladybug'].annotations.read_only_hint
                     assert 'scan_ladybug' not in tools
                     async def call(name,args):
                         return (await s.call_tool(name+'_ladybug',args)).structured_content
@@ -37,6 +38,18 @@ async def main():
                     out = await call('search',{'scope':scope,'query':'missing topic','method':'ranked'})
                     assert out['outcome']=='completed' and out['data']['results']==[]
                     assert out['data']['skill_guidance']['name']=='jitk'
+                    assert 'skills' not in out['data']
+                    receipt=out['data']['retrieval_receipt']
+                    assert receipt['classification']=='no_evidence' and receipt['extent']=='none'
+                    # Isolated test of explicitly caller-reported outcome, not
+                    # a real observation of any model's external behavior.
+                    feedback={'scope':scope,'event_id':receipt['event_id'],'outcome':'external_fallback'}
+                    assert (await call('native_retrieval_feedback',feedback))['outcome']=='completed'
+                    assert (await call('native_retrieval_feedback',feedback))['outcome']=='no_op'
+                    status=(await call('status',{'scope':scope}))['data']['retrieval_metrics']
+                    assert status['caller_reported']['external_fallback']==1
+                    assert status['skill_recommendations']['jitk']==1
+                    assert not status['skill_fetches'].get('jitk')
                     answer = await call('answer', {'scope':scope,'question':{'kind':'list','method':'ranked','query':'missing topic'}})
                     assert answer['data']['answer']['value']==[]
                     assert answer['data']['skill_guidance']['name']=='jitk'

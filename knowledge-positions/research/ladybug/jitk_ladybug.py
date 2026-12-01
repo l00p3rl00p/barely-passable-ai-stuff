@@ -973,7 +973,24 @@ class Kit:
         except (OSError,ValueError): return {'status':'source_inaccessible'}
         if 'sha256:'+sha(raw)!=r['source']['version']: return {'status':'source_changed'}
         span=r['location']['span']
-        if span is None: return {'status':'unresolved_location'}
+        if span is None:
+            # Non-byte-addressable native positions (Office member, PDF page,
+            # transcoded text) resolve through the exact admitted observation.
+            # Never assign the member/page coordinates to the outer file bytes.
+            from native_retrieval import native_text_units, evidence
+            pos=self.q('MATCH (n:JItem {id:$id}) WHERE n.active=true RETURN n.nativeId,n.unitKey,n.kind',id=id)
+            if not pos or pos[0][2] not in ('office_xml_node','pdf_page_text','text','rendered_dom'):
+                return {'status':'unresolved_location'}
+            ref,key,kind=pos[0]
+            try:
+                obs=self.read_observation(ref)
+                unit=next((x for x in native_text_units(obs,key) if x['kind']==kind),None)
+            except (ValueError,KeyError,TypeError,OSError):
+                return {'status':'corrupt_record'}
+            if unit is None: return {'status':'unresolved_location'}
+            return {'status':'exact','bytes_base64':base64.b64encode(unit['bytes']).decode(),
+                    'text':unit['text'],'id':id,'location':unit['location'],
+                    'integrity':evidence(unit,r['source']['version'])}
         if not 0<=span[0]<=span[1]<=len(raw): return {'status':'corrupt_record'}
         b=raw[span[0]:span[1]]
         if sha(b)!=r['evidence']['span_sha256']: return {'status':'corrupt_record'}

@@ -31,6 +31,12 @@ def test_install_verdict():
     message = retrieval_message(response('partial', complete=False, hits=[hit] * 6))
     assert 'PARTIAL' in message and '15/19' in message and '6 exact excerpts' in message and 'NOT verified' in message
     assert raw not in message
+    native={'currency':'exact','source':{'version':'sha256:'+'a'*64},'evidence':{'text':raw,
+        'native_span':{'basis':'native_parser_input','span':[4,100]},'basis':'native_parser_input',
+        'text_range_utf8_byte':[0,len(raw.encode())],'excerpt_sha256':hashlib.sha256(raw.encode()).hexdigest(),
+        'source_sha256':'a'*64,'span_sha256':'b'*64,'text_sha256':'c'*64}}
+    assert 'PARTIAL' in retrieval_message(response('partial',complete=False,hits=[native]))
+    rejected(response('partial',complete=False,hits=[dict(native,evidence=dict(native['evidence'],excerpt_sha256='bad'))]))
     rejected(response('partial', complete=False, hits=[]))
     rejected(response('partial', complete=False, hits=[dict(hit, currency='source_changed')]))
     rejected(response('partial', complete=False, hits=[dict(hit, evidence=dict(hit['evidence'], span_sha256='bad'))]))

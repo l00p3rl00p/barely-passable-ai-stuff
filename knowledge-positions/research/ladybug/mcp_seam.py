@@ -4,7 +4,9 @@ Single bound project; no partition support. Native storage and algorithms stay
 in Kit. Incomplete backend capabilities are reported rather than invented.
 """
 import asyncio, base64, json, uuid, hmac, secrets, os
-from collections import Counter
+from collections import Counter, OrderedDict
+from threading import RLock
+from retrieval_metrics import RetrievalMetrics, OUTCOMES as FEEDBACK_OUTCOMES
 from contextvars import ContextVar
 from pathlib import Path
 from urllib.parse import urlparse, unquote
@@ -68,6 +70,7 @@ EXTENSIONS={
  'guide':({'intent':{'enum':['help','find','connect','reset','replace']},'target':TEXT},['intent'],'Explain live intent choices and consequences; ask the human to select; never perform a mutation'),
  'native_skill':({'name':{'enum':['jitk','jitk-ladybug','ladybug-skill']}},['name'],'Return release-owned JITK skill files in prerequisite order, or the official ladybug-skill reference for authorized engine development; use only when relevant'),
  'native_observation':({'id':ID},['id'],'Read stored parser observation'),
+ 'native_retrieval_feedback':({'event_id':{'type':'string','pattern':'^[a-f0-9]{32}$'},'outcome':{'enum':list(FEEDBACK_OUTCOMES)}},['event_id','outcome'],'Report actual caller use of one retrieval receipt: JITK sufficient, independently verified, or external fallback; no knowledge write'),
  'list_sources':({},[],'List registered native source tags, locators, modes and admission versions without reading sources'),
  'list_databases':({},[],'List exact managed knowledge databases, authorities and availability; use scope.project to select one'),
  'create_database':({'name':TEXT,'confirm':BOOL},['name','confirm'],'Create one independent named managed knowledge database; does not change default or active binding'),
@@ -105,6 +108,10 @@ class Seam:
     def __init__(self,kit,local_management=False,remote_source_enabled=False,workspace=None,workspace_local=False):
         if not kit.authority.strip(): raise ValueError('project authority must be nonempty')
         self.k=kit
+        if not hasattr(kit,'retrieval_metrics'): kit.retrieval_metrics=RetrievalMetrics()
+        self.metrics=kit.retrieval_metrics
+        self.idle_metrics=OrderedDict()
+        self.idle_metrics_lock=RLock()
         self.local_management=local_management
         self.remote_source_enabled=remote_source_enabled
         self.workspace=workspace; self.workspace_local=workspace_local
@@ -157,7 +164,7 @@ class Seam:
         return {'availability':'supported'}
     def allowed(self,op): return (op not in LOCAL_MANAGEMENT or self.local_management or (self.workspace is not None and self.workspace_grant(op))) and not (op in ADMIN and not self.k.admin and not self.source_grant(op) and not self.workspace_grant(op))
     def tools(self):
-        return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector, resonance or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','status':'Fresh native maintenance audit; long checks return a running operation ID to poll with status_ladybug. No repair or cached-health substitution.','maintain':'Refresh the bound knowledge base: apply:false audits; apply:true deterministically repairs recorded access and reports unresolved findings. No LLM enrichment, new source admission or reset.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS and op not in {'create_database','register_database'},destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS and op!='register_database',openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
+        return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector, resonance or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','status':'Fresh native maintenance audit; long checks return a running operation ID to poll with status_ladybug. No repair or cached-health substitution.','maintain':'Refresh the bound knowledge base: apply:false audits; apply:true deterministically repairs recorded access and reports unresolved findings. No LLM enrichment, new source admission or reset.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS and op not in {'create_database','register_database','native_retrieval_feedback'},destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS and op!='register_database',openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
     def envelope(self,op,scope, outcome='completed',data=None,errors=None,operation_id=None):
         data = dict(data or {})
         from shared_service import database_binding
@@ -165,6 +172,11 @@ class Seam:
         data['database_binding'] = database_binding(self.k.dbpath)
         hint = guidance(op,outcome,data,errors or [])
         if hint: data['skill_guidance'] = hint
+        # Only the selected owner's observations belong to this domain.
+        if scope==self.project() or op=='native_skill':
+            observed=self.metrics.observe(op,outcome,data)
+            if observed: data['retrieval_receipt']=observed
+            if op=='status': data['retrieval_metrics']=self.metrics.snapshot()
         return {'operation':op,'destination':DEST,'scope':scope,'outcome':outcome,'data':data,'errors':errors or [],'operation_id':operation_id}
     def project(self): return {'project':self.k.authority}
     def check_scope(self,scope):
@@ -246,6 +258,17 @@ class Seam:
         return result
     def invoke_workspace_local(self,kit,op,args):
         # Exact selected native Kit; no nested routing and no administrator elevation.
+        # Temporary idle Kits close after each call. Preserve bounded counters
+        # in this existing routing owner, keyed by exact database binding.
+        if kit is not self.k:
+            from shared_service import database_binding
+            binding=(database_binding(kit.dbpath),kit.authority)
+            with self.idle_metrics_lock:
+                if binding not in self.idle_metrics:
+                    self.idle_metrics[binding]=RetrievalMetrics()
+                self.idle_metrics.move_to_end(binding)
+                if len(self.idle_metrics)>32: self.idle_metrics.popitem(last=False)
+                kit.retrieval_metrics=self.idle_metrics[binding]
         return Seam(kit,workspace_local=True).invoke(op,args)
     def routed_scope(self,op,args):
         if self.workspace is not None and self.workspace_authorized() and op in FIELDS.keys()|EXTENSIONS.keys() and op not in UNSCOPED and self.allowed(op):
@@ -642,8 +665,12 @@ class Seam:
             from operation_guidance import guide
             return done,{'guidance':guide(self,a['intent'],a.get('target'))}
         if op=='native_skill': return done,{'skills':skill_bundle(a['name'])}
+        if op=='native_retrieval_feedback':
+            try: changed=self.metrics.report(a['event_id'],a['outcome'])
+            except ValueError as error: raise Fault(str(error),'Feedback requires an actual recent receipt from this owner and a non-conflicting outcome')
+            return (done if changed else no),{'receipt':{'event_id':a['event_id'],'outcome':a['outcome']}}
         if op=='capabilities':
-            return done,{'identity':self.identity(),'workspace':{'enabled':bool(self.workspace is not None and self.workspace_authorized()),'selection':'explicit scope.project; no implicit federation'},'status_audit':{'mode':'fresh read-only maintenance verification','slow_response':'running with operation_id; poll the same explicit scope using the returned ID','retention':'bounded owner-process jobs; no cached health substitute'},'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL or dropbox://file/id:<id>/<rev>/<encoded-name>; operator allowlist; no redirects; content digest pinned','source_admission':{'authorized':bool(k.admin or self.source_authorized() or self.workspace_authorized()),'remote_scope':'ordinary owner workspace operations on explicit selected project' if self.workspace_authorized() else 'explicit remote locators only; legacy separate database-bound bearer grant for shared HTTP'},'private_provider':'Dropbox reference mode only: read-only download of operator-approved file IDs and exact provider revision; credentials configured separately for this database','source_access':{'boundary':'authorized original read before parser in the selected owner process','configured_readers':bool(os.environ.get('JITK_LADYBUG_SOURCE_READERS')),'github':'exact commit-pinned raw GitHub locators may reuse installed gh after an HTTP access denial; availability checked on read','failure':'source_inaccessible with safe per-item access reason and action; no interactive credential input'},'reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'Remote source versions are content-pinned; changed content or pinned provider revision fails closed','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Ranked reference-body search currently requires UTF-8 text; binary Office sources can be retrieved by source key, exact filename and native observation']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
+            return done,{'identity':self.identity(),'workspace':{'enabled':bool(self.workspace is not None and self.workspace_authorized()),'selection':'explicit scope.project; no implicit federation'},'status_audit':{'mode':'fresh read-only maintenance verification','slow_response':'running with operation_id; poll the same explicit scope using the returned ID','retention':'bounded owner-process jobs; no cached health substitute'},'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'owner-local operational counter' if n=='native_retrieval_feedback' else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'retrieval_metrics':{'status':'status_ladybug.data.retrieval_metrics','feedback':'native_retrieval_feedback_ladybug; report once per actual receipt after using the result','scope':'owner-local, bounded, not stored as knowledge; unreported is unknown'},'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL or dropbox://file/id:<id>/<rev>/<encoded-name>; operator allowlist; no redirects; content digest pinned','source_admission':{'authorized':bool(k.admin or self.source_authorized() or self.workspace_authorized()),'remote_scope':'ordinary owner workspace operations on explicit selected project' if self.workspace_authorized() else 'explicit remote locators only; legacy separate database-bound bearer grant for shared HTTP'},'private_provider':'Dropbox reference mode only: read-only download of operator-approved file IDs and exact provider revision; credentials configured separately for this database','source_access':{'boundary':'authorized original read before parser in the selected owner process','configured_readers':bool(os.environ.get('JITK_LADYBUG_SOURCE_READERS')),'github':'exact commit-pinned raw GitHub locators may reuse installed gh after an HTTP access denial; availability checked on read','failure':'source_inaccessible with safe per-item access reason and action; no interactive credential input'},'reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'Remote source versions are content-pinned; changed content or pinned provider revision fails closed','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Ranked retrieves exact UTF-8 original spans and verified native Office XML, PDF page and transcoded text positions; metadata-only images have no searchable body without a supported native text observation']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
         if op in LOCAL_MANAGEMENT:
             import database_management as dm
             if op=='list_databases':
@@ -705,7 +732,7 @@ class Seam:
             rec=k.source_position(a['id']) or self.get(a['id']); out=k.resolve(a['id'])
             if out['status']!='exact': raise Fault(out['status'],'Original span could not be resolved')
             retrieval_id=self.receipt(a['id'],rec['source']['version']) if self.active(a['id']) else None
-            return done,{'source':{'id':a['id'],'locator':{**rec['source'],**({'url':k.remote_meta(rec['source']['key'])['url']} if rec['source']['key'].startswith('remote/') and k.remote_meta(rec['source']['key']) else {})},'version':rec['source']['version'],'integrity':rec['evidence'],'span':rec['location'],'bytes_base64':out['bytes_base64'],'text':out['text'],'retrieval_id':retrieval_id}}
+            return done,{'source':{'id':a['id'],'kind':rec['kind'],'locator':{**rec['source'],**({'url':k.remote_meta(rec['source']['key'])['url']} if rec['source']['key'].startswith('remote/') and k.remote_meta(rec['source']['key']) else {})},'version':rec['source']['version'],'integrity':out.get('integrity',rec['evidence']),'span':out.get('location',rec['location']),'bytes_base64':out['bytes_base64'],'text':out['text'],'retrieval_id':retrieval_id}}
         if op=='neighbors':
             self.get(a['id']); f=a.get('filters',{});
             if any(x in f for x in ('hops','algorithm','target','node_limit')):
@@ -720,6 +747,8 @@ class Seam:
             if kind=='count':
                 method=question['method']; query=question['query']
                 value=k.count_matches(query,'location' if method=='structural' else method)
+                if method=='lexical' and k.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND s.sourceText IS NULL RETURN count(n)")[0][0]:
+                    limitations.append('Lexical native text not present in columns; full count unknown; use ranked')
                 if limitations:
                     return 'partial',{'answer':{'kind':kind,'value':None},'evidence':[{'method':method,'query':query,'admitted_matches':value}],'leads':[],'coverage':{'complete':False,'limitations':limitations,**coverage}}
                 if method=='vector' and k.q('MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL RETURN count(n)')[0][0]:
@@ -729,6 +758,11 @@ class Seam:
                 _,data=self.execute('search',{'query':query,'method':method,'options':question.get('options',{'limit':limit})},oid)
                 value=data['results']; leads=value
                 coverage['search_coverage']=data.get('coverage',{})
+                ranked_cov=data.get('coverage',{}) if method=='ranked' else data.get('context',{}).get('ranked_coverage')
+                if ranked_cov and ranked_cov.get('complete') and not question.get('options',{}).get('source_prefix') and ranked_cov.get('sources_searched')==coverage.get('admitted_sources') and ranked_cov.get('remote_attempted')==coverage.get('remote_freshness_unverified'):
+                    coverage['remote_freshness_unverified']=0
+                    if not any(coverage.get(key) for key in ('missing_sources','absent_sources','stale_sources','unavailable_sources','count_mismatch_sources')):
+                        limitations=[x for x in limitations if x!='Project admission incomplete or reconciliation required']
                 if data.get('context'): coverage['context']=data['context']
                 if data.get('graph'): coverage['graph']=data['graph']
                 if method in ('exact','structural','lexical','vector') and k.count_matches(query,'location' if method=='structural' else method)>limit: limitations.append('Bounded list limit='+str(limit))
@@ -736,9 +770,9 @@ class Seam:
                 if method=='vector' and k.q('MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL RETURN count(n)')[0][0]: limitations.append('Unenriched positions lack vectors')
             else:
                 if kind=='resolve':
-                    rec=self.get(question['id']); resolved=k.resolve(question['id'])
+                    rec=k.source_position(question['id']) or self.get(question['id']); resolved=k.resolve(question['id'])
                     if resolved['status']!='exact': raise Fault(resolved['status'],'Original span could not be resolved')
-                    value={'id':question['id'],'locator':rec['source'],'version':rec['source']['version'],'integrity':rec['evidence'],'span':rec['location'],'bytes_base64':resolved['bytes_base64'],'text':resolved['text']}
+                    value={'id':question['id'],'kind':rec['kind'],'locator':rec['source'],'version':rec['source']['version'],'integrity':resolved.get('integrity',rec['evidence']),'span':resolved.get('location',rec['location']),'bytes_base64':resolved['bytes_base64'],'text':resolved['text']}
                 else:
                     _,data=self.execute(kind,{key:v for key,v in question.items() if key!='kind'},oid)
                     value=data[{'get':'record','neighbors':'edges'}[kind]]
@@ -759,8 +793,10 @@ class Seam:
             return ('partial' if limitations else done),{'answer':{'kind':kind,'value':value},'evidence':([] if kind=='list' and not value else [{'operation':kind,'question':question,'scope':self.project()}]),'leads':leads,'coverage':{'complete':not limitations,'limitations':limitations,**coverage}}
         if op=='search':
             method=a['method']; options=a.get('options',{})
-            if method not in ('exact','lexical','structural') or set(options)-{'limit'}:
-                result=k.search_context(a['query'],options) if method=='hybrid' else compound_search(k,a['query'],method,options); result['coverage']['basis']='admitted native knowledge; use answer/status for source admission completeness'; result['suggested_methods']=[{'method':m,'reason':SUGGESTIONS[m]} for m in ('ranked','exact','structural','graph','fuzzy','token_overlap','vector','resonance','hybrid','lexical') if m!=method] if not result['results'] else []; return ('completed' if result['coverage']['complete'] else 'partial'),result
+            if method not in ('exact','structural') or set(options)-{'limit'}:
+                result=k.search_context(a['query'],options) if method=='hybrid' else compound_search(k,a['query'],method,options)
+                if method=='lexical' and not set(options)-{'limit'}: result['coverage']['matching_records']=k.count_matches(a['query'],'lexical')
+                result['coverage']['basis']='admitted native knowledge; use answer/status for source admission completeness'; result['suggested_methods']=[{'method':m,'reason':SUGGESTIONS[m]} for m in ('ranked','exact','structural','graph','fuzzy','token_overlap','vector','resonance','hybrid','lexical') if m!=method] if not result['results'] else []; return ('completed' if result['coverage']['complete'] else 'partial'),result
             out=k.search(a['query'],'location' if method=='structural' else method,options.get('limit',20))
             for row in out: row['method']=method; row['source']=self.get(row['id'])['source']
             return done,{'results':out,'coverage':{'complete':True,'basis':'admitted native knowledge; use answer/status for source admission completeness','matching_records':k.count_matches(a['query'],'location' if method=='structural' else method),'returned_results':len(out)},'suggested_methods':[{'method':m,'reason':SUGGESTIONS[m]} for m in ('ranked','exact','structural','graph','fuzzy','token_overlap','vector','resonance','hybrid','lexical') if m!=method] if not out else []}
@@ -889,7 +925,7 @@ class Seam:
 
 def make_server(kit,local_management=False,remote_source_enabled=False,seam=None):
     if seam is None: seam=Seam(kit,local_management=local_management,remote_source_enabled=remote_source_enabled)
-    instructions="For ambiguous human operational intents (reset, replace, find or connect), call guide_ladybug and present its numbered choices and consequences before asking for explicit selection. Never infer consent from an ambiguous intent. Discover capabilities and the bound project first. When workspace access is enabled, list managed databases, create only upon explicit request and select each named project explicitly in scope; never search across projects implicitly. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Load only the relevant skill when guidance is needed. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
+    instructions="For ambiguous human operational intents (reset, replace, find or connect), call guide_ladybug and present its numbered choices and consequences before asking for explicit selection. Never infer consent from an ambiguous intent. Discover capabilities and the bound project first. When workspace access is enabled, list managed databases, create only upon explicit request and select each named project explicitly in scope; never search across projects implicitly. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Reuse skill content already loaded; fetch only a relevant missing or changed skill when guidance is needed. Short guidance is conditional, not a full skill. If available, report actual retrieval receipt use through native_retrieval_feedback_ladybug; never infer external verification or fallback. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
     resource_uri="jitk://capabilities"
     prompt_name="investigate"
     async def result(name,arguments):
@@ -907,7 +943,8 @@ def make_server(kit,local_management=False,remote_source_enabled=False,seam=None
     async def read(ctx,params):
         if str(params.uri)!=resource_uri:
             uri=str(params.uri)
-            return mt.ReadResourceResult(contents=[mt.TextResourceContents(uri=uri,mimeType='text/markdown' if uri.endswith('.md') else 'text/plain',text=read_skill(uri))])
+            content=read_skill(uri); seam.metrics.resource(uri)
+            return mt.ReadResourceResult(contents=[mt.TextResourceContents(uri=uri,mimeType='text/markdown' if uri.endswith('.md') else 'text/plain',text=content)])
         return mt.ReadResourceResult(contents=[mt.TextResourceContents(uri=resource_uri,mimeType='application/json',text=dump((await seam.invoke_sdk('capabilities',{}))['data']))])
     async def prompts(ctx,params):
         return mt.ListPromptsResult(prompts=[mt.Prompt(name=prompt_name,description=instructions,arguments=[mt.PromptArgument(name='question',description='Investigation goal',required=True),mt.PromptArgument(name='method',description='Optional retrieval method',required=False)])])
