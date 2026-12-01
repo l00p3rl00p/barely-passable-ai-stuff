@@ -44,13 +44,22 @@ class Kit:
         except BlockingIOError:
             self.lock.close()
             raise ValueError('database_busy: one Ladybug database owner at a time')
+        self.file_lock=None
         try:
             lock_info=os.fstat(self.lock.fileno()); path_info=lockpath.stat()
             if (lock_info.st_dev,lock_info.st_ino)!=(path_info.st_dev,path_info.st_ino): raise ValueError('Database lock replaced while acquiring; reconnect')
             if not allow_create and not self.dbpath.is_file(): raise ValueError('Database no longer exists')
+            if self.dbpath.is_file():
+                self.file_lock=os.open(self.dbpath,os.O_RDONLY|os.O_NOFOLLOW)
+                try: fcntl.flock(self.file_lock,fcntl.LOCK_EX | (0 if wait_lock else fcntl.LOCK_NB))
+                except BlockingIOError: raise ValueError('database_busy: native file already owned')
             self.db=lb.Database(str(self.dbpath),buffer_pool_size=int(os.environ.get("JITK_LADYBUG_BUFFER_MB","1024"))*1024*1024,max_num_threads=2,checkpoint_threshold=128*1024*1024); self.c=lb.Connection(self.db)
-            info=self.dbpath.stat(); self.file_identity=(info.st_dev,info.st_ino)
+            if self.file_lock is None:
+                self.file_lock=os.open(self.dbpath,os.O_RDONLY|os.O_NOFOLLOW)
+                fcntl.flock(self.file_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            info=os.fstat(self.file_lock); self.file_identity=(info.st_dev,info.st_ino)
         except BaseException:
+            if self.file_lock is not None: os.close(self.file_lock)
             self.lock.close()
             raise
         binding={'authority':self.authority,'root':str(self.root),'native_layout':'universal-0.23.1-typed-v3'}
@@ -103,7 +112,9 @@ class Kit:
         if (info.st_dev,info.st_ino)!=self.file_identity: raise ValueError('Database file replaced while open; stop and reconnect')
     def close(self):
         try: self.c.close(); self.db.close()
-        finally: self.lock.close()
+        finally:
+            if self.file_lock is not None: os.close(self.file_lock)
+            self.lock.close()
     def q(self,query,**p):
         return execute(self.c, query, p or None)
     @contextmanager
@@ -1007,7 +1018,7 @@ class Kit:
         finally:
             self.remote_cache.clear(); self.remote_observation_cache.clear(); self.remote_fetch_budget=None
     def search(self,query: str,method: str='lexical',limit: int=20,source_prefix='',kind=None):
-        if not 1<=limit<=100: raise ValueError('invalid limit')
+        if limit<1: raise ValueError('invalid limit')
         filters=' AND n.sourceKey STARTS WITH $prefix'+(' AND n.kind=$kind' if kind else '')
         params={'prefix':source_prefix,**({'kind':kind} if kind else {})}
         if method=='vector':
@@ -1403,6 +1414,10 @@ class Kit:
     def reset_knowledge_many(self,scopes,confirm):
         self.require_reset(confirm,'reset_knowledge_ladybug')
         scopekeys=[self.key(self.path(scope)) for scope in scopes]
+        import shutil
+        executable=os.environ.get('JITK_LADYBUG_EXTRACTOR','jitk-ladybug-native-adapter')
+        has_sources=any(self.path(scope).is_file() or (self.path(scope).is_dir() and self.files(scope)) or self.remote_meta(scope) for scope in scopes) or any(self.scope_match(key,scopekeys) for key, in self.q("MATCH (r:JReceipt) RETURN r.sourceKey"))
+        if has_sources and not shutil.which(executable): raise ValueError('universal_extractor_unavailable')
         inventory=None
         if '.' in scopekeys:
             from source_inventory import write_inventory

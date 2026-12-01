@@ -48,12 +48,14 @@ def live_registrations():
                 continue
             env=entry.get('env') or {}
             args=entry.get('args') or []
+            if not isinstance(env,dict) or not isinstance(args,list): continue
             db=env.get('JITK_DB')
             if '--db' in args and args.index('--db')+1<len(args):
                 db=args[args.index('--db')+1]
             if not db:
                 continue
-            path=selected_database(home(),name=db)
+            try: path=selected_database(home(),name=db)
+            except (ValueError,OSError,TypeError): continue
             port=args[1] if len(args)>1 and args[0]=='shared-proxy' else None
             rows.setdefault(str(path),{})[client]={'name':name,'port':port}
     return rows
@@ -84,29 +86,73 @@ def list_databases(active=None):
     return rows
 
 
+def validate_native_file(path):
+    path=Path(path)
+    if path.suffix!='.lbdb' or not path.is_file():
+        raise ValueError('Expected an existing native Ladybug .lbdb file')
+    with path.open('rb') as file:
+        if file.read(4)!=b'LBUG':
+            raise ValueError('File is not a native Ladybug database')
+    from source_inventory import validate_configuration_destination
+    validate_configuration_destination(path)
+
+
 def create_database(name):
     from jitk_ladybug import Kit
+    if not re.fullmatch(r'[A-Za-z0-9_-]+(?:\.lbdb)?', name):
+        raise ValueError('Creation requires a database name, not a path')
     stem, path = named_database(name)
+    if not path.is_relative_to(home()):
+        raise ValueError('Database creation outside the installation is not permitted')
     if path.exists():
-        if not path.is_file():
-            raise ValueError('Database path is not a file')
+        validate_native_file(path)
+        from jitk_ladybug import Kit
+        kit=Kit(path,None,None); kit.close()
         remember_database(path)
         return {'name': stem, 'created': False}
     path.parent.mkdir(parents=True, exist_ok=True)
-    root = home() / 'sources'
+    root = path.parent / 'sources'
     root.mkdir(parents=True, exist_ok=True)
-    kit = Kit(path, root, 'jitk')
+    kit = Kit(path, root, stem)
     kit.close()
     remember_database(path)
     return {'name': stem, 'created': True}
 
 
-def register_database(name, client):
+def register_database(name, client, active=None):
     stem, path = named_database(name)
-    return register_connection(path, client)
+    return register_connection(path, client, active=active)
 
 
-def register_connection(path, client, replace=False, shared_port=None, connection_name=None):
+def registration_entry(client, name):
+    """Read the actual named entry, including unrelated/non-Ladybug entries."""
+    import tomllib
+    paths={'codex':Path.home()/'.codex/config.toml',
+           'claude':Path.home()/'.claude.json',
+           'antigravity':Path.home()/'.gemini/config/mcp_config.json'}
+    p=paths[client]
+    if not p.is_file():
+        return None
+    config=tomllib.loads(p.read_text()) if client=='codex' else json.loads(p.read_text())
+    return config.get('mcp_servers' if client=='codex' else 'mcpServers',{}).get(name)
+
+
+def verify_registration_replacement(client, name, path, replace):
+    entry=registration_entry(client,name)
+    if entry is None:
+        return False
+    if not replace or not isinstance(entry,dict) or Path(entry.get('command') or '').name!='jitk-ladybug':
+        raise ValueError('Connection name already registered; existing configuration preserved')
+    args=entry.get('args') or []
+    db=(entry.get('env') or {}).get('JITK_DB')
+    if '--db' in args and args.index('--db')+1<len(args):
+        db=args[args.index('--db')+1]
+    if not db or selected_database(home(),name=db)!=path:
+        raise ValueError('Existing MCP registration has different or unknown database binding; configuration preserved')
+    return True
+
+
+def register_connection(path, client, replace=False, shared_port=None, connection_name=None, active=None):
     path = Path(path).resolve()
     stem = path.stem
     if not re.fullmatch(r'[A-Za-z0-9_-]+', stem):
@@ -114,8 +160,13 @@ def register_connection(path, client, replace=False, shared_port=None, connectio
     connection = connection_name or stem
     if not re.fullmatch(r'[A-Za-z0-9_-]+', connection):
         raise ValueError('Invalid MCP connection name')
-    if not path.is_file():
-        raise ValueError('Create the database first')
+    validate_native_file(path)
+    if shared_port is not None:
+        from shared_service import check_shared
+        check_shared(path,shared_port)
+    elif active is None or Path(active)!=path:
+        from jitk_ladybug import Kit
+        kit=Kit(path,None,None); kit.close()
     binary = home() / 'bin/jitk-ladybug'
     if not binary.is_file():
         raise ValueError('Install Ladybug first')
@@ -123,11 +174,13 @@ def register_connection(path, client, replace=False, shared_port=None, connectio
     for key in ('JITK_PDFIUM_LIB', 'JITK_LADYBUG_EXTRACTOR'):
         if os.environ.get(key):
             env[key] = os.environ[key]
+    if client not in ('codex','claude','antigravity'): raise ValueError('Unknown client')
+    verified = verify_registration_replacement(client, connection, path, replace)
     launch_args = [] if shared_port is None else ['shared-proxy', str(shared_port)]
     if client == 'codex':
         cmd = shutil.which('codex')
         if not cmd: raise ValueError('Codex not installed')
-        if not replace and subprocess.run([cmd, 'mcp', 'get', connection], capture_output=True).returncode == 0:
+        if not verified and subprocess.run([cmd, 'mcp', 'get', connection], capture_output=True).returncode == 0:
             raise ValueError('Connection name already registered; inspect it before changing it')
         args = [cmd, 'mcp', 'add', connection]
         for key, value in env.items(): args += ['--env', key+'='+value]
@@ -136,7 +189,7 @@ def register_connection(path, client, replace=False, shared_port=None, connectio
         cmd = shutil.which('claude')
         if not cmd: raise ValueError('Claude Code not installed')
         if subprocess.run([cmd, 'mcp', 'get', connection], capture_output=True).returncode == 0:
-            if not replace: raise ValueError('Connection name already registered; inspect it before changing it')
+            if not verified: raise ValueError('Connection name already registered; inspect it before changing it')
             subprocess.run([cmd, 'mcp', 'remove', connection, '--scope', 'user'], check=True)
         args = [cmd, 'mcp', 'add', '--scope', 'user', '--transport', 'stdio', connection]
         for key, value in env.items(): args += ['-e', key+'='+value]
@@ -147,7 +200,7 @@ def register_connection(path, client, replace=False, shared_port=None, connectio
         if not p.parent.is_dir(): raise ValueError('Antigravity configuration not found')
         config = json.loads(p.read_text()) if p.exists() else {}
         servers = config.setdefault('mcpServers', {})
-        if connection in servers and not replace: raise ValueError('Connection name already registered; inspect it before changing it')
+        if connection in servers and not verified: raise ValueError('Connection name already registered; inspect it before changing it')
         servers[connection] = {'command': str(binary), 'args': launch_args, 'env': env}
         p.write_text(json.dumps(config, indent=2)+'\n')
         remember_database(path,client,connection,shared_port)

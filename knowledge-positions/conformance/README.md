@@ -31,3 +31,7 @@ Every implementation accounts for every entry; conditional non-applicability req
 | [Verification and lessons](../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md) | Current implementation evidence and regression reporting |
 | [Comparative reporting](../SDF/COMPARATIVE-REPORTING.md) | Representative corpus comparison |
 | [Installation and update](install-update-checklist.md) | Every distributed kit |
+
+## Independent MCP red-team users
+
+[Reusable MCP test personas](mcp-test-personas.md) define independent human/agent behavior and evaluation oracles. Execute Ladybug regression from the implementation directory: `JITK_TEST_EXECUTABLE=/absolute/path/to/jitk-ladybug python tests/test_mcp_personas.py`. Run against a disposable corpus, never stable data.

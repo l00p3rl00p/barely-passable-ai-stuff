@@ -53,7 +53,7 @@ def reset_database(state, inventory, action):
     import tempfile
     import shutil
     kit = Kit(db, root, authority, True, allow_create=False)
-    lock = None
+    lock = file_lock = None
     prefix = '.' + db.name + '.rebuild-'
     try:
         if kit.list_sources() != sources:
@@ -61,6 +61,7 @@ def reset_database(state, inventory, action):
         kit.verify_file_identity()
         identity = kit.file_identity
         lock = os.dup(kit.lock.fileno())
+        file_lock = os.dup(kit.file_lock)
         for abandoned in db.parent.glob(prefix+'*'):
             if abandoned.is_dir() and not abandoned.is_symlink():
                 shutil.rmtree(abandoned)
@@ -99,6 +100,9 @@ def reset_database(state, inventory, action):
                 if wal.exists() and wal.stat().st_size:
                     raise RuntimeError('Nonempty WAL after checkpoint; replacement cancelled')
                 wal.unlink(missing_ok=True)
+            locked=os.fstat(lock); actual=db.with_suffix(db.suffix+'.lock').stat()
+            if (locked.st_dev,locked.st_ino)!=(actual.st_dev,actual.st_ino):
+                raise RuntimeError('Database lock moved during rebuild; replacement cancelled')
             os.replace(stage,db)
             print(f'{action}: {count} source registrations')
     finally:
@@ -106,6 +110,7 @@ def reset_database(state, inventory, action):
             kit.close()
         if lock is not None:
             os.close(lock)
+        if file_lock is not None: os.close(file_lock)
 
 
 
@@ -129,8 +134,22 @@ def atomic(path, content):
         Path(temp).unlink(missing_ok=True)
 
 
+def validate_configuration_destination(db):
+    import tomllib
+    db=Path(db).resolve(); path=db.parent/(db.stem+'.toml')
+    if path.is_symlink():
+        raise ValueError('Metadata destination is a symlink; unrelated file preserved')
+    if path.exists():
+        content=path.read_text()
+        try: previous=tomllib.loads(content)
+        except ValueError: previous={}
+        if not content.startswith('# Export of actual registrations, not a runtime dependency.') or previous.get('path')!=str(db):
+            raise ValueError('Unowned configuration file exists; it has not been overwritten')
+
+
 def export_configuration(db, registrations):
     db=Path(db).resolve()
+    validate_configuration_destination(db)
     path=db.parent/(db.stem+'.toml')
     lines=['# Export of actual registrations, not a runtime dependency.',
            'name = '+json.dumps(db.stem), 'path = '+json.dumps(str(db))]
@@ -152,9 +171,16 @@ def snapshot_registry(db, root, authority, sources, state=None, now=None):
     header={'database':str(db),'root':str(root),'authority':authority}
     body='\n'.join(json.dumps(row,ensure_ascii=False,sort_keys=True)
                    for row in [header,*sorted(sources,key=lambda row:row['key'])])+'\n'
+    validate_configuration_destination(db)
+    if current.is_symlink(): raise ValueError('Source export destination is a symlink')
+    if current.exists():
+        try: previous=json.loads(current.read_text().splitlines()[0])
+        except (ValueError,IndexError): previous={}
+        if previous.get('database')!=str(db): raise ValueError('Unowned source export exists; preserved')
     atomic(current,body)
     config=export_configuration(db,live_registrations().get(str(db),{}))
     backups=db.parent/'backups'
+    if backups.is_symlink(): raise ValueError('Backup directory is a symlink; not writing external files')
     backups.mkdir(mode=0o700,parents=True,exist_ok=True)
     cutoff=today-timedelta(days=9)
     for original in (current,config):
@@ -167,8 +193,15 @@ def snapshot_registry(db, root, authority, sources, state=None, now=None):
                 day=datetime.strptime(old.name[len(prefix):-len(original.suffix)],'%Y-%m-%d').date()
             except ValueError:
                 continue
-            if day<cutoff:
-                old.unlink()
+            if day<cutoff and not old.is_symlink():
+                try:
+                    if old.suffix=='.toml':
+                        import tomllib
+                        content=old.read_text(); owned=content.startswith('# Export of actual registrations, not a runtime dependency.') and tomllib.loads(content).get('path')==str(db)
+                    else:
+                        owned=json.loads(old.read_text().splitlines()[0]).get('database')==str(db)
+                except (ValueError,OSError,IndexError,AttributeError): owned=False
+                if owned: old.unlink()
     return current
 
 

@@ -262,7 +262,7 @@ class Seam:
             return result
         except (ValueError,PermissionError) as e:
             code=str(e)
-            known={'unknown_id','source_inaccessible','source_changed','unresolved_location','corrupt_record','unqualified_relation','version_conflict','duplicate_conflict','frozen','unsupported_method','incomplete_native_payload'}
+            known={'unknown_id','source_inaccessible','source_changed','unresolved_location','corrupt_record','unqualified_relation','version_conflict','duplicate_conflict','frozen','unsupported_method','incomplete_native_payload','universal_extractor_unavailable'}
             code='invalid_identity' if code=='unknown_id' else 'operation_conflict' if code=='duplicate_conflict' else code if code in known else ('unauthorized' if isinstance(e,PermissionError) else 'invalid_input')
             if intent and str(e) not in known and not isinstance(e,PermissionError):
                 return self.envelope(op,scope,'unknown',errors=[{'code':'unknown_outcome','message':'Native operation did not return a confirmed outcome; inspect status before retry'}],operation_id=opid)
@@ -483,7 +483,7 @@ class Seam:
             if op=='list_databases': return done,{'receipt':{'databases':dm.list_databases(k.dbpath)}}
             if op=='create_database':
                 r=dm.create_database(a['name']); return (done if r['created'] else no),{'receipt':r}
-            return done,{'receipt':dm.register_database(a['name'],a['client'])}
+            return done,{'receipt':dm.register_database(a['name'],a['client'],active=k.dbpath)}
         if op=='list_projects': return done,{'projects':[self.project()]}
         if op=='list_sources': return done,{'sources':k.list_sources()}
         if op=='status':
@@ -580,14 +580,14 @@ class Seam:
                     if any(edge not in all_edges for edge in expected):
                         limitations.append('Expected observed native relationships missing or stale; graph maintenance required')
                 leads=[{'id':question['id'],'source':k.get(question['id'])['source']}]
-            return ('partial' if limitations else done),{'answer':{'kind':kind,'value':value},'evidence':[{'operation':kind,'question':question,'scope':self.project()}],'leads':leads,'coverage':{'complete':not limitations,'limitations':limitations,**coverage}}
+            return ('partial' if limitations else done),{'answer':{'kind':kind,'value':value},'evidence':([] if kind=='list' and not value else [{'operation':kind,'question':question,'scope':self.project()}]),'leads':leads,'coverage':{'complete':not limitations,'limitations':limitations,**coverage}}
         if op=='search':
             method=a['method']; options=a.get('options',{})
             if method not in ('exact','lexical','structural') or set(options)-{'limit'}:
-                result=k.search_context(a['query'],options) if method=='hybrid' else compound_search(k,a['query'],method,options); result['suggested_methods']=[{'method':m,'reason':SUGGESTIONS[m]} for m in ('ranked','exact','structural','graph','fuzzy','token_overlap','vector','resonance','hybrid','lexical') if m!=method] if not result['results'] else []; return ('completed' if result['coverage']['complete'] else 'partial'),result
+                result=k.search_context(a['query'],options) if method=='hybrid' else compound_search(k,a['query'],method,options); result['coverage']['basis']='admitted native knowledge; use answer/status for source admission completeness'; result['suggested_methods']=[{'method':m,'reason':SUGGESTIONS[m]} for m in ('ranked','exact','structural','graph','fuzzy','token_overlap','vector','resonance','hybrid','lexical') if m!=method] if not result['results'] else []; return ('completed' if result['coverage']['complete'] else 'partial'),result
             out=k.search(a['query'],'location' if method=='structural' else method,options.get('limit',20))
             for row in out: row['method']=method; row['source']=self.get(row['id'])['source']
-            return done,{'results':out,'suggested_methods':[{'method':m,'reason':SUGGESTIONS[m]} for m in ('ranked','exact','structural','graph','fuzzy','token_overlap','vector','resonance','hybrid','lexical') if m!=method] if not out else []}
+            return done,{'results':out,'coverage':{'complete':True,'basis':'admitted native knowledge; use answer/status for source admission completeness','matching_records':k.count_matches(a['query'],'location' if method=='structural' else method),'returned_results':len(out)},'suggested_methods':[{'method':m,'reason':SUGGESTIONS[m]} for m in ('ranked','exact','structural','graph','fuzzy','token_overlap','vector','resonance','hybrid','lexical') if m!=method] if not out else []}
         if op=='enrich_deterministic':
             records=self.selected(a.get('ids'),a.get('sources')); results=[]
             for r in records: results.append({'id':r['id'],**k.enrich_deterministic(r['id'])})
@@ -660,7 +660,7 @@ class Seam:
             keys=self.sources(a.get('sources'))
             selections=keys if keys is not None else ['.']
             for key in selections:
-                if key!='.' and not k.path(key).is_file(): raise Fault('source_inaccessible','Selected source is missing')
+                if key!='.' and not k.remote_meta(key) and not k.path(key).is_file(): raise Fault('source_inaccessible','Selected source is missing')
             before=self.active_index(keys); findings=k.events()
             supplied=[]
             if op=='rebuild':
@@ -792,6 +792,12 @@ def serve_http(kit,port,binding=None):
         if scope['type']!='http': return
         if scope['path']!='/mcp':
             await JSONResponse({'error':'not_found'},status_code=404)(scope,receive,send); return
+        if binding is not None:
+            from shared_service import token_for
+            try: current = token_for(kit.dbpath)
+            except (OSError,ValueError): current = ''
+            if not hmac.compare_digest(current,token):
+                await JSONResponse({'error':'authentication_changed_restart_required'},status_code=401)(scope,receive,send); return
         authorization=dict(scope['headers']).get(b'authorization',b'')
         if not hmac.compare_digest(authorization,('Bearer '+token).encode()):
             await JSONResponse({'error':'unauthorized'},status_code=401)(scope,receive,send); return

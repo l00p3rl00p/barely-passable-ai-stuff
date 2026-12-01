@@ -100,6 +100,14 @@ with tempfile.TemporaryDirectory() as tmp:
         other=subprocess.run([*cmd,'true'],capture_output=True)
         assert other.returncode!=0 and b'already running' in other.stderr
         report(10,'second installer cannot modify same installation')
+        import hashlib
+        lockpath=Path(tempfile.gettempdir())/f'jitk-install-{os.getuid()}-{hashlib.sha256(os.fsencode(state.resolve())).hexdigest()}.lock'
+        moved=lockpath.with_suffix('.moved')
+        lockpath.rename(moved)
+        try:
+            assert subprocess.run([*cmd,'true'],capture_output=True).returncode!=0
+        finally: moved.rename(lockpath)
+        report('10b','renaming installer lock still cannot acquire stable guard')
     finally: child.kill(); child.wait()
     assert subprocess.run([*cmd,'true']).returncode==0
     report(11,'kill installer; kernel releases mutex, rerun succeeds')
@@ -173,3 +181,23 @@ reset_database(sys.argv[1],sys.argv[2],sys.argv[3])
     assert (db.stat().st_dev,db.stat().st_ino)==original
     k=Kit(db,None,None); assert k.list_sources()[0]['key']=='missing.txt'; k.close()
     report(16,'missing registered source mid-refresh; original receipt retained')
+
+# A renamed sidecar cannot bypass the still-held native inode during publication.
+from unittest.mock import patch
+with tempfile.TemporaryDirectory() as tmp:
+    state=Path(tmp); root=state/'source'; root.mkdir(); db=state/'test.lbdb'
+    os.environ.update(JITK_HOME=tmp,JITK_DB=str(db))
+    k=Kit(db,root,'chaos'); manifest=write_inventory(db,root,'chaos',[]); k.close()
+    original_replace=os.replace; side=Path(str(db)+'.lock'); moved=side.with_suffix('.moved')
+    def publish(src,dst):
+        if Path(dst)==db:
+            side.rename(moved)
+            try:
+                other=subprocess.run([sys.executable,'-c','from jitk_ladybug import Kit; import sys; Kit(sys.argv[1],None,None)',str(db)],env=dict(os.environ,PYTHONPATH=str(HERE)),capture_output=True)
+                assert other.returncode!=0 and b'native file already owned' in other.stderr,other
+            finally:
+                side.unlink(missing_ok=True); moved.rename(side)
+        return original_replace(src,dst)
+    with patch('source_inventory.os.replace',publish): reset_database(state,manifest,'overwrite')
+    k=Kit(db,None,None); k.close()
+    report(17,'renamed sidecar at final rebuild publication: second native owner rejected')

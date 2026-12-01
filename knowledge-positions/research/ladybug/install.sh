@@ -104,9 +104,13 @@ previous_bin="$(uv tool dir --bin)/jitk-ladybug"
 export UV_TOOL_DIR="$state/tools" UV_TOOL_BIN_DIR="$state/bin"
 bin="$state/bin/jitk-ladybug"
 inventory=
+others="$kit/other-services.json"
 if [ "$selected" = 0 ] && [ "$action" != keep ]; then
   echo 'Selected database is missing; overwrite or refresh cannot proceed.' >&2
   exit 1
+fi
+if "${service_python[@]}" available "$state" "$JITK_DB"; then
+  "${service_python[@]}" stop-others "$state" "$JITK_DB" "$others"
 fi
 if [ "$managed" = 1 ]; then
   "${service_python[@]}" stop "$state" "$JITK_DB"
@@ -185,6 +189,9 @@ if [ "$managed" = 1 ]; then
   "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/managed_service.py" start "$state" "$JITK_DB" "$port"
 
 fi
+if [ -f "$others" ]; then
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/managed_service.py" start-others "$state" "$JITK_DB" "$others"
+fi
 if [ "$selected" = 1 ]; then
 for client in codex claude antigravity; do
   if [ "$client" = antigravity ]; then
@@ -215,9 +222,16 @@ PY_MCP
 fi
 
 echo "Installed: $bin"
-echo "Database: $JITK_DB"
-if [ -z "$extractor" ]; then
-  echo "MCP installed and verified; source admission requires the existing universal extractor (JITK_LADYBUG_EXTRACTOR)." >&2
+if [ "$selected" = 0 ]; then
+  echo 'Software installed only; no database, service, or MCP retrieval verified.'
+  echo 'Create a named database explicitly: jitk-ladybug create-database NAME'
+  echo 'Then select it: jitk-ladybug set-default NAME'
+  echo 'Rerun this installer and select Upgrade to start and register the existing database.'
+else
+  echo "Database: $JITK_DB"
+  if [ -z "$extractor" ]; then
+    echo "MCP connection verified; source admission requires the existing universal extractor (JITK_LADYBUG_EXTRACTOR)." >&2
+  fi
 fi
 
 }

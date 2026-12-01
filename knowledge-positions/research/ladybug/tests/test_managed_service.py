@@ -40,3 +40,20 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'HOME': tmp})
             service.stop()
             assert db.read_bytes() == b'preserved'
 print('PASS: stable per-database unit, native service definitions, restart throttling and preserved DB')
+
+# Exercise cross-database owner discovery from actual generated unit files.
+from managed_service import other_services
+with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
+    state=Path(t)/'state'; state.mkdir()
+    a=state/'a.lbdb'; b=state/'b.lbdb'; a.touch(); b.touch()
+    for platform in ('darwin','linux'):
+        with patch('managed_service.sys.platform',platform),patch('managed_service.check_shared'),patch('managed_service.run') as run:
+            run.return_value=CompletedProcess([],1,'','')
+            for db in (a,b):
+                with socket.socket() as sock:
+                    sock.bind(('127.0.0.1',0)); p=sock.getsockname()[1]
+                Service(state,db).start(p)
+            run.return_value=CompletedProcess([],0,'','')
+            others=other_services(state,a)
+            assert [x.db for x in others]==[b]
+    print('PASS: other active managed owner discovered on Darwin/Linux unit definitions')

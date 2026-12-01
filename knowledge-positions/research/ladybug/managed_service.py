@@ -148,9 +148,51 @@ class Service:
             raise
 
 
+def other_services(state, selected):
+    """Enumerate only managed Ladybug units bound to this installation."""
+    import shlex
+    state, selected = Path(state).resolve(), Path(selected).resolve()
+    if sys.platform=='darwin':
+        files=(Path.home()/'Library/LaunchAgents').glob('org.jitk.jitk-ladybug-*.plist')
+        configs=[plistlib.loads(p.read_bytes()).get('EnvironmentVariables',{}) for p in files]
+    else:
+        files=(Path.home()/'.config/systemd/user').glob('jitk-ladybug-*.service')
+        configs=[]
+        for p in files:
+            env={}
+            for line in p.read_text().splitlines():
+                if line.startswith('Environment='):
+                    for item in shlex.split(line.split('=',1)[1]):
+                        if '=' in item:
+                            key,value=item.split('=',1)
+                            env[key]=value.replace('%%','%').replace('$$','$')
+            configs.append(env)
+    owners=[]
+    for env in configs:
+        if not env.get('JITK_DB') or not env.get('JITK_HOME') or Path(env['JITK_HOME']).resolve()!=state: continue
+        db=Path(env['JITK_DB']).resolve()
+        if db==selected: continue
+        owner=Service(state,db)
+        if owner.loaded(): owners.append(owner)
+    return owners
+
+
 def main():
     op, state, db, *args = sys.argv[1:]
     service = Service(state, db)
+    if op == 'stop-others':
+        import json
+        others=other_services(state,db)
+        entries=[{'db':str(o.db),'port':o.configured_port()} for o in others]
+        Path(args[0]).write_text(json.dumps(entries))
+        for owner in others: owner.stop()
+        return
+    if op == 'start-others':
+        import json
+        for item in json.loads(Path(args[0]).read_text()):
+            owner=Service(state,item['db'])
+            if not owner.loaded(): owner.start(item['port'])
+        return
     if op == 'available':
         sys.exit(0 if service.available() else 1)
     if op == 'port':

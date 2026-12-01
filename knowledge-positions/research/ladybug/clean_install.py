@@ -129,6 +129,13 @@ def clean(state):
             raise RuntimeError('Installation path changed during cleanup; refusing deletion')
         if sys.platform == 'darwin' and loaded():
             raise RuntimeError('Ladybug service restarted during cleanup; retry')
+        if sys.platform.startswith('linux') and shutil.which('systemctl'):
+            listing=run('systemctl','--user','list-units','--all','--no-legend','--plain',check=False)
+            if listing.returncode==0:
+                for line in listing.stdout.splitlines():
+                    parts=line.split()
+                    if parts and UNIT.fullmatch(parts[0]) and run('systemctl','--user','is-active','--quiet',parts[0],check=False).returncode==0:
+                        raise RuntimeError('Ladybug systemd service restarted during cleanup; retry')
         shutil.rmtree(state)
     for base in (home/'.agents/skills',home/'.claude/skills',home/'.gemini/config/skills'):
         for name in ('jitk-ladybug','knowledge-positions-ladybug'):
