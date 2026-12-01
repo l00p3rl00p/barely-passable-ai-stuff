@@ -109,6 +109,8 @@ class Seam:
         self.remote_source_enabled=remote_source_enabled
         self.workspace=workspace; self.workspace_local=workspace_local
         self.sdk_anchor_lock=asyncio.Lock()
+        # Read-only audit jobs are owner-local, bounded and never persisted as knowledge.
+        self.status_jobs={}
         # Native operational signing key, not a second knowledge store. Created
         # once at server initialization; resolving a record performs no write.
         key=kit.q("MATCH (n:JConfig {id:'mcp_receipt_key'}) RETURN n.value")
@@ -155,7 +157,7 @@ class Seam:
         return {'availability':'supported'}
     def allowed(self,op): return (op not in LOCAL_MANAGEMENT or self.local_management or (self.workspace is not None and self.workspace_grant(op))) and not (op in ADMIN and not self.k.admin and not self.source_grant(op) and not self.workspace_grant(op))
     def tools(self):
-        return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector, resonance or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','maintain':'Refresh the bound knowledge base: apply:false audits; apply:true deterministically repairs recorded access and reports unresolved findings. No LLM enrichment, new source admission or reset.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS and op not in {'create_database','register_database'},destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS and op!='register_database',openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
+        return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector, resonance or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','status':'Fresh native maintenance audit; long checks return a running operation ID to poll with status_ladybug. No repair or cached-health substitution.','maintain':'Refresh the bound knowledge base: apply:false audits; apply:true deterministically repairs recorded access and reports unresolved findings. No LLM enrichment, new source admission or reset.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS and op not in {'create_database','register_database'},destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS and op!='register_database',openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
     def envelope(self,op,scope, outcome='completed',data=None,errors=None,operation_id=None):
         data = dict(data or {})
         from shared_service import database_binding
@@ -253,6 +255,80 @@ class Seam:
                 if not list(jsonschema.Draft202012Validator(schema(op)).iter_errors(args)):
                     return scope
         return None
+    async def wait_status_jobs(self):
+        # Do not close the native Kit while a detached read-only audit owns it.
+        if self.status_jobs:
+            await asyncio.gather(*(job['task'] for job in self.status_jobs.values()),return_exceptions=True)
+
+    def audit_response(self,job):
+        scope=job['scope']; oid=job['id']; task=job['task']
+        if task.done():
+            # Preserve the selected owner's exact identity and any downstream
+            # operation ID (a routed shared owner may itself be auditing).
+            result=task.result()
+            if result.get('operation_id') is not None: return result
+            return {**result,'operation_id':oid}
+        identity={**self.identity(),**job['binding']}
+        result=self.envelope('status',scope,'running',data={'identity':identity,
+            'status':{'state':'running','operation_id':oid,'outcome':'running',
+                      'health':'unknown','freshness':{'state':'checking'}}},operation_id=oid)
+        result['data'].update(job['binding'])
+        return result
+
+    async def status_sdk(self,args,route):
+        from anyio import to_thread
+        from shared_service import database_binding
+        scope=args['scope']; oid=args.get('operation_id')
+        if oid:
+            job=self.status_jobs.get(oid)
+            if job is not None and job['scope']==scope:
+                return self.audit_response(job)
+            # A remote owner's operation handle belongs to that owner, not to
+            # the anchor. Route the poll normally. Expired local read-only
+            # jobs cannot be mistaken for successfully completed audits.
+            if route is None and oid.startswith('status-audit-'):
+                return self.envelope('status',scope,'unknown',errors=[{'code':'unknown_outcome','message':'Read-only audit is no longer available on this owner; request a new fresh status'}],operation_id=oid)
+            return None
+        for job in self.status_jobs.values():
+            if job['scope']==scope and not job['task'].done(): return self.audit_response(job)
+        # Verify an explicitly routed database before publishing its job ID.
+        if route is not None:
+            from workspace import WorkspaceError
+            try: path=await to_thread.run_sync(self.workspace.path_for_project,scope['project'])
+            except WorkspaceError:
+                return await to_thread.run_sync(self.invoke,'status',args)
+        else: path=self.k.dbpath
+        # At most eight retained job results, and at most one active per scope.
+        # Do not evict running jobs; a new request after completion is fresh.
+        for key in list(self.status_jobs):
+            if len(self.status_jobs)<8: break
+            if self.status_jobs[key]['task'].done(): del self.status_jobs[key]
+        if len(self.status_jobs)>=8:
+            result=self.envelope('status',scope,'blocked',errors=[{'code':'database_busy','message':'Owner is already processing status audits; poll an existing operation'}])
+            result['data'].update(database=path.name,database_binding=database_binding(path)); return result
+        for job in self.status_jobs.values():
+            if job['scope']==scope and not job['task'].done(): return self.audit_response(job)
+        oid='status-audit-'+uuid.uuid4().hex
+        async def run():
+            if route is not None:
+                from workspace import WorkspaceError
+                try:
+                    return await to_thread.run_sync(self.workspace.invoke,path,'status',args,self.invoke_workspace_local)
+                except WorkspaceError as error:
+                    result=self.envelope('status',scope,error.outcome,errors=[{'code':error.code,'message':str(error)}])
+                except Exception:
+                    result=self.envelope('status',scope,'failed',errors=[{'code':'native_failure','message':'Native status audit failed'}])
+                result['data'].update(database=path.name,database_binding=database_binding(path)); return result
+            async with self.sdk_anchor_lock:
+                return await to_thread.run_sync(self.invoke,'status',args)
+        task=asyncio.create_task(run())
+        job={'id':oid,'scope':scope,'binding':{'database':path.name,'database_binding':database_binding(path)},'task':task}
+        self.status_jobs[oid]=job
+        # Small audits retain their ordinary synchronous result. Large audits
+        # acknowledge while the worker runs; no transport timeout is extended.
+        await asyncio.wait({task},timeout=1.0)
+        return self.audit_response(job)
+
     async def invoke_sdk(self,op,args):
         from anyio import to_thread
         # Reciprocal owner/catalog calls must never block the MCP event loop.
@@ -261,7 +337,11 @@ class Seam:
         # boundary already used by scheduled native maintenance.
         # AnyIO's default cancellation behavior waits for the worker to finish
         # rather than permitting a concurrent anchor mutation after disconnect.
-        if self.routed_scope(op,args) is not None:
+        route=self.routed_scope(op,args)
+        if op=='status' and isinstance(args,dict) and not list(jsonschema.Draft202012Validator(schema(op)).iter_errors(args)) and (route is not None or args['scope']==self.project()):
+            result=await self.status_sdk(args,route)
+            if result is not None: return result
+        if route is not None:
             return await to_thread.run_sync(self.invoke,op,args)
         if op in ('capabilities','list_projects'):
             # Owner handshake reads immutable identity/capability metadata and
@@ -563,7 +643,7 @@ class Seam:
             return done,{'guidance':guide(self,a['intent'],a.get('target'))}
         if op=='native_skill': return done,{'skills':skill_bundle(a['name'])}
         if op=='capabilities':
-            return done,{'identity':self.identity(),'workspace':{'enabled':bool(self.workspace is not None and self.workspace_authorized()),'selection':'explicit scope.project; no implicit federation'},'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL or dropbox://file/id:<id>/<rev>/<encoded-name>; operator allowlist; no redirects; content digest pinned','source_admission':{'authorized':bool(k.admin or self.source_authorized() or self.workspace_authorized()),'remote_scope':'ordinary owner workspace operations on explicit selected project' if self.workspace_authorized() else 'explicit remote locators only; legacy separate database-bound bearer grant for shared HTTP'},'private_provider':'Dropbox reference mode only: read-only download of operator-approved file IDs and exact provider revision; credentials configured separately for this database','source_access':{'boundary':'authorized original read before parser in the selected owner process','configured_readers':bool(os.environ.get('JITK_LADYBUG_SOURCE_READERS')),'github':'exact commit-pinned raw GitHub locators may reuse installed gh after an HTTP access denial; availability checked on read','failure':'source_inaccessible with safe per-item access reason and action; no interactive credential input'},'reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'Remote source versions are content-pinned; changed content or pinned provider revision fails closed','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Ranked reference-body search currently requires UTF-8 text; binary Office sources can be retrieved by source key, exact filename and native observation']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
+            return done,{'identity':self.identity(),'workspace':{'enabled':bool(self.workspace is not None and self.workspace_authorized()),'selection':'explicit scope.project; no implicit federation'},'status_audit':{'mode':'fresh read-only maintenance verification','slow_response':'running with operation_id; poll the same explicit scope using the returned ID','retention':'bounded owner-process jobs; no cached health substitute'},'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL or dropbox://file/id:<id>/<rev>/<encoded-name>; operator allowlist; no redirects; content digest pinned','source_admission':{'authorized':bool(k.admin or self.source_authorized() or self.workspace_authorized()),'remote_scope':'ordinary owner workspace operations on explicit selected project' if self.workspace_authorized() else 'explicit remote locators only; legacy separate database-bound bearer grant for shared HTTP'},'private_provider':'Dropbox reference mode only: read-only download of operator-approved file IDs and exact provider revision; credentials configured separately for this database','source_access':{'boundary':'authorized original read before parser in the selected owner process','configured_readers':bool(os.environ.get('JITK_LADYBUG_SOURCE_READERS')),'github':'exact commit-pinned raw GitHub locators may reuse installed gh after an HTTP access denial; availability checked on read','failure':'source_inaccessible with safe per-item access reason and action; no interactive credential input'},'reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'Remote source versions are content-pinned; changed content or pinned provider revision fails closed','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Ranked reference-body search currently requires UTF-8 text; binary Office sources can be retrieved by source key, exact filename and native observation']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
         if op in LOCAL_MANAGEMENT:
             import database_management as dm
             if op=='list_databases':
@@ -847,9 +927,12 @@ def configured_workspace(kit):
 
 def serve(kit):
     workspace=configured_workspace(kit)
-    server=make_server(kit,seam=Seam(kit,local_management=bool(os.environ.get('JITK_HOME')),workspace=workspace,workspace_local=workspace is not None))
+    seam=Seam(kit,local_management=bool(os.environ.get('JITK_HOME')),workspace=workspace,workspace_local=workspace is not None)
+    server=make_server(kit,seam=seam)
     async def run():
-        async with stdio_server() as (r,w): await server.run(r,w,server.create_initialization_options())
+        try:
+            async with stdio_server() as (r,w): await server.run(r,w,server.create_initialization_options())
+        finally: await seam.wait_status_jobs()
     asyncio.run(run())
 
 async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
@@ -931,6 +1014,7 @@ def serve_http(kit,port,binding=None):
                     finally:
                         maintenance.cancel()
                         await asyncio.gather(maintenance, return_exceptions=True)
+                        await seam.wait_status_jobs()
             return
         if scope['type']!='http': return
         if scope['path']!='/mcp':

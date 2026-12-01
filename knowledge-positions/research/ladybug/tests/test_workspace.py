@@ -268,6 +268,13 @@ def reciprocal_owners():
                         json={'jsonrpc':'2.0','id':1,'method':'tools/call',
                               'params':{'name':op+'_ladybug','arguments':args}})
                     r.raise_for_status(); data=r.json()['result']['structuredContent']
+                    if op=='status':
+                        deadline=time.monotonic()+12
+                        while data['outcome'] in ('accepted','running') and time.monotonic()<deadline:
+                            time.sleep(.1)
+                            poll=h.post(f'http://127.0.0.1:{ports[project]}/mcp',headers=headers,
+                                json={'jsonrpc':'2.0','id':2,'method':'tools/call','params':{'name':'status_ladybug','arguments':{'scope':args['scope'],'operation_id':data['operation_id']}}})
+                            poll.raise_for_status(); data=poll.json()['result']['structuredContent']
                     assert data['outcome']=='completed',data
                     return data['data']
             def pair(first,second):
@@ -280,6 +287,10 @@ def reciprocal_owners():
             assert one['database_binding']==database_binding(paths['beta'])
             assert two['database_binding']==database_binding(paths['alpha'])
             if os.environ.get('JITK_LADYBUG_EXTRACTOR'): assert one['sources'] and two['sources']
+            one,two=pair(('alpha','status',{'scope':{'project':'beta'}}),
+                         ('beta','status',{'scope':{'project':'alpha'}}))
+            assert one['database_binding']==database_binding(paths['beta']) and one['status']['state']=='ready'
+            assert two['database_binding']==database_binding(paths['alpha']) and two['status']['state']=='ready'
             one,two=pair(('alpha','list_databases',{}),('beta','list_databases',{}))
             for result in (one,two):
                 rows=result['receipt']['databases']
