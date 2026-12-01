@@ -2,19 +2,18 @@
 // are compiled unchanged from the pinned upstream checkout.
 use anyhow::{Context, Result};
 use serde_json::json;
-use std::{io::{self, Read, Write}, path::Path};
+use std::{io::{self, BufRead, Read, Write}, path::Path, time::Duration};
+use base64::{Engine, engine::general_purpose::STANDARD};
 #[path = "shared_payload.rs"]
 mod payload;
-fn main() -> Result<()> {
-    let path = std::env::args_os().nth(1).context("source path required")?;
-    let path = Path::new(&path);
-    let mut bytes = Vec::new();
-    io::stdin().lock().read_to_end(&mut bytes)?;
-    let mut stdout = io::BufWriter::new(io::stdout().lock());
+mod source_access;
+use source_access::{AccessError, configured_reader, github_reader, read_command};
+
+fn parse(path: &Path, bytes: &[u8], stdout: &mut impl Write) -> Result<()> {
     let mut ordinal = 0u64;
-    let completion = jitk_extractor::extract(path, &bytes, |out| {
+    let completion = jitk_extractor::extract(path, bytes, |out| {
         let serialized = payload::serialized(&out)?;
-        serde_json::to_writer(&mut stdout, &json!({
+        serde_json::to_writer(&mut *stdout, &json!({
             "ordinal": ordinal, "kind": payload::kind(&out),
             "payload": serialized
         }))?;
@@ -27,4 +26,73 @@ fn main() -> Result<()> {
         anyhow::bail!("partial extraction: {:?}", completion);
     }
     Ok(())
+}
+
+fn read_github(url: &str, cap: usize) -> std::result::Result<Vec<u8>, AccessError> {
+    let command=github_reader(url)?;
+    // Validate the provider's file identity/type before forwarding bytes. A
+    // directory listing, login error, or non-file object is never a source.
+    let metadata=read_command(&command,2*1024*1024,Duration::from_secs(20))?;
+    let value: serde_json::Value=serde_json::from_slice(&metadata).map_err(|_|AccessError::ReadFailed)?;
+    let pieces: Vec<&str>=url.strip_prefix("https://raw.githubusercontent.com/").ok_or(AccessError::InvalidCapability)?.splitn(4,'/').collect();
+    if value["type"].as_str()!=Some("file") || value["path"].as_str()!=Some(pieces[3]) { return Err(AccessError::ReadFailed); }
+    let size=value["size"].as_u64().ok_or(AccessError::ReadFailed)?;
+    if size>cap as u64 { return Err(AccessError::TooLarge); }
+    let blob=value["sha"].as_str().filter(|s|s.len()==40 && s.bytes().all(|b|b.is_ascii_hexdigit())).ok_or(AccessError::ReadFailed)?;
+    let raw=if value["encoding"].as_str()==Some("base64") {
+        let encoded=value["content"].as_str().ok_or(AccessError::ReadFailed)?.replace(['\r','\n'],"");
+        STANDARD.decode(encoded).map_err(|_|AccessError::ReadFailed)?
+    } else if value["encoding"].as_str()==Some("none") {
+        let mut command=command;
+        let last=command.len()-1;
+        command[last]=format!("repos/{}/{}/git/blobs/{blob}",pieces[0],pieces[1]);
+        command[last-1]="Accept: application/vnd.github.raw+json".into();
+        read_command(&command,cap,Duration::from_secs(20))?
+    } else { return Err(AccessError::ReadFailed); };
+    if raw.len() as u64!=size { return Err(AccessError::ReadFailed); }
+    Ok(raw)
+}
+
+// Private transport between the existing owner and its Rust adapter, not a
+// public MCP operation. Read once, then the owner selects parse or no-op after
+// checking the authoritative digest. The parser gets these same bytes directly.
+fn source_access(url: &str, cap: usize) -> Result<()> {
+    let mut stdin=io::BufReader::new(io::stdin().lock());
+    let mut line=String::new();
+    stdin.by_ref().take(65537).read_line(&mut line)?;
+    anyhow::ensure!(line.len()<=65536,"invalid access configuration");
+    let configured: serde_json::Value=serde_json::from_str(&line)?;
+    let media_type=configured.get("media_type").and_then(|v|v.as_str());
+    let result=if configured.is_null() { read_github(url,cap) } else {
+        let argv=configured.get("argv").and_then(|v|v.as_array()).and_then(|v|v.iter().map(|a|a.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>());
+        argv.ok_or(AccessError::InvalidCapability).and_then(|a|configured_reader(&a,url)).and_then(|a|read_command(&a,cap,Duration::from_secs(20)))
+    };
+    let mut stdout=io::BufWriter::new(io::stdout().lock());
+    let raw=match result {
+        Ok(raw)=>raw,
+        Err(error)=>{
+            serde_json::to_writer(&mut stdout,&json!({"source_access":1,"status":"failed","reason":error.reason(),"action":error.action()}))?;
+            stdout.write_all(b"\n")?; stdout.flush()?; return Ok(());
+        }
+    };
+    serde_json::to_writer(&mut stdout,&json!({"source_access":1,"status":"ok","size":raw.len(),"media_type":media_type}))?;
+    stdout.write_all(b"\n")?; stdout.write_all(&raw)?; stdout.flush()?;
+    line.clear(); stdin.take(65537).read_line(&mut line)?;
+    anyhow::ensure!(line.len()<=65536,"invalid access continuation");
+    let next: Option<String>=serde_json::from_str(&line)?;
+    if let Some(key)=next { parse(Path::new(&key),&raw,&mut stdout)?; }
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    let mut args=std::env::args_os().skip(1);
+    let path=args.next().context("source path required")?;
+    if path=="--source-access" {
+        let url=args.next().and_then(|v|v.into_string().ok()).context("source locator required")?;
+        let cap=args.next().and_then(|v|v.into_string().ok()).context("source byte limit required")?.parse::<usize>()?;
+        anyhow::ensure!((1..=64*1024*1024).contains(&cap),"invalid source byte limit");
+        return source_access(&url,cap);
+    }
+    let mut bytes=Vec::new(); io::stdin().lock().read_to_end(&mut bytes)?;
+    parse(Path::new(&path),&bytes,&mut io::BufWriter::new(io::stdout().lock()))
 }

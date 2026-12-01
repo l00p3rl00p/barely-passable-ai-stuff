@@ -13,7 +13,7 @@ from pathlib import Path
 from shared_service import database_binding, port_number, check_shared
 
 RUNTIME_ENV=('JITK_PDFIUM_LIB','JITK_LADYBUG_EXTRACTOR')
-POLICY_ENV=('JITK_MCP_WORKSPACE','JITK_LADYBUG_REMOTE_HOSTS')
+POLICY_ENV=('JITK_MCP_WORKSPACE','JITK_LADYBUG_REMOTE_HOSTS','JITK_LADYBUG_SOURCE_READERS')
 
 
 def configured_environment(path, mac):

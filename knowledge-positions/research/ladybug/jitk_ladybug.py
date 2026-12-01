@@ -174,20 +174,22 @@ class Kit:
             if len(self.remote_cache)>=4: self.remote_cache.clear()
             self.remote_cache[key]=remote.fetch(meta['url'],self.remote_credential_db)
         return self.remote_cache[key]
-    def scan_remote(self,url,mode,*,remote_admission=False,parser_hint=remote.AUTO_FORMAT):
+    def scan_remote(self,url,mode,*,remote_admission=False,owner_readers=False,parser_hint=remote.AUTO_FORMAT):
         if not self.admin and not remote_admission: raise PermissionError('source admission authorization required')
         key=remote.locator(url); meta=self.remote_meta(key)
         if remote.kind(url)=='dropbox' and mode!='reference': raise ValueError('invalid_source_mode: Dropbox requires reference mode')
         if meta and meta['mode']!=mode: raise ValueError('version_conflict')
         if meta and meta['url']!=url: raise ValueError('source_changed')
         if not meta and self.path(key).exists(): raise ValueError('version_conflict')
-        raw,media_type=remote.fetch(url,self.remote_credential_db,include_media_type=True); version='sha256:'+sha(raw)
-        receipt=self.q('MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count',k=key)
-        if receipt:
-            if receipt[0][0]!=version: raise ValueError('source_changed')
-            return {'key':key,'status':'unchanged','count':receipt[0][1],'source_mode':mode,'url':url}
-        hint=meta.get('parser_hint') if meta is not None else remote.format_hint(url,key,media_type) if parser_hint is remote.AUTO_FORMAT else parser_hint
-        obs=parse(raw,remote.extractor_key(url,key,hint))
+        # A narrow legacy admission grant must not inherit the owner's CLI login.
+        with remote.acquire(url,self.remote_credential_db,authenticated=self.admin or owner_readers) as access:
+            raw,media_type=access.raw,access.media_type; version='sha256:'+sha(raw)
+            receipt=self.q('MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count',k=key)
+            if receipt:
+                if receipt[0][0]!=version: raise ValueError('source_changed')
+                return {'key':key,'status':'unchanged','count':receipt[0][1],'source_mode':mode,'url':url}
+            hint=meta.get('parser_hint') if meta is not None else remote.format_hint(url,key,media_type) if parser_hint is remote.AUTO_FORMAT else parser_hint
+            obs=access.parse(remote.extractor_key(url,key,hint))
         if obs['completion']!='complete': raise ValueError('incomplete_native_payload')
         native_id=identity(self.authority,key,version,'native','source')
         self.remote_cache[key]=raw
@@ -743,8 +745,8 @@ class Kit:
                 source=key.removeprefix('remote:')
                 if not self.scope_match(source,[scopekey]): continue
                 meta=decode(value)
-                try: results.append(self.scan_remote(meta['url'],meta['mode'],remote_admission=remote_admission))
-                except (ValueError,PermissionError) as error: results.append({'key':source,'status':'failed','error':str(error)})
+                try: results.append(self.scan_remote(meta['url'],meta['mode'],remote_admission=remote_admission,owner_readers=remote_admission))
+                except (ValueError,PermissionError) as error: results.append({'key':source,'status':'failed','error':str(error),**remote.failure_details(error)})
         present={r['key'] for r in results}
         missing={a['source'] for a in old.values() if a['active'] and
                  self.scope_match(a['source'],scopekeys) and a['source'] not in present and
@@ -1533,7 +1535,7 @@ class Kit:
                 if not self.scope_match(source,[scopekey]): continue
                 meta=decode(value)
                 try: results.append(self.scan_remote(meta['url'],meta['mode']))
-                except (ValueError,PermissionError) as error: results.append({'key':source,'status':'failed','error':str(error)})
+                except (ValueError,PermissionError) as error: results.append({'key':source,'status':'failed','error':str(error),**remote.failure_details(error)})
         result={'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':seconds,'llm_calls':0}
         reconciliation=self.reconcile_lifecycle(old,events,scopekeys,results)
         return {'scan':result,**reconciliation,**({'source_inventory':inventory} if inventory else {})}

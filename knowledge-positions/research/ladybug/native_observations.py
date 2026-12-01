@@ -1,8 +1,25 @@
 """Existing universal extractor transport; no local parser and no fallback."""
 import hashlib, json, os, subprocess, threading
+from contextlib import contextmanager
 from pathlib import Path
 
 PARSER = 'jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0'
+
+def read_rows(child):
+    rows=[]; interrupted_output=False
+    for line in child.stdout:
+        if interrupted_output: continue
+        try:
+            if not line.endswith(b'\n'): raise ValueError('incomplete native row')
+            row=json.loads(line)
+            if not isinstance(row,dict) or row.get('ordinal')!=len(rows): raise ValueError('native row order mismatch')
+        except (ValueError,UnicodeError):
+            interrupted_output=True
+            continue
+        rows.append(row)
+    child.wait()
+    if interrupted_output and not child.returncode: raise ValueError('universal extractor transport invalid')
+    return rows,interrupted_output
 
 def extract(raw, key):
     executable=os.environ.get('JITK_LADYBUG_EXTRACTOR','jitk-ladybug-native-adapter')
@@ -10,7 +27,7 @@ def extract(raw, key):
     except FileNotFoundError:
         # Name the actual cause; MCP stdio does not inherit the parent environment.
         raise ValueError('universal_extractor_unavailable: set JITK_LADYBUG_EXTRACTOR (MCP: server env) to the built jitk-ladybug-native-adapter') from None
-    rows=[]; interrupted_output=False; stderr=[]
+    stderr=[]
     # The existing adapter consumes its source stdin before emitting native rows.
     # Read output one row at a time rather than retaining an additional full
     # transport bytes copy (the Office XML observation can be very large).
@@ -23,29 +40,81 @@ def extract(raw, key):
             finally:
                 try: child.stdin.close()
                 except BrokenPipeError: pass
-            for line in child.stdout:
-                if interrupted_output: continue
-                try:
-                    if not line.endswith(b'\n'): raise ValueError('incomplete native row')
-                    row=json.loads(line)
-                    if not isinstance(row,dict) or row.get('ordinal')!=len(rows): raise ValueError('native row order mismatch')
-                except (ValueError,UnicodeError):
-                    interrupted_output=True
-                    continue
-                rows.append(row)
-            child.wait()
+            rows,interrupted_output=read_rows(child)
         except BaseException:
             if child.poll() is None: child.kill()
             child.wait()
             raise
         finally:
             diagnostic.join()
-    if interrupted_output and not child.returncode:
-        raise ValueError('universal extractor transport invalid')
     # Preserve only the complete ordered prefix on interruption; never mark it
     # an admitted or successfully completed extraction.
     return {'parser':PARSER,'payload':rows,'completion':'complete' if not child.returncode else 'partial_or_failed',
             'diagnostic':('extractor exit '+str(child.returncode)+(' (incomplete transport row)' if interrupted_output else '')+' '+stderr[0].decode('utf-8',errors='replace')).rstrip() if child.returncode else None}
+
+class AcquiredSource:
+    def __init__(self,child,raw,media_type):
+        self.child,self.raw,self.media_type=child,raw,media_type
+        self.finished=False
+    def command(self,key):
+        self.child.stdin.write((json.dumps(key)+'\n').encode())
+        self.child.stdin.close()
+    def parse(self,key):
+        if self.finished: raise ValueError('source reader already consumed')
+        self.command(key)
+        rows,interrupted=read_rows(self.child)
+        self.finished=True
+        # Do not expose CLI output or provider error bodies in diagnostics.
+        return {'parser':PARSER,'payload':rows,'completion':'complete' if not self.child.returncode else 'partial_or_failed',
+                'diagnostic':('extractor exit '+str(self.child.returncode)+(' (incomplete transport row)' if interrupted else '')) if self.child.returncode else None}
+
+@contextmanager
+def acquire_source(url,cap,configured):
+    """One adapter process: authorised original bytes, then parse or stop.
+
+    No credential or provider stderr crosses the transport. A legacy adapter
+    cannot deadlock a caller waiting for the access header: it is bounded.
+    """
+    from remote_sources import AccessFailure
+    executable=os.environ.get('JITK_LADYBUG_EXTRACTOR','jitk-ladybug-native-adapter')
+    try: child=subprocess.Popen([executable,'--source-access',url,str(cap)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+    except OSError: raise AccessFailure('source_reader_protocol_unavailable') from None
+    result=[]; access=None
+    def initial_read():
+        try:
+            line=child.stdout.readline(4097)
+            if not line.endswith(b'\n') or len(line)>4096: raise ValueError
+            header=json.loads(line)
+            if not isinstance(header,dict) or header.get('source_access')!=1: raise ValueError
+            if header.get('status')=='failed':
+                result.append((header,None)); return
+            size=header.get('size')
+            if header.get('status')!='ok' or type(size) is not int or not 0<=size<=cap: raise ValueError
+            raw=child.stdout.read(size)
+            if len(raw)!=size: raise ValueError
+            media_type=header.get('media_type')
+            if media_type is not None and not isinstance(media_type,str): raise ValueError
+            result.append((header,raw))
+        except (ValueError,OSError,UnicodeError): pass
+    with child:
+        reader=threading.Thread(target=initial_read,daemon=True)
+        try:
+            child.stdin.write((json.dumps(configured)+'\n').encode()); child.stdin.flush()
+            reader.start(); reader.join(45)
+            if reader.is_alive() or not result: raise AccessFailure('source_reader_protocol_unavailable')
+            header,raw=result[0]
+            if header['status']=='failed': raise AccessFailure(header.get('reason','source_reader_failed'))
+            access=AcquiredSource(child,raw,header.get('media_type'))
+            yield access
+            if not access.finished:
+                access.command(None); child.wait(timeout=5); access.finished=True
+                if child.returncode: raise AccessFailure('source_reader_protocol_unavailable')
+        except (BrokenPipeError,subprocess.TimeoutExpired):
+            raise AccessFailure('source_reader_protocol_unavailable') from None
+        finally:
+            if child.poll() is None: child.kill()
+            child.wait()
+            if reader.is_alive(): reader.join(1)
 
 def decode_payload(row):
     """Decode the existing transport exactly, sharing equal immutable XML values.

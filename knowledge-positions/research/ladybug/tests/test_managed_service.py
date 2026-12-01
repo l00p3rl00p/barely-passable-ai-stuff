@@ -70,19 +70,24 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
         with patch('managed_service.sys.platform',platform),patch('managed_service.check_shared'),patch('managed_service.run') as run:
             run.return_value=CompletedProcess([],1,'','')
             owner=Service(state,a); other=Service(state,b)
-            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'0','JITK_LADYBUG_REMOTE_HOSTS':'other.example'}):
+            readers_a='{"one.example":{"argv":["curl","{url}"]}}'
+            readers_b='{"other.example":{"argv":["curl","{url}"]}}'
+            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'0','JITK_LADYBUG_REMOTE_HOSTS':'other.example','JITK_LADYBUG_SOURCE_READERS':readers_b}):
                 other.start(p)
-            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'1','JITK_LADYBUG_REMOTE_HOSTS':'one.example,two.example'}):
+            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'1','JITK_LADYBUG_REMOTE_HOSTS':'one.example,two.example','JITK_LADYBUG_SOURCE_READERS':readers_a}):
                 owner.start(p)
                 other.start(p,inherit_policy=False)
             assert configured_environment(other.path,other.mac)['JITK_MCP_WORKSPACE']=='0'
             assert configured_environment(other.path,other.mac)['JITK_LADYBUG_REMOTE_HOSTS']=='other.example'
+            assert configured_environment(other.path,other.mac)['JITK_LADYBUG_SOURCE_READERS']==readers_b
             with patch.dict(os.environ,{},clear=True):
                 owner.start(p)
             assert configured_environment(owner.path,owner.mac)['JITK_MCP_WORKSPACE']=='1'
             assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_REMOTE_HOSTS']=='one.example,two.example'
-            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'0','JITK_LADYBUG_REMOTE_HOSTS':''}):
+            assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_SOURCE_READERS']==readers_a
+            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'0','JITK_LADYBUG_REMOTE_HOSTS':'','JITK_LADYBUG_SOURCE_READERS':''}):
                 owner.start(p)
             assert configured_environment(owner.path,owner.mac)['JITK_MCP_WORKSPACE']=='0'
             assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_REMOTE_HOSTS']==''
+            assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_SOURCE_READERS']==''
 print('PASS: selected owner policy persists on upgrade, explicit disable works; unaffected owner policy isolated')

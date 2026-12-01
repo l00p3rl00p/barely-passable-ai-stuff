@@ -19,6 +19,7 @@ fi
 mkdir -p "$build_dir/src"
 cp "$here/Cargo.lock" "$build_dir/Cargo.lock"
 cp "$here/main.rs" "$build_dir/src/main.rs"
+cp "$here/source_access.rs" "$build_dir/src/source_access.rs"
 cp "$upstream/jitk/rust-scanner/omnigraph-writer/src/payload.rs" "$build_dir/src/shared_payload.rs"
 cat > "$build_dir/Cargo.toml" <<EOF
 [package]

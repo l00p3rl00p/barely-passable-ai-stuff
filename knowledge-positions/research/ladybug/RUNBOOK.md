@@ -262,3 +262,17 @@ After upgrade, verify `service-status` and live gateway capabilities. The worksp
 For cross-domain investigations, call the authorized domains independently with their explicit project scope and assemble qualified evidence at the point of use. Do not copy source bodies into the gateway, silently query every domain, or treat previously reinforced leads as factual authority.
 
 Private Dropbox: only when the Mac owner has provider read authorization, use the previously documented provider setup, file ID + revision and exact original locator, now with the ordinary workspace bearer rather than requiring a second admission token. A native reference-only receipt, original span retrieval, and isolated scope are the actual acceptance gates. A cloud connector reading a document is not proof the Mac can fetch those bytes.
+
+### Owner-context source-access checker
+
+The source check is part of the existing Rust adapter. Use the existing installer with the exact verified shared extractor checkout to rebuild that adapter when releasing this change. Do not treat an older binary as support for the new access protocol.
+
+- Direct public HTTPS and the existing exact-ID Dropbox reader retain their established behavior.
+- In ordinary owner workspace mode or a local administrative scan, an allowlisted `https://raw.githubusercontent.com/OWNER/REPO/40_HEX_COMMIT/PATH` locator that receives HTTP 401, 403 or 404 can be read through the installed `gh` CLI. It uses the existing login in the actual owner process, an exact commit/file identity, read-only GitHub API calls and the original bytes. No token is supplied to the MCP. If the CLI cannot read the source, use the application's normal authorization flow in that execution context and retry the same locator. A 404 alone does not establish why access failed.
+- To use another already-authorized CLI, the operator may configure its read-only capability in `JITK_LADYBUG_SOURCE_READERS` as a JSON object keyed by an **exact already-allowlisted HTTPS host**. Each value has `argv` (an executable and literal arguments, with a standalone `{url}` token for the exact locator) and optionally an authoritative `media_type`. No shell command or credentials are supplied by an MCP caller. No service catalogue is required. The configured reader must emit the original file's bytes on stdout, fail nonzero on denial, and not follow unauthorized redirects. For example, for an operator-approved direct HTTP reader using its existing configuration:
+
+```json
+{"source.example":{"argv":["curl","--fail","--silent","--show-error","--proto","=https","{url}"]}}
+```
+
+The managed service preserves this operator policy per database. The CLI is discovered in its actual owner environment (including standard installed-tool paths); a terminal login is not proof of service-context access. Narrow legacy source-admission grants retain their previous rights and do not inherit owner CLI access. Reader failures preserve `source_inaccessible` and add `access.reason`, `access.action`, `access.execution_context`, and observed HTTP status when available. No source bytes or credentials are logged in access errors. Successful references retain their original locator and digest; an unavailable or changed original fails closed. Browser-only sessions and unknown CLI protocols are not automatically supported.
