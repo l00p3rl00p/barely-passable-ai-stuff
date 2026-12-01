@@ -61,7 +61,7 @@ async def main():
             assert 'database_busy' in blocked.stdout, blocked
             async def query(s):
                 init = await s.initialize()
-                assert init.server_info.version == '0.6.12'
+                assert init.server_info.version == '0.6.13'
                 tools = {x.name for x in (await s.list_tools()).tools}
                 assert 'native_skill_ladybug' in tools and 'scan_ladybug' not in tools
                 assert 'create_database_ladybug' not in tools
@@ -82,6 +82,27 @@ async def main():
                 async with ClientSession(r,w) as s:
                     assert await query(s) == x
             print('PASS: two simultaneous clients, same native database, protected token, direct owner blocked, real discovery/retrieval/resources/reconnect')
+        finally:
+            service.terminate()
+            service.wait(timeout=15)
+        # Reopen the identical database and listener after a real SIGTERM.
+        service = subprocess.Popen([binary, 'shared-service', str(port)], env=env)
+        try:
+            for _ in range(100):
+                try:
+                    await asyncio.to_thread(check_shared, db, port)
+                    break
+                except (ValueError, OSError):
+                    assert service.poll() is None
+                    await asyncio.sleep(.1)
+            else:
+                raise AssertionError('Restarted owner not ready')
+            duplicate = subprocess.run([binary,'shared-service',str(port)], env=env, capture_output=True, timeout=15)
+            assert duplicate.returncode != 0
+            async with stdio_client(config) as (r,w):
+                async with ClientSession(r,w) as s:
+                    assert await query(s) == x
+            print('PASS: same database and port after SIGTERM; duplicate owner rejected')
         finally:
             service.terminate()
             service.wait(timeout=15)

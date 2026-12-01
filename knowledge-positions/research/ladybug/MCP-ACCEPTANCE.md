@@ -48,3 +48,18 @@ Reproduce with `python tests/test_shared_mcp.py`, `python tests/test_mcp_skills.
 Independent review of 9dbd605 reproduced three defects: clean dependency installation lacks httpx (SDK 2.3.0 uses httpx2); a copied valid token could route a proxy to another database; shared registration bypassed legacy-name collision rejection. Corrected the SDK transport import, authenticated exact-path binding on each shared HTTP request, same-release startup check and collision rejection. No database schema or knowledge processing changed.
 
 Installed candidate in an isolated environment: actual simultaneous independent stdio proxies against one native database, unauthenticated and wrong-token rejection, competing owner rejection, reconnect, wrong-path rejection even with a copied credential, and direct stdio skill and database-binding regressions passed. Actual Codex CLI registration was verified in isolated CODEX_HOME. Claude CLI and live Mac/cloud connection were not available. Shared mode remains consumer-only; local administrative operations require an appropriate separate execution context after stopping the owner. Request handlers serialize synchronous database operations, so long queries can block other clients; no parallel native execution or cancellation performance is claimed. Populated-corpus acceptance remains outstanding.
+
+## 0.6.13 — native service lifecycle
+
+Executed in isolated Linux Python 3.12 environment: installed package,
+database binding/registration collision regression, stdio skill and search
+regression, two simultaneous authenticated shared MCP clients, actual
+SIGTERM/restart of the same native database and port, duplicate native owner
+rejection, and generated launchd/systemd definitions with stable per-database
+identity and restart throttling. Installer shell syntax and Git whitespace
+checks passed. The service definition tests mock service-manager calls;
+this environment has no active systemd user bus and no launchd. Actual
+service-manager registration, automatic crash restart, repeated Mac install,
+populated-source retrieval, tunnel connection and full SDF-INSTALL-01
+(including automatic rollback of updated runtime files) remain unverified.
+No extractor, emitter, writer, enricher, schema or SDF changes.

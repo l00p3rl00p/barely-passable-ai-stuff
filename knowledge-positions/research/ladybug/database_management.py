@@ -128,7 +128,8 @@ def cli(args):
     print(json.dumps(result))
 
 if __name__ == '__main__':
-    if len(sys.argv) == 4 and sys.argv[1] == 'install-register':
-        print(json.dumps(register_connection(sys.argv[2], sys.argv[3], replace=True)))
+    if len(sys.argv) in (4, 5) and sys.argv[1] == 'install-register':
+        port = int(sys.argv[4]) if len(sys.argv) == 5 and sys.argv[4] != 'stdio' else None
+        print(json.dumps(register_connection(sys.argv[2], sys.argv[3], replace=True, shared_port=port)))
     else:
         cli(sys.argv[1:])

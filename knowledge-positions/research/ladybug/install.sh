@@ -19,6 +19,19 @@ state="$(cd "$state" && pwd)"
 export JITK_HOME="$state"
 JITK_DB="$(uv run --no-project --python 3.12 python "$kit/database_selection.py" "$state" --migrate)"
 export JITK_DB
+managed=0
+port="${JITK_SHARED_PORT:-}"
+service_python=(uv run --no-project --python 3.12 python "$kit/managed_service.py")
+if "${service_python[@]}" available "$state" "$JITK_DB"; then
+  managed=1
+  port="${port:-$("${service_python[@]}" port "$state" "$JITK_DB")}"
+  "${service_python[@]}" stop "$state" "$JITK_DB"
+elif [ "$(uname -s)" = Darwin ]; then
+  echo "No usable launchd GUI domain; run installer in your normal login session." >&2
+  exit 1
+else
+  echo "No active systemd user manager; using existing standalone stdio mode." >&2
+fi
 echo "Selected database: $JITK_DB"
 previous_bin="$(uv tool dir --bin)/jitk-ladybug"
 export UV_TOOL_DIR="$state/tools" UV_TOOL_BIN_DIR="$state/bin"
@@ -135,14 +148,37 @@ for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/s
   done
 done
 retire_legacy_skills remove
+if [ "$managed" = 1 ]; then
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/managed_service.py" start "$state" "$JITK_DB" "$port"
+
+fi
 for client in codex claude antigravity; do
   if [ "$client" = antigravity ]; then
     [ -d "$HOME/.gemini" ] || continue
   else
     command -v "$client" >/dev/null 2>&1 || continue
   fi
-  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/database_management.py" install-register "$JITK_DB" "$client"
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/database_management.py" install-register "$JITK_DB" "$client" "$([ "$managed" = 1 ] && echo "$port" || echo stdio)"
 done
+if [ "$managed" = 1 ]; then
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" - "$bin" "$port" <<'PY_MCP'
+import asyncio, os, sys
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+async def probe():
+    async with stdio_client(StdioServerParameters(command=sys.argv[1], args=['shared-proxy', sys.argv[2]], env=dict(os.environ))) as (r,w):
+        async with ClientSession(r,w) as session:
+            await session.initialize()
+            projects = await session.call_tool('list_projects_ladybug', {})
+            project = projects.structured_content['data']['projects'][0]['project']
+            result = await session.call_tool('search_ladybug', {'scope': {'project': project}, 'query': 'installation verification', 'method': 'ranked'})
+            if result.is_error or result.structured_content['outcome'] != 'completed':
+                raise RuntimeError('Shared MCP retrieval failed')
+            print('Shared MCP retrieval verified (search execution, not populated-corpus acceptance)')
+asyncio.run(probe())
+PY_MCP
+fi
+
 echo "Installed: $bin"
 echo "Database: $JITK_DB"
 if [ -z "$extractor" ]; then

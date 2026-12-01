@@ -1,0 +1,149 @@
+"""Native user service lifecycle for the existing shared MCP owner."""
+import fcntl
+import os
+import plistlib
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from shared_service import database_binding, port_number, check_shared
+
+
+def run(args, check=True):
+    return subprocess.run(args, check=check, capture_output=True, text=True)
+
+
+class Service:
+    def __init__(self, state, db):
+        self.state = Path(state).resolve()
+        self.db = Path(db).resolve()
+        self.name = 'jitk-ladybug-' + database_binding(self.db)[:24]
+        self.mac = sys.platform == 'darwin'
+        self.domain = f'gui/{os.getuid()}'
+        self.label = 'org.jitk.' + self.name
+        self.unit = self.name + '.service'
+        self.path = (Path.home() / 'Library/LaunchAgents' / (self.label + '.plist')
+                     if self.mac else Path.home() / '.config/systemd/user' / self.unit)
+
+    def available(self):
+        if self.mac:
+            return run(['launchctl', 'print', self.domain], False).returncode == 0
+        return bool(shutil.which('systemctl') and
+                    run(['systemctl', '--user', 'show-environment'], False).returncode == 0)
+
+    def loaded(self):
+        if self.mac:
+            return run(['launchctl', 'print', self.domain + '/' + self.label], False).returncode == 0
+        return run(['systemctl', '--user', 'is-active', '--quiet', self.unit], False).returncode == 0
+
+    def stop(self):
+        if self.mac:
+            if self.loaded():
+                run(['launchctl', 'bootout', self.domain + '/' + self.label])
+        elif self.path.exists() or self.loaded():
+            run(['systemctl', '--user', 'stop', self.unit])
+        # Never remove a lock file: its inode is the native ownership guard.
+        deadline = time.monotonic() + 30
+        if not self.db.exists():
+            return
+        with self.db.with_suffix(self.db.suffix + '.lock').open('a') as lock:
+            while True:
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    return
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        raise RuntimeError('Database still owned: close direct MCP clients before upgrading')
+                    time.sleep(.2)
+
+    def configured_port(self):
+        if not self.path.exists():
+            return 8765
+        if self.mac:
+            return port_number(plistlib.loads(self.path.read_bytes())['ProgramArguments'][-1])
+        for line in self.path.read_text().splitlines():
+            if line.startswith('ExecStart='):
+                return port_number(line.rsplit(' ', 1)[-1].strip('"'))
+        raise ValueError('Managed service has no configured port')
+
+    def start(self, port):
+
+        port = port_number(port)
+        # Fail before installing a restart loop against an unrelated listener.
+        with socket.socket() as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind(('127.0.0.1', port))
+        binary = self.state / 'bin/jitk-ladybug'
+        env = {'JITK_HOME': str(self.state), 'JITK_DB': str(self.db)}
+        for key in ('JITK_PDFIUM_LIB', 'JITK_LADYBUG_EXTRACTOR'):
+            if os.environ.get(key):
+                env[key] = os.environ[key]
+        log = self.state / (self.name + '.log')
+        log.touch(mode=0o600, exist_ok=True)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        if self.mac:
+            data = plistlib.dumps({'Label': self.label, 'ProgramArguments': [str(binary), 'shared-service', str(port)],
+                                   'EnvironmentVariables': env, 'RunAtLoad': True, 'KeepAlive': True,
+                                   'ThrottleInterval': 10, 'ExitTimeOut': 30,
+                                   'StandardOutPath': str(log), 'StandardErrorPath': str(log)})
+        else:
+            def quote(s):
+                if any(c in s for c in '\n\r\x00'):
+                    raise ValueError('Invalid newline in service path')
+                return '"' + s.replace('\\', '\\\\').replace('"', '\\"').replace('%', '%%').replace('$', '$$') + '"'
+            data = ('[Unit]\nDescription=Ladybug JITK shared MCP\nStartLimitIntervalSec=60\nStartLimitBurst=5\n'
+                    '[Service]\nType=simple\nRestart=always\nRestartSec=10\nKillMode=control-group\nTimeoutStopSec=30\n'
+                    + ''.join('Environment=' + quote(k+'='+v)+'\n' for k,v in env.items())
+                    + 'ExecStart=' + ' '.join(map(quote, [str(binary), 'shared-service', str(port)])) + '\n'
+                    + 'StandardOutput=append:' + str(log).replace('%', '%%') + '\nStandardError=inherit\n'
+                    '[Install]\nWantedBy=default.target\n').encode()
+        if self.loaded():
+            raise RuntimeError('Managed owner already running; stop it before replacing')
+        tmp = self.path.with_suffix(self.path.suffix + '.tmp')
+        tmp.write_bytes(data)
+        tmp.chmod(0o600)
+        tmp.replace(self.path)
+        if self.mac:
+            run(['launchctl', 'enable', self.domain + '/' + self.label])
+            run(['launchctl', 'bootstrap', self.domain, str(self.path)])
+        else:
+            run(['systemctl', '--user', 'daemon-reload'])
+            run(['systemctl', '--user', 'enable', '--now', self.unit])
+        deadline = time.monotonic() + 30
+        try:
+            while True:
+                try:
+                    check_shared(self.db, port)
+                    break
+                except (ValueError, OSError):
+                    if time.monotonic() >= deadline:
+                        raise RuntimeError(f'Shared MCP failed readiness; inspect {log}')
+                    time.sleep(.5)
+        except BaseException:
+            if self.mac:
+                run(['launchctl', 'bootout', self.domain + '/' + self.label], False)
+            else:
+                run(['systemctl', '--user', 'disable', '--now', self.unit], False)
+            raise
+
+
+def main():
+    op, state, db, *args = sys.argv[1:]
+    service = Service(state, db)
+    if op == 'available':
+        sys.exit(0 if service.available() else 1)
+    if op == 'port':
+        print(service.configured_port())
+    elif op == 'stop':
+        service.stop()
+    elif op == 'start':
+        service.start(args[0])
+    else:
+        raise ValueError('Unknown service operation')
+
+
+if __name__ == '__main__':
+    main()

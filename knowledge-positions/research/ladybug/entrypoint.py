@@ -25,6 +25,22 @@ def main():
     if sys.argv[1] in ('databases', 'create-database', 'register-database', 'register-shared'):
         from database_management import cli
         return cli(sys.argv[1:])
+    if sys.argv[1] in ('service-start', 'service-stop', 'service-status'):
+        from managed_service import Service
+        service = Service(state, selected_database(state))
+        if not service.available():
+            raise SystemExit('Native user service manager is unavailable')
+        if sys.argv[1] == 'service-stop':
+            service.stop()
+        elif sys.argv[1] == 'service-start':
+            service.start(sys.argv[2] if len(sys.argv) == 3 else service.configured_port())
+        else:
+            from shared_service import check_shared
+            if not service.loaded():
+                raise SystemExit('Managed service is not running')
+            check_shared(service.db, service.configured_port())
+            print(json.dumps({'database': str(service.db), 'port': service.configured_port(), 'status': 'ready'}))
+        return
     if sys.argv[1] in ('shared-service', 'shared-proxy'):
         from shared_service import port_number, serve_shared, proxy_shared
         if len(sys.argv) != 3:
