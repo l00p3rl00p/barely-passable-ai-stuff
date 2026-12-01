@@ -741,7 +741,7 @@ def serve(kit):
         async with stdio_server() as (r,w): await server.run(r,w,server.create_initialization_options())
     asyncio.run(run())
 
-def serve_http(kit,port):
+def serve_http(kit,port,binding=None):
     """Optional loopback-only consumer transport; reuse exactly the stdio server."""
     import hmac, os
     import uvicorn
@@ -768,5 +768,7 @@ def serve_http(kit,port):
         authorization=dict(scope['headers']).get(b'authorization',b'')
         if not hmac.compare_digest(authorization,('Bearer '+token).encode()):
             await JSONResponse({'error':'unauthorized'},status_code=401)(scope,receive,send); return
+        if binding is not None and not hmac.compare_digest(dict(scope['headers']).get(b'x-jitk-database-binding',b''),binding.encode()):
+            await JSONResponse({'error':'database_binding_mismatch'},status_code=403)(scope,receive,send); return
         await manager.handle_request(scope,receive,send)
     uvicorn.run(app,host='127.0.0.1',port=port,log_level='warning',access_log=False)

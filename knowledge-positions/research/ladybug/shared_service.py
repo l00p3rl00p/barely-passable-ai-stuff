@@ -1,5 +1,7 @@
 """One native owner; local stdio clients forward the existing MCP protocol."""
 import os
+import hashlib
+import json
 import secrets
 import stat
 from pathlib import Path
@@ -10,6 +12,10 @@ def port_number(value):
     if not 1 <= port <= 65535:
         raise ValueError('Invalid shared MCP port')
     return port
+
+
+def database_binding(db):
+    return hashlib.sha256(os.fsencode(Path(db).resolve())).hexdigest()
 
 
 def token_file(db):
@@ -45,25 +51,26 @@ def serve_shared(db, root, authority, port):
     kit = Kit(db, root, authority)
     try:
         os.environ['JITK_MCP_TOKEN'] = token_for(db, create=True)
-        serve_http(kit, port)
+        serve_http(kit, port, binding=database_binding(db))
     finally:
         kit.close()
 
 
 def check_shared(db, port):
     from mcp.types import LATEST_PROTOCOL_VERSION
-    import httpx
+    import httpx2 as httpx
     token = token_for(db)
     try:
         with httpx.Client(trust_env=False, timeout=5) as http:
             response = http.post(f'http://127.0.0.1:{port}/mcp',
-                headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/json, text/event-stream'},
+                headers={'Authorization': 'Bearer ' + token, 'X-JITK-Database-Binding': database_binding(db), 'Accept': 'application/json, text/event-stream'},
                 json={'jsonrpc': '2.0', 'id': 1, 'method': 'initialize',
                       'params': {'protocolVersion': LATEST_PROTOCOL_VERSION, 'capabilities': {},
                                  'clientInfo': {'name': 'jitk-registration-check', 'version': '1'}}})
             response.raise_for_status()
             result = response.json()['result']
-            if result['serverInfo']['name'] != 'just-in-time-knowledge-ladybug':
+            version = json.loads(Path(__file__).with_name('implementation.json').read_text())['implementation_version']
+            if result['serverInfo']['name'] != 'just-in-time-knowledge-ladybug' or result['serverInfo']['version'] != version:
                 raise ValueError('Unexpected shared MCP identity')
     except (httpx.HTTPError, KeyError, ValueError) as exc:
         raise ValueError('Selected shared MCP is not ready on the specified loopback port') from exc
@@ -72,12 +79,14 @@ def check_shared(db, port):
 def proxy_shared(db, port):
     """Forward MCP session messages, never open a native database in this process."""
     import anyio
-    import httpx
+    import httpx2 as httpx
     from mcp.client.streamable_http import streamable_http_client
     from mcp.server.stdio import stdio_server
 
+    check_shared(db, port)
+
     async def run():
-        async with httpx.AsyncClient(headers={'Authorization': 'Bearer ' + token_for(db)},
+        async with httpx.AsyncClient(headers={'Authorization': 'Bearer ' + token_for(db), 'X-JITK-Database-Binding': database_binding(db)},
                                      trust_env=False, timeout=120) as http:
             async with streamable_http_client(f'http://127.0.0.1:{port}/mcp', http_client=http) as (remote_read, remote_write):
                 async with stdio_server() as (local_read, local_write):

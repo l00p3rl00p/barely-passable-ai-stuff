@@ -6,7 +6,7 @@ import shutil
 import socket
 import subprocess
 import tempfile
-import httpx
+import httpx2 as httpx
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
@@ -39,12 +39,29 @@ async def main():
             assert (Path(str(db)+'.mcp-token').stat().st_mode & 0o777) == 0o600
             from jitk_ladybug_runtime.shared_service import check_shared
             await asyncio.to_thread(check_shared, db, port)
+            # Even a copied valid token must not permit wrong database routing.
+            other = Path(d) / 'other' / db.name
+            other.parent.mkdir()
+            other.write_bytes(b'not opened by a proxy')
+            other_token = Path(str(other)+'.mcp-token')
+            other_token.write_bytes(Path(str(db)+'.mcp-token').read_bytes())
+            other_token.chmod(0o600)
+            try:
+                await asyncio.to_thread(check_shared, other, port)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError('wrong database binding accepted')
+            rejected = subprocess.run([binary,'shared-proxy',str(port)], env=dict(env,JITK_DB=str(other)), capture_output=True, text=True)
+            assert rejected.returncode != 0 and 'not ready' in rejected.stderr
+            assert other.read_bytes()==b'not opened by a proxy'
+
             # The actual direct CLI must not open a second native owner.
             blocked = subprocess.run([binary,'status'], env=env, capture_output=True, text=True)
             assert 'database_busy' in blocked.stdout, blocked
             async def query(s):
                 init = await s.initialize()
-                assert init.server_info.version == '0.6.11'
+                assert init.server_info.version == '0.6.12'
                 tools = {x.name for x in (await s.list_tools()).tools}
                 assert 'native_skill_ladybug' in tools and 'scan_ladybug' not in tools
                 assert 'create_database_ladybug' not in tools

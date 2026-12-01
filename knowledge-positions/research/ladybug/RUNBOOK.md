@@ -67,7 +67,7 @@ messages to the same service using the SDK transport; it never opens the
 database in each client. The owner creates a mode-0600 token alongside the
 selected database; the proxy reads it locally. Never print or share that
 token. The service stays loopback-only, rejects unauthenticated requests,
-and exposes only the existing remote consumer tool set (including skills);
+and checks the exact selected database binding on every request. Use canonical names for service and registration; a legacy naming collision is rejected. It exposes only the existing remote consumer tool set (including skills);
 local administrative/database-management CLI operations still require an
 appropriate local context. For a private OpenAI Secure MCP Tunnel, configure
 its local stdio command to run `jitk-ladybug shared-proxy 8765` with the same

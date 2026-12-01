@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from database_selection import selected_database
-from database_management import named_database, list_databases, register_database
+from database_management import named_database, list_databases, register_database, register_connection
 
 
 def test_database_binding():
@@ -49,6 +49,12 @@ def test_database_binding():
             assert 'shares an MCP name' in str(exc)
         else:
             raise AssertionError('ambiguous registration accepted')
+        try:
+            register_connection(legacy, 'codex', replace=True, shared_port=8765)
+        except ValueError as exc:
+            assert 'shares an MCP name' in str(exc)
+        else:
+            raise AssertionError('ambiguous shared registration accepted')
         assert legacy.read_bytes() == b'old' and canonical.read_bytes() == b'new'
 
 

@@ -63,7 +63,7 @@ def register_connection(path, client, replace=False, shared_port=None):
     connection = canonical_name(stem)
     if not path.is_file():
         raise ValueError('Create the database first')
-    if not replace and stem != connection and path.with_name(connection + '.lbdb').exists():
+    if (not replace or shared_port is not None) and stem != connection and path.with_name(connection + '.lbdb').exists():
         raise ValueError('Legacy database shares an MCP name with a canonical database; select its explicit path or rename it before registration')
     binary = home() / 'bin/jitk-ladybug'
     if not binary.is_file():
