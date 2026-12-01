@@ -33,3 +33,9 @@ skill, and guide an agent to the appropriate supported operation. Native
 implementation differs by target; do not introduce a second execution layer
 or widen a consumer's authorization to provide guidance. Verify missing target,
 ambiguous request, denied execution and independent reconnect behavior.
+
+
+## Evolving knowledge and continuation (SDF 1.6.0)
+
+- [ ] MCP-13 Execute a real authorized search of more than 200 matching KPs. Verify default 50, explicit 20/50/57/200 and out-of-bound behavior, bounded wire size, stable next pages without omissions/duplicates within the available result set, matching/returned counts and explicit truncation, no repeated source read/rank on continuation, fast running receipt/poll for a deliberately slow real source, exact scope/binding/expiry/change refusal, no persistent duplicate source/index or read-side touch. Record actual transport latency, native acquisition/observation/rank/evidence time and returned bytes. Repeat through intended installed client when applicable; a local fixture is not live corpus acceptance.
+- [ ] MCP-14 Execute at least two adaptive combinations over admitted KPs: choose a next query/method from prior returned IDs/evidence; use deterministic native or caller-side filtering/graph computation rather than per-record model processing. Include a no-result or contradictory/insufficient-evidence case and a stop decision. Verify correct original evidence, bounded relationships, read-only identity/touch preservation, and existing evidence-qualified deterministic/intelligence enrichment boundaries. Document actual available combinations, unsupported methods/continuations, and which proposed discoveries remain unqualified. Neither similarity nor caller inference alone becomes persistent truth. No prescribed sequence; distinguish capability/fixture verification from a real user investigation.

@@ -123,3 +123,8 @@ Execute [SDF-ARCH-01](single-source-checklist.md) and [SDF-MCP-02](mcp-operation
 ### SDF 1.5.0 mandatory installation acceptance
 
 Execute [SDF-INSTALL-01](install-update-checklist.md) for every distributed kit. Routine compatible updates replace runtime files and skills, not the database.
+
+
+### SDF 1.6.0 evolving knowledge acceptance
+
+Execute MCP-13 and MCP-14 in the [operational MCP checklist](mcp-operational-checklist.md#evolving-knowledge-and-continuation-sdf-160) where applicable; library-only targets exercise equivalent public retrieval/continuation and deterministic composition. Preserve source evidence, UKC/1 identity and lifecycle. New capability tests do not replace prior acceptance gates.

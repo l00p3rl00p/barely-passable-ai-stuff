@@ -42,6 +42,8 @@ When an intended JITK installation exists, ground unfamiliar connections in live
 
 A source position is not automatically permission to read it. A similarity result is not an established relationship. Keep the original source, identity, position and provenance attached to any finding; preserve uncertainty.
 
+When the live search supports continuation, request the normal 50 KPs (up to 200 when useful). Poll a running receipt and use the ready page's next cursor with the same selection instead of repeating the expensive search. Inspect matching count, coverage, page limits and source verification time. Accumulate only useful working KPs and delegate deterministic filtering, comparison, joins or graph computation to available code/native tools. Choose the next query or method from that evolving evidence; no prescribed sequence or obligation to exhaust the matches. Stop when sufficient. A temporary edge, similarity, or useful hypothesis is not a persistent fact: use selected deterministic enrichment only for native rule-backed deltas, or the existing qualified intelligence-enrichment operation when evidence and authority support it.
+
 ## Let knowledge evolve through use
 
 When work reveals a **new, reusable finding**, verify it against its source. If an authorized recording mechanism exists, preserve the finding and any qualified relationships with their evidence. Prefer refining what was actually touched over reprocessing everything. Never overwrite the original, invent edges, or assume a failed write succeeded. If no write capability is available, return the finding with its source so it can be retained deliberately.

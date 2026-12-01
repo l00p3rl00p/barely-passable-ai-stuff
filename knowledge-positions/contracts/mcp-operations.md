@@ -34,7 +34,7 @@ In addition to common scope and mutation request_id, the following inputs and su
 | get | R | id | record (UKC logical record object) |
 | resolve | R | id | source (object: original span, locator, version and integrity evidence) |
 | neighbors | R | id, filters? (object: relation types?, direction?, limit?) | edges (array of qualified/observed edge objects with canonical IDs and evidence) |
-| search | R | query (string), method (string from advertised exact/structural/graph/lexical/fuzzy/vector methods), options? (object: limit?, method-specific documented parameters?) | results (array of objects: id, method, source pointer, evidence/score where applicable) |
+| search | R | query (string), method (string from advertised exact/structural/graph/lexical/fuzzy/vector methods), options? (object: limit?, cursor? where advertised, method-specific documented parameters?) | results (array of objects: id, method, source pointer, evidence/score where applicable), coverage? and pagination? as advertised |
 | export_okf | R | ids (array) | assets (array of portable OKF assets with verifiable native payloads) |
 | import_okf | C/A | assets (array) | receipt (object: admitted identities, preservation checks, conflicts) |
 | verify | R | ids (array) | findings (array), valid (boolean) |
@@ -95,3 +95,13 @@ The same request shape applies to any destination. Actual runtime results and su
 ## SDF 1.4.0 operational requirement
 
 The [mandatory operational MCP checklist](../conformance/mcp-operational-checklist.md) extends acceptance without removing or changing existing canonical calls. Compatible documented method-specific parameters may compose bounded methods, traversal and ranking in a single request. Capability discovery must describe real supported algorithms and prerequisites; lexical discovery is an explicit last resort, not an automatic fallback.
+
+
+## Search continuation and evolving knowledge
+
+SDF 1.6.0 extends the existing search contract compatibly in shape; it does not introduce a new canonical operation or UKC field. For pageable retrieval, capabilities MUST describe supported methods, page default (50) and maximum (200), applicable bounds, cursor lifetime, source currency policy, and a self-contained initial/poll/next-page example. All search results MUST respect the caller's limit and maximum of 200 KPs. Explicitly report lower native/transport bounds.
+
+- Initial: `search(query, method, options:{limit:50, ...selection}, scope)`. If slow, return `outcome:running`, an operation ID and advertised polling handle; no empty completed result.
+- Page/poll: use the same scope, query and method, unchanged selection/ranking options and the advertised opaque cursor (for example `options.cursor`). An implementation may support changing page size between ready pages. Ready data identifies matching count where computed, positions returned, offset/remaining or equivalent, next cursor and exhaustion; coverage describes the sources searched independently of page size. Report truncation/candidate bounds rather than claiming corpus completeness.
+- Handles bind the exact authorized result set, tenant/domain and source versions. Repeat of the same page is stable, does not advance hidden state, and never starts a new search. A missing/expired/changed/mismatched handle returns a typed failure. Do not persist originals or a parallel knowledge representation for continuation. Verify selected evidence freshness at its declared time; a fresh independent resolve still uses the original.
+- Publish actual combinations and native deterministic operations for evolving investigations. The caller may use retrieved canonical IDs and its own deterministic computation to determine its next lookup; no fixed retrieval sequence. Persist only qualified enrichment through the existing controlled operations. See [the retrieval contract](../methods/retrieval.md#evolving-knowledge-and-result-continuation) and [MCP-13–14](../conformance/mcp-operational-checklist.md#evolving-knowledge-and-continuation-sdf-160).
