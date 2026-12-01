@@ -33,7 +33,7 @@ def export_existing(executable, state):
         code = result.get('code', 'unknown')
         message = result.get('message', result.get('detail', 'Unexpected inventory response'))
         if code == 'database_busy':
-            raise ValueError(f'{db.name} is in use. Close all MCP clients/services accessing this database, then rerun the installer. No database was changed.')
+            raise ValueError(f'{db.name} is in use. Close the IDE or MCP client currently using this database to release its MCP connection, then rerun the installer. Other IDEs can remain open. No database was changed.')
         raise ValueError(f'Source inventory failed ({code}): {message}. No database was reset.')
     return write_inventory(db, root, 'jitk', result)
 
