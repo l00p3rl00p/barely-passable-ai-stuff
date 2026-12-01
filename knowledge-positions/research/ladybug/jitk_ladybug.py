@@ -1272,7 +1272,7 @@ class Kit:
         if not 0<=start<=end<=len(raw) or sha(raw[start:end])!=r['evidence']['span_sha256']:return 'corrupt_record'
         return 'exact'
     def maintain(self,scope: str='.',apply: bool=False):
-        if apply and not self.admin: raise PermissionError('admin required')
+        # Routine reconciliation is not a reset or an administrative operation.
         issues=[]; snapshot=self.audit_snapshot(); key=self.key(self.path(scope))
         selected=lambda source: key=='.' or source==key or isinstance(source,str) and source.startswith(key+'/')
         records=[r for r in snapshot['records'].values() if selected(r['source']['key'])]
@@ -1484,8 +1484,8 @@ class Kit:
                 expected=self.make_records(r['source']['key'],raw,stored) if native_matches else self.make_records(r['source']['key'],raw,obs)
             except (ValueError,KeyError,TypeError,AttributeError):
                 native_matches=False; expected=self.make_records(r['source']['key'],raw,obs)
-            cache[key]=(native_matches,{x['id']:x for x in expected})
-        native_matches,expected_records=cache[key]
+            cache[key]=(native_matches,{x['id']:x for x in expected},markdown_group(obs) if any(x['kind']=='markdown_event' for x in expected) else None)
+        native_matches,expected_records,groups=cache[key]
         if not native_matches: issues.append('native_payload_mismatch')
         expected=expected_records.get(id)
         if expected is None: return issues+['invalid_identity']
@@ -1510,6 +1510,13 @@ class Kit:
                 if edge.get('evidence',{}).get('reference_version') not in (None,other['source']['version']): issues.append('relation_version_mismatch')
                 if dump(edge) not in actual_edges: issues.append('missing_edge')
             except ValueError: issues.append('unresolved_relation')
+        if status=='exact' and r['lifecycle']['touch']>0:
+            group=self.deterministic_group_edge(r,groups=groups)
+            declared_groups={dump(e) for e in r['relations'] if e['origin']=='deterministic-enrichment' and e['predicate']=='part_of'}
+            expected_groups={dump(group)} if group else set()
+            if declared_groups!=expected_groups: issues.append('deterministic_scope_mismatch')
+            if r['proximity'].get('input_sha256')!=sha(self.search_text(r)):
+                issues.append('deterministic_access_unverified')
         if r['proximity'].get('status')=='known':
             text=self.search_text(r)
             if r['proximity'].get('space')!=SPACE or r['proximity'].get('input_sha256')!=sha(text) or r['proximity'].get('vector')!=vector(text): issues.append('vector_profile_mismatch')

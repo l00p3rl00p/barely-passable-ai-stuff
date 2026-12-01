@@ -42,9 +42,8 @@ async def main():
                     assert answer['data']['skill_guidance']['name']=='jitk'
                     wrong = await call('search',{'scope':{'project':'other'},'query':'x','method':'ranked'})
                     assert wrong['errors'][0]['code']=='invalid_scope'
-                    forbidden = await call('maintain',{'scope':scope,'apply':True})
-                    assert forbidden['errors'][0]['code']=='unauthorized'
-                    assert forbidden['data']['skill_guidance']['name']=='jitk-ladybug'
+                    refreshed = await call('maintain',{'scope':scope,'apply':True})
+                    assert refreshed['outcome']=='completed' and refreshed['data']['verification']['valid']
                     assert 'skill_guidance' not in (await call('list_projects',{}))['data']
                     bundle = (await call('native_skill',{'name':'jitk-ladybug'}))['data']['skills']
                     assert [x['name'] for x in bundle]==['jitk','jitk-ladybug']

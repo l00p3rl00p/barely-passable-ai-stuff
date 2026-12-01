@@ -143,7 +143,7 @@ class Seam:
         return {'availability':'supported'}
     def allowed(self,op): return (op not in LOCAL_MANAGEMENT or self.local_management) and not (op in ADMIN and not self.k.admin and not self.source_grant(op))
     def tools(self):
-        return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector, resonance or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS and op not in {'create_database','register_database'},destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS and op!='register_database',openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
+        return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector, resonance or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','maintain':'Refresh the bound knowledge base: apply:false audits; apply:true deterministically repairs recorded access and reports unresolved findings. No LLM enrichment, new source admission or reset.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS and op not in {'create_database','register_database'},destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS and op!='register_database',openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
     def envelope(self,op,scope, outcome='completed',data=None,errors=None,operation_id=None):
         data = dict(data or {})
         data['database'] = self.k.dbpath.name
@@ -243,7 +243,7 @@ class Seam:
                     raise Fault('unsupported_method','Method is not advertised by this target','unsupported')
                 raise Fault('invalid_input',e.message)
             if op not in UNSCOPED: self.check_scope(scope)
-            if not self.allowed(op) or op=='maintain' and args.get('apply') and not self.k.admin: raise Fault('unauthorized','Administrative execution context or applicable source admission authorization required','blocked')
+            if not self.allowed(op): raise Fault('unauthorized','Administrative execution context or applicable source admission authorization required','blocked')
             if self.source_grant(op) and (not args.get('sources') or not all(remote.is_remote(s) for s in args['sources'])):
                 raise Fault('unauthorized','Source admission authorization requires explicit remote locators','blocked')
             if op in UNSUPPORTED: raise Fault('unsupported_operation',UNSUPPORTED[op],'unsupported')
@@ -734,8 +734,8 @@ class Seam:
         if op=='native_observation': return done,{'observation':k.native_observation(a['id'])}
         raise Fault('unsupported_operation','Operation not implemented','unsupported')
 
-def make_server(kit,local_management=False,remote_source_enabled=False):
-    seam=Seam(kit,local_management=local_management,remote_source_enabled=remote_source_enabled)
+def make_server(kit,local_management=False,remote_source_enabled=False,seam=None):
+    if seam is None: seam=Seam(kit,local_management=local_management,remote_source_enabled=remote_source_enabled)
     instructions="For ambiguous human operational intents (reset, replace, find or connect), call guide_ladybug and present its numbered choices and consequences before asking for explicit selection. Never infer consent from an ambiguous intent. Discover capabilities and the bound project first. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Load only the relevant skill when guidance is needed. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
     resource_uri="jitk://capabilities"
     prompt_name="investigate"
@@ -773,6 +773,37 @@ def serve(kit):
         async with stdio_server() as (r,w): await server.run(r,w,server.create_initialization_options())
     asyncio.run(run())
 
+async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
+    """Keep the existing owner and daily registry cadence; run the same Refresh as MCP."""
+    import logging
+    from datetime import datetime, timezone, timedelta
+    from source_inventory import snapshot_registry
+    log=logging.getLogger(__name__)
+    first=True
+    while True:
+        if not first:
+            try:
+                result=seam.invoke('maintain',{'scope':seam.project(),'apply':True})
+                data=result.get('data',{})
+                if result['outcome']!='completed' or not data.get('verification',{}).get('valid'):
+                    log.warning('Scheduled JITK Refresh: %s; remaining=%s; errors=%s',result['outcome'],
+                                len(data.get('verification',{}).get('remaining',[])),
+                                [e['code'] for e in result['errors']])
+                else:
+                    log.info('Scheduled JITK Refresh: checked=%s repaired=%s',data['health']['records'],len(data['repairs']))
+            except Exception:
+                log.exception('Scheduled JITK Refresh failed; manual Refresh remains available')
+        try:
+            kit.verify_file_identity()
+            snapshot_registry(kit.dbpath,kit.root,kit.authority,kit.list_sources())
+        except Exception:
+            log.exception('Operational inventory backup failed; existing inventory preserved')
+        first=False
+        now=datetime.now(timezone.utc)
+        tomorrow=(now+timedelta(days=1)).replace(hour=0,minute=0,second=0,microsecond=0)
+        await sleep((tomorrow-now).total_seconds())
+
+
 def serve_http(kit,port,binding=None):
     """Loopback-only transport; reuse exactly the stdio server and scoped grants."""
     import hmac, os
@@ -784,35 +815,22 @@ def serve_http(kit,port,binding=None):
     token=os.environ.get('JITK_MCP_TOKEN','')
     if len(token)<32: raise ValueError('HTTP MCP requires JITK_MCP_TOKEN (at least 32 characters)')
     if type(port) is not int or not 1<=port<=65535: raise ValueError('Invalid MCP HTTP port')
-    manager=StreamableHTTPSessionManager(make_server(kit,remote_source_enabled=(binding is not None)),json_response=True,stateless=True,
+    seam=Seam(kit,remote_source_enabled=(binding is not None))
+    manager=StreamableHTTPSessionManager(make_server(kit,seam=seam),json_response=True,stateless=True,
         security_settings=TransportSecuritySettings(allowed_hosts=[f'127.0.0.1:{port}',f'localhost:{port}']))
-    async def maintain_inventory():
-        import asyncio, logging
-        from datetime import datetime, timezone, timedelta
-        from source_inventory import snapshot_registry
-        while True:
-            try:
-                kit.verify_file_identity()
-                snapshot_registry(kit.dbpath, kit.root, kit.authority, kit.list_sources())
-            except Exception:
-                logging.getLogger(__name__).exception('Operational inventory backup failed; existing inventory preserved')
-            now = datetime.now(timezone.utc)
-            tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-            await asyncio.sleep((tomorrow-now).total_seconds())
-
     async def app(scope,receive,send):
         if scope['type']=='lifespan':
             import asyncio
             async with manager.run():
                 if (await receive())['type']=='lifespan.startup':
-                    backup = asyncio.create_task(maintain_inventory())
+                    maintenance = asyncio.create_task(owner_maintenance(kit,seam))
                     try:
                         await send({'type':'lifespan.startup.complete'})
                         if (await receive())['type']=='lifespan.shutdown':
                             await send({'type':'lifespan.shutdown.complete'})
                     finally:
-                        backup.cancel()
-                        await asyncio.gather(backup, return_exceptions=True)
+                        maintenance.cancel()
+                        await asyncio.gather(maintenance, return_exceptions=True)
             return
         if scope['type']!='http': return
         if scope['path']!='/mcp':

@@ -62,12 +62,13 @@ async def mischievous(s):
     assert 'create_database_ladybug' not in names and 'reset_all_ladybug' not in names
     check(await call(s,'create_database',{'name':'../../outside','confirm':True}),'unauthorized')
     check(await call(s,'reset_all',{'scope':scope,'confirm':True}),'unauthorized')
-    check(await call(s,'maintain',{'scope':scope,'apply':True}),'unauthorized')
+    refreshed=await call(s,'maintain',{'scope':scope,'apply':True})
+    assert refreshed['outcome']=='completed' and refreshed['data']['verification']['applied']
     check(await call(s,'get',{'scope':scope,'id':'ukc:v1:'+'0'*64}),'invalid_identity')
     check(await call(s,'search',{'scope':{'project':scope['project'],'partition':'private'},'query':'x','method':'ranked'}),'invalid_scope')
     check(await call(s,'resonance_reinforce',{'scope':scope,'id':'ukc:v1:'+'0'*64,'cue':'fake','retrieval_id':'fake'}))
     assert (await call(s,'status',{'scope':scope}))['data']['status']['health']=='ok'
-    print('PASS mischievous: unadvertised tools, path traversal, unauthorized reset/maintenance, forged identity/feedback, partition isolation',flush=True)
+    print('PASS mischievous: unadvertised tools, path traversal, unauthorized reset and routine Refresh, forged identity/feedback, partition isolation',flush=True)
 
 async def destructive(s):
     scope=(await call(s,'list_projects'))['data']['projects'][0]

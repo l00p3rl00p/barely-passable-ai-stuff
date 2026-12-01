@@ -41,3 +41,11 @@ The remaining operational gate is to upgrade the intended Mac owner using the ve
 **Keep the objective:** Sources and accepted discoveries are durable. Projections are disposable. Use the existing installer and native capabilities; do not turn an upgrade into a redesign or a database-preservation project.
 
 Current operational instructions: [README](README.md), [runbook](RUNBOOK.md), [target skill](skills/jitk-ladybug/SKILL.md).
+
+## 2026-12-01 — Refresh is routine, not an administrative or intelligence operation
+
+The original consumer-only apply guard treated deterministic recovery of ordinary knowledge access as an administrative privilege. The mission is useful access to knowledge when needed; database projections are disposable and routine repair must not be reserved for a host administrator. The owner's existing authentication and exact database/project binding are sufficient for the bounded, nondestructive Refresh. Do not add a role, credential, generic repair service, or intelligence queue to preserve an incidental implementation gate.
+
+Ladybug's native automatic checkpoint is already enabled; the shared owner already maintained a daily inventory. Reuse both mechanisms, adding the same existing `maintain(apply:true)` to the daily task, and leave manual `maintain(apply:false)` for audit. Verify actual deterministic access on touched records; missing or stale evidence is a reportable finding, not permission to invent a discovery, enrich untouched knowledge, or automatically ask an LLM to fix it. Restore recorded verified relationships/vectors and retained accepted findings using the native maintainer. Never conflate engine checkpoint with physical compaction, ordinary refresh with a reset, or successful execution with all checks passing.
+
+The separate knowledge-access use cases remain deferred in Roadmap 2; no role/credential or provider authorization redesign is part of this correction.

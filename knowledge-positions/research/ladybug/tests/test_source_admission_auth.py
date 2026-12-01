@@ -154,10 +154,12 @@ async def main():
                 assert invalid_mode['outcome']=='partial' and invalid_mode['errors'][0]['code']=='invalid_source_mode',invalid_mode
                 assert (await call(consumer,'scan',private_args))['outcome']=='blocked'
                 for operation, operation_args in [('reset_all',{'confirm':True}),
-                                                  ('maintain',{'apply':True}),
                                                   ('enrich_deterministic',{})]:
                     blocked = await call(scoped,operation,{'scope':scope,**operation_args})
                     assert blocked['outcome']=='blocked' and blocked['errors'][0]['code']=='unauthorized', blocked
+                for token in (consumer,scoped):
+                    refreshed=await call(token,'maintain',{'scope':scope,'apply':True})
+                    assert refreshed['outcome']=='completed' and refreshed['data']['verification']['applied']
                 assert (await call(scoped,'list_sources',{'scope':scope}))['data']['sources']==[]
                 assert local.read_text()=='Do not admit this local source'
 
