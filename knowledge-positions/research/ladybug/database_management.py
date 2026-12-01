@@ -23,7 +23,7 @@ def named_database(name):
 
 
 def list_databases(active=None):
-    return [{'name': p.stem, 'active': p.resolve() == active}
+    return [{'name': p.stem, 'mcp_name': 'jitk-' + p.stem, 'active': p.resolve() == active}
             for p in sorted(home().glob('*.lbdb')) if p.is_file() and not p.is_symlink()]
 
 
@@ -51,6 +51,7 @@ def register_connection(path, client, replace=False):
     stem = path.stem
     if not re.fullmatch(r'[A-Za-z0-9_-]+', stem):
         raise ValueError('Database name must be a valid MCP name')
+    connection = 'jitk-' + stem
     if not path.is_file():
         raise ValueError('Create the database first')
     binary = home() / 'bin/jitk-ladybug'
@@ -63,18 +64,18 @@ def register_connection(path, client, replace=False):
     if client == 'codex':
         cmd = shutil.which('codex')
         if not cmd: raise ValueError('Codex not installed')
-        if not replace and subprocess.run([cmd, 'mcp', 'get', stem], capture_output=True).returncode == 0:
+        if not replace and subprocess.run([cmd, 'mcp', 'get', connection], capture_output=True).returncode == 0:
             raise ValueError('Connection name already registered; inspect it before changing it')
-        args = [cmd, 'mcp', 'add', stem]
+        args = [cmd, 'mcp', 'add', connection]
         for key, value in env.items(): args += ['--env', key+'='+value]
         args += ['--', str(binary)]
     elif client == 'claude':
         cmd = shutil.which('claude')
         if not cmd: raise ValueError('Claude Code not installed')
-        if subprocess.run([cmd, 'mcp', 'get', stem], capture_output=True).returncode == 0:
+        if subprocess.run([cmd, 'mcp', 'get', connection], capture_output=True).returncode == 0:
             if not replace: raise ValueError('Connection name already registered; inspect it before changing it')
-            subprocess.run([cmd, 'mcp', 'remove', stem, '--scope', 'user'], check=True)
-        args = [cmd, 'mcp', 'add', '--scope', 'user', '--transport', 'stdio', stem]
+            subprocess.run([cmd, 'mcp', 'remove', connection, '--scope', 'user'], check=True)
+        args = [cmd, 'mcp', 'add', '--scope', 'user', '--transport', 'stdio', connection]
         for key, value in env.items(): args += ['-e', key+'='+value]
         args += ['--', str(binary)]
     elif client == 'antigravity':
@@ -83,16 +84,16 @@ def register_connection(path, client, replace=False):
         if not p.parent.is_dir(): raise ValueError('Antigravity configuration not found')
         config = json.loads(p.read_text()) if p.exists() else {}
         servers = config.setdefault('mcpServers', {})
-        if stem in servers and not replace: raise ValueError('Connection name already registered; inspect it before changing it')
-        servers[stem] = {'command': str(binary), 'args': [], 'env': env}
+        if connection in servers and not replace: raise ValueError('Connection name already registered; inspect it before changing it')
+        servers[connection] = {'command': str(binary), 'args': [], 'env': env}
         p.write_text(json.dumps(config, indent=2)+'\n')
-        return {'name': stem, 'client': client, 'registered': True}
+        return {'name': connection, 'database': stem, 'client': client, 'registered': True}
     else:
         raise ValueError('Unknown client')
     result = subprocess.run(args, capture_output=True, text=True)
     if result.returncode:
         raise ValueError('Client registration failed: '+result.stderr.strip())
-    return {'name': stem, 'client': client, 'registered': True}
+    return {'name': connection, 'database': stem, 'client': client, 'registered': True}
 
 
 def cli(args):

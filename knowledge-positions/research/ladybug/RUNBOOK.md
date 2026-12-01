@@ -2,13 +2,13 @@
 
 ## Install or upgrade
 
-Run the [README installer](README.md) once. The default database and MCP name are `knowledge.lbdb` and `knowledge`. To select an existing database during installation:
+Run the [README installer](README.md) once. The default database and MCP name are `knowledge.lbdb` and `jitk-knowledge`. To select an existing database during installation:
 
 ```bash
 JITK_DB=q-jitk-reference bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ```
 
-The selected database name (without .lbdb) is the registration name. An absolute path is accepted for JITK_DB; otherwise it resolves beneath JITK_HOME (default ~/jitk/jit-ladybug). Names for registration use letters, digits, hyphens and underscores. An existing legacy registration under another name is not removed automatically; remove it through the client if it duplicates the new connection. Do not have two active owners of the same database.
+The registration name is `jitk-` plus the selected database name (without .lbdb). An absolute path is accepted for JITK_DB; otherwise it resolves beneath JITK_HOME (default ~/jitk/jit-ladybug). Names for registration use letters, digits, hyphens and underscores. An existing legacy registration (`knowledge` or `just-in-time-knowledge-ladybug`) is not removed automatically; inspect its executable and database binding, then remove it through the client only if it duplicates the new connection. Do not have two active owners of the same database.
 
 Choose keep for a normal upgrade; overwrite creates an empty selected database; refresh reconstructs it from registered sources. The installer saves a source-only timestamped .bak inventory for the selected existing database and retains the latest 20 in its directory. No database copies. Stop clients before updating the shared executable. Other independent database files are not reset.
 
@@ -22,7 +22,7 @@ In the local installed MCP, use:
 |---|---|---|
 | list_databases_ladybug | none | List managed local database names and mark the bound database |
 | create_database_ladybug | name, confirm=true | Create a new independent database, leave the current database unchanged |
-| register_database_ladybug | name, client, confirm=true | Register an existing database with Codex, Claude Code or Antigravity using that same name |
+| register_database_ladybug | name, client, confirm=true | Register an existing database with Codex, Claude Code or Antigravity using its `jitk-`-prefixed name |
 
 Clients: codex, claude, antigravity. Confirm creation/registration explicitly. Registration refuses to replace an existing name. Restart the client to discover the new MCP connection. These tools are available only on the installed local stdio MCP; the remote HTTP MCP cannot enumerate or change local database registrations. No federation or cross-domain search.
 
@@ -36,7 +36,7 @@ jitk-ladybug register-database handar claude
 jitk-ladybug register-database handar antigravity
 ```
 
-Use only the clients you have installed. The database is handar.lbdb, the MCP connection is handar. No second configuration variable, package installation or database copy. Local management lists/creates named files in the installation directory; the installer can bind an explicitly supplied absolute external database path. Two external paths with the same database name cannot be registered under that same name in one client.
+Use only the clients you have installed. The database is handar.lbdb, the MCP connection is jitk-handar. No second configuration variable, package installation or database copy. Local management lists/creates named files in the installation directory; the installer can bind an explicitly supplied absolute external database path. Two external paths with the same database name cannot be registered under that same name in one client.
 
 ## Verify and use
 

@@ -67,7 +67,7 @@ EXTENSIONS={
  'list_sources':({},[],'List registered native source tags, locators, modes and admission versions without reading sources'),
  'list_databases':({},[],'List local managed database names and identify the active database'),
  'create_database':({'name':TEXT,'confirm':BOOL},['name','confirm'],'Create independent local database without changing current binding'),
- 'register_database':({'name':TEXT,'client':{'enum':['codex','claude','antigravity']},'confirm':BOOL},['name','client','confirm'],'Register existing local database using its name as the MCP name; restart client')}
+ 'register_database':({'name':TEXT,'client':{'enum':['codex','claude','antigravity']},'confirm':BOOL},['name','client','confirm'],'Register existing local database using its name with the jitk- prefix as the MCP name; restart client')}
 LOCAL_MANAGEMENT={'list_databases','create_database','register_database'}
 UNSCOPED={'capabilities','list_projects'} | LOCAL_MANAGEMENT
 MUTATIONS={'scan','rescan','admit','enrich_deterministic','enrich','put_vector','upsert_relation','maintain','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reinforce','resonance_reset'}
