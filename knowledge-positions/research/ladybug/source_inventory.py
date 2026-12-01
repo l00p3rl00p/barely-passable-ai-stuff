@@ -28,7 +28,14 @@ def export_existing(executable, state):
     db, root = selected_database(state), state / 'sources'
     raw = subprocess.check_output([str(executable), '--db', str(db), '--root', str(root),
                                    '--authority', 'jitk', 'list_sources'], text=True)
-    return write_inventory(db, root, 'jitk', json.loads(raw))
+    result = json.loads(raw)
+    if isinstance(result, dict):
+        code = result.get('code', 'unknown')
+        message = result.get('message', result.get('detail', 'Unexpected inventory response'))
+        if code == 'database_busy':
+            raise ValueError(f'{db.name} is in use. Close all MCP clients/services accessing this database, then rerun the installer. No database was changed.')
+        raise ValueError(f'Source inventory failed ({code}): {message}. No database was reset.')
+    return write_inventory(db, root, 'jitk', result)
 
 
 def reset_database(state, inventory, action):
@@ -84,7 +91,10 @@ def reset_database(state, inventory, action):
 
 if __name__ == '__main__':
     if sys.argv[1] == 'export':
-        print(export_existing(sys.argv[2], sys.argv[3]))
+        try:
+            print(export_existing(sys.argv[2], sys.argv[3]))
+        except ValueError as error:
+            raise SystemExit(str(error)) from None
     elif sys.argv[1] in ('overwrite', 'refresh'):
         reset_database(sys.argv[2], sys.argv[3], sys.argv[1])
     else:
