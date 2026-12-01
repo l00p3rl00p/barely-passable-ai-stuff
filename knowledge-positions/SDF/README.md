@@ -56,7 +56,7 @@ Each step has one primary document. Follow its supporting links only when needed
 
 ## Reference map — open only as needed
 
-**Framework ownership:** `contracts/`, `core/` and `CORE_VOCABULARY.md` define the language-neutral foundation. `methods/` and `conformance/` support that framework, and `docs/` provides implementation guidance. **Kit ownership:** `readers/`, `adapters/` and `languages/` contain native mappings and implementations; target-specific requirements must not silently redefine the framework. Use the universal scanner across kits and choose the emitter, writer, enricher, maintainer and optional MCP integration for each target.
+**Framework ownership:** `contracts/`, `core/` and `CORE_VOCABULARY.md` define the language-neutral foundation. `methods/` and `conformance/` support that framework, and `docs/` provides implementation guidance. **Kit ownership:** `readers/`, `adapters/` and `languages/` contain native mappings and implementations; target-specific requirements must not silently redefine the framework. Use the universal scanner across kits and choose the emitter, writer, enricher, maintainer and optional MCP integration for each target. Binding rule: [reuse settled code; authorize replacement](IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#non-negotiable-implementation-rule--reuse-settled-code-authorize-replacement).
 
 The installed Python package is **legacy compatibility/reference only** for the historical API and research proofs. It does not implement the current touch-0 admission / touch-1 deterministic access lifecycle. Do not model a new kit on its mutation defaults; use the lifecycle contract and cookbook instead.
 

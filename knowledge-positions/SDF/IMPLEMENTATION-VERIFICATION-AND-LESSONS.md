@@ -99,7 +99,7 @@ Use the fixed generic scenarios and five-question blind procedure in [comparativ
 
 ## 4. Independent red team and disposition
 
-Have an independent reviewer attempt to falsify claimed behavior against the pinned SDF, conformance requirements, actual native behavior and mission. Include negative tests, incomplete admission, stale sources, corrupted derived state, authorization and recovery as applicable. Apply corrections and rerun affected tests. Preserve original failures.
+Have an independent reviewer attempt to falsify claimed behavior against the pinned SDF, conformance requirements, actual native behavior and mission. Include negative tests, incomplete admission, stale sources, corrupted derived state, authorization and recovery as applicable. Apply corrections and rerun affected tests. Preserve original failures. Apply the blocking [reuse and replacement rule](#non-negotiable-implementation-rule--reuse-settled-code-authorize-replacement).
 
 Account for every normative requirement using its original ID. PASS requires execution; FAIL contradicts required behavior; PARTIAL demonstrates only part; UNVERIFIED lacks evidence; BLOCKED identifies a concrete execution blocker; UNSUPPORTED identifies missing capability; NOT APPLICABLE requires a framework-supported reason. Unsupported required behavior is not a pass. Optional profiles and parity claims are assessed only as applicable under the normative contract. A passing regression suite or benchmark is not full conformance.
 
