@@ -72,6 +72,14 @@ The installed Python package is **legacy compatibility/reference only** for the 
 
 For the complete section-by-section normative index, see [UKC specification](../unified-knowledge-context.md). For what is actually implemented, see the [capability map](../docs/component-and-capability-map.md). Normative requirements are distinct from implementation guidance, optional host profiles, historical experiments and research.
 
+### Knowledge-domain isolation (implementation guidance)
+
+A knowledge domain is a user-selected boundary for knowledge, retrieval and lifecycle operations. A kit may hold several domains in one native store or bind independent native stores to the same installed runtime. The choice belongs to the operator and the destination's native capabilities, not the universal extractor or record contract.
+
+For example, Ladybug may use separate database files, OmniGraph may use independent native graphs or branches where supported, and ClickHouse may use separate native databases or tables. These are implementation choices, not a requirement to reproduce Ladybug's storage layout or introduce a new database abstraction. Physical separation can reduce the scope of corruption, maintenance and reconstruction; logical separation within one store does not necessarily provide that same failure isolation.
+
+A bound MCP connection must not be assumed to search other domains. Cross-domain retrieval is a distinct capability: report whether it is actually supported, which domains a request covers, and any isolation or coverage limitations. Do not infer cross-domain support from co-location, multiple connections or a native graph feature. See the [Ladybug implementation example](../research/ladybug/README.md) for its actual current boundary.
+
 ### Existing higher-order specifications
 
 These existing specifications extend the practical guidance beyond the introductory paper and core method; neither is rewritten or treated as a new foundational identity:
