@@ -167,6 +167,8 @@ Already built and tested. The evolution layer (Layer 4) rides on this one.
 
 The purpose of AI enrichment is to add knowledge without corrupting the author's content or triggering an endless enrichment loop. It makes discoveries accumulated during actual use available to the next human or agent, rather than requiring the same reasoning again.
 
+A retrieval investigation may discover or refine a candidate understanding without committing a change. Informatively, see [the evolving retrieval contract](methods/retrieval.md#evolving-knowledge-and-result-continuation): preserve distinct verified evidence, do not mistake repeated spans, native grouping, similarity or learned-use observations for independent support, and submit only qualified substantive discoveries under this profile's existing ownership and acceptance gates. This clarification adds no new profile stage or hash gate.
+
 The LLM contributes only when it has something useful to add:
 
 - **Discovery:** identify previously unrecorded, meaningful connections between knowledge assets.
