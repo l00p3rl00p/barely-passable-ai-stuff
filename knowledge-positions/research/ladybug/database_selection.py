@@ -5,13 +5,16 @@ import sys
 from pathlib import Path
 
 
+DEFAULT_DATABASE = "jitk-knowledge.lbdb"
+
+
 def canonical_name(stem):
     return stem if stem.startswith('jitk-') else 'jitk-' + stem
 
 
 def selected_database(state, migrate=False, name=None):
     state = Path(state).expanduser().resolve()
-    db = Path(name or os.environ.get("JITK_DB") or "knowledge.lbdb").expanduser()
+    db = Path(name or os.environ.get("JITK_DB") or DEFAULT_DATABASE).expanduser()
     explicit_absolute = db.is_absolute()
     if not db.suffix:
         db = db.with_suffix(".lbdb")
@@ -32,6 +35,8 @@ def selected_database(state, migrate=False, name=None):
         return canonical
     if legacy.exists() and legacy != canonical:
         if not migrate:
+            if db == canonical:
+                raise ValueError(f"Legacy database {legacy.name} exists; run the installer in keep mode to rename it, or bind its explicit absolute path. No new database created.")
             return legacy
         # Existing native ownership guards; never move a live database or WAL.
         with legacy.with_suffix(legacy.suffix+'.lock').open('a') as old_lock, canonical.with_suffix(canonical.suffix+'.lock').open('a') as new_lock:

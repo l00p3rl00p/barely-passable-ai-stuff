@@ -15,6 +15,12 @@ This records the installation continuation, not full SDF certification. Earlier 
 
 The published 0.6.6 installer executed in a clean Linux environment with 19 local MCP tools and client registrations for Codex, Claude and Antigravity; Claude connected. Antigravity configuration was verified, not its interactive source-backed retrieval. Later naming and inventory corrections were tested on isolated Linux environments; their complete published Mac install/retrieval sequence remains unverified. No full conformance claim.
 
+## Shared ownership and exact default identity (0.6.10–0.6.11)
+
+- Native Ladybug permits one read-write database object or multiple read-only objects, not independent concurrent read-write owners. Its [concurrency documentation](https://docs.ladybugdb.com/concurrency/) recommends a single database-owning API service for multiple read-write clients. JITK retains the protective lock and reuses its existing authenticated HTTP MCP; shared stdio clients forward MCP messages instead of opening databases. Two independent installed clients, reconnect, native scope, rejected unauthorized requests and second-owner rejection passed on an isolated real database.
+- A legacy default literal survived in database selection even though documentation and registrations said `jitk-knowledge`. 0.6.11 makes `jitk-knowledge.lbdb` the exact default and fails closed on a legacy-only canonical selection. The keep-mode installer retains its closed-file migration; explicit absolute bindings remain exact. The regression test covers fresh state, legacy-only state, migration, both-file state and name conflicts.
+- These are implementation and connection-boundary corrections, not changes to the extractor, emitter, knowledge schema, KP writer or SDF. The user's Mac, private cloud tunnel and populated corpus must be verified separately.
+
 **Keep the objective:** Sources and accepted discoveries are durable. Projections are disposable. Use the existing installer and native capabilities; do not turn an upgrade into a redesign or a database-preservation project.
 
 Current operational instructions: [README](README.md), [runbook](RUNBOOK.md), [target skill](skills/jitk-ladybug/SKILL.md).

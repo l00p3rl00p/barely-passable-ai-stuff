@@ -15,6 +15,20 @@ def test_database_binding():
         root = Path(tmp)
         legacy = root / 'knowledge.lbdb'
         canonical = root / 'jitk-knowledge.lbdb'
+        assert selected_database(root) == canonical
+        assert selected_database(root, name='jitk-knowledge') == canonical
+        legacy.write_bytes(b'old')
+        for name in (None, 'jitk-knowledge', 'jitk-knowledge.lbdb'):
+            try:
+                selected_database(root, name=name)
+            except ValueError as exc:
+                assert 'Legacy database' in str(exc)
+            else:
+                raise AssertionError('canonical selection silently opened legacy database')
+        assert not canonical.exists() and legacy.read_bytes() == b'old'
+        assert selected_database(root, name=str(legacy)) == legacy
+        assert selected_database(root, migrate=True) == canonical
+        assert canonical.read_bytes() == b'old' and not legacy.exists()
         legacy.write_bytes(b'old')
         canonical.write_bytes(b'new')
         assert selected_database(root) == canonical

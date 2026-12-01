@@ -1,5 +1,5 @@
 # MCP operational acceptance — native skills
-Baseline main d78405b38960d008c0cdd29f43cac391eb135348. Candidate retains implementation 0.6.9 and declared SDF 1.4.0 pin; current SDF documentation is 1.5.0. Tested Python 3.12, MCP SDK 2.3.0, Ladybug 0.23.1, Arrow 26.0.1, NetworkX 3.7. No GitHub Actions.
+Historical baseline main d78405b38960d008c0cdd29f43cac391eb135348. The original candidate retained implementation 0.6.9 and declared SDF 1.4.0 pin; current SDF documentation is 1.5.0. Tested Python 3.12, MCP SDK 2.3.0, Ladybug 0.23.1, Arrow 26.0.1, NetworkX 3.7. No GitHub Actions.
 
 The actual Q gateway reported native connection not configured (gateway 0.6.2, last native 0.6.1). No persistent corpus was available in the execution environment. The established Rust extractor checkout is private and was inaccessible to git clone; cargo was not available. No substitute parser or corpus was introduced. The following tests used a disposable, empty native Ladybug database and real installed executable. They are interface evidence, not corpus acceptance.
 
@@ -32,3 +32,14 @@ To complete acceptance, run the same installed client against the intended popul
 Compared published revisions b80f6f6 and c342208. Parser, emitter, writer, enricher and core retrieval are unchanged. Independent installed stdio tests reproduced an explicit legacy database path being redirected to its canonical sibling. The correction preserves absolute bindings, lists actual paths and rejects ambiguous new registrations. A default unqualified selection still prefers the canonical database. The isolated binding test passed.
 
 The review also found stale 0.6.7 skills surviving installation of renamed skills. The installer now checks the original release-owned file hashes, retires unchanged copies after successful replacement and stops on locally changed copies. Exercised with the actual 0.6.7 files and a modified copy. Empty compound list answers now return the same investigation guidance as empty ranked searches; the dependent skill cue includes its prerequisite digest. Rebuilt wheel and installed stdio suite passed. Native database ownership, busy-inventory failure and closed legacy rename were also independently exercised. Existing limitations remain: a single legacy database is renamed before action confirmation; fresh scanning requires the real shared extractor; full populated-corpus acceptance is unverified.
+
+
+## Shared owner and canonical default — 0.6.10–0.6.11
+
+0.6.10 commit `9dbd605700ff96ac4fa6520fab568500b4afafc0` added opt-in shared ownership over the existing loopback HTTP MCP. The native locking and consumer authorization boundaries remain intact; no parser, storage or SDF change.
+
+- Installed real native database and two independent stdio clients forwarding over the actual authenticated HTTP transport: simultaneous initialization, tool discovery, capabilities, matching database and project, empty ranked retrieval, resource discovery and client reconnect passed.
+- Missing and incorrect bearer rejected with HTTP 401; mode-0600 token; a competing direct CLI owner was blocked. Existing installed stdio skill integrity, scope, authorization, prompt/completion and reconnect tests passed.
+- 0.6.11 corrects the surviving unprefixed default and tests fresh canonical selection, legacy-only refusal, closed migration preserving bytes, both-file binding and explicit absolute path selection.
+
+Reproduce with `python tests/test_shared_mcp.py`, `python tests/test_mcp_skills.py` and `python tests/test_database_binding.py` against the installed release. These are interface tests on an isolated empty native database; no populated-corpus, Mac client or private cloud tunnel acceptance is claimed. MCP-12 remains no-go until its full requirements are observed.

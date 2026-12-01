@@ -8,13 +8,13 @@ Run the [README installer](README.md) once. The default database and MCP name ar
 JITK_DB=research bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ```
 
-The managed filename is jitk-<name>.lbdb and the registration is its filename without .lbdb. Either handar or jitk-handar selects the same managed database; the prefix is never doubled. On upgrade the installer renames only the selected legacy managed file, after checking the native owner lock and absence of a WAL. If both old and new files exist, the canonical filename is selected and the older file is left untouched; the installer reports both names. A busy legacy database stops the rename. No files are overwritten. To inspect an old file directly, supply explicit --db, --root and --authority. Explicit external paths remain unchanged. An absolute path is accepted for JITK_DB; otherwise it resolves beneath JITK_HOME (default ~/jitk/jit-ladybug). Names for registration use letters, digits, hyphens and underscores. An existing legacy registration is not removed automatically; inspect its executable and database binding, then remove it through the client only if it duplicates the new connection. Do not have two active owners of the same database.
+The managed filename is jitk-<name>.lbdb and the registration is its filename without .lbdb. Either handar or jitk-handar selects the same managed database; the prefix is never doubled. On upgrade the installer renames only the selected legacy managed file, after checking the native owner lock and absence of a WAL. If both old and new files exist, the canonical filename is selected and the older file is left untouched; the installer reports both names. A busy legacy database stops the rename. Since 0.6.11, default or explicitly canonical selection never falls through to a legacy-only file: it stops with keep-mode migration guidance without creating a new database. Explicit absolute legacy paths remain exact bindings. No files are overwritten. To inspect an old file directly, supply explicit --db, --root and --authority. Explicit external paths remain unchanged. An absolute path is accepted for JITK_DB; otherwise it resolves beneath JITK_HOME (default ~/jitk/jit-ladybug). Names for registration use letters, digits, hyphens and underscores. An existing legacy registration is not removed automatically; inspect its executable and database binding, then remove it through the client only if it duplicates the new connection. Do not have two active owners of the same database.
 
 Choose keep for a normal upgrade; overwrite creates an empty selected database; refresh reconstructs it from registered sources. The installer saves a source-only timestamped .bak inventory for the selected existing database and retains the latest 20 in its directory. No database copies. If the installer reports the selected database is in use, close the IDE or MCP client holding that database connection and rerun the installer. Other IDEs can remain open. Other independent database files are not reset.
 
 ## Manage databases without reinstalling
 
-A fresh default installation creates only `jitk-knowledge.lbdb` and its matching MCP registration. Additional databases are strictly operator-created and operator-registered; they are not part of installation. For example, `knowledge` may hold coding and SDF sources, `NovelWriting` may hold characters and manuscripts, `household` may hold cookbooks and home maintenance, and `research` may hold experiments and references. These are examples, not automatically created databases. The operator may combine or separate subject areas as desired.
+A fresh default installation creates only `jitk-knowledge.lbdb` and its matching MCP registration. Additional databases are strictly operator-created and operator-registered; they are not part of installation. For example, `jitk-knowledge` may hold coding and SDF sources, `NovelWriting` may hold characters and manuscripts, `household` may hold cookbooks and home maintenance, and `research` may hold experiments and references. These are examples, not automatically created databases. The operator may combine or separate subject areas as desired.
 
 In the local installed MCP, use:
 
@@ -24,7 +24,7 @@ In the local installed MCP, use:
 | create_database_ladybug | name, confirm=true | Create a new independent database, leave the current database unchanged |
 | register_database_ladybug | name, client, confirm=true | Register an existing database with Codex, Claude Code or Antigravity using its `jitk-`-prefixed name |
 
-Clients: codex, claude, antigravity. Confirm creation/registration explicitly. Registration refuses to replace an existing name. Restart the client to discover the new MCP connection. These tools are available only on the installed local stdio MCP; the remote HTTP MCP cannot enumerate or change local database registrations. No federation or cross-domain search.
+Clients: codex, claude, antigravity. Confirm creation/registration explicitly. Registration refuses to replace an existing name. Restart the client to discover the new MCP connection. These tools are available only on the direct local stdio MCP (not shared proxies); the remote HTTP MCP cannot enumerate or change local database registrations. No federation or cross-domain search.
 
 Equivalent commands after installation:
 
@@ -50,16 +50,16 @@ Close any existing owner of the selected database. In one terminal, using the
 existing database name and an unused loopback port:
 
 ```bash
-JITK_DB=handar jitk-ladybug shared-service 8765
+JITK_DB=jitk-knowledge jitk-ladybug shared-service 8765
 ```
 
-Leave the service running. In a second terminal register the same existing
+Leave the service running. The examples use the existing default `jitk-knowledge`; for another database use its exact managed name throughout. In a second terminal register the same existing
 database in the desired installed clients (this replaces only the matching
 named client connection):
 
 ```bash
-jitk-ladybug register-shared handar codex 8765
-jitk-ladybug register-shared handar claude 8765
+jitk-ladybug register-shared jitk-knowledge codex 8765
+jitk-ladybug register-shared jitk-knowledge claude 8765
 ```
 
 Restart those clients. Their existing stdio launch mechanism now forwards MCP
@@ -71,7 +71,7 @@ and exposes only the existing remote consumer tool set (including skills);
 local administrative/database-management CLI operations still require an
 appropriate local context. For a private OpenAI Secure MCP Tunnel, configure
 its local stdio command to run `jitk-ladybug shared-proxy 8765` with the same
-JITK_HOME and JITK_DB environment. This does not require Tailscale, a public
+JITK_HOME and JITK_DB environment (default `jitk-knowledge`). This does not require Tailscale, a public
 listener, or handing the cloud the local bearer token. Tunnel provisioning
 and actual cloud access must be tested separately.
 
@@ -103,4 +103,4 @@ JITK_DB=handar jitk-ladybug status
 
 Close the database's active MCP owner before inspecting it via CLI. Each MCP capabilities response identifies the bound database; list_projects_ladybug and list_sources_ladybug verify project and source scope. The default root is JITK_HOME/sources, authority jitk. For a database whose existing authority or source root differs, use the explicit CLI --db, --root and --authority together rather than silently rebinding its scope. A misspelled JITK_DB may create a new empty file; check the inventory.
 
-The entry point without arguments launches stdio MCP. Use jitk-ladybug --help for existing operations. PDFium and the established Rust adapter are discovered at their installed paths. To build a missing adapter, supply the verified shared source checkout with JITK_EXTRACTOR_CHECKOUT, or supply the existing executable with JITK_LADYBUG_EXTRACTOR. Repair missing dependencies using the README installer. A separately configured HTTP service retains its own launch configuration. Full SDF acceptance is not established.
+The entry point without arguments launches stdio MCP. Use jitk-ladybug --help for existing operations. PDFium and the established Rust adapter are discovered at their installed paths. To build a missing adapter, supply the verified shared source checkout with JITK_EXTRACTOR_CHECKOUT, or supply the existing executable with JITK_LADYBUG_EXTRACTOR. Repair missing dependencies using the README installer. Shared mode is opt-in; after a keep-mode upgrade restart the selected service and repeat shared registration. A separately configured HTTP service retains its own launch configuration. Full SDF acceptance is not established.
