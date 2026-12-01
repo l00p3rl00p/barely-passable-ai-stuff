@@ -41,3 +41,7 @@ The prior 0.6.22 deployment limitation is superseded for native connectivity: th
 Native pre-parser access, exact source identity, status polling and rename boundaries retain their existing development evidence in [MCP acceptance](MCP-ACCEPTANCE.md). Private-provider read authorization remains a separate gate: the two real Dropbox references were denied before parsing in the native owner. No new independent red-team review or full SDF certification is claimed for this follow-up. No provider credential, live source mutation, gateway replacement or database reset occurred.
 
 Full populated status acceptance remains open: valid running receipts were followed by two invalid native JSON response errors during polling. An unconfirmed audit is not a health result. No gateway change was justified or made on this evidence alone.
+
+## 2026-12-01 — native private Dropbox production gate closed
+
+The earlier blocked private-provider gate is superseded by the actual Mac test: two private DOCX originals admitted in reference mode, original request completed after a 120-second connector timeout, 422,186 positions total, and independent exact structural retrieval for both. No alternative provider, credential forwarding or new gateway was used. Full audit and body-text ranked retrieval are not certified. See [live private Dropbox acceptance](MCP-ACCEPTANCE.md#live-private-dropbox-acceptance--2026-12-01).
