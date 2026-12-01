@@ -92,6 +92,10 @@ These examples are illustrative, not a classification of database engines by sca
 
 A bound MCP connection must not be assumed to search other domains. **Cross-domain retrieval, federation and automatic routing are explicitly outside the current rollout; their absence is not an implementation gap.** Independently replaceable domains and shared record/operation contracts preserve the opportunity for future interoperability across engines without requiring co-location. Any future cross-domain retrieval is a separate human-authorized architectural decision. Report the actual bound domain and limitations. See the [Ladybug implementation example](../research/ladybug/README.md) for its current boundary.
 
+**Do not let storage management displace the purpose of JITK.** Regardless of how domains are organized, humans and AI implementers must uphold the existing [lifecycle principle](../core/lifecycle.md): **Sources and accepted discoveries are durable. Projections are disposable.** The database's derived representation is replaceable; knowledge must remain available and reconstructable from authoritative sources and retained accepted discoveries. Replacing a physical store is not, by itself, losing knowledge.
+
+Use the simplest native recovery or reconstruction mechanism that satisfies the actual need. Software updates, source inventories, backups, migrations and physical data recovery can be useful when justified by measured cost, recovery time or a specific operator requirement, but must not become compulsory layers for maintaining disposable projections. When preserving, migrating or recovering the derived database becomes more important than retrieving, applying and evolving the knowledge it represents, the implementation has lost sight of JITK's purpose. Preserve what is durable; reconstruct what is disposable.
+
 ### Existing higher-order specifications
 
 These existing specifications extend the practical guidance beyond the introductory paper and core method; neither is rewritten or treated as a new foundational identity:
