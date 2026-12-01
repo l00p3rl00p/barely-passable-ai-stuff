@@ -46,6 +46,11 @@ if [ -e "$state/knowledge.lbdb" ]; then
   fi
 fi
 uv tool install --force --python 3.12 --from "git+$repo@$revision#subdirectory=knowledge-positions/research/ladybug" jitk-ladybug
+# A fresh shell may already have the path even if this invoking shell predates it.
+if ! "${SHELL:-/bin/bash}" -lc 'case ":$PATH:" in *":$UV_TOOL_BIN_DIR:"*) exit 0;; *) exit 1;; esac'; then
+  uv tool update-shell
+fi
+export PATH="$UV_TOOL_BIN_DIR:$PATH"
 if [ -e "$state/knowledge.lbdb" ] && [ -z "$inventory" ]; then
   inventory="$("$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/source_inventory.py" export "$bin" "$state")"
   echo "Source inventory: $inventory"
@@ -104,7 +109,7 @@ if command -v claude >/dev/null 2>&1; then
   if claude mcp get "$name" >/dev/null 2>&1; then
     claude mcp remove "$name" --scope user
   fi
-  claude mcp add --scope user --transport stdio "${opts[@]}" "$name" -- "$bin"
+  claude mcp add --scope user --transport stdio "$name" "${opts[@]}" -- "$bin"
 fi
 # Edit only the named server in the official Antigravity global configuration.
 if [ -d "$HOME/.gemini" ]; then

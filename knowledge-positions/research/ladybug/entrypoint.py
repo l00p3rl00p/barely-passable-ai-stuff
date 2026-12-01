@@ -17,6 +17,9 @@ def main():
     lib = state / 'pdfium/8125/lib' / ('libpdfium.dylib' if sys.platform == 'darwin' else 'libpdfium.so')
     if lib.is_file():
         os.environ.setdefault('JITK_PDFIUM_LIB', str(lib))
+    extractor = state / 'adapter/target/release/jitk-ladybug-native-adapter'
+    if extractor.is_file() and os.access(extractor, os.X_OK):
+        os.environ.setdefault('JITK_LADYBUG_EXTRACTOR', str(extractor))
     if '--db' not in sys.argv and '--root' not in sys.argv and '--authority' not in sys.argv:
         root = state / 'sources'
         root.mkdir(parents=True, exist_ok=True)
