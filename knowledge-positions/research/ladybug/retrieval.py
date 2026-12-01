@@ -1,7 +1,8 @@
 """Bounded read-only retrieval over existing canonical records; no persistent index."""
 from collections import deque
 from difflib import SequenceMatcher
-import re, math, hashlib
+import re, math, hashlib, json
+from time import monotonic
 from collections import Counter
 from functools import lru_cache
 import networkx as nx
@@ -100,7 +101,16 @@ EXPANSIONS={'shrink':['reclaim','compact','reusable','vacuum','physical','size']
             'eras':['blank','lost','loss','remove','discard'],
             'stor':['persist','payload','representation']}
 
-def ranked(k,query,options):
+def admitted_positions(k, ids):
+    """Exact existing native identities, batched through the same native owner's PK lookup."""
+    found={}
+    for start in range(0,len(ids),256):
+        rows=k.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) WHERE n.active=true RETURN n.id,n.nativeId,n.unitKey,n.kind,n.sourceKey,n.version',
+                 rows=[{'id':i} for i in ids[start:start+256]])
+        found.update({r[0]:r[1:] for r in rows})
+    return found
+
+def ranked(k,query,options,*,collect_limit=None,collect_bytes=None):
     """Rank verified original text or the existing native text positions.
     No new persistent representation. Native coordinates are never ZIP/PDF offsets.
     """
@@ -110,7 +120,8 @@ def ranked(k,query,options):
     original=set(tokens(query)); q=Counter({w:1.0 for w in original})
     for w in original:
         for synonym in EXPANSIONS.get(w,[]): q.setdefault(stem(synonym),0.35)
-    limit=options.get('limit',20); cap=options.get('candidate_limit')
+    started=monotonic(); timings=Counter(); metadata={}
+    limit=collect_limit if collect_limit is not None else options.get('limit',50); cap=options.get('candidate_limit')
     if options.get('kind') not in (None,'source','office_xml_node','pdf_page_text','text','rendered_dom'):
         raise ValueError('ranked supports source roots and native text positions')
     if 'threshold' in options: raise ValueError('ranked scores are not normalized; threshold not applicable')
@@ -125,7 +136,7 @@ def ranked(k,query,options):
         skip=0
         while True:
             batch=batch_size if cap is None else min(batch_size,cap+1-skip)
-            rows=k.q(query_rows,p=options.get('source_prefix',''),skip=skip,batch=batch)
+            t=monotonic(); rows=k.q(query_rows,p=options.get('source_prefix',''),skip=skip,batch=batch); timings['source_query_seconds']+=monotonic()-t
             for row in rows:
                 if cap is not None and skip>=cap:
                     limitations.append('Source candidate budget reached'); return
@@ -133,26 +144,31 @@ def ranked(k,query,options):
                 yield row
             if len(rows)<batch: return
     def passages(body,title,byte_offsets=False):
-        lines=body.splitlines(keepends=True); seen=set(title); scored=[]; start=0
+        lines=body.splitlines(keepends=True); seen=set(title); scored=[]; start=0; byte_start=0
         for n in range(0,len(lines),3):
             passage=''.join(lines[n:n+6]); offset=start
-            start+=sum(len(x) for x in lines[n:n+3])
+            step=''.join(lines[n:n+3]); start+=len(step)
+            byte_offset=byte_start
+            if byte_offsets: byte_start+=len(step.encode('utf8'))
             windows=((offset+j,passage[j:j+1400]) for j in range(0,len(passage),1000)) if len(passage)>1400 else [(offset,passage)]
             for off,text in windows:
                 counts=Counter(tokens(text)); seen.update(counts)
                 matched=set(q)&(counts.keys()|title.keys())
-                if matched: scored.append((len(body[:off].encode("utf8")) if byte_offsets else off,text,Counter({w:counts[w] for w in matched}),matched))
+                if matched: scored.append((byte_offset+len(passage[:off-offset].encode('utf8')) if byte_offsets else off,text,Counter({w:counts[w] for w in matched}),matched,sum(counts.values())))
         return scored,seen
     for root,path,version,ref in source_rows():
         considered+=1
-        remote=path.startswith('remote/') and k.remote_meta(path)
+        remote=k.remote_meta(path) if path.startswith('remote/') else None
+        if remote: metadata[path]=remote
         if remote:
             if k.remote_fetch_budget is not None and remote_attempts>=k.remote_fetch_budget:
                 limitations.append('Remote candidate fetch budget reached'); continue
             remote_attempts+=1
+        t=monotonic()
         try: raw=k.source_bytes(path)
         except (ValueError,OSError):
             limitations.append('source_inaccessible'); continue
+        finally: timings['source_read_seconds']+=monotonic()-t
         if 'sha256:'+hashlib.sha256(raw).hexdigest()!=version:
             limitations.append('source_changed'); continue
         title=Counter(tokens(path)); body=None
@@ -162,14 +178,15 @@ def ranked(k,query,options):
         if body is not None:
             searched+=1
             if options.get('kind') not in (None,'source'): continue
-            scored,seen=passages(body,title,byte_offsets=True)
+            t=monotonic(); scored,seen=passages(body,title,byte_offsets=True); timings['projection_seconds']+=monotonic()-t
             df.update(seen & q.keys())
             if scored: docs.append((root,path,version,title,scored,None,ref,len(raw)))
             continue
         # The previously admitted native observation is independently verified
         # against the current original, including its stable parser digest.
         try:
-            obs=k.read_observation(ref)
+            t=monotonic(); obs=k.read_observation(ref); timings['native_observation_seconds']+=monotonic()-t
+            t=monotonic()
             if obs['completion']!='complete': raise ValueError('incomplete_native_payload')
             seen=set(); found_native_text=False; eligible=False; pending=[]
             for unit in native_text_units(obs):
@@ -186,29 +203,37 @@ def ranked(k,query,options):
             if not eligible and options.get('kind')=='source': limitations.append('native_text_positions_excluded_by_kind')
             searched+=1
             df.update(seen & q.keys()); docs.extend(pending)
+            timings['projection_seconds']+=monotonic()-t
         except (ValueError,KeyError,TypeError,OSError,UnicodeError) as exc:
             code=str(exc)
             limitations.append(code if code in ('source_changed','source_inaccessible','corrupt_record','incomplete_native_payload') else 'native_text_retrieval_failed')
-    idf={w:math.log(1+(searched-df[w]+.5)/(df[w]+.5)) for w in q}
+    t=monotonic(); idf={w:math.log(1+(searched-df[w]+.5)/(df[w]+.5)) for w in q}
     hits=[]
     for i,path,v,title,scored,unit,ref,source_size in docs:
         best=None
-        for offset,p,counts,matched in scored:
-            score=sum(q[w]*idf[w]*(counts[w]/(counts[w]+.8+len(tokens(p))/180)+1.5*bool(title[w])) for w in matched)
+        for offset,p,counts,matched,token_count in scored:
+            score=sum(q[w]*idf[w]*(counts[w]/(counts[w]+.8+token_count/180)+1.5*bool(title[w])) for w in matched)
             score*=sum(q[w] for w in matched)/sum(q.values())
             if query.casefold() in p.casefold(): score+=sum(idf.values())
             if len(original & matched)>=2: score*=1.25
             if best is None or score>best[0]: best=(score,offset,p,matched)
         hits.append((best[0],i,path,v,*best[1:],unit,ref,title,source_size))
-    results=[]; rejected=[]
-    for score,i,path,v,offset,p,matched,unit,ref,title,source_size in sorted(hits,key=lambda h:(-h[0],h[2],h[1])):
+    ordered=sorted(hits,key=lambda h:(-h[0],h[2],h[1]))
+    timings['rank_seconds']=monotonic()-t
+    results=[]; rejected=[]; result_bytes=0; snapshot_bound=False; verified={}; evidence_started=monotonic()
+    for index,(score,i,path,v,offset,p,matched,unit,ref,title,source_size) in enumerate(ordered):
         if len(results)>=limit: break
+        if index%256==0:
+            # Verify each bounded block once, preserving the existing rank and
+            # exact admitted identity check (including corrupt/rejected leads).
+            ids=[h[1] for h in ordered[index:index+256] if h[7] is not None]
+            t=monotonic(); verified=admitted_positions(k,ids); timings['identity_query_seconds']+=monotonic()-t
+            timings['identity_query_batches']+=bool(ids)
         currency='exact'; evidence=None
         if unit is not None:
             # The candidate must be an existing active KP from this precise
             # observation. Never invent an ID from a newly parsed source.
-            row=k.q('MATCH (n:JItem {id:$id}) WHERE n.active=true RETURN n.nativeId,n.unitKey,n.kind,n.sourceKey,n.version',id=i)
-            if row!=[[ref,unit['unit_key'],unit['kind'],path,v]]:
+            if verified.get(i)!=[ref,unit['unit_key'],unit['kind'],path,v]:
                 currency='corrupt_record'; limitations.append('native_position_not_admitted')
             else:
                 bstart=len(unit['text'][:offset].encode('utf8')); b=p.encode('utf8')
@@ -222,15 +247,33 @@ def ranked(k,query,options):
             b=p.encode('utf8')
             evidence={'text':p,'byte_span':[offset,offset+len(b)],'extent':'whole_original' if offset==0 and len(b)==source_size else 'source_span','span_sha256':hashlib.sha256(b).hexdigest()}
         hit={'id':i,'source':{'authority':k.authority,'key':path,'version':v},'kind':unit['kind'] if unit else 'source','method':'ranked','matched_methods':['ranked'],'score':score,'currency':currency,'matched_terms':sorted(matched),'excerpt_matches':sorted(set(tokens(evidence['text'])) & set(q)) if evidence else [],'title_matches':sorted(set(title)&set(q)),'expanded_terms':sorted(set(q)-original),'evidence':evidence}
-        if path.startswith('remote/') and k.remote_meta(path): hit['source']['url']=k.remote_meta(path)['url']; hit['source']['mode']=k.remote_meta(path)['mode']
-        if evidence is None: rejected.append(hit)
-        else: results.append(hit)
-    if len(results)<limit: results.extend(rejected[:limit-len(results)])
-    return {'results':results,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations)),'sources_considered':considered,'batch_size':batch_size,'sources_searched':searched,'remote_attempted':remote_attempts,'matching_sources':len(set(h[2] for h in hits)),'matching_positions':len(hits),'returned_results':len(results),'results_truncated':len(hits)>limit},'rejected_leads':rejected,'graph':None}
+        if path in metadata: hit['source'].update(url=metadata[path]['url'],mode=metadata[path]['mode'])
+        if evidence is None:
+            if collect_limit is not None and len(rejected)>=collect_limit:
+                snapshot_bound=True; break
+            rejected.append(hit)
+        else:
+            if collect_bytes is not None:
+                size=len(json.dumps(hit,ensure_ascii=False,separators=(',',':')).encode('utf8'))
+                if result_bytes+size>collect_bytes:
+                    snapshot_bound=True; break
+                result_bytes+=size
+            results.append(hit)
+    if len(results)<limit and not snapshot_bound:
+        for hit in rejected[:limit-len(results)]:
+            if collect_bytes is not None:
+                size=len(json.dumps(hit,ensure_ascii=False,separators=(',',':')).encode('utf8'))
+                if result_bytes+size>collect_bytes:
+                    snapshot_bound=True; break
+                result_bytes+=size
+            results.append(hit)
+    timings['evidence_seconds']=monotonic()-evidence_started
+    timings['total_seconds']=monotonic()-started
+    return {'results':results,'timings':{key:round(value,6) for key,value in timings.items()},'coverage':{'complete':not limitations,'limitations':sorted(set(limitations)),'sources_considered':considered,'batch_size':batch_size,'sources_searched':searched,'remote_attempted':remote_attempts,'matching_sources':len(set(h[2] for h in hits)),'matching_positions':len(hits),'returned_results':len(results),'results_truncated':len(hits)>limit or snapshot_bound},'rejected_leads':rejected,'graph':None}
 
 def search(k,query,method,options):
     if method=='ranked': return ranked(k,query,options)
-    limit=options.get('limit',20); prefix=options.get('source_prefix',''); kind=options.get('kind')
+    limit=options.get('limit',50); prefix=options.get('source_prefix',''); kind=options.get('kind')
     threshold=options.get('threshold',0.72 if method=='fuzzy' else 0.1)
     limitations=[]; candidates={}; ranks={}; method_counts={}; ranked_coverage=None
     def accept(i,score,m,raw_score=None):
@@ -256,7 +299,7 @@ def search(k,query,method,options):
         nonlocal ranked_coverage
         check_native_text_coverage(m)
         if m=='resonance':
-            rows=k.activation(query,limit=min(100,options.get('candidate_limit',limit)))
+            rows=k.activation(query,limit=min(200,options.get('candidate_limit',limit)))
             if not rows: limitations.append('No matching learned-use observations; resonance cannot corroborate')
             return [(r['id'],r['score']) for r in rows]
         if m=='ranked':
@@ -278,8 +321,8 @@ def search(k,query,method,options):
                 floor=options.get('threshold',0.72 if m=='fuzzy' else 0.1)
                 if score>=floor: scored.append((score,i))
             return [(i,s) for s,i in sorted(scored,key=lambda x:(-x[0],x[1]))[:limit]]
-        rows=k.search(query,'location' if m=='structural' else m,min(100,options.get('candidate_limit',max(limit*3,10))),source_prefix=prefix,kind=kind)
-        if len(rows)>=min(100,options.get('candidate_limit',max(limit*3,10))): limitations.append(m+' candidate result bound reached')
+        rows=k.search(query,'location' if m=='structural' else m,min(200,options.get('candidate_limit',max(limit*3,10))),source_prefix=prefix,kind=kind)
+        if len(rows)>=min(200,options.get('candidate_limit',max(limit*3,10))): limitations.append(m+' candidate result bound reached')
         if m=='vector':
             if k.q("MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL RETURN count(n)")[0][0]: limitations.append('unenriched records lack vectors')
             limitations.append('Vector scores are lexical hash proximity, not semantic confidence')

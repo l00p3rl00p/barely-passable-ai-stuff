@@ -33,7 +33,7 @@ Examples below show arguments in addition to the actual project scope. Use the l
 
 | Need | MCP tool and relevant arguments |
 |---|---|
-| Count or bounded list | `answer_ladybug`: `question: {"kind":"count","query":"<term>","method":"lexical"}`; for list use `kind:"list"` and `options:{"limit":5}` inside question. |
+| Count or bounded list | `answer_ladybug`: `question: {"kind":"count","query":"<term>","method":"lexical"}`; for list use `kind:"list"` and `options:{"limit":50}` inside question. |
 | Candidate discovery | `search_ladybug`: `query:"<natural-language question>", method:"ranked", options:{"limit":5}`. |
 | Known canonical identity | `get_ladybug`: `id:"<returned ukc ID>"`. |
 | Original evidence | `resolve_ladybug`: `id:"<returned ukc ID>"`; check exact source/version/span and integrity. |
@@ -42,6 +42,10 @@ Examples below show arguments in addition to the actual project scope. Use the l
 | Independent integrity check | `verify_ladybug`: `ids:["<returned ukc ID>"]`. |
 
 Choose `ranked` for unknown topics and natural-language questions; it returns ranked verbatim verified excerpts and source positions. Choose `exact` for known identities/names, `structural` for source/location, `fuzzy` for imperfect names, `graph` for bounded traversal, `hybrid` for complementary methods and `vector` for compatible proximity where present. Literal `lexical` is last-resort fallback. Pivot among these and native relationships using the same canonical IDs. Tree-sitter structure is available through observed records and relationships; detached graph algorithms or fuzzy ranking may operate on retrieved data when useful, but are not invented MCP methods or new persistent stores. Similarity is a lead, not evidence. Usually return at most five useful items and traverse no more than three hops; stop earlier when sufficient.
+
+When live discovery advertises ranked continuation, use 50 KPs by default (up to 200 per response), poll a running result or advance a ready result using its actual `data.pagination.next_cursor` in `options.cursor` with the same scope, query, method and selection. Do not repeat the original search to page. Inspect snapshot verification time, count, coverage, and expiry; resolve independently where fresh original evidence matters.
+
+For an evolving investigation, select methods based on accumulated KPs: use supported hybrid methods and bounded graph expansion without a prescribed sequence. Delegate deterministic filter/group/compare/graph work to the advertised `native_working_set_ladybug` (canonical ids, optional compare_ids, filters, group_by, include_graph); it returns recorded metadata/edges, not freshly resolved originals or semantic conclusions. Additional deterministic code is allowed; avoid per-record LLM analysis. Use selected IDs for existing deterministic enrichment if a useful native rule applies; evidence-qualified `enrich` handles substantive intelligence proposals. Neither working knowledge nor read operations advance a touch. Stop when sufficient.
 
 Inspect the returned envelope (`outcome`, `data`, `errors`, `operation_id`), not just transport success. For deterministic answers check `data.coverage.complete`, limitations, evidence and leads before claiming counts or completeness. A partial/unknown result, stale source, unsupported method or failed resolution is not a negative fact. Return the best grounded answer and enough canonical IDs/source references to continue. Read actual original evidence for consequential claims; no unnecessary retrieval or corpus-wide discovery.
 

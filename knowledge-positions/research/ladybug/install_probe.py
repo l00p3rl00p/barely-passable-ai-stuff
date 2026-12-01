@@ -1,5 +1,7 @@
 """Verify the installed shared MCP's actual ranked retrieval, not corpus acceptance."""
 import hashlib
+import asyncio
+from time import monotonic
 
 
 def verified_hit(hit):
@@ -69,6 +71,23 @@ def retrieval_message(response):
     )
 
 
+async def wait_ranked(session, args, timeout=600):
+    """Poll the exact live read job; never restart the expensive search."""
+    deadline=monotonic()+timeout
+    result=await session.call_tool('search_ladybug',args)
+    while not result.is_error and isinstance(result.structured_content,dict) and result.structured_content.get('outcome') in ('running','accepted'):
+        envelope=result.structured_content
+        pagination=envelope.get('data',{}).get('pagination',{})
+        cursor=pagination.get('next_cursor')
+        if not isinstance(cursor,str) or not cursor or envelope.get('scope')!=args['scope']:
+            raise RuntimeError('Shared MCP retrieval returned an invalid running receipt')
+        if monotonic()>=deadline:
+            raise RuntimeError('Shared MCP retrieval is still running; inspect the existing native read operation, do not reset')
+        delay=pagination.get('retry_after_seconds',2)
+        await asyncio.sleep(min(5,max(.1,delay if isinstance(delay,(int,float)) else 2)))
+        result=await session.call_tool('search_ladybug',{**args,'options':{**args.get('options',{}),'cursor':cursor}})
+    return result
+
 async def probe(binary, port):
     import os
     from mcp import ClientSession, StdioServerParameters
@@ -80,7 +99,7 @@ async def probe(binary, port):
             if projects.is_error or not projects.structured_content or projects.structured_content.get('outcome') != 'completed':
                 raise RuntimeError('Shared MCP project discovery failed')
             project = projects.structured_content['data']['projects'][0]['project']
-            result = await session.call_tool('search_ladybug', {'scope': {'project': project}, 'query': 'installation verification', 'method': 'ranked'})
+            result = await wait_ranked(session, {'scope': {'project': project}, 'query': 'installation verification', 'method': 'ranked', 'options': {'limit': 5}})
             print(retrieval_message(result))
 
 

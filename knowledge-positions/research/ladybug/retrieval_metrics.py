@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from threading import RLock
 from uuid import uuid4
 
-OPERATIONS=frozenset(('search','answer','resolve','get','neighbors','native_observation','resonance_activate'))
+OPERATIONS=frozenset(('search','answer','resolve','get','neighbors','native_observation','resonance_activate','native_working_set'))
 OUTCOMES=('jitk_sufficient','independent_verification','external_fallback')
 MAX_RECEIPTS=4096
 

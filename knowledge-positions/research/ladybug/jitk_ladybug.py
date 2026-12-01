@@ -1073,12 +1073,12 @@ class Kit:
         from retrieval import search
         self.remote_cache.clear(); self.remote_observation_cache.clear(); self.remote_fetch_budget=None; self.remote_fetches=0
         options=dict(options or {})
-        if not 1<=options.get('limit',20)<=100 or not 0<=options.get('hops',0)<=3: raise ValueError('invalid context bounds')
+        if not 1<=options.get('limit',50)<=200 or not 0<=options.get('hops',0)<=3: raise ValueError('invalid context bounds')
         try: return search(self,query,'hybrid',options)
         finally:
             self.remote_cache.clear(); self.remote_observation_cache.clear(); self.remote_fetch_budget=None
-    def search(self,query: str,method: str='lexical',limit: int=20,source_prefix='',kind=None):
-        if limit<1: raise ValueError('invalid limit')
+    def search(self,query: str,method: str='lexical',limit: int=50,source_prefix='',kind=None):
+        if not 1<=limit<=200: raise ValueError('invalid limit')
         filters=' AND n.sourceKey STARTS WITH $prefix'+(' AND n.kind=$kind' if kind else '')
         params={'prefix':source_prefix,**({'kind':kind} if kind else {})}
         if method=='vector':

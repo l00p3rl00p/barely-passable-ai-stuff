@@ -1,10 +1,10 @@
 {
   "framework_id": "jitk-kp-sdf",
-  "sdf_version": "1.4.0",
-  "spec_revision": "98779dbfadb4bd3d51485045a8b49207b42cc184",
+  "sdf_version": "1.6.0",
+  "spec_revision": "effb8fb2a03ad4e5094e7bd6345e0b2ef27d35eb",
   "record_contract": "ukc/1",
   "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug",
-  "implementation_version": "0.6.26",
+  "implementation_version": "0.6.27",
   "destination": "ladybug",
   "roles": [
     "scanner",
@@ -107,11 +107,15 @@
     },
     "SDF-MCP-02": {
       "status": "unverified",
-      "evidence": "Remote HTTPS modes and deterministic multi-method context; full SDF checklist remains no-go pending independent review."
+      "evidence": "Isolated actual native pagination and evolving-discovery capability tests passed; private live-client acceptance and full independent SDF checklist remain unverified."
     },
     "SDF-ARCH-01": {
       "status": "unverified",
       "evidence": "Native typed fox boundary passed with one persisted text; full real extractor and corpus gates remain unverified."
+    },
+    "SDF-INSTALL-01": {
+      "status": "unverified",
+      "evidence": "Existing single installer and native update path retained; full new-release installation acceptance not yet observed on production Mac."
     }
   },
   "implementation_language": "Python 3.12",
