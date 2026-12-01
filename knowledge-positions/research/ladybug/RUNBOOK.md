@@ -8,9 +8,14 @@ Run the [README installer](README.md) once. The default database and MCP name ar
 JITK_DB=research bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ```
 
-The managed filename is jitk-<name>.lbdb and the registration is its filename without .lbdb. Either handar or jitk-handar selects the same managed database; the prefix is never doubled. On upgrade the installer renames only the selected legacy managed file, after checking the native owner lock and absence of a WAL. If both old and new files exist, the canonical filename is selected and the older file is left untouched; the installer reports both names. A busy legacy database stops the rename. Since 0.6.11, default or explicitly canonical selection never falls through to a legacy-only file: it stops with keep-mode migration guidance without creating a new database. Explicit absolute legacy paths remain exact bindings. No files are overwritten. To inspect an old file directly, supply explicit --db, --root and --authority. Explicit external paths remain unchanged. An absolute path is accepted for JITK_DB; otherwise it resolves beneath JITK_HOME (default ~/jitk/jit-ladybug). Names for registration use letters, digits, hyphens and underscores. An existing legacy registration is not removed automatically; inspect its executable and database binding, then remove it through the client only if it duplicates the new connection. Do not have two active owners of the same database.
-
-Choose keep for a normal upgrade; overwrite creates an empty selected database; refresh reconstructs it from registered sources. The installer saves a source-only timestamped .bak inventory for the selected existing database and retains the latest 20 in its directory. No database copies. If the installer reports the selected database is in use, close the IDE or MCP client holding that database connection and rerun the installer. Other IDEs can remain open. Other independent database files are not reset.
+Database names and source scope are operator-owned. JITK_DB selects the exact
+file (name or absolute path); the installer never renames it. Select a
+persistent default using `jitk-ladybug set-default NAME`. A missing configured
+database fails explicitly instead of opening a new blank file. The native
+scope record supplies the original root and authority for existing databases.
+The initial default is jitk-knowledge.lbdb; a later default is not imposed.
+Keep preserves the selected database and existing source inventory; explicit
+overwrite or refresh requires a recovery inventory first.
 
 ## Manage databases without reinstalling
 
@@ -36,7 +41,7 @@ jitk-ladybug register-database handar claude
 jitk-ladybug register-database handar antigravity
 ```
 
-Use only the clients you have installed. The database is jitk-handar.lbdb, the MCP connection is jitk-handar. No second configuration variable, package installation or database copy. Local management lists/creates named files in the installation directory; the installer can bind an explicitly supplied absolute external database path. Two external paths with the same database name cannot be registered under that same name in one client.
+Use only the clients you have installed. The database uses the exact supplied name, with .lbdb; the MCP connection defaults to its filename stem. No second configuration variable, package installation or database copy. Local management lists/creates named files in the installation directory; the installer can bind an explicitly supplied absolute external database path. Two external paths with the same database name cannot be registered under that same name in one client.
 
 ## Shared owner (0.6.10)
 
@@ -47,8 +52,7 @@ owner, registers installed clients with its proxy, and exercises MCP search.
 No terminal needs to stay open. On Linux without a usable user systemd
 manager the installer explicitly reports standalone stdio mode instead.
 
-The default loopback port is 8765. Set JITK_SHARED_PORT to an unused port
-when installing another database or if another service already owns 8765.
+For a new service, the OS selects an available loopback port. JITK_SHARED_PORT optionally selects a specific port.
 An existing managed service retains its configured port unless overridden.
 The service label is derived from the exact database path; unrelated
 services are not stopped. Logs are in JITK_HOME under the service name.
@@ -102,6 +106,6 @@ claude mcp list
 JITK_DB=handar jitk-ladybug status
 ```
 
-Close the database's active MCP owner before inspecting it via CLI. Each MCP capabilities response identifies the bound database; list_projects_ladybug and list_sources_ladybug verify project and source scope. The default root is JITK_HOME/sources, authority jitk. For a database whose existing authority or source root differs, use the explicit CLI --db, --root and --authority together rather than silently rebinding its scope. A misspelled JITK_DB may create a new empty file; check the inventory.
+Close the database's active MCP owner before inspecting it via CLI. Each MCP capabilities response identifies the bound database; list_projects_ladybug and list_sources_ladybug verify project and source scope. The default root is JITK_HOME/sources, authority jitk. For a database whose existing authority or source root differs, use the explicit CLI --db, --root and --authority together rather than silently rebinding its scope. A missing JITK_DB fails closed.
 
 The entry point without arguments launches stdio MCP. Use jitk-ladybug --help for existing operations. PDFium and the established Rust adapter are discovered at their installed paths. To build a missing adapter, supply the verified shared source checkout with JITK_EXTRACTOR_CHECKOUT, or supply the existing executable with JITK_LADYBUG_EXTRACTOR. Repair missing dependencies using the README installer. Managed shared mode is the installer default where a native user service manager is available. A separately configured HTTP service retains its own launch configuration. Full SDF acceptance is not established.

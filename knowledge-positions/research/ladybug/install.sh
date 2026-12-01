@@ -17,15 +17,18 @@ state="${JITK_HOME:-$HOME/jitk/jit-ladybug}"
 mkdir -p "$state"
 state="$(cd "$state" && pwd)"
 export JITK_HOME="$state"
-JITK_DB="$(uv run --no-project --python 3.12 python "$kit/database_selection.py" "$state" --migrate)"
+JITK_DB="$(uv run --no-project --python 3.12 python "$kit/database_selection.py" "$state")"
 export JITK_DB
+if [ ! -f "$JITK_DB" ] && { [ -e "$state/default-database" ] || [ -x "$state/bin/jitk-ladybug" ]; }; then
+  echo "Selected database is missing: $JITK_DB. Select an existing JITK_DB or create one explicitly; no database created." >&2
+  exit 1
+fi
 managed=0
 port="${JITK_SHARED_PORT:-}"
 service_python=(uv run --no-project --python 3.12 python "$kit/managed_service.py")
 if "${service_python[@]}" available "$state" "$JITK_DB"; then
   managed=1
   port="${port:-$("${service_python[@]}" port "$state" "$JITK_DB")}"
-  "${service_python[@]}" stop "$state" "$JITK_DB"
 elif [ "$(uname -s)" = Darwin ]; then
   echo "No usable launchd GUI domain; run installer in your normal login session." >&2
   exit 1
@@ -53,13 +56,10 @@ if [ -e "$JITK_DB" ]; then
     3|refresh) action=refresh ;;
     *) echo "Cancelled: invalid selection" >&2; exit 1 ;;
   esac
-  # Extract once from the old installed runtime before upgrading it.
-  oldbin="$bin"
-  if [ ! -x "$oldbin" ]; then oldbin="$previous_bin"; fi
-  if [ -x "$oldbin" ]; then
-    inventory="$(uv run --no-project --python 3.12 python "$kit/source_inventory.py" export "$oldbin" "$state")"
-    echo "Source inventory: $inventory"
-  fi
+
+fi
+if [ "$managed" = 1 ]; then
+  "${service_python[@]}" stop "$state" "$JITK_DB"
 fi
 uv tool install --force --python 3.12 --from "git+$repo@$revision#subdirectory=knowledge-positions/research/ladybug" jitk-ladybug
 # A fresh shell may already have the path even if this invoking shell predates it.
@@ -67,10 +67,6 @@ if ! "${SHELL:-/bin/bash}" -lc 'case ":$PATH:" in *":$UV_TOOL_BIN_DIR:"*) exit 0
   uv tool update-shell
 fi
 export PATH="$UV_TOOL_BIN_DIR:$PATH"
-if [ -e "$JITK_DB" ] && [ -z "$inventory" ]; then
-  inventory="$("$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/source_inventory.py" export "$bin" "$state")"
-  echo "Source inventory: $inventory"
-fi
 # PDFium is a native runtime dependency, not another parser.
 JITK_PDFIUM_LIB="$(bash "$kit/native-adapter/install-pdfium.sh" "$state" "$UV_TOOL_DIR/jitk-ladybug/bin/python")"
 export JITK_PDFIUM_LIB
@@ -90,7 +86,24 @@ if [ -n "$extractor" ]; then
   test -x "$extractor"
   export JITK_LADYBUG_EXTRACTOR="$extractor"
 fi
+if [ ! -f "$JITK_DB" ]; then
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" - "$JITK_DB" "$state" <<'PY_CREATE'
+import sys
+from pathlib import Path
+from jitk_ladybug_runtime import entrypoint
+sys.path.insert(0, str(entrypoint.HERE))
+from jitk_ladybug import Kit
+root = Path(sys.argv[2])/'sources'
+root.mkdir(parents=True, exist_ok=True)
+kit = Kit(sys.argv[1], root, 'jitk')
+kit.close()
+PY_CREATE
+fi
+if [ ! -e "$state/default-database" ]; then
+  printf '%s\n' "$JITK_DB" > "$state/default-database"
+fi
 if [ "$action" != keep ]; then
+  inventory="$("$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/source_inventory.py" export "$bin" "$state")"
   "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/source_inventory.py" "$action" "$state" "$inventory"
 fi
 # Verify the installed native database and actual stdio MCP before registering.

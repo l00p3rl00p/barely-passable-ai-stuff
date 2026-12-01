@@ -132,6 +132,7 @@ class Seam:
         return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector, resonance or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS and op not in {'create_database','register_database'},destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS and op!='register_database',openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
     def envelope(self,op,scope, outcome='completed',data=None,errors=None,operation_id=None):
         data = dict(data or {})
+        data['database'] = self.k.dbpath.name
         hint = guidance(op,outcome,data,errors or [])
         if hint: data['skill_guidance'] = hint
         return {'operation':op,'destination':DEST,'scope':scope,'outcome':outcome,'data':data,'errors':errors or [],'operation_id':operation_id}

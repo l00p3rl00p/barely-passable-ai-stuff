@@ -14,6 +14,8 @@ async def main():
         env.pop('JITK_DB', None)
         executable = shutil.which('jitk-ladybug')
         assert executable, 'Install the tested wheel and put its executable on PATH'
+        import subprocess
+        subprocess.run([executable, 'create-database', 'jitk-knowledge'], env=env, check=True)
         async def probe(first):
             async with stdio_client(StdioServerParameters(command=executable,args=[],env=env)) as (r,w):
                 async with ClientSession(r,w) as s:

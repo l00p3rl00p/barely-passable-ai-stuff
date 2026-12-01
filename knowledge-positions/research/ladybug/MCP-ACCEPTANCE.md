@@ -63,3 +63,14 @@ service-manager registration, automatic crash restart, repeated Mac install,
 populated-source retrieval, tunnel connection and full SDF-INSTALL-01
 (including automatic rollback of updated runtime files) remain unverified.
 No extractor, emitter, writer, enricher, schema or SDF changes.
+
+## 0.6.15 — operator-owned database binding
+Isolated installed-package tests passed for exact filename selection without
+renaming, persistent operator-selected default, missing database rejection
+without file creation, native scope discovery using non-default root and
+authority, database provenance in MCP responses, generated service definitions,
+stdio skill/search regressions and simultaneous shared clients on that original
+non-default scope. Actual owner termination/restart and duplicate rejection
+passed. No user-specific paths or names; no change to extractor, emission,
+writing, enrichment or stored knowledge schema. Live Mac recovery, populated
+source retrieval and full installer rollback remain unverified.

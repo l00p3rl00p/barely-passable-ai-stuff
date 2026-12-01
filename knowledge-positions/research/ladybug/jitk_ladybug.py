@@ -32,9 +32,11 @@ def vector(text):
 
 class Kit:
     def __init__(self,db,root,authority,admin=False,wait_lock=False):
-        self.remote_cache={}; self.remote_fetch_budget=None; self.remote_fetches=0; self.remote_observation_cache={}; self.retrieved=set(); self.root=Path(root).resolve(strict=True); self.authority=authority; self.admin=admin
+        self.remote_cache={}; self.remote_fetch_budget=None; self.remote_fetches=0; self.remote_observation_cache={}; self.retrieved=set(); self.root=Path(root).resolve(strict=True) if root is not None else None; self.authority=authority; self.admin=admin
         self.dbpath=Path(db).resolve()
-        if self.dbpath.is_relative_to(self.root): raise ValueError('database must be outside source scope')
+        if (root is None) != (authority is None): raise ValueError('Supply root and authority together')
+        if self.root is None and not self.dbpath.is_file(): raise ValueError('Database does not exist; create it explicitly')
+        if self.root is not None and self.dbpath.is_relative_to(self.root): raise ValueError('database must be outside source scope')
         self.dbpath.parent.mkdir(parents=True,exist_ok=True)
         self.lock=self.dbpath.with_suffix(self.dbpath.suffix+'.lock').open('a')
         try: fcntl.flock(self.lock,fcntl.LOCK_EX | (0 if wait_lock else fcntl.LOCK_NB))
@@ -46,7 +48,7 @@ class Kit:
         except BaseException:
             self.lock.close()
             raise
-        binding={'authority':authority,'root':str(self.root),'native_layout':'universal-0.23.1-typed-v3'}
+        binding={'authority':self.authority,'root':str(self.root),'native_layout':'universal-0.23.1-typed-v3'}
         try:
             tables={row[1] for row in self.q('CALL show_tables() RETURN *')}
             if tables:
@@ -54,7 +56,15 @@ class Kit:
                 existing=self.q("MATCH (n:JConfig {id:'scope'}) RETURN n.value")
                 if not existing or isinstance(existing[0][0],str):
                     raise ValueError('native_layout_upgrade_required: rebuild into a fresh database')
-                if decode(existing[0][0])!=binding: raise ValueError('target scope mismatch')
+                stored=decode(existing[0][0])
+                if self.root is None:
+                    self.root=Path(stored['root']).resolve(strict=True)
+                    self.authority=stored['authority']
+                    if self.dbpath.is_relative_to(self.root): raise ValueError('database must be outside source scope')
+                    binding={'authority':self.authority,'root':str(self.root),'native_layout':'universal-0.23.1-typed-v3'}
+                if stored!=binding: raise ValueError('target scope mismatch')
+            elif self.root is None:
+                raise ValueError('Existing database lacks a native scope; explicit initialization required')
         except BaseException:
             self.close(); raise
         for q in [
@@ -70,7 +80,7 @@ class Kit:
         columns={r[1] for r in self.q("CALL table_info('JItem') RETURN *")}
         for name,typ in (('startChar','INT64'),('endChar','INT64'),('nameFromSpan','BOOL')):
             if name not in columns: self.q('ALTER TABLE JItem ADD '+name+' '+typ)
-        binding={'authority':authority,'root':str(self.root),'native_layout':'universal-0.23.1-typed-v3'}
+        binding={'authority':self.authority,'root':str(self.root),'native_layout':'universal-0.23.1-typed-v3'}
         existing=self.q("MATCH (n:JConfig {id:'scope'}) RETURN n.value")
         if existing and decode(existing[0][0])!=binding:
             self.close(); raise ValueError('target scope mismatch')
@@ -1538,8 +1548,10 @@ def cooperative_scan(db,root,authority,admin,scope='.'):
     finally: k.close()
     return {'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':time.monotonic()-start,'llm_calls':0,'reconciled_observed_edges':repaired}
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--db',required=True); p.add_argument('--root',required=True); p.add_argument('--authority',required=True); p.add_argument('--admin',action='store_true'); p.add_argument('--cooperative',action='store_true',help='release native owner after each scanned source'); p.add_argument('--wait-lock',action='store_true',help='wait for current native owner'); p.add_argument('operation'); p.add_argument('args',nargs='?',default='{}'); a=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('--db',required=True); p.add_argument('--root'); p.add_argument('--authority'); p.add_argument('--admin',action='store_true'); p.add_argument('--cooperative',action='store_true',help='release native owner after each scanned source'); p.add_argument('--wait-lock',action='store_true',help='wait for current native owner'); p.add_argument('operation'); p.add_argument('args',nargs='?',default='{}'); a=p.parse_args()
     legacy_op=a.operation.removesuffix('_ladybug')
+    if a.operation=='mcp' and not Path(a.db).is_file():
+        raise SystemExit('Database does not exist; create it explicitly before connecting')
     legacy_admin={'scan','rescan','enrich_deterministic','reset_enrichment','reset_all','reset_knowledge','reset_schema','reset_resonance','clean_rebuild'}
     if legacy_op in legacy_admin and not a.admin:
         print(json.dumps({'status':'blocked','code':'unauthorized','message':'Administrative execution context required'})); return

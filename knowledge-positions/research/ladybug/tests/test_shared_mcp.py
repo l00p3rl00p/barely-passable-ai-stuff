@@ -15,9 +15,11 @@ async def main():
     binary = shutil.which('jitk-ladybug')
     assert binary
     with tempfile.TemporaryDirectory() as d:
-        env = dict(os.environ, JITK_HOME=d, JITK_DB='handar')
+        env = dict(os.environ, JITK_HOME=d, JITK_DB='jitk-handar')
         db = Path(d) / 'jitk-handar.lbdb'
-        subprocess.run([binary, 'create-database', 'handar'], env=env, check=True)
+        root = Path(d)/'original-source-root'
+        root.mkdir()
+        subprocess.run([binary, '--db', str(db), '--root', str(root), '--authority', 'original-owner', 'status'], env=env, check=True, stdout=subprocess.DEVNULL)
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             port = sock.getsockname()[1]
@@ -61,7 +63,7 @@ async def main():
             assert 'database_busy' in blocked.stdout, blocked
             async def query(s):
                 init = await s.initialize()
-                assert init.server_info.version == '0.6.14'
+                assert init.server_info.version == '0.6.15'
                 tools = {x.name for x in (await s.list_tools()).tools}
                 assert 'native_skill_ladybug' in tools and 'scan_ladybug' not in tools
                 assert 'create_database_ladybug' not in tools
@@ -69,6 +71,8 @@ async def main():
                 assert cap['data']['identity']['database'] == db.name
                 projects = (await s.call_tool('list_projects_ladybug', {})).structured_content
                 project = projects['data']['projects'][0]['project']
+                assert project == 'original-owner'
+                assert projects['data']['database'] == db.name
                 result = await s.call_tool('search_ladybug', {'scope':{'project':project}, 'query':'a missing topic', 'method':'ranked'})
                 assert result.structured_content['outcome'] == 'completed'
                 assert (await s.list_resources()).resources

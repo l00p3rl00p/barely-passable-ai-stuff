@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from database_selection import canonical_name, selected_database
+from database_selection import canonical_name, selected_database, set_default
 
 
 def home():
@@ -14,11 +14,15 @@ def home():
 
 
 def named_database(name):
+    candidate = Path(name).expanduser()
+    if candidate.is_absolute():
+        path = selected_database(home(), name=str(candidate))
+        return path.stem, path
     if not re.fullmatch(r'[A-Za-z0-9_-]+(?:\.lbdb)?', name):
         raise ValueError('Use a database name containing letters, digits, hyphens or underscores')
     stem = name.removesuffix('.lbdb')
     exact = home() / (stem + '.lbdb')
-    path = selected_database(home(), name=str(exact) if exact.exists() else stem + '.lbdb')
+    path = selected_database(home(), name=str(exact))
     if path.is_symlink():
         raise ValueError('Database symlinks are not managed')
     return path.stem, path
@@ -29,8 +33,8 @@ def list_databases(active=None):
     for p in sorted(home().glob('*.lbdb')):
         if not p.is_file() or p.is_symlink():
             continue
-        connection = canonical_name(p.stem)
-        conflict = p.stem != connection and p.with_name(connection + '.lbdb').exists()
+        connection = p.stem
+        conflict = False
         rows.append({'name': p.stem, 'path': str(p), 'mcp_name': connection,
                      'active': p.resolve() == active, 'registration_conflict': conflict})
     return rows
@@ -55,16 +59,16 @@ def register_database(name, client):
     return register_connection(path, client)
 
 
-def register_connection(path, client, replace=False, shared_port=None):
+def register_connection(path, client, replace=False, shared_port=None, connection_name=None):
     path = Path(path).resolve()
     stem = path.stem
     if not re.fullmatch(r'[A-Za-z0-9_-]+', stem):
         raise ValueError('Database name must be a valid MCP name')
-    connection = canonical_name(stem)
+    connection = connection_name or stem
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', connection):
+        raise ValueError('Invalid MCP connection name')
     if not path.is_file():
         raise ValueError('Create the database first')
-    if (not replace or shared_port is not None) and stem != connection and path.with_name(connection + '.lbdb').exists():
-        raise ValueError('Legacy database shares an MCP name with a canonical database; select its explicit path or rename it before registration')
     binary = home() / 'bin/jitk-ladybug'
     if not binary.is_file():
         raise ValueError('Install Ladybug first')
@@ -113,16 +117,20 @@ def cli(args):
     if op == 'databases' and len(args) == 1:
         from database_selection import selected_database
         result = list_databases(selected_database(home()))
+    elif op == 'set-default' and len(args) == 2:
+        path = selected_database(home(), name=args[1])
+        set_default(home(), path)
+        result = {'default': str(path)}
     elif op == 'create-database' and len(args) == 2:
         result = create_database(args[1])
     elif op == 'register-database' and len(args) == 3:
         result = register_database(args[1], args[2])
-    elif op == 'register-shared' and len(args) == 4:
+    elif op == 'register-shared' and len(args) in (4, 5):
         from shared_service import port_number, check_shared
         _, path = named_database(args[1])
         port = port_number(args[3])
         check_shared(path, port)
-        result = register_connection(path, args[2], replace=True, shared_port=port)
+        result = register_connection(path, args[2], replace=True, shared_port=port, connection_name=args[4] if len(args)==5 else None)
     else:
         raise SystemExit('Usage: jitk-ladybug databases | create-database NAME | register-database NAME codex|claude|antigravity | register-shared NAME CLIENT PORT')
     print(json.dumps(result))

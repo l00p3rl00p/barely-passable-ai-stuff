@@ -61,7 +61,9 @@ class Service:
 
     def configured_port(self):
         if not self.path.exists():
-            return 8765
+            with socket.socket() as sock:
+                sock.bind(('127.0.0.1', 0))
+                return sock.getsockname()[1]
         if self.mac:
             return port_number(plistlib.loads(self.path.read_bytes())['ProgramArguments'][-1])
         for line in self.path.read_text().splitlines():

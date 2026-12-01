@@ -25,17 +25,15 @@ def write_inventory(db, root, authority, sources):
 
 def export_existing(executable, state):
     state = Path(state).resolve()
-    db, root = selected_database(state), state / 'sources'
-    raw = subprocess.check_output([str(executable), '--db', str(db), '--root', str(root),
-                                   '--authority', 'jitk', 'list_sources'], text=True)
-    result = json.loads(raw)
-    if isinstance(result, dict):
-        code = result.get('code', 'unknown')
-        message = result.get('message', result.get('detail', 'Unexpected inventory response'))
-        if code == 'database_busy':
-            raise ValueError(f'{db.name} is in use. Close the IDE or MCP client currently using this database to release its MCP connection, then rerun the installer. Other IDEs can remain open. No database was changed.')
-        raise ValueError(f'Source inventory failed ({code}): {message}. No database was reset.')
-    return write_inventory(db, root, 'jitk', result)
+    from jitk_ladybug_runtime import entrypoint
+    sys.path.insert(0, str(entrypoint.HERE))
+    from jitk_ladybug import Kit
+    db = selected_database(state)
+    kit = Kit(db, None, None)
+    try:
+        return write_inventory(db, kit.root, kit.authority, kit.list_sources())
+    finally:
+        kit.close()
 
 
 def reset_database(state, inventory, action):
@@ -44,14 +42,15 @@ def reset_database(state, inventory, action):
     sys.path.insert(0, str(entrypoint.HERE))
     from jitk_ladybug import Kit
     state = Path(state).resolve()
-    db, root = selected_database(state), state / 'sources'
+    db = selected_database(state)
     manifest = json.loads(Path(inventory).read_text())
-    if manifest.get('database') != str(db) or manifest['root'] != str(root) or manifest['authority'] != 'jitk':
+    if manifest.get('database') != str(db):
         raise ValueError('Inventory scope does not match the selected database')
+    root, authority = Path(manifest['root']), manifest['authority']
     sources = manifest['sources']
     if action == 'refresh' and sources and not os.environ.get('JITK_LADYBUG_EXTRACTOR'):
         raise ValueError('Refresh requires the existing universal extractor; database not reset.')
-    kit = Kit(db, root, 'jitk', True)
+    kit = Kit(db, root, authority, True)
     try:
         if kit.list_sources() != sources:
             raise ValueError('Source inventory changed; rerun the installer.')
@@ -65,7 +64,7 @@ def reset_database(state, inventory, action):
         db.with_suffix(db.suffix + '.wal').unlink(missing_ok=True)
     finally:
         os.close(lock)
-    kit = Kit(db, root, 'jitk', True)
+    kit = Kit(db, root, authority, True)
     try:
         if action == 'refresh':
             failures = []
