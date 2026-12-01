@@ -35,6 +35,9 @@ async def main():
                     out = await call('search',{'scope':scope,'query':'missing topic','method':'ranked'})
                     assert out['outcome']=='completed' and out['data']['results']==[]
                     assert out['data']['skill_guidance']['name']=='jitk'
+                    answer = await call('answer', {'scope':scope,'question':{'kind':'list','method':'ranked','query':'missing topic'}})
+                    assert answer['data']['answer']['value']==[]
+                    assert answer['data']['skill_guidance']['name']=='jitk'
                     wrong = await call('search',{'scope':{'project':'other'},'query':'x','method':'ranked'})
                     assert wrong['errors'][0]['code']=='invalid_scope'
                     forbidden = await call('maintain',{'scope':scope,'apply':True})

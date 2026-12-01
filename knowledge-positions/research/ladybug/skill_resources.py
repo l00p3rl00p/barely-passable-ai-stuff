@@ -17,7 +17,8 @@ def skill_manifest():
             raw = (ROOT / name / path).read_bytes()
             files.append({'path': path, 'uri': f'jitk://skills/{name}/{path}',
                           'sha256': sha256(raw).hexdigest()})
-        digest = sha256(''.join(f['sha256'] for f in files).encode()).hexdigest()
+        dependency_digests = [entry['digest'] for entry in result if entry['name'] in REQUIRES[name]]
+        digest = sha256(''.join([*dependency_digests, *(f['sha256'] for f in files)]).encode()).hexdigest()
         result.append({'name': name, 'requires': REQUIRES[name], 'files': files,
                        'digest': digest, 'resonance_cue': f'skill:{name}:{digest}'})
     return result
@@ -60,7 +61,7 @@ def skill_discovery():
 def guidance(op, outcome, data, errors):
     """Only offer a short, actionable pointer at an actual decision boundary."""
     if op in ('search', 'answer', 'neighbors') and (
-        outcome == 'partial' or (op == 'search' and outcome == 'completed' and not data.get('results'))
+        outcome == 'partial' or (outcome == 'completed' and ((op == 'search' and not data.get('results')) or (op == 'answer' and data.get('answer', {}).get('value') == [])))
     ):
         return {'name': 'jitk', 'reason': 'Check coverage and alternate evidence routes; do not treat a bounded or empty result as proof of absence.', 'via': 'native_skill_ladybug'}
     if op in ('scan','rescan','maintain','reset_knowledge','reset_enrichment','reset_all','rebuild',

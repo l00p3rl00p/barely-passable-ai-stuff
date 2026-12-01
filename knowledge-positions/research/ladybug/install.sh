@@ -97,6 +97,33 @@ async def probe():
 asyncio.run(probe())
 PY
 packaged_skills="$("$UV_TOOL_DIR/jitk-ladybug/bin/python" -c 'from pathlib import Path; import jitk_ladybug_runtime as m; print(Path(m.__file__).parent / "skills")')"
+# Retire only byte-identical release-owned 0.6.7 legacy skills; never erase edited skills.
+retire_legacy_skills() {
+"$UV_TOOL_DIR/jitk-ladybug/bin/python" - "$1" <<'PY_SKILLS'
+from pathlib import Path
+from hashlib import sha256
+import shutil
+import sys
+known = {'knowledge-positions': {'README.md': 'b84421c26a4e4417ed23390a97d81e909704ca2b8bd9ee94e839a6c535651b06', 'SKILL.md': 'db312b1b9d03324300126cd6efab85d791caf0c77dffdbe4e6047c6a3f64ba81', 'append-to-skill.sh': '2e7369d8fe997ad91e6b5f40ea47c2637a3195a09ccf979d425f55bb88459d01', 'jitk.md': '33c8ce3c719eec306a00c08193952c217eb3fa9be65b385ea88446b4cde9d0f0'}, 'knowledge-positions-ladybug': {'SKILL.md': 'ae261c73a716d8fac2aabe7cbcd32dde6fe58894a43a769dab7146e24a51f0c5', 'references/capture.md': '10d3a9e991b71324f9ecc94623f0bc995dd2ed7f310e44409b6525a793778bf9', 'references/operations.md': 'd61889523e8661d374ea669d8496f16a40f337bc80090b96049b866491fad94b'}}
+obsolete = []
+for root in (Path.home()/'.agents/skills', Path.home()/'.claude/skills', Path.home()/'.gemini/config/skills'):
+    for name, expected in known.items():
+        path = root/name
+        if not path.exists() and not path.is_symlink():
+            continue
+        if path.is_symlink() or not path.is_dir() or any(p.is_symlink() for p in path.rglob('*')):
+            sys.exit(f'Conflicting legacy skill: {path}. Resolve it explicitly before installing renamed skills.')
+        actual = {str(p.relative_to(path)): sha256(p.read_bytes()).hexdigest() for p in path.rglob('*') if p.is_file()}
+        if actual != expected:
+            sys.exit(f'Locally changed legacy skill: {path}. Resolve it explicitly before installing renamed skills.')
+        obsolete.append(path)
+if sys.argv[1] == "remove":
+    for path in obsolete:
+        shutil.rmtree(path)
+        print(f'Retired obsolete release skill: {path}')
+PY_SKILLS
+}
+retire_legacy_skills check
 for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills"; do
   mkdir -p "$dir"
   for source in "$packaged_skills/jitk" "$packaged_skills/jitk-ladybug"; do
@@ -107,6 +134,7 @@ for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/s
     echo "Installed skill: $destination"
   done
 done
+retire_legacy_skills remove
 for client in codex claude antigravity; do
   if [ "$client" = antigravity ]; then
     [ -d "$HOME/.gemini" ] || continue

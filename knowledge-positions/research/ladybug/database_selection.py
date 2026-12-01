@@ -12,14 +12,15 @@ def canonical_name(stem):
 def selected_database(state, migrate=False, name=None):
     state = Path(state).expanduser().resolve()
     db = Path(name or os.environ.get("JITK_DB") or "knowledge.lbdb").expanduser()
+    explicit_absolute = db.is_absolute()
     if not db.suffix:
         db = db.with_suffix(".lbdb")
     db = state / db
     if db.parent.resolve() == state and db.is_symlink():
         raise ValueError('Database symlinks are not managed')
     db = db.resolve()
-    # Explicit external paths remain exact; only managed names are normalized.
-    if db.parent != state:
+    # An explicit absolute path is a binding, not a managed-name alias.
+    if explicit_absolute or db.parent != state:
         return db
     canonical = state / (canonical_name(db.stem) + db.suffix)
     legacy = state / (canonical.stem.removeprefix('jitk-') + canonical.suffix)

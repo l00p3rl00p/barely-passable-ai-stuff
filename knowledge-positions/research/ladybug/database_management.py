@@ -17,15 +17,23 @@ def named_database(name):
     if not re.fullmatch(r'[A-Za-z0-9_-]+(?:\.lbdb)?', name):
         raise ValueError('Use a database name containing letters, digits, hyphens or underscores')
     stem = name.removesuffix('.lbdb')
-    path = selected_database(home(), name=stem + '.lbdb')
+    exact = home() / (stem + '.lbdb')
+    path = selected_database(home(), name=str(exact) if exact.exists() else stem + '.lbdb')
     if path.is_symlink():
         raise ValueError('Database symlinks are not managed')
     return path.stem, path
 
 
 def list_databases(active=None):
-    return [{'name': p.stem, 'mcp_name': canonical_name(p.stem), 'active': p.resolve() == active}
-            for p in sorted(home().glob('*.lbdb')) if p.is_file() and not p.is_symlink()]
+    rows = []
+    for p in sorted(home().glob('*.lbdb')):
+        if not p.is_file() or p.is_symlink():
+            continue
+        connection = canonical_name(p.stem)
+        conflict = p.stem != connection and p.with_name(connection + '.lbdb').exists()
+        rows.append({'name': p.stem, 'path': str(p), 'mcp_name': connection,
+                     'active': p.resolve() == active, 'registration_conflict': conflict})
+    return rows
 
 
 def create_database(name):
@@ -55,6 +63,8 @@ def register_connection(path, client, replace=False):
     connection = canonical_name(stem)
     if not path.is_file():
         raise ValueError('Create the database first')
+    if not replace and stem != connection and path.with_name(connection + '.lbdb').exists():
+        raise ValueError('Legacy database shares an MCP name with a canonical database; select its explicit path or rename it before registration')
     binary = home() / 'bin/jitk-ladybug'
     if not binary.is_file():
         raise ValueError('Install Ladybug first')
