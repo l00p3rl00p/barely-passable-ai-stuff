@@ -162,6 +162,23 @@ Send these arguments to `scan_ladybug` through the source-admission credential. 
 
 Inspect the actual outcome and operation ID, then use `list_sources_ladybug`, source-backed search, resolve and verify to establish successful admission and retrieval. Distinguish inaccessible sources, incomplete extraction and exact-scope denial. For a cloud gateway, confirm it exposes the actual native scan/rescan operations and is configured with the intended admission credential—native discovery does not by itself publish new connector tools. Existing clients using the consumer credential continue to discover their original tool surface.
 
+### Gateway activation and production acceptance
+
+The existing private gateway 0.6.10 supports native 0.6.21 consumer access and the 0.6.22 source-admission grant. Its expected native source revision is release metadata, not an attestation of the commit running on the native host. After upgrading the native owner with the corrected adapter, check the exact database and port using `service-status`; provision Dropbox read credentials locally and create the admission grant as above. In the gateway's protected runtime configuration, retain the existing consumer token and endpoint, add `JITK_MCP_ADMISSION_TOKEN` (contents of the separate owner-only credential file) and `JITK_DATABASE_BINDING` (binding returned by the grant command), then redeploy the saved private gateway version. Do not place credentials in source control or tool arguments. Keep the existing proxy/tunnel and ensure it preserves the intended Authorization header and exact database binding. No network redesign is required.
+
+Verify live gateway connection, native version, project/database and grant discovery before dispatching. Missing/revoked grants or wrong binding must fail closed. The gateway must not expose scan/rescan merely because the release is compatible. Existing source-backed reads, metadata calls and large admissions have separate bounded timeouts; when an interrupted admission has an operation ID, reconcile the native receipt rather than blindly retrying a mutation.
+
+Execute the opt-in [real private Dropbox acceptance script](tests/test_private_dropbox_live.py) from the authoritative checkout using the installed native Python environment, supplying the **exact existing database path**, **existing shared port**, and **actual pinned provider locator** (not a credential):
+
+```bash
+"${JITK_HOME:-$HOME/jitk/jit-ladybug}/tools/jitk-ladybug/bin/python" \
+  tests/test_private_dropbox_live.py \
+  --db /absolute/path/to/existing.lbdb --port 8765 \
+  --source 'dropbox://file/id:example/a1b2c3d4e5f6/example%20document.docx'
+```
+
+Run from the Ladybug implementation directory; replace example values with the real authorized selection. This intentionally admits the source into the specified database in reference mode. The test checks authorization and wrong binding, authentic provider admission, exact provider identity and version, original-byte reconstruction, bounded structural access and no-op rescan. Also verify the actual hosted gateway with its grant, source discovery and bounded native retrieval. Do not substitute a mock provider or a copied document; a passed component test is not live provider acceptance. A large original Word-document component test established the default native buffer path and bounded Office XML node retrieval, not ranked body-text retrieval. Avoid requesting unbounded full native observations across a small gateway runtime.
+
 ## Installed skills
 
 The installer copies [jitk](../../skills/jitk/SKILL.md), the storage-independent method, and [jitk-ladybug](skills/jitk-ladybug/SKILL.md), the Ladybug MCP binding, into each client’s global skill directory and verifies the copied SKILL.md.

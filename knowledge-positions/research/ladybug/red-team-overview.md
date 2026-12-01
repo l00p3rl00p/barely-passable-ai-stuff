@@ -17,3 +17,19 @@ The senior Doctor challenged the three persona agents and the red-team-mini audi
 | Distinct new database scopes | 95% | Independent real CLI retest passed; existing native scopes deliberately unchanged |
 
 Senior initial task fidelity 92%, review fidelity 90%, double-check fidelity 91%. These are qualitative initial estimates, not test coverage or a completion declaration. Do not inflate them on code inspection. Final operational acceptance requires an actual Mac journey, intended extractor and first real source, search/resolve exact source evidence, restart and repeat, and multiple managed owner upgrade.
+
+
+## 2026-12-01 — 0.6.22 remote admission, private source and fidelity
+
+A separate mission watchdog and independent authorization, provider, extractor/SDK and gateway reviewers checked the actual implementation and executed evidence. This is a scoped review, not reassessment of the entire earlier lifecycle checklist.
+
+| Gate | Independent disposition |
+|---|---|
+| Existing connection, exact native database and least privilege | PASS in real native HTTP/SDK tests, including concurrent consumer/admission requests and denied wrong binding, wrong project, local selectors and unrelated administrative operations. Live deployed gateway retains healthy 0.6.21 connectivity after its own upgrade. |
+| Explicit remote source admission | PASS for actual HTTPS reference admission through the established extractor; ranked UTF-8 source retrieval, resolution, no-op rescan and changed-content refusal. |
+| Lossless universal extractor delivery | PASS: original serializer failure reproduced, corrected output byte-equivalent to the original serializer on complete DOCX and rich XML controls; actual original private DOCX fully extracted. |
+| Native private-document component path | PASS: actual original connector-acquired bytes, native emitter/KP writer, reference metadata, exact source reconstruction and bounded Office node access after reopening. No persistent original text/chunks. Temporary original bytes and isolated database deleted. |
+| Provider credentials and live private Dropbox-to-MCP path | BLOCKED: native Mac provider credentials cannot be exported from the connected Dropbox session, and the Mac owner remains on 0.6.21. The opt-in real-provider test is ready; no mock or connector byte delivery is accepted as proof of this gate. |
+| Full SDF, Office body-text ranked retrieval and production Mac installer | UNVERIFIED; no full conformance claim. |
+
+Published native revision: [0.6.22](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/ec798621c2503f8fd1d16eaa526fedc584b40bbc). Shared serializer revision: [6d175a6](https://github.com/l00p3rl00p/quatrus-scratchpad/commit/6d175a657f35d73a8fce7652f5f8de8407fa93f2). The independent gate is distinct from the user-facing production acceptance; consult [actual runtime evidence](MCP-ACCEPTANCE.md#scoped-remote-source-admission--repair-investigation-2026-12-01) and [applied lessons](LESSONS-LEARNED-AND-APPLIED.md#remote-source-admission-and-private-reference-fidelity-0621--0622-2026-12-01).
