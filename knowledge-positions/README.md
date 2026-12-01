@@ -34,7 +34,7 @@ The existing Python library is **legacy compatibility/reference only**: it retai
 | How to build an implementation | [SDF developer guide](SDF/README.md) |
 | How to construct and enrich a knowledge graph | [Knowledge Graph Relationships and Enrichment](Knowledge_Graph_Relationships_and_Enrichment.md) |
 | How knowledge and schemas evolve safely | [Knowledge Asset Evolution](Knowledge-Asset-Evolution-Spec-v1.6.5.md) |
-| How an agent can use available knowledge | [JITK skill](skills/knowledge-positions/README.md) |
+| How an agent can use available knowledge | [JITK skill](skills/jitk/README.md) |
 | How the components fit together | [Implementation cookbook](docs/implementer-guide.md) |
 | How the documentation itself is connected | [Documentation knowledge graph](index.md) |
 
@@ -52,7 +52,7 @@ You do not need to read the whole directory.
 |---|---|
 | Understand Knowledge Positions or build a kit | **[SDF developer guide](SDF/README.md)** — one reading path, with assembly and verification instructions. |
 | See what the existing Rust implementation does | [Current inspected Rust components](languages/rust/README.md) — source and known gaps. |
-| Use knowledge tools as an agent | [JITK skill](skills/knowledge-positions/README.md) — independent of whether KP is available. |
+| Use knowledge tools as an agent | [JITK skill](skills/jitk/README.md) — independent of whether KP is available. |
 | Run the historical Python reference example | [Python getting started](#install-and-run-your-first-example). |
 | Read the research and experiments | [The paper](paper/README.md) — separate from the implementation contract. |
 | Explore an optional storage research projection | [LadybugDB native projection](research/ladybug/README.md) — not a certified kit. |
@@ -77,7 +77,7 @@ The canonical [native ingestion contract](contracts/native-ingestion.md) defines
 
 **Just-in-Time Knowledge (JITK) is the larger research and engineering effort** to make accumulated knowledge available, reusable and able to evolve through work. Direct lookup, AST/tree navigation, graph algorithms, lexical search, vector similarity and database queries already provide different ways to reach knowledge. **Knowledge Positions is the optional, cross-method representation that lets these methods operate on the *same source-backed identity*, with its known values available for the next method to use.** It is not one more search engine alongside those methods. A search result can become a graph traversal, a structural read, a ranking or a source verification without creating a new knowledge object or prescribed conversion chain. Each usable method requires its corresponding recorded values and a compatible mapping to that identity; unavailable values remain unknown.
 
-The Knowledge Positions framework documents how to implement this shared-identity method. The [JITK skill](skills/knowledge-positions/SKILL.md) helps an agent use available knowledge capabilities with or without Knowledge Positions, and without reading the framework as a prerequisite. Files, codebase tools, OmniGraph, search engines and other systems provide access and execution, not competing knowledge identities by default.
+The Knowledge Positions framework documents how to implement this shared-identity method. The [JITK skill](skills/jitk/SKILL.md) helps an agent use available knowledge capabilities with or without Knowledge Positions, and without reading the framework as a prerequisite. Files, codebase tools, OmniGraph, search engines and other systems provide access and execution, not competing knowledge identities by default.
 
 For the research framing and how the paper, method, framework, skill and storage systems relate, see [§1.2 of the canonical JITK paper](research/paper.md#12-the-larger-endeavor-jitk-knowledge-positions-and-practical-use).
 

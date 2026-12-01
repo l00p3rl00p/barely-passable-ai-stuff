@@ -17,4 +17,4 @@ The published 0.6.6 installer executed in a clean Linux environment with 19 loca
 
 **Keep the objective:** Sources and accepted discoveries are durable. Projections are disposable. Use the existing installer and native capabilities; do not turn an upgrade into a redesign or a database-preservation project.
 
-Current operational instructions: [README](README.md), [runbook](RUNBOOK.md), [target skill](skills/knowledge-positions-ladybug/SKILL.md).
+Current operational instructions: [README](README.md), [runbook](RUNBOOK.md), [target skill](skills/jitk-ladybug/SKILL.md).

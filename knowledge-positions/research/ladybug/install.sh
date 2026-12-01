@@ -98,7 +98,13 @@ asyncio.run(probe())
 PY
 for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills"; do
   mkdir -p "$dir"
-  cp -R "$kp/skills/knowledge-positions" "$kit/skills/knowledge-positions-ladybug" "$dir/"
+  for source in "$kp/skills/jitk" "$kit/skills/jitk-ladybug"; do
+    destination="$dir/$(basename "$source")"
+    mkdir -p "$destination"
+    cp -R "$source/." "$destination/"
+    cmp "$source/SKILL.md" "$destination/SKILL.md"
+    echo "Installed skill: $destination"
+  done
 done
 for client in codex claude antigravity; do
   if [ "$client" = antigravity ]; then

@@ -199,7 +199,7 @@ Background automation is a deployment responsibility, not proof that a standalon
 | JITK research and [paper](../research/paper.md) | Explain and test the broader method of making knowledge available just in time. |
 | Knowledge Positions [SDF](../unified-knowledge-context.md) | Define the portable shared-identity representation and operations, with implementation evidence distinguished from the contract. |
 | [Native ingestion contract](../contracts/native-ingestion.md) | Establish Parse → Emit and the separation from downstream processing. |
-| [JITK skill](../skills/knowledge-positions/SKILL.md) | Optional instructions for agents using available capabilities; not a prerequisite for execution. |
+| [JITK skill](../skills/jitk/SKILL.md) | Optional instructions for agents using available capabilities; not a prerequisite for execution. |
 | [Evolution specification](../Knowledge-Asset-Evolution-Spec-v1.6.5.md) and [relationships and enrichment](../Knowledge_Graph_Relationships_and_Enrichment.md) | Govern portable assets, lifecycle and qualified enrichment rather than native ingestion. |
 
 ## Permanent mission

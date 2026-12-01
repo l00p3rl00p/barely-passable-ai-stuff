@@ -1,10 +1,10 @@
 ---
-name: knowledge-positions-ladybug
+name: jitk-ladybug
 description: Use a named Ladybug JITK MCP connection for source-backed local knowledge discovery, retrieval, evidence verification, qualified enrichment, resonance and authorized maintenance. Invoke when the task calls for Ladybug JITK, or when a relevant local knowledge question needs more context and this MCP is available. Not a native database administration or schema-design skill.
 ---
 # Use Ladybug JITK
 
-Use the existing generic [JITK skill](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/skills/knowledge-positions/SKILL.md) as the storage-independent working method. This skill is its Ladybug MCP binding, not a second knowledge framework. Retrieve technical, domain and SDF knowledge through JITK itself; do not preload the manual or duplicate the knowledge in this skill.
+Use the existing generic [JITK skill](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/skills/jitk/SKILL.md) as the storage-independent working method. This skill is its Ladybug MCP binding, not a second knowledge framework. Retrieve technical, domain and SDF knowledge through JITK itself; do not preload the manual or duplicate the knowledge in this skill.
 
 For installation or upgrade, use the [single supported runbook](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/research/ladybug/RUNBOOK.md). Verify the live implementation version; never substitute the general-purpose Ladybug MCP, old schema experiment or a different database. A stale installation is not a retrieval-method failure.
 

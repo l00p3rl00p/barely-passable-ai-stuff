@@ -38,6 +38,12 @@ jitk-ladybug register-database handar antigravity
 
 Use only the clients you have installed. The database is jitk-handar.lbdb, the MCP connection is jitk-handar. No second configuration variable, package installation or database copy. Local management lists/creates named files in the installation directory; the installer can bind an explicitly supplied absolute external database path. Two external paths with the same database name cannot be registered under that same name in one client.
 
+## Installed skills
+
+The installer copies [jitk](../../skills/jitk/SKILL.md), the storage-independent method, and [jitk-ladybug](skills/jitk-ladybug/SKILL.md), the Ladybug MCP binding, into each client’s global skill directory and verifies the copied SKILL.md.
+
+The generic skill explains how to retrieve, connect and verify knowledge; the Ladybug skill explains how to operate this implementation. Both are distinct from the upstream LadybugDB engine skill.
+
 ## Verify and use
 
 ```bash

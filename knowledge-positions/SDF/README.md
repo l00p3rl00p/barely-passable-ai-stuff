@@ -33,7 +33,7 @@ You do not need to read every Markdown file. Pick the task you want to complete 
 | Find the existing Rust components | [Rust component guide](../languages/rust/README.md) |
 | Run a native deterministic enrichment/maintenance example | [Native lifecycle example](../examples/native-lifecycle/README.md) |
 | Run other examples | [Examples](../examples/README.md) |
-| Use JITK as an agent | [JITK skill](../skills/knowledge-positions/README.md) |
+| Use JITK as an agent | [JITK skill](../skills/jitk/README.md) |
 | Read the research | [The paper](../paper/README.md) |
 
 JITK is an approach to making knowledge available when needed. KP represents knowledge through Location, Relation, Proximity and Resonance (optional learned-use profile; [contract and fixture](../docs/resonance.md)). UKC is the common record contract; OKF is the external interoperability format; the SDF is the development framework; kits implement it against native targets. The paper is an independent research perspective.
@@ -114,7 +114,7 @@ The stages above are **a reading path**, not a required runtime pipeline. Locati
 - **The paper:** [Just-in-Time Knowledge: Beyond the Context Window](../research/paper.md). Its hypotheses, experiments, limitations, and evolving findings remain at their existing location; the [paper entry point](../paper/README.md) identifies it.
 - **Framework reference:** Existing [conceptual](../core/), [contract](../contracts/), and [method](../methods/) documents. These define and explain the shared-identity method without prescribing a programming language.
 - **Reference code and practical experiments:** The repository includes an installable [Python implementation](../knowledge_positions.py), [examples](../examples/), and [research experiments](../research/). Other language guides describe their actual status; they are not promises of completed implementations.
-- **Generic skill:** The [JITK skill](../skills/knowledge-positions/SKILL.md) belongs conceptually with this framework: it describes how an agent uses available knowledge capabilities, independent of any one agent host. Provider-specific skill packaging and integration are practical examples rather than framework requirements.
+- **Generic skill:** The [JITK skill](../skills/jitk/SKILL.md) belongs conceptually with this framework: it describes how an agent uses available knowledge capabilities, independent of any one agent host. Provider-specific skill packaging and integration are practical examples rather than framework requirements.
 
 The folder layout is intentionally **not** a new set of copied concepts, contracts, or examples. Links point to their existing authoritative files so that organizational cleanup does not fork the framework or disturb the working package.
 

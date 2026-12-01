@@ -24,7 +24,7 @@ The active `SKILL.md` **already contains the appendix**. Do **not** run the appe
 From the root of this GitHub repository, run:
 
 ```bash
-bash knowledge-positions/skills/knowledge-positions/append-to-skill.sh /path/to/other-skill/SKILL.md
+bash knowledge-positions/skills/jitk/append-to-skill.sh /path/to/other-skill/SKILL.md
 ```
 
 Or, from within this skill's folder:
@@ -38,13 +38,13 @@ The helper requires Bash and a writable, existing target file. It appends to EOF
 For the existing **Quatrus-specific OmniGraph** deployment only, an additional optional flag is supported when using the complete repository checkout:
 
 ```bash
-bash knowledge-positions/skills/knowledge-positions/append-to-skill.sh /path/to/omnigraph/SKILL.md --quatrus
+bash knowledge-positions/skills/jitk/append-to-skill.sh /path/to/omnigraph/SKILL.md --quatrus
 ```
 
 That adds the generic appendix and the separate existing Quatrus ingestion instructions, while rejecting a non-OmniGraph target. This is *not* a generic JITK configuration. For OmniGraph engine operations, retain its version-matched native skill and companion references.
 
 ## Verification and previous material
 
-Check that the target's original contents are unchanged up to the first `<!-- knowledge-positions-jitk:start -->` marker, and that the appendix occurs only once. To check shell syntax, run `bash -n knowledge-positions/skills/knowledge-positions/append-to-skill.sh` from the repository root.
+Check that the target's original contents are unchanged up to the first `<!-- knowledge-positions-jitk:start -->` marker, and that the appendix occurs only once. To check shell syntax, run `bash -n knowledge-positions/skills/jitk/append-to-skill.sh` from the repository root.
 
 The previous longer Knowledge Positions skill and its helper are preserved in [the archive](../../archive/knowledge-positions-skill-2026-11-21/); that archive is not the active JITK skill. The [Knowledge Positions SDK](../../README.md) is optional technical reference material, never a prerequisite for using this skill.

@@ -15,7 +15,7 @@ The generic skill explains **Reuse → Direct access → Explore → Discover**,
 From a directory containing this package, run:
 
 ```bash
-bash knowledge-positions/skills/knowledge-positions/append-to-skill.sh /path/to/other-skill/SKILL.md
+bash knowledge-positions/skills/jitk/append-to-skill.sh /path/to/other-skill/SKILL.md
 ```
 
 Substitute the actual destination. The helper appends only the [JITK appendix](jitk.md), skips an existing marker, and never replaces upstream instructions. **Do not run it against this packaged `SKILL.md` to install JITK: the appendix is already included.**
