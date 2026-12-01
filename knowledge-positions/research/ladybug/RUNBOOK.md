@@ -49,10 +49,10 @@ Equivalent commands after installation:
 
 ```bash
 jitk-ladybug databases
-jitk-ladybug create-database handar
-jitk-ladybug register-database handar codex
-jitk-ladybug register-database handar claude
-jitk-ladybug register-database handar antigravity
+jitk-ladybug create-database research
+jitk-ladybug register-database research codex
+jitk-ladybug register-database research claude
+jitk-ladybug register-database research antigravity
 ```
 
 Use only the clients you have installed. The database uses the exact supplied name, with .lbdb; the MCP connection defaults to its filename stem. No second configuration variable, package installation or database copy. Local management lists/creates named files in the installation directory; the installer can bind an explicitly supplied absolute external database path. Two external paths with the same database name cannot be registered under that same name in one client.
@@ -163,9 +163,9 @@ Inspect the actual outcome and operation ID, then use `list_sources_ladybug`, so
 
 ### Gateway activation and production acceptance
 
-The private gateway 0.6.11 supports native 0.6.21–0.6.23; the previously introduced source-admission grant is supported on 0.6.22 and 0.6.23. The new routine Refresh behavior begins in native 0.6.23. Its expected native source revision is release metadata, not an attestation of the commit running on the native host. After upgrading the native owner with the corrected adapter, check the exact database and port using `service-status`; provision Dropbox read credentials locally and create the admission grant as above. In the gateway's protected runtime configuration, retain the existing consumer token and endpoint, add `JITK_MCP_ADMISSION_TOKEN` (contents of the separate owner-only credential file) and `JITK_DATABASE_BINDING` (binding returned by the grant command), then redeploy the saved private gateway version. Do not place credentials in source control or tool arguments. Keep the existing proxy/tunnel and ensure it preserves the intended Authorization header and exact database binding. No network redesign is required.
+The gateway is an optional authenticated transport adapter, not a knowledge store or an independent authorization engine. Release 0.6.12 supports native 0.6.21–0.6.24; older native releases retain their existing single-domain behavior. See [gateway configuration pattern](#gateway-configuration-pattern) for owner workspace activation. The legacy explicit-locator admission grant is supported on native 0.6.22 and later, without expanding native administrative privileges. The expected native source revision is release metadata, not an attestation of the running host commit.
 
-Verify live gateway connection, native version, project/database and grant discovery before dispatching. Missing/revoked grants or wrong binding must fail closed. The gateway must not expose scan/rescan merely because the release is compatible. Existing source-backed reads, metadata calls and large admissions have separate bounded timeouts; when an interrupted admission has an operation ID, reconcile the native receipt rather than blindly retrying a mutation.
+Verify genuine gateway authentication, native version, exact database binding, project and tool availability before dispatching. Missing/revoked grants or wrong binding must fail closed. Gateway compatibility alone does not authorize scan/rescan. Native receipt reconciliation uses the exact project and operation ID after an interrupted or unknown mutation; no automatic retry.
 
 Execute the opt-in [real private Dropbox acceptance script](tests/test_private_dropbox_live.py) from the authoritative checkout using the installed native Python environment, supplying the **exact existing database path**, **existing shared port**, and **actual pinned provider locator** (not a credential):
 
@@ -193,7 +193,7 @@ For optional skill-aware resonance, obtain a skill's `resonance_cue` from capabi
 ```bash
 codex mcp list
 claude mcp list
-JITK_DB=handar jitk-ladybug status
+JITK_DB=research jitk-ladybug status
 ```
 
 Close the database's active MCP owner before inspecting it via CLI. Each MCP capabilities response identifies the bound database; list_projects_ladybug and list_sources_ladybug verify project and source scope. New databases use their own databases/NAME/sources directory and authority NAME; pre-existing native scopes are unchanged. Keep original external documents outside the disposable installation boundary. For a database whose existing authority or source root differs, use the explicit CLI --db, --root and --authority together rather than silently rebinding its scope. A missing JITK_DB fails closed.
@@ -234,17 +234,31 @@ The default legacy connection remains bound to a single database. For an owner-o
 
 Automatic Refresh runs the native owner's existing maintenance cadence (00:00 UTC fallback; no supported checkpoint callback in the inspected Ladybug SDK). Active owners run their own scope; the enabled owner also visits idle managed domains without opening a second owner. An owner restart can miss the scheduled run; the explicit human Refresh remains available. The owner uses native checkpoint policy, not an LLM or a new maintenance service. `maintain(apply:true)` verifies existing record integrity and recorded access before repairs; reports unsupported/corrupt/deferred items rather than deriving from unverified evidence. Previously accepted source-reconciliation discoveries can be rebound only after exact current evidence verifies; explicit resets and ambiguous legacy retention are not automatically replayed. No first-time touch advancement, automatic discovery or reset. Separate intentional deterministic enrichment remains callable.
 
-### Mac activation checklist (keep existing database)
+### Gateway configuration pattern
 
-Before changing the native owner, derive the non-secret binding from its existing service-status output. Do not print the bearer or add a new one. Run:
+This is the reusable procedure for an operator-controlled authenticated MCP gateway, including a hosted Worker. Keep the actual deployment address, account, access settings, private source inventory and credential values in private deployment configuration, not a public repository, README, Issues or tool transcript.
+
+| Protected runtime setting | Purpose |
+| --- | --- |
+| `JITK_MCP_URL` | Existing exact HTTPS native MCP endpoint, configured by the operator |
+| `JITK_MCP_TOKEN` | Existing native bearer secret, injected by the trusted runtime |
+| `JITK_EXPECTED_DATABASE` | Exact anchor database filename, including extension |
+| `JITK_DATABASE_BINDING` | SHA-256 of the exact resolved native database path; required for workspace |
+| `JITK_MCP_ADMISSION_TOKEN` | Optional existing legacy explicit-locator admission grant, not required in owner workspace mode |
+
+The gateway must have its own trusted inbound authentication/authorization boundary; the fixed upstream bearer is not an inbound caller credential. A managed hosting platform may provide and enforce that boundary. A standalone Worker must enforce equivalent access before dispatching any request; do not expose the forwarding code as an anonymous public endpoint. Keep HTTPS, verified exact native identity, scope and binding, no alternate upstream, no manufactured successful results, no secret logging, and native tool discovery. Runtime configuration stays outside Git. The gateway is not the database owner and must not contain a replacement corpus.
+
+Before changing the native owner, use its existing service-status output to derive the actual non-secret binding, rather than guessing its path. For example, substituting the operator's actual already-selected database name for `research`:
 
 ```bash
-JITK_DB=jitk-handar jitk-ladybug service-status
-JITK_DB=jitk-handar jitk-ladybug service-status | python3 -c 'import os,sys,json,hashlib; from pathlib import Path; d=json.load(sys.stdin); assert d["port"]==61208 and Path(d["database"]).name=="jitk-handar.lbdb"; print(hashlib.sha256(os.fsencode(Path(d["database"]).resolve())).hexdigest())'
+JITK_DB=research jitk-ladybug service-status
+JITK_DB=research jitk-ladybug service-status | python3 -c 'import os,sys,json,hashlib; from pathlib import Path; d=json.load(sys.stdin); print(hashlib.sha256(os.fsencode(Path(d["database"]).resolve())).hexdigest())'
 ```
 
-Set `JITK_DATABASE_BINDING` in the existing private Q JITK Site to that exact 64-character value before enabling workspace; keep the other three existing settings. A native workspace cannot be accepted if that expected binding is missing or differs. Do not change Caddy/Tailscale. Install with `JITK_DATABASE_ACTION=keep`, `JITK_DB=jitk-handar`, `JITK_SHARED_PORT=61208`, `JITK_MCP_WORKSPACE=1`, the verified adapter checkout and the current site-approved HTTPS hosts merged with the documentation hosts. See the adapter upgrade section above. Existing unrelated owner policies and configured ports are preserved. The old adapter cannot be assumed to contain the Office streaming correction.
+Check the returned filename, port and service correspond to the intended owner. Configure the exact resulting binding and expected filename in the protected gateway environment before enabling workspace. Preserve the existing authenticated upstream, bearer, proxy and tunnel. Install using `JITK_DATABASE_ACTION=keep`, the actual `JITK_DB` and existing `JITK_SHARED_PORT`, `JITK_MCP_WORKSPACE=1`, the verified adapter checkout and the existing approved HTTPS host allowlist merged with any newly authorized hosts. Follow the [adapter upgrade procedure](#upgrade-the-native-adapter). Existing unrelated owners preserve their policies and configured ports. The older adapter may not include the Office streaming correction.
 
-After upgrade, verify `JITK_DB=jitk-handar jitk-ladybug service-status`; the gateway must actually report native 0.6.24 and workspace enabled, exact anchor binding, new tools and its actual release metadata. Then list/create the intended knowledge domain, scan the authoritative documentation references there and query them through that same gateway. Do not substitute the temporary test DB or exported data for original sources. If an earlier reference admission has unknown outcome, inspect its operation ID and current registry; only reissue deliberately after reconciling pending state. Do not run a whole-database erase.
+After upgrade, verify `service-status` and live gateway capabilities. The workspace-enabled native release must report the intended anchor binding, availability and exact per-call selected domain. Verify unauthorized and wrong-database denials; list/create and query independent domains, scan original sources in reference mode, retrieve exact evidence and reconcile actual receipts. Do not substitute a test DB, cached result or export for the selected authority. No whole-database erase or new bearer is required for ordinary operations.
+
+For cross-domain investigations, call the authorized domains independently with their explicit project scope and assemble qualified evidence at the point of use. Do not copy source bodies into the gateway, silently query every domain, or treat previously reinforced leads as factual authority.
 
 Private Dropbox: only when the Mac owner has provider read authorization, use the previously documented provider setup, file ID + revision and exact original locator, now with the ordinary workspace bearer rather than requiring a second admission token. A native reference-only receipt, original span retrieval, and isolated scope are the actual acceptance gates. A cloud connector reading a document is not proof the Mac can fetch those bytes.

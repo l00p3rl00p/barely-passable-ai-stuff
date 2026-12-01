@@ -17,8 +17,8 @@ async def main():
     binary = shutil.which('jitk-ladybug')
     assert binary
     with tempfile.TemporaryDirectory() as d:
-        env = dict(os.environ, JITK_HOME=d, JITK_DB='jitk-handar')
-        db = Path(d) / 'databases/jitk-handar/jitk-handar.lbdb'
+        env = dict(os.environ, JITK_HOME=d, JITK_DB='jitk-research')
+        db = Path(d) / 'databases/jitk-research/jitk-research.lbdb'
         db.parent.mkdir(parents=True)
         root = Path(d)/'original-source-root'
         root.mkdir()

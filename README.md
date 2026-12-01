@@ -10,6 +10,8 @@ bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-a
 
 The default local database and MCP connection are `jitk-knowledge.lbdb` and `jitk-knowledge`. For simultaneous local and private cloud clients, follow the [shared-owner runbook](knowledge-positions/research/ladybug/RUNBOOK.md#shared-owner-0610).
 
+Keep knowledge domains independently scoped and let the intelligence retrieve from the explicitly selected domains as needed. JITK can bring independently resolved evidence into one investigation without merging databases, copying originals or weakening their access boundaries. For named database selection and an optional authenticated gateway, see the [owner workspace](knowledge-positions/research/ladybug/RUNBOOK.md#owner-workspace--ordinary-knowledge-operations-0624) and [gateway configuration](knowledge-positions/research/ladybug/RUNBOOK.md#gateway-configuration-pattern).
+
 Start at [Knowledge Positions](knowledge-positions/README.md). To build or verify a kit, go directly to the [SDF developer guide](knowledge-positions/SDF/README.md). To read the research, use [the paper](knowledge-positions/paper/README.md).
 
 The material below is for the separate human-centered design skills in this repository.

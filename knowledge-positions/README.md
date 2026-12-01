@@ -17,6 +17,10 @@ Knowledge Positions makes the same source-backed knowledge accessible through **
 
 The existing Python library is **legacy compatibility/reference only**: it retains its historical lifecycle and IDs. For a current target implementation follow the [SDF lifecycle](core/lifecycle.md) and cookbook, not the legacy admission defaults.
 
+### Independent knowledge, combined investigation
+
+Keep authoritative sources and knowledge domains independently owned, scoped and maintained. A task may need several domains: documentation, a project, and another relevant knowledge base, for example. JITK lets the intelligence explicitly discover and retrieve from the authorized domains at the moment of need, resolve each contribution to its original evidence, and assemble the working context. Combining evidence for an investigation is not merging stores, duplicating knowledge identities, implicitly federating search or granting access to a protected source. The operator decides what is separated and what is available to a given activity. An unavailable domain remains unavailable.
+
 ## Requirements
 
 | What must be true | Where to learn more |
