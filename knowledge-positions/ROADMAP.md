@@ -34,3 +34,22 @@ Use source-specific extraction (Python AST for code, spaCy for language structur
 ## Current deployment
 
 The chat-only capture workflow and ten graph capabilities are implemented. The research manuscript now resides with the library on main. Future work: real source acquisition and cold-session reuse evaluation, semantic embeddings, independent submodule deployment and database security (see Backlog).
+
+
+## MCP as a self-describing JITK application (priority: complete existing MCP first)
+
+Implement and validate the existing [mandatory operational MCP checklist](conformance/mcp-operational-checklist.md) and [wire contract](contracts/mcp-operations.md) before introducing optimization. The MCP must remain useful to a cold agent without installed skills; skill availability does not excuse primitive operations or missing capabilities. No change to the extractor, emitter, writer, record model, domain boundaries, or mandatory admission cost.
+
+### Candidate enhancements, in dependency order
+
+| Stage | Candidate | Evidence before acceptance |
+|---|---|---|
+| 1 — Required baseline | Audit all applicable MCP protocol surfaces and SDF operations, live schemas, scope/authorization, stateless requests, compound investigation with provenance, pagination/coverage, and native graph/other supported methods. | Execute MCP-01 through MCP-12 on the intended installation, including no-skill cold-client retrieval; measure accuracy, calls, bytes and time. No conformance claim until required checks pass. |
+| 2 — Native skill distribution | Each target MCP owns its implementation-specific skill and companion references; publish through MCP resources and a discoverable skill manifest, and permit clients/installer to copy the authoritative content. Keep generic `jitk` externally usable (including QDocker Compose); target skill explicitly chains to it. Stable skill names, no separate skill versions or independent version authority; use the release identity and content digest. No independent duplicate instruction corpus or user-specific configuration. | Native resource list/read, exact copy verification, offline packaged availability, and compatibility with clients that expose only tools. Do not assume MCP can install skills on a remote host or that clients automatically inject resources. |
+| 3 — Guided investigation | Use actual capabilities, task-sensitive method guidance, reusable prompts and bounded composite operations. Return evidence and actionable next leads, not obligatory extra calls or automatic reinforcement. | Cold agents with MCP only, generic skill, and chained skills: compare quality, latency, calls and tokens. |
+| 4 — Optional method resonance | Evaluate recording successful, evidence-backed investigative methods using the existing native knowledge/resonance mechanisms where applicable. Explicit feedback, distinguish use frequency from success, no automatic touches, no new persistence layer or cross-domain routing. | Repeated independent held-out investigations demonstrate useful method recall without amplifying mistakes or increasing mandatory calls. |
+| 5 — Optional SkillOpt | Evaluate [Microsoft SkillOpt](https://github.com/microsoft/SkillOpt) as a separate, explicitly authorized feedback-driven optimization of skill instructions. Propose bounded edits, validate against unseen tasks, publish accepted improvements through the MCP. No automatic edits to SDF, permissions or implementation architecture; no new service, paid API or background training by default. | Compare against unchanged skill and no-skill baselines; reject regressions and preserve authoritative skill source. |
+
+Reference applications: [GitHub MCP](https://github.com/github/github-mcp-server) (toolsets, resources, prompts), [Playwright MCP](https://github.com/microsoft/playwright-mcp) (structured actionable observations), [Supabase MCP](https://github.com/supabase/mcp) (project scoping, feature groups, documentation), and [Codebase Memory MCP](https://github.com/DeusData/codebase-memory-mcp) (outcome-oriented operations). Borrow proven interface patterns, not their storage designs or infrastructure. See the [official MCP specification](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Stages 2–5 are candidates, not claims of implementation or acceptance; select deployment scope before adding optional mechanisms. Q is a consumer/gateway for the actual native MCP, not its replacement or a second knowledge store.
