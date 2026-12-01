@@ -1283,6 +1283,7 @@ class Kit:
         return {'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':record_count,'issues':issues,'health':'issues' if issues else 'ok'}
     def status(self,scope: str='.'):
         result=self.maintain(scope)
+        result['database']=self.dbpath.name
         result['native_storage']={'disk':self.q('CALL disk_size_info() RETURN *'),'free_space':self.q('CALL fsm_info() RETURN *')}
         return result
     def list_projects(self): return {'authority':self.authority,'root':str(self.root),'target':'ladybug'}

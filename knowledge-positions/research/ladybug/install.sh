@@ -17,13 +17,16 @@ state="${JITK_HOME:-$HOME/jitk/jit-ladybug}"
 mkdir -p "$state"
 state="$(cd "$state" && pwd)"
 export JITK_HOME="$state"
+JITK_DB="$(uv run --no-project --python 3.12 python "$kit/database_selection.py" "$state")"
+export JITK_DB
+echo "Selected database: $JITK_DB"
 previous_bin="$(uv tool dir --bin)/jitk-ladybug"
 export UV_TOOL_DIR="$state/tools" UV_TOOL_BIN_DIR="$state/bin"
 bin="$state/bin/jitk-ladybug"
 action=keep
 inventory=
-if [ -e "$state/knowledge.lbdb" ]; then
-  echo "Existing Ladybug database: $state/knowledge.lbdb"
+if [ -e "$JITK_DB" ]; then
+  echo "Existing Ladybug database: $JITK_DB"
   echo "1) Upgrade — keep current database"
   echo "2) Overwrite — create an empty database"
   echo "3) Refresh — recreate and re-ingest registered sources"
@@ -51,7 +54,7 @@ if ! "${SHELL:-/bin/bash}" -lc 'case ":$PATH:" in *":$UV_TOOL_BIN_DIR:"*) exit 0
   uv tool update-shell
 fi
 export PATH="$UV_TOOL_BIN_DIR:$PATH"
-if [ -e "$state/knowledge.lbdb" ] && [ -z "$inventory" ]; then
+if [ -e "$JITK_DB" ] && [ -z "$inventory" ]; then
   inventory="$("$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/source_inventory.py" export "$bin" "$state")"
   echo "Source inventory: $inventory"
 fi
@@ -93,18 +96,18 @@ async def probe():
             print("Ladybug MCP", result.structured_content["data"]["identity"]["implementation_version"], "—", len(tools.tools), "tools")
 asyncio.run(probe())
 PY
-name=just-in-time-knowledge-ladybug
+name="${JITK_MCP_NAME:-just-in-time-knowledge-ladybug}"
 for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills"; do
   mkdir -p "$dir"
   cp -R "$kp/skills/knowledge-positions" "$kit/skills/knowledge-positions-ladybug" "$dir/"
 done
 if command -v codex >/dev/null 2>&1; then
-  opts=(--env "JITK_HOME=$state" --env "JITK_PDFIUM_LIB=$JITK_PDFIUM_LIB")
+  opts=(--env "JITK_DB=$JITK_DB" --env "JITK_HOME=$state" --env "JITK_PDFIUM_LIB=$JITK_PDFIUM_LIB")
   if [ -n "$extractor" ]; then opts+=(--env "JITK_LADYBUG_EXTRACTOR=$extractor"); fi
   codex mcp add "$name" "${opts[@]}" -- "$bin"
 fi
 if command -v claude >/dev/null 2>&1; then
-  opts=(-e "JITK_HOME=$state" -e "JITK_PDFIUM_LIB=$JITK_PDFIUM_LIB")
+  opts=(-e "JITK_DB=$JITK_DB" -e "JITK_HOME=$state" -e "JITK_PDFIUM_LIB=$JITK_PDFIUM_LIB")
   if [ -n "$extractor" ]; then opts+=(-e "JITK_LADYBUG_EXTRACTOR=$extractor"); fi
   if claude mcp get "$name" >/dev/null 2>&1; then
     claude mcp remove "$name" --scope user
@@ -119,7 +122,7 @@ p = pathlib.Path(sys.argv[1])
 p.parent.mkdir(parents=True, exist_ok=True)
 config = json.loads(p.read_text()) if p.exists() else {}
 import os
-env = {"JITK_HOME": sys.argv[4], "JITK_PDFIUM_LIB": os.environ["JITK_PDFIUM_LIB"]}
+env = {"JITK_DB": os.environ["JITK_DB"], "JITK_HOME": sys.argv[4], "JITK_PDFIUM_LIB": os.environ["JITK_PDFIUM_LIB"]}
 if sys.argv[5]:
     env["JITK_LADYBUG_EXTRACTOR"] = sys.argv[5]
 config.setdefault("mcpServers", {})[sys.argv[2]] = {"command": sys.argv[3], "args": [], "env": env}
@@ -127,7 +130,7 @@ p.write_text(json.dumps(config, indent=2) + "\n")
 PYCFG
 fi
 echo "Installed: $bin"
-echo "Database: $state/knowledge.lbdb"
+echo "Database: $JITK_DB"
 if [ -z "$extractor" ]; then
   echo "MCP installed and verified; source admission requires the existing universal extractor (JITK_LADYBUG_EXTRACTOR)." >&2
 fi

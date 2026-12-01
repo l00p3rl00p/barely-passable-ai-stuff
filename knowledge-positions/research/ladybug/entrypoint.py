@@ -11,6 +11,7 @@ def main():
     # The settled runtime modules use flat absolute imports.
     sys.path.insert(0, str(HERE))
     from jitk_ladybug import main as runtime
+    from database_selection import selected_database
     if len(sys.argv) == 1:
         sys.argv.append('mcp')
     state = Path(os.environ.get('JITK_HOME', Path.home() / 'jitk/jit-ladybug')).expanduser().resolve()
@@ -23,5 +24,5 @@ def main():
     if '--db' not in sys.argv and '--root' not in sys.argv and '--authority' not in sys.argv:
         root = state / 'sources'
         root.mkdir(parents=True, exist_ok=True)
-        sys.argv[1:1] = ['--db', str(state / 'knowledge.lbdb'), '--root', str(root), '--authority', 'jitk']
+        sys.argv[1:1] = ['--db', str(selected_database(state)), '--root', str(root), '--authority', 'jitk']
     runtime()

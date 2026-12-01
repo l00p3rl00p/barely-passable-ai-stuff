@@ -5,6 +5,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from database_selection import selected_database
 
 
 def write_inventory(db, root, authority, sources):
@@ -15,7 +16,7 @@ def write_inventory(db, root, authority, sources):
         raise ValueError('Source inventory unavailable; database has not been reset.')
     target = Path(db).parent / ('sources-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ') + '.bak')
     with os.fdopen(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as out:
-        json.dump({'root': str(root), 'authority': authority, 'sources': sources}, out, indent=2)
+        json.dump({'database': str(Path(db).resolve()), 'root': str(root), 'authority': authority, 'sources': sources}, out, indent=2)
         out.write('\n')
     for old in sorted(target.parent.glob('sources-*.bak'), reverse=True)[20:]:
         old.unlink()
@@ -24,7 +25,7 @@ def write_inventory(db, root, authority, sources):
 
 def export_existing(executable, state):
     state = Path(state).resolve()
-    db, root = state / 'knowledge.lbdb', state / 'sources'
+    db, root = selected_database(state), state / 'sources'
     raw = subprocess.check_output([str(executable), '--db', str(db), '--root', str(root),
                                    '--authority', 'jitk', 'list_sources'], text=True)
     return write_inventory(db, root, 'jitk', json.loads(raw))
@@ -36,9 +37,9 @@ def reset_database(state, inventory, action):
     sys.path.insert(0, str(entrypoint.HERE))
     from jitk_ladybug import Kit
     state = Path(state).resolve()
-    db, root = state / 'knowledge.lbdb', state / 'sources'
+    db, root = selected_database(state), state / 'sources'
     manifest = json.loads(Path(inventory).read_text())
-    if manifest['root'] != str(root) or manifest['authority'] != 'jitk':
+    if manifest.get('database') != str(db) or manifest['root'] != str(root) or manifest['authority'] != 'jitk':
         raise ValueError('Inventory scope does not match the selected database')
     sources = manifest['sources']
     if action == 'refresh' and sources and not os.environ.get('JITK_LADYBUG_EXTRACTOR'):

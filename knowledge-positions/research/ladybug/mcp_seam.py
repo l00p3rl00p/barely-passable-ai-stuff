@@ -112,7 +112,7 @@ class Seam:
             return hmac.compare_digest(signature,hmac.new(self.receipt_key,msg,'sha256').hexdigest())
         except (ValueError,KeyError): return False
     def identity(self):
-        return json.loads(Path(__file__).with_name('implementation.json').read_text())
+        return {**json.loads(Path(__file__).with_name('implementation.json').read_text()), 'database': self.k.dbpath.name}
     def availability(self,op):
         if op in ADMIN and not self.k.admin: return {'availability':'blocked','reason':'administrative execution context required'}
         if op in UNSUPPORTED: return {'availability':'unsupported','reason':UNSUPPORTED[op]}
