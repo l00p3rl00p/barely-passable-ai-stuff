@@ -38,6 +38,51 @@ jitk-ladybug register-database handar antigravity
 
 Use only the clients you have installed. The database is jitk-handar.lbdb, the MCP connection is jitk-handar. No second configuration variable, package installation or database copy. Local management lists/creates named files in the installation directory; the installer can bind an explicitly supplied absolute external database path. Two external paths with the same database name cannot be registered under that same name in one client.
 
+## Shared owner (0.6.10)
+
+For simultaneous Claude, Codex, and private cloud MCP use, start **one** native
+owner per existing database, and route clients to it. This uses the existing
+authenticated loopback HTTP MCP, not another database or a new ingestion path.
+The ordinary single-client stdio registration remains supported. Shared mode
+is explicitly selected; do not activate both modes against the same database.
+
+Close any existing owner of the selected database. In one terminal, using the
+existing database name and an unused loopback port:
+
+```bash
+JITK_DB=handar jitk-ladybug shared-service 8765
+```
+
+Leave the service running. In a second terminal register the same existing
+database in the desired installed clients (this replaces only the matching
+named client connection):
+
+```bash
+jitk-ladybug register-shared handar codex 8765
+jitk-ladybug register-shared handar claude 8765
+```
+
+Restart those clients. Their existing stdio launch mechanism now forwards MCP
+messages to the same service using the SDK transport; it never opens the
+database in each client. The owner creates a mode-0600 token alongside the
+selected database; the proxy reads it locally. Never print or share that
+token. The service stays loopback-only, rejects unauthenticated requests,
+and exposes only the existing remote consumer tool set (including skills);
+local administrative/database-management CLI operations still require an
+appropriate local context. For a private OpenAI Secure MCP Tunnel, configure
+its local stdio command to run `jitk-ladybug shared-proxy 8765` with the same
+JITK_HOME and JITK_DB environment. This does not require Tailscale, a public
+listener, or handing the cloud the local bearer token. Tunnel provisioning
+and actual cloud access must be tested separately.
+
+Use capabilities and list_projects from both clients to verify the same
+version, database and authority, then run an actual query. The owning terminal
+can stop the service with Ctrl-C. A subsequent direct CLI/stdio owner may then
+open the same database. On upgrade stop the shared owner first, keep the
+database, then repeat shared registration after restarting it. A custom
+database root/authority remains supported by the original explicit HTTP MCP
+entry point; shared-service uses the managed default root and authority only.
+
 ## Installed skills
 
 The installer copies [jitk](../../skills/jitk/SKILL.md), the storage-independent method, and [jitk-ladybug](skills/jitk-ladybug/SKILL.md), the Ladybug MCP binding, into each client’s global skill directory and verifies the copied SKILL.md.

@@ -1,0 +1,93 @@
+"""One native owner; local stdio clients forward the existing MCP protocol."""
+import os
+import secrets
+import stat
+from pathlib import Path
+
+
+def port_number(value):
+    port = int(value)
+    if not 1 <= port <= 65535:
+        raise ValueError('Invalid shared MCP port')
+    return port
+
+
+def token_file(db):
+    return Path(str(db) + '.mcp-token')
+
+
+def token_for(db, create=False):
+    path = token_file(db)
+    if create:
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        except FileExistsError:
+            pass
+        else:
+            with os.fdopen(fd, 'w') as f:
+                f.write(secrets.token_urlsafe(48) + '\n')
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd) as f:
+        info = os.fstat(f.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise ValueError('Shared MCP token must be an owner-only regular file')
+        token = f.read(256).strip()
+    if len(token) < 32 or len(token) >= 256 or not token.isascii() or not all(c.isalnum() or c in '-_' for c in token):
+        raise ValueError('Invalid shared MCP token')
+    return token
+
+
+def serve_shared(db, root, authority, port):
+    if not db.is_file():
+        raise ValueError('Shared MCP requires an existing database')
+    from jitk_ladybug import Kit
+    from mcp_seam import serve_http
+    kit = Kit(db, root, authority)
+    try:
+        os.environ['JITK_MCP_TOKEN'] = token_for(db, create=True)
+        serve_http(kit, port)
+    finally:
+        kit.close()
+
+
+def check_shared(db, port):
+    from mcp.types import LATEST_PROTOCOL_VERSION
+    import httpx
+    token = token_for(db)
+    try:
+        with httpx.Client(trust_env=False, timeout=5) as http:
+            response = http.post(f'http://127.0.0.1:{port}/mcp',
+                headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/json, text/event-stream'},
+                json={'jsonrpc': '2.0', 'id': 1, 'method': 'initialize',
+                      'params': {'protocolVersion': LATEST_PROTOCOL_VERSION, 'capabilities': {},
+                                 'clientInfo': {'name': 'jitk-registration-check', 'version': '1'}}})
+            response.raise_for_status()
+            result = response.json()['result']
+            if result['serverInfo']['name'] != 'just-in-time-knowledge-ladybug':
+                raise ValueError('Unexpected shared MCP identity')
+    except (httpx.HTTPError, KeyError, ValueError) as exc:
+        raise ValueError('Selected shared MCP is not ready on the specified loopback port') from exc
+
+
+def proxy_shared(db, port):
+    """Forward MCP session messages, never open a native database in this process."""
+    import anyio
+    import httpx
+    from mcp.client.streamable_http import streamable_http_client
+    from mcp.server.stdio import stdio_server
+
+    async def run():
+        async with httpx.AsyncClient(headers={'Authorization': 'Bearer ' + token_for(db)},
+                                     trust_env=False, timeout=120) as http:
+            async with streamable_http_client(f'http://127.0.0.1:{port}/mcp', http_client=http) as (remote_read, remote_write):
+                async with stdio_server() as (local_read, local_write):
+                    async with anyio.create_task_group() as tg:
+                        async def relay(source, target):
+                            async for msg in source:
+                                if isinstance(msg, Exception):
+                                    raise RuntimeError('Shared MCP transport failed') from msg
+                                await target.send(msg)
+                            tg.cancel_scope.cancel()
+                        tg.start_soon(relay, local_read, remote_write)
+                        tg.start_soon(relay, remote_read, local_write)
+    anyio.run(run)

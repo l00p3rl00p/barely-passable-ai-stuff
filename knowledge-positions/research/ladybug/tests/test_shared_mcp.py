@@ -1,0 +1,73 @@
+"""Actual shared native owner and two independent stdio clients."""
+import asyncio
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import tempfile
+import httpx
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+
+async def main():
+    binary = shutil.which('jitk-ladybug')
+    assert binary
+    with tempfile.TemporaryDirectory() as d:
+        env = dict(os.environ, JITK_HOME=d, JITK_DB='handar')
+        db = Path(d) / 'jitk-handar.lbdb'
+        subprocess.run([binary, 'create-database', 'handar'], env=env, check=True)
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', 0))
+            port = sock.getsockname()[1]
+        service = subprocess.Popen([binary, 'shared-service', str(port)], env=env)
+        try:
+            async with httpx.AsyncClient(trust_env=False) as http:
+                for _ in range(100):
+                    try:
+                        response = await http.post(f'http://127.0.0.1:{port}/mcp')
+                        assert response.status_code == 401
+                        wrong = await http.post(f'http://127.0.0.1:{port}/mcp', headers={'Authorization':'Bearer wrong'})
+                        assert wrong.status_code == 401
+                        break
+                    except httpx.ConnectError:
+                        assert service.poll() is None
+                        await asyncio.sleep(.1)
+                else:
+                    raise AssertionError('Shared MCP never ready')
+            assert (Path(str(db)+'.mcp-token').stat().st_mode & 0o777) == 0o600
+            from jitk_ladybug_runtime.shared_service import check_shared
+            await asyncio.to_thread(check_shared, db, port)
+            # The actual direct CLI must not open a second native owner.
+            blocked = subprocess.run([binary,'status'], env=env, capture_output=True, text=True)
+            assert 'database_busy' in blocked.stdout, blocked
+            async def query(s):
+                init = await s.initialize()
+                assert init.server_info.version == '0.6.10'
+                tools = {x.name for x in (await s.list_tools()).tools}
+                assert 'native_skill_ladybug' in tools and 'scan_ladybug' not in tools
+                assert 'create_database_ladybug' not in tools
+                cap = (await s.call_tool('capabilities_ladybug', {})).structured_content
+                assert cap['data']['identity']['database'] == db.name
+                projects = (await s.call_tool('list_projects_ladybug', {})).structured_content
+                project = projects['data']['projects'][0]['project']
+                result = await s.call_tool('search_ladybug', {'scope':{'project':project}, 'query':'a missing topic', 'method':'ranked'})
+                assert result.structured_content['outcome'] == 'completed'
+                assert (await s.list_resources()).resources
+                return project
+            config = StdioServerParameters(command=binary, args=['shared-proxy',str(port)], env=env)
+            async with stdio_client(config) as (r1,w1), stdio_client(config) as (r2,w2):
+                async with ClientSession(r1,w1) as a, ClientSession(r2,w2) as b:
+                    x,y = await asyncio.gather(query(a),query(b))
+                    assert x == y
+            async with stdio_client(config) as (r,w):
+                async with ClientSession(r,w) as s:
+                    assert await query(s) == x
+            print('PASS: two simultaneous clients, same native database, protected token, direct owner blocked, real discovery/retrieval/resources/reconnect')
+        finally:
+            service.terminate()
+            service.wait(timeout=15)
+
+if __name__ == '__main__':
+    asyncio.run(main())

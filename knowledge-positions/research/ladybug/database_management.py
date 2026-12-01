@@ -55,7 +55,7 @@ def register_database(name, client):
     return register_connection(path, client)
 
 
-def register_connection(path, client, replace=False):
+def register_connection(path, client, replace=False, shared_port=None):
     path = Path(path).resolve()
     stem = path.stem
     if not re.fullmatch(r'[A-Za-z0-9_-]+', stem):
@@ -72,6 +72,7 @@ def register_connection(path, client, replace=False):
     for key in ('JITK_PDFIUM_LIB', 'JITK_LADYBUG_EXTRACTOR'):
         if os.environ.get(key):
             env[key] = os.environ[key]
+    launch_args = [] if shared_port is None else ['shared-proxy', str(shared_port)]
     if client == 'codex':
         cmd = shutil.which('codex')
         if not cmd: raise ValueError('Codex not installed')
@@ -79,7 +80,7 @@ def register_connection(path, client, replace=False):
             raise ValueError('Connection name already registered; inspect it before changing it')
         args = [cmd, 'mcp', 'add', connection]
         for key, value in env.items(): args += ['--env', key+'='+value]
-        args += ['--', str(binary)]
+        args += ['--', str(binary), *launch_args]
     elif client == 'claude':
         cmd = shutil.which('claude')
         if not cmd: raise ValueError('Claude Code not installed')
@@ -88,7 +89,7 @@ def register_connection(path, client, replace=False):
             subprocess.run([cmd, 'mcp', 'remove', connection, '--scope', 'user'], check=True)
         args = [cmd, 'mcp', 'add', '--scope', 'user', '--transport', 'stdio', connection]
         for key, value in env.items(): args += ['-e', key+'='+value]
-        args += ['--', str(binary)]
+        args += ['--', str(binary), *launch_args]
     elif client == 'antigravity':
         p = Path.home() / '.gemini/config/mcp_config.json'
         if replace: p.parent.mkdir(parents=True, exist_ok=True)
@@ -96,7 +97,7 @@ def register_connection(path, client, replace=False):
         config = json.loads(p.read_text()) if p.exists() else {}
         servers = config.setdefault('mcpServers', {})
         if connection in servers and not replace: raise ValueError('Connection name already registered; inspect it before changing it')
-        servers[connection] = {'command': str(binary), 'args': [], 'env': env}
+        servers[connection] = {'command': str(binary), 'args': launch_args, 'env': env}
         p.write_text(json.dumps(config, indent=2)+'\n')
         return {'name': connection, 'database': stem, 'client': client, 'registered': True}
     else:
@@ -116,8 +117,14 @@ def cli(args):
         result = create_database(args[1])
     elif op == 'register-database' and len(args) == 3:
         result = register_database(args[1], args[2])
+    elif op == 'register-shared' and len(args) == 4:
+        from shared_service import port_number, check_shared
+        _, path = named_database(args[1])
+        port = port_number(args[3])
+        check_shared(path, port)
+        result = register_connection(path, args[2], replace=True, shared_port=port)
     else:
-        raise SystemExit('Usage: jitk-ladybug databases | create-database NAME | register-database NAME codex|claude|antigravity')
+        raise SystemExit('Usage: jitk-ladybug databases | create-database NAME | register-database NAME codex|claude|antigravity | register-shared NAME CLIENT PORT')
     print(json.dumps(result))
 
 if __name__ == '__main__':

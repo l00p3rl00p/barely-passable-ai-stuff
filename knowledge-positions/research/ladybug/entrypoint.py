@@ -22,9 +22,18 @@ def main():
     extractor = state / 'adapter/target/release/jitk-ladybug-native-adapter'
     if extractor.is_file() and os.access(extractor, os.X_OK):
         os.environ.setdefault('JITK_LADYBUG_EXTRACTOR', str(extractor))
-    if sys.argv[1] in ('databases', 'create-database', 'register-database'):
+    if sys.argv[1] in ('databases', 'create-database', 'register-database', 'register-shared'):
         from database_management import cli
         return cli(sys.argv[1:])
+    if sys.argv[1] in ('shared-service', 'shared-proxy'):
+        from shared_service import port_number, serve_shared, proxy_shared
+        if len(sys.argv) != 3:
+            raise SystemExit('Usage: jitk-ladybug shared-service|shared-proxy PORT')
+        db = selected_database(state)
+        port = port_number(sys.argv[2])
+        if sys.argv[1] == 'shared-service':
+            return serve_shared(db, state / 'sources', 'jitk', port)
+        return proxy_shared(db, port)
     if '--db' not in sys.argv and '--root' not in sys.argv and '--authority' not in sys.argv:
         root = state / 'sources'
         root.mkdir(parents=True, exist_ok=True)
