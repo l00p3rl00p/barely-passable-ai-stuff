@@ -160,6 +160,33 @@ Send these arguments to `scan_ladybug` through the source-admission credential. 
 
 Inspect the actual outcome and operation ID, then use `list_sources_ladybug`, source-backed search, resolve and verify to establish successful admission and retrieval. Distinguish inaccessible sources, incomplete extraction and exact-scope denial. For a cloud gateway, confirm it exposes the actual native scan/rescan operations and is configured with the intended admission credential—native discovery does not by itself publish new connector tools. Existing clients using the consumer credential continue to discover their original tool surface.
 
+
+#### macOS: secure input appears stuck
+
+The interactive credential prompt uses Python's hidden terminal input. If pasting a long access token and pressing Return does not complete, cancel with Control+C; do not paste the token into a chat, shell command, process arguments, or log. The following local workaround was exercised on a real Mac. It uses the installed package's existing validated owner-only credential writer and reads the token directly from the macOS clipboard. Substitute the intended existing database name. No new credential store, transport, or provider access is introduced.
+
+```bash
+JITK_DB=research ~/jitk/jit-ladybug/tools/jitk-ladybug/bin/python - <<'PY'
+import os, sys, subprocess
+from pathlib import Path
+from jitk_ladybug_runtime import entrypoint
+sys.path.insert(0, str(entrypoint.HERE))
+from database_selection import selected_database
+from remote_sources import write_dropbox_credentials
+state = Path(os.environ.get("JITK_HOME", Path.home() / "jitk/jit-ladybug"))
+with open("/dev/tty") as tty:
+    print("Exact Dropbox file IDs (comma separated): ", end="", flush=True)
+    ids = [i.strip() for i in tty.readline().split(",") if i.strip()]
+    print("Copy the scoped access token from Dropbox now, then press Return.", flush=True)
+    tty.readline()
+token = subprocess.check_output(["pbpaste"], text=True).strip()
+print(write_dropbox_credentials(selected_database(state),
+    {"allowed_file_ids": list(dict.fromkeys(ids)), "access_token": token}))
+PY
+```
+
+Copy the real token only after the prompt; do not paste it into the terminal. Copy harmless text afterward to replace the credential in the clipboard. The writer refuses to overwrite an existing credential unless explicitly authorized. Its successful receipt confirms local configuration only; the exact provider-authorized original read and native admission must still be tested. This is a fallback for blocked secure input, not a replacement for the ordinary interactive workflow or a long-lived authorization flow.
+
 ### Gateway activation and production acceptance
 
 The gateway is an optional authenticated transport adapter, not a knowledge store or an independent authorization engine. Release 0.6.12 supports native 0.6.21–0.6.24; older native releases retain their existing single-domain behavior. See [gateway configuration pattern](#gateway-configuration-pattern) for owner workspace activation. The legacy explicit-locator admission grant is supported on native 0.6.22 and later, without expanding native administrative privileges. The expected native source revision is release metadata, not an attestation of the running host commit.
