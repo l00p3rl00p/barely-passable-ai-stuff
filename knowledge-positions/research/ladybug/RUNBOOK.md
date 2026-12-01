@@ -43,7 +43,7 @@ In the local installed MCP, use:
 | create_database_ladybug | name, confirm=true | Create a new independent database, leave the current database unchanged |
 | register_database_ladybug | name, client, confirm=true | Register an existing database with Codex, Claude Code or Antigravity using its `jitk-`-prefixed name |
 
-Clients: codex, claude, antigravity. Confirm creation/registration explicitly. Registration refuses to replace an existing name. Restart the client to discover the new MCP connection. These tools are available only on the direct local stdio MCP (not shared proxies); the remote HTTP MCP cannot enumerate or change local database registrations. No federation or cross-domain search.
+Clients: codex, claude, antigravity. Confirm creation/registration explicitly. Registration refuses to replace an existing name. Restart the client to discover the new MCP connection. The direct local stdio MCP retains these tools. In 0.6.24, an explicitly enabled owner workspace additionally exposes list_databases and create_database over native HTTP/shared proxy and permits exact per-call selection by scope.project. Host client registration remains local. No federation or implicit cross-domain search.
 
 Equivalent commands after installation:
 
@@ -79,7 +79,7 @@ jitk-ladybug service-start
 ```
 
 Stop before direct administrative CLI operations, then restart the service
-after the operation. The shared HTTP tool surface remains consumer-only by default; a separate, revocable source-admission credential can authorize a narrowly scoped set of remote source operations.
+after the operation. The default legacy shared HTTP policy remains unchanged. The ordinary owner workload can be explicitly enabled using the existing bearer and exact database binding (see below); separate revocable legacy source-admission credentials remain supported.
 For a development-only foreground test, the existing shared-service and
 register-shared commands remain available; never run them alongside a
 managed owner of the same database.
@@ -91,8 +91,7 @@ selected database; the proxy reads it locally. Never print or share that
 token. The service stays loopback-only, rejects unauthenticated requests,
 and checks the exact selected database binding on every request. Use canonical names for service and registration; a legacy naming collision is rejected. The normal credential exposes the existing remote consumer tool set (including skills);
 scoped source admission is separately authorized as described below.
-Administrative/database-management operations still require an appropriate
-local context. For a private OpenAI Secure MCP Tunnel, configure
+Discretionary reset and local host registration still require an appropriate local context. The explicitly enabled owner workspace can list and create named domains and perform ordinary knowledge operations without a second credential. For a private OpenAI Secure MCP Tunnel, configure
 its local stdio command to run `jitk-ladybug shared-proxy 8765` with the same
 JITK_HOME and JITK_DB environment (default `jitk-knowledge`). This does not require Tailscale, a public
 listener, or handing the cloud the local bearer token. Tunnel provisioning
@@ -220,3 +219,32 @@ Only one installer per installation path may run; the kernel releases its mutex 
 - **On demand:** ask for “Refresh.” Call `maintain_ladybug` with `{"scope":{"project":"<bound project>"},"apply":true}` using the existing authenticated database-bound consumer credential. `apply:false` (default) remains audit-only. Inspect findings, repairs and verification.remaining; completed means the operation ran, not that all remaining issues are resolved.
 - **Scope:** verify source/version, recorded deterministic access (including scope/grouping and expected input digest for touched knowledge), native graph/vector state and retained findings. Restore only supported, previously recorded access from current verified evidence. Report undeclared, stale, inaccessible, ambiguous or unsupported access; first-time deterministic enrichment or rescan uses the existing separate operation when explicitly selected or otherwise authorized under the source/change policy. Do not automatically admit or prune sources, reset, start an intelligence task, or forward an unresolved finding to an LLM. A refresh never consumes an intelligence touch or changes originals. Destructive reset remains separately authorized.
 - **Deployment:** upgrade the selected native owner to 0.6.23 with the existing installer/service lifecycle, preserving database and source registry. Confirm version, exact binding, and authenticated audit first. A real apply is an intentional maintenance operation; do not manufacture corruption in production to test it.
+
+
+## Owner workspace — ordinary knowledge operations (0.6.24)
+
+The default legacy connection remains bound to a single database. For an owner-operated private gateway, enable the ordinary knowledge workload at the existing native owner with `JITK_MCP_WORKSPACE=1`. This is an operator choice of use case, not a new role, identity system or credential. Keep the existing bearer, proxy and exact database binding. Gateway 0.6.12 requires the configured exact anchor binding and the native-reported matching binding for workspace access; legacy 0.6.21–0.6.23 remain usable under their existing single-database behavior. The older separate scan/rescan grant remains explicit-locator-only, confined to its original database, and does not grant workspace selection.
+
+1. List managed domains with `list_databases_ladybug`. A new independent named database is created with `create_database_ladybug` arguments `{"name":"jitk-knowledge","confirm":true,"request_id":"create-jitk-knowledge"}`. Creation does not change the selected default or the anchor.
+2. Every scoped call requests exactly one authority, e.g. `{"scope":{"project":"jitk-knowledge"},"query":"MCP authorization","method":"ranked"}`. Scan, rescan, deterministic enrichment, source-backed retrieval, Refresh and evidence-based reinforcement operate on that domain. Use stable request IDs for mutations and query that same project for reconciliation. An unreachable, ambiguous, wrong-name or colliding authority does not select a substitute. Source roots are managed per database; nothing authorizes arbitrary host paths, host registration or reset.
+3. An idle domain is opened once for the exact operation by the native runtime; a running managed owner is contacted through its verified existing native connection. A separately running owner retains its own operator policy; enable its workspace explicitly if its ordinary scan/rescan/enrichment is wanted. The anchor opt-in does not silently expand other owner policies. The native owner is the sole writer.
+4. HTTPS locators are explicitly allowlisted; no redirects or publicizing private documents. The original response Content-Type may identify the native extractor format for extensionless URLs; identity and pinned version are still derived from the exact URL and original bytes. Private Dropbox references use their separate read-only provider credential and stable file-ID/revision locator. Relative local file scans are confined to the selected native source root.
+
+### Routine Refresh
+
+Automatic Refresh runs the native owner's existing maintenance cadence (00:00 UTC fallback; no supported checkpoint callback in the inspected Ladybug SDK). Active owners run their own scope; the enabled owner also visits idle managed domains without opening a second owner. An owner restart can miss the scheduled run; the explicit human Refresh remains available. The owner uses native checkpoint policy, not an LLM or a new maintenance service. `maintain(apply:true)` verifies existing record integrity and recorded access before repairs; reports unsupported/corrupt/deferred items rather than deriving from unverified evidence. Previously accepted source-reconciliation discoveries can be rebound only after exact current evidence verifies; explicit resets and ambiguous legacy retention are not automatically replayed. No first-time touch advancement, automatic discovery or reset. Separate intentional deterministic enrichment remains callable.
+
+### Mac activation checklist (keep existing database)
+
+Before changing the native owner, derive the non-secret binding from its existing service-status output. Do not print the bearer or add a new one. Run:
+
+```bash
+JITK_DB=jitk-handar jitk-ladybug service-status
+JITK_DB=jitk-handar jitk-ladybug service-status | python3 -c 'import os,sys,json,hashlib; from pathlib import Path; d=json.load(sys.stdin); assert d["port"]==61208 and Path(d["database"]).name=="jitk-handar.lbdb"; print(hashlib.sha256(os.fsencode(Path(d["database"]).resolve())).hexdigest())'
+```
+
+Set `JITK_DATABASE_BINDING` in the existing private Q JITK Site to that exact 64-character value before enabling workspace; keep the other three existing settings. A native workspace cannot be accepted if that expected binding is missing or differs. Do not change Caddy/Tailscale. Install with `JITK_DATABASE_ACTION=keep`, `JITK_DB=jitk-handar`, `JITK_SHARED_PORT=61208`, `JITK_MCP_WORKSPACE=1`, the verified adapter checkout and the current site-approved HTTPS hosts merged with the documentation hosts. See the adapter upgrade section above. Existing unrelated owner policies and configured ports are preserved. The old adapter cannot be assumed to contain the Office streaming correction.
+
+After upgrade, verify `JITK_DB=jitk-handar jitk-ladybug service-status`; the gateway must actually report native 0.6.24 and workspace enabled, exact anchor binding, new tools and its actual release metadata. Then list/create the intended knowledge domain, scan the authoritative documentation references there and query them through that same gateway. Do not substitute the temporary test DB or exported data for original sources. If an earlier reference admission has unknown outcome, inspect its operation ID and current registry; only reissue deliberately after reconciling pending state. Do not run a whole-database erase.
+
+Private Dropbox: only when the Mac owner has provider read authorization, use the previously documented provider setup, file ID + revision and exact original locator, now with the ordinary workspace bearer rather than requiring a second admission token. A native reference-only receipt, original span retrieval, and isolated scope are the actual acceptance gates. A cloud connector reading a document is not proof the Mac can fetch those bytes.

@@ -171,7 +171,7 @@ def register_connection(path, client, replace=False, shared_port=None, connectio
     if not binary.is_file():
         raise ValueError('Install Ladybug first')
     env = {'JITK_HOME': str(home()), 'JITK_DB': str(path)}
-    for key in ('JITK_PDFIUM_LIB', 'JITK_LADYBUG_EXTRACTOR'):
+    for key in ('JITK_PDFIUM_LIB', 'JITK_LADYBUG_EXTRACTOR', 'JITK_MCP_WORKSPACE', 'JITK_LADYBUG_REMOTE_HOSTS'):
         if os.environ.get(key):
             env[key] = os.environ[key]
     if client not in ('codex','claude','antigravity'): raise ValueError('Unknown client')

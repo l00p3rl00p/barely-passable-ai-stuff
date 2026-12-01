@@ -69,12 +69,14 @@ EXTENSIONS={
  'native_skill':({'name':{'enum':['jitk','jitk-ladybug','ladybug-skill']}},['name'],'Return release-owned JITK skill files in prerequisite order, or the official ladybug-skill reference for authorized engine development; use only when relevant'),
  'native_observation':({'id':ID},['id'],'Read stored parser observation'),
  'list_sources':({},[],'List registered native source tags, locators, modes and admission versions without reading sources'),
- 'list_databases':({},[],'List local managed database names and identify the active database'),
- 'create_database':({'name':TEXT,'confirm':BOOL},['name','confirm'],'Create independent local database without changing current binding'),
+ 'list_databases':({},[],'List exact managed knowledge databases, authorities and availability; use scope.project to select one'),
+ 'create_database':({'name':TEXT,'confirm':BOOL},['name','confirm'],'Create one independent named managed knowledge database; does not change default or active binding'),
  'register_database':({'name':TEXT,'client':{'enum':['codex','claude','antigravity']},'confirm':BOOL},['name','client','confirm'],'Register existing local database using its exact filename stem as the MCP name; restart client')}
 LOCAL_MANAGEMENT={'list_databases','create_database','register_database'}
+WORKSPACE_OPERATIONS={'scan','rescan','enrich_deterministic','list_databases','create_database'}
+_workspace_authorized=ContextVar('workspace_authorized',default=False)
 UNSCOPED={'capabilities','list_projects','native_skill','guide'} | LOCAL_MANAGEMENT
-MUTATIONS={'scan','rescan','admit','enrich_deterministic','enrich','put_vector','upsert_relation','maintain','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reinforce','resonance_reset'}
+MUTATIONS={'create_database','scan','rescan','admit','enrich_deterministic','enrich','put_vector','upsert_relation','maintain','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reinforce','resonance_reset'}
 ADMIN={'scan','rescan','admit','enrich_deterministic','put_vector','upsert_relation','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reset'}
 # Only the existing scan/rescan operations, not native administrative access.
 SOURCE_ADMISSION=frozenset({'scan','rescan'})
@@ -100,11 +102,13 @@ class Fault(Exception):
     def __init__(self,code,message,outcome='failed'):
         self.code=code; self.message=message; self.outcome=outcome
 class Seam:
-    def __init__(self,kit,local_management=False,remote_source_enabled=False):
+    def __init__(self,kit,local_management=False,remote_source_enabled=False,workspace=None,workspace_local=False):
         if not kit.authority.strip(): raise ValueError('project authority must be nonempty')
         self.k=kit
         self.local_management=local_management
         self.remote_source_enabled=remote_source_enabled
+        self.workspace=workspace; self.workspace_local=workspace_local
+        self.sdk_anchor_lock=asyncio.Lock()
         # Native operational signing key, not a second knowledge store. Created
         # once at server initialization; resolving a record performs no write.
         key=kit.q("MATCH (n:JConfig {id:'mcp_receipt_key'}) RETURN n.value")
@@ -126,27 +130,37 @@ class Seam:
             return hmac.compare_digest(signature,hmac.new(self.receipt_key,msg,'sha256').hexdigest())
         except (ValueError,KeyError): return False
     def identity(self):
-        return {**json.loads(Path(__file__).with_name('implementation.json').read_text()), 'database': self.k.dbpath.name}
+        from shared_service import database_binding
+        return {**json.loads(Path(__file__).with_name('implementation.json').read_text()), 'database': self.k.dbpath.name,'database_binding':database_binding(self.k.dbpath)}
+    def workspace_authorized(self):
+        return self.workspace_local or self.workspace is not None and _workspace_authorized.get()
+    def workspace_grant(self,op):
+        return self.workspace_authorized() and op in WORKSPACE_OPERATIONS
     def source_authorized(self):
         return self.remote_source_enabled and _remote_source_authorized.get()
     def source_grant(self,op):
         return op in SOURCE_ADMISSION and not self.k.admin and self.source_authorized()
     def request_authority(self,op):
-        return {'admin':self.k.admin, **({'source_admission':True} if self.source_grant(op) else {})}
+        return {'admin':self.k.admin,
+                **({'source_admission':True} if self.source_grant(op) else {}),
+                **({'workspace_operation':True} if self.workspace_grant(op) else {})}
     def availability(self,op):
-        if op in LOCAL_MANAGEMENT and not self.local_management: return {'availability':'blocked','reason':'local installed stdio only'}
-        if op in ADMIN and not self.k.admin and not self.source_grant(op): return {'availability':'blocked','reason':'administrative execution context or applicable source admission authorization required'}
+        if op in LOCAL_MANAGEMENT and not self.local_management and not (self.workspace is not None and self.workspace_grant(op)): return {'availability':'blocked','reason':'local installation management or explicitly enabled owner workspace required'}
+        if op in ADMIN and not self.k.admin and not self.source_grant(op) and not self.workspace_grant(op): return {'availability':'blocked','reason':'administrative execution context or applicable source admission authorization required'}
         if op in UNSUPPORTED: return {'availability':'unsupported','reason':UNSUPPORTED[op]}
+        if self.workspace_grant(op): return {'availability':'supported','reason':'authorized ordinary operation on explicitly selected managed knowledge domain'}
         if self.source_grant(op): return {'availability':'supported','reason':'authorized source admission for explicit remote locators only; no local path or implicit scope'}
         if op=='export_okf': return {'availability':'supported','reason':'source-backed assets; stale evidence reported partial'}
         if op=='import_okf': return {'availability':'supported','reason':'source-backed producer assets only; exact current authoritative source required; no source replacement'}
         return {'availability':'supported'}
-    def allowed(self,op): return (op not in LOCAL_MANAGEMENT or self.local_management) and not (op in ADMIN and not self.k.admin and not self.source_grant(op))
+    def allowed(self,op): return (op not in LOCAL_MANAGEMENT or self.local_management or (self.workspace is not None and self.workspace_grant(op))) and not (op in ADMIN and not self.k.admin and not self.source_grant(op) and not self.workspace_grant(op))
     def tools(self):
         return [Tool(name=op+'_ladybug',description=({'search':'Choose ranked for unknown topics, exact, structural, graph, fuzzy, token_overlap, vector, resonance or hybrid retrieval; lexical explicit last resort. Supply bounded options, scope and optional graph expansion.','maintain':'Refresh the bound knowledge base: apply:false audits; apply:true deterministically repairs recorded access and reports unresolved findings. No LLM enrichment, new source admission or reset.','neighbors':'Read evidence-backed bounded relationships: hops 1–3, direction, BFS/DFS/shortest_path/reachable, target and limits.','capabilities':'Discover actual operations, methods, prerequisites, limitations and suggested uses before selecting retrieval.'}.get(op,'Ladybug canonical '+op) if op in FIELDS else EXTENSIONS[op][2]),inputSchema=schema(op),outputSchema=output_schema(op),annotations=ToolAnnotations(readOnlyHint=op not in MUTATIONS and op not in {'create_database','register_database'},destructiveHint=op.startswith('reset') or op=='rebuild',idempotentHint=op not in MUTATIONS and op!='register_database',openWorldHint=False)) for op in [*FIELDS,*EXTENSIONS] if self.allowed(op)]
     def envelope(self,op,scope, outcome='completed',data=None,errors=None,operation_id=None):
         data = dict(data or {})
+        from shared_service import database_binding
         data['database'] = self.k.dbpath.name
+        data['database_binding'] = database_binding(self.k.dbpath)
         hint = guidance(op,outcome,data,errors or [])
         if hint: data['skill_guidance'] = hint
         return {'operation':op,'destination':DEST,'scope':scope,'outcome':outcome,'data':data,'errors':errors or [],'operation_id':operation_id}
@@ -212,6 +226,11 @@ class Seam:
         self.put_request(key,value)
     def replay_request(self,previous):
         result=previous['result']
+        # Earlier release receipts did not include the binding in their
+        # envelope. Identity is verified against this already-selected native
+        # database on every replay, not inferred from the historical label.
+        from shared_service import database_binding
+        result['data'].update(database=self.k.dbpath.name,database_binding=database_binding(self.k.dbpath))
         finding_op=previous.get('finding_operation_id')
         if finding_op:
             matches=[e for e in self.k.events() if e['finding']['operation_id']==finding_op]
@@ -223,7 +242,49 @@ class Seam:
             if event['id']!=receipt['id']:
                 receipt.update(current_id=event['id'],visibility='prior acknowledgement; finding rebound to current identity')
         return result
+    def invoke_workspace_local(self,kit,op,args):
+        # Exact selected native Kit; no nested routing and no administrator elevation.
+        return Seam(kit,workspace_local=True).invoke(op,args)
+    def routed_scope(self,op,args):
+        if self.workspace is not None and self.workspace_authorized() and op in FIELDS.keys()|EXTENSIONS.keys() and op not in UNSCOPED and self.allowed(op):
+            scope=args.get('scope') if isinstance(args,dict) else None
+            if isinstance(scope,dict) and set(scope)=={'project'} and isinstance(scope.get('project'),str) and scope['project']!=self.k.authority:
+                # Validate before touching another owner; invalid calls stay local.
+                if not list(jsonschema.Draft202012Validator(schema(op)).iter_errors(args)):
+                    return scope
+        return None
+    async def invoke_sdk(self,op,args):
+        from anyio import to_thread
+        # Reciprocal owner/catalog calls must never block the MCP event loop.
+        # Offload only work that uses independent target Kits, or management.
+        # AnyIO's default cancellation behavior waits for the worker to finish
+        # rather than permitting a concurrent anchor mutation after disconnect.
+        if self.routed_scope(op,args) is not None:
+            return await to_thread.run_sync(self.invoke,op,args)
+        if op in ('capabilities','list_projects'):
+            # Owner handshake reads immutable identity/capability metadata and
+            # does not access the native connection or mutable retrieval caches.
+            return self._invoke(op,args)
+        if op=='list_databases' and self.workspace is not None and self.workspace_authorized():
+            return await to_thread.run_sync(self._invoke,op,args)
+        async with self.sdk_anchor_lock:
+            if op=='create_database' and self.workspace is not None and self.workspace_authorized():
+                return await to_thread.run_sync(self.invoke,op,args)
+            return self.invoke(op,args)
     def invoke(self,op,args):
+        scope=self.routed_scope(op,args)
+        if scope is not None:
+            from workspace import WorkspaceError
+            from shared_service import database_binding
+            selected=(None,None)
+            try:
+                path=self.workspace.path_for_project(scope['project'])
+                selected=(path.name,database_binding(path))
+                return self.workspace.invoke(path,op,args,self.invoke_workspace_local)
+            except WorkspaceError as e:
+                result=self.envelope(op,scope,e.outcome,errors=[{'code':e.code,'message':str(e)}],operation_id=getattr(e,'operation_id',None))
+                result['data'].update(database=selected[0],database_binding=selected[1])
+                return result
         self.k.remote_cache.clear(); self.k.remote_observation_cache.clear(); self.k.remote_fetches=0; self.k.remote_fetch_budget=None
         try: return self._invoke(op,args)
         finally: self.k.remote_cache.clear(); self.k.remote_observation_cache.clear(); self.k.remote_fetch_budget=None
@@ -244,7 +305,7 @@ class Seam:
                 raise Fault('invalid_input',e.message)
             if op not in UNSCOPED: self.check_scope(scope)
             if not self.allowed(op): raise Fault('unauthorized','Administrative execution context or applicable source admission authorization required','blocked')
-            if self.source_grant(op) and (not args.get('sources') or not all(remote.is_remote(s) for s in args['sources'])):
+            if self.source_grant(op) and not self.workspace_grant(op) and (not args.get('sources') or not all(remote.is_remote(s) for s in args['sources'])):
                 raise Fault('unauthorized','Source admission authorization requires explicit remote locators','blocked')
             if op in UNSUPPORTED: raise Fault('unsupported_operation',UNSUPPORTED[op],'unsupported')
             if 'confirm' in args and args['confirm'] is not True: raise Fault('confirmation_required','Explicit true confirmation required')
@@ -253,7 +314,7 @@ class Seam:
                 opid=args.get('request_id') or uuid.uuid4().hex
                 # Preserve prior request IDs; remote source grants are distinct
                 # from consumer and local administrative execution contexts.
-                digest=sha(dump([op,args,self.k.admin]+(['remote-source-admission'] if self.source_grant(op) else [])))
+                digest=sha(dump([op,args,self.k.admin]+(['workspace-operation'] if self.workspace_grant(op) else ['remote-source-admission'] if self.source_grant(op) else [])))
                 previous=self.request(opid)
                 if previous:
                     if previous['digest']!=digest: raise Fault('operation_conflict','Request ID was used with different request')
@@ -502,19 +563,29 @@ class Seam:
             return done,{'guidance':guide(self,a['intent'],a.get('target'))}
         if op=='native_skill': return done,{'skills':skill_bundle(a['name'])}
         if op=='capabilities':
-            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL or dropbox://file/id:<id>/<rev>/<encoded-name>; operator allowlist; no redirects; content digest pinned','source_admission':{'authorized':bool(k.admin or self.source_authorized()),'remote_scope':'explicit remote locators only; separate database-bound bearer grant for shared HTTP'},'private_provider':'Dropbox reference mode only: read-only download of operator-approved file IDs and exact provider revision; credentials configured separately for this database','reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'Remote source versions are content-pinned; changed content or pinned provider revision fails closed','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Ranked reference-body search currently requires UTF-8 text; binary Office sources can be retrieved by source key, exact filename and native observation']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
+            return done,{'identity':self.identity(),'workspace':{'enabled':bool(self.workspace is not None and self.workspace_authorized()),'selection':'explicit scope.project; no implicit federation'},'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL or dropbox://file/id:<id>/<rev>/<encoded-name>; operator allowlist; no redirects; content digest pinned','source_admission':{'authorized':bool(k.admin or self.source_authorized() or self.workspace_authorized()),'remote_scope':'ordinary owner workspace operations on explicit selected project' if self.workspace_authorized() else 'explicit remote locators only; legacy separate database-bound bearer grant for shared HTTP'},'private_provider':'Dropbox reference mode only: read-only download of operator-approved file IDs and exact provider revision; credentials configured separately for this database','reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'Remote source versions are content-pinned; changed content or pinned provider revision fails closed','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Ranked reference-body search currently requires UTF-8 text; binary Office sources can be retrieved by source key, exact filename and native observation']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
         if op in LOCAL_MANAGEMENT:
             import database_management as dm
-            if op=='list_databases': return done,{'receipt':{'databases':dm.list_databases(k.dbpath)}}
+            if op=='list_databases':
+                if self.workspace is not None and self.workspace_authorized(): return done,{'receipt':{'databases':self.workspace.inventory()}}
+                return done,{'receipt':{'databases':dm.list_databases(k.dbpath)}}
             if op=='create_database':
-                r=dm.create_database(a['name']); return (done if r['created'] else no),{'receipt':r}
+                if self.workspace is not None and self.workspace_authorized():
+                    from workspace import WorkspaceError
+                    try: r=self.workspace.create(a['name'])
+                    except WorkspaceError as e: raise Fault(e.code,str(e),e.outcome) from e
+                else: r=dm.create_database(a['name'])
+                return (done if r['created'] else no),{'receipt':r}
             return done,{'receipt':dm.register_database(a['name'],a['client'],active=k.dbpath)}
         if op=='list_projects': return done,{'projects':[self.project()]}
         if op=='list_sources': return done,{'sources':k.list_sources()}
         if op=='status':
             if a.get('operation_id'):
                 job=self.request(a['operation_id'])
-                if not job or job.get('admin') and not self.k.admin or job.get('source_admission') and not (self.k.admin or self.source_authorized()): raise Fault('invalid_input','Unknown operation ID')
+                if (not job or job.get('admin') and not self.k.admin or
+                        job.get('source_admission') and not (self.k.admin or self.source_authorized() or self.workspace_authorized()) or
+                        job.get('workspace_operation') and not (self.k.admin or self.workspace_authorized())):
+                    raise Fault('invalid_input','Unknown operation ID')
                 return done,{'identity':self.identity(),'status':{'operation_id':a['operation_id'],'state':'unknown' if job['state']=='pending' else job['state'],'outcome':job.get('result',{}).get('outcome','unknown')}}
             h=k.status(); return done,{'identity':self.identity(),'status':{'state':'ready','health':h['health'],'freshness':{'issues':h['issues']},'coverage':{'records':h['records']},'checked_at':h['checked_at'],'maintenance':h}}
         if op in ('scan','rescan'):
@@ -527,7 +598,7 @@ class Seam:
                     try:
                         key=remote.locator(url); registered=k.remote_meta(key)
                         mode=a.get('source_mode',registered['mode'] if registered else 'reference' if remote.kind(url)=='dropbox' else remote.default_mode())
-                        rows.append(k.scan_remote(url,mode,remote_admission=self.source_grant(op)))
+                        rows.append(k.scan_remote(url,mode,remote_admission=self.source_grant(op) or self.workspace_grant(op)))
                     except (ValueError,PermissionError) as error: rows.append({'status':'failed','error':str(error),'source_index':len(rows)})
                 failures=[r for r in rows if r['status']=='failed']; admitted=sum(r.get('count',0) for r in rows if r['status']=='admitted')
                 return ('partial' if failures else done if admitted else no),{'receipt':{'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'sources':rows,'failures':failures,'completion':not failures}}
@@ -540,7 +611,7 @@ class Seam:
                 if key!='.' and op=='rescan' and not k.path(key).exists() and key not in before.values(): raise Fault('source_inaccessible','Selected source was never admitted')
             rows=[]; unresolved=[]; relinked=[]; prune={}
             if op=='rescan':
-                report=k.rescan_many(selections)
+                report=k.rescan_many(selections,remote_admission=self.workspace_grant(op))
                 rows=report['results']; unresolved=report.get('unresolved_findings',[]); relinked=report.get('relinked_findings',[])
                 prune={name:report[name] for name in ('pruned_records','pruned_observations','prune_blocked_sources') if name in report}
             else:
@@ -632,15 +703,17 @@ class Seam:
             return (no if out['status']=='unchanged' else done),{'receipt':{'status':'no_op' if out['status']=='unchanged' else 'accepted','id':t['id'],'touch':k.get(t['id'])['lifecycle']['touch'],'evidence':k.finding_refs(finding),'finding':finding,'visibility':'native record and evidence edges' if out['status']!='unchanged' else 'existing accepted record'}}
         if op=='maintain':
             apply=a.get('apply',False)
+            replay={'relinked_findings':[],'unresolved_findings':[],'deterministic_restored':[]}
             if apply:
                 result=k.maintain(apply=True)
                 findings=result['before']; remaining=result['after']
-                health=k.maintain()
+                health=result['health']
+                replay={key:result[key] for key in replay}
                 repairs=[x for x in findings if x not in remaining]
             else:
                 health=k.maintain()
                 findings=remaining=health['issues']; repairs=[]
-            return done,{'health':health,'findings':findings,'repairs':repairs,'verification':{'applied':apply,'remaining':remaining,'valid':not remaining}}
+            return done,{'health':health,'findings':findings,'repairs':repairs,'replay':replay,'verification':{'applied':apply,'remaining':remaining,'valid':not remaining}}
         if op=='verify':
             ids=set(a['ids']); records=[]; findings=[]
             for i in ids:
@@ -736,18 +809,18 @@ class Seam:
 
 def make_server(kit,local_management=False,remote_source_enabled=False,seam=None):
     if seam is None: seam=Seam(kit,local_management=local_management,remote_source_enabled=remote_source_enabled)
-    instructions="For ambiguous human operational intents (reset, replace, find or connect), call guide_ladybug and present its numbered choices and consequences before asking for explicit selection. Never infer consent from an ambiguous intent. Discover capabilities and the bound project first. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Load only the relevant skill when guidance is needed. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
+    instructions="For ambiguous human operational intents (reset, replace, find or connect), call guide_ladybug and present its numbered choices and consequences before asking for explicit selection. Never infer consent from an ambiguous intent. Discover capabilities and the bound project first. When workspace access is enabled, list managed databases, create only upon explicit request and select each named project explicitly in scope; never search across projects implicitly. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Load only the relevant skill when guidance is needed. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
     resource_uri="jitk://capabilities"
     prompt_name="investigate"
-    def result(name,arguments):
+    async def result(name,arguments):
         op=name.removesuffix('_ladybug')
         if name!=op+'_ladybug': return seam.envelope(op,None,'unsupported',errors=[{'code':'unsupported_operation','message':'Unknown target tool'}])
-        return seam.invoke(op,arguments)
+        return await seam.invoke_sdk(op,arguments)
     # Official SDK v2 handles both the 2026 stateless request envelope and legacy
     # initialization. Keep the exact same existing SDF operation seam.
     async def tools(ctx,params): return mt.ListToolsResult(tools=seam.tools())
     async def call(ctx,params):
-        data=result(params.name,params.arguments or {})
+        data=await result(params.name,params.arguments or {})
         return mt.CallToolResult(content=[mt.TextContent(type='text',text=dump(data))],structuredContent=data,isError=False)
     async def resources(ctx,params):
         return mt.ListResourcesResult(resources=[mt.Resource(name='JITK capability guide',uri=resource_uri,description=instructions,mimeType='application/json'), *[mt.Resource(name=e['name']+'/'+f['path'],uri=f['uri'],description='Release-owned skill file; prerequisite: '+(', '.join(e['requires']) or 'none'),mimeType='text/markdown' if f['path'].endswith('.md') else 'text/plain') for e in skill_manifest() for f in e['files']]])
@@ -755,7 +828,7 @@ def make_server(kit,local_management=False,remote_source_enabled=False,seam=None
         if str(params.uri)!=resource_uri:
             uri=str(params.uri)
             return mt.ReadResourceResult(contents=[mt.TextResourceContents(uri=uri,mimeType='text/markdown' if uri.endswith('.md') else 'text/plain',text=read_skill(uri))])
-        return mt.ReadResourceResult(contents=[mt.TextResourceContents(uri=resource_uri,mimeType='application/json',text=dump(seam.invoke('capabilities',{})['data']))])
+        return mt.ReadResourceResult(contents=[mt.TextResourceContents(uri=resource_uri,mimeType='application/json',text=dump((await seam.invoke_sdk('capabilities',{}))['data']))])
     async def prompts(ctx,params):
         return mt.ListPromptsResult(prompts=[mt.Prompt(name=prompt_name,description=instructions,arguments=[mt.PromptArgument(name='question',description='Investigation goal',required=True),mt.PromptArgument(name='method',description='Optional retrieval method',required=False)])])
     async def prompt(ctx,params):
@@ -767,8 +840,14 @@ def make_server(kit,local_management=False,remote_source_enabled=False,seam=None
     return Server('just-in-time-knowledge-ladybug',version=seam.identity()['implementation_version'],instructions=instructions,
                   on_list_tools=tools,on_call_tool=call,on_list_resources=resources,on_read_resource=read,on_list_prompts=prompts,on_get_prompt=prompt,on_completion=completion)
 
+def configured_workspace(kit):
+    if os.environ.get('JITK_MCP_WORKSPACE')!='1': return None
+    from workspace import Workspace
+    return Workspace(kit)
+
 def serve(kit):
-    server=make_server(kit,local_management=bool(os.environ.get('JITK_HOME')))
+    workspace=configured_workspace(kit)
+    server=make_server(kit,seam=Seam(kit,local_management=bool(os.environ.get('JITK_HOME')),workspace=workspace,workspace_local=workspace is not None))
     async def run():
         async with stdio_server() as (r,w): await server.run(r,w,server.create_initialization_options())
     asyncio.run(run())
@@ -776,14 +855,27 @@ def serve(kit):
 async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
     """Keep the existing owner and daily registry cadence; run the same Refresh as MCP."""
     import logging
+    from anyio import to_thread
     from datetime import datetime, timezone, timedelta
     from source_inventory import snapshot_registry
     log=logging.getLogger(__name__)
+    async def worker(fn,*args):
+        # The lifespan cancels this task directly at shutdown. Wait for the
+        # native worker to exit before releasing its Kit lock or closing Kit.
+        task=asyncio.create_task(to_thread.run_sync(fn,*args))
+        try: return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            await asyncio.gather(task,return_exceptions=True)
+            raise
+    def snapshot():
+        kit.verify_file_identity()
+        snapshot_registry(kit.dbpath,kit.root,kit.authority,kit.list_sources())
     first=True
     while True:
         if not first:
             try:
-                result=seam.invoke('maintain',{'scope':seam.project(),'apply':True})
+                async with seam.sdk_anchor_lock:
+                    result=await worker(seam.invoke,'maintain',{'scope':seam.project(),'apply':True})
                 data=result.get('data',{})
                 if result['outcome']!='completed' or not data.get('verification',{}).get('valid'):
                     log.warning('Scheduled JITK Refresh: %s; remaining=%s; errors=%s',result['outcome'],
@@ -793,9 +885,17 @@ async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
                     log.info('Scheduled JITK Refresh: checked=%s repaired=%s',data['health']['records'],len(data['repairs']))
             except Exception:
                 log.exception('Scheduled JITK Refresh failed; manual Refresh remains available')
+        if not first and seam.workspace is not None:
+            try:
+                results=await worker(lambda:list(seam.workspace.refresh_idle(seam.invoke_workspace_local)))
+                for result in results:
+                    data=result.get('data',{})
+                    log.info('Scheduled idle domain Refresh: %s; remaining=%s',result.get('outcome'),len(data.get('verification',{}).get('remaining',[])))
+            except Exception:
+                log.exception('Idle domain Refresh failed; manual Refresh remains available')
         try:
-            kit.verify_file_identity()
-            snapshot_registry(kit.dbpath,kit.root,kit.authority,kit.list_sources())
+            async with seam.sdk_anchor_lock:
+                await worker(snapshot)
         except Exception:
             log.exception('Operational inventory backup failed; existing inventory preserved')
         first=False
@@ -815,7 +915,7 @@ def serve_http(kit,port,binding=None):
     token=os.environ.get('JITK_MCP_TOKEN','')
     if len(token)<32: raise ValueError('HTTP MCP requires JITK_MCP_TOKEN (at least 32 characters)')
     if type(port) is not int or not 1<=port<=65535: raise ValueError('Invalid MCP HTTP port')
-    seam=Seam(kit,remote_source_enabled=(binding is not None))
+    seam=Seam(kit,remote_source_enabled=(binding is not None),workspace=configured_workspace(kit) if binding is not None else None)
     manager=StreamableHTTPSessionManager(make_server(kit,seam=seam),json_response=True,stateless=True,
         security_settings=TransportSecuritySettings(allowed_hosts=[f'127.0.0.1:{port}',f'localhost:{port}']))
     async def app(scope,receive,send):
@@ -860,8 +960,10 @@ def serve_http(kit,port,binding=None):
         except ValueError:
             await JSONResponse({'error':'database_path_changed'},status_code=503)(scope,receive,send); return
         context=_remote_source_authorized.set(admission)
+        workspace_context=_workspace_authorized.set(not admission and binding is not None and seam.workspace is not None)
         try:
             await manager.handle_request(scope,receive,send)
         finally:
+            _workspace_authorized.reset(workspace_context)
             _remote_source_authorized.reset(context)
     uvicorn.run(app,host='127.0.0.1',port=port,log_level='warning',access_log=False)

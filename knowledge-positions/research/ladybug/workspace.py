@@ -1,0 +1,295 @@
+"""Explicit access to independent native databases in one managed installation.
+
+The authenticated HTTP seam owns authorization. This router owns exact named
+database resolution, authoritative project discovery, and the existing native
+owner lock. It neither creates a new MCP service nor federates searches.
+"""
+import json
+import os
+import re
+from contextlib import contextmanager
+from pathlib import Path
+
+from shared_service import database_binding, token_for, check_shared
+
+NAME = re.compile(r'[A-Za-z0-9_-]+(?:\.lbdb)?')
+
+
+class WorkspaceError(ValueError):
+    def __init__(self, code, message, outcome='failed', operation_id=None):
+        super().__init__(message)
+        self.code, self.message, self.outcome, self.operation_id = code, message, outcome, operation_id
+
+
+class Workspace:
+    def __init__(self, anchor_kit, state=None):
+        from database_management import home
+        self.anchor = anchor_kit
+        self.state = Path(state if state is not None else home()).resolve()
+
+    @staticmethod
+    def stem(name):
+        if not isinstance(name, str) or not NAME.fullmatch(name):
+            raise WorkspaceError('invalid_input','Choose an exact database name, not a filesystem path')
+        return name.removesuffix('.lbdb')
+
+    def candidates(self, name):
+        stem = self.stem(name)
+        nested = self.state/'databases'/stem
+        for directory in (self.state/'databases', nested):
+            if directory.is_symlink():
+                raise WorkspaceError('invalid_scope','Database directory symlinks are not managed')
+        paths = (self.state/(stem+'.lbdb'), nested/(stem+'.lbdb'))
+        for path in paths:
+            if path.is_symlink() or not path.resolve().is_relative_to(self.state):
+                raise WorkspaceError('invalid_scope','Database symlinks and paths outside the installation are not managed')
+        return paths
+
+    def resolve(self, name):
+        paths = self.candidates(name)
+        existing = [p for p in paths if p.exists()]
+        if len(existing) > 1:
+            raise WorkspaceError('invalid_scope','Database name is ambiguous; choose an unambiguous managed database')
+        if not existing or not existing[0].is_file():
+            raise WorkspaceError('invalid_scope','Managed database does not exist; create it explicitly')
+        path = existing[0]
+        try:
+            # The file and its native scope are authoritative. Recovery
+            # inventory/configuration exports are not routing dependencies.
+            with path.open('rb') as file:
+                if file.read(4)!=b'LBUG':
+                    raise ValueError('Not a native Ladybug file')
+        except (OSError,ValueError):
+            raise WorkspaceError('database_unavailable','Managed database is not a recognized native database') from None
+        return path
+
+    def names(self):
+        names = {p.stem for p in self.state.glob('*.lbdb') if NAME.fullmatch(p.name)}
+        root = self.state/'databases'
+        if not root.is_symlink():
+            names |= {p.stem for p in root.glob('*/*.lbdb') if p.parent.name==p.stem and NAME.fullmatch(p.name)}
+        return sorted(names)
+
+    def active_service(self, path):
+        from managed_service import Service
+        try:
+            service = Service(self.state, path)
+            if service.loaded():
+                if not service.path.is_file():
+                    raise WorkspaceError('database_unavailable','Native owner has no verified configured endpoint')
+                return service
+        except FileNotFoundError:
+            # No native service manager on this platform: rely on the native
+            # lock below. Do not infer that an unregistered owner is absent.
+            return None
+        except (ValueError,OSError,RuntimeError) as error:
+            if isinstance(error, WorkspaceError):
+                raise
+            raise WorkspaceError('database_unavailable','Native owner configuration is unavailable or ambiguous') from None
+        return None
+
+    @contextmanager
+    def idle_kit(self,path):
+        from jitk_ladybug import Kit
+        try:
+            kit=Kit(path,None,None,allow_create=False)
+        except ValueError as error:
+            if str(error).startswith('database_busy:'):
+                raise WorkspaceError('database_busy','Database has an existing native owner; connect through its verified endpoint','blocked') from None
+            raise WorkspaceError('database_unavailable','Managed database could not be opened using its native scope') from None
+        except (OSError,RuntimeError):
+            raise WorkspaceError('database_unavailable','Managed native database is unavailable') from None
+        try:
+            yield kit
+        finally:
+            kit.close()
+
+    @staticmethod
+    def _call(client, endpoint, headers, op, args, *, dispatched=False):
+        import httpx2 as httpx
+        request_id=args.get('request_id') if isinstance(args,dict) else None
+        try:
+            response=client.post(endpoint,headers=headers,json={'jsonrpc':'2.0','id':1,'method':'tools/call',
+                'params':{'name':op+'_ladybug','arguments':args}},timeout=300 if dispatched else 20)
+            response.raise_for_status()
+            body=response.json()
+            if body.get('id')!=1 or 'error' in body: raise ValueError('Native MCP rejected result')
+            result=body['result']['structuredContent']
+            if not isinstance(result,dict) or result.get('destination')!='ladybug' or result.get('operation')!=op:
+                raise ValueError('Unexpected native MCP result')
+            return result
+        except (httpx.HTTPError,ValueError,KeyError,TypeError):
+            # If a call reached another native owner, do not retry a mutation
+            # or silently switch to a temporary owner on an ambiguous outcome.
+            raise WorkspaceError('unknown_outcome' if dispatched else 'database_unavailable',
+                'Native owner did not confirm the requested operation' if dispatched else 'Native owner verification failed',
+                'unknown' if dispatched else 'failed', request_id if dispatched else None) from None
+
+    @contextmanager
+    def owner_connection(self,path,service):
+        import httpx2 as httpx
+        try:
+            port=service.configured_port()
+            # Existing native binding/version readiness probe. Never substitute
+            # another owner's port or credentials when it fails.
+            check_shared(path,port)
+            binding=database_binding(path)
+            headers={'Authorization':'Bearer '+token_for(path),
+                     'X-JITK-Database-Binding':binding,
+                     'Accept':'application/json, text/event-stream'}
+        except (ValueError,OSError,RuntimeError):
+            raise WorkspaceError('database_unavailable','Configured native owner could not verify its exact database binding') from None
+        endpoint=f'http://127.0.0.1:{port}/mcp'
+        with httpx.Client(trust_env=False,timeout=20) as client:
+            def call(op,args,*,dispatched=False):
+                result=self._call(client,endpoint,headers,op,args,dispatched=dispatched)
+                data=result.get('data',{})
+                if data.get('database')!=path.name or data.get('database_binding')!=binding:
+                    raise WorkspaceError('database_unavailable','Native owner returned a different database identity',
+                                         'unknown' if dispatched else 'failed',args.get('request_id') if dispatched else None)
+                return result
+            caps=call('capabilities',{})
+            version=json.loads(Path(__file__).with_name('implementation.json').read_text())['implementation_version']
+            identity=caps.get('data',{}).get('identity',{})
+            if (caps.get('outcome')!='completed' or identity.get('database')!=path.name or
+                    identity.get('database_binding')!=binding or identity.get('implementation_version')!=version):
+                raise WorkspaceError('database_unavailable','Native owner capabilities did not verify the expected database and release')
+            projects=call('list_projects',{})
+            rows=projects.get('data',{}).get('projects',[])
+            if projects.get('outcome')!='completed' or len(rows)!=1 or not isinstance(rows[0].get('project'),str) or not rows[0]['project'].strip():
+                raise WorkspaceError('database_unavailable','Native owner did not verify one exact project authority')
+            yield rows[0]['project'],call
+
+    def describe(self,path):
+        descriptor={'name':path.stem,'database':path.name,'binding':database_binding(path)}
+        if path==self.anchor.dbpath:
+            self.anchor.verify_file_identity()
+            return {**descriptor,'project':self.anchor.authority,'owner':'anchor','available':True}
+        owner=self.active_service(path)
+        if owner:
+            with self.owner_connection(path,owner) as (project,_):
+                return {**descriptor,'project':project,'owner':'shared','available':True}
+        with self.idle_kit(path) as kit:
+            return {**descriptor,'project':kit.authority,'owner':'idle','available':True}
+
+    def inventory(self):
+        rows=[]
+        for name in self.names():
+            try:
+                path=self.resolve(name)
+                rows.append(self.describe(path))
+            except (WorkspaceError,ValueError,OSError) as error:
+                rows.append({'name':name,'database':name+'.lbdb','project':None,'available':False,
+                             'owner':'unverified','error':getattr(error,'code','database_unavailable')})
+        # Selection is by actual native authority. Do not advertise an
+        # available selection that would silently land in a different file
+        # when historical databases happen to share the same authority.
+        groups={}
+        for row in rows:
+            if row.get('available') and row.get('project'):
+                groups.setdefault(row['project'],[]).append(row)
+        for group in groups.values():
+            if len(group)>1 or group[0]['project']==self.anchor.authority and group[0]['owner']!='anchor':
+                for row in group:
+                    if row['owner']!='anchor':
+                        row.update(available=False,error='ambiguous_project')
+        unverified=any(row['project'] is None for row in rows)
+        names={row['name']:row for row in rows}
+        if unverified:
+            for row in rows:
+                # An alias authority cannot be uniquely established if an
+                # unavailable database might own that authority. Exact
+                # verified name+authority retains the normal named route.
+                if row['available'] and row['owner']!='anchor' and row['name']!=row['project']:
+                    row.update(available=False,error='unverified_project_resolution')
+        for row in rows:
+            named=names.get(row.get('project'))
+            if row['available'] and row['owner']!='anchor' and named is not None and named is not row and named['project']!=row['project']:
+                row.update(available=False,error='conflicting_project_name')
+        return rows
+
+    def path_for_project(self,project):
+        """Existing exact native authority; never guess it from a filename."""
+        if not isinstance(project,str) or not project.strip():
+            raise WorkspaceError('invalid_scope','Select an exact native project authority')
+        if project==self.anchor.authority:
+            self.anchor.verify_file_identity()
+            # The preexisting binding is authoritative even when the operator
+            # registered it outside the managed workspace directory.
+            return self.anchor.dbpath
+        rows=self.inventory()
+        named=next((row for row in rows if row['name']==project),None)
+        if named and (not named.get('available') or named.get('project')!=project):
+            raise WorkspaceError('invalid_scope','The explicitly named managed database is unavailable or has a different authority; no substitute selected')
+        matches=[row for row in rows if row.get('available') and row.get('project')==project]
+        if len(matches)!=1:
+            raise WorkspaceError('invalid_scope','Project is absent, unavailable or ambiguous; select an exact managed database')
+        return self.resolve(matches[0]['name'])
+
+    def create(self,name):
+        from database_management import home, create_database
+        paths=self.candidates(name)
+        if any(p.exists() for p in paths):
+            path=self.resolve(name)
+            # Existing stable names are idempotent even when their historical
+            # native authority cannot uniquely select a remote target.
+            return {**next(row for row in self.inventory() if row['name']==path.stem),'created':False}
+        if home()!=self.state:
+            raise WorkspaceError('invalid_scope','Database creation requires the active managed installation')
+        stem=self.stem(name)
+        if stem==self.anchor.authority or any(row.get('project')==stem for row in self.inventory()):
+            raise WorkspaceError('invalid_scope','This native project authority is already in use; choose a distinct database name')
+        try:
+            receipt=create_database(stem)
+        except (RuntimeError,OSError,ValueError):
+            raise WorkspaceError('database_unavailable','Native database creation failed; inspect the managed installation') from None
+        path=self.resolve(name)
+        return {**self.describe(path),'created':bool(receipt['created'])}
+
+    def invoke(self,path,op,args,invoke_local):
+        """Execute exactly one database operation on its existing/temporary owner.
+
+        The caller has already authorized the explicit named target and
+        operation. Native Seam still validates scope, schemas and authorization.
+        """
+        path=Path(path)
+        if path==self.anchor.dbpath:
+            self.anchor.verify_file_identity()
+            return invoke_local(self.anchor,op,args)
+        if self.resolve(path.name)!=path:
+            raise WorkspaceError('invalid_scope','Selected database no longer matches the managed target')
+        owner=self.active_service(path)
+        if owner:
+            with self.owner_connection(path,owner) as (project,call):
+                scope=args.get('scope')
+                if scope is not None and (not isinstance(scope,dict) or scope.get('project')!=project):
+                    raise WorkspaceError('invalid_scope','Operation scope differs from the selected native project')
+                return call(op,args,dispatched=True)
+        with self.idle_kit(path) as kit:
+            scope=args.get('scope')
+            if scope is not None and (not isinstance(scope,dict) or scope.get('project')!=kit.authority):
+                raise WorkspaceError('invalid_scope','Operation scope differs from the selected native project')
+            return invoke_local(kit,op,args)
+
+    def refresh_idle(self,invoke_local):
+        """Refresh only idle managed domains; active services schedule their own."""
+        from source_inventory import snapshot_registry
+        for name in self.names():
+            try:
+                path=self.resolve(name)
+                if path==self.anchor.dbpath or self.active_service(path):
+                    continue
+                with self.idle_kit(path) as kit:
+                    result=invoke_local(kit,'maintain',{'scope':{'project':kit.authority},'apply':True})
+                    try:
+                        snapshot_registry(kit.dbpath,kit.root,kit.authority,kit.list_sources())
+                    except (ValueError,OSError):
+                        # Report metadata export separately from the native
+                        # Refresh: neither is evidence of the other's success.
+                        result={**result,'data':{**result.get('data',{}),'inventory_export':'failed'}}
+                yield result
+            except (WorkspaceError,ValueError,OSError) as error:
+                yield {'operation':'maintain','destination':'ladybug','scope':None,
+                       'outcome':getattr(error,'outcome','failed'),'data':{'database':name+'.lbdb'},
+                       'errors':[{'code':getattr(error,'code','database_unavailable'),
+                                  'message':'Idle managed database Refresh could not run'}],'operation_id':None}

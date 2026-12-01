@@ -1,0 +1,101 @@
+{
+  "purpose": "Original locators for deliberate future admission, not an export of the source content or a replacement database",
+  "tested": "2026-12-01",
+  "native_version": "0.6.24 candidate",
+  "scope": {
+    "project": "jitk-knowledge"
+  },
+  "source_mode": "reference",
+  "sources": [
+    {
+      "topic": "JITK mission",
+      "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/MISSION.md",
+      "observed_version": "sha256:e0dc328936fd9f90fd2fba77fbfc1c2fc5ea8875f83d4c49f280f20730a4bf8a",
+      "observed_knowledge_positions": 43
+    },
+    {
+      "topic": "JITK SDF lifecycle",
+      "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/core/lifecycle.md",
+      "observed_version": "sha256:358fd8bc48edbd3ff8d1fbb14f80dbee86e4dfed26eaebeabb16259a13d4c9d4",
+      "observed_knowledge_positions": 539
+    },
+    {
+      "topic": "JITK MCP contract",
+      "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/contracts/mcp-operations.md",
+      "observed_version": "sha256:f750ade58fe6255f8caaa00c6644af10cf5677bd499829a3ed60ef8efb195d32",
+      "observed_knowledge_positions": 658
+    },
+    {
+      "topic": "Rust ownership",
+      "url": "https://raw.githubusercontent.com/rust-lang/book/main/src/ch04-01-what-is-ownership.md",
+      "observed_version": "sha256:873724c6862ad0cc447becf0e818eb39a324c5d4bfa26ef721286aae1941c0ba",
+      "observed_knowledge_positions": 1181
+    },
+    {
+      "topic": "OKF 0.3 canonical specification",
+      "url": "https://raw.githubusercontent.com/open-knowledge-format/open-knowledge-format/main/SPEC.md",
+      "observed_version": "sha256:a1fcc51be23fce5c1e4e198f0a71af6046a5286503959caa4009311f74fac3f1",
+      "observed_knowledge_positions": 2349
+    },
+    {
+      "topic": "MCP Python SDK authorization source",
+      "url": "https://raw.githubusercontent.com/modelcontextprotocol/python-sdk/main/docs/run/authorization.md",
+      "observed_version": "sha256:7c4994d2d1aa596f5d10f4a85228289a671aec6394ca73e50302f5fe826337e5",
+      "observed_knowledge_positions": 418
+    },
+    {
+      "topic": "MCP Python SDK transports source",
+      "url": "https://raw.githubusercontent.com/modelcontextprotocol/python-sdk/main/docs/client/transports.md",
+      "observed_version": "sha256:d38f6a0478ad5b8bd74c9c9dfb9b8f5bc282d22b75ced9a663dacc79443db136",
+      "observed_knowledge_positions": 528
+    },
+    {
+      "topic": "Ladybug transactions and checkpoint",
+      "url": "https://docs.ladybugdb.com/cypher/transaction/",
+      "observed_version": "sha256:2f297c7d4ee7f556b033302ef1f45783da4495e5a8a8931dbc61fa40b8408ee9",
+      "observed_knowledge_positions": 17944
+    },
+    {
+      "topic": "MCP specification transport 2025-03-26",
+      "url": "https://modelcontextprotocol.io/specification/2025-03-26/basic/transports",
+      "observed_version": "sha256:4419959480d6981fa02dc6062269d8aceeefda2ff5cebcb283589eeef62d4355",
+      "observed_knowledge_positions": 20620
+    },
+    {
+      "topic": "Rust buffered write SDK",
+      "url": "https://doc.rust-lang.org/std/io/struct.BufWriter.html",
+      "observed_version": "sha256:a450bb152d5bf3bb2a7087a2850b8016a2bc0ee33946967f6ffca5895327c6f4",
+      "observed_knowledge_positions": 19619
+    },
+    {
+      "topic": "Codex Sites hosting an MCP plugin",
+      "url": "https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites",
+      "observed_version": "sha256:f84b68b75508ab6b496c8d21c9dbeb31520474008fd279342206fe5c7b03d057",
+      "observed_knowledge_positions": 7038
+    },
+    {
+      "topic": "OpenAI developer documentation MCP",
+      "url": "https://developers.openai.com/learn/docs-mcp",
+      "observed_version": "sha256:f025fe07616c206cac50daca9a8c4867ca995fbcddbdcc495f7790972f0232d2",
+      "observed_knowledge_positions": 50427
+    },
+    {
+      "topic": "Cloudflare Worker fetch",
+      "url": "https://developers.cloudflare.com/workers/runtime-apis/fetch/",
+      "observed_version": "sha256:916400b2266968206781b38920fb945a95afd9c3c06b24d57bee7a68e214165c",
+      "observed_knowledge_positions": 47306
+    },
+    {
+      "topic": "Cloudflare Worker secrets",
+      "url": "https://developers.cloudflare.com/workers/configuration/secrets/",
+      "observed_version": "sha256:3f4d841849c5556eb67c54ddac09b94b3b61e8767cd7ac23209ed24faa3a6b69",
+      "observed_knowledge_positions": 54494
+    }
+  ],
+  "blocked": [
+    {
+      "topic": "Relevant Reddit discussions",
+      "reason": "Original Reddit endpoints returned challenge/login/403 in the test environment; do not admit challenge bytes or substitute results."
+    }
+  ]
+}

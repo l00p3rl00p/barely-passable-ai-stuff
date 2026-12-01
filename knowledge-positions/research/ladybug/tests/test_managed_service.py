@@ -57,3 +57,32 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
             others=other_services(state,a)
             assert [x.db for x in others]==[b]
     print('PASS: other active managed owner discovered on Darwin/Linux unit definitions')
+
+# Upgrade persists explicit settings on the selected owner and never inherits
+# those settings on other restarted database owners.
+from managed_service import configured_environment
+with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
+    state=Path(t)/'state'; state.mkdir()
+    a=state/'a.lbdb'; b=state/'b.lbdb'; a.touch(); b.touch()
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1',0)); p=sock.getsockname()[1]
+    for platform in ('darwin','linux'):
+        with patch('managed_service.sys.platform',platform),patch('managed_service.check_shared'),patch('managed_service.run') as run:
+            run.return_value=CompletedProcess([],1,'','')
+            owner=Service(state,a); other=Service(state,b)
+            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'0','JITK_LADYBUG_REMOTE_HOSTS':'other.example'}):
+                other.start(p)
+            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'1','JITK_LADYBUG_REMOTE_HOSTS':'one.example,two.example'}):
+                owner.start(p)
+                other.start(p,inherit_policy=False)
+            assert configured_environment(other.path,other.mac)['JITK_MCP_WORKSPACE']=='0'
+            assert configured_environment(other.path,other.mac)['JITK_LADYBUG_REMOTE_HOSTS']=='other.example'
+            with patch.dict(os.environ,{},clear=True):
+                owner.start(p)
+            assert configured_environment(owner.path,owner.mac)['JITK_MCP_WORKSPACE']=='1'
+            assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_REMOTE_HOSTS']=='one.example,two.example'
+            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'0','JITK_LADYBUG_REMOTE_HOSTS':''}):
+                owner.start(p)
+            assert configured_environment(owner.path,owner.mac)['JITK_MCP_WORKSPACE']=='0'
+            assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_REMOTE_HOSTS']==''
+print('PASS: selected owner policy persists on upgrade, explicit disable works; unaffected owner policy isolated')

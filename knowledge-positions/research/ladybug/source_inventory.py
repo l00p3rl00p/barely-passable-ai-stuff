@@ -74,7 +74,7 @@ def reset_database(state, inventory, action):
                     for source in sources:
                         try:
                             if source['kind'] in ('https','dropbox'):
-                                result = replacement.scan_remote(source['locator'], source['mode'])
+                                result = replacement.scan_remote(source['locator'], source['mode'], parser_hint=source.get('parser_hint'))
                             else:
                                 result = replacement.scan(source['key'])
                             if result['status'] not in ('complete','admitted','unchanged'):

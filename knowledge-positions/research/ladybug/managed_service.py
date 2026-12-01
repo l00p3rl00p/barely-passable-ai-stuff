@@ -3,6 +3,7 @@ import fcntl
 import os
 import plistlib
 import shutil
+import shlex
 import socket
 import subprocess
 import sys
@@ -10,6 +11,23 @@ import time
 from pathlib import Path
 
 from shared_service import database_binding, port_number, check_shared
+
+RUNTIME_ENV=('JITK_PDFIUM_LIB','JITK_LADYBUG_EXTRACTOR')
+POLICY_ENV=('JITK_MCP_WORKSPACE','JITK_LADYBUG_REMOTE_HOSTS')
+
+
+def configured_environment(path, mac):
+    """Read only the existing managed unit's operator configuration."""
+    if not path.is_file(): return {}
+    if mac: return plistlib.loads(path.read_bytes()).get('EnvironmentVariables',{})
+    env={}
+    for line in path.read_text().splitlines():
+        if line.startswith('Environment='):
+            for item in shlex.split(line.split('=',1)[1]):
+                if '=' in item:
+                    key,value=item.split('=',1)
+                    env[key]=value.replace('%%','%').replace('$$','$')
+    return env
 
 
 def run(args, check=True):
@@ -85,7 +103,7 @@ class Service:
                 return port_number(line.rsplit(' ', 1)[-1].strip('"'))
         raise ValueError('Managed service has no configured port')
 
-    def start(self, port):
+    def start(self, port, *, inherit_policy=True):
         if not self.db.is_file():
             raise ValueError('Database does not exist; create it explicitly')
 
@@ -96,9 +114,17 @@ class Service:
             sock.bind(('127.0.0.1', port))
         binary = self.state / 'bin/jitk-ladybug'
         env = {'JITK_HOME': str(self.state), 'JITK_DB': str(self.db)}
-        for key in ('JITK_PDFIUM_LIB', 'JITK_LADYBUG_EXTRACTOR'):
-            if os.environ.get(key):
-                env[key] = os.environ[key]
+        previous=configured_environment(self.path,self.mac)
+        if previous and (Path(previous.get('JITK_HOME','')).resolve()!=self.state or Path(previous.get('JITK_DB','')).resolve()!=self.db):
+            raise ValueError('Existing managed service configuration binds another installation or database')
+        # Upgrade preserves existing operator configuration. Explicit selected
+        # owner values (including 0 or an empty allowlist) override it. Other
+        # owners restarted by the same installer keep their own policy.
+        for key in (*RUNTIME_ENV,*POLICY_ENV):
+            if (inherit_policy or key in RUNTIME_ENV) and key in os.environ:
+                env[key]=os.environ[key]
+            elif key in previous:
+                env[key]=previous[key]
         log = self.state / (self.name + '.log')
         log.touch(mode=0o600, exist_ok=True)
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -150,23 +176,13 @@ class Service:
 
 def other_services(state, selected):
     """Enumerate only managed Ladybug units bound to this installation."""
-    import shlex
     state, selected = Path(state).resolve(), Path(selected).resolve()
-    if sys.platform=='darwin':
+    mac=sys.platform=='darwin'
+    if mac:
         files=(Path.home()/'Library/LaunchAgents').glob('org.jitk.jitk-ladybug-*.plist')
-        configs=[plistlib.loads(p.read_bytes()).get('EnvironmentVariables',{}) for p in files]
     else:
         files=(Path.home()/'.config/systemd/user').glob('jitk-ladybug-*.service')
-        configs=[]
-        for p in files:
-            env={}
-            for line in p.read_text().splitlines():
-                if line.startswith('Environment='):
-                    for item in shlex.split(line.split('=',1)[1]):
-                        if '=' in item:
-                            key,value=item.split('=',1)
-                            env[key]=value.replace('%%','%').replace('$$','$')
-            configs.append(env)
+    configs=[configured_environment(p,mac) for p in files]
     owners=[]
     for env in configs:
         if not env.get('JITK_DB') or not env.get('JITK_HOME') or Path(env['JITK_HOME']).resolve()!=state: continue
@@ -191,7 +207,7 @@ def main():
         import json
         for item in json.loads(Path(args[0]).read_text()):
             owner=Service(state,item['db'])
-            if not owner.loaded(): owner.start(item['port'])
+            if not owner.loaded(): owner.start(item['port'],inherit_policy=False)
         return
     if op == 'available':
         sys.exit(0 if service.available() else 1)

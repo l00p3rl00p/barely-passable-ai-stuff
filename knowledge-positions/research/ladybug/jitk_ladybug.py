@@ -143,6 +143,9 @@ class Kit:
     def remote_meta(self,key):
         row=self.q("MATCH (n:JConfig {id:$id}) RETURN n.value",id='remote:'+key)
         return decode(row[0][0]) if row else None
+    def extractor_key(self,key):
+        meta=self.remote_meta(key) if key.startswith('remote/') else None
+        return remote.extractor_key(meta['url'],key,meta.get('parser_hint')) if meta else key
     def list_sources(self):
         """Inventory native source tags without opening or fetching any source."""
         receipts={key:(version,count) for key,version,count in self.q(
@@ -158,7 +161,8 @@ class Kit:
                            'kind':remote.kind(meta['url']) if meta else 'file',
                            'version':version,'count':count,
                            'state':'admitted' if key in receipts else 'registered_pending',
-                           **(remote.provenance(meta['url']) if meta else {})})
+                           **(remote.provenance(meta['url']) if meta else {}),
+                           **({'parser_hint':meta['parser_hint']} if meta and 'parser_hint' in meta else {})})
         return result
     def source_bytes(self,key):
         meta=self.remote_meta(key) if key.startswith('remote/') else None
@@ -170,24 +174,25 @@ class Kit:
             if len(self.remote_cache)>=4: self.remote_cache.clear()
             self.remote_cache[key]=remote.fetch(meta['url'],self.remote_credential_db)
         return self.remote_cache[key]
-    def scan_remote(self,url,mode,*,remote_admission=False):
+    def scan_remote(self,url,mode,*,remote_admission=False,parser_hint=remote.AUTO_FORMAT):
         if not self.admin and not remote_admission: raise PermissionError('source admission authorization required')
         key=remote.locator(url); meta=self.remote_meta(key)
         if remote.kind(url)=='dropbox' and mode!='reference': raise ValueError('invalid_source_mode: Dropbox requires reference mode')
         if meta and meta['mode']!=mode: raise ValueError('version_conflict')
         if meta and meta['url']!=url: raise ValueError('source_changed')
         if not meta and self.path(key).exists(): raise ValueError('version_conflict')
-        raw=remote.fetch(url,self.remote_credential_db); version='sha256:'+sha(raw)
+        raw,media_type=remote.fetch(url,self.remote_credential_db,include_media_type=True); version='sha256:'+sha(raw)
         receipt=self.q('MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count',k=key)
         if receipt:
             if receipt[0][0]!=version: raise ValueError('source_changed')
             return {'key':key,'status':'unchanged','count':receipt[0][1],'source_mode':mode,'url':url}
-        obs=parse(raw,remote.extractor_key(url,key))
+        hint=meta.get('parser_hint') if meta is not None else remote.format_hint(url,key,media_type) if parser_hint is remote.AUTO_FORMAT else parser_hint
+        obs=parse(raw,remote.extractor_key(url,key,hint))
         if obs['completion']!='complete': raise ValueError('incomplete_native_payload')
         native_id=identity(self.authority,key,version,'native','source')
         self.remote_cache[key]=raw
         # Metadata is an authoritative locator, never a source payload copy.
-        self.q('MERGE (n:JConfig {id:$id}) SET n.value=$v',id='remote:'+key,v=encode({'url':url,'mode':mode}))
+        self.q('MERGE (n:JConfig {id:$id}) SET n.value=$v',id='remote:'+key,v=encode({'url':url,'mode':mode,**({'parser_hint':hint} if hint is not None else {})}))
         rows=self.admit_pending([(native_id,key,version,obs,raw)],references={native_id:url} if mode=='reference' else {})
         return {**rows[0],'source_mode':mode,'url':url}
     def files(self,scope):
@@ -398,7 +403,7 @@ class Kit:
             key,version=rows[0][1:3]; raw=self.source_bytes(key)
             if 'sha256:'+sha(raw)!=version: raise ValueError('source_changed')
             if id not in self.remote_observation_cache:
-                obs=parse(raw,remote.extractor_key(self.remote_meta(key)['url'],key))
+                obs=parse(raw,self.extractor_key(key))
                 if stable_observation_digest(obs)!=meta['stable_sha256']: raise ValueError('corrupt_record')
                 if len(self.remote_observation_cache)>=4: self.remote_observation_cache.clear()
                 self.remote_observation_cache[id]=obs
@@ -724,7 +729,7 @@ class Kit:
     def scope_match(key,scopes):
         return any(scope=='.' or key==scope or key.startswith(scope+'/') for scope in scopes)
 
-    def rescan_many(self,scopes):
+    def rescan_many(self,scopes,*,remote_admission=False):
         scopekeys=[self.key(self.path(s)) for s in scopes]
         old=self.lifecycle_anchors(scopekeys)
         events=self.events()
@@ -738,7 +743,7 @@ class Kit:
                 source=key.removeprefix('remote:')
                 if not self.scope_match(source,[scopekey]): continue
                 meta=decode(value)
-                try: results.append(self.scan_remote(meta['url'],meta['mode']))
+                try: results.append(self.scan_remote(meta['url'],meta['mode'],remote_admission=remote_admission))
                 except (ValueError,PermissionError) as error: results.append({'key':source,'status':'failed','error':str(error)})
         present={r['key'] for r in results}
         missing={a['source'] for a in old.values() if a['active'] and
@@ -812,17 +817,30 @@ class Kit:
         return [i for i,a in self.retained_use_anchors().items()
                 if (ids is None or i in ids) and self.scope_match(a['source'],scopekeys)]
 
-    def reconcile_lifecycle(self,old,events,scopes,results):
+    def reconcile_lifecycle(self,old,events,scopes,results,routine_verified=None):
         """Target-native maintenance, distinct from extractor/emitter/admission.
         Replay restores an existing contribution; it never calls the acceptance path.
         """
         retained=self.retained_entries()
+        routine=routine_verified is not None
+        if routine:
+            # Only retained source-reconciliation events requested by Refresh.
+            # An explicit reset, or an ambiguous legacy retention, is not a
+            # standing instruction to restore the removed materialization.
+            ops={event['finding']['operation_id'] for event in events}
+            retained={op:entry for op,entry in retained.items() if op in ops}
         for _,anchors in retained.values():
             for i,a in anchors.items(): old.setdefault(i,a)
-        for i,a in self.retained_use_anchors().items(): old.setdefault(i,a)
+        if not routine:
+            for i,a in self.retained_use_anchors().items(): old.setdefault(i,a)
 
         now=self.lifecycle_anchors(scopes)
         mapping,exact=self.lifecycle_resolver(old,now)
+        if routine:
+            resolve=mapping
+            def mapping(i):
+                dest=resolve(i)
+                return dest if dest in routine_verified else None
         selected=lambda i: bool((old.get(i) or now.get(i)) and self.scope_match((old.get(i) or now[i])['source'],scopes))
         retained_ids={i for _,anchors in retained.values() for i in anchors}
 
@@ -831,7 +849,7 @@ class Kit:
         # deterministic worker; they are not a prerequisite for touch-0 publication.
         evaluated={}
         for i,a in old.items():
-            if selected(i) and (a['active'] or i in retained_ids) and a['touch']>0:
+            if selected(i) and (i in retained_ids if routine else a['active'] or i in retained_ids) and a['touch']>0:
                 dest=mapping(i)
                 if dest and now[dest]['touch']<a['touch']: evaluated[dest]=max(evaluated.get(dest,0),a['touch'])
         deterministic=[]
@@ -908,12 +926,13 @@ class Kit:
             relinked.append(op)
 
         # Retain learned-use observations; verified moved units keep their usage.
-        with self.tx():
-            for i, in self.q('MATCH (u:JUse) RETURN DISTINCT u.item'):
-                if not selected(i): continue
-                dest=mapping(i)
-                if dest:
-                    self.q('MATCH (u:JUse) WHERE u.item=$old SET u.item=$new,u.anchor=NULL',old=i,new=dest)
+        if not routine:
+            with self.tx():
+                for i, in self.q('MATCH (u:JUse) RETURN DISTINCT u.item'):
+                    if not selected(i): continue
+                    dest=mapping(i)
+                    if dest:
+                        self.q('MATCH (u:JUse) WHERE u.item=$old SET u.item=$new,u.anchor=NULL',old=i,new=dest)
         return {'relinked_findings':sorted(set(relinked)),
                 'unresolved_findings':sorted(set(unresolved)),
                 'deterministic_restored':sorted(deterministic)}
@@ -932,11 +951,11 @@ class Kit:
         else: self.save(r)
         if not active: self.q('MATCH (n:JItem {id:$id}) SET n.active=false',id=id)
 
-    def detach_for_reconciliation(self,event,anchors,retained,unresolved=False):
+    def detach_for_reconciliation(self,event,anchors,retained,unresolved=False,reason='source_reconciliation'):
         """Atomically retire stale links and retain the original accepted finding."""
         op=event['finding']['operation_id']; source=event['id']
         with self.tx():
-            self.retain_finding(event,anchors,unresolved)
+            self.retain_finding(event,anchors,unresolved,reason=reason)
             if op not in retained:
                 self.remove_attached_finding(source,op,bool(self.q(
                     'MATCH (n:JItem {id:$id}) RETURN n.active',id=source)[0][0]))
@@ -1113,6 +1132,28 @@ class Kit:
             finding=unpack_finding(value.get('finding',value))
             entries[finding['operation_id']]=({'id':i,'version':v,'finding':finding},value.get('anchors',{}))
         return entries
+    def refresh_retained(self,scopes):
+        """Explicit reset/legacy retention is not an authorization to auto-replay."""
+        replay=[]; deferred=[]
+        for id,version,raw in self.q('MATCH (n:JRetainedFinding) RETURN n.item,n.version,n.finding'):
+            value=decode(raw); anchors=value.get('anchors',{})
+            if '.' not in scopes and not any(self.scope_match(a['source'],scopes) for a in anchors.values()): continue
+            finding=unpack_finding(value.get('finding',value))
+            reason=value.get('reason','legacy_unknown')
+            if reason=='source_reconciliation': replay.append({'id':id,'version':version,'finding':finding})
+            else: deferred.append({'operation_id':finding['operation_id'],'reason':reason})
+        return replay,deferred
+    def defer_reset_retained(self,scopes,ids=None,owner_only=False):
+        """Keep retained evidence durable without routine Refresh reversing a reset."""
+        for op,id,raw in self.q('MATCH (n:JRetainedFinding) RETURN n.operationId,n.item,n.finding'):
+            value=decode(raw); anchors=value.get('anchors',{})
+            if ids is not None and id not in ids: continue
+            selected=([anchors[id]] if id in anchors else []) if owner_only else anchors.values()
+            if '.' not in scopes and not any(self.scope_match(a['source'],scopes) for a in selected): continue
+            if 'finding' not in value: value={'finding':value,'anchors':{}}
+            if value.get('reason')!='explicit_reset':
+                value['reason']='explicit_reset'
+                self.q('MATCH (n:JRetainedFinding {operationId:$op}) SET n.finding=$f',op=op,f=encode(value))
     def unresolved_retained(self):
         out=[]
         for i,v,raw in self.q('MATCH (n:JRetainedFinding) RETURN n.item,n.version,n.finding'):
@@ -1125,19 +1166,22 @@ class Kit:
         if len({e['finding']['operation_id'] for e in entries})!=len(entries):
             raise ValueError('duplicate native finding')
         return entries
-    def retain_finding(self,event,anchors=None,unresolved=False):
+    def retain_finding(self,event,anchors=None,unresolved=False,reason='source_reconciliation'):
         f=event['finding']; op=f['operation_id']
         existing=self.q('MATCH (n:JRetainedFinding {operationId:$op}) RETURN n.item,n.version,n.finding',op=op)
         if existing:
             i,v,raw=existing[0]; value=decode(raw)
             if [i,v,unpack_finding(value.get('finding',value))]!=[event['id'],event['version'],f]: raise ValueError('duplicate_conflict')
-            if unresolved and not value.get('unresolved'):
-                value={'finding':pack_finding(f),'anchors':value.get('anchors',{}),'unresolved':True}
+            if ((unresolved and not value.get('unresolved')) or
+                (reason=='explicit_reset' and value.get('reason')!='explicit_reset')):
+                if 'finding' not in value: value={'finding':pack_finding(f),'anchors':{}}
+                if unresolved: value['unresolved']=True
+                if reason=='explicit_reset': value['reason']=reason
                 self.q('MATCH (n:JRetainedFinding {operationId:$op}) SET n.finding=$f',op=op,f=encode(value))
             return
         anchors=anchors if anchors is not None else self.lifecycle_anchors()
         ids=[event['id'],*(ref['id'] for ref in self.finding_refs(f))]
-        value={'finding':pack_finding(f),'anchors':{i:anchors[i] for i in ids if i in anchors},'unresolved':unresolved}
+        value={'finding':pack_finding(f),'anchors':{i:anchors[i] for i in ids if i in anchors},'unresolved':unresolved,'reason':reason}
         self.q('CREATE (:JRetainedFinding {operationId:$op,item:$id,version:$version,finding:$f})',
                op=op,id=event['id'],version=event['version'],f=encode(value))
     @staticmethod
@@ -1283,14 +1327,41 @@ class Kit:
         for finding in self.unresolved_retained():
             if any(selected(a['source']) for a in finding['anchors'].values()):
                 issues.append({'id':finding['id'],'issue':'unresolved_discovery_evidence','operation_id':finding['operation_id']})
+        retained,deferred=self.refresh_retained([key])
+        for event in retained:
+            op=event['finding']['operation_id']
+            if not any(x.get('operation_id')==op and x['issue']=='unresolved_discovery_evidence' for x in issues):
+                issues.append({'id':event['id'],'issue':'unresolved_discovery_evidence','operation_id':op})
 
         verification_cache={}; already=set(); edge_repairs=[]; vector_repairs=[]
+        # A matching byte span alone does not establish that the recorded KP,
+        # access descriptor, or declaration is correct. Diagnose independently
+        # before deciding which missing/invalid physical projections to repair.
+        physical_faults={'missing_edge','missing_observed_edge','missing_discovery_edge','missing_or_invalid_vector'}
+        problem_ids={p.get('id') for p in snapshot['problems']}
+        verified={}
+        def profile_valid(r):
+            p=r['proximity']
+            return p.get('status')!='known' or (p.get('vector') is not None and p.get('dimensions')==512 and
+                   p.get('encoder')=='sha256 signed counts; Unicode casefold word runs; L2; float32 storage')
+        def verify_access(id):
+            if id not in verified:
+                r=snapshot['records'].get(id)
+                if r is None or id in problem_ids:
+                    return False
+                found=set(self.verify_record(id,verification_cache,snapshot))
+                if not profile_valid(r): found.add('vector_profile_mismatch')
+                verified[id]=(self.snapshot_state(r,snapshot),found)
+            return verified[id][0]=='exact' and not (verified[id][1]-physical_faults)
+        integrity_ok=not any(x['issue']=='native_finding_integrity' for x in issues)
         for r in records:
             id=r['id']; state=self.snapshot_state(r,snapshot)
             if state not in ('exact','unresolved_location'): issues.append({'id':id,'issue':state})
             if not self.vector_matches(r,snapshot['vectors'][id]):
                 issues.append({'id':id,'issue':'missing_or_invalid_vector'})
-                if apply and state=='exact':
+                # Do not synthesize unrecorded access on a touch-0 KP, or erase
+                # unexpected access simply because a declaration is absent.
+                if apply and integrity_ok and verify_access(id) and r['lifecycle']['touch']>0 and r['proximity'].get('status')=='known':
                     vector_repairs.append((id,r['proximity'].get('vector')))
             actual=snapshot['links'][id]
             for edge in r['relations']:
@@ -1299,11 +1370,12 @@ class Kit:
                         issues.append({'id':id,'issue':'unresolved_discovery_evidence','edge':edge})
                         continue
                     issues.append({'id':id,'issue':'missing_edge','edge':edge})
-                    if apply and state=='exact' and not snapshot['problems']:
+                    if apply and integrity_ok and verify_access(id) and verify_access(edge['target']) and not snapshot['problems']:
                         edge_repairs.append(pack_edge(edge,dump,sha))
         already={(x.get('id'),x['issue']) for x in issues}
         for r in records:
-            for issue in self.verify_record(r['id'],verification_cache,snapshot):
+            id=r['id']; verify_access(id)
+            for issue in sorted(verified[id][1] if id in verified else self.verify_record(id,verification_cache,snapshot)):
                 if (r['id'],issue) not in already: issues.append({'id':r['id'],'issue':issue});already.add((r['id'],issue))
         if apply:
             if edge_repairs or vector_repairs:
@@ -1312,14 +1384,23 @@ class Kit:
                     # Use native vector-array updates in one transaction.
                     for id,v in vector_repairs:
                         self.q('MATCH (n:JItem {id:$id}) SET n.vec=CAST($v AS FLOAT[512])',id=id,v=v)
-            # Explicit repair may rematerialize previously retained accepted
-            # discoveries without consuming another intelligence contribution.
-            retained=[event for event,_ in self.retained_entries().values()]
-            replay=self.reconcile_lifecycle(self.lifecycle_anchors([key]),retained,[key],[]) if retained else {
-                'relinked_findings':[],'unresolved_findings':[],'deterministic_restored':[]}
-            self.checkpoint_if_needed(force=True)
-            return {'before':issues,'after':self.maintain(scope)['issues'],**replay}
-        return {'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':record_count,'issues':issues,'health':'issues' if issues else 'ok'}
+            # Routine replay is limited to source-lifecycle retention, never an
+            # intentional reset or an ambiguous legacy archive. Verify all
+            # potential destinations independently, ignoring only the retained
+            # event itself (attached invalid findings still block repair).
+            replay={'relinked_findings':[],'unresolved_findings':[],'deterministic_restored':[]}
+            if retained and integrity_ok:
+                replay_snapshot={**snapshot,'unresolved_ids':set()}
+                verified_ids={id for id,r in snapshot['records'].items()
+                              if id not in problem_ids and self.snapshot_state(r,snapshot)=='exact'
+                              and not (set(self.verify_record(id,verification_cache,replay_snapshot))-physical_faults)
+                              and profile_valid(r)}
+                replay=self.reconcile_lifecycle(self.lifecycle_anchors([key]),retained,[key],[],routine_verified=verified_ids)
+            if edge_repairs or vector_repairs or replay['relinked_findings'] or replay['deterministic_restored']:
+                self.checkpoint_if_needed(force=True)
+            health=self.maintain(scope)
+            return {'before':issues,'after':health['issues'],'health':health,**replay}
+        return {'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':record_count,'issues':issues,'health':'issues' if issues else 'ok','retained_refresh_deferred':deferred}
     def status(self,scope: str='.'):
         result=self.maintain(scope)
         result['database']=self.dbpath.name
@@ -1343,12 +1424,13 @@ class Kit:
             r['evolution'].update(machine_sha256=machine,logical_sha256=logical)
             p=pack(r,dump)
             rows.append(dict(id=p['id'],record=p['record'],machineHash=machine,logicalHash=logical))
-        if rows:
-            anchors=self.lifecycle_anchors()
-            with self.tx():
-                for event in retained: self.retain_finding(event,anchors)
+        anchors=self.lifecycle_anchors() if rows else None
+        with self.tx():
+            if rows:
+                for event in retained: self.retain_finding(event,anchors,reason='explicit_reset')
                 if edges: self.q('MATCH ()-[e:JEdge]->() WHERE e.edgeKey IN $keys DELETE e',keys=edges)
                 self.q("UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.record=CAST(row.record AS "+VALUE_DDL+"),n.machineHash=row.machineHash,n.logicalHash=row.logicalHash,n.touch=0,n.vec=NULL,n.searchable=''",rows=rows)
+            self.defer_reset_retained([self.key(self.path(scope))],ids,owner_only=True)
         return {'status':'complete','durable_findings_retained':True}
     def prepare_reset_dependencies(self,scopes,anchors,events,unresolved=False):
         """Retire incoming affected references before their old endpoints disappear.
@@ -1360,7 +1442,7 @@ class Kit:
             op=event['finding']['operation_id']
             if event['id'] in selected or op in retained: continue
             if any(ref['id'] in selected for ref in self.finding_refs(event['finding'])):
-                self.detach_for_reconciliation(event,anchors,retained,unresolved=unresolved)
+                self.detach_for_reconciliation(event,anchors,retained,unresolved=unresolved,reason='explicit_reset' if unresolved else 'source_reconciliation')
         # Native source-observed links are reconstructable from their parser event.
         # Clear only outside owners' links to endpoints in the reset scope, while
         # both old endpoints still exist to verify their stored relation keys.
@@ -1396,7 +1478,8 @@ class Kit:
         where='' if scopekey=='.' else ' WHERE n.sourceKey=$key OR n.sourceKey STARTS WITH $prefix'
         params={} if not where else {'key':scopekey,'prefix':scopekey+'/'}
         with self.tx():
-            for event in self.attached_findings(where,params): self.retain_finding(event,anchors)
+            for event in self.attached_findings(where,params): self.retain_finding(event,anchors,reason='source_reconciliation' if _preserve_use else 'explicit_reset')
+            if not _preserve_use: self.defer_reset_retained([scopekey])
             ids=[i for i, in self.q('MATCH (n:JItem)'+where+' RETURN n.id',**params)]
             observations=[i for i, in self.q('MATCH (n:JNative)'+where+' RETURN n.id',**params)]
             if _preserve_use:
@@ -1477,7 +1560,7 @@ class Kit:
         key=(r['source']['key'],r['source']['version'])
         if key not in cache:
             raw=snapshot['raw'][key[0]][0] if snapshot is not None else self.source_bytes(r['source']['key'])
-            obs=parse(raw,r['source']['key'])
+            obs=parse(raw,self.extractor_key(r['source']['key']))
             try:
                 stored=self.read_observation(r['native']['observation_id'])
                 native_matches=stable_observation(obs)==stable_observation(stored)

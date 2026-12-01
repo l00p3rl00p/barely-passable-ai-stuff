@@ -6,6 +6,10 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 git clone --quiet --depth 1 --branch main "$repo" "$stage/release"
 revision="$(git -C "$stage/release" rev-parse HEAD)"
+if [ -n "${JITK_EXPECTED_RELEASE_REVISION:-}" ] && [ "$revision" != "$JITK_EXPECTED_RELEASE_REVISION" ]; then
+  echo "Release revision does not match the explicitly expected revision; no installation changes made." >&2
+  exit 1
+fi
 kp="$stage/release/knowledge-positions"
 kit="$kp/research/ladybug"
 # Menu and destructive confirmation precede any installation changes.
@@ -213,6 +217,7 @@ if [ "$managed" = 1 ]; then
 
 fi
 if [ -f "$others" ]; then
+  # Other owners keep their existing workspace and source-access policy.
   "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/managed_service.py" start-others "$state" "$JITK_DB" "$others"
 fi
 if [ "$selected" = 1 ]; then

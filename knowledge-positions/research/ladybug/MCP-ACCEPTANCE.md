@@ -121,3 +121,24 @@ The production Mac installation and authenticated provider call remain open gate
 Executed on Ladybug 0.23.1 with the established Rust native adapter and a disposable original Markdown source, real native KP records, and the actual shared HTTP MCP server. `tests/test_refresh.py` deletes a previously evaluated native grouping edge and vector **only in the disposable fixture**. It verifies unauthenticated caller rejection, wrong database binding/project rejection, audit-only findings, ordinary authenticated consumer applied Refresh, restored actual edge and vector, harmless repeat, reset denial, unchanged original bytes and touch counts. The same owner scheduler is exercised with controlled timing (two daily-cycle boundaries, not a real 24-hour wait) and real repair; external source change is reported, not treated as verified evidence. No model work or synthetic tool response. Production Mac upgrade and elapsed daily operation are not implied.
 
 Gateway compatibility: Q JITK 0.6.11 (private source commit `521a24686187a30bfbadca037e4e1583addf207c`) passed the real isolated HTTPS-to-native 0.6.23 integration, including ordinary consumer Refresh and existing admission/retrieval/receipt regression tests. The owner-only gateway was deployed and the actual production connection confirmed native 0.6.21 on `jitk-handar.lbdb`. Native upgrade remains outstanding; the live gateway does not yet exercise applied Refresh on that Mac. No production database mutation was performed.
+
+
+## 2026-12-01 — 0.6.24 ordinary owner workspace acceptance
+
+**Scope:** disposable real native databases and a separate persistent scratch documentation database, actual MCP 2.3.0 SDK/HTTP and existing universal Rust extractor; gateway 0.6.12 tested over cert-verified HTTPS to native. No production Mac modification or provider-to-production admission. No full SDF certification.
+
+| Actual experiment | Result |
+| --- | --- |
+| Unauthorized consumer source admission, wrong bearer/binding/project; legacy grant containment | Pass |
+| Existing bearer + explicit workspace policy, create/select two independent managed domains, scan actual original, resolve/search, rescan (including registered references), stable operation status | Pass |
+| Busy, duplicate authority, wrong filename authority, symlink, unrecognized path and wrong domain | Rejected without substitute |
+| Simultaneous two actual native HTTP owners cross-query and catalog, active-owner binding, native single writer | Pass; scheduling/config tests use managed-service state fixtures, not actual launchd |
+| Exact binding through gateway with forced same-filename wrong owner; missing binding on workspace; legacy 0.6.21 and narrower admission mode | Pass |
+| Routine Refresh + scheduled owner, corrupt record/profile and reset-retention adversarial cases | Pass: verified repairs, no fabricated repairs/first touch, no explicit-reset reversal; remaining issues reported |
+| Responsiveness during scheduled anchor/idle Refresh and inventory | Pass with controlled worker barrier and actual native repair/snapshot |
+| Reference-only original documentation | 14 original URLs, 223,164 active KPs; [source manifest](documentation-source-manifest.json) |
+| Resonance | Independent successful original MISSION.md resolves count 1 then 2; duplicate no-op; fresh MCP activation count 2; wrong database rejected |
+| Independent model-level evidence review | Three reviewers actually queried the same temporary knowledge base via native STDIO; source-backed lifecycle, SDK authorization, mission and prior resonance evidence resolved |
+| Mac owner and private Dropbox | Pending live activation and provider credentials; earlier isolated real Word extraction is not provider-to-Mac acceptance |
+
+The initially insufficient 128 MiB native test buffer produced unknown receipts with registered-pending sources, zero active rows and no admission versions. The original sources were independently verified; only after checking native target status and registry did the actual same scratch database receive deliberately reissued requests at the normal 1024 MiB default. OpenAI and both Cloudflare originals admitted and resolved with original content SHA-256, 50,427 + 47,306 + 54,494 KPs. The original anchor remains separately empty. Reddit is not admitted because the authoritative endpoint was inaccessible; no substitute data used. The documentation source list is an intentional reconstruction input, not a dump of the temporary DB.

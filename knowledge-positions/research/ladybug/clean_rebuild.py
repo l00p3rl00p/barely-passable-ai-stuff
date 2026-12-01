@@ -67,7 +67,7 @@ finally: kit.close()
     state=json.loads(p.stdout)
     scan=kit.scan()
     for meta in state['remotes']:
-        scan['results'].append(kit.scan_remote(meta['url'],meta['mode']))
+        scan['results'].append(kit.scan_remote(meta['url'],meta['mode'],parser_hint=meta.get('parser_hint')))
     if any(r['status']=='failed' for r in scan['results']) or not set(state['sources'])<={r['key'] for r in scan['results']}:
         raise ValueError('fresh rebuild admission incomplete; old knowledge unchanged')
     result=restore(kit,state,scan['results'])

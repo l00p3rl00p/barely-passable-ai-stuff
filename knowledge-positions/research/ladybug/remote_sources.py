@@ -10,6 +10,7 @@ from urllib.error import URLError
 from pathlib import Path, PurePosixPath
 
 MODES=('ingest','reference')
+AUTO_FORMAT=object()
 def default_mode():
     mode=os.environ.get('JITK_LADYBUG_SOURCE_MODE','ingest')
     if mode not in MODES: raise ValueError('invalid remote source mode')
@@ -45,10 +46,25 @@ def provenance(url):
     file_id,rev,name=dropbox_locator(url)
     return {'provider':'dropbox','provider_file_id':file_id,'provider_revision':rev,'provider_filename':name}
 
-def extractor_key(url,key):
-    # Keep the canonical source key independent of name/revision, while the exact
-    # provider filename supplies the universal extractor's format discriminator.
-    return key+'/'+dropbox_locator(url)[2] if kind(url)=='dropbox' else key
+def format_hint(url,key,media_type):
+    # An extensionless HTTPS route has no reliable file suffix. Use the
+    # authoritative response's explicit media type for HTML only. No guessed
+    # extension, content conversion, alternate fetch, or change to source key.
+    if (kind(url)=='https' and not PurePosixPath(key).suffix and
+            media_type in ('text/html','application/xhtml+xml')):
+        return 'html'
+    return None
+
+def extractor_key(url,key,parser_hint=None):
+    # Keep the canonical locator and identity independent of the format hint.
+    # A missing hint is the original admitted parser selection, never a signal
+    # to reclassify an existing reference on subsequent reads.
+    if kind(url)=='dropbox':
+        if parser_hint is not None: raise ValueError('corrupt_record')
+        return key+'/'+dropbox_locator(url)[2]
+    if parser_hint is None: return key
+    if parser_hint=='html' and not PurePosixPath(key).suffix: return key+'.html'
+    raise ValueError('corrupt_record')
 
 def locator(url):
     if isinstance(url,str) and url.startswith('dropbox://'):
@@ -78,16 +94,19 @@ def byte_limit():
     if not 1<=cap<=64*1024*1024: raise ValueError('invalid remote byte limit')
     return cap
 
-def fetch(url,db=None):
+def fetch(url,db=None,*,include_media_type=False):
     locator(url)
     cap=byte_limit()
-    if kind(url)=='dropbox': return fetch_dropbox(url,db,cap)
+    if kind(url)=='dropbox':
+        raw=fetch_dropbox(url,db,cap)
+        return (raw,None) if include_media_type else raw
     try:
         with build_opener(NoRedirect()).open(Request(url,headers={'User-Agent':'JITK-Ladybug/0.5','Accept-Encoding':'identity'}),timeout=20) as response:
             if response.status!=200: raise ValueError('source_inaccessible')
+            media_type=response.headers.get('Content-Type','').split(';',1)[0].strip().lower()
             raw=response.read(cap+1)
         if len(raw)>cap: raise ValueError('source_inaccessible')
-        return raw
+        return (raw,media_type) if include_media_type else raw
     except (OSError,URLError) as e: raise ValueError('source_inaccessible') from e
 
 
