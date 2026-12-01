@@ -4,7 +4,7 @@ description: Use a named Ladybug JITK MCP connection for source-backed local kno
 ---
 # Use Ladybug JITK
 
-Use the existing generic [JITK skill](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/skills/jitk/SKILL.md) as the storage-independent working method. This skill is its Ladybug MCP binding, not a second knowledge framework. Retrieve technical, domain and SDF knowledge through JITK itself; do not preload the manual or duplicate the knowledge in this skill.
+First load and apply the existing generic [JITK skill](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/skills/jitk/SKILL.md) as the storage-independent working method, unless it is already in context. If the host has no local skill, use the MCP skill resource or native_skill_ladybug tool to retrieve the chain. This skill is its Ladybug MCP binding, not a second knowledge framework. Retrieve technical, domain and SDF knowledge through JITK itself; do not preload the manual or duplicate the knowledge in this skill.
 
 For installation or upgrade, use the [single supported runbook](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/research/ladybug/RUNBOOK.md). Verify the live implementation version; never substitute the general-purpose Ladybug MCP, old schema experiment or a different database. A stale installation is not a retrieval-method failure.
 
@@ -63,3 +63,7 @@ Source: [M] round-2 self-use log and the documentation reingest of 2026-11-30; t
 For deep investigations, prefer one deterministic hybrid context request with selected methods (ranked, fuzzy, vector, resonance) and bounded graph hops; inspect method signals, source groups, verified evidence and limitations. Direct code callers use kit.search_context; neither MCP nor model execution is required to assemble context. Use source_mode for approved HTTPS scans; see REMOTE-SOURCES.md.
 
 For hybrid requests use base methods such as ranked, fuzzy, vector, resonance and specify `hops` independently for native graph expansion. A missing source file after workspace recovery is not a retrieval miss. Check the actual release and project, and resolve an original evidence span before judging the installation.
+
+## Optional skill-aware resonance
+
+If skill guidance helped retrieve useful source evidence, use the skill bundle's resonance_cue from capabilities, resolve the actual record, and explicitly reinforce that record using its successful retrieval receipt. Activate the same cue to recall useful evidence. Do not reinforce merely because a skill was loaded, or interpret use as proof of effectiveness.

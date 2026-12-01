@@ -96,9 +96,10 @@ async def probe():
             print("Ladybug MCP", result.structured_content["data"]["identity"]["implementation_version"], "—", len(tools.tools), "tools")
 asyncio.run(probe())
 PY
+packaged_skills="$("$UV_TOOL_DIR/jitk-ladybug/bin/python" -c 'from pathlib import Path; import jitk_ladybug_runtime as m; print(Path(m.__file__).parent / "skills")')"
 for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills"; do
   mkdir -p "$dir"
-  for source in "$kp/skills/jitk" "$kit/skills/jitk-ladybug"; do
+  for source in "$packaged_skills/jitk" "$packaged_skills/jitk-ladybug"; do
     destination="$dir/$(basename "$source")"
     mkdir -p "$destination"
     cp -R "$source/." "$destination/"

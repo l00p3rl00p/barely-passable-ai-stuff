@@ -44,6 +44,10 @@ The installer copies [jitk](../../skills/jitk/SKILL.md), the storage-independent
 
 The generic skill explains how to retrieve, connect and verify knowledge; the Ladybug skill explains how to operate this implementation. Both are distinct from the upstream LadybugDB engine skill.
 
+The installed MCP also publishes both skill bundles through `jitk://skills/<name>/<file>` and the read-only `native_skill_ladybug({"name":"jitk-ladybug"})` tool. The bundle returns generic JITK first, then the target skill, including companion files and content hashes. Clients can copy these files into their own skill directories; remote servers never write client files. The installer copies from the installed package. No separate skill revision is maintained.
+
+For optional skill-aware resonance, obtain a skill's `resonance_cue` from capabilities or the bundle. If guidance helped retrieve useful evidence, resolve the actual canonical record and explicitly reinforce that record with the cue and its successful retrieval receipt. Activate that same cue to recall useful evidence. This is evidence recall associated with a skill revision, not a score of skill effectiveness; no implicit reinforcement or skill rewriting.
+
 ## Verify and use
 
 ```bash

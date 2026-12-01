@@ -14,6 +14,7 @@ from mcp.server.stdio import stdio_server
 from mcp.types import Tool, ToolAnnotations
 from mcp import types as mt
 import remote_sources as remote
+from skill_resources import skill_manifest, read_skill, skill_bundle
 from retrieval import METHODS, BASE, ALGORITHMS, search as compound_search, traverse
 from jitk_ladybug import dump, sha, SPACE, parse, identity, stable_observation, stable_unit, vector
 
@@ -63,20 +64,21 @@ FIELDS={
  'resonance_reinforce':({'id':ID,'cue':TEXT,'retrieval_id':TEXT},['id','cue','retrieval_id']),
  'resonance_reset':({'confirm':BOOL,'ids':IDS},['confirm'])}
 EXTENSIONS={
+ 'native_skill':({'name':{'enum':['jitk','jitk-ladybug']}},['name'],'Return release-owned skill files and prerequisite chain in dependency order; use when local skills are absent'),
  'native_observation':({'id':ID},['id'],'Read stored parser observation'),
  'list_sources':({},[],'List registered native source tags, locators, modes and admission versions without reading sources'),
  'list_databases':({},[],'List local managed database names and identify the active database'),
  'create_database':({'name':TEXT,'confirm':BOOL},['name','confirm'],'Create independent local database without changing current binding'),
  'register_database':({'name':TEXT,'client':{'enum':['codex','claude','antigravity']},'confirm':BOOL},['name','client','confirm'],'Register existing local database using its name with the jitk- prefix as the MCP name; restart client')}
 LOCAL_MANAGEMENT={'list_databases','create_database','register_database'}
-UNSCOPED={'capabilities','list_projects'} | LOCAL_MANAGEMENT
+UNSCOPED={'capabilities','list_projects','native_skill'} | LOCAL_MANAGEMENT
 MUTATIONS={'scan','rescan','admit','enrich_deterministic','enrich','put_vector','upsert_relation','maintain','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reinforce','resonance_reset'}
 ADMIN={'scan','rescan','admit','enrich_deterministic','put_vector','upsert_relation','reset_knowledge','reset_enrichment','reset_all','reset_schema','rebuild','import_okf','resonance_reset'}
 UNSUPPORTED={'admit':'External scanner observation admission not wired', 'put_vector':'External profile validation not implemented','upsert_relation':'External edge admission not implemented','reset_schema':'Existing schema preserved; no administrative schema reset'}
 OUTCOMES=['completed','no_op','accepted','running','partial','failed','blocked','unsupported','unknown']
 ENVELOPE=obj({'operation':TEXT,'destination':{'const':DEST},'scope':{'anyOf':[SCOPE,{'type':'null'}]},'outcome':{'enum':OUTCOMES},'data':OBJ,'errors':{'type':'array','items':obj({'code':TEXT,'message':TEXT},['code','message'])},'operation_id':{'type':['string','null']}},['operation','destination','scope','outcome','data','errors','operation_id'])
 # Operation-specific successful data requirements.
-DATA_FIELDS={'capabilities':['identity','operations','extensions','methods','profiles'],'list_projects':['projects'],'list_sources':['sources'],'status':['identity','status'],'maintain':['health','findings','repairs','verification'],'verify':['findings','valid'],'get':['record'],'resolve':['source'],'neighbors':['edges'],'search':['results'],'answer':['answer','evidence','leads','coverage'],'export_okf':['assets'],'resonance_activate':['results'],'native_observation':['observation']}
+DATA_FIELDS={'native_skill':['skills'],'capabilities':['identity','operations','extensions','methods','profiles'],'list_projects':['projects'],'list_sources':['sources'],'status':['identity','status'],'maintain':['health','findings','repairs','verification'],'verify':['findings','valid'],'get':['record'],'resolve':['source'],'neighbors':['edges'],'search':['results'],'answer':['answer','evidence','leads','coverage'],'export_okf':['assets'],'resonance_activate':['results'],'native_observation':['observation']}
 def schema(op):
     fields,required=(FIELDS.get(op) or EXTENSIONS[op][:2]); fields=dict(fields); required=list(required)
     if op not in UNSCOPED: fields['scope']=SCOPE; required.append('scope')
@@ -85,7 +87,7 @@ def schema(op):
 def output_schema(op):
     result=json.loads(json.dumps(ENVELOPE)); result['properties']['operation']={'const':op}
     fields=DATA_FIELDS.get(op,['receipt'])
-    data_types={'evidence':'array','leads':'array','extensions':'array','methods':'array','profiles':'array','projects':'array','sources':'array','findings':'array','repairs':'array','valid':'boolean','edges':'array','results':'array','assets':'array'}
+    data_types={'skills':'array','evidence':'array','leads':'array','extensions':'array','methods':'array','profiles':'array','projects':'array','sources':'array','findings':'array','repairs':'array','valid':'boolean','edges':'array','results':'array','assets':'array'}
     result['allOf']=[{'if':{'properties':{'outcome':{'enum':['completed','no_op']}}},'then':{'properties':{'data':{'required':fields,'properties':{k:{'type':data_types.get(k,'object')} for k in fields}}}}}]
     return result
 class Fault(Exception):
@@ -463,8 +465,9 @@ class Seam:
             'retained_sources':True}}
     def execute(self,op,a,oid):
         k=self.k; done='completed'; no='no_op'
+        if op=='native_skill': return done,{'skills':skill_bundle(a['name'])}
         if op=='capabilities':
-            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL; operator allowlist; no redirects; content digest pinned','reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'URL version is content-pinned; a changed URL fails closed; use a new immutable locator for new content','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Private authenticated source adapters not implemented']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
+            return done,{'identity':self.identity(),'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':v[2],'effects':'local state change' if n in {'create_database','register_database'} else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL; operator allowlist; no redirects; content digest pinned','reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and returned result count independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable','refresh':'URL version is content-pinned; a changed URL fails closed; use a new immutable locator for new content','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Private authenticated source adapters not implemented']},'graph_algorithms':list(ALGORITHMS),'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
         if op in LOCAL_MANAGEMENT:
             import database_management as dm
             if op=='list_databases': return done,{'receipt':{'databases':dm.list_databases(k.dbpath)}}
@@ -698,7 +701,7 @@ class Seam:
 
 def make_server(kit,local_management=False):
     seam=Seam(kit,local_management=local_management)
-    instructions="Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
+    instructions="Discover capabilities and the bound project first. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Use hybrid for contextual investigation, combining ranked, structural, vector, resonance and bounded graph routes as applicable; use ranked for quick source discovery. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily."
     resource_uri="jitk://capabilities"
     prompt_name="investigate"
     def result(name,arguments):
@@ -712,9 +715,11 @@ def make_server(kit,local_management=False):
         data=result(params.name,params.arguments or {})
         return mt.CallToolResult(content=[mt.TextContent(type='text',text=dump(data))],structuredContent=data,isError=False)
     async def resources(ctx,params):
-        return mt.ListResourcesResult(resources=[mt.Resource(name='JITK capability guide',uri=resource_uri,description=instructions,mimeType='application/json')])
+        return mt.ListResourcesResult(resources=[mt.Resource(name='JITK capability guide',uri=resource_uri,description=instructions,mimeType='application/json'), *[mt.Resource(name=e['name']+'/'+f['path'],uri=f['uri'],description='Release-owned skill file; prerequisite: '+(', '.join(e['requires']) or 'none'),mimeType='text/markdown' if f['path'].endswith('.md') else 'text/plain') for e in skill_manifest() for f in e['files']]])
     async def read(ctx,params):
-        if str(params.uri)!=resource_uri: raise ValueError('unknown resource')
+        if str(params.uri)!=resource_uri:
+            uri=str(params.uri)
+            return mt.ReadResourceResult(contents=[mt.TextResourceContents(uri=uri,mimeType='text/markdown' if uri.endswith('.md') else 'text/plain',text=read_skill(uri))])
         return mt.ReadResourceResult(contents=[mt.TextResourceContents(uri=resource_uri,mimeType='application/json',text=dump(seam.invoke('capabilities',{})['data']))])
     async def prompts(ctx,params):
         return mt.ListPromptsResult(prompts=[mt.Prompt(name=prompt_name,description=instructions,arguments=[mt.PromptArgument(name='question',description='Investigation goal',required=True),mt.PromptArgument(name='method',description='Optional retrieval method',required=False)])])
