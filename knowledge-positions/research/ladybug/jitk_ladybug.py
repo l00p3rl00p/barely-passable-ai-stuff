@@ -1692,9 +1692,12 @@ def cooperative_scan(db,root,authority,admin,scope='.'):
     """One native owner at a time; publish each source before the next opens.
     No secondary server/store. A pending consumer can read between sources.
     """
+    from deterministic_enrichment import begin_cooperative, finish_cooperative
     start=time.monotonic(); results=[]
     k=Kit(db,root,authority,admin,wait_lock=True,allow_create=False)
-    try: sources=[k.key(p) for p in k.files(scope)]
+    try:
+        sources=[k.key(p) for p in k.files(scope)]
+        run=begin_cooperative(k,scope)
     finally: k.close()
     for key in sources:
         k=Kit(db,root,authority,admin,wait_lock=True,allow_create=False)
@@ -1709,6 +1712,9 @@ def cooperative_scan(db,root,authority,admin,scope='.'):
     k=Kit(db,root,authority,admin,wait_lock=True,allow_create=False)
     try:
         repaired=k.finalize_scan(results,scope)
+        # Clear only after terminal intake finalization. An interrupted scan
+        # leaves the guard durable; resume the original exact scope.
+        finish_cooperative(k,run)
     finally: k.close()
     return {'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','results':results,'seconds':time.monotonic()-start,'llm_calls':0,'reconciled_observed_edges':repaired}
 def main():

@@ -133,9 +133,9 @@ class Workspace:
         import httpx2 as httpx
         try:
             port=service.configured_port()
-            # Existing native binding/version readiness probe. Never substitute
+            # Existing authenticated native binding probe. Never substitute
             # another owner's port or credentials when it fails.
-            check_shared(path,port)
+            owner_version=check_shared(path,port,require_exact_release=False)
             binding=database_binding(path)
             headers={'Authorization':'Bearer '+token_for(path),
                      'X-JITK-Database-Binding':binding,
@@ -152,11 +152,14 @@ class Workspace:
                                          'unknown' if dispatched else 'failed',args.get('request_id') if dispatched else None)
                 return result
             caps=call('capabilities',{})
-            version=json.loads(Path(__file__).with_name('implementation.json').read_text())['implementation_version']
+            contract=json.loads(Path(__file__).with_name('implementation.json').read_text())
             identity=caps.get('data',{}).get('identity',{})
             if (caps.get('outcome')!='completed' or identity.get('database')!=path.name or
-                    identity.get('database_binding')!=binding or identity.get('implementation_version')!=version):
-                raise WorkspaceError('database_unavailable','Native owner capabilities did not verify the expected database and release')
+                    identity.get('database_binding')!=binding or
+                    any(identity.get(key)!=contract[key] for key in ('framework_id','record_contract','destination')) or
+                    identity.get('implementation_version')!=owner_version or
+                    not isinstance(caps.get('data',{}).get('operations'),dict)):
+                raise WorkspaceError('database_unavailable','Native owner capabilities did not verify the expected database and contract')
             projects=call('list_projects',{})
             rows=projects.get('data',{}).get('projects',[])
             if projects.get('outcome')!='completed' or len(rows)!=1 or not isinstance(rows[0].get('project'),str) or not rows[0]['project'].strip():

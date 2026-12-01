@@ -88,7 +88,7 @@ def serve_shared(db, root, authority, port):
         kit.close()
 
 
-def check_shared(db, port):
+def check_shared(db, port, *, require_exact_release=True):
     from mcp.types import LATEST_PROTOCOL_VERSION
     import httpx2 as httpx
     if not Path(db).is_file():
@@ -104,8 +104,14 @@ def check_shared(db, port):
             response.raise_for_status()
             result = response.json()['result']
             version = json.loads(Path(__file__).with_name('implementation.json').read_text())['implementation_version']
-            if result['serverInfo']['name'] != 'just-in-time-knowledge-ladybug' or result['serverInfo']['version'] != version:
+            server_version=result['serverInfo']['version']
+            if (result['serverInfo']['name'] != 'just-in-time-knowledge-ladybug' or
+                    not isinstance(server_version,str) or not server_version.strip() or
+                    (require_exact_release and server_version != version)):
                 raise ValueError('Unexpected shared MCP identity')
+            # Cross-owner callers verify the actual capabilities and exact
+            # domain binding next; install readiness still verifies its release.
+            return server_version
     except (httpx.HTTPError, KeyError, ValueError) as exc:
         raise ValueError('Selected shared MCP is not ready on the specified loopback port') from exc
 

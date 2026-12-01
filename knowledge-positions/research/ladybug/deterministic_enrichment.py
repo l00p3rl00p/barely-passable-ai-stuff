@@ -4,6 +4,8 @@ No source copy, extra index, LLM, or second writer. The operational assessment
 column records no-ops as well as completed deltas. Source preparation is reused
 for bounded native transactions; every accepted delta stays on its existing KP.
 """
+import os
+from uuid import uuid4
 from collections import defaultdict
 from datetime import datetime, timezone
 from time import monotonic
@@ -63,6 +65,39 @@ def vector_candidate(unit, values, text_output):
     # Tree-sitter name comes only from the exact observed field-name relationship.
     return bool(isinstance(unit['native'],dict) and 'native_id' in unit['native'] and unit['native'].get('named') and values['name'])
 
+# A cooperative standalone scan intentionally releases the native owner between
+# documents. Persist only its operational boundary in the same native database.
+# Foreground readers continue to see committed Touch 0 evidence.
+INTAKE_KEY='cooperative-intake'
+
+def cooperative_pending(k):
+    rows=k.q('MATCH (n:JConfig {id:$id}) RETURN n.value',id=INTAKE_KEY)
+    return decode(rows[0][0]) if rows else None
+
+def begin_cooperative(k, scope):
+    k.verify_file_identity()
+    scope=k.key(k.path(scope))
+    previous=cooperative_pending(k)
+    if previous is not None:
+        pid=previous['pid']
+        try: os.kill(pid,0)
+        except ProcessLookupError: pass
+        except PermissionError: raise ValueError('cooperative intake already owned')
+        else: raise ValueError('cooperative intake already owned')
+        if previous['scope']!=scope:
+            raise ValueError('interrupted cooperative intake: resume its original scope')
+    run=uuid4().hex
+    k.q('MERGE (n:JConfig {id:$id}) SET n.value=$v',id=INTAKE_KEY,
+        v=encode({'scope':scope,'pid':os.getpid(),'run':run}))
+    return run
+
+def finish_cooperative(k, run):
+    k.verify_file_identity()
+    pending=cooperative_pending(k)
+    if not pending or pending['run']!=run:
+        raise ValueError('cooperative intake owner changed')
+    k.q('MATCH (n:JConfig {id:$id}) DELETE n',id=INTAKE_KEY)
+
 def stats(k):
     """Native counts; no source resolution or full status audit required here."""
     rows=k.q("MATCH (n:JItem) WHERE n.active=true AND n.touch IS NOT NULL RETURN n.touch,n.deterministicAssessment,count(n)")
@@ -74,6 +109,7 @@ def stats(k):
         elif marker==DEFERRED: out['deferred']+=count
         elif marker==RULE: out['assessed_noop']+=count
         else: out['pending']+=count
+    out['cooperative_intake_pending']=cooperative_pending(k) is not None
     return out
 
 class Worker:
@@ -101,6 +137,11 @@ class Worker:
     def step(self,k):
         from jitk_ladybug import identity, sha, dump, deterministic_proximity
         k.verify_file_identity()
+        if cooperative_pending(k) is not None:
+            # Discard any prepared source context across the intake boundary.
+            self.context=None
+            self.last={'state':'intake_pending','assessed':0,'changed':0,'no_op':0,'llm_calls':0}
+            return self.last
         now=monotonic()
         self.blocked={key:until for key,until in self.blocked.items() if until>now}
         params={'rule':RULE,'deferred':DEFERRED,'skip':list(self.blocked)}

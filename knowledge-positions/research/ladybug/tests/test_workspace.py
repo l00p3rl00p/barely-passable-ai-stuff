@@ -132,14 +132,22 @@ def main():
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
             env=dict(os.environ,JITK_DB=str(second),PYTHONPATH=str(HERE))
-            service_process=subprocess.Popen([sys.executable,'-c','from entrypoint import main; main()','shared-service',str(port)],env=env)
+            # Test a genuine HTTP native owner reporting a different release,
+            # while retaining its actual framework, record contract and binding.
+            script=("from mcp_seam import Seam; original=Seam.identity; "
+                    "Seam.identity=lambda self: {**original(self), 'implementation_version':'0.7.999'}; "
+                    "from entrypoint import main; main()")
+            service_process=subprocess.Popen([sys.executable,'-c',script,'shared-service',str(port)],env=env)
             try:
                 for _ in range(100):
-                    try: check_shared(second,port); break
+                    try: assert check_shared(second,port,require_exact_release=False)=="0.7.999"; break
                     except (ValueError,OSError):
                         assert service_process.poll() is None
                         time.sleep(.1)
                 else: raise AssertionError('Secondary native owner unavailable')
+                try: check_shared(second,port)
+                except ValueError: pass
+                else: raise AssertionError('install release readiness accepted a different release')
                 service=Service(state,second)
                 service.path.parent.mkdir(parents=True)
                 if service.mac:
