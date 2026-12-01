@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from database_selection import canonical_name, selected_database
 
 
 def home():
@@ -16,14 +17,14 @@ def named_database(name):
     if not re.fullmatch(r'[A-Za-z0-9_-]+(?:\.lbdb)?', name):
         raise ValueError('Use a database name containing letters, digits, hyphens or underscores')
     stem = name.removesuffix('.lbdb')
-    path = home() / (stem + '.lbdb')
+    path = selected_database(home(), name=stem + '.lbdb')
     if path.is_symlink():
         raise ValueError('Database symlinks are not managed')
-    return stem, path
+    return path.stem, path
 
 
 def list_databases(active=None):
-    return [{'name': p.stem, 'mcp_name': 'jitk-' + p.stem, 'active': p.resolve() == active}
+    return [{'name': p.stem, 'mcp_name': canonical_name(p.stem), 'active': p.resolve() == active}
             for p in sorted(home().glob('*.lbdb')) if p.is_file() and not p.is_symlink()]
 
 
@@ -51,7 +52,7 @@ def register_connection(path, client, replace=False):
     stem = path.stem
     if not re.fullmatch(r'[A-Za-z0-9_-]+', stem):
         raise ValueError('Database name must be a valid MCP name')
-    connection = 'jitk-' + stem
+    connection = canonical_name(stem)
     if not path.is_file():
         raise ValueError('Create the database first')
     binary = home() / 'bin/jitk-ladybug'

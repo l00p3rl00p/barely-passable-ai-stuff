@@ -2,19 +2,19 @@
 
 ## Install or upgrade
 
-Run the [README installer](README.md) once. The default database and MCP name are `knowledge.lbdb` and `jitk-knowledge`. To select an existing database during installation:
+Run the [README installer](README.md) once. The default database and MCP name are `jitk-knowledge.lbdb` and `jitk-knowledge`. To select an existing database during installation:
 
 ```bash
-JITK_DB=q-jitk-reference bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
+JITK_DB=research bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ```
 
-The registration name is `jitk-` plus the selected database name (without .lbdb). An absolute path is accepted for JITK_DB; otherwise it resolves beneath JITK_HOME (default ~/jitk/jit-ladybug). Names for registration use letters, digits, hyphens and underscores. An existing legacy registration (`knowledge` or `just-in-time-knowledge-ladybug`) is not removed automatically; inspect its executable and database binding, then remove it through the client only if it duplicates the new connection. Do not have two active owners of the same database.
+The managed filename is jitk-<name>.lbdb and the registration is its filename without .lbdb. Either handar or jitk-handar selects the same managed database; the prefix is never doubled. On upgrade the installer renames only the selected legacy managed file, after checking the native owner lock and absence of a WAL. If both old and new files exist or the database is busy, it stops rather than choosing or overwriting. Explicit external paths remain unchanged. An absolute path is accepted for JITK_DB; otherwise it resolves beneath JITK_HOME (default ~/jitk/jit-ladybug). Names for registration use letters, digits, hyphens and underscores. An existing legacy registration is not removed automatically; inspect its executable and database binding, then remove it through the client only if it duplicates the new connection. Do not have two active owners of the same database.
 
 Choose keep for a normal upgrade; overwrite creates an empty selected database; refresh reconstructs it from registered sources. The installer saves a source-only timestamped .bak inventory for the selected existing database and retains the latest 20 in its directory. No database copies. Stop clients before updating the shared executable. Other independent database files are not reset.
 
 ## Manage databases without reinstalling
 
-A fresh default installation creates only `knowledge.lbdb` and its matching MCP registration. Additional databases are strictly operator-created and operator-registered; they are not part of installation. For example, `knowledge` may hold coding and SDF sources, `NovelWriting` may hold characters and manuscripts, `household` may hold cookbooks and home maintenance, and `research` may hold experiments and references. These are examples, not automatically created databases. The operator may combine or separate subject areas as desired.
+A fresh default installation creates only `jitk-knowledge.lbdb` and its matching MCP registration. Additional databases are strictly operator-created and operator-registered; they are not part of installation. For example, `knowledge` may hold coding and SDF sources, `NovelWriting` may hold characters and manuscripts, `household` may hold cookbooks and home maintenance, and `research` may hold experiments and references. These are examples, not automatically created databases. The operator may combine or separate subject areas as desired.
 
 In the local installed MCP, use:
 
@@ -36,7 +36,7 @@ jitk-ladybug register-database handar claude
 jitk-ladybug register-database handar antigravity
 ```
 
-Use only the clients you have installed. The database is handar.lbdb, the MCP connection is jitk-handar. No second configuration variable, package installation or database copy. Local management lists/creates named files in the installation directory; the installer can bind an explicitly supplied absolute external database path. Two external paths with the same database name cannot be registered under that same name in one client.
+Use only the clients you have installed. The database is jitk-handar.lbdb, the MCP connection is jitk-handar. No second configuration variable, package installation or database copy. Local management lists/creates named files in the installation directory; the installer can bind an explicitly supplied absolute external database path. Two external paths with the same database name cannot be registered under that same name in one client.
 
 ## Verify and use
 
@@ -48,4 +48,4 @@ JITK_DB=handar jitk-ladybug status
 
 Close the database's active MCP owner before inspecting it via CLI. Each MCP capabilities response identifies the bound database; list_projects_ladybug and list_sources_ladybug verify project and source scope. The default root is JITK_HOME/sources, authority jitk. For a database whose existing authority or source root differs, use the explicit CLI --db, --root and --authority together rather than silently rebinding its scope. A misspelled JITK_DB may create a new empty file; check the inventory.
 
-The entry point without arguments launches stdio MCP. Use jitk-ladybug --help for existing operations. PDFium and the established Rust adapter are discovered at their installed paths; repair missing dependencies using the README installer. A separately configured HTTP service retains its own launch configuration. Full SDF acceptance is not established.
+The entry point without arguments launches stdio MCP. Use jitk-ladybug --help for existing operations. PDFium and the established Rust adapter are discovered at their installed paths. To build a missing adapter, supply the verified shared source checkout with JITK_EXTRACTOR_CHECKOUT, or supply the existing executable with JITK_LADYBUG_EXTRACTOR. Repair missing dependencies using the README installer. A separately configured HTTP service retains its own launch configuration. Full SDF acceptance is not established.

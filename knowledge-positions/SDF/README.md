@@ -82,7 +82,7 @@ For example, an operator isolating engineering and novel-writing knowledge could
 
 | Destination | Illustrative native domain mechanism | MCP binding |
 |---|---|---|
-| Ladybug | `knowledge.lbdb` and `NovelWriting.lbdb` in one installed kit | Register each database by its own name. |
+| Ladybug | `jitk-knowledge.lbdb` and `jitk-NovelWriting.lbdb` in one installed kit | Register each database by its filename without the extension. |
 | OmniGraph | Separate native graphs (or an appropriate native graph slice), such as `knowledge` and `NovelWriting` | Register the selected graph as the domain, rather than creating another installation. |
 | ClickHouse | Separate native databases, such as `knowledge` and `NovelWriting`, or appropriate table boundaries | Bind each connection to its intended native database or table scope. |
 

@@ -17,7 +17,7 @@ state="${JITK_HOME:-$HOME/jitk/jit-ladybug}"
 mkdir -p "$state"
 state="$(cd "$state" && pwd)"
 export JITK_HOME="$state"
-JITK_DB="$(uv run --no-project --python 3.12 python "$kit/database_selection.py" "$state")"
+JITK_DB="$(uv run --no-project --python 3.12 python "$kit/database_selection.py" "$state" --migrate)"
 export JITK_DB
 echo "Selected database: $JITK_DB"
 previous_bin="$(uv tool dir --bin)/jitk-ladybug"
@@ -68,8 +68,8 @@ extractor="${JITK_LADYBUG_EXTRACTOR:-$(command -v jitk-ladybug-native-adapter ||
 if [ -z "$extractor" ] && [ -x "$state/adapter/target/release/jitk-ladybug-native-adapter" ]; then
   extractor="$state/adapter/target/release/jitk-ladybug-native-adapter"
 fi
-upstream="${JITK_EXTRACTOR_CHECKOUT:-$HOME/Developer/Github/quatrus-scratchpad}"
-if [ -z "$extractor" ] && [ -d "$upstream/extractor-review" ] && command -v cargo >/dev/null 2>&1; then
+upstream="${JITK_EXTRACTOR_CHECKOUT:-}"
+if [ -z "$extractor" ] && [ -n "$upstream" ] && [ -d "$upstream/extractor-review" ] && command -v cargo >/dev/null 2>&1; then
   bash "$kit/native-adapter/build.sh" "$upstream" "$state/adapter"
   extractor="$state/adapter/target/release/jitk-ladybug-native-adapter"
 fi
