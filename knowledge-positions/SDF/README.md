@@ -78,6 +78,16 @@ A knowledge domain is an operator-selected boundary for knowledge, retrieval, ma
 
 For implementations where separate stores are inexpensive to create and reconstruct, such as SQLite and Ladybug, multiple small, independent database files are often the simplest and most useful approach. PostgreSQL deployments, including Supabase, may similarly use native database or schema boundaries when appropriate. More complex or enterprise deployments, such as ClickHouse, SQL Server and OmniGraph, may provide native databases, schemas, tables, graphs, branches or slices with their own operational, isolation and maintenance characteristics. Prefer the simplest native boundary that meets the operator's requirements, rather than replicating a file-based design or adding a custom management layer.
 
+For example, an operator isolating engineering and novel-writing knowledge could choose:
+
+| Destination | Illustrative native domain mechanism | MCP binding |
+|---|---|---|
+| Ladybug | `knowledge.lbdb` and `NovelWriting.lbdb` in one installed kit | Register each database by its own name. |
+| OmniGraph | Separate native graphs (or an appropriate native graph slice), such as `knowledge` and `NovelWriting` | Register the selected graph as the domain, rather than creating another installation. |
+| ClickHouse | Separate native databases, such as `knowledge` and `NovelWriting`, or appropriate table boundaries | Bind each connection to its intended native database or table scope. |
+
+Maintain or reconstruct only the selected domain using the destination's supported native operations. These are illustrative target designs, not claims of completed MCP registration or isolation support in every kit.
+
 These examples are illustrative, not a classification of database engines by scale or a mandatory storage layout. The operator may keep all knowledge together or split it into any number of domains. Evaluate independent recovery, corruption impact, access control and maintenance using the actual native capabilities; logical isolation does not necessarily provide the same failure isolation as physically independent stores. One shared kit installation can serve multiple independent domains when its native target supports that arrangement.
 
 A bound MCP connection must not be assumed to search other domains. **Cross-domain retrieval, federation and automatic routing are explicitly outside the current rollout; their absence is not an implementation gap.** Independently replaceable domains and shared record/operation contracts preserve the opportunity for future interoperability across engines without requiring co-location. Any future cross-domain retrieval is a separate human-authorized architectural decision. Report the actual bound domain and limitations. See the [Ladybug implementation example](../research/ladybug/README.md) for its current boundary.
