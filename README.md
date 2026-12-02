@@ -2,10 +2,11 @@
 
 ## Looking for Knowledge Positions or JITK?
 
-Install Ladybug JITK from main:
+**JITK Release 1 — Ladybug 0.6.32.** Use the single existing installer with the named Release 1 reference. If you already run 0.6.32, there is nothing to reinstall. The bare installer still selects main (0.6.30), so do not use it to downgrade a running installation. See the [Release 1 record](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/release-1/knowledge-positions/RELEASE-1.md).
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
+JITK_DATABASE_ACTION=keep JITK_RELEASE_REF=refs/heads/release-1 \
+  bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ```
 
 The default local database and MCP connection are `jitk-knowledge.lbdb` and `jitk-knowledge`. For simultaneous local and private cloud clients, follow the [shared-owner runbook](knowledge-positions/research/ladybug/RUNBOOK.md#shared-owner-0610).

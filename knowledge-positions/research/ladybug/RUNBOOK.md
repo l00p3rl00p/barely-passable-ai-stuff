@@ -381,3 +381,15 @@ The separately committed account-wide read-only Dropbox implementation and origi
 ### Stabilization: invalid JSON on a fresh status poll (2026-12-02)
 
 A running job ID acknowledges execution, not health. A native MCP invalid-JSON result on polling must not be interpreted as completed, healthy, rolled back or failed source admission. Keep the exact forwarded operation ID and selected database; correlate the actual owner log (the managed launchd service's StandardOutPath/StandardErrorPath, or systemd journal) and gateway upstream phase/status/elapsed log before retrying. Check for owner exits/restarts, memory pressure, and actual response bytes. Readiness/ordinary retrieval can remain available even when a full audit response fails. Do not reset, automatically retry a mutation, mark unavailable evidence exact, increase timeouts blindly, or change the gateway protocol. A controlled 7,504-position native stale-source audit completed locally but duplicated finding lists in its status envelope; larger real audits require actual transport/resource evidence. Preserve complete access to findings; if duplication is corrected, verify exact counts and full evidence, real large-domain completion and independent ORT before promotion. No new runtime configuration is required for this review.
+
+
+## Release 1 — ordinary installation and recovery
+
+Release 1 names the verified 0.6.32 implementation and gateway 0.6.17; see [release record](../../RELEASE-1.md). There is no upgrade from 0.6.32 required for this documentation-only package. To reinstall software or install elsewhere, use the same authoritative installer with the named Release 1 reference:
+
+```bash
+JITK_DATABASE_ACTION=keep JITK_RELEASE_REF=refs/heads/release-1 \
+  bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
+```
+
+The bare installer still selects main (0.6.30). Do not select it to downgrade a running 0.6.32 installation. KEEP leaves existing databases and authorization configuration in place. An interrupted upgrade after managed owners have stopped may leave their services stopped; check actual selected owners with `jitk-ladybug service-status` (use each exact JITK_DB where needed), and repeat the same Release 1 KEEP installation if the upgrade was interrupted. Inspect the owner/installer log for repeated failure; do not overwrite or refresh a database to recover from an installer interruption. An expected revision is optional and can be supplied independently for exact reproducibility. The separate large-audit response incident still requires target logs, not speculative optimization.
