@@ -16,6 +16,7 @@ VECTOR_METRIC_GUIDANCE={
     'distance':'Native Euclidean distance, lower is closer; normalized score is max(0, 1-distance/2) for unit vectors.',
     'dot_product':'Native dot product, higher is closer; positive-only scores for unit vectors.',
     'inner_product':'Native inner product, higher is closer; positive-only scores for unit vectors.'}
+DEFAULT_HYBRID_METHODS=('ranked','structural','ngram_vector','semantic_vector','resonance')
 BASE=('exact','structural','vector','ngram_vector','semantic_vector','fuzzy','token_overlap','ranked','resonance','lexical')
 def terms(s): return set(re.findall(r'\w+',str(s).casefold()))
 def similarity(query, candidate, method):
@@ -283,7 +284,7 @@ def search(k,query,method,options):
     limit=options.get('limit',50); prefix=options.get('source_prefix',''); kind=options.get('kind')
     threshold=options.get('threshold',0.72 if method=='fuzzy' else 0.1)
     limitations=[]; candidates={}; ranks={}; method_counts={}; ranked_coverage=None; profile_coverages={}; vector_signals={}; vector_diagnostics={}
-    methods=options.get('methods',['ranked','structural','vector','resonance']) if method=='hybrid' else [method]
+    methods=options.get('methods',list(DEFAULT_HYBRID_METHODS)) if method=='hybrid' else [method]
     metric=options.get('vector_metric','cosine')
     if metric not in VECTOR_METRICS: raise ValueError('unsupported_vector_metric')
     if 'vector_metric' in options and not any(m in VECTOR_METHODS for m in methods): raise ValueError('vector_metric requires a vector retrieval method')

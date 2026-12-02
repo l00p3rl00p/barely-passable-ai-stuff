@@ -43,6 +43,13 @@ def main():
             for method in ('ngram_vector','semantic_vector'):
                 for metric in ('cosine','distance','dot_product','inner_product'):
                     assert k.search('financial budget',method,source_prefix='z.md',vector_metric=metric),(method,metric)
+            hybrid=k.search_context('financial budget',{'source_prefix':'z.md','limit':20})
+            hits=hybrid['context']['method_hits']
+            assert set(hits)=={'ranked','structural','ngram_vector','semantic_vector','resonance'},hits
+            assert hits['ngram_vector'] and hits['semantic_vector'],hits
+            for method in ('vector','semantic_vector'):
+                explicit=k.search_context('financial budget',{'source_prefix':'z.md','methods':[method]})
+                assert set(explicit['context']['method_hits'])=={method},explicit
             k.reset_enrichment('z.md','reset_enrichment_ladybug',ids=[id])
             settle(k)
             assert id not in [x['id'] for x in k.search('financial budget','semantic_vector',source_prefix='z.md')]
