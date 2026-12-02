@@ -91,3 +91,73 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
             assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_REMOTE_HOSTS']==''
             assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_SOURCE_READERS']==''
 print('PASS: selected owner policy persists on upgrade, explicit disable works; unaffected owner policy isolated')
+
+# Reproduce the failed/interrupted upgrade: all definitions still exist,
+# but another owner is inactive. Enumerate it anyway, keep the port and
+# policy, and report failed readiness without hiding the healthy owner.
+from managed_service import verify_owners
+import json
+from contextlib import redirect_stdout, redirect_stderr
+from io import StringIO
+from managed_service import main as service_main
+with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
+    root=Path(t); state=root/'state'; state.mkdir(); foreign=root/'foreign'; foreign.mkdir()
+    a=state/'a.lbdb'; b=state/'b.lbdb'; c=state/'c.lbdb'; outsider=foreign/'x.lbdb'
+    for db in (a,b,c,outsider): db.write_bytes(b'preserved')
+    sockets=[socket.socket() for _ in range(4)]
+    try:
+        for s in sockets: s.bind(('127.0.0.1',0))
+        ports=[s.getsockname()[1] for s in sockets]
+    finally:
+        for s in sockets:s.close()
+    for platform in ('darwin','linux'):
+        with patch('managed_service.sys.platform',platform),patch('managed_service.check_shared') as check,patch('managed_service.run') as run:
+            run.return_value=CompletedProcess([],1,'','')
+            for db,port in zip((a,b,c,outsider),ports):
+                Service(foreign if db==outsider else state,db).start(port)
+            # Both inactive owners must be recovered, even though not loaded.
+            assert {o.db for o in other_services(state,a)}=={b,c}
+            assert all(not o.loaded() for o in other_services(state,a))
+            assert all(x['status']=='not_ready' for x in verify_owners(state,a))
+            manifest=root/'others.json'
+            with patch.object(sys,'argv',['managed_service.py','stop-others',str(state),str(a),str(manifest)]):
+                service_main()
+            entries=json.loads(manifest.read_text())
+            assert {x['db']:x['port'] for x in entries}=={str(b):ports[1],str(c):ports[2]}
+            started=[]
+            def restart(owner,port,**kw):
+                started.append((owner.db,port,kw))
+                if owner.db==b: raise RuntimeError('first owner failed')
+            with patch.object(Service,'start',restart),patch.object(sys,'argv',['managed_service.py','start-others',str(state),str(a),str(manifest)]),redirect_stderr(StringIO()):
+                try: service_main()
+                except SystemExit as e: assert e.code==1
+                else: raise AssertionError('restart failure hidden')
+            assert {x[0] for x in started}=={b,c}
+            assert all(x[2]=={'inherit_policy':False} for x in started)
+            # One unhealthy listener must not hide healthy services.
+            with patch.object(Service,'loaded',return_value=True):
+                check.side_effect=lambda db,port: (_ for _ in ()).throw(ValueError('unready')) if db==b else None
+                check.reset_mock()
+                text=StringIO()
+                with patch.object(sys,'argv',['managed_service.py','verify-all',str(state),str(a)]),redirect_stdout(text):
+                    try: service_main()
+                    except SystemExit as e: assert e.code==1
+                    else: raise AssertionError('unready owner hidden')
+                status={x['database']:x['status'] for x in map(json.loads,text.getvalue().splitlines())}
+                assert status=={str(a):'ready',str(b):'not_ready',str(c):'ready'}
+                assert check.call_count==3
+                check.side_effect=None
+            # A still-open port may be an unrelated listener: never kill it
+            # or remove the native ownership inode to force a restart.
+            owner=Service(state,a)
+            lock=Path(str(a)+'.lock'); lock.touch(); original=lock.stat().st_ino
+            with socket.socket() as listener:
+                listener.bind(('127.0.0.1',ports[0])); listener.listen()
+                with patch('managed_service.time.monotonic',side_effect=[0,31]):
+                    try: owner.stop()
+                    except RuntimeError as e: assert 'port_released=False' in str(e)
+                    else: raise AssertionError('active listener ignored')
+                assert listener.fileno()>=0
+            assert lock.stat().st_ino==original
+            assert all(db.read_bytes()==b'preserved' for db in (a,b,c,outsider))
+print('PASS: inactive owner recovery; all-owner readiness; failure isolation; foreign installation and live port preserved')

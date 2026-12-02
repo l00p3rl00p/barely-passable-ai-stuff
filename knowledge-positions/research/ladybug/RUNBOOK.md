@@ -68,7 +68,7 @@ manager the installer explicitly reports standalone stdio mode instead.
 
 For a new service, the OS selects an available loopback port. JITK_SHARED_PORT optionally selects a specific port.
 An existing managed service retains its configured port unless overridden.
-The service label is derived from the exact database path. A shared package upgrade temporarily stops/restarts active managed Ladybug owners and preserves each existing port and access policy. Unrelated services outside Ladybug are not stopped. Logs are in JITK_HOME under the service name.
+The service label is derived from the exact database path. Since 0.6.29 a shared package upgrade stops and restarts every configured managed Ladybug owner belonging to this installation, including owners left inactive by a previous failed upgrade. Each existing port and access policy is preserved. Shutdown requires the native supervisor to unload the owner, its database ownership lock to be released, and its loopback listener port to be free; a still-owned lock or port is an explicit blocker, never an excuse to delete the lock inode or kill an unrelated PID. After starting the owners and probing retrieval, the installer waits five seconds and performs the same authenticated readiness check as `service-status` for every configured owner, independently of the others. Installation exits nonzero if restart, registration, retrieval verification, or final owner readiness failed; no false all-ready verdict. This is native loopback readiness, not evidence of cloud gateway reachability or corpus acceptance. Unrelated services outside Ladybug are not stopped. Logs are in JITK_HOME under the service name.
 To operate the selected managed service:
 
 ```bash

@@ -212,26 +212,39 @@ for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/s
     echo "Installed skill: $destination"
   done
 done
+restart_failed=0
+selected_ready=1
 if [ "$managed" = 1 ]; then
-  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/managed_service.py" start "$state" "$JITK_DB" "$port"
-
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/managed_service.py" start "$state" "$JITK_DB" "$port" || { restart_failed=1; selected_ready=0; }
 fi
 if [ -f "$others" ]; then
   # Other owners keep their existing workspace and source-access policy.
-  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/managed_service.py" start-others "$state" "$JITK_DB" "$others"
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/managed_service.py" start-others "$state" "$JITK_DB" "$others" || restart_failed=1
 fi
-if [ "$selected" = 1 ]; then
+if [ "$selected" = 1 ] && [ "$selected_ready" = 1 ]; then
 for client in codex claude antigravity; do
   if [ "$client" = antigravity ]; then
     [ -d "$HOME/.gemini" ] || continue
   else
     command -v "$client" >/dev/null 2>&1 || continue
   fi
-  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/database_management.py" install-register "$JITK_DB" "$client" "$([ "$managed" = 1 ] && echo "$port" || echo stdio)"
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/database_management.py" install-register "$JITK_DB" "$client" "$([ "$managed" = 1 ] && echo "$port" || echo stdio)" || restart_failed=1
 done
 fi
-if [ "$managed" = 1 ]; then
-  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/install_probe.py" "$bin" "$port"
+if [ "$managed" = 1 ] && [ "$selected_ready" = 1 ]; then
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/install_probe.py" "$bin" "$port" || restart_failed=1
+fi
+# Let native owners settle, then use the same authenticated service-status
+# check for every configured domain, including ones inactive before upgrade.
+# Always perform this check even if another owner or the retrieval probe failed.
+if [ "$managed" = 1 ] || [ -f "$others" ]; then
+  sleep 5
+  echo 'Final managed Ladybug service readiness:'
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/managed_service.py" verify-all "$state" "$JITK_DB" || restart_failed=1
+fi
+if [ "$restart_failed" != 0 ]; then
+  echo 'Runtime installed, but owner recovery/registration/retrieval verification failed. See per-owner status above.' >&2
+  exit 1
 fi
 
 echo "Installed: $bin"

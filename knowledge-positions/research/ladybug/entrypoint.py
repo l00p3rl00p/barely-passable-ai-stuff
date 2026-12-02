@@ -48,11 +48,10 @@ def main():
         elif sys.argv[1] == 'service-start':
             service.start(sys.argv[2] if len(sys.argv) == 3 else service.configured_port())
         else:
-            from shared_service import check_shared
-            if not service.loaded():
-                raise SystemExit('Managed service is not running')
-            check_shared(service.db, service.configured_port())
-            print(json.dumps({'database': str(service.db), 'port': service.configured_port(), 'status': 'ready'}))
+            result = service.status()
+            print(json.dumps(result))
+            if result['status'] != 'ready':
+                raise SystemExit(1)
         return
     if sys.argv[1] in ('shared-service', 'shared-proxy'):
         from shared_service import port_number, serve_shared, proxy_shared

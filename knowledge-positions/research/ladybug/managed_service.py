@@ -1,5 +1,6 @@
 """Native user service lifecycle for the existing shared MCP owner."""
 import fcntl
+import json
 import os
 import plistlib
 import shutil
@@ -72,24 +73,57 @@ class Service:
         return run(['systemctl', '--user', 'is-active', '--quiet', self.unit], False).returncode == 0
 
     def stop(self):
+        port = self.configured_port() if self.path.is_file() else None
         if self.mac:
             if self.loaded():
                 run(['launchctl', 'bootout', self.domain + '/' + self.label])
         elif self.path.exists() or self.loaded():
             run(['systemctl', '--user', 'stop', self.unit])
-        # Never remove a lock file: its inode is the native ownership guard.
+        # launchd/systemd own their process IDs. Wait for the actual owner,
+        # advisory lock and listener to disappear, not just for bootout to return.
+        # Never unlink a lock inode or kill an unidentified PID.
         deadline = time.monotonic() + 30
-        if not self.db.exists():
-            return
-        with self.db.with_suffix(self.db.suffix + '.lock').open('a') as lock:
-            while True:
-                try:
-                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    return
-                except BlockingIOError:
-                    if time.monotonic() >= deadline:
-                        raise RuntimeError('Database still owned: close direct MCP clients before upgrading')
-                    time.sleep(.2)
+        while True:
+            unloaded = not self.loaded()
+            released = True
+            if self.db.is_file():
+                lockpath = self.db.with_suffix(self.db.suffix + '.lock')
+                with os.fdopen(os.open(lockpath, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600), 'a') as lock:
+                    try:
+                        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except BlockingIOError:
+                        released = False
+            free = True
+            if port is not None:
+                with socket.socket() as sock:
+                    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                    try:
+                        sock.bind(('127.0.0.1', port))
+                    except OSError:
+                        free = False
+            if unloaded and released and free:
+                return
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f'Owner did not stop cleanly: {self.db.name}; '
+                                   f'manager_unloaded={unloaded}, database_released={released}, '
+                                   f'port_released={free}. No unrelated process killed.')
+            time.sleep(.2)
+
+    def status(self):
+        """Same authenticated readiness check used by the installed status CLI."""
+        result = {'database': str(self.db), 'port': None, 'status': 'not_ready'}
+        try:
+            port = self.configured_port() if self.path.is_file() else None
+            result['port'] = port
+            if not self.db.is_file():
+                raise ValueError('Configured database is missing')
+            if port is None or not self.loaded():
+                raise ValueError('Managed service is not running')
+            check_shared(self.db, port)
+            result['status'] = 'ready'
+        except (ValueError, OSError, RuntimeError) as error:
+            result['error'] = str(error)
+        return result
 
     def configured_port(self):
         if not self.path.exists():
@@ -175,39 +209,66 @@ class Service:
 
 
 def other_services(state, selected):
-    """Enumerate only managed Ladybug units bound to this installation."""
+    """Enumerate configured owners, including inactive/failed services."""
     state, selected = Path(state).resolve(), Path(selected).resolve()
     mac=sys.platform=='darwin'
     if mac:
         files=(Path.home()/'Library/LaunchAgents').glob('org.jitk.jitk-ladybug-*.plist')
     else:
         files=(Path.home()/'.config/systemd/user').glob('jitk-ladybug-*.service')
-    configs=[configured_environment(p,mac) for p in files]
+    configs=[configured_environment(p,mac) for p in sorted(files)]
     owners=[]
     for env in configs:
         if not env.get('JITK_DB') or not env.get('JITK_HOME') or Path(env['JITK_HOME']).resolve()!=state: continue
         db=Path(env['JITK_DB']).resolve()
         if db==selected: continue
         owner=Service(state,db)
-        if owner.loaded(): owners.append(owner)
+        if any(existing.db == db for existing in owners):
+            raise ValueError('Multiple managed services bind this database; resolve duplicates before proceeding')
+        owners.append(owner)
     return owners
+
+
+def verify_owners(state, selected):
+    """Report every configured owner independently; an unhealthy one cannot hide others."""
+    owners = other_services(state, selected)
+    current = Service(state, selected)
+    if current.path.is_file() or current.db.is_file():
+        owners.insert(0, current)
+    return [owner.status() for owner in owners]
 
 
 def main():
     op, state, db, *args = sys.argv[1:]
     service = Service(state, db)
     if op == 'stop-others':
-        import json
         others=other_services(state,db)
         entries=[{'db':str(o.db),'port':o.configured_port()} for o in others]
         Path(args[0]).write_text(json.dumps(entries))
         for owner in others: owner.stop()
         return
     if op == 'start-others':
-        import json
+        failures = []
         for item in json.loads(Path(args[0]).read_text()):
             owner=Service(state,item['db'])
-            if not owner.loaded(): owner.start(item['port'],inherit_policy=False)
+            try:
+                # A failed/interrupted previous upgrade may have left this
+                # configured owner inactive. Restore it at the original port.
+                if owner.loaded():
+                    owner.stop()
+                owner.start(item['port'],inherit_policy=False)
+            except (ValueError,OSError,RuntimeError,subprocess.CalledProcessError) as error:
+                failures.append(owner.db.name)
+                print(f'Owner restart failed: {owner.db.name}: {error}',file=sys.stderr)
+        if failures:
+            raise SystemExit(1)
+        return
+    if op == 'verify-all':
+        results=verify_owners(state,db)
+        for result in results:
+            print(json.dumps(result))
+        if not all(result['status']=='ready' for result in results):
+            raise SystemExit(1)
         return
     if op == 'available':
         sys.exit(0 if service.available() else 1)
