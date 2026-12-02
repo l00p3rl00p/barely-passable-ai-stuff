@@ -13,7 +13,7 @@ title: "Knowledge Positions SDF — specification and developer guide"
 
 ![Knowledge Positions: source-backed knowledge navigation](diagrams/knowledge-loop.svg)
 
-**Framework release:** SDF 1.6.1 (`jitk-kp-sdf`). **Normative record contract:** UKC/1 candidate. **Target:** any execution language. **Authority:** the linked normative UKC contract sections own their requirements. Research and experiments supply context and evidence; optional companion profiles apply only when selected.
+**Framework release:** SDF 1.7.0 (`jitk-kp-sdf`). **Normative record contract:** UKC/1 candidate. **Target:** any execution language. **Authority:** the linked normative UKC contract sections own their requirements. Research and experiments supply context and evidence; optional companion profiles apply only when selected.
 
 ## Start here
 
@@ -59,6 +59,7 @@ This index and the contract documents **do not themselves implement an executabl
 
 - [0. FIRST LAW — the entire mechanism before any implementation detail](contracts/first-law.md)
 - [1. Purpose, sources of authority and normative language](docs/authority-and-evidence.md)
+- [1.0 Native Capability Preservation (SDF-NATIVE-01)](docs/authority-and-evidence.md#10-native-capability-preservation-sdf-native-01)
 - [2. The three positions and fourth-position extension](contracts/positions.md)
 - [3. One logical record: the representation contract](contracts/common-record.md)
 - [3.2.1 Parser fidelity is mandatory: raw input → native parser output → copied OKF values](readers/native-parser-fidelity.md)

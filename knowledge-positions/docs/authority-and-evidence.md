@@ -20,6 +20,18 @@ The OpenKC experiment proved source-preserving AST–OKF round trips and observe
 
 **Durability principle:** original sources and accepted evidence-backed intellectual discoveries survive. Indexes, graph databases, vectors and caches are projections and can be reconstructed. Losing a derived database must not require reproducing an earlier intelligence's reasoning when its accepted discoveries were already preserved.
 
+### 1.0 Native Capability Preservation (SDF-NATIVE-01)
+
+An SDF implementation **MUST NOT impose arbitrary restrictions on capabilities supported by its underlying native components.** This applies across the entire implementation, including extraction, emission, storage, writing, enrichment, maintenance, recovery, retrieval, interoperability, services and operational interfaces.
+
+- **Discover and preserve native capability.** Use the actual component's supported detection, negotiation, configuration and capability discovery where available. Do not reject an otherwise valid input, operation or result simply because it is absent from an implementation-maintained list or because a default is convenient.
+- **Do not unnecessarily duplicate or narrow native behavior.** Avoid redundant allowlists, hard-coded limits, validation, serialization, transformations or substitute implementations that unnecessarily reduce native capability. Retain the required SDF contracts and canonical identity.
+- **Justify every additional restriction.** Security, authorization, integrity, compatibility, resource protection and other genuine operational constraints remain mandatory where applicable. A restriction imposed by the implementation MUST have a documented purpose, scope and evidence-based justification proportionate to that need. Prefer native controls, bounded continuation, streaming, batching or explicit configuration where they preserve the required behavior. A justified limit is not an arbitrary limit.
+- **Distinguish limitations honestly.** Identify the actual component/version/configuration limitation separately from an implementation-imposed restriction or integration gap. Required behavior remains required; relevant supported native capabilities MUST NOT be silently suppressed. This rule does not require every optional or unrelated native API to become a public operation, or bypass authorization, evidence, lifecycle or resource safeguards.
+- **Verify through execution.** Demonstrate actual native capability and the corresponding implementation path on representative inputs and boundary conditions. A dependency's documentation, capability advertisement or an uncompiled change alone is insufficient. Report blocked or unverified behavior honestly.
+
+The implementation exposes native capability in service of the SDF rather than artificially reducing it. Apply the [mandatory Native Capability Preservation check](../conformance/requirements.md#native-capability-preservation-sdf-native-01) to every implementation and applicable component boundary.
+
 ### 1.1 Verification against the actual experiments — executable evidence
 
 **The SDK rule comes from real code, not an analogy. These are two complementary tests, with different proven boundaries.**
