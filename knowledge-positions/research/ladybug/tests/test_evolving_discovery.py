@@ -42,6 +42,9 @@ def test():
             graph_res=search('Killian river evidence','hybrid',methods=['resonance'],hops=1,node_limit=20,edge_limit=20)
             assert graph_res['context']['method_hits']['resonance']>0 and graph_res['graph']
             assert seed['id'] in {r['id'] for r in graph_res['results']}
+            wide=search('Killian river evidence','hybrid',methods=['ranked','resonance'],candidate_limit=5000,limit=200)
+            assert wide['context']['method_hits']['resonance']>0 and wide['context']['method_hits']['ranked']>0
+            assert 'resonance candidate retrieval limited to 100 observations' in wide['coverage']['limitations']
             vector=search('Killian','vector',limit=50)
             assert vector['results']
             # Deterministic set/field operation over actual returned positions.
