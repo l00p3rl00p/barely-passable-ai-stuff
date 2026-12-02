@@ -200,19 +200,24 @@ def dropbox_content_hash(raw):
         for i in range(0,len(raw),block_size))).hexdigest()
 
 def validate_dropbox_config(config):
-    if (not isinstance(config,dict) or not isinstance(config.get('allowed_file_ids'),list) or
-            not config['allowed_file_ids'] or any(not isinstance(i,str) or not re.fullmatch(r'id:[A-Za-z0-9_-]+',i) for i in config['allowed_file_ids'])):
+    if not isinstance(config,dict):
         raise ValueError('dropbox_read_access_unconfigured')
-    access_keys={'allowed_file_ids','access_token'}
-    refresh_keys={'allowed_file_ids','refresh_token','app_key','app_secret'}
+    if config.get('access_scope')=='account':
+        scope_keys={'access_scope'}
+    elif ('access_scope' not in config and isinstance(config.get('allowed_file_ids'),list)
+          and config['allowed_file_ids'] and all(isinstance(i,str) and re.fullmatch(r'id:[A-Za-z0-9_-]+',i) for i in config['allowed_file_ids'])):
+        scope_keys={'allowed_file_ids'}
+    else:
+        raise ValueError('dropbox_read_access_unconfigured')
+    access_keys=scope_keys|{'access_token'}
+    refresh_keys=scope_keys|{'refresh_token','app_key','app_secret'}
     if set(config) not in (access_keys,refresh_keys) or any(
             not isinstance(v,str) or not v or any(ord(c)<33 or ord(c)>126 for c in v)
-            for k,v in config.items() if k!='allowed_file_ids'):
+            for k,v in config.items() if k not in scope_keys):
         raise ValueError('dropbox_read_access_unconfigured')
     return config
 
-def dropbox_credentials(db,file_id):
-    """Read-only provider credential is owned by the exact database operator."""
+def read_dropbox_config(db):
     if db is None: raise ValueError('dropbox_read_access_unconfigured')
     path=Path(str(db)+'.dropbox-read.json')
     try:
@@ -220,10 +225,15 @@ def dropbox_credentials(db,file_id):
             info=os.fstat(f.fileno())
             if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode & 0o077 or info.st_size>16384:
                 raise ValueError
-            config=validate_dropbox_config(json.load(f))
+            return validate_dropbox_config(json.load(f))
     except (OSError,ValueError,UnicodeError):
         raise ValueError('dropbox_read_access_unconfigured') from None
-    if file_id not in config['allowed_file_ids']: raise ValueError('source_inaccessible')
+
+def dropbox_credentials(db,file_id):
+    """Read-only provider credential is owned by the exact database operator."""
+    config=read_dropbox_config(db)
+    if config.get('access_scope')!='account' and file_id not in config['allowed_file_ids']:
+        raise ValueError('source_inaccessible')
     return config
 
 def write_dropbox_credentials(db,config,replace=False):
@@ -255,17 +265,22 @@ def write_dropbox_credentials(db,config,replace=False):
     finally:
         staged.unlink(missing_ok=True)
     return {'database':db.name,'provider':'dropbox','read_only':True,
-            'allowed_file_count':len(set(config['allowed_file_ids'])),'configured':True}
+            'access_scope':config.get('access_scope','files'),
+            'allowed_file_count':None if config.get('access_scope')=='account' else len(set(config['allowed_file_ids'])),'configured':True}
 
 def configure_dropbox(db,replace=False):
     """Interactive local entry point: no secrets in arguments or output."""
     import getpass
     if not os.isatty(0): raise ValueError('Configure Dropbox in a local interactive terminal')
     print('Provision a Dropbox credential scoped to files.content.read only.')
-    ids=input('Exact Dropbox file IDs (comma separated): ').split(',')
+    selection=input('Exact Dropbox file IDs (comma separated), or account for all provider-authorized files: ').strip()
+    ids=selection.split(',')
     ids=list(dict.fromkeys(i.strip() for i in ids if i.strip()))
-    mode=input('Credential type (refresh/access): ').strip().lower()
-    config={'allowed_file_ids':ids}
+    mode=input('Credential type (refresh/access'+('/keep' if replace else '')+'): ').strip().lower()
+    config={'access_scope':'account'} if selection=='account' else {'allowed_file_ids':ids}
+    if mode=='keep' and replace:
+        config.update({k:v for k,v in read_dropbox_config(db).items() if k not in ('access_scope','allowed_file_ids')})
+        return write_dropbox_credentials(db,config,replace)
     if mode=='refresh':
         config.update(app_key=getpass.getpass('Dropbox app key: '),
                       app_secret=getpass.getpass('Dropbox app secret: '),
