@@ -40,6 +40,7 @@ def deterministic_proximity(r):
 class Kit:
     def __init__(self,db,root,authority,admin=False,wait_lock=False,allow_create=True,remote_credential_db=None):
         self.remote_cache={}; self.remote_fetch_budget=None; self.remote_fetches=0; self.remote_observation_cache={}; self.retrieved=set(); self.root=Path(root).resolve(strict=True) if root is not None else None; self.authority=authority; self.admin=admin
+        self._tx_active=False
         self.dbpath=Path(db).resolve()
         self.remote_credential_db=Path(remote_credential_db).resolve() if remote_credential_db is not None else self.dbpath
         if (root is None) != (authority is None): raise ValueError('Supply root and authority together')
@@ -129,20 +130,46 @@ class Kit:
     def q(self,query,**p):
         return execute(self.c, query, p or None)
     @contextmanager
-    def tx(self):
-        self.q('BEGIN TRANSACTION')
-        try: yield
-        except BaseException:
-            try: self.q('ROLLBACK')
-            except Exception: pass
-            raise
-        # A failed commit may already be durable. Never rollback/replay an
-        # unknown outcome. Follow the native explicit checkpoint-only remedy.
-        try: self.q('COMMIT')
-        except RuntimeError as error:
-            if 'Transaction committed successfully, but the checkpoint it requires failed' not in str(error):
+    def tx(self, *, bulk=False):
+        # Ladybug Python 0.23.1 caches prepared plans by scan-object identity.
+        # A long-lived connection retains every distinct Arrow COPY batch.
+        # Close the entire COPY-bearing transaction's public connection at
+        # its terminal boundary, never between BEGIN and COMMIT/ROLLBACK.
+        # The existing owner serialization protects this temporary binding;
+        # all connections still use the same native Database and file owner.
+        if self._tx_active: raise RuntimeError('nested transaction is not supported')
+        previous=self.c
+        if bulk: self.c=lb.Connection(self.db)
+        self._tx_active=True
+        primary=None
+        try:
+            self.q('BEGIN TRANSACTION')
+            try: yield
+            except BaseException:
+                try: self.q('ROLLBACK')
+                except Exception: pass
                 raise
-            self.q('CHECKPOINT')
+            # A failed commit may already be durable. Never rollback/replay an
+            # unknown outcome. Follow the native explicit checkpoint-only remedy.
+            try: self.q('COMMIT')
+            except RuntimeError as error:
+                if 'Transaction committed successfully, but the checkpoint it requires failed' not in str(error):
+                    raise
+                self.q('CHECKPOINT')
+        except BaseException as error:
+            primary=error
+            raise
+        finally:
+            self._tx_active=False
+            if bulk:
+                scoped=self.c
+                self.c=previous
+                # A cleanup exception must not hide the original transaction
+                # failure (in particular an indeterminate commit result).
+                try: scoped.close()
+                except Exception as cleanup_error:
+                    if primary is None: raise
+                    primary.add_note('Scoped native connection cleanup failed: '+type(cleanup_error).__name__)
     def path(self,key):
         p=(self.root/key).resolve()
         if not p.is_relative_to(self.root): raise ValueError('source_inaccessible')
@@ -400,7 +427,7 @@ class Kit:
                     uid=identity(self.authority,key,version,u['kind'],u['key'])
                     units.append(dict(id=uid,sourceKey=key,version=version,kind=u['kind'],
                                       unitKey=u['key'],nativeId=id,active=False))
-        with self.tx():
+        with self.tx(bulk=True):
             self.q('MATCH (c:JNativeChunk) WHERE c.observationId IN $ids DELETE c',ids=ids)
             self.q('MATCH (n:JNative) WHERE n.id IN $ids DELETE n',ids=ids)
             copy_table(self.c,'JNativeChunk',chunks,CHUNK_SCHEMA)
@@ -493,7 +520,7 @@ class Kit:
                 if not decoder.getstate()[0]: offsets[boundary]=chars
                 position=boundary
             charmaps[key]=offsets
-        with self.tx():
+        with self.tx(bulk=True):
             existing={row[0]:row[1] for row in self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys RETURN n.id,n.touch',keys=keys)}
             fresh=[]; edges=[]; all_ids=[]
             for key,version,records in ready:
@@ -618,7 +645,7 @@ class Kit:
                     edges.append(pack_edge(desired,dump,sha))
                 updates.append(dict(id=r['id'],record=pack(r,dump)['record']))
         if not updates: return
-        with self.tx():
+        with self.tx(bulk=bool(edges)):
             if obsolete: self.q('MATCH ()-[e:JEdge]->() WHERE e.edgeKey IN $keys DELETE e',keys=obsolete)
             self.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.record=CAST(row.record AS '+VALUE_DDL+')',rows=updates)
             copy_table(self.c,'JEdge',edges,EDGE_SCHEMA)
@@ -1430,7 +1457,7 @@ class Kit:
                 if (r['id'],issue) not in already: issues.append({'id':r['id'],'issue':issue});already.add((r['id'],issue))
         if apply:
             if edge_repairs or vector_repairs:
-                with self.tx():
+                with self.tx(bulk=bool(edge_repairs)):
                     copy_table(self.c,'JEdge',edge_repairs,EDGE_SCHEMA)
                     # Use native vector-array updates in one transaction.
                     for id,v in vector_repairs:
