@@ -299,7 +299,9 @@ def search(k,query,method,options):
         nonlocal ranked_coverage
         check_native_text_coverage(m)
         if m=='resonance':
-            rows=k.activation(query,limit=min(200,options.get('candidate_limit',limit)))
+            requested=options.get('candidate_limit',limit)
+            if requested>100: limitations.append('resonance candidate retrieval limited to 100 observations')
+            rows=k.activation(query,limit=min(100,requested))
             if not rows: limitations.append('No matching learned-use observations; resonance cannot corroborate')
             return [(r['id'],r['score']) for r in rows]
         if m=='ranked':
