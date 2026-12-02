@@ -75,6 +75,25 @@ class DropboxSourceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'dropbox_read_access_unconfigured'):
             remote.dropbox_credentials(self.db,FILE_ID)
 
+    def test_explicit_account_scope(self):
+        self.db.touch()
+        config={'access_scope':'account','access_token':TOKEN}
+        result=remote.write_dropbox_credentials(self.db,config,replace=True)
+        self.assertEqual(result['access_scope'],'account')
+        self.assertIsNone(result['allowed_file_count'])
+        self.assertEqual(remote.dropbox_credentials(self.db,'id:new-file'),config)
+        self.assertNotIn(TOKEN,json.dumps(result))
+        with self.assertRaisesRegex(ValueError,'dropbox_read_access_unconfigured'):
+            remote.dropbox_credentials(Path(self.folder.name)/'other.lbdb',FILE_ID)
+        for invalid in ({'access_scope':'all','access_token':TOKEN},
+                        {'access_scope':'account','allowed_file_ids':[FILE_ID],'access_token':TOKEN},
+                        {'allowed_file_ids':[],'access_token':TOKEN}):
+            with self.assertRaises(ValueError):
+                remote.validate_dropbox_config(invalid)
+        with patch.object(remote.os,'isatty',return_value=True), patch('builtins.input',side_effect=['account','keep']):
+            result=remote.configure_dropbox(self.db,replace=True)
+        self.assertEqual(remote.dropbox_credentials(self.db,'id:another'),config)
+
     def test_secure_local_provisioning(self):
         self.db.touch()
         config={'allowed_file_ids':[FILE_ID],'access_token':'new-test-token'}
