@@ -12,6 +12,7 @@ Make working conversational knowledge navigable and reusable across fresh AI ses
 
 - Locate original knowledge precisely through source, vector and graph positions.
 - Enable intelligences to choose their own graph structures and investigation paths.
+- Enable principled exaptation through structural correspondence: recognize transferable governing relationships and capabilities across domains, test the correspondence and reuse supported insights without restricting methods to their original purpose.
 - Preserve useful discoveries across sessions and models.
 - Maintain knowledge as its sources and dependencies evolve.
 - Make the benefits demonstrable through reproducible experiments.
