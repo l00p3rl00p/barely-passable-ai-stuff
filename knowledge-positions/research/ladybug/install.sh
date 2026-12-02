@@ -215,6 +215,7 @@ fi
 if [ -n "$extractor" ]; then
   test -x "$extractor"
   export JITK_LADYBUG_EXTRACTOR="$extractor"
+  echo "Native extractor ready: $extractor"
 fi
 if [ "$action" != keep ]; then
   inventory="$("$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/source_inventory.py" export "$bin" "$state")"

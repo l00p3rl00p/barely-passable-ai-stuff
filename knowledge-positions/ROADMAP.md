@@ -34,6 +34,7 @@ Deferred roadmap research, not Release 1 requirements or authorization to implem
 | [External tabular sources](https://docs.ladybugdb.com/extensions/attach/rdbms/) and [remote files](https://docs.ladybugdb.com/extensions/httpfs/) | PostgreSQL, SQLite, DuckDB, ADBC, lakehouse and cloud object storage access in place; prove authorized original/version/identity and bounded query semantics before integration. |
 | [JSON computation](https://docs.ladybugdb.com/extensions/json/) | Deterministic transient working-set and structured comparisons; no extra canonical store or direct writes circumventing the native writer. |
 | [Ladybug Explorer](https://docs.ladybugdb.com/visualization/lbug-explorer/) | Human-facing graph/table inspection; investigate read-only compatible interface with explicit authorization and owner-safe access; no raw production writer or replacement Mission UI. |
+| [PostgreSQL integration (pg_ladybug)](https://docs.ladybugdb.com/integrations/postgres/) | Evaluate graph queries over existing relational tables in place, without moving data or replacing the embedded target; PostgreSQL 19 native SQL/PGQ was [reverted](https://www.postgresql.org/message-id/E1x3f62-00000003sxF-0zQO%40gemulon.postgresql.org). No migration commitment. |
 | [Other official extensions](https://docs.ladybugdb.com/extensions/) | External model providers and Neo4j migration only on demonstrated demand; newer repository-only extensions are not assumed available on the pinned runtime. |
 
 ## Current Ladybug / MCP / gateway engineering roadmap — 2026-12-01

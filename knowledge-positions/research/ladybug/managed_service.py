@@ -13,6 +13,9 @@ from pathlib import Path
 
 from shared_service import database_binding, port_number, check_shared
 
+OWNER_EXIT_TIMEOUT=120
+OWNER_RELEASE_TIMEOUT=OWNER_EXIT_TIMEOUT+10
+
 RUNTIME_ENV=('JITK_PDFIUM_LIB','JITK_LADYBUG_EXTRACTOR',
              'JITK_LADYBUG_MODEL_PATH','JITK_LADYBUG_MODEL_DIGEST')
 POLICY_ENV=('JITK_MCP_WORKSPACE','JITK_LADYBUG_REMOTE_HOSTS','JITK_LADYBUG_SOURCE_READERS',
@@ -76,6 +79,7 @@ class Service:
 
     def stop(self):
         port = self.configured_port() if self.path.is_file() else None
+        print(f'Stopping managed owner: {self.db.name} (draining work and closing database)', file=sys.stderr, flush=True)
         if self.mac:
             if self.loaded():
                 run(['launchctl', 'bootout', self.domain + '/' + self.label])
@@ -84,7 +88,9 @@ class Service:
         # launchd/systemd own their process IDs. Wait for the actual owner,
         # advisory lock and listener to disappear, not just for bootout to return.
         # Never unlink a lock inode or kill an unidentified PID.
-        deadline = time.monotonic() + 30
+        started = time.monotonic()
+        deadline = started + OWNER_RELEASE_TIMEOUT
+        next_report = started
         while True:
             unloaded = not self.loaded()
             released = True
@@ -104,8 +110,13 @@ class Service:
                     except OSError:
                         free = False
             if unloaded and released and free:
+                print(f'Owner stopped: {self.db.name}; database and listener released', file=sys.stderr, flush=True)
                 return
-            if time.monotonic() >= deadline:
+            now = time.monotonic()
+            if now >= next_report:
+                print(f'Waiting for {self.db.name}: manager_unloaded={unloaded}, database_released={released}, port_released={free} ({int(now-started)}s)', file=sys.stderr, flush=True)
+                next_report = now + 5
+            if now >= deadline:
                 raise RuntimeError(f'Owner did not stop cleanly: {self.db.name}; '
                                    f'manager_unloaded={unloaded}, database_released={released}, '
                                    f'port_released={free}. No unrelated process killed.')
@@ -167,7 +178,7 @@ class Service:
         if self.mac:
             data = plistlib.dumps({'Label': self.label, 'ProgramArguments': [str(binary), 'shared-service', str(port)],
                                    'EnvironmentVariables': env, 'RunAtLoad': True, 'KeepAlive': True,
-                                   'ThrottleInterval': 10, 'ExitTimeOut': 30,
+                                   'ThrottleInterval': 10, 'ExitTimeOut': OWNER_EXIT_TIMEOUT,
                                    'StandardOutPath': str(log), 'StandardErrorPath': str(log)})
         else:
             def quote(s):
@@ -175,7 +186,7 @@ class Service:
                     raise ValueError('Invalid newline in service path')
                 return '"' + s.replace('\\', '\\\\').replace('"', '\\"').replace('%', '%%').replace('$', '$$') + '"'
             data = ('[Unit]\nDescription=Ladybug JITK shared MCP\nStartLimitIntervalSec=60\nStartLimitBurst=5\n'
-                    '[Service]\nType=simple\nRestart=always\nRestartSec=10\nKillMode=control-group\nTimeoutStopSec=30\n'
+                    '[Service]\nType=simple\nRestart=always\nRestartSec=10\nKillMode=control-group\nTimeoutStopSec='+str(OWNER_EXIT_TIMEOUT)+'\n'
                     + ''.join('Environment=' + quote(k+'='+v)+'\n' for k,v in env.items())
                     + 'ExecStart=' + ' '.join(map(quote, [str(binary), 'shared-service', str(port)])) + '\n'
                     + 'StandardOutput=append:' + str(log).replace('%', '%%') + '\nStandardError=inherit\n'

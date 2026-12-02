@@ -3,7 +3,7 @@
 Single bound project; no partition support. Native storage and algorithms stay
 in Kit. Incomplete backend capabilities are reported rather than invented.
 """
-import asyncio, base64, json, uuid, hmac, secrets, os
+import asyncio, base64, json, uuid, hmac, secrets, os, logging
 from collections import Counter, OrderedDict
 from threading import RLock
 from time import monotonic
@@ -1675,19 +1675,34 @@ def serve_http(kit,port,binding=None):
     async def app(scope,receive,send):
         if scope['type']=='lifespan':
             import asyncio
+            shutdown=False
             async with manager.run():
                 if (await receive())['type']=='lifespan.startup':
                     maintenance = asyncio.create_task(owner_maintenance(kit,seam))
                     touch1 = asyncio.create_task(owner_touch1(kit,seam))
                     try:
                         await send({'type':'lifespan.startup.complete'})
-                        if (await receive())['type']=='lifespan.shutdown':
-                            await send({'type':'lifespan.shutdown.complete'})
+                        shutdown = (await receive())['type']=='lifespan.shutdown'
                     finally:
+                        logging.getLogger(__name__).warning('JITK shutdown: draining native workers and jobs')
                         maintenance.cancel()
                         touch1.cancel()
                         await asyncio.gather(maintenance,touch1,return_exceptions=True)
                         await seam.wait_status_jobs()
+            if shutdown:
+                # Uvicorn has stopped accepting requests; the manager and all
+                # native jobs have drained. Only now checkpoint the owner.
+                log=logging.getLogger(__name__)
+                log.warning('JITK shutdown: checkpointing committed WAL (if present)')
+                try:
+                    kit.verify_file_identity()
+                    kit.checkpoint_if_needed(force=True)
+                except Exception:
+                    log.exception('JITK shutdown: checkpoint failed; preserving native WAL')
+                    await send({'type':'lifespan.shutdown.failed','message':'Native checkpoint failed; WAL preserved'})
+                    return
+                log.warning('JITK shutdown: checkpoint complete')
+                await send({'type':'lifespan.shutdown.complete'})
             return
         if scope['type']!='http': return
         if scope['path']!='/mcp':

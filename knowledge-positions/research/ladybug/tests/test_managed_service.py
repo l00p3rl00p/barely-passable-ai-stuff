@@ -9,7 +9,7 @@ from unittest.mock import patch
 from subprocess import CompletedProcess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from managed_service import Service
+from managed_service import Service, OWNER_EXIT_TIMEOUT, OWNER_RELEASE_TIMEOUT
 
 with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'HOME': tmp}):
     state = Path(tmp) / 'installation'
@@ -30,12 +30,14 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'HOME': tmp})
             if platform == 'darwin':
                 config = plistlib.loads(service.path.read_bytes())
                 assert config['KeepAlive'] and config['ThrottleInterval'] == 10
+                assert config['ExitTimeOut'] == OWNER_EXIT_TIMEOUT
                 assert config['ProgramArguments'] == [str(state/'bin/jitk-ladybug'), 'shared-service', str(port)]
                 assert config['EnvironmentVariables']['JITK_DB'] == str(db)
                 assert config['StandardOutPath'] == config['StandardErrorPath']
             else:
                 config = service.path.read_text()
                 assert 'KillMode=control-group' in config and 'RestartSec=10' in config
+                assert f'TimeoutStopSec={OWNER_EXIT_TIMEOUT}' in config
                 assert 'Restart=always' in config and 'StartLimitBurst=5' in config
             service.stop()
             assert db.read_bytes() == b'preserved'
@@ -162,7 +164,7 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
             lock=Path(str(a)+'.lock'); lock.touch(); original=lock.stat().st_ino
             with socket.socket() as listener:
                 listener.bind(('127.0.0.1',ports[0])); listener.listen()
-                with patch('managed_service.time.monotonic',side_effect=[0,31]):
+                with patch('managed_service.time.monotonic',side_effect=[0,OWNER_RELEASE_TIMEOUT+1]):
                     try: owner.stop()
                     except RuntimeError as e: assert 'port_released=False' in str(e)
                     else: raise AssertionError('active listener ignored')
