@@ -80,3 +80,68 @@ def cosine(a,b):
     if a["status"]!="known" or b["status"]!="known":
         return None
     return sum(x*y for x,y in zip(a["vector"],b["vector"],strict=True))
+
+
+# One explicitly configured local artifact; failure is an unavailable method,
+# never a dependency of admission or of other search methods.
+from functools import lru_cache
+import os
+
+@lru_cache(maxsize=1)
+def _model(path,digest):
+    model=StaticSemantic(path,digest)
+    if model.library_version!='0.11.0': raise ValueError('unsupported Model2Vec version')
+    return model
+
+def configured_model():
+    path=os.environ.get('JITK_LADYBUG_MODEL_PATH')
+    digest=os.environ.get('JITK_LADYBUG_MODEL_DIGEST')
+    if not path or not digest: return None
+    try: return _model(path,digest)
+    except (OSError,ValueError,ImportError,RuntimeError): return None
+
+def query_profile(method,text):
+    if method=='ngram_vector': return 'ngramVec',512,LEXICAL_SPACE,lexical_ngram(text)
+    model=configured_model()
+    if model is None: return 'semanticVec',256,None,None
+    p=model.encode([text])[0]
+    if p['dimensions']!=256: raise ValueError('unsupported Model2Vec dimensions')
+    return 'semanticVec',256,model.space,p['vector']
+
+def availability(k,method,prefix='',kind=None):
+    col,dim,space,_=query_profile(method,'')
+    if space is None: return ['semantic model unavailable; configure pinned local artifact']
+    params={'prefix':prefix}
+    scope=' AND n.sourceKey STARTS WITH $prefix'
+    if kind: scope+=' AND n.kind=$kind'; params['kind']=kind
+    extra=' OR n.semanticSpace IS NULL OR n.semanticSpace<>$space' if method=='semantic_vector' else ''
+    if extra: params['space']=space
+    missing=k.q(f'MATCH (n:JItem) WHERE n.active=true'+scope+f' AND (n.{col} IS NULL OR n.candidateInput IS NULL OR n.candidateInput<>n.logicalHash'+extra+') RETURN count(n)',**params)[0][0]
+    return [f'{missing} active scoped positions without matching {method} profile'] if missing else []
+
+def backfill(k):
+    # Same owner and canonical JItem; do not change identity or logical evidence.
+    # Select only already established, bounded Touch 1 vector entry points.
+    model=configured_model()
+    condition='n.candidateInput IS NULL OR n.candidateInput<>n.logicalHash'
+    params={}
+    if model:
+        condition+=' OR n.semanticSpace IS NULL OR n.semanticSpace<>$space'
+        params['space']=model.space
+    rows=k.q('MATCH (n:JItem) WHERE n.active=true AND n.touch>=1 AND n.vec IS NOT NULL AND ('+condition+') RETURN n.id,n.logicalHash LIMIT 32',**params)
+    if not rows: return 0
+    from jitk_ladybug import knowledge_input
+    changes=[]
+    for i,digest in rows:
+        if k.resolve(i)['status']!='exact': continue
+        r=k.get(i)
+        text=knowledge_input(r)
+        if len(text.encode())>32768: continue
+        p=lexical_ngram(text)
+        q=model.encode([text])[0] if model else None
+        if q and q['dimensions']!=256: raise ValueError('unsupported Model2Vec dimensions')
+        changes.append((i,digest,p,q))
+    with k.tx():
+        for i,digest,p,q in changes:
+            k.q('MATCH (n:JItem {id:$id}) WHERE n.active=true AND n.logicalHash=$digest SET n.ngramVec=CAST($v AS FLOAT[512]),n.semanticVec=CAST($s AS FLOAT[256]),n.candidateInput=$digest,n.semanticSpace=$space',id=i,digest=digest,v=p,s=q['vector'] if q else None,space=q['space'] if q else None)
+    return len(changes)

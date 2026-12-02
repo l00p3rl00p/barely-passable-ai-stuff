@@ -154,7 +154,7 @@ class Kit:
         ]: self.q(q)
         # Add only derived coordinate fields, never modify parser observations.
         columns={r[1] for r in self.q("CALL table_info('JItem') RETURN *")}
-        for name,typ in (('startChar','INT64'),('endChar','INT64'),('nameFromSpan','BOOL'),('deterministicAssessment','STRING')):
+        for name,typ in (('startChar','INT64'),('endChar','INT64'),('nameFromSpan','BOOL'),('deterministicAssessment','STRING'),('ngramVec','FLOAT[512]'),('semanticVec','FLOAT[256]'),('candidateInput','STRING'),('semanticSpace','STRING')):
             if name not in columns: self.q('ALTER TABLE JItem ADD '+name+' '+typ)
         binding={'authority':self.authority,'root':str(self.root),'native_layout':'universal-0.23.1-typed-v3'}
         existing=self.q("MATCH (n:JConfig {id:'scope'}) RETURN n.value")
@@ -1210,6 +1210,14 @@ class Kit:
         if not 1<=limit<=200: raise ValueError('invalid limit')
         filters=' AND n.sourceKey STARTS WITH $prefix'+(' AND n.kind=$kind' if kind else '')
         params={'prefix':source_prefix,**({'kind':kind} if kind else {})}
+        if method in ('ngram_vector','semantic_vector'):
+            from proximity_candidates import query_profile
+            col,dim,space,v=query_profile(method,query)
+            if v is None: return []
+            scope=' AND n.semanticSpace=$space' if method=='semantic_vector' else ''
+            if scope: params['space']=space
+            rows=self.q(f'MATCH (n:JItem) WHERE n.active=true AND n.candidateInput=n.logicalHash AND n.{col} IS NOT NULL'+scope+filters+f' RETURN n.id,array_cosine_similarity(n.{col},CAST($v AS FLOAT[{dim}])) AS score ORDER BY score DESC,n.id LIMIT $limit',v=v,limit=limit,**params)
+            return [{'id':i,'score':s,'method':method,'currency':'exact'} for i,s in rows if s>0 and self.resolve(i)['status']=='exact']
         if method=='vector':
             v=vector(query)
             if v is None: return []
@@ -1609,7 +1617,7 @@ class Kit:
             if rows:
                 for event in retained: self.retain_finding(event,anchors,reason='explicit_reset')
                 if edges: self.q('MATCH ()-[e:JEdge]->() WHERE e.edgeKey IN $keys DELETE e',keys=edges)
-                self.q("UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.record=CAST(row.record AS "+VALUE_DDL+"),n.machineHash=row.machineHash,n.logicalHash=row.logicalHash,n.touch=0,n.vec=NULL,n.searchable=''",rows=rows)
+                self.q("UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.record=CAST(row.record AS "+VALUE_DDL+"),n.machineHash=row.machineHash,n.logicalHash=row.logicalHash,n.touch=0,n.vec=NULL,n.ngramVec=NULL,n.semanticVec=NULL,n.candidateInput=NULL,n.semanticSpace=NULL,n.searchable=''",rows=rows)
             from deterministic_enrichment import DEFERRED
             for start in range(0,len(deferred_ids),512):
                 self.q('MATCH (n:JItem) WHERE n.id IN $ids SET n.deterministicAssessment=$marker',ids=deferred_ids[start:start+512],marker=DEFERRED)

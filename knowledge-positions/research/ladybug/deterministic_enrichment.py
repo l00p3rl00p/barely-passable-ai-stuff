@@ -161,6 +161,15 @@ class Worker:
         if not row:
             row=k.q('MATCH (n:JItem) WHERE '+PENDING+' AND NOT n.sourceKey IN $skip RETURN n.sourceKey,n.version,n.nativeId LIMIT 1',**params)
         if not row:
+            from proximity_candidates import backfill
+            try: added=backfill(k) if os.environ.get("JITK_LADYBUG_PROXIMITY_CANDIDATE")=="1" or os.environ.get("JITK_LADYBUG_MODEL_PATH") else 0
+            except (ValueError,OSError,RuntimeError,TypeError) as error:
+                self.last={'state':'blocked','assessed':0,'changed':0,'no_op':0,'llm_calls':0,'candidate_error':str(error)}
+                return self.last
+            if added:
+                self.context=None
+                self.last={'state':'working','assessed':added,'changed':added,'no_op':0,'llm_calls':0,'candidate_profiles':added,'groups':0,'vectors':0}
+                return self.last
             self.context=None
             self.last={'state':'blocked' if self.blocked else 'idle','assessed':0,'changed':0,'no_op':0,'llm_calls':0,'blocked_sources':len(self.blocked)}
             return self.last

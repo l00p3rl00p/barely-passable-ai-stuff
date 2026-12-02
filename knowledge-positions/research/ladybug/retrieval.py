@@ -7,9 +7,9 @@ from collections import Counter
 from functools import lru_cache
 import networkx as nx
 
-METHODS=('exact','structural','vector','fuzzy','token_overlap','ranked','resonance','graph','hybrid','lexical')
+METHODS=('exact','structural','vector','ngram_vector','semantic_vector','fuzzy','token_overlap','ranked','resonance','graph','hybrid','lexical')
 ALGORITHMS=('bfs','dfs','shortest_path','reachable','topological_sort','union_find','cycle','connected_components','bipartite','flood_fill','minimum_spanning_forest','ancestors','descendants','neighborhood')
-BASE=('exact','structural','vector','fuzzy','token_overlap','ranked','resonance','lexical')
+BASE=('exact','structural','vector','ngram_vector','semantic_vector','fuzzy','token_overlap','ranked','resonance','lexical')
 def terms(s): return set(re.findall(r'\w+',str(s).casefold()))
 def similarity(query, candidate, method):
     q=terms(query); c=terms(candidate)
@@ -325,6 +325,10 @@ def search(k,query,method,options):
             return [(i,s) for s,i in sorted(scored,key=lambda x:(-x[0],x[1]))[:limit]]
         rows=k.search(query,'location' if m=='structural' else m,min(200,options.get('candidate_limit',max(limit*3,10))),source_prefix=prefix,kind=kind)
         if len(rows)>=min(200,options.get('candidate_limit',max(limit*3,10))): limitations.append(m+' candidate result bound reached')
+        if m in ('ngram_vector','semantic_vector'):
+            from proximity_candidates import availability
+            limitations.extend(availability(k,m,prefix,kind))
+            if 'threshold' in options: rows=[r for r in rows if r.get('score',0)>=options['threshold']]
         if m=='vector':
             if k.q("MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL RETURN count(n)")[0][0]: limitations.append('unenriched records lack vectors')
             limitations.append('Vector scores are lexical hash proximity, not semantic confidence')
