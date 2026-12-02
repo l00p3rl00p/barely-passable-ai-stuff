@@ -244,6 +244,20 @@ flowchart LR
 
 This is not a proposal to manufacture a graph with the maximum possible number of edges. The value of a relationship is its usefulness and its qualification. A specific, supported relationship is more valuable than a large collection of unexplained similarity links. The existing companion specification, *Knowledge Graph Relationships: The Useful 80%*, describes a practical vocabulary for structure, dependencies, execution, evidence, intent and historical evolution [9].
 
+### Principled exaptation: structural transfer across use cases
+
+A further intended use of JITK is to transfer useful capabilities and intellectual experience across domains that share relevant underlying structure, even when their vocabulary and objects differ. We call this **exaptation through structural isomorphism**, or principled exaptation. Exaptation, in Gould and Vrba's biological formulation, distinguishes a feature's historical origin from the role it can serve now. We use that distinction as a conceptual analogy for methods, not as a claim that software evolves by biological selection. Structural correspondence provides the justification for repurposing: Gentner's structure-mapping theory emphasizes the mapping of relations and systems of relations rather than surface attributes. For example, Lighthill and Whitham applied kinematic-wave reasoning to traffic density and flow under specific assumptions; this is more than a verbal analogy.
+
+The intelligence can abstract the governing relation, identify a candidate mapping into a different problem, recover the original KPs and independently verified target evidence, instantiate the existing method, and test whether the invariant and its assumptions survive the transfer. A shared weighted relationship structure may allow a quality-engineering matrix to address a strategic prioritization problem; the source and target variables, scoring choices and validity conditions must be made explicit. A partial structural match can suggest a useful experiment, while a strict isomorphism claim requires an established structure-preserving correspondence. Neither a vector similarity, a matching output, nor a returned graph edge is in itself a demonstration of transfer. No fixed sequence, original-purpose restriction, or prescribed usage frequencies are imposed.
+
+This is an intended intellectual working method, not a claim that the current Knowledge Positions representation automatically detects isomorphisms or proves analogies. The existing one-record/many-methods invariant makes recovered KPs reusable inputs to other searches, deterministic sets, algorithms and checks. Preserve original identity, source, uncertainty and evidence; record a new transfer insight only through qualified authorized enrichment supported by the actual investigation. Resonance can recall useful experience as a lead, not establish truth. No new record field, storage engine, retrieval algorithm, or lifecycle is required by this principle.
+
+Conceptual foundations (primary sources):
+- Stephen Jay Gould and Elisabeth S. Vrba (1982), [Exaptation—a Missing Term in the Science of Form](https://doi.org/10.1017/S0094837300004310).
+- Dedre Gentner (1983), [Structure-Mapping: A Theoretical Framework for Analogy](https://groups.psych.northwestern.edu/gentner/papers/Gentner83.2b.pdf).
+- Ludwig von Bertalanffy (1950), [An Outline of General System Theory](https://doi.org/10.1093/bjps/I.2.134).
+- M. J. Lighthill and G. B. Whitham (1955), [On Kinematic Waves II: A Theory of Traffic Flow on Long Crowded Roads](https://doi.org/10.1098/rspa.1955.0089).
+
 ### 4.1 Reuse, hashing and promotion [EKC:12]
 
 Knowledge can be acquired while reading documents, writing code, observing an execution, or answering a question. Explicitly important material may be ingested at once. Repeated use provides a different signal: something the system repeatedly retrieves may deserve a permanent representation or a permanent connection to one that already exists.
