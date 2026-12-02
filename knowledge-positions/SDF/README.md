@@ -18,6 +18,8 @@ Stable framework identifier: `jitk-kp-sdf`. This correction supersedes SDF 1.6.0
 
 Every SDF implementation and component must declare its framework affiliation, exact specification revision, role, implementation revision and actual conformance status. See the normative [implementation identity contract](../contracts/public-operations.md#framework-implementation-identity) and [verification requirements](../conformance/requirements.md#framework-identity-verification). The [public MCP contract](../contracts/mcp-operations.md) defines the shared wire interface; the operational template is assembly guidance. New compatible requirements increment the SDF minor version; corrections increment patch; incompatible contract changes require a major version. Pin the actual immutable specification revision in every implementation; do not claim compatibility solely from a name or version number.
 
+**Principled exaptation through structural isomorphism:** reuse a capability outside its original purpose when the governing relationships and assumptions transfer; verify the correspondence rather than equating similar outcomes. JITK is expansive working knowledge: combine accessible capabilities to discover connections, clusters and outliers, then focus on selected evidence as needed. A KP that does not answer the immediate question may inform a later question or a new hypothesis; retain its identity in bounded task context when useful. No prescribed method, order or usage quota.
+
 ## Start here
 
 You do not need to read every Markdown file. Pick the task you want to complete and follow only that path.
