@@ -53,6 +53,8 @@ flowchart LR
 
 ### View 2 — Logical graph and retrieval
 
+JITK's value is expansive intelligence, not merely search precision: immediate answers, expanded understanding, generative new questions, transferable principles through exaptation and structural isomorphism, and ephemeral working understanding that brings order to complexity. Explore known knowns, unknown knowns, known unknowns, unknown unknowns and concept blindness. Combine, expand, focus and revisit KPs according to the use case; no fixed method or sequence, no guaranteed completeness or extra persistent knowledge representation. This is caller working context over the existing native capabilities, not a new architectural component.
+
 ```mermaid
 flowchart TD
   K[Stored directed multigraph] --> D[Directed / undirected / weighted / multigraph]
