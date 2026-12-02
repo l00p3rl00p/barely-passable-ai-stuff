@@ -22,6 +22,20 @@ The technical means by which Knowledge Positions intends to achieve its [mission
 
 Research rationale: [Evidence convergence and exploratory divergence](research/OBSERVATION-EVIDENCE-CONVERGENCE-AND-EXPLORATORY-DIVERGENCE.md). Upstream: [Python Model2Vec](https://github.com/MinishLab/model2vec). This goal expands the means available to intelligence rather than making any one retrieval method mandatory.
 
+## Release 2 opportunities — exploit native Ladybug capabilities (2026-12-02)
+
+Deferred roadmap research, not Release 1 requirements or authorization to implement. Finish the bounded Touch 1 candidate and operational acceptance; do not reopen the release for an optimization cycle. Verify exact engine/platform compatibility and measurable benefit before adopting extensions. Preserve canonical identity, original verification, explicit domain selection and access, lifecycle and the portable baseline.
+
+| Opportunity | Potential outcome / acceptance boundary |
+|---|---|
+| [Native graph analytics](https://docs.ladybugdb.com/extensions/algo/) | PageRank, Louvain, K-core, SCC/WCC on bounded projected graphs; compare to NetworkX, preserve canonical IDs and typed relations; connectivity is not truth. |
+| [Native HNSW](https://docs.ladybugdb.com/extensions/vector/) and [BM25](https://docs.ladybugdb.com/extensions/full-text-search/) | Compare recall, latency, footprint, version invalidation and reconstruction against existing profiles and exact scans; no unauthorized reference-text persistence. |
+| [Ladybug-to-Ladybug read-only attachment](https://docs.ladybugdb.com/extensions/attach/) | Explicitly authorized cross-domain ephemeral analysis without merging stores; verify file/remote compatibility, snapshot currency, scope and source resolution; never implicitly federate or bypass owner boundaries. |
+| [External tabular sources](https://docs.ladybugdb.com/extensions/attach/rdbms/) and [remote files](https://docs.ladybugdb.com/extensions/httpfs/) | PostgreSQL, SQLite, DuckDB, ADBC, lakehouse and cloud object storage access in place; prove authorized original/version/identity and bounded query semantics before integration. |
+| [JSON computation](https://docs.ladybugdb.com/extensions/json/) | Deterministic transient working-set and structured comparisons; no extra canonical store or direct writes circumventing the native writer. |
+| [Ladybug Explorer](https://docs.ladybugdb.com/visualization/lbug-explorer/) | Human-facing graph/table inspection; investigate read-only compatible interface with explicit authorization and owner-safe access; no raw production writer or replacement Mission UI. |
+| [Other official extensions](https://docs.ladybugdb.com/extensions/) | External model providers and Neo4j migration only on demonstrated demand; newer repository-only extensions are not assumed available on the pinned runtime. |
+
 ## Current Ladybug / MCP / gateway engineering roadmap — 2026-12-01
 
 **2026-12-02 — JITK Release 1 frozen.** The independent runtime and operations red teams both approved a named usable engineering release of Ladybug 0.6.32 and gateway 0.6.17. See [release record](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/release-1/knowledge-positions/RELEASE-1.md) and the frozen [package source commit 9a07fbe](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/9a07fbefc9e93baf80e5fecc1b2801d682eef498). The operator approved normal default promotion. Main now contains the Release 1 runtime and the same one installer selects it without release overrides; full target/audit acceptance remains separate. No code or gateway change, no new installation for existing 0.6.32 users. The audit response incident and full SDF certification remain distinct unfinished acceptance matters. Mission UI and productive use proceed, not another optimization cycle.
