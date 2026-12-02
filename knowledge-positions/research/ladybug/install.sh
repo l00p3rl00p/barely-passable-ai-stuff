@@ -1,15 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
 repo=https://github.com/l00p3rl00p/barely-passable-ai-stuff.git
-# Resolve main once so the package and skills are from the same release.
+# The stable entry point defaults to main; an explicit release ref uses the
+# same installer and installation state. Fetch once and detach at that commit.
+release_ref="${JITK_RELEASE_REF-refs/heads/main}"
+if [ -z "$release_ref" ] || [[ "$release_ref" = [-+]* ]] || ! git check-ref-format --allow-onelevel "$release_ref"; then
+  echo "Invalid JITK_RELEASE_REF; no installation changes made." >&2
+  exit 1
+fi
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
-git clone --quiet --depth 1 --branch main "$repo" "$stage/release"
-revision="$(git -C "$stage/release" rev-parse HEAD)"
+git init --quiet "$stage/release"
+git -C "$stage/release" fetch --quiet --depth 1 --no-tags -- "$repo" "$release_ref"
+revision="$(git -C "$stage/release" rev-parse --verify 'FETCH_HEAD^{commit}')"
+if [[ "$release_ref" =~ ^[0-9a-f]{40}$ ]] && [ "$revision" != "$release_ref" ]; then
+  echo "Fetched revision does not match the explicitly requested commit; no installation changes made." >&2
+  exit 1
+fi
+git -C "$stage/release" checkout --quiet --detach "$revision"
 if [ -n "${JITK_EXPECTED_RELEASE_REVISION:-}" ] && [ "$revision" != "$JITK_EXPECTED_RELEASE_REVISION" ]; then
   echo "Release revision does not match the explicitly expected revision; no installation changes made." >&2
   exit 1
 fi
+echo "Selected release: $revision ($release_ref)"
 kp="$stage/release/knowledge-positions"
 kit="$kp/research/ladybug"
 # Menu and destructive confirmation precede any installation changes.
@@ -142,6 +155,15 @@ if [ "$managed" = 1 ]; then
   "${service_python[@]}" stop "$state" "$JITK_DB"
 fi
 uv tool install --force --python 3.12 --from "$kit" jitk-ladybug
+"$UV_TOOL_DIR/jitk-ladybug/bin/python" - "$kit/implementation.json" <<'PY_VERSION'
+from importlib.metadata import version
+import json, pathlib, sys
+from jitk_ladybug_runtime.entrypoint import VERSION
+expected = json.loads(pathlib.Path(sys.argv[1]).read_text())["implementation_version"]
+if VERSION != expected or version("jitk-ladybug") != expected:
+    raise SystemExit("Installed package identity does not match the selected release")
+print("Installed Ladybug JITK version:", VERSION)
+PY_VERSION
 # A fresh shell may already have the path even if this invoking shell predates it.
 if ! "${SHELL:-/bin/bash}" -lc 'case ":$PATH:" in *":$UV_TOOL_BIN_DIR:"*) exit 0;; *) exit 1;; esac'; then
   uv tool update-shell
