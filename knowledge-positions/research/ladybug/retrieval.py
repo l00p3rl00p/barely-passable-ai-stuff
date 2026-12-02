@@ -9,6 +9,13 @@ import networkx as nx
 
 METHODS=('exact','structural','vector','ngram_vector','semantic_vector','fuzzy','token_overlap','ranked','resonance','graph','hybrid','lexical')
 ALGORITHMS=('bfs','dfs','shortest_path','reachable','topological_sort','union_find','cycle','connected_components','bipartite','flood_fill','minimum_spanning_forest','ancestors','descendants','neighborhood')
+VECTOR_METHODS=('vector','ngram_vector','semantic_vector')
+VECTOR_METRICS=('cosine','distance','dot_product','inner_product')
+VECTOR_METRIC_GUIDANCE={
+    'cosine':'Native cosine similarity, higher is closer; positive-only scores.',
+    'distance':'Native Euclidean distance, lower is closer; normalized score is max(0, 1-distance/2) for unit vectors.',
+    'dot_product':'Native dot product, higher is closer; positive-only scores for unit vectors.',
+    'inner_product':'Native inner product, higher is closer; positive-only scores for unit vectors.'}
 BASE=('exact','structural','vector','ngram_vector','semantic_vector','fuzzy','token_overlap','ranked','resonance','lexical')
 def terms(s): return set(re.findall(r'\w+',str(s).casefold()))
 def similarity(query, candidate, method):
@@ -275,7 +282,11 @@ def search(k,query,method,options):
     if method=='ranked': return ranked(k,query,options)
     limit=options.get('limit',50); prefix=options.get('source_prefix',''); kind=options.get('kind')
     threshold=options.get('threshold',0.72 if method=='fuzzy' else 0.1)
-    limitations=[]; candidates={}; ranks={}; method_counts={}; ranked_coverage=None
+    limitations=[]; candidates={}; ranks={}; method_counts={}; ranked_coverage=None; profile_coverages={}; vector_signals={}; vector_diagnostics={}
+    methods=options.get('methods',['ranked','structural','vector','resonance']) if method=='hybrid' else [method]
+    metric=options.get('vector_metric','cosine')
+    if metric not in VECTOR_METRICS: raise ValueError('unsupported_vector_metric')
+    if 'vector_metric' in options and not any(m in VECTOR_METHODS for m in methods): raise ValueError('vector_metric requires a vector retrieval method')
     def accept(i,score,m,raw_score=None):
         if i in ranks:
             r={'source':ranks[i]['source'],'kind':ranks[i]['kind']}
@@ -287,6 +298,7 @@ def search(k,query,method,options):
         candidates[i]['matched_methods'].append(m)
         candidates[i]['score']+=score
         candidates[i]['signals'][m]={'score':raw_score if raw_score is not None else score,'fusion_contribution':score}
+        if (i,m) in vector_signals: candidates[i]['signals'][m].update(vector_signals[i,m])
         if i in ranks: candidates[i]['evidence']=ranks[i]['evidence']; candidates[i]['matched_terms']=ranks[i]['matched_terms']
     def check_native_text_coverage(m):
         if m not in ('lexical','fuzzy','token_overlap'): return
@@ -323,23 +335,36 @@ def search(k,query,method,options):
                 floor=options.get('threshold',0.72 if m=='fuzzy' else 0.1)
                 if score>=floor: scored.append((score,i))
             return [(i,s) for s,i in sorted(scored,key=lambda x:(-x[0],x[1]))[:limit]]
-        rows=k.search(query,'location' if m=='structural' else m,min(200,options.get('candidate_limit',max(limit*3,10))),source_prefix=prefix,kind=kind)
-        if len(rows)>=min(200,options.get('candidate_limit',max(limit*3,10))): limitations.append(m+' candidate result bound reached')
-        if m in ('ngram_vector','semantic_vector'):
-            from proximity_candidates import availability
-            limitations.extend(availability(k,m,prefix,kind))
+        cap=min(200,options.get('candidate_limit',max(limit*3,10)))
+        if m in VECTOR_METHODS:
+            diagnostics={}
+            rows=k.search(query,m,cap,source_prefix=prefix,kind=kind,vector_metric=metric,diagnostics=diagnostics)
+            vector_diagnostics[m]=diagnostics
+            limitations.extend(diagnostics.get('limitations',[]))
+            if diagnostics.get('stale_excluded'): limitations.append(f"{m}: {diagnostics['stale_excluded']} stale/unresolved candidate positions excluded")
+            if diagnostics.get('candidate_bound_reached'): limitations.append(m+' native candidate verification bound reached')
+            if diagnostics.get('invalid_excluded'): limitations.append(f"{m}: {diagnostics['invalid_excluded']} invalid native scores excluded")
+            if diagnostics.get('unavailable'): limitations.append(m+' encoder unavailable')
+            if m in ('ngram_vector','semantic_vector'):
+                from proximity_candidates import profile_coverage
+                pc=profile_coverage(k,m,prefix,kind); profile_coverages[m]=pc
+                limitations.extend(pc.get('limitations',[]))
+            else:
+                filt=" AND n.sourceKey STARTS WITH $prefix"+(" AND n.kind=$kind" if kind else '')
+                counts=k.q("MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL"+filt+" RETURN count(n)",prefix=prefix,**({'kind':kind} if kind else {}))[0][0]
+                if counts: limitations.append('unenriched scoped records lack legacy vectors')
+            for r in rows:
+                vector_signals[r['id'],m]={'vector_metric':metric,'native_raw_score':r.get('raw_score',r.get('score'))}
             if 'threshold' in options: rows=[r for r in rows if r.get('score',0)>=options['threshold']]
-        if m=='vector':
-            if k.q("MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL RETURN count(n)")[0][0]: limitations.append('unenriched records lack vectors')
-            limitations.append('Vector scores are lexical hash proximity, not semantic confidence')
-            if 'threshold' in options: rows=[r for r in rows if r.get('score',0)>=options['threshold']]
+        else:
+            rows=k.search(query,'location' if m=='structural' else m,cap,source_prefix=prefix,kind=kind)
+        if len(rows)>=cap: limitations.append(m+' candidate result bound reached')
         return [(r['id'],r.get('score',1.0)) for r in rows]
     if method=='graph':
         view=traverse(k,query,{**options,'limit':options.get('edge_limit',100),'hops':options.get('hops',3)})
         for i in view['ids']: accept(i,1.0,'graph')
         limitations+=view['coverage']['limitations']
     else:
-        methods=options.get('methods',['ranked','structural','vector','resonance']) if method=='hybrid' else [method]
         for m in methods:
             hits=base(m); method_counts[m]=len(hits)
             for rank,(i,score) in enumerate(hits):
@@ -371,4 +396,4 @@ def search(k,query,method,options):
                     if span and len(raw.encode('utf8'))<=1400 and hashlib.sha256(raw.encode('utf8')).hexdigest()==record['evidence']['span_sha256']:
                         row['evidence']={'text':raw,'byte_span':span,'span_sha256':record['evidence']['span_sha256']}
             except (ValueError,OSError): limitations.append('Some contextual evidence unavailable')
-    return {'results':selected,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations))},'graph':view,'context':{'ranked_coverage':ranked_coverage,'method_hits':method_counts,'source_groups':list(groups.values()),'interpretation':'Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.'}}
+    return {'results':selected,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations))},'graph':view,'context':{'ranked_coverage':ranked_coverage,'method_hits':method_counts,'profile_coverage':profile_coverages,'vector_diagnostics':vector_diagnostics,'source_groups':list(groups.values()),'interpretation':'Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.'}}

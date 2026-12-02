@@ -1,0 +1,54 @@
+"""Source-backed Touch 1 profile integration, corruption, reset and reconstruction."""
+import os,sys,tempfile
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from jitk_ladybug import Kit
+from deterministic_enrichment import Worker
+
+def settle(k):
+    w=Worker()
+    for _ in range(100):
+        state=w.step(k)
+        if state['state']=='idle': return
+        assert state['state']=='working',state
+    raise AssertionError('worker did not settle')
+
+def main():
+    assert os.environ.get('JITK_LADYBUG_MODEL_PATH'),'real local model required'
+    with tempfile.TemporaryDirectory() as t:
+        home=Path(t); root=home/'originals'; root.mkdir()
+        a=root/'a.md'; a.write_text('# Network\n\n'+'Router Ethernet switching IP address.\n\n'*80)
+        k=Kit(home/'work.lbdb',root,'work',True)
+        try:
+            assert k.scan()['status']=='complete'
+            ids={r['id'] for r in k.records()}
+            assert k.q('MATCH (n:JItem) WHERE n.active=true RETURN sum(n.touch)')==[[0]]
+            settle(k)
+            assert {r['id'] for r in k.records()}==ids
+            b=root/'z.md'; b.write_text('# Budget\n\nFinancial forecasting and annual revenue.')
+            a.write_text('Stale original')
+            assert k.scan('z.md')['status']=='complete'
+            settle(k)
+            fresh=k.search('financial budget','semantic_vector',source_prefix='z.md')
+            assert fresh,fresh
+            id=fresh[0]['id']
+            result=k.search('financial budget','ngram_vector',source_prefix='z.md')
+            assert result
+            with k.tx(): k.q('MATCH (n:JItem {id:$id}) SET n.semanticVec=CAST($v AS FLOAT[256])',id=id,v=[0.0]*256)
+            assert 'candidate_semantic_invalid' in k.verify_record(id),k.verify_record(id)
+            assert k.maintain('z.md')['health']=='issues'
+            assert k.maintain('z.md',apply=True)['health']['health']=='ok'
+            assert 'candidate_semantic_invalid' not in k.verify_record(id)
+            with k.tx(): k.q('MATCH (n:JItem) WHERE n.sourceKey=\'z.md\' SET n.vec=NULL')
+            for method in ('ngram_vector','semantic_vector'):
+                for metric in ('cosine','distance','dot_product','inner_product'):
+                    assert k.search('financial budget',method,source_prefix='z.md',vector_metric=metric),(method,metric)
+            k.reset_enrichment('z.md','reset_enrichment_ladybug',ids=[id])
+            settle(k)
+            assert id not in [x['id'] for x in k.search('financial budget','semantic_vector',source_prefix='z.md')]
+            assert k.resolve(id)['status']=='exact'
+            k.enrich_deterministic(id); settle(k)
+            assert id in [x['id'] for x in k.search('financial budget','semantic_vector',source_prefix='z.md')]
+            print('PASS Touch 0, same identities, fresh source behind stale source, profiles, native metrics, corruption repair, reset, reconstruction')
+        finally:k.close()
+if __name__=='__main__':main()

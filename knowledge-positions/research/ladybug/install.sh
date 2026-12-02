@@ -148,6 +148,15 @@ if [ "$selected" = 0 ] && [ "$action" != keep ]; then
   echo 'Selected database is missing; overwrite or refresh cannot proceed.' >&2
   exit 1
 fi
+# Prepare and verify the pinned model before stopping an existing owner.
+# This conditional also preserves explicit installation of an older release.
+semantic_expected_space=
+if [ -f "$kit/model_artifact.py" ]; then
+  JITK_LADYBUG_MODEL_PATH="$(uv run --no-project --python 3.12 python "$kit/model_artifact.py" "$state")"
+  JITK_LADYBUG_MODEL_DIGEST="$(uv run --no-project --python 3.12 python -c 'import sys; sys.path.insert(0,sys.argv[1]); from model_artifact import MODEL_DIGEST; print(MODEL_DIGEST)' "$kit")"
+  export JITK_LADYBUG_MODEL_PATH JITK_LADYBUG_MODEL_DIGEST
+  echo "Static semantic model verified: $JITK_LADYBUG_MODEL_DIGEST"
+fi
 if "${service_python[@]}" available "$state" "$JITK_DB"; then
   "${service_python[@]}" stop-others "$state" "$JITK_DB" "$others"
 fi
@@ -164,6 +173,24 @@ if VERSION != expected or version("jitk-ladybug") != expected:
     raise SystemExit("Installed package identity does not match the selected release")
 print("Installed Ladybug JITK version:", VERSION)
 PY_VERSION
+if [ -f "$kit/model_artifact.py" ]; then
+  semantic_expected_space="$("$UV_TOOL_DIR/jitk-ladybug/bin/python" - <<'PY_MODEL'
+import sys
+from pathlib import Path
+import jitk_ladybug_runtime
+sys.path.insert(0, str(Path(jitk_ladybug_runtime.__file__).parent))
+from model_artifact import MODEL_SPACE
+from proximity_candidates import configured_model
+model=configured_model()
+if model is None or model.space != MODEL_SPACE:
+    raise SystemExit("Installed static semantic model unavailable or incompatible")
+probe=model.encode(["network switch address"])[0]
+if probe["status"] != "known" or probe["dimensions"] != 256 or probe["space"] != MODEL_SPACE:
+    raise SystemExit("Installed static semantic encoder probe failed")
+print(MODEL_SPACE)
+PY_MODEL
+)"
+fi
 # A fresh shell may already have the path even if this invoking shell predates it.
 if ! "${SHELL:-/bin/bash}" -lc 'case ":$PATH:" in *":$UV_TOOL_BIN_DIR:"*) exit 0;; *) exit 1;; esac'; then
   uv tool update-shell
@@ -207,7 +234,7 @@ if [ "$choice" = 4 ] && [ "$fresh_name" != - ]; then
 fi
 # Verify the installed native database and actual stdio MCP before registering.
 if [ "$selected" = 1 ]; then
-"$(uv tool dir)/jitk-ladybug/bin/python" - "$bin" <<'PY'
+"$(uv tool dir)/jitk-ladybug/bin/python" - "$bin" "$semantic_expected_space" <<'PY'
 import asyncio, os, sys
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -223,6 +250,10 @@ async def probe():
             actual = result.structured_content["data"]["identity"]["implementation_version"]
             if actual != version("jitk-ladybug"):
                 raise RuntimeError("Native MCP version does not match the installed package")
+            if sys.argv[2]:
+                profiles = result.structured_content["data"]["profiles"]
+                if not any(p.get("method")=="semantic_vector" and p.get("space")==sys.argv[2] and p.get("dimensions")==256 and p.get("available") is True for p in profiles):
+                    raise RuntimeError("Native MCP does not advertise the verified semantic profile")
             print("Ladybug MCP", actual, "—", len(tools.tools), "tools")
 asyncio.run(probe())
 PY
@@ -258,7 +289,7 @@ for client in codex claude antigravity; do
 done
 fi
 if [ "$managed" = 1 ] && [ "$selected_ready" = 1 ]; then
-  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/install_probe.py" "$bin" "$port" || restart_failed=1
+  "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/install_probe.py" "$bin" "$port" "$semantic_expected_space" || restart_failed=1
 fi
 # Let native owners settle, then use the same authenticated service-status
 # check for every configured domain, including ones inactive before upgrade.

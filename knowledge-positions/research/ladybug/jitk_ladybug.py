@@ -1206,23 +1206,39 @@ class Kit:
         try: return search(self,query,'hybrid',options)
         finally:
             self.remote_cache.clear(); self.remote_observation_cache.clear(); self.remote_fetch_budget=None
-    def search(self,query: str,method: str='lexical',limit: int=50,source_prefix='',kind=None):
+    def search(self,query: str,method: str='lexical',limit: int=50,source_prefix='',kind=None,vector_metric='cosine',diagnostics=None):
         if not 1<=limit<=200: raise ValueError('invalid limit')
         filters=' AND n.sourceKey STARTS WITH $prefix'+(' AND n.kind=$kind' if kind else '')
         params={'prefix':source_prefix,**({'kind':kind} if kind else {})}
-        if method in ('ngram_vector','semantic_vector'):
-            from proximity_candidates import query_profile
-            col,dim,space,v=query_profile(method,query)
-            if v is None: return []
-            scope=' AND n.semanticSpace=$space' if method=='semantic_vector' else ''
-            if scope: params['space']=space
-            rows=self.q(f'MATCH (n:JItem) WHERE n.active=true AND n.candidateInput=n.logicalHash AND n.{col} IS NOT NULL'+scope+filters+f' RETURN n.id,array_cosine_similarity(n.{col},CAST($v AS FLOAT[{dim}])) AS score ORDER BY score DESC,n.id LIMIT $limit',v=v,limit=limit,**params)
-            return [{'id':i,'score':s,'method':method,'currency':'exact'} for i,s in rows if s>0 and self.resolve(i)['status']=='exact']
-        if method=='vector':
-            v=vector(query)
-            if v is None: return []
-            rows=self.q('MATCH (n:JItem) WHERE n.active=true AND n.vec IS NOT NULL'+filters+' RETURN n.id,array_cosine_similarity(n.vec,CAST($v AS FLOAT[512])) AS score ORDER BY score DESC LIMIT $limit',v=v,limit=limit,**params)
-            return [{'id':i,'score':s,'method':method,'currency':self.resolve(i)['status']} for i,s in rows if s>0]
+        if method in ('vector','ngram_vector','semantic_vector'):
+            metrics={'cosine':'array_cosine_similarity','distance':'array_distance','dot_product':'array_dot_product','inner_product':'array_inner_product'}
+            if vector_metric not in metrics: raise ValueError('unsupported_vector_metric')
+            if method=='vector': col,dim,space,v='vec',512,SPACE,vector(query)
+            else:
+                from proximity_candidates import query_profile
+                col,dim,space,v=query_profile(method,query)
+            if v is None:
+                if diagnostics is not None and space is None: diagnostics['unavailable']=True
+                return []
+            scope='' if method=='vector' else ' AND n.candidateInput=n.logicalHash'
+            if method=='semantic_vector': scope+=' AND n.semanticSpace=$space'; params['space']=space
+            # Verify a bounded page of candidates rather than letting stale best
+            # hits monopolize the requested result limit.
+            budget=max(200,limit*8)
+            order='ASC' if vector_metric=='distance' else 'DESC'
+            rows=self.q(f'MATCH (n:JItem) WHERE n.active=true AND n.{col} IS NOT NULL'+scope+filters+f' RETURN n.id,{metrics[vector_metric]}(n.{col},CAST($v AS FLOAT[{dim}])) AS raw ORDER BY raw {order},n.id LIMIT $budget',v=v,budget=budget+1,**params)
+            hits=[]; stale=0; invalid=0
+            for i,raw in rows[:budget]:
+                if raw is None or not math.isfinite(raw): invalid+=1; continue
+                score=max(0.,min(1.,1.-raw/2 if vector_metric=='distance' else raw))
+                if score<=0: continue
+                currency=self.resolve(i)['status']
+                if currency!='exact': stale+=1; continue
+                hits.append({'id':i,'score':score,'raw_score':raw,'method':method,'currency':currency})
+                if len(hits)>=limit: break
+            if diagnostics is not None:
+                diagnostics.update(stale_excluded=stale,invalid_excluded=invalid,candidate_bound_reached=len(rows)>budget,metric=vector_metric)
+            return hits
         if method not in ('lexical','exact','location'): raise ValueError('unsupported_method')
         if method=='exact':
             return [{'id':r['id'],'method':method,'currency':self.resolve(r['id'])['status']} for r in [r for r in self.exact_matches(query) if r['source']['key'].startswith(source_prefix) and (kind is None or r['kind']==kind)][:limit]]
@@ -1259,6 +1275,8 @@ class Kit:
         if r['lifecycle']['touch']==0: r['lifecycle']['touch']=1
         self.save(r)
         self.q('MATCH (n:JItem {id:$id}) SET n.vec=CAST($v AS FLOAT[512])',id=r['id'],v=v)
+        from proximity_candidates import publish_profiles
+        publish_profiles(self,r)
     def enrich_deterministic(self,id: str):
         return self._enrich_deterministic(id,self.get(id))
     def deterministic_group_edge(self,r,obs=None,groups=None):
@@ -1284,11 +1302,16 @@ class Kit:
             raise ValueError('corrupt_record')
         if p and (p['status']!='known' or (p==r['proximity'] and self.vector_ok(r))): p=None
         if not edge and p is None:
+            if r['lifecycle']['touch']>0:
+                from proximity_candidates import publish_profiles
+                with self.tx(): publish_profiles(self,r)
             # No access delta, no touch. Even an explicit request may be an
             # assessed no-op; never manufacture a vector from a filename.
             if r['lifecycle']['touch']==0:
                 with self.tx():
                     self.q('MATCH (n:JItem {id:$id}) WHERE n.deterministicAssessment IS NULL OR n.deterministicAssessment<>$rule SET n.deterministicAssessment=$rule',id=id,rule=RULE)
+                    from proximity_candidates import publish_profiles
+                    publish_profiles(self,r)
             return {'status':'unchanged','reason':'no_useful_delta'}
         with self.tx():
             if edge:
@@ -1299,6 +1322,8 @@ class Kit:
             if p is not None:
                 self.q('MATCH (n:JItem {id:$id}) SET n.vec=CAST($v AS FLOAT[512])',id=id,v=p['vector'])
             self.q('MATCH (n:JItem {id:$id}) SET n.deterministicAssessment=$rule',id=id,rule=RULE)
+            from proximity_candidates import publish_profiles
+            publish_profiles(self,r)
         return {'status':'complete','id':id,'touch':r['lifecycle']['touch'],'llm_calls':0}
     def attached_findings(self,where='',params=None):
         for id,version,record in self.q('MATCH (n:JItem)'+where+' RETURN n.id,n.version,n.record',**(params or {})):
@@ -1446,18 +1471,18 @@ class Kit:
         actual=self.q('MATCH (n:JItem {id:$id}) RETURN n.vec',id=r['id'])[0][0]
         return self.vector_matches(r,actual)
     def audit_snapshot(self):
-        rows=self.q('MATCH (n:JItem) WHERE n.active=true RETURN '+SELECT+',n.vec ORDER BY n.sourceKey')
-        records={}; vectors={}; problems=[]; source_keys={}
+        rows=self.q('MATCH (n:JItem) WHERE n.active=true RETURN '+SELECT+',n.vec,n.candidateInput,n.ngramVec,n.semanticVec,n.semanticSpace,n.deterministicAssessment ORDER BY n.sourceKey')
+        records={}; vectors={}; profiles={}; problems=[]; source_keys={}
         cache={}
         for row in rows:
-            id,key=row[:2]; vec=row[-1]
+            id,key=row[:2]; vec=row[-6]; profiles[id]=tuple(row[-5:])
             source_keys[id]=key
             try:
-                r=self.unpack_row(row[:-1],cache)
+                r=self.unpack_row(row[:-6],cache)
                 if not isinstance(r,dict) or r.get('id')!=id or not {'source','location','relations','proximity','evidence','native','findings'}<=r.keys():
                     raise ValueError('invalid record shape')
                 records[id]=r; vectors[id]=vec
-                stored=dict(zip(NAMES,row[:-1])); extra=nullable(stored['record'])
+                stored=dict(zip(NAMES,row[:-6])); extra=nullable(stored['record'])
                 if (stored['kind']!='source' and stored['lexical'] or stored['searchable'] or
                     'vector' in extra.get('proximity',{}) or extra.get('relations') or
                     any(f.get('evidence_refs') and 'evidence_id' in f for f in extra.get('findings',[]))):
@@ -1484,7 +1509,7 @@ class Kit:
                 links[a].add(canonical);links[b].add(canonical)
             except (ValueError,TypeError):
                 problems.append({'id':a,'target':b,'source_key':source_keys.get(a),'issue':'corrupt_edge_payload'})
-        return {'records':records,'vectors':vectors,'links':links,'raw':{},'problems':problems,'source_keys':source_keys,'unresolved_ids':{f['id'] for f in self.unresolved_retained()}}
+        return {'records':records,'vectors':vectors,'profiles':profiles,'links':links,'raw':{},'problems':problems,'source_keys':source_keys,'unresolved_ids':{f['id'] for f in self.unresolved_retained()}}
     def snapshot_state(self,r,snapshot):
         key=r['source']['key']; rawcache=snapshot['raw']
         if key not in rawcache:
@@ -1517,11 +1542,11 @@ class Kit:
             if not any(x.get('operation_id')==op and x['issue']=='unresolved_discovery_evidence' for x in issues):
                 issues.append({'id':event['id'],'issue':'unresolved_discovery_evidence','operation_id':op})
 
-        verification_cache={}; already=set(); edge_repairs=[]; vector_repairs=[]
+        verification_cache={}; already=set(); edge_repairs=[]; vector_repairs=[]; profile_repairs=[]
         # A matching byte span alone does not establish that the recorded KP,
         # access descriptor, or declaration is correct. Diagnose independently
         # before deciding which missing/invalid physical projections to repair.
-        physical_faults={'missing_edge','missing_observed_edge','missing_discovery_edge','missing_or_invalid_vector'}
+        physical_faults={'missing_edge','missing_observed_edge','missing_discovery_edge','missing_or_invalid_vector','candidate_profile_stale','candidate_profile_unbound','candidate_ngram_invalid','candidate_semantic_invalid','candidate_semantic_space_mismatch'}
         problem_ids={p.get('id') for p in snapshot['problems']}
         verified={}
         def profile_valid(r):
@@ -1547,6 +1572,12 @@ class Kit:
                 # unexpected access simply because a declaration is absent.
                 if apply and integrity_ok and verify_access(id) and r['lifecycle']['touch']>0 and r['proximity'].get('status')=='known':
                     vector_repairs.append((id,r['proximity'].get('vector')))
+            from proximity_candidates import audit_profiles
+            faults=audit_profiles(self,r,snapshot['profiles'][id]) if state=='exact' else []
+            if faults:
+                issues.extend({'id':id,'issue':fault} for fault in faults)
+                if apply and integrity_ok and verify_access(id) and set(faults)<=physical_faults:
+                    profile_repairs.append(r)
             actual=snapshot['links'][id]
             for edge in r['relations']:
                 if dump(edge) not in actual:
@@ -1563,12 +1594,14 @@ class Kit:
             for issue in sorted(verified[id][1] if id in verified else self.verify_record(id,verification_cache,snapshot)):
                 if (r['id'],issue) not in already: issues.append({'id':r['id'],'issue':issue});already.add((r['id'],issue))
         if apply:
-            if edge_repairs or vector_repairs:
+            if edge_repairs or vector_repairs or profile_repairs:
                 with self.tx(bulk=bool(edge_repairs)):
                     copy_table(self.c,'JEdge',edge_repairs,EDGE_SCHEMA)
                     # Use native vector-array updates in one transaction.
                     for id,v in vector_repairs:
                         self.q('MATCH (n:JItem {id:$id}) SET n.vec=CAST($v AS FLOAT[512])',id=id,v=v)
+                    from proximity_candidates import publish_profiles
+                    for r in profile_repairs: publish_profiles(self,r)
             # Routine replay is limited to source-lifecycle retention, never an
             # intentional reset or an ambiguous legacy archive. Verify all
             # potential destinations independently, ignoring only the retained
@@ -1581,7 +1614,7 @@ class Kit:
                               and not (set(self.verify_record(id,verification_cache,replay_snapshot))-physical_faults)
                               and profile_valid(r)}
                 replay=self.reconcile_lifecycle(self.lifecycle_anchors([key]),retained,[key],[],routine_verified=verified_ids)
-            if edge_repairs or vector_repairs or replay['relinked_findings'] or replay['deterministic_restored']:
+            if edge_repairs or vector_repairs or profile_repairs or replay['relinked_findings'] or replay['deterministic_restored']:
                 self.checkpoint_if_needed(force=True)
             health=self.maintain(scope)
             return {'before':issues,'after':health['issues'],'health':health,**replay}
@@ -1620,7 +1653,7 @@ class Kit:
                 self.q("UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.record=CAST(row.record AS "+VALUE_DDL+"),n.machineHash=row.machineHash,n.logicalHash=row.logicalHash,n.touch=0,n.vec=NULL,n.ngramVec=NULL,n.semanticVec=NULL,n.candidateInput=NULL,n.semanticSpace=NULL,n.searchable=''",rows=rows)
             from deterministic_enrichment import DEFERRED
             for start in range(0,len(deferred_ids),512):
-                self.q('MATCH (n:JItem) WHERE n.id IN $ids SET n.deterministicAssessment=$marker',ids=deferred_ids[start:start+512],marker=DEFERRED)
+                self.q('MATCH (n:JItem) WHERE n.id IN $ids SET n.deterministicAssessment=$marker,n.ngramVec=NULL,n.semanticVec=NULL,n.candidateInput=NULL,n.semanticSpace=NULL',ids=deferred_ids[start:start+512],marker=DEFERRED)
             self.defer_reset_retained([self.key(self.path(scope))],ids,owner_only=True)
         return {'status':'complete','durable_findings_retained':True}
     def prepare_reset_dependencies(self,scopes,anchors,events,unresolved=False):
@@ -1800,6 +1833,10 @@ class Kit:
             text=self.search_text(r)
             if r['proximity'].get('space')!=SPACE or r['proximity'].get('input_sha256')!=sha(text) or r['proximity'].get('vector')!=vector(text): issues.append('vector_profile_mismatch')
         if not (self.vector_matches(r,snapshot['vectors'][id]) if snapshot is not None else self.vector_ok(r)): issues.append('missing_or_invalid_vector')
+        if status=='exact':
+            from proximity_candidates import audit_profiles
+            profile=snapshot['profiles'][id] if snapshot is not None else tuple(self.q('MATCH (n:JItem {id:$id}) RETURN n.candidateInput,n.ngramVec,n.semanticVec,n.semanticSpace,n.deterministicAssessment',id=id)[0])
+            issues.extend(audit_profiles(self,r,profile))
         return sorted(set(issues))
     def export_okf(self,id: str):
         r=self.get(id)

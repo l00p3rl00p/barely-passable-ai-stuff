@@ -17,3 +17,13 @@ Test command: PYTHONPATH=<installed dependencies> JITK_TEST_MODEL_PATH=<local mo
 Existing Ladybug uses a single lexical profile and fixed FLOAT[512] column. Do not overwrite or relabel that space. Native typed storage, retrieval profile selection, migration and derived refresh of existing Touch 1/2/3 records, source invalidation, accepted finding replay, reset/deferred semantics, audit, export and MCP capability/coverage need consistent integration in the existing runtime. The candidate module does not yet run in the hosted Touch 1 worker. Preserve Touch 0 and all incumbent methods. No mandatory model download at runtime; use pinned local artifact and explicit typed unavailability. Run full native corpus/chaos/red-team/ORT acceptance before promotion.
 
 The branch is intentionally unpromoted. The existing roadmap is the authority for this bounded goal.
+
+## Production-runtime integration — 0.6.33rc1
+
+The two candidate encoders now run in the existing Touch 1 worker alongside the incumbent lexical profile. The same native JItem owns the derived arrays, bound to its logical hash. Touch 0 remains independent; no generative calls or runtime downloads. Model2Vec 0.11.0 uses the installer-pinned official model revision bf8b056651a2c21b8d2565580b8569da283cab23.
+
+The MCP exposes ngram_vector and semantic_vector independently and in hybrid methods, with cosine, distance, dot_product and inner_product selection. Coverage reports assessed no-vector positions, pending work, deferred reset, stale profile binding and model unavailability. Exact source verification excludes stale hits. Native maintenance detects altered derived profile vectors and reconstructs them from verified canonical evidence; explicit reset removes the arrays and defers reassessment until authorized.
+
+Executed: source-backed native test_touch1_profiles.py passed Touch 0, canonical identity, new source behind stale source, eight profile/metric combinations, deliberately corrupted semantic vector detection and repair, explicit reset and reconstruction. Independent installed 0.6.33rc1 Mini run reproduced the same result. The existing test_touch1_worker.py passed its native, hosted MCP and persistent CLI groups. Official artifact acquisition, digest check, offline reuse, actual encoder smoke and generated managed-service environment regression passed.
+
+Release candidate identity is distinct from frozen 0.6.32. Operational acceptance and independent review findings are separate from engineering success; do not promote default release until each gate passes on the same final revision. No live customer database was touched.

@@ -1,7 +1,7 @@
-"""Candidate Touch 1 proximity encoders; no storage, no network, no LLM.
+"""Touch 1 derived proximity profiles; no external store, no network, no LLM.
 
 These are derived-access profiles, not additional knowledge identities.
-Keep the release lexical profile unchanged until native integration passes.
+The established legacy lexical profile remains a separate discovery method.
 """
 from collections import Counter
 from hashlib import blake2b, sha256
@@ -91,6 +91,8 @@ import os
 def _model(path,digest):
     model=StaticSemantic(path,digest)
     if model.library_version!='0.11.0': raise ValueError('unsupported Model2Vec version')
+    probe=model.encode(['semantic model dimensional validation'])[0]
+    if probe['dimensions']!=256 or probe['vector'] is None: raise ValueError('unsupported Model2Vec dimensions')
     return model
 
 def configured_model():
@@ -98,7 +100,7 @@ def configured_model():
     digest=os.environ.get('JITK_LADYBUG_MODEL_DIGEST')
     if not path or not digest: return None
     try: return _model(path,digest)
-    except (OSError,ValueError,ImportError,RuntimeError): return None
+    except (OSError,ValueError,ImportError,RuntimeError,TypeError,KeyError): return None
 
 def query_profile(method,text):
     if method=='ngram_vector': return 'ngramVec',512,LEXICAL_SPACE,lexical_ngram(text)
@@ -108,40 +110,164 @@ def query_profile(method,text):
     if p['dimensions']!=256: raise ValueError('unsupported Model2Vec dimensions')
     return 'semanticVec',256,model.space,p['vector']
 
-def availability(k,method,prefix='',kind=None):
-    col,dim,space,_=query_profile(method,'')
-    if space is None: return ['semantic model unavailable; configure pinned local artifact']
+def profile_descriptors():
+    model=configured_model()
+    return [
+        {"space":LEXICAL_SPACE,"dimensions":512,"method":"ngram_vector","available":True},
+        {"space":model.space if model else None,"dimensions":256,"method":"semantic_vector","available":model is not None}
+    ]
+
+def profile_coverage(k,method,prefix='',kind=None):
+    from deterministic_enrichment import DEFERRED
+    model=configured_model() if method=='semantic_vector' else None
+    col='semanticVec' if method=='semantic_vector' else 'ngramVec'
     params={'prefix':prefix}
     scope=' AND n.sourceKey STARTS WITH $prefix'
     if kind: scope+=' AND n.kind=$kind'; params['kind']=kind
-    extra=' OR n.semanticSpace IS NULL OR n.semanticSpace<>$space' if method=='semantic_vector' else ''
-    if extra: params['space']=space
-    missing=k.q(f'MATCH (n:JItem) WHERE n.active=true'+scope+f' AND (n.{col} IS NULL OR n.candidateInput IS NULL OR n.candidateInput<>n.logicalHash'+extra+') RETURN count(n)',**params)[0][0]
-    return [f'{missing} active scoped positions without matching {method} profile'] if missing else []
+    counts={'available':0,'assessed_no_vector':0,'pending':0,'deferred':0,'unavailable':0,'stale_profiles':0}
+    params['deferred']=DEFERRED; params['space']=model.space if model else ''
+    rows=k.q('MATCH (n:JItem) WHERE n.active=true'+scope+
+             f' RETURN n.deterministicAssessment=$deferred,n.candidateInput IS NULL,n.candidateInput=n.logicalHash,n.semanticSpace=$space,n.{col} IS NOT NULL,count(n)',**params)
+    for deferred,unassessed,bound,matching_space,has_vector,count in rows:
+        if deferred: bucket='deferred'
+        elif method=='semantic_vector' and model is None: bucket='unavailable'
+        elif unassessed: bucket='pending'
+        elif not bound: bucket='stale_profiles'
+        elif method=='semantic_vector' and not matching_space: bucket='pending'
+        elif has_vector: bucket='available'
+        else: bucket='assessed_no_vector'
+        counts[bucket]+=count
+    limitations=[]
+    if counts['unavailable'] or method=='semantic_vector' and model is None:
+        limitations.append('semantic model unavailable; configure pinned local artifact')
+    for bucket in ('pending','deferred','stale_profiles'):
+        if counts[bucket]: limitations.append(f"{counts[bucket]} active scoped positions {bucket} for {method}")
+    return {**counts,'limitations':limitations}
 
-def backfill(k):
-    # Same owner and canonical JItem; do not change identity or logical evidence.
-    # Select only already established, bounded Touch 1 vector entry points.
+def availability(k,method,prefix='',kind=None):
+    return profile_coverage(k,method,prefix,kind)['limitations']
+
+_CONFIGURED=object()
+
+def expected_profiles(r,model=_CONFIGURED):
+    """Derive from canonical evidence, not from existence of the legacy vector."""
+    from deterministic_enrichment import record_vector_candidate
+    from jitk_ladybug import knowledge_input
+    model=configured_model() if model is _CONFIGURED else model
+    space=model.space if model else None
+    if not record_vector_candidate(r):
+        return None,None,space
+    text=knowledge_input(r)
+    # The admission span is bounded in the established eligibility rule.
+    # Findings may expand the actual access input; cap that deterministic input.
+    if len(text.encode('utf-8'))>32768: return None,None,space
+    ngram=lexical_ngram(text)
+    semantic=model.encode([text])[0] if model else None
+    if semantic and semantic['dimensions']!=256: raise ValueError('unsupported Model2Vec dimensions')
+    return ngram,semantic['vector'] if semantic else None,space
+
+def publish_rows(k,rows):
+    """Native transaction owned by caller, mark every assessed no-op as well."""
+    if not rows: return
+    # Avoid parameter typing of lists mixing arrays and null values.
+    # Stage the shared logical binding and then publish populated arrays.
+    for model_available in (True,False):
+        markers=[{'id':i,'digest':d} for i,d,_,_,space in rows if (space is not None)==model_available]
+        if not markers: continue
+        # An unavailable encoder is not contrary evidence. Preserve previously
+        # derived semantic access only when it is bound to the same input.
+        semantic=('n.semanticVec=NULL,n.semanticSpace=NULL' if model_available else
+                  'n.semanticVec=CASE WHEN n.candidateInput=row.digest THEN n.semanticVec ELSE NULL END,'
+                  'n.semanticSpace=CASE WHEN n.candidateInput=row.digest THEN n.semanticSpace ELSE NULL END')
+        k.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) WHERE n.active=true AND n.logicalHash=row.digest SET n.ngramVec=NULL,'+semantic+',n.candidateInput=row.digest',rows=markers)
+    for col,dim,idx in [('ngramVec',512,2),('semanticVec',256,3)]:
+        vectors=[{'id':r[0],'digest':r[1],'vector':r[idx]} for r in rows if r[idx] is not None]
+        if vectors:
+            k.q(f'UNWIND $rows AS row MATCH (n:JItem {{id:row.id}}) WHERE n.active=true AND n.logicalHash=row.digest SET n.{col}=CAST(row.vector AS FLOAT[{dim}])',rows=vectors)
+    spaces=[{'id':i,'digest':d,'space':s} for i,d,_,_,s in rows if s is not None]
+    if spaces:
+        k.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) WHERE n.active=true AND n.logicalHash=row.digest SET n.semanticSpace=row.space',rows=spaces)
+
+def publish_profiles(k,r):
+    """Caller must already validate the source and open the native transaction."""
+    digest=r['evolution']['logical_sha256']
+    publish_rows(k,[(r['id'],digest,*expected_profiles(r))])
+
+def _vector_matches(actual,expected):
+    if actual is None or expected is None: return actual is None and expected is None
+    return len(actual)==len(expected) and all(math.isfinite(a) and abs(a-b)<=2e-6 for a,b in zip(actual,expected))
+
+def audit_profiles(k,r,stored):
+    """Verify previously assessed access against original-derived canonical record.
+
+    Pending migration is a coverage condition, not corruption; compromised
+    published access is an integrity issue. An unavailable model is a coverage
+    limitation, not permission to destroy the persisted derived profile.
+    """
+    from deterministic_enrichment import DEFERRED
+    if stored is None: return []
+    binding,ngram,semantic,space,marker=stored
+    if marker==DEFERRED:
+        return ['candidate_profile_deferred'] if any(v is not None for v in (binding,ngram,semantic,space)) else []
+    if binding is None:
+        return ['candidate_profile_unbound'] if any(v is not None for v in (ngram,semantic,space)) else []
+    if binding!=r['evolution']['logical_sha256']: return ['candidate_profile_stale']
+    a,b,s=expected_profiles(r)
+    issues=[]
+    if not _vector_matches(ngram,a): issues.append('candidate_ngram_invalid')
+    if s is not None:
+        if space==s and not _vector_matches(semantic,b): issues.append('candidate_semantic_invalid')
+        elif space!=s and semantic is not None: issues.append('candidate_semantic_space_mismatch')
+    elif semantic is not None:
+        if not space or len(semantic)!=256 or not all(math.isfinite(v) for v in semantic) or abs(sum(v*v for v in semantic)-1)>1e-4:
+            issues.append('candidate_semantic_invalid')
+    return issues
+
+def backfill(k,worker):
+    """Bounded migration of already assessed positions; shares worker owner.
+
+    A stale source is retried later and excluded for this worker's next step;
+    its positions cannot starve unrelated sources. No Touch counter advances.
+    """
+    from deterministic_enrichment import RULE,DEFERRED,BATCH
+    from jitk_ladybug import sha,dump
+    from native_observations import stable_unit
+    from time import monotonic
     model=configured_model()
     condition='n.candidateInput IS NULL OR n.candidateInput<>n.logicalHash'
-    params={}
+    params={'rule':RULE,'deferred':DEFERRED,'skip':list(worker.blocked)}
     if model:
         condition+=' OR n.semanticSpace IS NULL OR n.semanticSpace<>$space'
         params['space']=model.space
-    rows=k.q('MATCH (n:JItem) WHERE n.active=true AND n.touch>=1 AND n.vec IS NOT NULL AND ('+condition+') RETURN n.id,n.logicalHash LIMIT 32',**params)
+    predicate='n.active=true AND (n.touch>=1 OR n.deterministicAssessment=$rule) AND (n.deterministicAssessment IS NULL OR n.deterministicAssessment<>$deferred) AND ('+condition+')'
+    rows=k.q('MATCH (n:JItem) WHERE '+predicate+' AND NOT n.sourceKey IN $skip RETURN n.sourceKey,n.version,n.nativeId LIMIT 1',**params)
     if not rows: return 0
-    from jitk_ladybug import knowledge_input
-    changes=[]
-    for i,digest in rows:
-        if k.resolve(i)['status']!='exact': continue
-        r=k.get(i)
-        text=knowledge_input(r)
-        if len(text.encode())>32768: continue
-        p=lexical_ngram(text)
-        q=model.encode([text])[0] if model else None
-        if q and q['dimensions']!=256: raise ValueError('unsupported Model2Vec dimensions')
-        changes.append((i,digest,p,q))
-    with k.tx():
-        for i,digest,p,q in changes:
-            k.q('MATCH (n:JItem {id:$id}) WHERE n.active=true AND n.logicalHash=$digest SET n.ngramVec=CAST($v AS FLOAT[512]),n.semanticVec=CAST($s AS FLOAT[256]),n.candidateInput=$digest,n.semanticSpace=$space',id=i,digest=digest,v=p,s=q['vector'] if q else None,space=q['space'] if q else None)
-    return len(changes)
+    key,version,ref=rows[0]
+    try:
+        if worker.context is None or worker.context['file_identity']!=k.file_identity or (worker.context['key'],worker.context['version'],worker.context['ref'])!=(key,version,ref):
+            worker.context=worker.prepare(k,key,version,ref)
+        ctx=worker.context
+        params.pop('skip'); params.update(key=key,v=version,ref=ref)
+        batch=k.q('MATCH (n:JItem) WHERE '+predicate+' AND n.sourceKey=$key AND n.version=$v AND n.nativeId=$ref RETURN n.id,n.logicalHash,n.unitKey LIMIT '+str(BATCH),**params)
+        changes=[]
+        for i,digest,unit in batch:
+            r=k.get(i)
+            u=ctx['units'].get(unit)
+            if u is None or u['span']!=r['location']['span'] or u['kind']!=r['kind']:
+                raise ValueError('corrupt_record')
+            span=u['span']
+            if span and sha(ctx['raw'][span[0]:span[1]])!=r['evidence']['span_sha256']: raise ValueError('corrupt_record')
+            body=ctx['raw'][span[0]:span[1]] if span else None
+            values={'name':u['name'],'lexical':body.decode('utf-8',errors='replace') if body is not None and ctx['text_output'] else ''}
+            author=sha(dump({'kind':u['kind'],'values':values,'native':stable_unit(u['native'])}))
+            machine=sha(dump(r['findings']))
+            if (r['values']!=values or r['evolution']['author_sha256']!=author or r['evolution']['machine_sha256']!=machine
+                    or r['evolution']['logical_sha256']!=digest or digest!=sha(dump([author,machine]))):
+                raise ValueError('corrupt_record')
+            changes.append((i,digest,*expected_profiles(r,model)))
+        with k.tx(): publish_rows(k,changes)
+        return len(changes)
+    except (ValueError,OSError,RuntimeError,TypeError,KeyError):
+        worker.context=None
+        worker.blocked[key]=monotonic()+60
+        return -1

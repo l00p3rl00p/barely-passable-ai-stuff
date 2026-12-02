@@ -61,6 +61,7 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
 # Upgrade persists explicit settings on the selected owner and never inherits
 # those settings on other restarted database owners.
 from managed_service import configured_environment
+from model_artifact import MODEL_DIGEST, model_path
 with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
     state=Path(t)/'state'; state.mkdir()
     a=state/'a.lbdb'; b=state/'b.lbdb'; a.touch(); b.touch()
@@ -74,7 +75,7 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
             readers_b='{"other.example":{"argv":["curl","{url}"]}}'
             with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'0','JITK_LADYBUG_REMOTE_HOSTS':'other.example','JITK_LADYBUG_SOURCE_READERS':readers_b,'JITK_LADYBUG_QUERY_TIMEOUT_MS':'80000','JITK_LADYBUG_QUERY_PROFILE':'0'}):
                 other.start(p)
-            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'1','JITK_LADYBUG_REMOTE_HOSTS':'one.example,two.example','JITK_LADYBUG_SOURCE_READERS':readers_a,'JITK_LADYBUG_QUERY_TIMEOUT_MS':'45000','JITK_LADYBUG_QUERY_PROFILE':'1'}):
+            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'1','JITK_LADYBUG_REMOTE_HOSTS':'one.example,two.example','JITK_LADYBUG_SOURCE_READERS':readers_a,'JITK_LADYBUG_QUERY_TIMEOUT_MS':'45000','JITK_LADYBUG_QUERY_PROFILE':'1','JITK_LADYBUG_MODEL_PATH':str(model_path(state)),'JITK_LADYBUG_MODEL_DIGEST':MODEL_DIGEST}):
                 owner.start(p)
                 other.start(p,inherit_policy=False)
             assert configured_environment(other.path,other.mac)['JITK_MCP_WORKSPACE']=='0'
@@ -84,6 +85,10 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
             assert configured_environment(other.path,other.mac)['JITK_LADYBUG_QUERY_PROFILE']=='0'
             assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_QUERY_TIMEOUT_MS']=='45000'
             assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_QUERY_PROFILE']=='1'
+            for service in (owner,other):
+                env=configured_environment(service.path,service.mac)
+                assert env['JITK_LADYBUG_MODEL_PATH']==str(model_path(state))
+                assert env['JITK_LADYBUG_MODEL_DIGEST']==MODEL_DIGEST
             with patch.dict(os.environ,{},clear=True):
                 owner.start(p)
             assert configured_environment(owner.path,owner.mac)['JITK_MCP_WORKSPACE']=='1'

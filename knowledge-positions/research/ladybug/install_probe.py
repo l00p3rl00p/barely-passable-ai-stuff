@@ -88,13 +88,21 @@ async def wait_ranked(session, args, timeout=600):
         result=await session.call_tool('search_ladybug',{**args,'options':{**args.get('options',{}),'cursor':cursor}})
     return result
 
-async def probe(binary, port):
+async def probe(binary, port, expected_space=None):
     import os
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
     async with stdio_client(StdioServerParameters(command=binary, args=['shared-proxy', port], env=dict(os.environ))) as (r, w):
         async with ClientSession(r, w) as session:
             await session.initialize()
+            if expected_space:
+                capability = await session.call_tool('capabilities_ladybug', {})
+                if capability.is_error or not capability.structured_content or capability.structured_content.get('outcome')!='completed':
+                    raise RuntimeError('Shared MCP capability verification failed')
+                profiles=capability.structured_content.get('data',{}).get('profiles',[])
+                if not any(p.get('method')=='semantic_vector' and p.get('space')==expected_space and p.get('dimensions')==256 and p.get('available') is True for p in profiles):
+                    raise RuntimeError('Shared MCP does not advertise the verified semantic profile')
+                print('Shared MCP static semantic profile verified')
             projects = await session.call_tool('list_projects_ladybug', {})
             if projects.is_error or not projects.structured_content or projects.structured_content.get('outcome') != 'completed':
                 raise RuntimeError('Shared MCP project discovery failed')
@@ -106,4 +114,4 @@ async def probe(binary, port):
 if __name__ == '__main__':
     import asyncio
     import sys
-    asyncio.run(probe(sys.argv[1], sys.argv[2]))
+    asyncio.run(probe(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv)>3 else None))
