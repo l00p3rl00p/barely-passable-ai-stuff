@@ -75,6 +75,8 @@ For the existing universal Rust scanner, target-specific emitter, KP writer, KP 
 
 ## Where this fits in Just-in-Time Knowledge
 
+JITK's value is expansive intelligence, not merely search precision: immediate answers, expanded understanding, generative new questions, transferable principles through exaptation and structural isomorphism, and ephemeral working understanding that brings order to complexity. Explore known knowns, unknown knowns, known unknowns, unknown unknowns and concept blindness. Combine, expand, focus and revisit KPs according to the use case; no fixed method or sequence, no guaranteed completeness or extra persistent knowledge representation.
+
 Start with [Understanding JITK — architecture, ingestion and independent retrieval](docs/jitk-architecture-and-ingestion.md). The core knowledge capabilities do not require an LLM; supported exact, graph, lexical, fuzzy and other operations can return results directly to a human or application.
 
 The canonical [native ingestion contract](contracts/native-ingestion.md) defines **Parse → Emit** and the Scanner → Neuron Connector → Storage architecture. Knowledge Positions processing is independent of that path.
