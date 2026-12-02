@@ -3,6 +3,7 @@ import fcntl
 import argparse, ast, base64, csv, hashlib, io, json, math, os, re, sys, time
 from pathlib import Path
 from contextlib import contextmanager
+from copy import copy
 from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
 import ladybug as lb
@@ -129,6 +130,26 @@ class Kit:
             self.lock.close()
     def q(self,query,**p):
         return execute(self.c, query, p or None)
+    @contextmanager
+    def read_snapshot(self):
+        """Borrow the existing Database, never its connection or request state.
+
+        Native read-only MVCC keeps all queries in a retrieval on one snapshot;
+        the original source still has to pass its ordinary version/span checks.
+        This facade does not acquire or release ownership of the database file.
+        """
+        reader=copy(self)
+        reader.c=lb.Connection(self.db)
+        reader._tx_active=False
+        reader.remote_cache={}; reader.remote_observation_cache={}
+        reader.remote_fetch_budget=None; reader.remote_fetches=0; reader.retrieved=set()
+        try:
+            reader.q('BEGIN TRANSACTION READ ONLY')
+            yield reader
+        finally:
+            # Closing the public connection releases its read transaction even
+            # when a failed query has already terminated it.
+            reader.c.close()
     @contextmanager
     def tx(self, *, bulk=False):
         # Ladybug Python 0.23.1 caches prepared plans by scan-object identity.

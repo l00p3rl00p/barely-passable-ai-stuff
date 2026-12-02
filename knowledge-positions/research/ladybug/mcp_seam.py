@@ -9,6 +9,7 @@ from threading import RLock
 from time import monotonic
 from retrieval_metrics import RetrievalMetrics, OUTCOMES as FEEDBACK_OUTCOMES
 from contextvars import ContextVar
+from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 import jsonschema
@@ -113,11 +114,33 @@ class Fault(Exception):
     def __init__(self,code,message,outcome='failed'):
         self.code=code; self.message=message; self.outcome=outcome
 TOUCH1_INTAKE={'scan','rescan','import_okf','rebuild','reset_knowledge'}
+# Deliberate initial concurrency boundary: ordinary retrieval and receipt
+# inspection can overlap committed source intake. Multi-stage lifecycle
+# reconciliation, repair and signing-key reset remain exclusive.
+SNAPSHOT_READS={'get','resolve','search','answer','neighbors','list_sources',
+                'native_observation','native_working_set','export_okf','resonance_activate','verify'}
+
+async def native_worker(fn,*args):
+    """Do not release an owner/reader permit while its thread is still native."""
+    from anyio import CancelScope, to_thread
+    task=asyncio.create_task(to_thread.run_sync(fn,*args))
+    try: return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        # AnyIO uses level cancellation; asyncio.cancel() can also be issued
+        # repeatedly. Neither may cancel the worker or release its permit.
+        with CancelScope(shield=True):
+            while not task.done():
+                try: await asyncio.shield(task)
+                except asyncio.CancelledError: continue
+                except Exception: break
+        if task.done() and not task.cancelled(): task.exception()
+        raise
 
 class Seam:
     def __init__(self,kit,local_management=False,remote_source_enabled=False,workspace=None,workspace_local=False,ranked_pages=None):
         if not kit.authority.strip(): raise ValueError('project authority must be nonempty')
-        self.k=kit
+        self._owner_kit=kit
+        self._request_kit=ContextVar('ladybug_request_kit',default=None)
         if not hasattr(kit,'retrieval_metrics'): kit.retrieval_metrics=RetrievalMetrics()
         self.metrics=kit.retrieval_metrics
         self.idle_metrics=OrderedDict()
@@ -126,6 +149,9 @@ class Seam:
         self.remote_source_enabled=remote_source_enabled
         self.workspace=workspace; self.workspace_local=workspace_local
         self.sdk_anchor_lock=asyncio.Lock()
+        self.sdk_publication_gate=asyncio.Lock()
+        self.sdk_read_gate=asyncio.Lock()
+        self.sdk_read_slots=asyncio.Semaphore(2)
         from deterministic_enrichment import Worker
         self.touch1_worker=Worker()
         self.touch1_wake=asyncio.Event()
@@ -144,6 +170,47 @@ class Seam:
             kit.q("CREATE (n:JConfig {id:'mcp_receipt_key',value:$v})",v=encode(secret))
         else: secret=decode(key[0][0])
         self.receipt_key=bytes.fromhex(secret)
+    @property
+    def k(self):
+        return self._request_kit.get() or self._owner_kit
+    @asynccontextmanager
+    async def exclusive_reads(self):
+        # Close admission before draining both native readers. This also
+        # prevents a continuous stream of new reads from starving a reset.
+        async with self.sdk_read_gate, self.sdk_read_slots, self.sdk_read_slots:
+            yield
+    def invoke_snapshot(self,op,args):
+        try:
+            with self._owner_kit.read_snapshot() as reader:
+                token=self._request_kit.set(reader)
+                try: return self.invoke(op,args)
+                finally: self._request_kit.reset(token)
+        except Exception:
+            return self.envelope(op,args.get('scope') if isinstance(args,dict) else None,'failed',
+                errors=[{'code':'native_failure','message':'Native read snapshot failed; retry this read or inspect status'}])
+    async def snapshot_sdk(self,op,args):
+        async with self.sdk_read_gate:
+            await self.sdk_read_slots.acquire()
+        try:
+            return await native_worker(self.invoke_snapshot,op,args)
+        finally: self.sdk_read_slots.release()
+    @staticmethod
+    def requires_finalized_intake(op,args):
+        # Cross-source links are materialized at finalization, after individual
+        # source publications. Absence/coverage answers must not race that
+        # boundary, even on a perfectly coherent native transaction snapshot.
+        if op in ('neighbors','export_okf','verify'): return True
+        if not isinstance(args,dict): return False
+        if op=='answer':
+            question=args.get('question')
+            # Count/list assert project-wide coverage; neighbors assert
+            # finalized edges. Exact ID get/resolve assert neither.
+            return not isinstance(question,dict) or question.get('kind') not in ('get','resolve')
+        if op=='native_working_set': return args.get('include_graph') is True
+        if op=='search':
+            options=args.get('options')
+            return args.get('method')=='graph' or isinstance(options,dict) and bool(options.get('hops'))
+        return False
     def receipt(self,id,version):
         nonce=uuid.uuid4().hex
         msg=dump([self.k.authority,id,version,nonce]).encode()
@@ -364,7 +431,7 @@ class Seam:
                     result=self.envelope('status',scope,'failed',errors=[{'code':'native_failure','message':'Native status audit failed'}])
                 result['data'].update(database=path.name,database_binding=database_binding(path)); return result
             async with self.sdk_anchor_lock:
-                return await to_thread.run_sync(self.invoke,'status',args)
+                return await native_worker(self.invoke,'status',args)
         task=asyncio.create_task(run())
         job={'id':oid,'scope':scope,'binding':{'database':path.name,'database_binding':database_binding(path)},'task':task}
         self.status_jobs[oid]=job
@@ -424,8 +491,7 @@ class Seam:
         async def run():
             try:
                 if route is not None: return await to_thread.run_sync(self.invoke,'search',args)
-                async with self.sdk_anchor_lock:
-                    return await to_thread.run_sync(self.invoke,'search',args)
+                return await self.snapshot_sdk('search',args)
             finally: job['finished_at']=monotonic()
         job['task']=asyncio.create_task(run()); self.search_jobs[oid]=job
         await asyncio.wait({job['task']},timeout=1.0)
@@ -459,8 +525,23 @@ class Seam:
             return self._invoke(op,args)
         if op=='list_databases' and self.workspace is not None and self.workspace_authorized():
             return await to_thread.run_sync(self._invoke,op,args)
+        if op in SNAPSHOT_READS or op=='status' and isinstance(args,dict) and args.get('operation_id'):
+            if self.requires_finalized_intake(op,args):
+                async with self.sdk_publication_gate:
+                    return await self.snapshot_sdk(op,args)
+            return await self.snapshot_sdk(op,args)
         async with self.sdk_anchor_lock:
-            result=await to_thread.run_sync(self.invoke,op,args)
+            if op=='scan':
+                # A scan spans native source publication and cross-source link
+                # finalization. Completeness-sensitive readers wait here, not
+                # behind unrelated full audits or other read-only work.
+                async with self.sdk_publication_gate:
+                    result=await native_worker(self.invoke,op,args)
+            elif op=='status' or op=='maintain' and isinstance(args,dict) and not args.get('apply',False):
+                result=await native_worker(self.invoke,op,args)
+            else:
+                async with self.exclusive_reads():
+                    result=await native_worker(self.invoke,op,args)
         if op in TOUCH1_INTAKE and result['outcome'] in ('completed','partial','no_op'):
             self.touch1_wake.set()
         return result
@@ -1117,26 +1198,22 @@ async def owner_touch1(kit,seam):
     before the existing owner releases its database.
     """
     import logging
-    from anyio import to_thread
     log=logging.getLogger(__name__)
-    async def worker(fn,*args):
-        task=asyncio.create_task(to_thread.run_sync(fn,*args))
-        try: return await asyncio.shield(task)
-        except asyncio.CancelledError:
-            await asyncio.gather(task,return_exceptions=True)
-            raise
     idle_turn=0
     await asyncio.sleep(.25)
     while True:
         try:
             async with seam.sdk_anchor_lock:
-                result=await worker(seam.touch1_worker.step,kit)
+                # A Touch 1 batch already publishes its complete delta in one
+                # native transaction. Read snapshots can see either committed
+                # state; the worker still serializes with every other mutation.
+                result=await native_worker(seam.touch1_worker.step,kit)
             if result['state']=='blocked':
                 log.warning('JITK Touch 1 pending: %s',result.get('error','source retry deferred'))
             idle_work=False
             if seam.workspace is not None:
                 if idle_turn%8==0 or result['state']!='working':
-                    idle=await worker(seam.workspace.touch1_idle_step,seam)
+                    idle=await native_worker(seam.workspace.touch1_idle_step,seam)
                     idle_work=idle is not None and idle.get('state')=='working'
                 idle_turn+=1
             if result['state']=='working' or idle_work:
@@ -1153,18 +1230,9 @@ async def owner_touch1(kit,seam):
 async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
     """Keep the existing owner and daily registry cadence; run the same Refresh as MCP."""
     import logging
-    from anyio import to_thread
     from datetime import datetime, timezone, timedelta
     from source_inventory import snapshot_registry
     log=logging.getLogger(__name__)
-    async def worker(fn,*args):
-        # The lifespan cancels this task directly at shutdown. Wait for the
-        # native worker to exit before releasing its Kit lock or closing Kit.
-        task=asyncio.create_task(to_thread.run_sync(fn,*args))
-        try: return await asyncio.shield(task)
-        except asyncio.CancelledError:
-            await asyncio.gather(task,return_exceptions=True)
-            raise
     def snapshot():
         kit.verify_file_identity()
         snapshot_registry(kit.dbpath,kit.root,kit.authority,kit.list_sources())
@@ -1173,7 +1241,8 @@ async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
         if not first:
             try:
                 async with seam.sdk_anchor_lock:
-                    result=await worker(seam.invoke,'maintain',{'scope':seam.project(),'apply':True})
+                    async with seam.exclusive_reads():
+                        result=await native_worker(seam.invoke,'maintain',{'scope':seam.project(),'apply':True})
                 data=result.get('data',{})
                 if result['outcome']!='completed' or not data.get('verification',{}).get('valid'):
                     log.warning('Scheduled JITK Refresh: %s; remaining=%s; errors=%s',result['outcome'],
@@ -1185,7 +1254,7 @@ async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
                 log.exception('Scheduled JITK Refresh failed; manual Refresh remains available')
         if not first and seam.workspace is not None:
             try:
-                results=await worker(lambda:list(seam.workspace.refresh_idle(seam.invoke_workspace_local)))
+                results=await native_worker(lambda:list(seam.workspace.refresh_idle(seam.invoke_workspace_local)))
                 for result in results:
                     data=result.get('data',{})
                     log.info('Scheduled idle domain Refresh: %s; remaining=%s',result.get('outcome'),len(data.get('verification',{}).get('remaining',[])))
@@ -1193,7 +1262,7 @@ async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
                 log.exception('Idle domain Refresh failed; manual Refresh remains available')
         try:
             async with seam.sdk_anchor_lock:
-                await worker(snapshot)
+                await native_worker(snapshot)
         except Exception:
             log.exception('Operational inventory backup failed; existing inventory preserved')
         first=False
