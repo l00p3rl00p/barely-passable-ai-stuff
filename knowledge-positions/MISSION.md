@@ -17,4 +17,6 @@ Make working conversational knowledge navigable and reusable across fresh AI ses
 - Maintain knowledge as its sources and dependencies evolve.
 - Make the benefits demonstrable through reproducible experiments.
 
+JITK's true value is expansive intelligence through principled exaptation and structural isomorphism, not merely narrowing or strengthening an answer. It enables **immediate knowledge** (answers the current question), **expanded knowledge** (understands the surrounding subject), **generative knowledge** (reveals questions not previously considered), **transferable knowledge** (governing relationships enable a different use), and **ephemeral knowledge** (temporary working understanding brings order to complexity). Together these help illuminate known knowns, unknown knowns, known unknowns, unknown unknowns and concept blindness; discovery is bounded, not a guarantee of completeness. Ephemeral working knowledge is not another persisted record or a promise of permanent context.
+
 These are intended outcomes, not claims that the current implementation achieves them all.
