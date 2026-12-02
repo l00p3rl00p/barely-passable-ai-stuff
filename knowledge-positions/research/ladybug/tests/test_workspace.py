@@ -92,6 +92,27 @@ def main():
             try: reject(lambda:ws.invoke(second,'list_sources',{'scope':scope},local),'database_busy')
             finally: busy.close()
             seam=Seam(k,workspace=ws,workspace_local=True)
+            if os.environ.get('JITK_LADYBUG_EXTRACTOR'):
+                import asyncio
+                selection=ws.path_for_project; selections=[]
+                def counted(project):
+                    selections.append(project)
+                    return selection(project)
+                ws.path_for_project=counted
+                async def ranked_once():
+                    request={'scope':scope,'query':'Other-Authority','method':'ranked','options':{'limit':5}}
+                    result=await seam.invoke_sdk('search',request)
+                    while result['outcome']=='running':
+                        await asyncio.sleep(.05)
+                        result=await seam.invoke_sdk('search',{**request,'options':{'limit':5,'cursor':result['data']['pagination']['next_cursor']}})
+                    return result
+                try:
+                    routed=asyncio.run(ranked_once())
+                    assert routed['outcome'] in ('completed','partial') and routed['data']['results'],routed
+                    assert routed['data']['database']=='other.lbdb'
+                    assert selections==['Other-Authority'],selections
+                finally: ws.path_for_project=selection
+                print('PASS cross-domain ranked search selects the real project once and dispatches to the verified owner')
             unknown=seam.invoke('list_sources',{'scope':{'project':'missing'}})
             assert unknown['outcome']=='failed' and unknown['data']['database_binding'] is None and unknown['data']['database'] is None
             # Reproduce an ownership race after valid resolution, before
