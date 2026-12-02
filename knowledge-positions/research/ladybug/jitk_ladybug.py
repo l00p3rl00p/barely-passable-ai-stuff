@@ -880,8 +880,11 @@ class Kit:
                         if groups is None and r['kind'] in ('markdown_event','office_xml_node'):
                             from deterministic_enrichment import targets
                             obs=self.read_observation(observation); groups=targets(obs,writer_units(obs))
-                        self._enrich_deterministic(dest,r,verified=True,groups=groups)
-                        deterministic.append(dest)
+                        result=self._enrich_deterministic(dest,r,verified=True,groups=groups)
+                        if result['status']=='complete': deterministic.append(dest)
+                        # A historical Touch 1 alone is not proof of a useful
+                        # delta on the replacement. Do not recreate a no-op.
+                        if touch==1 and r['lifecycle']['touch']==0: continue
                     # Replay preserves the intelligence-stage budget, not a new touch.
                     if r['lifecycle']['touch']<touch:
                         with self.tx():
@@ -1132,17 +1135,35 @@ class Kit:
             groups=targets(obs,writer_units(obs))
         return group_edge(self.authority,r['source'],r['unit_key'],r['kind'],groups.get(r['unit_key']))
     def _enrich_deterministic(self,id,r,verified=False,groups=None):
-        if not verified and self.resolve(id)['status']!='exact': return {'status':'unresolved_location'}
+        from deterministic_enrichment import RULE, record_vector_candidate
+        if not verified:
+            resolved=self.resolve(id)
+            if resolved['status']!='exact': return {'status':'unresolved_location'}
         if r['lifecycle']['touch']>=3: return {'status':'unchanged','reason':'frozen'}
         candidate=self.deterministic_group_edge(r,groups=groups)
         edge=candidate if candidate and candidate not in r['relations'] else None
-        if not edge and r['proximity'].get('input_sha256')==sha(self.search_text(r)) and self.vector_ok(r):
-            return {'status':'unchanged'}
+        # Share the worker's admission-unit eligibility rule. The record's
+        # lexical value is populated only for original text-output spans.
+        lex=r['values']['lexical']
+        p=deterministic_proximity(r) if record_vector_candidate(r) else None
+        if p and not verified and resolved.get('text')!=lex:
+            raise ValueError('corrupt_record')
+        if p and (p['status']!='known' or (p==r['proximity'] and self.vector_ok(r))): p=None
+        if not edge and p is None:
+            # No access delta, no touch. Even an explicit request may be an
+            # assessed no-op; never manufacture a vector from a filename.
+            if r['lifecycle']['touch']==0:
+                with self.tx():
+                    self.q('MATCH (n:JItem {id:$id}) WHERE n.deterministicAssessment IS NULL OR n.deterministicAssessment<>$rule SET n.deterministicAssessment=$rule',id=id,rule=RULE)
+            return {'status':'unchanged','reason':'no_useful_delta'}
         with self.tx():
             if edge:
                 r['relations'].append(edge); self.edge(edge)
-            self.refresh(r)
-            from deterministic_enrichment import RULE
+            if p is not None: r['proximity']=p
+            if r['lifecycle']['touch']==0: r['lifecycle']['touch']=1
+            self.save(r)
+            if p is not None:
+                self.q('MATCH (n:JItem {id:$id}) SET n.vec=CAST($v AS FLOAT[512])',id=id,v=p['vector'])
             self.q('MATCH (n:JItem {id:$id}) SET n.deterministicAssessment=$rule',id=id,rule=RULE)
         return {'status':'complete','id':id,'touch':r['lifecycle']['touch'],'llm_calls':0}
     def attached_findings(self,where='',params=None):

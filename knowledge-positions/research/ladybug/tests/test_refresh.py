@@ -10,6 +10,7 @@ import tempfile
 import httpx2 as httpx
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from jitk_ladybug import Kit, dump, sha
+from deterministic_enrichment import record_vector_candidate
 from mcp_seam import Seam, owner_maintenance
 from shared_service import database_binding, token_for
 
@@ -18,13 +19,15 @@ HERE=Path(__file__).resolve().parents[1]
 async def main():
     with tempfile.TemporaryDirectory() as d:
         root=Path(d)/'source'; root.mkdir()
-        doc=root/'source.md'; original=b'# Findings\n\nA grounded statement with context.\n\nAnother paragraph.\n'
+        doc=root/'source.md'; original=b'# Findings\n\nA **grounded statement** with context.\n\nAnother paragraph.\n'
         doc.write_bytes(original)
         db=Path(d)/'databases/refresh-test/refresh-test.lbdb'; db.parent.mkdir(parents=True)
         k=Kit(db,root,'refresh-test',admin=True)
         assert k.scan()['status']=='complete'
         records=k.records()
-        touched=next(r for r in records if r['kind']=='markdown_event' and k.deterministic_group_edge(r) and r['location']['span'])
+        # This test deliberately destroys both a declared vector and group.
+        # Select a unit eligible for both, rather than assume every group has a vector.
+        touched=next(r for r in records if r['kind']=='markdown_event' and k.deterministic_group_edge(r) and record_vector_candidate(r))
         id=touched['id']
         assert k.enrich_deterministic(id)['status']=='complete'
         touched=k.get(id); edge=k.deterministic_group_edge(touched)

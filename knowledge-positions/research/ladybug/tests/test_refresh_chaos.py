@@ -4,9 +4,10 @@ import sys
 from tempfile import TemporaryDirectory
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from jitk_ladybug import Kit, dump, sha, decode, encode
+from deterministic_enrichment import record_vector_candidate
 from mcp_seam import Seam
 
-RAW=b'# Grounds\n\nThe sentence from evidence.\n\nAnother grounded line.\n'
+RAW=b'# Grounds\n\nThe sentence from evidence.\n\nAnother **grounded** line.\n'
 
 def setup(t,project):
     p=Path(t); src=p/'source'; src.mkdir(); source=src/'actual.md'; source.write_bytes(RAW)
@@ -26,7 +27,8 @@ def unsafe_physical_repairs():
         try:
             records=k.records()
             touched=[r for r in records if r['kind']=='markdown_event' and k.deterministic_group_edge(r) and r['location']['span']]
-            a,b,c=touched[:3]
+            b=next(r for r in touched if record_vector_candidate(r))
+            a,c=[r for r in touched if r['id']!=b['id']][:2]
             root=next(r for r in records if r['kind']=='source')
             aid,bid,cid,rid=[x['id'] for x in (a,b,c,root)]
             for id in (aid,bid,rid): assert k.enrich_deterministic(id)['status']=='complete'

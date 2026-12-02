@@ -55,15 +55,25 @@ def group_edge(authority, source, member, kind, group):
     return {'subject':subject,'target':target,'predicate':'part_of','origin':'deterministic-enrichment','qualification':'derived','evidence':evidence}
 
 def vector_candidate(unit, values, text_output):
+    # A file/key/name can supply useful context to a real text vector, but may
+    # not be its only token source. Use the actual encoder's token vocabulary.
+    from jitk_ladybug import words
     span=unit['span']
-    if not text_output or not span or not 0<span[1]-span[0]<=MAX_VECTOR_BYTES or not values['lexical'].strip():
+    if not text_output or not span or not 0<span[1]-span[0]<=MAX_VECTOR_BYTES:
         return False
-    if unit['kind']=='source': return True
-    if unit['kind']=='markdown_event':
+    if unit['kind']=='source':
+        eligible=True
+    elif unit['kind']=='markdown_event':
         event=unit['native'].get('event')
-        return isinstance(event,dict) and 'Start' in event
+        eligible=isinstance(event,dict) and 'Start' in event
     # Tree-sitter name comes only from the exact observed field-name relationship.
-    return bool(isinstance(unit['native'],dict) and 'native_id' in unit['native'] and unit['native'].get('named') and values['name'])
+    else:
+        eligible=bool(isinstance(unit['native'],dict) and 'native_id' in unit['native'] and unit['native'].get('named') and values['name'])
+    return eligible and any(token.strip('_') for token in words(values['lexical']))
+
+def record_vector_candidate(record):
+    unit={'kind':record['kind'],'span':record['location']['span'],'native':record['native']['value']}
+    return vector_candidate(unit,record['values'],bool(record['values']['lexical']) and record['native']['parser']!='opaque')
 
 # A cooperative standalone scan intentionally releases the native owner between
 # documents. Persist only its operational boundary in the same native database.

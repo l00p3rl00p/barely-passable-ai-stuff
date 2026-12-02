@@ -1,10 +1,10 @@
 {
   "framework_id": "jitk-kp-sdf",
-  "sdf_version": "1.6.0",
-  "spec_revision": "effb8fb2a03ad4e5094e7bd6345e0b2ef27d35eb",
+  "sdf_version": "1.6.1",
+  "spec_revision": "130d03f67ddc59285b6e9f19b17d13367ba60c3b",
   "record_contract": "ukc/1",
   "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug",
-  "implementation_version": "0.6.27",
+  "implementation_version": "0.6.28",
   "destination": "ladybug",
   "roles": [
     "scanner",
