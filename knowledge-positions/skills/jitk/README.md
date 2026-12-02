@@ -1,5 +1,7 @@
 # JITK — Just-in-Time Knowledge skill
 
+JITK's value is expansive intelligence, not merely search precision: immediate answers, expanded understanding, generative new questions, transferable principles through exaptation and structural isomorphism, and ephemeral working understanding that brings order to complexity. Explore known knowns, unknown knowns, known unknowns, unknown unknowns and concept blindness. Combine, expand, focus and revisit KPs according to the use case; no fixed method or sequence, no guaranteed completeness or extra persistent knowledge representation.
+
 **One self-contained skill.** Use [`SKILL.md`](SKILL.md) when a task benefits from finding, connecting, verifying or evolving knowledge. The agent can navigate Location, Relation and Proximity by any available method without reading the full SDK or invoking an additional skill.
 
 ## Files in this folder
