@@ -115,7 +115,7 @@ async def actual_requests(previous=None):
                         assert not admission.done()
                         print(f'CANDIDATE: both exact and ranked retrieval completed in {time.monotonic()-started:.3f}s with intake still blocked',flush=True)
                         pending=await call(reader,authorized,'status',{'operation_id':request['request_id']})
-                        assert pending['data']['status']['state']=='unknown',pending
+                        assert pending['outcome']=='running' and pending['data']['status']['state']=='running',pending
                         before=await call(reader,consumer,'list_sources',{})
                         assert len(before['data']['sources'])==1,before
                     exact=await resolve; found=await ranked
@@ -130,12 +130,16 @@ async def actual_requests(previous=None):
                     versions={'sha256:'+hashlib.sha256(initial.encode()).hexdigest()}
                     if previous: versions.add('sha256:'+hashlib.sha256(new).hexdigest())
                     assert all(r['source']['version'] in versions for r in found['data']['results'])
-                    # A duplicate mutation request must remain serialized and replay
-                    # exactly; a different request with the same key must conflict.
+                    # A live duplicate returns its running ID promptly; a
+                    # completed duplicate must replay the exact terminal native receipt.
+                    # Different input under the same key always conflicts.
                     duplicate=asyncio.create_task(call(writer,authorized,'scan',request))
                     conflict=asyncio.create_task(call(writer,authorized,'scan',{**request,'source_mode':'ingest'}))
                     server.release.set()
                     first,again,different=await asyncio.gather(admission,duplicate,conflict)
+                    if again['outcome']=='running':
+                        assert again['operation_id']==request['request_id'] and again['data']['status']['state'] in ('queued','running'),again
+                        again=await call(reader,authorized,'scan',request)
                     assert first['outcome']=='completed' and first==again,(first,again)
                     assert different['errors'][0]['code']=='operation_conflict',different
                     after=await call(reader,consumer,'list_sources',{})

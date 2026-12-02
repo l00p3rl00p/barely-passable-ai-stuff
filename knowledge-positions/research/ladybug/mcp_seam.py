@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urlparse, unquote
 import jsonschema
 from native_values import encode, decode
+from native_query import (NativeQueryTimeout, NativeQueryCancelled, QueryCancellation, native_call, profile_operation, policy as native_query_policy)
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 from mcp.types import Tool, ToolAnnotations
@@ -136,8 +137,11 @@ TOOL_DESCRIPTIONS={'capabilities': 'Discover available native operations, retrie
  'native_retrieval_feedback': 'Records actual caller use of one retrieval receipt: sufficient from '
                               'JITK, independently verified, or external fallback. Report once after '
                               'use. No knowledge write; never fabricate feedback.',
- 'status': 'Fresh native maintenance audit; long checks return a running operation ID to poll with '
-           'status_ladybug. No repair or cached-health substitution.',
+ 'status': 'Fresh native maintenance audit, or inspect an explicit operation ID in the same authorized '
+           'scope. Live mutation state distinguishes queued/running and elapsed/wait time; stored '
+           'terminal receipts remain authoritative. Poll status_ladybug with the operation ID. '
+           'An interrupted mutation without a confirmed receipt is unknown; reconcile before retry. '
+           'No repair or cached-health substitution.',
  'maintain': 'Refresh the bound knowledge base: apply:false audits; apply:true deterministically '
              'repairs recorded access and reports unresolved findings. No LLM enrichment, new source '
              'admission or reset.'}
@@ -227,12 +231,14 @@ TOUCH1_INTAKE={'scan','rescan','import_okf','rebuild','reset_knowledge'}
 SNAPSHOT_READS={'get','resolve','search','answer','neighbors','list_sources',
                 'native_observation','native_working_set','export_okf','resonance_activate','verify'}
 
-async def native_worker(fn,*args):
+async def native_worker(fn,*args,interrupt_read=False):
     """Do not release an owner/reader permit while its thread is still native."""
     from anyio import CancelScope, to_thread
-    task=asyncio.create_task(to_thread.run_sync(fn,*args))
+    cancellation=QueryCancellation() if interrupt_read else None
+    task=asyncio.create_task(to_thread.run_sync(native_call,fn,args,cancellation))
     try: return await asyncio.shield(task)
     except asyncio.CancelledError:
+        if cancellation is not None: cancellation.cancel()
         # AnyIO uses level cancellation; asyncio.cancel() can also be issued
         # repeatedly. Neither may cancel the worker or release its permit.
         with CancelScope(shield=True):
@@ -243,9 +249,64 @@ async def native_worker(fn,*args):
         if task.done() and not task.cancelled(): task.exception()
         raise
 
+class IntakeGate:
+    """Bounded shared intakes, exclusive graph/lifecycle boundaries.
+
+    Only used on the owner event loop. State release is synchronous so a
+    repeatedly cancelled task cannot leak a lease. A waiting exclusive task
+    permits the current cohort to reach its two-intake bound, then drains it;
+    successive short intakes cannot starve Refresh or Touch 1.
+    """
+    def __init__(self,limit=2):
+        self.limit=limit
+        self.active=0
+        self.admitted=0
+        self.keys=set()
+        self.exclusive=False
+        self.waiting_exclusive=0
+        self.changed=asyncio.Event()
+
+    def signal(self):
+        self.changed.set()
+        self.changed=asyncio.Event()
+
+    async def __aenter__(self):
+        self.waiting_exclusive+=1
+        try:
+            while self.exclusive or self.active:
+                await self.changed.wait()
+            self.exclusive=True
+            return self
+        finally:
+            self.waiting_exclusive-=1
+            self.signal()
+
+    async def __aexit__(self,*exc):
+        self.exclusive=False
+        self.signal()
+
+    @asynccontextmanager
+    async def shared(self,keys=()):
+        keys=set(keys)
+        while (self.exclusive or self.active>=self.limit or self.keys.intersection(keys)
+               or self.waiting_exclusive and (not self.active or self.admitted>=self.limit)):
+            await self.changed.wait()
+        if not self.active: self.admitted=0
+        self.active+=1
+        self.admitted+=1
+        self.keys.update(keys)
+        try:
+            yield
+        finally:
+            self.keys.difference_update(keys)
+            self.active-=1
+            self.signal()
+
 class Seam:
     def __init__(self,kit,local_management=False,remote_source_enabled=False,workspace=None,workspace_local=False,ranked_pages=None):
         if not kit.authority.strip(): raise ValueError('project authority must be nonempty')
+        # Validate owner policy before publishing any MCP readiness.
+        native_query_policy()
         self._owner_kit=kit
         self._request_kit=ContextVar('ladybug_request_kit',default=None)
         if not hasattr(kit,'retrieval_metrics'): kit.retrieval_metrics=RetrievalMetrics()
@@ -255,10 +316,16 @@ class Seam:
         self.local_management=local_management
         self.remote_source_enabled=remote_source_enabled
         self.workspace=workspace; self.workspace_local=workspace_local
-        self.sdk_anchor_lock=asyncio.Lock()
-        self.sdk_publication_gate=asyncio.Lock()
+        self.sdk_anchor_lock=IntakeGate()
+        self.sdk_publication_gate=IntakeGate()
         self.sdk_read_gate=asyncio.Lock()
         self.sdk_read_slots=asyncio.Semaphore(2)
+        # Separate bounded native receipt reads from long retrievals, but drain
+        # them before exclusive lifecycle operations may change storage.
+        self.sdk_receipt_slot=asyncio.Semaphore(1)
+        # Only active requests: no terminal cache, source payload or second store.
+        self.live_requests={}
+        self.live_request_lock=RLock()
         from deterministic_enrichment import Worker
         self.touch1_worker=Worker()
         self.touch1_wake=asyncio.Event()
@@ -284,7 +351,7 @@ class Seam:
     async def exclusive_reads(self):
         # Close admission before draining both native readers. This also
         # prevents a continuous stream of new reads from starving a reset.
-        async with self.sdk_read_gate, self.sdk_read_slots, self.sdk_read_slots:
+        async with self.sdk_read_gate, self.sdk_read_slots, self.sdk_read_slots, self.sdk_receipt_slot:
             yield
     def invoke_snapshot(self,op,args):
         try:
@@ -295,11 +362,50 @@ class Seam:
         except Exception:
             return self.envelope(op,args.get('scope') if isinstance(args,dict) else None,'failed',
                 errors=[{'code':'native_failure','message':'Native read snapshot failed; retry this read or inspect status'}])
+    def explicit_intake_keys(self,op,args):
+        # Only independent, explicit scan sources can share the anchor. Broad
+        # directory scans and every rescan/reset/import/enrichment stay exclusive.
+        if op!='scan' or not isinstance(args,dict) or not args.get('sources'):
+            return None
+        if list(jsonschema.Draft202012Validator(schema(op)).iter_errors(args)):
+            return None
+        try:
+            selections=args['sources']
+            if any(remote.is_remote(s) for s in selections) and not all(remote.is_remote(s) for s in selections):
+                return None
+            # sources resolves local aliases and normalizes remote locators;
+            # never acquire a lease using raw request text.
+            keys={('source',key) for key in self.sources(selections)}
+            if args.get('request_id'):
+                keys.add(('request',args['request_id']))
+            return keys
+        except (ValueError,Fault,PermissionError):
+            return None
+
+    def check_intake_keys(self,selections):
+        # Local aliases may have been retargeted while waiting for a lease.
+        # Recheck the exact resolved selection before recording any intent.
+        reserved=getattr(self.k,'intake_source_keys',None)
+        if reserved is not None and frozenset(selections or ())!=reserved:
+            raise Fault('source_changed','Explicit source identity changed while queued; retry using the intended exact source')
+
+    def invoke_intake(self,op,args,keys):
+        try:
+            with self._owner_kit.intake_connection() as intake:
+                intake.intake_source_keys=frozenset(key for kind,key in keys if kind=='source')
+                token=self._request_kit.set(intake)
+                try: return self.invoke(op,args)
+                finally: self._request_kit.reset(token)
+        except Exception:
+            return self.envelope(op,args.get('scope') if isinstance(args,dict) else None,'unknown',
+                errors=[{'code':'unknown_outcome','message':'Native intake did not return a confirmed outcome; inspect status before retry'}],
+                operation_id=args.get('request_id') if isinstance(args,dict) else None)
+
     async def snapshot_sdk(self,op,args):
         async with self.sdk_read_gate:
             await self.sdk_read_slots.acquire()
         try:
-            return await native_worker(self.invoke_snapshot,op,args)
+            return await native_worker(self.invoke_snapshot,op,args,interrupt_read=True)
         finally: self.sdk_read_slots.release()
     @staticmethod
     def requires_finalized_intake(op,args):
@@ -418,11 +524,132 @@ class Seam:
             if keys is not None: records=[r for r in records if r['source']['key'] in keys]
             return records
         return [r for r in self.k.records() if keys is None or r['source']['key'] in keys]
+    def request_visible(self,job):
+        return bool(job and not (
+            job.get('admin') and not self.k.admin or
+            job.get('source_admission') and not (self.k.admin or self.source_authorized() or self.workspace_authorized()) or
+            job.get('workspace_operation') and not (self.k.admin or self.workspace_authorized())))
+    def request_digest(self,op,args):
+        # Preserve the existing native authorization-bound digest byte for byte.
+        return sha(dump([op,args,self.k.admin]+(['workspace-operation'] if self.workspace_grant(op) else ['remote-source-admission'] if self.source_grant(op) else [])))
+    def validation_scope(self,args):
+        scope=args.get('scope') if isinstance(args,dict) else None
+        return scope if isinstance(scope,dict) and not list(jsonschema.Draft202012Validator(SCOPE).iter_errors(scope)) else None
+    def validate_call(self,op,args,scope):
+        try: self.k.verify_file_identity()
+        except ValueError as error: raise Fault('database_unavailable',str(error)) from error
+        if op not in FIELDS and op not in EXTENSIONS: raise Fault('unsupported_operation','Unknown operation','unsupported')
+        try: jsonschema.validate(args,schema(op),format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER)
+        except jsonschema.ValidationError as e:
+            candidate=args.get('method') if op=='search' else args.get('question',{}).get('method') if op=='answer' and isinstance(args.get('question'),dict) else None
+            if isinstance(candidate,str) and candidate not in METHODS:
+                raise Fault('unsupported_method','Method is not advertised by this target','unsupported')
+            raise Fault('invalid_input',e.message)
+        if op not in UNSCOPED: self.check_scope(scope)
+        if not self.allowed(op): raise Fault('unauthorized','Administrative execution context or applicable source admission authorization required','blocked')
+        if self.source_grant(op) and not self.workspace_grant(op) and (not args.get('sources') or not all(remote.is_remote(s) for s in args['sources'])):
+            raise Fault('unauthorized','Source admission authorization requires explicit remote locators','blocked')
+        if op in UNSUPPORTED: raise Fault('unsupported_operation',UNSUPPORTED[op],'unsupported')
+        if 'confirm' in args and args['confirm'] is not True: raise Fault('confirmation_required','Explicit true confirmation required')
+    def fault_envelope(self,op,scope,error,oid=None):
+        recovery={'operation_conflict':'choose_distinct_request_id',
+                  'unknown_outcome':'reconcile_native_state',
+                  'database_busy':'retry_after_owner_available'}.get(error.code)
+        data={'recovery':{'action':recovery,'automatic_retry':False}} if recovery else None
+        return self.envelope(op,scope,error.outcome,data,errors=[{'code':error.code,'message':error.message}],operation_id=oid)
+    def live_response(self,op,scope,oid,job):
+        now=monotonic()
+        started=job.get('started_at')
+        status={'operation_id':oid,'state':'running' if started is not None else 'queued',
+                'outcome':'running','elapsed_ms':round((now-job['queued_at'])*1000),
+                'queue_wait_ms':round(((started if started is not None else now)-job['queued_at'])*1000),
+                **({'run_elapsed_ms':round((now-started)*1000)} if started is not None else {})}
+        return self.envelope(op,scope,'running',{'identity':self.identity(),'status':status,
+            'recovery':{'action':'poll_status','automatic_retry':False,'retry_after_ms':250}},operation_id=oid)
+    def live_status(self,op,args):
+        oid=args.get('operation_id'); scope=args['scope']
+        try: self.validate_call(op,args,scope)
+        except Fault as error: return self.fault_envelope(op,scope,error)
+        with self.live_request_lock:
+            job=self.live_requests.get(oid)
+            if job is None: return None
+            if not self.request_visible(job):
+                return self.fault_envelope(op,scope,Fault('invalid_input','Unknown operation ID'))
+            return self.live_response(op,scope,oid,job)
+    def live_duplicate(self,op,scope,oid,digest):
+        # Caller validated its identity, scope and authorization first.
+        with self.live_request_lock:
+            job=self.live_requests.get(oid)
+            if job is None: return None
+            if not self.request_visible(job):
+                return self.fault_envelope(op,scope,Fault('invalid_input','Unknown operation ID'),oid)
+            if job['digest']!=digest:
+                return self.fault_envelope(op,scope,Fault('operation_conflict','Request ID was used with different request'),oid)
+            return self.live_response(op,scope,oid,job)
+    def live_request_running(self,oid,digest):
+        with self.live_request_lock:
+            job=self.live_requests.get(oid)
+            if job and job['digest']==digest and 'started_at' not in job:
+                job['started_at']=monotonic()
+    async def receipt_read_sdk(self,fn,*args):
+        async with self.sdk_read_gate:
+            await self.sdk_receipt_slot.acquire()
+        try: return await native_worker(fn,*args)
+        finally: self.sdk_receipt_slot.release()
+    def probe_committed_request(self,op,args,scope,oid,digest):
+        """Read the exact native ledger, never execute the requested mutation."""
+        try:
+            with self._owner_kit.read_snapshot() as reader:
+                token=self._request_kit.set(reader)
+                try:
+                    self.validate_call(op,args,scope)
+                    previous=self.request(oid)
+                    if previous is None: return None
+                    if not self.request_visible(previous):
+                        raise Fault('invalid_input','Unknown operation ID')
+                    if previous['digest']!=digest:
+                        raise Fault('operation_conflict','Request ID was used with different request')
+                    if previous.get('result'): return self.replay_request(previous)
+                    raise Fault('unknown_outcome','Prior request has no confirmed result; reconcile before retry','unknown')
+                finally: self._request_kit.reset(token)
+        except Fault as error: return self.fault_envelope(op,scope,error,oid)
+        except Exception:
+            # Failed receipt read cannot justify starting or replaying a write.
+            return self.fault_envelope(op,scope,Fault('unknown_outcome','Native receipt could not be verified; inspect status before retry','unknown'),oid)
+    async def explicit_mutation_sdk(self,op,args):
+        scope=self.validation_scope(args)
+        try: self.validate_call(op,args,scope)
+        except Fault as error: return self.fault_envelope(op,scope,error)
+        oid=args['request_id']; digest=self.request_digest(op,args)
+        # Do not let a mutation shadow a currently issued audit handle.
+        if oid in self.status_jobs:
+            return self.fault_envelope(op,scope,Fault('operation_conflict','Request ID identifies an existing read-only audit'),oid)
+        duplicate=self.live_duplicate(op,scope,oid,digest)
+        if duplicate is not None: return duplicate
+        previous=await self.receipt_read_sdk(self.probe_committed_request,op,args,scope,oid,digest)
+        # Another request may have reserved its job since our snapshot.
+        with self.live_request_lock:
+            duplicate=self.live_duplicate(op,scope,oid,digest)
+            if duplicate is not None: return duplicate
+            if previous is not None: return previous
+            if len(self.live_requests)>=64:
+                return self.fault_envelope(op,scope,Fault('database_busy','Owner has 64 outstanding explicit mutations; wait or poll existing requests','blocked'),oid)
+            job={'digest':digest,'queued_at':monotonic(),**self.request_authority(op)}
+            self.live_requests[oid]=job
+        try:
+            # Ordinary execution rechecks the durable ledger at the native
+            # intent boundary. Absence in a snapshot never authorizes replay.
+            return await self.local_sdk(op,args)
+        finally:
+            # native_worker shields cancellation until its native work stops.
+            with self.live_request_lock:
+                if self.live_requests.get(oid) is job: del self.live_requests[oid]
     def request(self,key):
         rows=self.k.q('MATCH (n:JConfig {id:$k}) RETURN n.value',k='mcp:'+key)
         return decode(rows[0][0]) if rows else None
     def put_request(self,key,value):
-        self.k.q('MERGE (n:JConfig {id:$k}) SET n.value=$v',k='mcp:'+key,v=encode(value))
+        with self.k.scan_publish_lock.receipt_write():
+            self.k.q('MERGE (n:JConfig {id:$k}) SET n.value=$v',k='mcp:'+key,v=encode(value))
     def confirmed_request(self,key,digest,op,result):
         # Keep retry metadata in Ladybug, not a second copy of accepted intelligence.
         stored=json.loads(dump(result))
@@ -501,11 +728,9 @@ class Seam:
             job=self.status_jobs.get(oid)
             if job is not None and job['scope']==scope:
                 return self.audit_response(job)
-            # A remote owner's operation handle belongs to that owner, not to
-            # the anchor. Route the poll normally. Expired local read-only
-            # jobs cannot be mistaken for successfully completed audits.
-            if route is None and oid.startswith('status-audit-'):
-                return self.envelope('status',scope,'unknown',errors=[{'code':'unknown_outcome','message':'Read-only audit is no longer available on this owner; request a new fresh status'}],operation_id=oid)
+            # Route remote polls normally. Native ledger lookup must precede
+            # interpreting the historical audit prefix: old clients could
+            # use arbitrary TEXT for a mutation ID.
             return None
         for job in self.status_jobs.values():
             if job['scope']==scope and not job['task'].done(): return self.audit_response(job)
@@ -625,6 +850,9 @@ class Seam:
         # rather than permitting a concurrent anchor mutation after disconnect.
         route=self.routed_scope(op,args)
         if op=='status' and isinstance(args,dict) and not list(jsonschema.Draft202012Validator(schema(op)).iter_errors(args)) and (route is not None or args['scope']==self.project()):
+            if route is None and args.get('operation_id'):
+                result=self.live_status(op,args)
+                if result is not None: return result
             result=await self.status_sdk(args,route)
             if result is not None: return result
         if op=='search' and isinstance(args,dict) and args.get('method')=='ranked' and not list(jsonschema.Draft202012Validator(schema(op)).iter_errors(args)) and (route is not None or args['scope']==self.project()):
@@ -641,14 +869,27 @@ class Seam:
             return self._invoke(op,args)
         if op=='list_databases' and self.workspace is not None and self.workspace_authorized():
             return await to_thread.run_sync(self._invoke,op,args)
-        if op in SNAPSHOT_READS or op=='status' and isinstance(args,dict) and args.get('operation_id'):
+        if op in MUTATIONS and isinstance(args,dict) and 'request_id' in args and (op!='maintain' or args.get('apply',False)):
+            return await self.explicit_mutation_sdk(op,args)
+        return await self.local_sdk(op,args)
+    async def local_sdk(self,op,args):
+        if op=='status' and isinstance(args,dict) and args.get('operation_id'):
+            return await self.receipt_read_sdk(self.invoke_snapshot,op,args)
+        if op in SNAPSHOT_READS:
             if self.requires_finalized_intake(op,args):
                 async with self.sdk_publication_gate:
                     return await self.snapshot_sdk(op,args)
             return await self.snapshot_sdk(op,args)
+        keys=self.explicit_intake_keys(op,args)
+        if keys is not None:
+            async with self.sdk_anchor_lock.shared(keys), self.sdk_publication_gate.shared():
+                result=await native_worker(self.invoke_intake,op,args,keys)
+            if result['outcome'] in ('completed','partial','no_op'):
+                self.touch1_wake.set()
+            return result
         async with self.sdk_anchor_lock:
             if op=='scan':
-                # A scan spans native source publication and cross-source link
+                # A broad scan spans native source publication and cross-source link
                 # finalization. Completeness-sensitive readers wait here, not
                 # behind unrelated full audits or other read-only work.
                 async with self.sdk_publication_gate:
@@ -678,40 +919,36 @@ class Seam:
         self.k.remote_cache.clear(); self.k.remote_observation_cache.clear(); self.k.remote_fetches=0; self.k.remote_fetch_budget=None
         try: return self._invoke(op,args)
         finally: self.k.remote_cache.clear(); self.k.remote_observation_cache.clear(); self.k.remote_fetch_budget=None
+    @profile_operation
     def _invoke(self,op,args):
-        scope=args.get('scope') if isinstance(args,dict) else None
-        scope=scope if isinstance(scope,dict) and not list(jsonschema.Draft202012Validator(SCOPE).iter_errors(scope)) else None
+        scope=self.validation_scope(args)
         opid=None; intent=False
         try:
-            try: self.k.verify_file_identity()
-            except ValueError as error: raise Fault('database_unavailable',str(error)) from error
-            if op not in FIELDS and op not in EXTENSIONS: raise Fault('unsupported_operation','Unknown operation','unsupported')
-            try: jsonschema.validate(args,schema(op),format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER)
-            except jsonschema.ValidationError as e:
-                # A well-typed but unadvertised method is not a malformed request.
-                candidate=args.get('method') if op=='search' else args.get('question',{}).get('method') if op=='answer' and isinstance(args.get('question'),dict) else None
-                if isinstance(candidate,str) and candidate not in METHODS:
-                    raise Fault('unsupported_method','Method is not advertised by this target','unsupported')
-                raise Fault('invalid_input',e.message)
-            if op not in UNSCOPED: self.check_scope(scope)
-            if not self.allowed(op): raise Fault('unauthorized','Administrative execution context or applicable source admission authorization required','blocked')
-            if self.source_grant(op) and not self.workspace_grant(op) and (not args.get('sources') or not all(remote.is_remote(s) for s in args['sources'])):
-                raise Fault('unauthorized','Source admission authorization requires explicit remote locators','blocked')
-            if op in UNSUPPORTED: raise Fault('unsupported_operation',UNSUPPORTED[op],'unsupported')
-            if 'confirm' in args and args['confirm'] is not True: raise Fault('confirmation_required','Explicit true confirmation required')
+            self.validate_call(op,args,scope)
+            if op=='status': opid=args.get('operation_id')
+            if getattr(self.k,'intake_source_keys',None) is not None:
+                try: selections=self.sources(args['sources'])
+                except (Fault,ValueError,PermissionError):
+                    raise Fault('source_changed','Explicit source identity changed while queued; retry using the intended exact source') from None
+                self.check_intake_keys(selections)
             mutation=op in MUTATIONS and (op!='maintain' or args.get('apply',False))
             if mutation:
                 opid=args.get('request_id') or uuid.uuid4().hex
                 # Preserve prior request IDs; remote source grants are distinct
                 # from consumer and local administrative execution contexts.
-                digest=sha(dump([op,args,self.k.admin]+(['workspace-operation'] if self.workspace_grant(op) else ['remote-source-admission'] if self.source_grant(op) else [])))
-                previous=self.request(opid)
-                if previous:
-                    if previous['digest']!=digest: raise Fault('operation_conflict','Request ID was used with different request')
-                    if previous.get('result'): return self.replay_request(previous)
-                    raise Fault('unknown_outcome','Prior request has no confirmed result; reconcile before retry','unknown')
-                self.put_request(opid,{'digest':digest,'operation':op,'state':'pending',**self.request_authority(op)})
-                intent=True
+                digest=self.request_digest(op,args)
+                # Serialize the same exact operation identity, not independent receipts.
+                with self.k.request_locks[int(sha(opid)[:8],16)%len(self.k.request_locks)]:
+                    previous=self.request(opid)
+                    if previous:
+                        if not self.request_visible(previous):
+                            raise Fault('invalid_input','Unknown operation ID')
+                        if previous['digest']!=digest: raise Fault('operation_conflict','Request ID was used with different request')
+                        if previous.get('result'): return self.replay_request(previous)
+                        raise Fault('unknown_outcome','Prior request has no confirmed result; reconcile before retry','unknown')
+                    self.put_request(opid,{'digest':digest,'operation':op,'state':'pending',**self.request_authority(op)})
+                    intent=True
+                self.live_request_running(opid,digest)
             outcome,data=self.execute(op,args,opid)
             errors=[]
             if outcome=='partial' and op!='answer':
@@ -733,21 +970,40 @@ class Seam:
             if intent: self.confirmed_request(opid,digest,op,result)
             return result
         except Fault as e:
-            result=self.envelope(op,scope,e.outcome,errors=[{'code':e.code,'message':e.message}],operation_id=opid)
-            if intent: self.put_request(opid,{'digest':digest,'operation':op,'state':e.outcome,'result':result,**self.request_authority(op)})
+            result=self.fault_envelope(op,scope,e,opid)
+            if intent:
+                try: self.put_request(opid,{'digest':digest,'operation':op,'state':e.outcome,'result':result,**self.request_authority(op)})
+                except Exception: return self.fault_envelope(op,scope,Fault('unknown_outcome','Native terminal receipt could not be confirmed; inspect status before retry','unknown'),opid)
             return result
         except (ValueError,PermissionError) as e:
             code=str(e)
             known={'unknown_id','source_inaccessible','source_changed','unresolved_location','corrupt_record','unqualified_relation','version_conflict','duplicate_conflict','frozen','unsupported_method','incomplete_native_payload','universal_extractor_unavailable','retrieval_cursor_expired','retrieval_cursor_scope_mismatch','retrieval_snapshot_changed','retrieval_page_item_too_large'} | SOURCE_FAILURES
             code='invalid_identity' if code=='unknown_id' else 'operation_conflict' if code=='duplicate_conflict' else code if code in known else ('unauthorized' if isinstance(e,PermissionError) else 'invalid_input')
             if intent and str(e) not in known and not isinstance(e,PermissionError):
-                return self.envelope(op,scope,'unknown',errors=[{'code':'unknown_outcome','message':'Native operation did not return a confirmed outcome; inspect status before retry'}],operation_id=opid)
+                return self.fault_envelope(op,scope,Fault('unknown_outcome','Native operation did not return a confirmed outcome; inspect status before retry','unknown'),opid)
             result=self.envelope(op,scope,'failed',errors=[{'code':code,'message':str(e)}],operation_id=opid)
-            if intent: self.put_request(opid,{'digest':digest,'operation':op,'state':'failed','result':result,**self.request_authority(op)})
+            if intent:
+                try: self.put_request(opid,{'digest':digest,'operation':op,'state':'failed','result':result,**self.request_authority(op)})
+                except Exception: return self.fault_envelope(op,scope,Fault('unknown_outcome','Native terminal receipt could not be confirmed; inspect status before retry','unknown'),opid)
             return result
+        except NativeQueryTimeout:
+            # Even receipt publication may have been committed before a native
+            # interruption. Preserve the stable operation ID and never replay.
+            uncertain = opid is not None
+            return self.envelope(op,scope,'unknown' if uncertain else 'failed',errors=[
+                {'code':'unknown_outcome' if uncertain else 'native_query_timeout',
+                 'message':'Native query exceeded its cooperative deadline; inspect operation status before any retry' if uncertain else
+                           'Native query exceeded its cooperative deadline; narrow the read or retry after inspecting status'}],operation_id=opid)
+        except NativeQueryCancelled:
+            # Only a read-scoped worker requests cancellation; never write
+            # an artificial failure receipt for a dispatched mutation.
+            return self.envelope(op,scope,'unknown' if opid is not None else 'failed',errors=[
+                {'code':'unknown_outcome' if opid is not None else 'native_query_cancelled',
+                 'message':'Native query cancelled; inspect status before attempting another mutation' if opid is not None else
+                           'Native read cancelled'}],operation_id=opid)
         except Exception:
             # A native exception after intent may have committed effects. No automatic retry.
-            return self.envelope(op,scope,'unknown' if intent else 'failed',errors=[{'code':'unknown_outcome' if intent else 'native_failure','message':'Native operation failed; inspect status and reconcile before retry'}],operation_id=opid)
+            return self.fault_envelope(op,scope,Fault('unknown_outcome' if intent else 'native_failure','Native operation failed; inspect status and reconcile before retry','unknown' if intent else 'failed'),opid)
     def validate_external(self,events,existing):
         refs=arr(obj({'id':ID,'qualification':TEXT,'quote':TEXT},['id','qualification','quote']))
         delta_props={key:FIELDS['enrich'][0]['delta']['properties'][key] for key in ('facts','relationships','investigation')}
@@ -957,7 +1213,7 @@ class Seam:
             except ValueError as error: raise Fault(str(error),'Feedback requires an actual recent receipt from this owner and a non-conflicting outcome')
             return (done if changed else no),{'receipt':{'event_id':a['event_id'],'outcome':a['outcome']}}
         if op=='capabilities':
-            return done,{'identity':self.identity(),'workspace':{'enabled':bool(self.workspace is not None and self.workspace_authorized()),'selection':'explicit scope.project; no implicit federation'},'deterministic_enrichment':{'trigger':'automatic independent hosted owner worker after acknowledged intake and on restart','scope':'all admitted active pending KPs in exact owned scope; verified no-ops and prior touches skipped; reset deferrals preserved','batch_size':256,'llm_calls':0,'access':'native groups, useful bounded lexical entry points; no forced vector per item','status':'status_ladybug.data.deterministic_enrichment'},'status_audit':{'mode':'fresh read-only maintenance verification','slow_response':'running with operation_id; poll the same explicit scope using the returned ID','retention':'bounded owner-process jobs; no cached health substitute'},'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':TOOL_DESCRIPTIONS.get(n,v[2]),'effects':'local state change' if n in {'create_database','register_database'} else 'owner-local operational counter' if n=='native_retrieval_feedback' else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'retrieval_metrics':{'status':'status_ladybug.data.retrieval_metrics','feedback':'native_retrieval_feedback_ladybug; report once per actual receipt after using the result','scope':'owner-local, bounded, not stored as knowledge; unreported is unknown'},'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL or dropbox://file/id:<id>/<rev>/<encoded-name>; operator allowlist; no redirects; content digest pinned','source_admission':{'authorized':bool(k.admin or self.source_authorized() or self.workspace_authorized()),'remote_scope':'ordinary owner workspace operations on explicit selected project' if self.workspace_authorized() else 'explicit remote locators only; legacy separate database-bound bearer grant for shared HTTP'},'private_provider':'Dropbox reference mode only: read-only download of operator-approved file IDs and exact provider revision; credentials configured separately for this database','source_access':{'boundary':'authorized original read before parser in the selected owner process','configured_readers':bool(os.environ.get('JITK_LADYBUG_SOURCE_READERS')),'github':'exact commit-pinned raw GitHub locators may reuse installed gh after an HTTP access denial; availability checked on read','failure':'source_inaccessible with safe per-item access reason and action; no interactive credential input'},'reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and return limit independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable', 'refresh':'Remote source versions are content-pinned; changed content or pinned provider revision fails closed','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Ranked retrieves exact UTF-8 original spans and verified native Office XML, PDF page and transcoded text positions; metadata-only images have no searchable body without a supported native text observation']},'ranked_continuation':{'parameter':'search.options.cursor','running':'poll same query, scope and options with pagination.next_cursor; no duplicate search','ready':'next_cursor enumerates same bounded verified snapshot; limit may change between ready pages','default_page_rows':DEFAULT_ROWS,'maximum_page_rows':PAGE_ROWS,'maximum_page_bytes':PAGE_BYTES,'maximum_snapshot_rows':SNAPSHOT_ROWS,'maximum_snapshot_bytes':SNAPSHOT_BYTES,'cursor_ttl_seconds':TTL_SECONDS,'storage':'owner-local transient result excerpts, no original or persistent index','freshness':'snapshot-time original verification; continuation validates admitted versions and identities, not renewed provider access','timings':'native phase timings; excludes HTTP transport', 'example':{'initial':{'scope':self.project(),'query':'topic','method':'ranked','options':{'limit':DEFAULT_ROWS}},'poll_or_page':'Repeat the same scope, query, method and options; add options.cursor equal to actual data.pagination.next_cursor.'}},'iterative_discovery':{'sequence':'none; each query may use accumulated canonical KPs and evidence to select another method or supported combination','composition':'hybrid options.methods plus bounded graph hops; choose exact IDs for native get, resolve and traversal','working_analysis':'native_working_set_ladybug selects explicit IDs, filters by source/kind/touch, groups by source/version/kind/touch, compares identity sets and returns bounded induced existing graph; callers can delegate additional deterministic computations to code/native tools; no persistent change from retrieval','enrichment':'enrich_deterministic for selected admitted IDs; enrich accepts qualified proposed deltas and verifies current source evidence; no touch for mere retrieval or hypothetical links','stop':'when evidence is sufficient, additional retrieval has low value, or explicit coverage/access limits apply'},'graph_algorithms':list(ALGORITHMS),'graph_algorithm_guidance':{a:GRAPH_ALGORITHM_GUIDANCE[a] for a in ALGORITHMS if a in GRAPH_ALGORITHM_GUIDANCE},'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
+            return done,{'identity':self.identity(),'native_query_policy':native_query_policy(),'workspace':{'enabled':bool(self.workspace is not None and self.workspace_authorized()),'selection':'explicit scope.project; no implicit federation'},'deterministic_enrichment':{'trigger':'automatic independent hosted owner worker after acknowledged intake and on restart','scope':'all admitted active pending KPs in exact owned scope; verified no-ops and prior touches skipped; reset deferrals preserved','batch_size':256,'llm_calls':0,'access':'native groups, useful bounded lexical entry points; no forced vector per item','status':'status_ladybug.data.deterministic_enrichment'},'status_audit':{'mode':'fresh read-only maintenance verification','slow_response':'running with operation_id; poll the same explicit scope using the returned ID','retention':'bounded owner-process jobs; no cached health substitute'},'mutation_receipts':{'request_id':'Supply a stable explicit ID for progress and safe identical retry. Committed identical retry returns its original native receipt; a live identical retry returns running with the same operation ID.','status':'status_ladybug with the same scope and operation_id returns queued/running elapsed and queue time, or authoritative terminal state. Unknown pending after restart requires reconciliation, not retry.','limits':{'owner_live_explicit_requests':64,'receipt_read_slots':1},'visibility':'Exact native owner and authorized scope; live progress is transient, not a durable queue or knowledge. Exclusive lifecycle operations may defer receipt reads.'},'operations':{n:self.availability(n) for n in FIELDS},'extensions':[{'name':n+'_ladybug','inputSchema':schema(n),'outputSchema':output_schema(n),'purpose':TOOL_DESCRIPTIONS.get(n,v[2]),'effects':'local state change' if n in {'create_database','register_database'} else 'owner-local operational counter' if n=='native_retrieval_feedback' else 'read-only','availability':self.availability(n)['availability']} for n,v in EXTENSIONS.items() if self.allowed(n)],'methods':list(METHODS),'method_guidance':SUGGESTIONS,'skills':skill_manifest(),'skill_discovery':skill_discovery(),'retrieval_metrics':{'status':'status_ladybug.data.retrieval_metrics','feedback':'native_retrieval_feedback_ladybug; report once per actual receipt after using the result','scope':'owner-local, bounded, not stored as knowledge; unreported is unknown'},'skill_resonance':{'mechanism':'existing explicit evidence reinforcement with manifest resonance_cue; use only after successful source-backed resolution and useful guidance; not a skill effectiveness score','activation':'resonance_activate with the same cue; no implicit feedback'},'remote_sources':{'modes':list(remote.MODES),'default':remote.default_mode(),'locator':'explicit HTTPS URL or dropbox://file/id:<id>/<rev>/<encoded-name>; operator allowlist; no redirects; content digest pinned','source_admission':{'authorized':bool(k.admin or self.source_authorized() or self.workspace_authorized()),'remote_scope':'ordinary owner workspace operations on explicit selected project' if self.workspace_authorized() else 'explicit remote locators only; legacy separate database-bound bearer grant for shared HTTP'},'private_provider':'Dropbox reference mode only: explicit provider-authorized account scope or specified file IDs; read-only download of exact provider revision and content hash; credentials configured separately for this database','source_access':{'boundary':'authorized original read before parser in the selected owner process','configured_readers':bool(os.environ.get('JITK_LADYBUG_SOURCE_READERS')),'github':'exact commit-pinned raw GitHub locators may reuse installed gh after an HTTP access denial; availability checked on read','failure':'source_inaccessible with safe per-item access reason and action; no interactive credential input'},'reference_search':'ranked searches all scoped source roots in batches of 20 by default; caller controls batch size and return limit independently; coverage reports matching and returned counts; explicit candidate/remote limits can produce partial coverage; offline content discovery is unavailable', 'refresh':'Remote source versions are content-pinned; changed content or pinned provider revision fails closed','mode_change':'Existing source cannot silently change mode; explicit reset/re-admission required','limitations':['Remote cross-document URL links not yet materialized','Direct HTTPS response bytes, not dynamic browser DOM','Ranked retrieves exact UTF-8 original spans and verified native Office XML, PDF page and transcoded text positions; metadata-only images have no searchable body without a supported native text observation']},'ranked_continuation':{'parameter':'search.options.cursor','running':'poll same query, scope and options with pagination.next_cursor; no duplicate search','ready':'next_cursor enumerates same bounded verified snapshot; limit may change between ready pages','default_page_rows':DEFAULT_ROWS,'maximum_page_rows':PAGE_ROWS,'maximum_page_bytes':PAGE_BYTES,'maximum_snapshot_rows':SNAPSHOT_ROWS,'maximum_snapshot_bytes':SNAPSHOT_BYTES,'cursor_ttl_seconds':TTL_SECONDS,'storage':'owner-local transient result excerpts, no original or persistent index','freshness':'snapshot-time original verification; continuation validates admitted versions and identities, not renewed provider access','timings':'native phase timings; excludes HTTP transport', 'example':{'initial':{'scope':self.project(),'query':'topic','method':'ranked','options':{'limit':DEFAULT_ROWS}},'poll_or_page':'Repeat the same scope, query, method and options; add options.cursor equal to actual data.pagination.next_cursor.'}},'iterative_discovery':{'sequence':'none; each query may use accumulated canonical KPs and evidence to select another method or supported combination','composition':'hybrid options.methods plus bounded graph hops; choose exact IDs for native get, resolve and traversal','working_analysis':'native_working_set_ladybug selects explicit IDs, filters by source/kind/touch, groups by source/version/kind/touch, compares identity sets and returns bounded induced existing graph; callers can delegate additional deterministic computations to code/native tools; no persistent change from retrieval','enrichment':'enrich_deterministic for selected admitted IDs; enrich accepts qualified proposed deltas and verifies current source evidence; no touch for mere retrieval or hypothetical links','stop':'when evidence is sufficient, additional retrieval has low value, or explicit coverage/access limits apply'},'graph_algorithms':list(ALGORITHMS),'graph_algorithm_guidance':{a:GRAPH_ALGORITHM_GUIDANCE[a] for a in ALGORITHMS if a in GRAPH_ALGORITHM_GUIDANCE},'profiles':[{'space':SPACE,'dimensions':512}],'limitations':k.capabilities()['unsupported']}
         if op in LOCAL_MANAGEMENT:
             import database_management as dm
             if op=='list_databases':
@@ -976,11 +1232,14 @@ class Seam:
         if op=='status':
             if a.get('operation_id'):
                 job=self.request(a['operation_id'])
-                if (not job or job.get('admin') and not self.k.admin or
-                        job.get('source_admission') and not (self.k.admin or self.source_authorized() or self.workspace_authorized()) or
-                        job.get('workspace_operation') and not (self.k.admin or self.workspace_authorized())):
+                if not job and a['operation_id'].startswith('status-audit-'):
+                    raise Fault('unknown_outcome','Audit or operation receipt is no longer available on this owner; inspect native state or request a fresh audit','unknown')
+                if not self.request_visible(job):
                     raise Fault('invalid_input','Unknown operation ID')
-                return done,{'identity':self.identity(),'status':{'operation_id':a['operation_id'],'state':'unknown' if job['state']=='pending' else job['state'],'outcome':job.get('result',{}).get('outcome','unknown')}}
+                state='unknown' if job['state']=='pending' else job['state']
+                result={'identity':self.identity(),'status':{'operation_id':a['operation_id'],'state':state,'outcome':job.get('result',{}).get('outcome','unknown')}}
+                if state=='unknown': result['recovery']={'action':'reconcile_native_state','automatic_retry':False}
+                return done,result
             h=k.status(); return done,{'identity':self.identity(),'status':{'state':'ready','health':h['health'],'freshness':{'issues':h['issues']},'coverage':{'records':h['records']},'checked_at':h['checked_at'],'maintenance':h},'deterministic_enrichment':h['deterministic_enrichment']}
         if op in ('scan','rescan'):
             selections=a.get('sources',[])
@@ -998,6 +1257,7 @@ class Seam:
                 return ('partial' if failures else done if admitted else no),{'receipt':{'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'sources':rows,'failures':failures,'completion':not failures}}
             if a.get('source_mode')=='reference': raise Fault('invalid_input','Reference mode requires explicit remote sources')
             keys=self.sources(a.get('sources')); selections=keys if keys is not None else ['.']
+            self.check_intake_keys(keys)
             before=self.active_index(keys)
             # Preflight explicit selection before any native writes.
             for key in selections:

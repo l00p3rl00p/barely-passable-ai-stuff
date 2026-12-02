@@ -3,15 +3,48 @@
 No parsing, KP classification, receipts, verification queries, or retries.
 Caller supplies a completed bounded transport batch and owns transaction policy.
 """
+from time import monotonic
 import pyarrow as pa
+from native_query import active_session
 from native_values import VALUE_TYPE, VALUE_DDL
 
 def execute(connection, query, parameters=None):
-    result = connection.execute(query, parameters)
+    session = active_session()
+    if session is None:
+        result = connection.execute(query, parameters)
+        try:
+            return result.get_all()
+        finally:
+            result.close()
+    ticket = session.begin(connection, query)
+    started = monotonic()
+    compile_ms = execute_ms = None
+    materialize_ms = 0.
+    error = None
     try:
-        return result.get_all()
+        result = connection.execute(query, parameters)
+        try:
+            if session.profiling:
+                # Native summary is available only while this QueryResult lives.
+                # Instrumentation must not change the query outcome.
+                try:
+                    compile_ms = result.get_compiling_time()
+                    execute_ms = result.get_execution_time()
+                except (RuntimeError, TypeError, AttributeError):
+                    compile_ms = execute_ms = None
+            materialize_start = monotonic()
+            try:
+                return result.get_all()
+            finally:
+                materialize_ms = (monotonic() - materialize_start) * 1000
+        finally:
+            result.close()
+    except BaseException as exc:
+        error = exc
+        raise
     finally:
-        result.close()
+        session.finish(ticket, error, (monotonic() - started) * 1000,
+                       compile_ms, execute_ms, materialize_ms)
 
 def copy_table(connection, table, rows, schema):
     """One native COPY per nonempty typed batch; no per-row query."""

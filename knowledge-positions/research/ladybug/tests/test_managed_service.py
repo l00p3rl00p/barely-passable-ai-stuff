@@ -72,14 +72,18 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
             owner=Service(state,a); other=Service(state,b)
             readers_a='{"one.example":{"argv":["curl","{url}"]}}'
             readers_b='{"other.example":{"argv":["curl","{url}"]}}'
-            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'0','JITK_LADYBUG_REMOTE_HOSTS':'other.example','JITK_LADYBUG_SOURCE_READERS':readers_b}):
+            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'0','JITK_LADYBUG_REMOTE_HOSTS':'other.example','JITK_LADYBUG_SOURCE_READERS':readers_b,'JITK_LADYBUG_QUERY_TIMEOUT_MS':'80000','JITK_LADYBUG_QUERY_PROFILE':'0'}):
                 other.start(p)
-            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'1','JITK_LADYBUG_REMOTE_HOSTS':'one.example,two.example','JITK_LADYBUG_SOURCE_READERS':readers_a}):
+            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'1','JITK_LADYBUG_REMOTE_HOSTS':'one.example,two.example','JITK_LADYBUG_SOURCE_READERS':readers_a,'JITK_LADYBUG_QUERY_TIMEOUT_MS':'45000','JITK_LADYBUG_QUERY_PROFILE':'1'}):
                 owner.start(p)
                 other.start(p,inherit_policy=False)
             assert configured_environment(other.path,other.mac)['JITK_MCP_WORKSPACE']=='0'
             assert configured_environment(other.path,other.mac)['JITK_LADYBUG_REMOTE_HOSTS']=='other.example'
             assert configured_environment(other.path,other.mac)['JITK_LADYBUG_SOURCE_READERS']==readers_b
+            assert configured_environment(other.path,other.mac)['JITK_LADYBUG_QUERY_TIMEOUT_MS']=='80000'
+            assert configured_environment(other.path,other.mac)['JITK_LADYBUG_QUERY_PROFILE']=='0'
+            assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_QUERY_TIMEOUT_MS']=='45000'
+            assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_QUERY_PROFILE']=='1'
             with patch.dict(os.environ,{},clear=True):
                 owner.start(p)
             assert configured_environment(owner.path,owner.mac)['JITK_MCP_WORKSPACE']=='1'

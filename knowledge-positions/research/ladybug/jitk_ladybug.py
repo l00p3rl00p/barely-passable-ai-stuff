@@ -3,12 +3,14 @@ import fcntl
 import argparse, ast, base64, csv, hashlib, io, json, math, os, re, sys, time
 from pathlib import Path
 from contextlib import contextmanager
+from threading import Condition, RLock
 from copy import copy
 from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
 import ladybug as lb
 import yaml
 from native_observations import extract as parse, writer_units, PARSER, stable_observation, stable_observation_digest, stable_unit, markdown_group
+from native_query import NativeQueryTimeout, NativeQueryCancelled
 from native_bulk import execute, copy_table, NATIVE_SCHEMA, NATIVE_DDL, CHUNK_SCHEMA, CHUNK_DDL, TREE_KEYS
 from native_values import VALUE_TYPE, VALUE_DDL, encode, decode, nullable
 from compact_record import ITEM_SCHEMA, NAMES, SELECT, DDL, LEXICAL, LEXICAL_WITH, pack, unpack, EDGE_SCHEMA, EDGE_NAMES, EDGE_SELECT, EDGE_DDL, pack_edge, unpack_edge, pack_finding, unpack_finding
@@ -38,10 +40,57 @@ def deterministic_proximity(r):
     v=vector(text)
     return {'status':'known' if v else 'unknown','space':SPACE,'dimensions':512,'encoder':'sha256 signed counts; Unicode casefold word runs; L2; float32 storage','input_sha256':sha(text),'vector':v}
 
+class PublicationGate:
+    """Native COPY requires checkpoint exclusion from other write transactions.
+
+    Ordinary independent receipt writes can overlap. Only native publication or ordinary
+    receipt writes enter these lanes; network acquisition and parsing never do.
+    Writer preference bounds admission publication wait.
+    """
+    def __init__(self):
+        self.condition=Condition()
+        self.ordinary=0
+        self.publishing=False
+        self.waiting=0
+
+    def __enter__(self):
+        with self.condition:
+            self.waiting+=1
+            try:
+                self.condition.wait_for(lambda: not self.publishing and not self.ordinary)
+                self.publishing=True
+            finally:
+                self.waiting-=1
+        return self
+
+    def __exit__(self,*exc):
+        with self.condition:
+            self.publishing=False
+            self.condition.notify_all()
+
+    @contextmanager
+    def receipt_write(self):
+        with self.condition:
+            self.condition.wait_for(lambda: not self.publishing and not self.waiting)
+            self.ordinary+=1
+        try:
+            yield
+        finally:
+            with self.condition:
+                self.ordinary-=1
+                self.condition.notify_all()
+
+
 class Kit:
     def __init__(self,db,root,authority,admin=False,wait_lock=False,allow_create=True,remote_credential_db=None):
         self.remote_cache={}; self.remote_fetch_budget=None; self.remote_fetches=0; self.remote_observation_cache={}; self.retrieved=set(); self.root=Path(root).resolve(strict=True) if root is not None else None; self.authority=authority; self.admin=admin
         self._tx_active=False
+        # COPY transactions checkpoint as part of commit. Ladybug 0.23.1
+        # rolls one back when two COPY commits overlap, even on different
+        # tables. Share only the native publication boundary across
+        # request-local intake connections, not external acquisition/parsing.
+        self.scan_publish_lock=PublicationGate()
+        self.request_locks=tuple(RLock() for _ in range(32))
         self.dbpath=Path(db).resolve()
         self.remote_credential_db=Path(remote_credential_db).resolve() if remote_credential_db is not None else self.dbpath
         if (root is None) != (authority is None): raise ValueError('Supply root and authority together')
@@ -151,13 +200,31 @@ class Kit:
             # when a failed query has already terminated it.
             reader.c.close()
     @contextmanager
+    def intake_connection(self):
+        """Borrow the existing Database on a request-local write connection.
+
+        No new file owner or outer transaction. The caller reserves exact
+        independent source keys and excludes lifecycle mutations until all
+        active admissions finalize. COPY-bearing publications use the shared
+        native gate; external acquisition/extraction does not.
+        """
+        intake=copy(self)
+        intake.c=lb.Connection(self.db)
+        intake._tx_active=False
+        intake.remote_cache={}; intake.remote_observation_cache={}
+        intake.remote_fetch_budget=None; intake.remote_fetches=0; intake.retrieved=set()
+        try:
+            yield intake
+        finally:
+            intake.c.close()
+    @contextmanager
     def tx(self, *, bulk=False):
         # Ladybug Python 0.23.1 caches prepared plans by scan-object identity.
         # A long-lived connection retains every distinct Arrow COPY batch.
         # Close the entire COPY-bearing transaction's public connection at
         # its terminal boundary, never between BEGIN and COMMIT/ROLLBACK.
-        # The existing owner serialization protects this temporary binding;
-        # all connections still use the same native Database and file owner.
+        # The request-local facade owns this temporary binding; all
+        # connections still use the same native Database and file owner.
         if self._tx_active: raise RuntimeError('nested transaction is not supported')
         previous=self.c
         if bulk: self.c=lb.Connection(self.db)
@@ -231,7 +298,10 @@ class Kit:
         return self.remote_cache[key]
     def scan_remote(self,url,mode,*,remote_admission=False,owner_readers=False,parser_hint=remote.AUTO_FORMAT):
         if not self.admin and not remote_admission: raise PermissionError('source admission authorization required')
-        key=remote.locator(url); meta=self.remote_meta(key)
+        key=remote.locator(url)
+        if getattr(self,'intake_source_keys',None) is not None and key not in self.intake_source_keys:
+            raise ValueError('source_changed')
+        meta=self.remote_meta(key)
         if remote.kind(url)=='dropbox' and mode!='reference': raise ValueError('invalid_source_mode: Dropbox requires reference mode')
         if meta and meta['mode']!=mode: raise ValueError('version_conflict')
         if meta and meta['url']!=url: raise ValueError('source_changed')
@@ -249,8 +319,9 @@ class Kit:
         native_id=identity(self.authority,key,version,'native','source')
         self.remote_cache[key]=raw
         # Metadata is an authoritative locator, never a source payload copy.
-        self.q('MERGE (n:JConfig {id:$id}) SET n.value=$v',id='remote:'+key,v=encode({'url':url,'mode':mode,**({'parser_hint':hint} if hint is not None else {})}))
-        rows=self.admit_pending([(native_id,key,version,obs,raw)],references={native_id:url} if mode=='reference' else {})
+        with self.scan_publish_lock:
+            self.q('MERGE (n:JConfig {id:$id}) SET n.value=$v',id='remote:'+key,v=encode({'url':url,'mode':mode,**({'parser_hint':hint} if hint is not None else {})}))
+            rows=self.admit_pending([(native_id,key,version,obs,raw)],references={native_id:url} if mode=='reference' else {})
         return {**rows[0],'source_mode':mode,'url':url}
     def files(self,scope):
         p=self.path(scope)
@@ -490,6 +561,9 @@ class Kit:
         for p in paths:
             key=self.key(p)
             try:
+                if getattr(self,'intake_source_keys',None) is not None:
+                    if key not in self.intake_source_keys or self.path(key)!=p:
+                        raise ValueError('source_changed')
                 if key.startswith('remote/') and self.remote_meta(key): raise ValueError('version_conflict')
                 raw=p.read_bytes(); version='sha256:'+sha(raw)
                 receipt=self.q('MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count',k=key)
@@ -498,9 +572,12 @@ class Kit:
                     results.append({'key':key,'status':'unchanged','count':count}); continue
                 obs=parse(raw,key); native_id=identity(self.authority,key,version,'native','source')
                 pending.append((native_id,key,version,obs,raw))
+            except (NativeQueryTimeout,NativeQueryCancelled):
+                raise
             except Exception as e:
                 results.append({'key':key,'status':'failed','error':str(e)})
-        return self.admit_pending(pending,results)
+        with self.scan_publish_lock:
+            return self.admit_pending(pending,results)
     def admit_pending(self,pending,results=None,references=None):
         references=references or {}
         """Existing native emitter → KP writer boundary for verified observations.
@@ -621,7 +698,8 @@ class Kit:
         return max(0,len(gaps)-len(after)),after
     def finalize_scan(self,results,scope='.'):
         # Complete the writer's observed cross-source links; no emitter readback.
-        self.link_sources('.')
+        with self.scan_publish_lock:
+            self.link_sources('.')
         return 0
     def checkpoint_if_needed(self,force=False):
         wal=self.dbpath.with_suffix(self.dbpath.suffix+'.wal')
