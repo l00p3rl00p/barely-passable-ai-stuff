@@ -8,14 +8,14 @@ Install using the one authoritative entry point on macOS or Linux (main by defau
 bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ```
 
-Use the same installer for a deliberately selected release: set `JITK_RELEASE_REF` to an exact Git commit, branch or tag in the authoritative repository. The default is still `refs/heads/main`; the selection is not persisted. For example, the reviewed 0.6.31 candidate can be installed **explicitly for operator acceptance**, without promoting it to the default release:
+Use the same installer for a deliberately selected release: set `JITK_RELEASE_REF` to an exact Git commit, branch or tag in the authoritative repository. The default is still `refs/heads/main`; the selection is not persisted. For deliberate operator acceptance only, the current engineering candidate is on the native-concurrency branch. Do not use the default installer to downgrade an already running 0.6.31. No upgrade is required merely to use the remote gateway. Default promotion remains subject to ORT acceptance:
 
 ```bash
-JITK_DATABASE_ACTION=keep JITK_RELEASE_REF=b1110d626c027e51928fe8db97c2c9aa6c774116 \
+JITK_DATABASE_ACTION=keep JITK_RELEASE_REF=refs/heads/native-concurrency \
   bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ```
 
-The installer fetches that exact release (never falls back to main), prints its commit and checks the installed package version. The example keeps the existing selected database and configuration. An optional `JITK_EXPECTED_RELEASE_REVISION` independently asserts the resolved commit and rejects a mismatch before installation changes. Live Mac/gateway acceptance of 0.6.31 is still pending.
+The installer fetches that exact release (never falls back to main), prints its commit and checks the installed package version. The example keeps the existing selected database and configuration. An optional `JITK_EXPECTED_RELEASE_REVISION` independently asserts the resolved commit and rejects a mismatch before installation changes. The existing private live MCP reported 0.6.31, but the exact reconciled candidate's production package and full ORT acceptance remain unverified. See the [current engineering roadmap](../../ROADMAP.md#current-ladybug--mcp--gateway-engineering-roadmap--2026-12-01).
 
 The command uses uv to install the Python package, verifies native MCP discovery, installs both skills, and refreshes the named MCP registrations in Codex, Claude and Antigravity. It installs or reuses the pinned PDFium 8125 shared library and passes its path to each MCP client. It reuses the existing shared extractor by default. Explicitly supply `JITK_EXTRACTOR_CHECKOUT` to build the current pinned shared serializer/adapter even if an older executable is installed; an explicit `JITK_LADYBUG_EXTRACTOR` executable takes precedence. See the [verified adapter upgrade procedure](RUNBOOK.md#upgrade-the-native-adapter) when installing the Office XML streaming correction or the owner-context Rust source-access checker. If the extractor is absent, the MCP can start but source admission is unavailable until the verified extractor is supplied. Unrelated registrations are unchanged. If the installer reports the selected database is in use, close the IDE or MCP client holding its connection, then rerun the installer. Other IDEs can remain open.
 
