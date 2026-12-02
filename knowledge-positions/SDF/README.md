@@ -20,6 +20,8 @@ Every SDF implementation and component must declare its framework affiliation, e
 
 **Principled exaptation through structural isomorphism:** reuse a capability outside its original purpose when the governing relationships and assumptions transfer; verify the correspondence rather than equating similar outcomes. JITK is expansive working knowledge: combine accessible capabilities to discover connections, clusters and outliers, then focus on selected evidence as needed. A KP that does not answer the immediate question may inform a later question or a new hypothesis; retain its identity in bounded task context when useful. No prescribed method, order or usage quota.
 
+JITK's true value is expansive intelligence through principled exaptation and structural isomorphism, not merely narrowing or strengthening an answer. It enables **immediate knowledge** (answers the current question), **expanded knowledge** (understands the surrounding subject), **generative knowledge** (reveals questions not previously considered), **transferable knowledge** (governing relationships enable a different use), and **ephemeral knowledge** (temporary working understanding brings order to complexity). Together these help illuminate known knowns, unknown knowns, known unknowns, unknown unknowns and concept blindness; discovery is bounded, not a guarantee of completeness. Ephemeral working knowledge is not another persisted record or a promise of permanent context.
+
 ## Start here
 
 You do not need to read every Markdown file. Pick the task you want to complete and follow only that path.
