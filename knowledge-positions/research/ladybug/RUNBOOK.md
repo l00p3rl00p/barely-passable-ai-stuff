@@ -25,7 +25,13 @@ The default state is `~/jitk/jit-ladybug`. An existing database is never renamed
 
 Optional, not required: `JITK_DATABASE_ACTION=keep` makes the same install noninteractive; `JITK_DB` selects an exact existing database; `JITK_RELEASE_REF` selects a deliberate branch, tag or exact commit; `JITK_EXPECTED_RELEASE_REVISION` asserts the resolved commit. Invalid/missing refs or mismatches fail before installation changes. Do not use force, reset or overwrite for an ordinary upgrade.
 
-The Python package is named `jitk-ladybug` (Python 3.12; managed installation uses uv). Installing a Python distribution directly with uv does not itself configure native owners, extractor, PDFium or IDE skills; use the one managed installer above for the complete setup.
+The Python package is named `jitk-ladybug` (Python 3.12; managed installation uses uv). For direct ephemeral CLI use, the actual public Git package also works:
+
+```bash
+uvx --python 3.12 --from 'git+https://github.com/l00p3rl00p/barely-passable-ai-stuff.git#subdirectory=knowledge-positions/research/ladybug' jitk-ladybug --help
+```
+
+An exact commit can optionally be inserted after `.git@`. No pin is necessary for ordinary use. This is direct package execution, not a second managed installer or a published registry name. It does not itself configure native owners, extractor, PDFium or IDE skills; use the standard installer above for complete managed setup and avoid a second direct connection to an active database.
 
 ## 2. Manage knowledge domains
 
