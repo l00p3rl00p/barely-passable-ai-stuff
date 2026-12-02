@@ -1,0 +1,138 @@
+{
+  "mission": "Human user retrieves committed original-byte evidence while others admit originals, safely sees definitive operation status, finds scoped knowledge with honest completeness.",
+  "invariants": [
+    "canonical UKC-ID-1 unchanged",
+    "exact current original/version/hash checked",
+    "scope permissions enforced",
+    "no reserved emitter records exposed",
+    "graph completeness awaits publication",
+    "serialized mutation receipts idempotent",
+    "cancellation drains native threads"
+  ],
+  "contexts": [
+    {
+      "context": "researcher",
+      "human_question": "What does the original support?",
+      "actions": [
+        "search",
+        "resolve",
+        "verify"
+      ],
+      "evidence": "source bytes/hash/coverage"
+    },
+    {
+      "context": "writer",
+      "human_question": "Can I add a chapter without duplicate writes?",
+      "actions": [
+        "scan",
+        "status",
+        "list_sources",
+        "resolve"
+      ],
+      "evidence": "mutation receipt and exact source version"
+    },
+    {
+      "context": "steward",
+      "human_question": "Is the original inventory healthy?",
+      "actions": [
+        "list_sources",
+        "status",
+        "verify"
+      ],
+      "evidence": "fresh audit and verification result"
+    },
+    {
+      "context": "engineer",
+      "human_question": "How does this addendum relate to decisions?",
+      "actions": [
+        "scan",
+        "search",
+        "resolve"
+      ],
+      "evidence": "citation-backed comparison"
+    },
+    {
+      "context": "coordinator",
+      "human_question": "Can minutes become actions?",
+      "actions": [
+        "scan",
+        "search",
+        "resolve"
+      ],
+      "evidence": "original minutes and outline"
+    },
+    {
+      "context": "novice",
+      "human_question": "What does the story actually establish?",
+      "actions": [
+        "search",
+        "resolve"
+      ],
+      "evidence": "exact evidence; missing evidence and typed failure explicit"
+    }
+  ],
+  "entry_surface": "Authenticated native MCP SDK tool call",
+  "state_transitions": [
+    "queued",
+    "committed",
+    "completed",
+    "running/poll",
+    "blocked",
+    "failed typed",
+    "unknown/reconcile"
+  ],
+  "evidence_requirements": [
+    "nonempty real trace",
+    "runtime receipt",
+    "fresh original/span digest",
+    "fresh status health",
+    "persistent inventory",
+    "owner liveness"
+  ],
+  "ort_spec": {
+    "safe_random_chains": 10,
+    "seed": 1212026,
+    "actual_calls": 68,
+    "resource_claim": "94 sampled observations per owner; max 267320 KiB RSS, 21 FDs and 10 threads; healthy process in fixture only",
+    "windows": 12,
+    "independent_native_owners": 3,
+    "random_chains": 10,
+    "random_chain_calls": 68,
+    "six_human_calls": 101,
+    "final_audits": {
+      "workshop": {
+        "sources": 10,
+        "KPs": 111,
+        "health": "ok",
+        "touch1_pending": 10
+      },
+      "builder": {
+        "sources": 4,
+        "KPs": 28,
+        "health": "ok",
+        "touch1_pending": 0
+      },
+      "references": {
+        "sources": 4,
+        "KPs": 28,
+        "health": "ok",
+        "touch1_pending": 0
+      }
+    },
+    "simulated_human_workflows": 6,
+    "independent_mcp_windows": 12,
+    "evidence_report": "ORT_REPORT.md",
+    "trace": "ORT_TRACE.json"
+  },
+  "notes": {
+    "known_gaps": [
+      "live Mac installation unverified",
+      "synchronous receipt replay waited 24.7528s",
+      "missing correction hints on typed failures",
+      "per-call diagnostics not universally visible",
+      "normal owner log empty despite real client trace",
+      "Final actual intended gateway initialize HTTP 502; live release not certified"
+    ],
+    "decision": "Engineering candidate branch GO; default installer/main promotion BLOCK pending actual client/owner reachability and release operational evidence"
+  }
+}

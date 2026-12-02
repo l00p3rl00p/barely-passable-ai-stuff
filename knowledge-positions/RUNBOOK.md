@@ -6,7 +6,9 @@ For native ingestion, execute the Scanner with the appropriate Neuron Connector 
 type: MarkdownDocument
 title: "Runbook"
 ---
-# Runbook
+# Historical Python library runbook
+
+**Using the current Ladybug JITK release? Go directly to the [Ladybug operating runbook](research/ladybug/RUNBOOK.md).** The procedures below are historical Python-library examples, not current Ladybug installation or operation.
 
 [SDF guide](SDF/README.md) · [Rust components](languages/rust/README.md). This runbook serves the historical Python library and its optional host integrations, not the current Rust deployment.
 

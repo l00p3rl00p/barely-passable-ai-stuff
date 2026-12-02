@@ -219,7 +219,11 @@ async def probe():
             result = await session.call_tool("capabilities_ladybug", {})
             if result.is_error or not result.structured_content:
                 raise RuntimeError("MCP capabilities failed")
-            print("Ladybug MCP", result.structured_content["data"]["identity"]["implementation_version"], "—", len(tools.tools), "tools")
+            from importlib.metadata import version
+            actual = result.structured_content["data"]["identity"]["implementation_version"]
+            if actual != version("jitk-ladybug"):
+                raise RuntimeError("Native MCP version does not match the installed package")
+            print("Ladybug MCP", actual, "—", len(tools.tools), "tools")
 asyncio.run(probe())
 PY
 fi

@@ -4,7 +4,7 @@
   "spec_revision": "130d03f67ddc59285b6e9f19b17d13367ba60c3b",
   "record_contract": "ukc/1",
   "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug",
-  "implementation_version": "0.6.30",
+  "implementation_version": "0.6.32",
   "destination": "ladybug",
   "roles": [
     "scanner",
@@ -23,87 +23,87 @@
     },
     "SDF-MCP-01": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-01": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-02": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-03": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-04": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-05": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-06": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-07": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-08": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-09": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-10": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-11": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-12": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-13": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-14": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-15": {
       "status": "blocked",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-16": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-17": {
       "status": "blocked",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-18": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-19": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "UKC-20": {
       "status": "unverified",
-      "evidence": "Current requirement-by-requirement assessment: CONFORMANCE.md; actual corpus and residual gaps: REAL-CORPUS-TEST.md."
+      "evidence": "Current bounded evidence and residual gaps: ORT_REPORT.md, MCP-ACCEPTANCE.md, LESSONS-LEARNED-AND-APPLIED.md; full requirement-by-requirement certification under the pinned SDF is not established."
     },
     "SDF-MCP-02": {
       "status": "unverified",
