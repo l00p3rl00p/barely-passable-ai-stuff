@@ -145,6 +145,7 @@ TOOL_DESCRIPTIONS['capabilities'] += ' Practice exaptation through structural is
 TOOL_DESCRIPTIONS['search'] += ' Expand or narrow as needed. Investigate connections, clusters and outliers; returned KPs can inform later questions even when they do not answer this one. Retain useful IDs in bounded task context. Use dual, triple, quadruple or larger supported combinations to expand task-specific intuition from the human prompt; premature filtering can hide the evidence that prompts the next insight.'
 TOOL_DESCRIPTIONS['native_working_set'] += ' Filter selected evidence without losing useful leads for later inquiry; grouping and connectivity are not truth or relevance.'
 SUGGESTIONS['hybrid'] += ' Expand, combine or refine as the inquiry evolves; unexpected KPs may inform the next question.'
+SUGGESTIONS['hybrid'] += ' The human prompt is the starting direction. Combining any supported methods and algorithms, in any number, can improve task-specific intuition by revealing unexpected possibilities; filtering too early can hide the knowledge that prompts the next question.'
 
 # required keys and optional properties are explicitly specified for every operation.
 FIELDS={
