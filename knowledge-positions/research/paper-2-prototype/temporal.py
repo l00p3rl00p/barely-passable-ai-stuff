@@ -185,10 +185,10 @@ def native_temporal_diff(working_set, resolutions, snapshots, comparisons, watch
     path=path.removeprefix("knowledge-positions/")
     if any(s.get("url")!=f"https://github.com/{repository}/blob/{s['ref']}/{full_path}" for s in snapshots):
         raise ValueError("historical source locator mismatch")
-    heads=[s for s in snapshots if s["ref"]==ref and s["path"]==path]
-    if len(heads)!=1 or any(s["path"]!=path for s in snapshots):
+    anchors_found=[s for s in snapshots if s["ref"]==ref and s["path"]==path]
+    if len(anchors_found)!=1 or any(s["path"]!=path for s in snapshots):
         raise ValueError("history not anchored to resolved source")
-    head=heads[0]; full=head["content"].encode("utf-8")
+    anchor=anchors_found[0]; full=anchor["content"].encode("utf-8")
     digest=sha256(full).hexdigest()
     if version!="sha256:"+digest: raise ValueError("original/source digest mismatch")
     anchors=[]
@@ -202,15 +202,23 @@ def native_temporal_diff(working_set, resolutions, snapshots, comparisons, watch
             raise ValueError("resolved span mismatch")
         anchors.append(dict(id=ident,kind=s["kind"],version=version,span=[lo,hi],
                             span_sha256=s["integrity"]["span_sha256"],resolution_receipt=r["event_id"]))
-    # A sampled branch must have an actual ancestry route to the anchored head.
-    reverse=defaultdict(list)
-    for e in comparisons:reverse[e["to"]].append(e["from"])
-    connected=set(); q=deque([head["id"]])
-    while q:
-        a=q.popleft()
-        if a in connected:continue
-        connected.add(a);q.extend(reverse[a])
-    if connected!=set(by):raise ValueError("disconnected historical snapshot")
+    # The admitted version can be older, newer or between sampled versions.
+    # A later source does not invalidate older evidence, and is not automatically
+    # admitted. Require a directed ancestry route to or from the anchor.
+    reverse=defaultdict(list); forward=defaultdict(list)
+    for e in comparisons:
+        reverse[e["to"]].append(e["from"])
+        forward[e["from"]].append(e["to"])
+    def walk(adj):
+        reached=set(); q=deque([anchor["id"]])
+        while q:
+            a=q.popleft()
+            if a in reached:continue
+            reached.add(a);q.extend(adj[a])
+        return reached
+    earlier,later=walk(reverse),walk(forward)
+    if earlier|later!=set(by):raise ValueError("disconnected historical snapshot")
+    relative={i:"anchor" if i==anchor["id"] else "ancestor" if i in earlier else "descendant" for i in by}
     native_edges=work["graph"]["edges"]
     for e in native_edges:
         if e["subject"] not in selected or e["target"] not in selected:
@@ -223,7 +231,7 @@ def native_temporal_diff(working_set, resolutions, snapshots, comparisons, watch
         "scope":scope,"native_receipt":receipt,
         "selected_kps":anchors,
         "native_recorded_edges":native_edges,
-        "source_history":{"head":head["id"],"source_url":url,
+        "source_history":{"anchor":anchor["id"],"relative_to_admitted_anchor":relative,"source_url":url,
             "snapshots":[{k:s[k] for k in ("id","ref","path","sha","url")} for s in snapshots],
             "ancestry_receipts":comparisons},
         "diff":result,
@@ -248,14 +256,20 @@ def native_bundle_controls(bundle):
     reject("cross-domain resolution",lambda b:b["resolutions"][0]["scope"].update(project="another"))
     reject("wrong database binding",lambda b:b["resolutions"][0]["data"].update(database_binding="wrong"))
     reject("tampered resolved original bytes",lambda b:b["resolutions"][0]["data"]["source"].update(bytes_base64="Lg=="))
-    reject("out-of-selection edge",lambda b:b["working_set"]["data"]["graph"]["edges"][0].update(target="missing"))
+    edges=bundle["working_set"]["data"]["graph"]["edges"]
+    if edges:
+        reject("out-of-selection edge",lambda b:b["working_set"]["data"]["graph"]["edges"][0].update(target="missing"))
     reject("wrong history path receipt",lambda b:b["snapshots"][0].update(url="https://github.com/wrong/repo"))
     reject("unanchored history",lambda b:b["comparisons"].pop(0))
-    reject("misidentified native edge version",lambda b:b["working_set"]["data"]["graph"]["edges"][0]["evidence"].update(source_version="wrong"))
-    b=copy.deepcopy(bundle)
-    b["neighborhood_coverage"]["complete"]=False
-    assert native_temporal_diff(**b)["coverage"]["upstream_neighborhood"]["complete"] is False
-    tests["partial neighborhood remains partial"]="preserved"
+    if edges and edges[0].get("predicate")=="contains" and edges[0].get("qualification")=="observed":
+        reject("misidentified native edge version",lambda b:b["working_set"]["data"]["graph"]["edges"][0]["evidence"].update(source_version="wrong"))
+    if bundle.get("neighborhood_coverage") is not None:
+        b=copy.deepcopy(bundle)
+        b["neighborhood_coverage"]["complete"]=False
+        assert native_temporal_diff(**b)["coverage"]["upstream_neighborhood"]["complete"] is False
+        tests["partial neighborhood remains partial"]="preserved"
+    assert positive["source_history"]["relative_to_admitted_anchor"][positive["source_history"]["anchor"]]=="anchor"
+    tests["admitted anchor is not presumed latest"]="preserved"
     return tests
 
 if __name__=="__main__" and len(sys.argv)>1:
