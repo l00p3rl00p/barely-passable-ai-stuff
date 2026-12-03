@@ -1,0 +1,296 @@
+# Just-in-Time Knowledge II: From Knowledge Description to Value Enablement
+
+**Albert Mowatt — Working research manuscript, December 3, 2026**  
+Research draft; not submitted or peer reviewed. Author review and approval required before submission.
+
+**Companion to:** [Just-in-Time Knowledge: Beyond the Context Window](paper.md)
+
+## Abstract
+
+The first Just-in-Time Knowledge (JITK) paper explored how an intelligence can access knowledge without carrying all of it in its current context. Knowledge Positions (KPs) provide a common source-backed identity with complementary descriptions usable by structural, relational, lexical, proximity and other computational methods. This second paper investigates a different question: once those descriptions exist, what can a human, intelligence or application accomplish with them?
+
+We propose value enablement as the application of accessible knowledge to intellectual or practical work. Mathematical operations can be applied independently or composed over shared knowledge identities, while an investigator can select, interpret and transfer their results across domains. These computations need not alter the knowledge, require an LLM, or be tied to a particular storage architecture. In an exploratory factorial experiment using 182 verified source passages from 63 sources, four candidate mathematical interventions were evaluated in all 16 combinations across three inquiries. The combined interventions increased the number of distinct passages judged useful from 20 to 26 and the mean group-aware normalized discounted cumulative gain at ten (nDCG@10) from 0.464 to 0.510; a three-intervention combination achieved 0.530. One inquiry favored the baseline ranking. A separate practical case illustrates how repository-specific and cross-domain engineering knowledge can support an agent in comparing an application's current implementation with its mission and roadmap. Neither observation establishes general performance, causal superiority or completed autonomous repair. Together they motivate a storage-independent architecture for computationally usable knowledge, evaluated by realized use rather than retrieval alone.
+
+**Keywords:** just-in-time knowledge, knowledge positions, knowledge utilization, composable computation, cross-domain transfer, mission alignment, retrieval evaluation, intellectual agency.
+
+## 1. From possessing knowledge to using it
+
+Knowledge is not valuable merely because it has been stored, represented, indexed, retrieved or cited. Its value becomes apparent through use.
+
+The original JITK investigation began with the cost of repeatedly reconstructing knowledge across AI sessions. It developed toward preservation of intellectual work and the ability to retrieve that work when needed. Paper I describes a context window as a temporary workspace rather than the total extent of accessible knowledge. Knowledge Positions describe how multiple methods can reach and operate against common source-backed identities.
+
+This paper shifts the question from representation to application:
+
+- How can descriptions already possessed by the knowledge system be used mathematically?
+- Can different computations produce useful investigative paths without producing competing authoritative knowledge?
+- Can a consumer recognize knowledge in one domain that is useful to work in another?
+- Can the intelligence check or improve its own work using the mission, requirements and evidence it already has access to?
+
+The distinction is not an assertion that Paper I concerned only storage. Its treatment of evolving knowledge, exaptation and intuition motivates this research. Paper II makes use and demonstrated outcomes the center of investigation.
+
+Consider an agent with access to a repository's implementation, its mission and the engineering methods applicable to it. The desired outcome is not a list of matching passages. It may be a determination that the application is off mission, an evidence-grounded account of why, a plan to repair it, and ultimately a better application. The knowledge provides the means; the consumer performs the work. A graph, vector or rank is not the outcome.
+
+## 2. Intellectual agency and the five forms of value
+
+A knowledge worker may have a need to know, a right to access and an ability to apply knowledge. These are distinct conditions. Rights and legitimate source restrictions remain in force; a system should not introduce avoidable barriers by assuming in advance what an authorized person or application will find useful. Timely access matters because knowledge arriving after the opportunity to use it can have little practical value.
+
+JITK distinguishes five interacting forms of knowledge value:
+
+| Form | Value in use | Example |
+|---|---|---|
+| Immediate | Answers the present question or enables the next action. | Find the exact implementation of a required behavior. |
+| Expanded | Improves understanding of its surrounding subject. | Discover the dependencies and decisions that explain the behavior. |
+| Generative | Reveals a question or possibility not previously considered. | Notice an untested lifecycle transition. |
+| Transferable | Applies a useful relationship or method to another problem or discipline. | Apply a release-assurance procedure developed in one project to another. |
+| Ephemeral | Organizes complexity into temporary working understanding. | Construct an investigative subgraph or compare two candidate plans without persisting either. |
+
+These forms are not ordered stages, fixed weights, quotas, or separate classes of persistent records. The same retrieved evidence may have several forms of value at different times. A useful question may emerge from adjacent or unexpected evidence rather than the strongest match to the initial query. Conversely, further discovery may be unnecessary when a settled fact permits work to proceed.
+
+The informal "Huh. I wonder..." moment refers to recognizing a promising direction before its question has been fully formed. It may yield an "Aha!" or nothing at all. This is a hypothesis about the conditions that support intuition in work, not a claim that an algorithm experiences intuition, knows what is true, or can enumerate unknown unknowns.
+
+Exaptation through structural isomorphism is specifically interesting here. A tool, method or relationship that served one purpose may serve another where the governing structure and assumptions correspond. A loose analogy is a lead; a verified correspondence supports transfer. The system should make transferable knowledge available without requiring a central ontology to anticipate every eventual use.
+
+## 3. Architecture: computation over descriptions
+
+### 3.1 Common identity, multiple computations
+
+Let an admitted knowledge position be represented abstractly by
+
+```text
+K = (identity, source and version, coordinate/evidence,
+     available position, relation, proximity and experience descriptions)
+```
+
+This notation is an abstract research view, not a new wire schema. Use the actual [common-record contract](../contracts/common-record.md). A position may have only a subset of supported descriptions. Its source-backed identity and evidence do not depend on possessing every optional representation.
+
+A mathematical operation can act on an authorized working set of identities, their available descriptions, an inquiry and a declared method profile. Outputs may include selected identities, rankings, distances, sets, graph paths, grouped evidence, derived measures or bounded temporary structures. Another operation can consume those outputs.
+
+```text
+Authorized sources
+       |
+Native parse / emit --> source-backed KP admission (Touch 0)
+                                |
+                       optional deterministic
+                       access enrichment (Touch 1)
+                                |
+                     Canonical knowledge identities
+                                ^
+                                | evidence, positions, relations, proximity
+                                v
+              independently usable mathematical operations
+              (native engine, adapter, library or caller)
+                                ^
+                                | composable working sets and results
+                                v
+                      Human / application / intelligence
+                        inquiry, judgment, application
+```
+
+This is a logical architectural view, not an additional obligatory process, database or service. Native emission and writing remain distinct from retrieval and interpretation. A query can invoke mathematics as soon as its needed data is available. Determinism is a property of a computation, not an instruction to execute it only at ingestion.
+
+A derived score is not a fact about the subject, and a graph edge inferred from similarity is not an observed relationship. Use source evidence and distinguish discovery, hypothesis, validation and accepted enrichment. Missing or unevaluated values are distinct from observed zero scores. Keep provenance and method configuration with outputs so a result can be verified, refined or rejected.
+
+### 3.2 Where mathematics executes
+
+| Logical responsibility | Example computation | Execution placement |
+|---|---|---|
+| Native extraction/emission | Native hierarchy, observed structural metadata | Existing native parser and emitter; no speculative query interpretation. |
+| Touch 0 | Deterministic admission and preservation of supplied descriptions | Native KP writer; immediately usable. |
+| Touch 1 | Optional reusable encodings, derived structure and access values | Native deterministic enricher, using compatible profiles and useful native capabilities. |
+| Retrieval | Similarity, traversal, ranking, exact rescoring, fusion, set operations | Native engine where available; otherwise an authorized adapter, application library or caller. |
+| Working knowledge | Cluster analysis, candidate comparison, diversity, temporary graphs, cross-domain computation | Native query or temporary application computation, with no mutation required. |
+| Touch 2/3 | Optional retention of an evidence-qualified new discovery | Existing intelligence enrichment phase; by-product, never the objective of inquiry. |
+| Maintenance | Source currency and dependent derived access refresh | Native maintainer; not another enrichment touch. |
+
+There is no prescribed sequence of mathematical methods. Neither Touch 1 nor a particular proximity representation is a prerequisite for available Touch 0 access. A computation can be exact or approximate, transient or backed by an economical derived representation. A computational result that is useful once need not increase database size forever.
+
+Touch 2 and Touch 3 are treated as one opportunistic intelligence phase. Sustained intellectual work may naturally produce some observations worth retaining, or none. No time trigger, mandatory discovery count or automatic promotion of computed associations is proposed.
+
+### 3.3 Portability and access
+
+Graph, relational, vector, document, file and in-memory storage are illustrative physical arrangements, not mandatory target classifications. A graph engine may execute a traversal and vector distance natively; a relational engine may execute joins, aggregates and distances; a file-based application may use sparse arrays and graph libraries. The mathematical meaning of an operation is independent of the physical place where it runs.
+
+The existing [SDF](../SDF/README.md) distinguishes framework contracts from native implementation and requires preservation of native capabilities. The existing [retrieval](../methods/retrieval.md), [proximity](../methods/proximity.md) and [MCP](../contracts/mcp-operations.md) specifications already support aspects of this view.
+
+The proposed extension for a future SDF version is to make composable computation explicit. Advertise actual supported operations and compatible profiles; expose them through existing retrieval, capability and working-set interfaces where appropriate, with directly usable structured inputs and outputs for non-LLM consumers. No new tool is necessary merely because another formula is implemented. No identical library, language or engine is required across targets. Portable behavior, evidence resolution, parameter meaning, coverage, and justified resource bounds are the contract.
+
+A native operation or caller-side algorithm must not be represented as an available production feature until it is actually exposed and verified on that implementation.
+
+## 4. Four candidate mathematical improvements
+
+The following interventions explore one restricted component of value enablement: composing retrieval mathematics to produce more useful investigative evidence. They are examples, not a canonical list or mandatory pipeline.
+
+### A. Multiple feature-hash sketches with a median estimator
+
+A signed feature hash maps token counts into a bounded vector by adding each count with a deterministic sign into its assigned bucket. Collisions can introduce spurious similarity. CountSketch research [2] motivates comparing independently seeded sketches and using a median estimator to reduce sensitivity to exceptional collision errors.
+
+The pilot compared one 512-dimensional signed SHA-256 feature hash with three independently salted 170-dimensional sketches. Its experimental score was the median of the three individual sketch cosine similarities. This is inspired by, but not mathematically identical to, the paper's inner-product estimator; the published variance bounds are not claimed for this experimental normalized-cosine score. Both alternatives represent lexical features, not learned semantic meaning. Their raw dimensional totals (512 versus 510) are comparable, but actual storage, index overhead, CPU cost and search latency require measurement.
+
+Reusable encodings may belong at Touch 1 if justified; the corresponding comparison is a retrieval-time operation. Declare the encoder profile, input, seeds, dimensions, numeric type and normalization, and compare only compatible representations.
+
+### B. Exact candidate rescoring
+
+For a non-zero sparse query count vector q and candidate count vector x, exact lexical cosine is the dot product q·x divided by the product of the two vector norms. Recompute it from the selected candidate's verified input when an approximate lexical hash yields a lead.
+
+This removes approximation error for that representation within the candidate set; it does not establish semantic relevance, source truth or completeness outside that set. Do not use exact lexical similarity to veto evidence independently discovered through graph, semantic or other methods. Use original evidence and distinguish a failed score computation from negative evidence.
+
+### C. Score-aware fusion
+
+Pure rank fusion discards differences in score magnitude. In the current research comparison, reciprocal ranking assigns contributions of 1/r to method ranks r beginning at one. A weak single-method result can therefore appear strong merely because it ranks first on that method.
+
+The pilot compares it with a fixed convex combination, 0.5 times the normalized ranked text score plus 0.5 times the positive vector score. Bruch, Gai and Ingber [3] provide relevant empirical analysis of convex combination and reciprocal rank fusion. Their findings motivate experimentation, not an assumption that the same result applies to JITK or that equal weights are optimal.
+
+Retain underlying contributions separately so missing methods, weak signals and disagreement remain interpretable. Do not present a fused score as a probability of truth. Weights and scales depend on the methods and use case.
+
+### D. Diversity and redundancy
+
+Multiple positions can point to identical or overlapping evidence. Repeating a badge, reference, paragraph or citation is not independent corroboration. An investigator may want a diverse presentation or may specifically need all occurrences.
+
+The pilot groups by exact trimmed passage text and returns the highest-ranked occurrence in each group for the diversity view. It does not collapse the actual source records. In a portable implementation retain group membership, distinct canonical identities, versions, spans and source authority; provide a way to recover all supporting positions. Text equality does not by itself establish identical meaning, provenance or authority.
+
+Different selection or diversity measures can serve different purposes. Preserve unusual but grounded leads rather than equating low popularity, weak proximity or an uncommon relationship with uselessness. Diversity is a temporary selection/analysis operation, not persistent deletion.
+
+## 5. Exploratory experiment: combinations, diminishing returns and different outcomes
+
+### 5.1 Actual method and scope
+
+On December 3, 2026, a live JITK hybrid query for "AST code graph deterministic relations calls imports semantic edge evidence" returned many repeated PyPI badges. In a read-only repeat, 14 of the 20 returned positions were badge positions, and lexical and token-overlap channels made no contribution. This motivated the experiment, not a claim that all searches exhibit the failure.
+
+A local Python replay used a frozen pool of 182 verified evidence passages across 63 sources, assembled from native hybrid retrieval for the queries below and additional passages within an already resolved, relevant original research note. The additional paragraphs are derived test passages, not newly admitted canonical KPs. Unresolved evidence was excluded rather than substituted. The experiment operated on an explicit evidence working set; it was not a full-corpus production search, and no database or release was modified.
+
+The three inquiries were:
+
+1. AST code graph deterministic relations calls imports semantic edge evidence.
+2. What happens to dependent knowledge when the original source changes?
+3. Wildcard node tree sitter query matches any named node.
+
+The local baseline approximates, rather than exactly reproduces, native retrieval. For reproducibility of the calculation, case-folding in the pilot was Python lowercasing followed by word-token extraction with the regular expression `\w+`. The vector input was source key plus passage text; the ranked channel used passage text alone. Each token's SHA-256 digest determined a bucket using its first four bytes interpreted big-endian and a sign bit from the fifth byte. The alternative sketches prefixed each token with one of `countsketch:0:`, `countsketch:1:`, `countsketch:2:`. Ranked text scoring summed, over matching distinct query terms t, (1 + ln(1 + term frequency)) × (1 + ln((N+1)/(1+document frequency))). N was the number of passages. Both channels supplied up to 40 candidates; exact rescoring, when enabled, operated on the selected vector shortlist. Non-positive method contributions were omitted. For score fusion, ranked scores were divided by the maximum selected ranked score; positive vector cosine retained its natural scale. Rank fusion used reciprocal rank without an offset. Ties used fixed passage ordering. The final limit was 20 per inquiry.
+
+Each passage received an investigator judgment: 2 for direct evidence, 1 for adjacent useful evidence, 0 for unrelated material or mere query echo. These are assistant-assigned exploratory judgments, not independent human ground truth. The custom group-aware nDCG@10 gave repeated exact text no additional gain, using gain 2^grade − 1 and logarithmic rank discount against the ideal distinct-group ordering within the pool. Distinct useful and direct counts are per inquiry then summed. A badge diagnostic counted short passages matching a PyPI badge pattern. It was not a generalized noise detector. The original code and working inputs were run in the research session; the private evidence pool is not published here, so the reported replay is not yet an independently reproducible public benchmark.
+
+### 5.2 Results
+
+All 16 combinations were evaluated. A, B, C and D refer to the four interventions in Section 4. Each configuration uses the same pool, queries, grades and limits.
+
+| Methods enabled | Mean group-aware nDCG@10 | Distinct direct | Distinct useful | Badge hits | Repeated text |
+|---|---:|---:|---:|---:|---:|
+| None | 0.4637 | 6 | 20 | 4 | 6 |
+| D | 0.4645 | 7 | 23 | 1 | 0 |
+| C | 0.4857 | 7 | 23 | 1 | 7 |
+| C+D | 0.4866 | 7 | 25 | 1 | 0 |
+| B | 0.5075 | 7 | 22 | 1 | 4 |
+| B+D | 0.5091 | 7 | 24 | 1 | 0 |
+| B+C | 0.4834 | 7 | 22 | 1 | 8 |
+| B+C+D | 0.4843 | 7 | 24 | 1 | 0 |
+| A | 0.5279 | 7 | 20 | 1 | 4 |
+| A+D | 0.5284 | 7 | 22 | 1 | 0 |
+| A+C | 0.5042 | 7 | 23 | 1 | 8 |
+| A+C+D | 0.5052 | 8 | 26 | 1 | 0 |
+| A+B | 0.5285 | 7 | 22 | 1 | 5 |
+| A+B+D | **0.5298** | 7 | 25 | 1 | 0 |
+| A+B+C | 0.5088 | 8 | 23 | 0 | 9 |
+| A+B+C+D | 0.5098 | **8** | **26** | **0** | **0** |
+
+The combined methods yielded 30% more distinct useful passages and approximately 9.9% higher mean nDCG@10 relative to the local baseline. But A+B+D achieved the highest ranking score, not the full four-method combination. A+C+D yielded as many distinct useful passages as all four, with one badge result remaining. These are descriptive results, not statistically established superiority or significance.
+
+| Inquiry | Baseline nDCG@10 | All four | A+B+D |
+|---|---:|---:|---:|
+| AST | 0.1444 | 0.3101 | 0.3193 |
+| Source change | **0.4602** | 0.4275 | 0.4483 |
+| Parser wildcard | 0.7865 | 0.7917 | **0.8217** |
+
+A vector-only diagnostic on the AST query also found 12 badge hits for the single sketch and one for the median-of-three sketch, among their top 20. Exact full-pool cosine yielded one badge hit. This supports the possibility of reducing accidental lexical overlap from hashing, while showing that collision removal alone is not a universal relevance solution.
+
+The AST ranking still placed passages repeating the wording of the earlier failed query above substantive AST evidence. This is an important counterexample: mathematically correct textual similarity may be intellectually unhelpful. The source-change question also ranked better under the baseline than the combined interventions. Thus mathematical improvement cannot be evaluated by one aggregate metric, by more methods, or by stronger scores alone.
+
+### 5.3 Interpretation and limitations
+
+The exercise supports feasibility of independently composing different computations over existing evidence. It suggests non-additive interaction, diminishing returns and query-specific trade-offs; it does not prove these interventions improve native JITK generally. The sample is small, selected through prior retrieval, augmented with relevant passages, and judged by the same assistant involved in the investigation. Recall outside the pool is unknown. Two unresolved source results were not evaluated. The selection and judgment procedure may favor the tested queries and methods. No independent benchmark, production latency, disk amplification, network cost, semantic recall or comparative product result follows from it.
+
+A useful next experiment would repeat the factorial approach across held-out realistic inquiries and multiple approved storage targets, independently assess judgments and actual work outcomes, include lexical-disabled and cross-domain cases, measure speed and resource use, and test whether unexpected useful leads survive. Stop when marginal benefit no longer justifies its cost for the actual work; do not make a fixed numeric score or method count the objective.
+
+## 6. Practical value: checking work against a mission
+
+### 6.1 The question is about application
+
+A different observation came from a repository alignment exercise. The human did not ask the agent to prevent all future drift, enforce a new mission, or redesign the application. The intent was to use knowledge already available to check the current implementation against the current mission and roadmap, identify discrepancies, and establish a practical path to the current user outcomes.
+
+The supplied instruction asked the agent to establish a dedicated domain for the repository, select other relevant domains for support, inventory code and documentation against the mission, distinguish what was aligned, missing, incorrect or unnecessary, and prepare an alignment plan. It distinguished the eventual mission from the current roadmap: deliver the current promised outcomes, not everything the product might eventually become.
+
+An important aspect of this test was not simply whether the agent recalled its own earlier engineering decisions. It was whether it recognized which external knowledge could help it do the work.
+
+### 6.2 Observed cross-domain selection and application
+
+The agent's resulting report identified three applied knowledge collections:
+
+| Collection | Reported contribution |
+|---|---|
+| Dedicated repository knowledge | Current requirements, source code, architecture, tests and evidence from a specific repository revision. |
+| JITK engineering knowledge | A mission-aware intellectual partnership lesson: respect settled decisions while investigating actual discrepancies. |
+| Release-assurance knowledge | Adapted engineering and verification practices supporting planned implementation and acceptance. |
+
+It also examined a separate collection containing a technology it judged insufficiently relevant to justify bringing it into this application. This is useful evidence of selection at the point of use, rather than a rule that all available knowledge must be loaded or applied.
+
+The report identified the distinction between implemented interfaces and completed user outcomes and proposed bounded work packages against the current roadmap. It reported no changes to the application at that stage. Runtime acceptance and deployed configuration remained unverified; some sources had not been admitted or refreshed successfully. The human subsequently reported using this approach to direct repairs of another off-mission implementation, with the intelligence recognizing the problem. That subsequent work was ongoing when reported; its completed repairs and acceptance have not independently been verified here.
+
+The reported decision and plan constitute evidence of an applied workflow worth further testing, not an independent demonstration that JITK caused a better outcome than an unaided agent would achieve. Nor does it prove an entire application was autonomously repaired.
+
+### 6.3 Computational contribution and judgment
+
+The mission is an evidence-backed comparison boundary, not a filter forbidding inquiry outside the mission. Implementation, tests, requirements and decisions can be located and related using available descriptions. Deterministic computation can, where supported, compare sets of requirements or functions, find existing call chains, expose incomplete edges, and produce compact working sets. This can be done without asking an LLM to inspect each record individually. An unresolved path is not necessarily an error, and a located path does not prove runtime behavior. The consumer interprets what is missing, intended, irrelevant or genuinely divergent.
+
+The resulting work might proceed from inspection, to a plan, to authorized changes, to operational verification and comparison with the mission. That is an illustrative workflow, not a prescribed search sequence or an automated permission to edit. The mission and roadmap remain human-controlled authority. Reviews and runtime checks must verify the actual implementation and user outcomes.
+
+Cross-domain value is realized when useful knowledge from one collection changes what the consumer can competently do in another. It does not require merging domains or relocating the original sources. Apply access restrictions independently, retain the identity and source of each contribution, and avoid loading unrelated knowledge because it happens to be available.
+
+In this case the key research question is: can an intelligence recognize and apply a previously established lesson or method, at the moment when it can improve work, without the human having to repeat it or manually insert that method into the instruction? That is the difference between a stored lesson and a lesson applied.
+
+## 7. Evaluation: measure the work, not just retrieval
+
+A knowledge system can return many accurate hits while providing little practical benefit. It can return a single useful passage that prevents hours of unnecessary work. Evaluate both the quality of computation and what its results enable.
+
+| Dimension | Observable checks |
+|---|---|
+| Immediate utility | Correct, source-supported answer or completed current task; discrepancies actually found and corrected when authorized. |
+| Expanded understanding | Relevant dependencies, constraints, contradictions and surrounding facts identified; useful evidence the initial query did not express. |
+| Generative/transferable utility | Subsequent useful questions, verified cross-domain transfer, or reused methods that changed a decision or action. |
+| Ephemeral utility | Work accomplished with bounded temporary sets, calculations or graphs; no requirement to persist the intermediate analysis. |
+| Evidence integrity | Original source/version/span verified; repeated evidence not counted as independent support; hypotheses and unresolved paths marked. |
+| Mission alignment | Current intended user outcomes mapped to implementation and acceptance evidence; scope not silently expanded. |
+| Economics | Time to usable knowledge, query and compute latency, CPU/RSS, persistent and peak disk growth, context/evidence bytes actually consumed, and measured or explicitly estimated token and human-effort costs. |
+| Consumer agency | A human, application or agent can choose methods, trace results, change investigative direction and use an alternate compatible environment. |
+
+For the mission-alignment research, compare matched repository snapshots and identical current objectives under controlled conditions: an agent using conventional source inspection; an agent using repository KPs; and an agent additionally able to select relevant cross-domain knowledge and compose supported computations. Randomize or counterbalance tasks; control model, permission, available time and evaluation conditions; separate observed behavior from claims in agent reports. Have independent reviewers grade evidence, actual changes and acceptance outcomes. Measure whether methods deliver the work, including false findings, unnecessary changes, missed defects, reduced re-reading and useful discoveries that were not originally asked for. Compare context volume to explicit alternative source-reading assumptions rather than claiming savings from unavailable telemetry.
+
+Mathematical retrieval experiments should include configurations that add, remove or combine methods, not just a favored hybrid. Count effective contributions and noise, not prescribed method quotas. Preserve access to unfiltered evidence and compare the cost of optional representations against demonstrated value. Use different question types, independently judged held-out examples and repeatable evidence snapshots. No single metric captures all five forms of value, and no observed similarity, path, rank or resonance establishes truth.
+
+## 8. Proposed architectural requirements for future SDF work
+
+This paper is research, not a revision of the currently published SDF. A future SDF review can formalize the architectural behavior after evaluating the evidence:
+
+1. Operate against shared canonical identities and resolvable original evidence; preserve authorized source boundaries.
+2. Expose useful native compute and documented compatible profiles. Unsupported or not-yet-evaluated capabilities must be distinguishable from successful computation.
+3. Enable independent selection and composition of available methods with structured outputs usable by applications, scripts, humans and intelligences without mandatory model inference.
+4. Keep read-time computation outside the touch count. Store additional deterministic descriptors only where useful, compatible, and economical. Preserve original source evidence and accepted discoveries independently of disposable projections.
+5. Separate mathematical relationships, candidate scores, evidence, interpretation and authority. Keep distinct sources and occurrences recoverable under grouping or diversity.
+6. Do not require all targets to support identical optional algorithms or a fixed pipeline. Specify semantics, capability reporting, correctness and observable results; exploit the target's native functions or compatible libraries.
+7. Evaluate both computational behavior and realized use, including negative findings, zero contributions, uncertain coverage, cross-domain transfer, reconstruction and resource costs.
+
+These are proposed architectural principles, not a claim of six implemented storage targets or a mandate to modify Ladybug Release 1. The currently released native implementation and its actual advertised capabilities remain distinct from research candidates. Versioning and conformance decisions belong to the future SDF work, not this manuscript.
+
+## 9. Conclusion
+
+The purpose of describing knowledge is to enable its use. The purpose of mathematics over that description is not to establish a universally correct search method; it is to make more useful operations possible over the knowledge already accessible to the consumer.
+
+The experimental findings show why the distinction matters: more methods can improve a ranking, introduce diminishing returns, yield different useful evidence, or make a particular inquiry worse. The mission-alignment case shifts attention to a different criterion: whether knowledge from one domain can help improve actual work in another.
+
+The research proposition is that an intelligence with access to composable, source-grounded knowledge can become a more useful intellectual partner at the moment of work, without requiring every discovery to be persisted, each computation to be performed by an LLM, or each storage system to become a universal engine. This remains a proposition to be evaluated by applied outcomes, costs and independent evidence.
+
+## References and research boundaries
+
+1. Mowatt, Albert. (2026). [Just-in-Time Knowledge: Beyond the Context Window](paper.md). Working research manuscript. Foundation for the knowledge identity, positioning, lifecycle and intellectual value propositions.
+2. Larsen, Kasper Green; Pagh, Rasmus; Tětek, Jakub. (2021). [CountSketches, Feature Hashing and the Median of Three](https://arxiv.org/abs/2102.02193). arXiv:2102.02193. Mathematical motivation for the multi-sketch experiment, not a claim that its proof applies unchanged to the pilot's median cosine.
+3. Bruch, Sebastian; Gai, Siyu; Ingber, Amir. (2022; revised 2023). [An Analysis of Fusion Functions for Hybrid Retrieval](https://arxiv.org/abs/2210.11934). arXiv:2210.11934. DOI: [10.1145/3596512](https://doi.org/10.1145/3596512). Motivation for comparing rank and score fusion.
+4. JITK [Mission](../MISSION.md), [SDF guide](../SDF/README.md), [lifecycle](../core/lifecycle.md), [retrieval and investigative loop](../methods/retrieval.md), [proximity](../methods/proximity.md), and [public MCP operations contract](../contracts/mcp-operations.md). Existing project authority for implementation boundaries, distinct from this research proposal.
+
+**Artifact and authorship note:** This manuscript records author-directed research, assistant-executed exploratory computations and an author-reported application scenario. The aggregate experimental data and methodology are present above. Underlying private project evidence is not reproduced. No independent peer review, published benchmark, implementation conformance change or completed repair outcome is claimed. This draft was prepared with AI assistance and requires author review before submission.
