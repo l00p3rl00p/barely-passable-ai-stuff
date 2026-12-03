@@ -22,6 +22,29 @@ The technical means by which Knowledge Positions intends to achieve its [mission
 
 Research rationale: [Evidence convergence and exploratory divergence](research/OBSERVATION-EVIDENCE-CONVERGENCE-AND-EXPLORATORY-DIVERGENCE.md). Upstream: [Python Model2Vec](https://github.com/MinishLab/model2vec). This goal expands the means available to intelligence rather than making any one retrieval method mandatory.
 
+## Deferred parser and storage optimization — Release 2 / future work (2026-12-02)
+
+Mission UI is P0. Release 1 is Ladybug only; retain current usable runtime and
+promote a bounded candidate only after independent chaos, review and release
+audit. Do not turn this backlog into release scope or impose new filters.
+
+| Deferred work | Evidence / acceptance boundary |
+|---|---|
+| Native parser structure and complete observations | Preserve every supplied field, diagnostic, coordinate and ordered relationship; use parser-native grouping, no punctuation/type filtering or fabricated semantics. Reconcile representative KP crosswalk with native navigation and verify evidence. |
+| Word DOCX, HTML/web, Markdown and text | Complete native Word XML representation/namespace sharing, web/HTML rebenchmark, Markdown native event groups, empty-file/text overhead. Test on real source fixtures; measure storage, speed and fidelity together. |
+| Code and structured data | Prioritize Rust, TypeScript, Python and JSON; retain grammar-native distinctions and fields including anonymous syntax. Continue other supported formats only when useful; do not impose arbitrary limits. |
+| Missing formats | RTF and ODT prototypes were not production-integrated; legacy binary DOC requires native fidelity and source resolution. Content-based detection and correctly typed text fallback, TIFF native decoder metadata and malformed/encoding cases need acceptance. No claims of released support. |
+| Native grouping and allocation | Actual replacement must atomically create a new grouped KP and retire obsolete constituents; preserve native observations, accepted findings and exact evidence. Group before proximity work; test reconstruction, external dependencies, native reclamation and actual allocated/WAL bytes. |
+| Native storage representation | Measure native observations, KP and edge allocation, derived access, retained versions, WAL and peak RSS separately. Existing native compression; added literal interning and unused variable vectors yielded zero savings. Evaluate native dictionary/structural sharing and compact evidence/semantic edges without hiding evidence or duplicating knowledge. |
+| Rust emitter / writer | Only if exact native typed interfaces and parity establish benefit over existing Arrow COPY; retain separate native acknowledgement and independent writer recovery. No rewrite for language preference. |
+| Semantic coverage and retrieval | Remove artificial input/kind restrictions where native and encoder capabilities permit; distinguish unsupported, pending and assessed; verify independent methods and hybrid, including lexical disabled. Avoid embedding retired KPs. |
+| Interrupted native-only intake visibility | Pre-existing limitation: status/inventory do not expose complete native observations pending KP admission; partial retry can replace an unadmitted complete observation. Active admitted original is protected; exact source retry recovers. Make this visible and consider reuse of acknowledged complete native output without emitter bookkeeping. |
+| Operational and performance acceptance | Representative source corpus (including prose), paired storage/RSS/latency, source integrity, refresh and exact reconstruction; document remaining gaps and stop at useful performance, not indefinite tuning. |
+
+See [bounded storage study](research/ladybug/tests/storage-study/README.md)
+for measured changes and explicit limitations. Earlier experiments lost on
+workspace restart are evidence reported in the investigation, not integrated code.
+
 ## Release 2 opportunities — exploit native Ladybug capabilities (2026-12-02)
 
 Deferred roadmap research, not Release 1 requirements or authorization to implement. Finish the bounded Touch 1 candidate and operational acceptance; do not reopen the release for an optimization cycle. Verify exact engine/platform compatibility and measurable benefit before adopting extensions. Preserve canonical identity, original verification, explicit domain selection and access, lifecycle and the portable baseline.
