@@ -1,5 +1,24 @@
 # Ladybug — lessons learned and applied
 
+## Start here — current applied lessons
+
+This is the practical reading layer for Release 1. The detailed dated observations below are the evidence and correction history, not a second operating manual. Use the current [Release 1 record](../../../RELEASE-1.md), [roadmap](../../../ROADMAP.md), pinned SDF and installed version for actual operating boundaries. The [portable implementation lessons](../../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md) cover other targets as well; do not mistake a Ladybug constraint for a universal requirement.
+
+| Lesson | Apply it in current work |
+| --- | --- |
+| Mission and intellectual partnership | Respect settled decisions; surface mission-boundary conflicts before evaluating alternatives. Check current work against the current roadmap and intended user outcomes; do not reopen architecture by default. |
+| Transfer knowledge, not just search hits | Select relevant domains, verify source evidence and use it to improve a decision, plan, investigation or action. Declining an irrelevant technology is a valid decision. The [cross-domain lesson](../../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#cross-target-lesson-recognize-and-apply-knowledge-across-domains-2026-12-03) and existing MCP-14 checkpoint distinguish retrieval from actual application and verified effect. |
+| Authority and reconstructibility | Keep original sources and canonical identities authoritative. Derived representations can be rebuilt; retain qualified non-reproducible discoveries and useful experience where appropriate. Verify original currency and preserve domain ownership. |
+| Intake and economy | Use the most useful native parser structure without discarding source content; group supported structures before emitting unnecessary positions wherever applicable. Exploit native bulk writes independently of knowledge grouping. Measure speed, memory, disk footprint, fidelity and reconstruction on representative inputs. |
+| Expansive discovery | Combine available methods when useful; keep evidence, leads and interpretations distinct. Evaluate immediate, expanded, generative, transferable and ephemeral value, not hit counts. Touch 0 remains immediately usable, Touch 1 is deterministic, and later enrichment follows genuine discoveries rather than quotas. |
+| Operational reality | Exercise the actual installer, runtime and user journey with real sources, current scope and independent reviews. Candidate/fixture success is not the same as target installation or live acceptance. Check lifecycle and call chains, not just isolated functions. |
+| Reliable concurrent use | Treat transport timeouts as unknown outcomes until native receipts or inventory establish state. Check exact database, source identity, permissions and readiness before retrying writes. Do not infer a root cause from concurrent activity alone. |
+| Useful documentation | Keep current release, roadmap, implementation and installed-runtime claims distinct. Reference the exact current originals in the knowledge domain; source admission and successful retrieval require verification independently of a Git commit. Apply lessons in work and report what actually changed. |
+
+---
+
+## Detailed chronological evidence
+
 ## Installation and operational readiness (0.6.3–0.6.9)
 
 This records the installation continuation, not full SDF certification. Earlier conformance research remains historical evidence on the [Ladybug implementation branch](https://github.com/l00p3rl00p/barely-passable-ai-stuff/tree/ladybug-sdf-1.2.0-conformance/knowledge-positions/research/ladybug). The portable lessons and their immutable correction links are in [SDF implementation verification and lessons](../../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#cross-target-lesson-installing-knowledge-software-is-not-creating-or-maintaining-knowledge).
