@@ -8,7 +8,9 @@ title: "Roadmap"
 
 The technical means by which Knowledge Positions intends to achieve its [mission](MISSION.md). The [architecture](ARCHITECTURE.md) defines the high-level design; the [environment](ENVIRONMENT.md) describes the actual implementation; the [runbook](RUNBOOK.md) explains how humans use it today. This roadmap describes planned engineering work and its validation.
 
-## Next engineering goal — Touch 1 discovery expansion (2026-12-02)
+## Deferred engineering goal — Touch 1 discovery expansion (2026-12-02)
+
+**2026-12-03 closeout:** Mission UI remains the immediate priority. Retain this bounded candidate goal for later use-driven work; do not restart Release 1 development. The live 0.6.32 MCP capability readback exposed the legacy lexical-hash vector profile only. Semantic/n-gram exposure and installed candidate parity remain unverified; do not claim them as released capabilities.
 
 **Authorized next bounded engineering goal: JITK-Ladybug only. JITK Release 1 is exclusively JITK-Ladybug; gateway is a separate private integration and other native targets are not Release 1.** Extend only the existing Ladybug implementation on a candidate branch; defer OmniGraph and every other target; do not modify frozen release artifacts, promote defaults, or reopen architecture. Mission UI proceeds independently. Preserve established operational acceptance work.
 
