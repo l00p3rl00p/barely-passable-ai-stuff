@@ -8,6 +8,10 @@ title: "Roadmap"
 
 The technical means by which Knowledge Positions intends to achieve its [mission](MISSION.md). The [architecture](ARCHITECTURE.md) defines the high-level design; the [environment](ENVIRONMENT.md) describes the actual implementation; the [runbook](RUNBOOK.md) explains how humans use it today. This roadmap describes planned engineering work and its validation.
 
+## Deferred Paper II graph capability — 2026-12-03
+
+Improve the graph and its reuse at read time, not KP quantity. The two research implementations are not a shipped native temporal graph; independent v1 audit exposed 12 adverse failures. [Change-impact and lifecycle acceptance](research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md#9-change-impact-and-lifecycle-closeout--2026-12-03) is the implementation/OCM authority for this work. Reuse the existing native working-set/graph seam, exact historical sources and canonical identities; do not ingest historical copies solely to compute temporal paths. Correct the failed cases, wire temporal selection/diff/lineage through a real consumable boundary, verify source/edge provenance, native size/speed and multi-use, then reconcile capability declarations, SDF profile, skills and operational documentation together under the existing release-assurance gates. This is a future bounded candidate, not Release 1 scope; Mission UI remains priority.
+
 ## Deferred engineering goal — Touch 1 discovery expansion (2026-12-02)
 
 **2026-12-03 closeout:** Mission UI remains the immediate priority. Retain this bounded candidate goal for later use-driven work; do not restart Release 1 development. The live 0.6.32 MCP capability readback exposed the legacy lexical-hash vector profile only. Semantic/n-gram exposure and installed candidate parity remain unverified; do not claim them as released capabilities.

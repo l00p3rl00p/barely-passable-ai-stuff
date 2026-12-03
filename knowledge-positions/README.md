@@ -9,6 +9,8 @@ tags: [topic]
 
 **Current framework:** SDF 1.7.1 — [authoritative specification](unified-knowledge-context.md#contract-sections) · [canonical MCP contract](contracts/mcp-operations.md) · [conformance](conformance/requirements.md). The developer guide and examples are not the normative contract.
 
+**Paper II research (not released):** [Temporal graph capability and change-impact acceptance](research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md#9-change-impact-and-lifecycle-closeout--2026-12-03).
+
 ## Purpose
 
 Find, connect and reuse knowledge without having to rediscover it each time.
