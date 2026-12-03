@@ -26,7 +26,7 @@
       "removed": 2
     }
   ],
-  "tests_passed": 19,
+  "tests_passed": 28,
   "tests": {
     "post-publication recurrence": "reported recurrence",
     "pre-publication cutoff": "not ascertainable at cutoff",
@@ -46,7 +46,16 @@
     "duplicate snapshot ID": "rejected: missing or duplicate ID",
     "bare verified flag": "rejected: unverified ancestry receipt",
     "synthetic branch/rejoin with absence witness": "reported recurrence",
-    "synthetic alternate path without clearing witness": "interruption not evidenced"
+    "synthetic alternate path without clearing witness": "interruption not evidenced",
+    "future observed event": "rejected: observed event occurs after evidence publication",
+    "globally impossible interval path": "no admissible witness in sampled graph",
+    "unrelated future malformed interval ignored": "reported recurrence",
+    "unrelated future dangling edge ignored": "reported recurrence",
+    "unordered contradictory exact-date branches": "conflicting state evidence",
+    "wrong repository receipt": "rejected: unverified ancestry receipt",
+    "abbreviated head receipt": "rejected: unverified ancestry receipt",
+    "wrong compare base": "rejected: unverified ancestry receipt",
+    "aliased duplicate source": "rejected: duplicate canonical source identity"
   },
   "real_witness": {
     "result": "reported recurrence",
@@ -55,6 +64,32 @@
       "outage",
       "clear",
       "rebuilt"
+    ],
+    "witness_edges": [
+      {
+        "id": "temporary:117773040403b8e04b62b9631a2c5b9e825bae43",
+        "from_id": "first",
+        "to_id": "outage",
+        "evidence": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+        "known_at": "2026-08-26",
+        "order_basis": ""
+      },
+      {
+        "id": "temporary:be959d40512616339620f42b690c8848d27598a1",
+        "from_id": "outage",
+        "to_id": "clear",
+        "evidence": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+        "known_at": "2026-08-26",
+        "order_basis": ""
+      },
+      {
+        "id": "temporary:f03b41de0e329c6b5938dd562797ded68e148888",
+        "from_id": "clear",
+        "to_id": "rebuilt",
+        "evidence": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+        "known_at": "2026-08-26",
+        "order_basis": "official narrative, clearing before re-establishment"
+      }
     ]
   },
   "scope": "actual snapshots and report-derived graph; synthetic controls indicated in labels"
