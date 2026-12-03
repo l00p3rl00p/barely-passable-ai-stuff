@@ -2,7 +2,7 @@
 
 ## Start here — current applied lessons
 
-This is the practical reading layer for Release 1. The detailed dated observations below are the evidence and correction history, not a second operating manual. Use the current [Release 1 record](../../../RELEASE-1.md), [roadmap](../../../ROADMAP.md), pinned SDF and installed version for actual operating boundaries. The [portable implementation lessons](../../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md) cover other targets as well; do not mistake a Ladybug constraint for a universal requirement.
+This is the practical reading layer for Release 1. The detailed dated observations below are the evidence and correction history, not a second operating manual. Use the current [Release 1 record](../../RELEASE-1.md), [roadmap](../../ROADMAP.md), pinned SDF and installed version for actual operating boundaries. The [portable implementation lessons](../../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md) cover other targets as well; do not mistake a Ladybug constraint for a universal requirement.
 
 | Lesson | Apply it in current work |
 | --- | --- |
