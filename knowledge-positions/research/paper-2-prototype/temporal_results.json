@@ -138,7 +138,12 @@
       }
     ],
     "source_history": {
-      "head": "NL",
+      "anchor": "NL",
+      "relative_to_admitted_anchor": {
+        "L1": "ancestor",
+        "L2": "ancestor",
+        "NL": "anchor"
+      },
       "source_url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/bbe87492758149619a28c49c930d8d2856d18cce/knowledge-positions/core/lifecycle.md",
       "snapshots": [
         {
@@ -394,7 +399,329 @@
       "wrong history path receipt": "rejected: historical source locator mismatch",
       "unanchored history": "rejected: disconnected historical snapshot",
       "misidentified native edge version": "rejected: structural edge version mismatch",
-      "partial neighborhood remains partial": "preserved"
+      "partial neighborhood remains partial": "preserved",
+      "admitted anchor is not presumed latest": "preserved"
+    }
+  },
+  "native_integration_roadmap": {
+    "outcome": "completed_bounded",
+    "scope": {
+      "project": "jitk-knowledge"
+    },
+    "native_receipt": "23bea1304e8d4da9bb74864d092e9f52",
+    "selected_kps": [
+      {
+        "id": "ukc:v1:b6310d45c65a991fa1ca649fdc46e0a452982441880ad6403f8876ee2644799d",
+        "kind": "source",
+        "version": "sha256:612e1625a1f3380b8bc0562db7c1598ae188a99a7f42b4a48bbd64bc2117aae6",
+        "span": [
+          0,
+          46320
+        ],
+        "span_sha256": "612e1625a1f3380b8bc0562db7c1598ae188a99a7f42b4a48bbd64bc2117aae6",
+        "resolution_receipt": "c5cdae38488447c2af8830681ec5a8bd"
+      }
+    ],
+    "native_recorded_edges": [],
+    "source_history": {
+      "anchor": "NR",
+      "relative_to_admitted_anchor": {
+        "NR": "anchor",
+        "R0": "descendant",
+        "R1": "descendant",
+        "R2": "descendant"
+      },
+      "source_url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/288e56bb92ae59e9e3eadbdada614831d04c475e/knowledge-positions/ROADMAP.md",
+      "snapshots": [
+        {
+          "id": "NR",
+          "ref": "288e56bb92ae59e9e3eadbdada614831d04c475e",
+          "path": "ROADMAP.md",
+          "sha": "aeec8b50cb2de4c6b973ca48585b853d5166be4b",
+          "url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/288e56bb92ae59e9e3eadbdada614831d04c475e/knowledge-positions/ROADMAP.md"
+        },
+        {
+          "id": "R0",
+          "ref": "351565c8907f3ab078b363dfa805c934c3ff9280",
+          "path": "ROADMAP.md",
+          "sha": "aeec8b50cb2de4c6b973ca48585b853d5166be4b",
+          "url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/351565c8907f3ab078b363dfa805c934c3ff9280/knowledge-positions/ROADMAP.md"
+        },
+        {
+          "id": "R1",
+          "ref": "d58e272f31b3e021da9daa27b901ad911ef7a335",
+          "path": "ROADMAP.md",
+          "sha": "bda8d005b1c5a783987935464c090eef8b5ca019",
+          "url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/d58e272f31b3e021da9daa27b901ad911ef7a335/knowledge-positions/ROADMAP.md"
+        },
+        {
+          "id": "R2",
+          "ref": "d56798c808608c7f06517ca283ee09f6ee12aaa4",
+          "path": "ROADMAP.md",
+          "sha": "7c5a1aa07367fd4a29a041b464986cf1aa745006",
+          "url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/d56798c808608c7f06517ca283ee09f6ee12aaa4/knowledge-positions/ROADMAP.md"
+        }
+      ],
+      "ancestry_receipts": [
+        {
+          "from": "NR",
+          "to": "R0",
+          "receipt": {
+            "repository_full_name": "l00p3rl00p/barely-passable-ai-stuff",
+            "base": "288e56bb92ae59e9e3eadbdada614831d04c475e",
+            "head": "351565c8907f3ab078b363dfa805c934c3ff9280",
+            "status": "ahead",
+            "ahead_by": 5,
+            "behind_by": 0,
+            "total_commits": 5,
+            "too_large": null,
+            "base_commit": {
+              "sha": "288e56bb92ae59e9e3eadbdada614831d04c475e",
+              "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/288e56bb92ae59e9e3eadbdada614831d04c475e",
+              "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/288e56bb92ae59e9e3eadbdada614831d04c475e"
+            },
+            "merge_base_commit": {
+              "sha": "288e56bb92ae59e9e3eadbdada614831d04c475e",
+              "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/288e56bb92ae59e9e3eadbdada614831d04c475e",
+              "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/288e56bb92ae59e9e3eadbdada614831d04c475e"
+            },
+            "files": [
+              {
+                "filename": "knowledge-positions/SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md",
+                "status": "modified",
+                "additions": 8,
+                "deletions": 0,
+                "changes": 8,
+                "previous_filename": null
+              },
+              {
+                "filename": "knowledge-positions/conformance/mcp-operational-checklist.md",
+                "status": "modified",
+                "additions": 3,
+                "deletions": 0,
+                "changes": 3,
+                "previous_filename": null
+              },
+              {
+                "filename": "knowledge-positions/research/AGENTFIXES-AST-SELECTIVE-MEMORY.md",
+                "status": "added",
+                "additions": 177,
+                "deletions": 0,
+                "changes": 177,
+                "previous_filename": null
+              },
+              {
+                "filename": "knowledge-positions/research/ladybug/LESSONS-LEARNED-AND-APPLIED.md",
+                "status": "modified",
+                "additions": 19,
+                "deletions": 0,
+                "changes": 19,
+                "previous_filename": null
+              }
+            ]
+          }
+        },
+        {
+          "from": "R0",
+          "to": "R1",
+          "receipt": {
+            "repository_full_name": "l00p3rl00p/barely-passable-ai-stuff",
+            "base": "351565c8907f3ab078b363dfa805c934c3ff9280",
+            "head": "d58e272f31b3e021da9daa27b901ad911ef7a335",
+            "status": "ahead",
+            "ahead_by": 1,
+            "behind_by": 0,
+            "total_commits": 1,
+            "too_large": null,
+            "base_commit": {
+              "sha": "351565c8907f3ab078b363dfa805c934c3ff9280",
+              "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/351565c8907f3ab078b363dfa805c934c3ff9280",
+              "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/351565c8907f3ab078b363dfa805c934c3ff9280"
+            },
+            "merge_base_commit": {
+              "sha": "351565c8907f3ab078b363dfa805c934c3ff9280",
+              "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/351565c8907f3ab078b363dfa805c934c3ff9280",
+              "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/351565c8907f3ab078b363dfa805c934c3ff9280"
+            }
+          }
+        },
+        {
+          "from": "R1",
+          "to": "R2",
+          "receipt": {
+            "repository_full_name": "l00p3rl00p/barely-passable-ai-stuff",
+            "base": "d58e272f31b3e021da9daa27b901ad911ef7a335",
+            "head": "d56798c808608c7f06517ca283ee09f6ee12aaa4",
+            "status": "ahead",
+            "ahead_by": 1,
+            "behind_by": 0,
+            "total_commits": 1,
+            "too_large": null,
+            "base_commit": {
+              "sha": "d58e272f31b3e021da9daa27b901ad911ef7a335",
+              "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/d58e272f31b3e021da9daa27b901ad911ef7a335",
+              "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/d58e272f31b3e021da9daa27b901ad911ef7a335"
+            },
+            "merge_base_commit": {
+              "sha": "d58e272f31b3e021da9daa27b901ad911ef7a335",
+              "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/d58e272f31b3e021da9daa27b901ad911ef7a335",
+              "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/d58e272f31b3e021da9daa27b901ad911ef7a335"
+            }
+          }
+        }
+      ]
+    },
+    "diff": {
+      "deltas": [
+        {
+          "from": "NR",
+          "to": "R0",
+          "added": 0,
+          "removed": 0
+        },
+        {
+          "from": "R0",
+          "to": "R1",
+          "added": 8,
+          "removed": 0
+        },
+        {
+          "from": "R1",
+          "to": "R2",
+          "added": 2,
+          "removed": 3
+        }
+      ],
+      "traces": [
+        {
+          "needle": "Temporal position, not temporal priority",
+          "lines": {
+            "NR": [],
+            "R0": [],
+            "R1": [
+              19
+            ],
+            "R2": []
+          },
+          "changes": [
+            [
+              "NR",
+              "R0",
+              "absent"
+            ],
+            [
+              "R0",
+              "R1",
+              "added"
+            ],
+            [
+              "R1",
+              "R2",
+              "removed"
+            ]
+          ],
+          "sampled_recurrence": []
+        },
+        {
+          "needle": "admission + two later semantic passes",
+          "lines": {
+            "NR": [
+              117
+            ],
+            "R0": [
+              117
+            ],
+            "R1": [
+              129
+            ],
+            "R2": [
+              128
+            ]
+          },
+          "changes": [
+            [
+              "NR",
+              "R0",
+              "retained"
+            ],
+            [
+              "R0",
+              "R1",
+              "retained"
+            ],
+            [
+              "R1",
+              "R2",
+              "retained"
+            ]
+          ],
+          "sampled_recurrence": []
+        },
+        {
+          "needle": "selective memory",
+          "lines": {
+            "NR": [],
+            "R0": [],
+            "R1": [
+              11,
+              13,
+              16
+            ],
+            "R2": [
+              11,
+              13,
+              16
+            ]
+          },
+          "changes": [
+            [
+              "NR",
+              "R0",
+              "absent"
+            ],
+            [
+              "R0",
+              "R1",
+              "added"
+            ],
+            [
+              "R1",
+              "R2",
+              "retained"
+            ]
+          ],
+          "sampled_recurrence": []
+        }
+      ]
+    },
+    "coverage": {
+      "native_selection": {
+        "complete": true,
+        "selected": 1,
+        "active": 1,
+        "matched": 1,
+        "returned_results": 1,
+        "unavailable_count": 0,
+        "unavailable_ids": [],
+        "results_truncated": false,
+        "groups_truncated": false,
+        "basis": "native admitted metadata and recorded relationships; resolve original evidence before factual claims"
+      },
+      "native_graph_complete": true,
+      "upstream_neighborhood": null,
+      "history": "verified sampled snapshots only; unsampled states and conceptual lineage unknown"
+    },
+    "execution": "deterministic caller composition, not a native temporal MCP operation",
+    "persistent_kps_created": 0,
+    "adapter_controls": {
+      "verified live input": "completed_bounded",
+      "missing selected resolution": "rejected: unresolved selected position",
+      "cross-domain resolution": "rejected: unverified or cross-scope resolution",
+      "wrong database binding": "rejected: unverified or cross-scope resolution",
+      "tampered resolved original bytes": "rejected: resolved span mismatch",
+      "wrong history path receipt": "rejected: historical source locator mismatch",
+      "unanchored history": "rejected: disconnected historical snapshot",
+      "admitted anchor is not presumed latest": "preserved"
     }
   }
 }
