@@ -29,21 +29,24 @@ def dag(edges, ids):
     if n!=len(indegree): raise ValueError("cyclic chronology/ancestry")
     return adj
 
-def source_deltas(snapshots, comparisons, watches):
-    by=unique(snapshots); rows={}
+def source_deltas(snapshots, comparisons, watches, repository="l00p3rl00p/barely-passable-ai-stuff"):
+    by=unique(snapshots); rows={}; source_ids=set()
     for s in snapshots:
         # Caller obtains trusted full-source fetch receipt at the provider boundary.
         # Recompute the full blob hash here; do not trust a verified flag.
-        if not s.get("full_fetch") or len(s["ref"])!=40 or git_blob_hash(s["content"])!=s["sha"]:
+        if not s.get("full_fetch") or len(s["ref"])!=40 or any(c not in "0123456789abcdef" for c in s["ref"]) or git_blob_hash(s["content"])!=s["sha"] or s.get("repository",repository)!=repository:
             raise ValueError("unverified full snapshot")
+        source_id=(repository,s["ref"],s["path"])
+        if source_id in source_ids:raise ValueError("duplicate canonical source identity")
+        source_ids.add(source_id)
         rows[s["id"]]=[(i,line) for i,line in enumerate(s["content"].splitlines(),1) if line.strip()]
     edges=[]
     for e in comparisons:
         a,b=by[e["from"]],by[e["to"]]; r=e.get("receipt",{})
-        if (a["path"]!=b["path"] or r.get("status")!="ahead" or r.get("behind_by")!=0 or
+        if (a["path"]!=b["path"] or r.get("repository_full_name")!=repository or r.get("base")!=a["ref"] or r.get("status")!="ahead" or r.get("behind_by")!=0 or
             r.get("ahead_by",0)<=0 or r.get("base_commit",{}).get("sha")!=a["ref"] or
             r.get("merge_base_commit",{}).get("sha")!=a["ref"] or
-            len(r.get("head",""))<7 or not b["ref"].startswith(r["head"])):
+            r.get("head")!=b["ref"]):
             raise ValueError("unverified ancestry receipt")
         edges.append((a["id"],b["id"]))
     adj=dag(edges,list(by)); out={"deltas":[],"traces":[]}
@@ -68,34 +71,64 @@ def source_deltas(snapshots, comparisons, watches):
     return out
 
 def recurrence(nodes,edges,root,target,cutoff,predicate):
-    by=unique(nodes); c=date.fromisoformat(cutoff)
-    if root not in by or target not in by:raise ValueError("unknown endpoint")
+    # Event state, publication and relationship qualifier are different evidence.
+    c=date.fromisoformat(cutoff)
+    visible=[]
     for n in nodes:
+        if n.get("predicate")!=predicate or n.get("status")!="observed" or not n.get("evidence"):continue
+        known=date.fromisoformat(n["known_at"])
+        if known>c:continue
+        # Future observations cannot be observed facts; don't inspect out-of-cutoff data.
+        lo,hi=date.fromisoformat(n["event_min"]),date.fromisoformat(n["event_max"])
+        if lo>hi:raise ValueError("reversed event interval")
         if n["state"] not in {"present","absent","unknown"}:raise ValueError("bad state")
-        if date.fromisoformat(n["event_min"])>date.fromisoformat(n["event_max"]):raise ValueError("reversed event interval")
-    allowed={i for i,n in by.items() if n["predicate"]==predicate and n["status"]=="observed" and n.get("evidence") and date.fromisoformat(n["known_at"])<=c}
+        if lo>known:raise ValueError("observed event occurs after evidence publication")
+        visible.append(dict(n,lo=lo,hi=min(hi,known)))
+    by=unique(visible); allowed=set(by)
     if root not in allowed or target not in allowed:return {"result":"not ascertainable at cutoff"}
     if by[root]["state"]!="present" or by[target]["state"]!="present":return {"result":"present endpoints not established"}
-    relation=[]
+    relation=[]; edge_records={}; all_ids={n.get("id") for n in nodes}
     for e in edges:
-        if e["from"] not in by or e["to"] not in by:raise ValueError("unknown edge endpoint")
-        if e["from"] not in allowed or e["to"] not in allowed:continue
         if e.get("kind")!="reported_sequence" or e.get("status")!="observed" or not e.get("evidence") or not e.get("known_at") or date.fromisoformat(e["known_at"])>c:continue
         a,b=e["from"],e["to"]
-        if date.fromisoformat(by[a]["event_min"])>date.fromisoformat(by[b]["event_max"]):raise ValueError("time-reversed sequence")
-        if date.fromisoformat(by[a]["event_max"])>=date.fromisoformat(by[b]["event_min"]) and not e.get("order_basis"):
-            continue # overlapping date bounds need an explicit narrative ordering basis
+        if a not in allowed or b not in allowed:
+            if (a in allowed and b not in all_ids) or (b in allowed and a not in all_ids):raise ValueError("unknown visible endpoint")
+            continue
+        if by[a]["lo"]>by[b]["hi"]:raise ValueError("time-reversed sequence")
+        if by[a]["hi"]>=by[b]["lo"] and not e.get("order_basis"):continue
+        if (a,b) in edge_records:raise ValueError("ambiguous duplicate sequence edge")
         relation.append((a,b))
+        edge_records[a,b]=dict(id=e.get("id") or "temporary:"+sha1(json.dumps(e,sort_keys=True).encode()).hexdigest(),from_id=a,to_id=b,evidence=e["evidence"],known_at=e["known_at"],order_basis=e.get("order_basis"))
     adj=dag(relation,sorted(allowed))
-    q=deque([(root,False,[root])]); seen=set(); reached=False
+    def reach(start):
+        q=deque([start]); seen=set()
+        while q:
+            a=q.popleft()
+            if a in seen:continue
+            seen.add(a);q.extend(adj[a])
+        return seen
+    relevant={a for a in reach(root) if target in reach(a)}
+    # Opposite exact-date state claims on unordered branches are unresolved.
+    for a in relevant:
+        for b in relevant:
+            if a>=b:continue
+            A,B=by[a],by[b]
+            if A["lo"]==A["hi"]==B["lo"]==B["hi"] and {A["state"],B["state"]}=={"present","absent"} and b not in reach(a) and a not in reach(b):
+                return {"result":"conflicting state evidence","conflict":[a,b]}
+    # Earliest feasible time propagates along the ENTIRE path, not pairwise alone.
+    # A later feasible arrival cannot dominate an earlier one for the same (node,gap) state.
+    q=deque([(root,False,by[root]["lo"],[root],[])]); best={}; reached=False
     while q:
-        a,gap,path=q.popleft()
-        if (a,gap) in seen:continue
-        seen.add((a,gap))
+        a,gap,t,path,witness_edges=q.popleft()
+        k=(a,gap)
+        if k in best and best[k]<=t:continue
+        best[k]=t
         if a==target:
             reached=True
-            if gap:return {"result":"reported recurrence","witness":path}
-        for b in adj[a]:q.append((b,gap or by[b]["state"]=="absent",path+[b]))
+            if gap:return {"result":"reported recurrence","witness":path,"witness_edges":witness_edges}
+        for b in adj[a]:
+            arrival=max(t,by[b]["lo"])
+            if arrival<=by[b]["hi"]:q.append((b,gap or by[b]["state"]=="absent",arrival,path+[b],witness_edges+[edge_records[a,b]]))
     return {"result":"interruption not evidenced" if reached else "no admissible witness in sampled graph"}
 
 if __name__=="__main__":
@@ -143,6 +176,29 @@ if __name__=="__main__":
     F=E+[dict(E[0],**{"from":"first","to":"alternate"}),dict(E[0],**{"from":"alternate","to":"rebuilt"})]
     eq("synthetic branch/rejoin with absence witness",rec(n=B,e=F),"reported recurrence")
     eq("synthetic alternate path without clearing witness",rec(n=B,e=F[3:]),"interruption not evidenced")
+    # Added independent-audit adversarial controls (synthetic inputs only).
+    reject("future observed event",lambda:rec(n=modified(N,2,event_min="2026-09-01",event_max="2026-09-01")))
+    impossible=modified(N,0,event_min="2026-05-10",event_max="2026-05-10")
+    impossible=modified(impossible,1,event_min="2026-05-01",event_max="2026-05-20")
+    impossible=modified(impossible,2,event_min="2026-05-05",event_max="2026-05-05")
+    EE=modified(E,0,order_basis="synthetic overlap")
+    EE=modified(EE,1,order_basis="synthetic overlap")
+    eq("globally impossible interval path",rec(n=impossible,e=EE),"no admissible witness in sampled graph")
+    future=copy.deepcopy(N[0]);future.update(id="future",known_at="2027-01-01",event_min="2027-02-01",event_max="2027-01-01")
+    eq("unrelated future malformed interval ignored",rec(n=N+[future]),"reported recurrence")
+    eq("unrelated future dangling edge ignored",rec(e=E+[dict(E[0],**{"from":"ghost","to":"missing"},known_at="2027-01-01")]),"reported recurrence")
+    two=modified(N,2,event_min="2026-07-06",event_max="2026-07-06")
+    other=dict(two[2],id="contradictory",state="present")
+    branches=E+[dict(E[0],**{"from":"first","to":"contradictory"}),dict(E[0],**{"from":"contradictory","to":"rebuilt"})]
+    eq("unordered contradictory exact-date branches",rec(n=two+[other],e=branches),"conflicting state evidence")
+    bad=copy.deepcopy(cs);bad[0]["receipt"]["repository_full_name"]="other/repository"
+    reject("wrong repository receipt",lambda:source_deltas(snaps,bad,watches))
+    bad=copy.deepcopy(cs);bad[0]["receipt"]["head"]=bad[0]["receipt"]["head"][:8]
+    reject("abbreviated head receipt",lambda:source_deltas(snaps,bad,watches))
+    bad=copy.deepcopy(cs);bad[0]["receipt"]["base"]=snaps[1]["ref"]
+    reject("wrong compare base",lambda:source_deltas(snaps,bad,watches))
+    reject("aliased duplicate source",lambda:source_deltas(snaps+[dict(snaps[0],id="alias")],cs,watches))
+    assert len(recurrence(N,E,"first","rebuilt","2026-08-26",predicate)["witness_edges"])==3
     report={"hashes_verified":len(snaps),"deltas":results["deltas"],"tests_passed":len(test),"tests":test,"real_witness":recurrence(N,E,"first","rebuilt","2026-08-26",predicate),"scope":"actual snapshots and report-derived graph; synthetic controls indicated in labels"}
     print(json.dumps(report,indent=2))
 
