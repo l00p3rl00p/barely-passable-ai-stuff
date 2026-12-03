@@ -3,8 +3,7 @@
 **STATUS: applied to isolated research code; independent assurance and production
 integration pending. Not a Ladybug Release 1 update. No installation needed.**
 
-This package combines the AST Insights chat's exact temporal module (verified
-SHA-256 48627bd0bc2d3998919c3fbbff270815fcde86dd18795773fc078a08775b4cd0)
+This package combines the AST Insights chat's revised temporal module (v1 SHA-256 preserved in its immutable commit history)
 and JITK Purpose chat's four retrieval interventions. It uses plain Python 3
 with no model or storage dependency. All computation occurs at read/use time,
 not emission or Touch 1. The inputs are selected original evidence positions
@@ -35,9 +34,8 @@ substitute another passage. Cold independent re-extraction is still pending.
 a replacement for the original corpus.
 
 ## Evidence and results
-- 7 pinned Git originals, all blob hashes verified, 19 temporal controls passed.
-- 9 retrieval controls passed, including duplicate membership preservation,
-  cutoff isolation and deterministic repeatability. All 16 configurations
+- 7 pinned Git originals, all blob hashes verified, 28 temporal controls passed on the corrected candidate.
+- 13 retrieval controls passed, including the four independent adversarial cases: normalized date comparison, caller-row mutation, consistent duplicate-group relevance and explicit metric cutoff. All 16 configurations
   matched original experiment rankings and scores.
 - 123 selected passages, 3 queries, same investigator labels. Baseline .4357,
   A .4037, B .4271, C .4925, D .4357, ABCD .4707 mean nDCG@10. C alone did
@@ -55,9 +53,10 @@ a replacement for the original corpus.
   process are not native JITK latency, storage growth or production acceptance.
 
 ## Open acceptance work
+Independent auditors found 12 v1 failures. Temporal and retrieval corrections are now candidate-tested; independent re-review is still required. The [change-impact matrix](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/e0de0363484a89b7ceebffcc50eb610c82a93e90/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md#9-change-impact-and-lifecycle-closeout--2026-12-03) is the OCM and native wiring plan. No additional KP materialization, no production install.
+
 Independent cold-consumer replay and relevance assessment; structured
 node/edge/attribute differencing (current module measures original line
 multisets); matched table/graph benchmark on a nontrivial verified DAG,
 with main-path meaningful only when such a lineage is evidenced; actual
-native method/operational lifecycle validation. Gate remains open. No
-changes to main, SDF, model, runtime, parser, MCP or source admissions.
+native method/operational lifecycle validation. Gate remains open. No changes to the released SDF, model, runtime, parser, or MCP; main has research-only documentation updates.

@@ -124,7 +124,7 @@
       "direct": 7,
       "useful": 13,
       "repeats": 0,
-      "milliseconds": 17.61,
+      "milliseconds": 19.12,
       "per_query": [
         0.3276,
         0.7793,
@@ -175,7 +175,7 @@
       "direct": 7,
       "useful": 15,
       "repeats": 0,
-      "milliseconds": 16.78,
+      "milliseconds": 23.83,
       "per_query": [
         0.3472,
         0.7988,
@@ -226,7 +226,7 @@
       "direct": 7,
       "useful": 15,
       "repeats": 0,
-      "milliseconds": 18.59,
+      "milliseconds": 18.84,
       "per_query": [
         0.3472,
         0.7988,
@@ -277,7 +277,7 @@
       "direct": 6,
       "useful": 13,
       "repeats": 0,
-      "milliseconds": 18.23,
+      "milliseconds": 22.85,
       "per_query": [
         0.2343,
         0.7638,
@@ -328,7 +328,7 @@
       "direct": 6,
       "useful": 13,
       "repeats": 0,
-      "milliseconds": 19.85,
+      "milliseconds": 19.77,
       "per_query": [
         0.2343,
         0.7638,
@@ -379,7 +379,7 @@
       "direct": 7,
       "useful": 15,
       "repeats": 0,
-      "milliseconds": 18.03,
+      "milliseconds": 18.98,
       "per_query": [
         0.3208,
         0.793,
@@ -430,7 +430,7 @@
       "direct": 7,
       "useful": 15,
       "repeats": 0,
-      "milliseconds": 18.41,
+      "milliseconds": 19.06,
       "per_query": [
         0.3208,
         0.793,
@@ -481,7 +481,7 @@
       "direct": 6,
       "useful": 14,
       "repeats": 0,
-      "milliseconds": 19.17,
+      "milliseconds": 19.44,
       "per_query": [
         0.315,
         0.7391,
@@ -532,7 +532,7 @@
       "direct": 6,
       "useful": 14,
       "repeats": 0,
-      "milliseconds": 19.81,
+      "milliseconds": 18.18,
       "per_query": [
         0.315,
         0.7391,
@@ -583,7 +583,7 @@
       "direct": 7,
       "useful": 13,
       "repeats": 0,
-      "milliseconds": 19.51,
+      "milliseconds": 18.96,
       "per_query": [
         0.3353,
         0.7835,
@@ -634,7 +634,7 @@
       "direct": 7,
       "useful": 13,
       "repeats": 0,
-      "milliseconds": 19.08,
+      "milliseconds": 19.14,
       "per_query": [
         0.3353,
         0.7835,
@@ -685,7 +685,7 @@
       "direct": 6,
       "useful": 13,
       "repeats": 0,
-      "milliseconds": 18.99,
+      "milliseconds": 18.81,
       "per_query": [
         0.2343,
         0.7638,
@@ -736,7 +736,7 @@
       "direct": 6,
       "useful": 13,
       "repeats": 0,
-      "milliseconds": 19.55,
+      "milliseconds": 19.87,
       "per_query": [
         0.2343,
         0.7638,
@@ -787,7 +787,7 @@
       "direct": 7,
       "useful": 14,
       "repeats": 0,
-      "milliseconds": 21.58,
+      "milliseconds": 19.15,
       "per_query": [
         0.3208,
         0.793,
@@ -838,7 +838,7 @@
       "direct": 7,
       "useful": 14,
       "repeats": 0,
-      "milliseconds": 19.27,
+      "milliseconds": 20.18,
       "per_query": [
         0.3208,
         0.793,
@@ -958,6 +958,32 @@
           "outage",
           "clear",
           "rebuilt"
+        ],
+        "witness_edges": [
+          {
+            "id": "temporary:2913e5001ade51015ace7a7397b56db8004c84d5",
+            "from_id": "first",
+            "to_id": "outage",
+            "evidence": "OA26:137",
+            "known_at": "2026-08-26",
+            "order_basis": ""
+          },
+          {
+            "id": "temporary:def4209f2ac70f54ecca27826fd68f089c0e0b43",
+            "from_id": "outage",
+            "to_id": "clear",
+            "evidence": "OA26:110",
+            "known_at": "2026-08-26",
+            "order_basis": ""
+          },
+          {
+            "id": "temporary:08cf34498a2fa37ef7e50186b5aaf9a2a18ee3bb",
+            "from_id": "clear",
+            "to_id": "rebuilt",
+            "evidence": "OA26:145",
+            "known_at": "2026-08-26",
+            "order_basis": "official narrative, clearing before re-establishment"
+          }
         ]
       },
       "evidence_ids": [
@@ -990,6 +1016,32 @@
           "outage",
           "clear",
           "rebuilt"
+        ],
+        "witness_edges": [
+          {
+            "id": "temporary:2913e5001ade51015ace7a7397b56db8004c84d5",
+            "from_id": "first",
+            "to_id": "outage",
+            "evidence": "OA26:137",
+            "known_at": "2026-08-26",
+            "order_basis": ""
+          },
+          {
+            "id": "temporary:def4209f2ac70f54ecca27826fd68f089c0e0b43",
+            "from_id": "outage",
+            "to_id": "clear",
+            "evidence": "OA26:110",
+            "known_at": "2026-08-26",
+            "order_basis": ""
+          },
+          {
+            "id": "temporary:08cf34498a2fa37ef7e50186b5aaf9a2a18ee3bb",
+            "from_id": "clear",
+            "to_id": "rebuilt",
+            "evidence": "OA26:145",
+            "known_at": "2026-08-26",
+            "order_basis": "official narrative, clearing before re-establishment"
+          }
         ]
       },
       "evidence_ids": [
@@ -1022,6 +1074,32 @@
           "outage",
           "clear",
           "rebuilt"
+        ],
+        "witness_edges": [
+          {
+            "id": "temporary:2913e5001ade51015ace7a7397b56db8004c84d5",
+            "from_id": "first",
+            "to_id": "outage",
+            "evidence": "OA26:137",
+            "known_at": "2026-08-26",
+            "order_basis": ""
+          },
+          {
+            "id": "temporary:def4209f2ac70f54ecca27826fd68f089c0e0b43",
+            "from_id": "outage",
+            "to_id": "clear",
+            "evidence": "OA26:110",
+            "known_at": "2026-08-26",
+            "order_basis": ""
+          },
+          {
+            "id": "temporary:08cf34498a2fa37ef7e50186b5aaf9a2a18ee3bb",
+            "from_id": "clear",
+            "to_id": "rebuilt",
+            "evidence": "OA26:145",
+            "known_at": "2026-08-26",
+            "order_basis": "official narrative, clearing before re-establishment"
+          }
         ]
       },
       "evidence_ids": [
@@ -1045,8 +1123,8 @@
       ]
     }
   ],
-  "setup_ms": 14.2,
+  "setup_ms": 16.82,
   "fixture_bytes": 55654,
-  "peak_rss_kib": 12800,
+  "peak_rss_kib": 12880,
   "limitation": "Investigator labels; no production retrieval, model calls, storage writes or main-path advantage claimed. RSS on Linux, not database growth."
 }
