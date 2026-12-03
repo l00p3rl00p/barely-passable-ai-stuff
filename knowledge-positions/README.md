@@ -7,7 +7,7 @@ tags: [topic]
 
 # Knowledge Positions
 
-**Current framework:** SDF 1.7.0 — [authoritative specification](unified-knowledge-context.md#contract-sections) · [canonical MCP contract](contracts/mcp-operations.md) · [conformance](conformance/requirements.md). The developer guide and examples are not the normative contract.
+**Current framework:** SDF 1.7.1 — [authoritative specification](unified-knowledge-context.md#contract-sections) · [canonical MCP contract](contracts/mcp-operations.md) · [conformance](conformance/requirements.md). The developer guide and examples are not the normative contract.
 
 ## Purpose
 
