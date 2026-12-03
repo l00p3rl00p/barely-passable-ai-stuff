@@ -1,12 +1,15 @@
 ---
 type: MarkdownDocument
-title: "Just-in-Time Knowledge — research manuscript"
+title: "Just-in-Time Knowledge — research manuscripts"
 ---
-# Just-in-Time Knowledge — research manuscript
+# Just-in-Time Knowledge — research manuscripts
 
-**Working research paper, not submitted or peer reviewed.**
+**Working research manuscripts, not submitted or peer reviewed.**
 
-- [Read the manuscript](paper.md)
+- [Paper I — Just-in-Time Knowledge: Beyond the Context Window](paper.md): the knowledge representation, source-grounded identity and selective access foundation.
+- [Paper II — From Knowledge Description to Value Enablement](paper-2.md): composable mathematical operations, the exploratory 16-combination experiment, cross-domain application and mission-alignment use, and proposed future SDF principles.
+
+The navigation and replay artifacts below apply to Paper I only. Paper II is a separate research manuscript; it does not revise Paper I, the current SDF or Release 1.
 - [Current section-scoped JIT index](jit-index.json) — derived navigation over the evolving paper; stable EKC identities, exact section spans/hashes, structural relationships
 - [JIT index tool](jit_index.py) — build, verify, search, read and inspect section neighbors without treating the whole paper as one mutable knowledge item
 - [Historical Evolving Knowledge Context](evolving-knowledge-context.json) — retained whole-document navigational artifact; not the authority for the evolving theory
@@ -22,9 +25,9 @@ title: "Just-in-Time Knowledge — research manuscript"
 
 The `evolving-knowledge-context.json` companion below is the earlier **whole-document-version index**. It rewrites node identities across document versions, so it is *not* the maintenance method we standardize. The current `jit-index.json` is the lightweight full-paper navigation artifact: all 29 EKC sections have stable IDs, exact current spans and section-scoped hashes. The [alpha](alpha/README.md) goes deeper on only two sections with real Markdown AST syntax, source-addressed paragraphs, portable OKF concept documents, separate section-content and annotation hashes, and stable section identities.
 
-## One evolving paper; navigation artifacts are derived
+## Paper I: one evolving manuscript; navigation artifacts are derived
 
-The manuscript is the single authority for the evolving theory. Stable EKC section tags provide source-relative anchors. Historical companions may contain exact spans, hashes, vectors and editorial/navigation relationships for the source revision from which they were generated, but they are derived navigation artifacts—not parallel authorities and not current coordinates after the paper changes.
+Paper I is the manuscript authority for the original theory; Paper II extends the research into value enablement. Each manuscript is authoritative for its own text. Stable EKC section tags provide source-relative anchors. Historical companions may contain exact spans, hashes, vectors and editorial/navigation relationships for the source revision from which they were generated, but they are derived navigation artifacts—not parallel authorities and not current coordinates after the paper changes.
 
 The historical whole-paper companion can still be reconstructed with the supplied Python script to replay that earlier representation. Current maintenance should update only affected knowledge and verified source locations through the section-scoped/incremental method; unchanged knowledge keeps its identity and existing vectors. Editorial section links are navigation, not empirical facts.
 
