@@ -110,10 +110,13 @@ def finish_cooperative(k, run):
 
 def stats(k):
     """Native counts; no source resolution or full status audit required here."""
-    rows=k.q("MATCH (n:JItem) WHERE n.active=true AND n.touch IS NOT NULL RETURN n.touch,n.deterministicAssessment,count(n)")
-    out={'rule':RULE,'pending':0,'assessed_noop':0,'deferred':0,'touch_1':0,'touch_2_3':0,'active':0}
+    rows=k.q("MATCH (n:JItem) WHERE n.active=true RETURN n.touch,n.deterministicAssessment,count(n)")
+    out={'rule':RULE,'pending':0,'assessed_noop':0,'deferred':0,'touch_1':0,'touch_2_3':0,'active':0,'by_touch':{'0':0,'1':0,'2':0,'3':0,'unknown':0,'other':0}}
     for touch,marker,count in rows:
         out['active']+=count
+        bucket=str(touch) if touch in (0,1,2,3) else 'unknown' if touch is None else 'other'
+        out['by_touch'][bucket]+=count
+        if touch is None: continue
         if touch>=2: out['touch_2_3']+=count
         elif touch==1: out['touch_1']+=count
         elif marker==DEFERRED: out['deferred']+=count
