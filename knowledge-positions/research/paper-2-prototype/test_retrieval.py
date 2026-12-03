@@ -1,0 +1,39 @@
+import unittest
+from retrieval import EvidenceIndex,exact,tokens,sketch
+
+def row(i,txt,dt="2026-07-16"):
+    return dict(id=i,text=txt,published=dt)
+
+class RetrievalControls(unittest.TestCase):
+    def test_deterministic(self):
+        idx=EvidenceIndex([row("a","switch address"),row("b","switch address port")])
+        for f in ("","A","B","C","D","ABCD"):
+            self.assertEqual(idx.retrieve("switch address",f),idx.retrieve("switch address",f))
+    def test_duplicate_id(self):
+        with self.assertRaises(ValueError): EvidenceIndex([row("a","one"),row("a","two")])
+    def test_group_members_retained(self):
+        idx=EvidenceIndex([row("a","badge"),row("b","badge"),row("c","badge","2026-08-26"),row("d","badge evidence")])
+        hits=idx.retrieve("badge","D",cutoff="2026-07-16")
+        self.assertEqual(hits[0]["member_ids"],["a","b"])
+        self.assertEqual(len(hits),2)
+        self.assertNotIn("c",[i for h in hits for i in h["member_ids"]])
+    def test_no_future_corpus_leakage(self):
+        a=[row("a","board communication"),row("b","board reset")]
+        b=a+[row("c","board communication reset","2026-08-26")]
+        for f in ("","ABCD"):
+            self.assertEqual(EvidenceIndex(a).retrieve("board",f),EvidenceIndex(b).retrieve("board",f,cutoff="2026-07-16"))
+    def test_empty_query(self):
+        self.assertEqual(EvidenceIndex([row("a","word")]).retrieve("","ABCD"),[])
+    def test_exact_zero(self):
+        self.assertEqual(exact(tokens("board"),tokens("badge")),0)
+    def test_signed_sketch_repeat(self):
+        self.assertEqual(sketch(tokens("some tokens"),170,"salt"),sketch(tokens("some tokens"),170,"salt"))
+    def test_score_channels(self):
+        x=EvidenceIndex([row("a","board")]).retrieve("board","ABCD")[0]
+        self.assertEqual(x["lexical_rank"],1)
+        self.assertEqual(x["vector_rank"],1)
+        self.assertEqual(x["score"],1)
+    def test_no_results_before_publication(self):
+        self.assertEqual(EvidenceIndex([row("a","board","2026-08-26")]).retrieve("board","ABCD",cutoff="2026-08-01"),[])
+
+if __name__=="__main__": unittest.main()

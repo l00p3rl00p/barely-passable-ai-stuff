@@ -1,0 +1,98 @@
+[
+  {
+    "from": "R0",
+    "to": "R1",
+    "receipt": {
+      "repository_full_name": "l00p3rl00p/barely-passable-ai-stuff",
+      "base": "351565c8907f3ab078b363dfa805c934c3ff9280",
+      "head": "d58e272f31b3e021da9daa27b901ad911ef7a335",
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "total_commits": 1,
+      "too_large": null,
+      "base_commit": {
+        "sha": "351565c8907f3ab078b363dfa805c934c3ff9280",
+        "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/351565c8907f3ab078b363dfa805c934c3ff9280",
+        "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/351565c8907f3ab078b363dfa805c934c3ff9280"
+      },
+      "merge_base_commit": {
+        "sha": "351565c8907f3ab078b363dfa805c934c3ff9280",
+        "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/351565c8907f3ab078b363dfa805c934c3ff9280",
+        "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/351565c8907f3ab078b363dfa805c934c3ff9280"
+      }
+    }
+  },
+  {
+    "from": "R1",
+    "to": "R2",
+    "receipt": {
+      "repository_full_name": "l00p3rl00p/barely-passable-ai-stuff",
+      "base": "d58e272f31b3e021da9daa27b901ad911ef7a335",
+      "head": "d56798c808608c7f06517ca283ee09f6ee12aaa4",
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "total_commits": 1,
+      "too_large": null,
+      "base_commit": {
+        "sha": "d58e272f31b3e021da9daa27b901ad911ef7a335",
+        "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/d58e272f31b3e021da9daa27b901ad911ef7a335",
+        "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/d58e272f31b3e021da9daa27b901ad911ef7a335"
+      },
+      "merge_base_commit": {
+        "sha": "d58e272f31b3e021da9daa27b901ad911ef7a335",
+        "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/d58e272f31b3e021da9daa27b901ad911ef7a335",
+        "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/d58e272f31b3e021da9daa27b901ad911ef7a335"
+      }
+    }
+  },
+  {
+    "from": "L0",
+    "to": "L1",
+    "receipt": {
+      "repository_full_name": "l00p3rl00p/barely-passable-ai-stuff",
+      "base": "e3a7548ae43dc8a9a0b2b35a03a3e11f4c7bb3d8",
+      "head": "b0de0f3421453992b2acfe2aac8fa312ff06249c",
+      "status": "ahead",
+      "ahead_by": 95,
+      "behind_by": 0,
+      "total_commits": 95,
+      "too_large": null,
+      "base_commit": {
+        "sha": "e3a7548ae43dc8a9a0b2b35a03a3e11f4c7bb3d8",
+        "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/e3a7548ae43dc8a9a0b2b35a03a3e11f4c7bb3d8",
+        "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/e3a7548ae43dc8a9a0b2b35a03a3e11f4c7bb3d8"
+      },
+      "merge_base_commit": {
+        "sha": "e3a7548ae43dc8a9a0b2b35a03a3e11f4c7bb3d8",
+        "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/e3a7548ae43dc8a9a0b2b35a03a3e11f4c7bb3d8",
+        "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/e3a7548ae43dc8a9a0b2b35a03a3e11f4c7bb3d8"
+      }
+    }
+  },
+  {
+    "from": "L1",
+    "to": "L2",
+    "receipt": {
+      "repository_full_name": "l00p3rl00p/barely-passable-ai-stuff",
+      "base": "b0de0f3421453992b2acfe2aac8fa312ff06249c",
+      "head": "9836de38363ff2f8a869ecc22ecdf472a0cf1c78",
+      "status": "ahead",
+      "ahead_by": 81,
+      "behind_by": 0,
+      "total_commits": 81,
+      "too_large": null,
+      "base_commit": {
+        "sha": "b0de0f3421453992b2acfe2aac8fa312ff06249c",
+        "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/b0de0f3421453992b2acfe2aac8fa312ff06249c",
+        "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/b0de0f3421453992b2acfe2aac8fa312ff06249c"
+      },
+      "merge_base_commit": {
+        "sha": "b0de0f3421453992b2acfe2aac8fa312ff06249c",
+        "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/b0de0f3421453992b2acfe2aac8fa312ff06249c",
+        "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/b0de0f3421453992b2acfe2aac8fa312ff06249c"
+      }
+    }
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "scope": "jitk-knowledge",
+  "id": "ukc:v1:92900a59889864210bf9f21496d45f6a37fae5b2c5e9175c693608e5e22f104f",
+  "version": "sha256:a572a454d56ea697d013bddd8d4acefebe70aa7e37a9e8a2f2828c4ca535635b",
+  "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/paper.md",
+  "span": {
+    "status": "known",
+    "unit": "utf8-byte",
+    "span": [
+      0,
+      96536
+    ]
+  },
+  "integrity": {
+    "span_sha256": "a572a454d56ea697d013bddd8d4acefebe70aa7e37a9e8a2f2828c4ca535635b",
+    "source_sha256": "a572a454d56ea697d013bddd8d4acefebe70aa7e37a9e8a2f2828c4ca535635b"
+  },
+  "use": "Keep member identity distinct from duplicate-text grouping; record selected evidence and reuse identities across retrieval and temporal computation. Provisional rendered line IDs are not native KPs."
+}

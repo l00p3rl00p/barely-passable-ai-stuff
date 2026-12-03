@@ -1,0 +1,44 @@
+[
+  {
+    "id": "R0",
+    "ref": "351565c8907f3ab078b363dfa805c934c3ff9280",
+    "path": "ROADMAP.md",
+    "sha": "aeec8b50cb2de4c6b973ca48585b853d5166be4b"
+  },
+  {
+    "id": "R1",
+    "ref": "d58e272f31b3e021da9daa27b901ad911ef7a335",
+    "path": "ROADMAP.md",
+    "sha": "bda8d005b1c5a783987935464c090eef8b5ca019"
+  },
+  {
+    "id": "R2",
+    "ref": "d56798c808608c7f06517ca283ee09f6ee12aaa4",
+    "path": "ROADMAP.md",
+    "sha": "7c5a1aa07367fd4a29a041b464986cf1aa745006"
+  },
+  {
+    "id": "L0",
+    "ref": "e3a7548ae43dc8a9a0b2b35a03a3e11f4c7bb3d8",
+    "path": "core/lifecycle.md",
+    "sha": "6baed476d063417b8e8c1930c6fe0c57c692af65"
+  },
+  {
+    "id": "L1",
+    "ref": "b0de0f3421453992b2acfe2aac8fa312ff06249c",
+    "path": "core/lifecycle.md",
+    "sha": "7478fd74e607c4595b9559e2d75220a9987a9b3a"
+  },
+  {
+    "id": "L2",
+    "ref": "9836de38363ff2f8a869ecc22ecdf472a0cf1c78",
+    "path": "core/lifecycle.md",
+    "sha": "8051bfb2b0af633c8631cb4f92ffbaec446537b0"
+  },
+  {
+    "id": "MR2",
+    "ref": "d56798c808608c7f06517ca283ee09f6ee12aaa4",
+    "path": "core/lifecycle.md",
+    "sha": "65a50dc7ced93aafc9272c88a439019068bd1c00"
+  }
+]

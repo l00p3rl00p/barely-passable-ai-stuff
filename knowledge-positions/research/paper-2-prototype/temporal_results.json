@@ -1,0 +1,61 @@
+{
+  "hashes_verified": 7,
+  "deltas": [
+    {
+      "from": "R0",
+      "to": "R1",
+      "added": 8,
+      "removed": 0
+    },
+    {
+      "from": "R1",
+      "to": "R2",
+      "added": 2,
+      "removed": 3
+    },
+    {
+      "from": "L0",
+      "to": "L1",
+      "added": 23,
+      "removed": 5
+    },
+    {
+      "from": "L1",
+      "to": "L2",
+      "added": 2,
+      "removed": 2
+    }
+  ],
+  "tests_passed": 19,
+  "tests": {
+    "post-publication recurrence": "reported recurrence",
+    "pre-publication cutoff": "not ascertainable at cutoff",
+    "unknown interruption": "interruption not evidenced",
+    "missing relation": "no admissible witness in sampled graph",
+    "unobserved root": "present endpoints not established",
+    "absent target": "present endpoints not established",
+    "hypothesis relation": "no admissible witness in sampled graph",
+    "future relationship": "no admissible witness in sampled graph",
+    "missing relationship evidence": "no admissible witness in sampled graph",
+    "same-day order unknown": "no admissible witness in sampled graph",
+    "reverse chronology": "rejected: time-reversed sequence",
+    "cyclic chronology": "rejected: cyclic chronology/ancestry",
+    "duplicate node ID": "rejected: missing or duplicate ID",
+    "partial content": "rejected: unverified full snapshot",
+    "partial fetch": "rejected: unverified full snapshot",
+    "duplicate snapshot ID": "rejected: missing or duplicate ID",
+    "bare verified flag": "rejected: unverified ancestry receipt",
+    "synthetic branch/rejoin with absence witness": "reported recurrence",
+    "synthetic alternate path without clearing witness": "interruption not evidenced"
+  },
+  "real_witness": {
+    "result": "reported recurrence",
+    "witness": [
+      "first",
+      "outage",
+      "clear",
+      "rebuilt"
+    ]
+  },
+  "scope": "actual snapshots and report-derived graph; synthetic controls indicated in labels"
+}

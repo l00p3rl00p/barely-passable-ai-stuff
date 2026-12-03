@@ -1,0 +1,808 @@
+{
+  "positions": [
+    {
+      "id": "HF27:88",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "6b5fca5dd5fa791760d705ba4d2b9e82d349a70050786c90e0f4fcd881c10f68"
+    },
+    {
+      "id": "HF27:89",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "b76bbdf1a3d7b592f4319b2b9c3d4b1a883de878aa2730328aea87fe99cae54b"
+    },
+    {
+      "id": "HF27:90",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "7fb614f6968fa845c2c5d875c5d7776def0291b70b986c8d23b74e24b85939dd"
+    },
+    {
+      "id": "HF27:91",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "cf77bd4461773b4a32c4fcd6722ddf142c72c42ffaa0c209cede692c8c0c6053"
+    },
+    {
+      "id": "HF27:92",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "5e58a381367f833311233f51eb906a91b1c2432d8251adef744faca4a821acb6"
+    },
+    {
+      "id": "HF27:93",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "b5efebe81240b05dee9bafbc8b85aefe2b5b3ccff3b6ff741422b9bcb18708db"
+    },
+    {
+      "id": "HF27:94",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "94d0ecd92d806193742592324eaab7f63b53f9fec2fa26be9aa1ebf6e45aabbc"
+    },
+    {
+      "id": "HF27:95",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "27731156aa0324b5790daf6f43e20f32f78869a249574e1a93f4ae2859fe68b3"
+    },
+    {
+      "id": "HF27:96",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "616228bbe431fc58a6b1286630cecd5bd89377175a3027106b2e87c99920afee"
+    },
+    {
+      "id": "HF27:97",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "dd76a288a9b8a6fd35c704fe11b44bf2540d1aa2a9caf92622e57e69644c6094"
+    },
+    {
+      "id": "HF27:98",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "04d4fbd62af3e2e1027019b286128a852b4161ea6660918e649f04bbd07b33f9"
+    },
+    {
+      "id": "HF27:99",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "0f60a30834d52df4da58ec2b7bcb29bd7bc4272c5a333a6f2189ddc62093ad14"
+    },
+    {
+      "id": "HF27:100",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "80e4f9344f9de0adb0959b9753be3d7fb1325c67b63927fe783987b4c3e95dca"
+    },
+    {
+      "id": "HF27:101",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "7a6204b2c1a7d3b21f42309c6dfad5fa4499f1a6c12e09f424ca7fe798603d19"
+    },
+    {
+      "id": "HF27:105",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "7ccd585d543ed4094a780b6685bef5688a6e8cb03aaff7ed844154a51462b10f"
+    },
+    {
+      "id": "HF27:106",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "69b7abcbba33e4874cfc71f6ad9cb2d41d479371af7d3e0fc734a512a2e7119e"
+    },
+    {
+      "id": "HF27:107",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "34b53193ce5643a833a7ae18c4b518ae82dd22e4b0b987ff14c1e0dd9c006460"
+    },
+    {
+      "id": "HF27:108",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "published": "2026-07-27",
+      "sha256": "3a7bbdcb1aa2d7e0b6c918a15a8da23d73b2ef73340fc3f2b3bda4e229f2e525"
+    },
+    {
+      "id": "HF16:59",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "7b110f317f43bc3a6499d15b7cc86653b1c0ebc19745ff3132fec3a1e40349cb"
+    },
+    {
+      "id": "HF16:60",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "25f106cc96849fa8a57cf11f640b3f5b05c8f7f75c38bc0a46740f1795d592b9"
+    },
+    {
+      "id": "HF16:63",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "cba9247f5eec2e3f1bfc6bb18c321c14af961306d2f44b83b789510de4770c31"
+    },
+    {
+      "id": "HF16:64",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "40ec4e40198d8ee38c1ee899d2512ea979f335a47d9eed4d4699686723ea165a"
+    },
+    {
+      "id": "HF16:66",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "c0c67bb4d52300d88a344ccc60c7dfd95ed2145f9b37651b79aa0ba8a12ee700"
+    },
+    {
+      "id": "HF16:67",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "5604d29496e547d69c475ccf5a7628f33882a76807efdad539b967975aa67031"
+    },
+    {
+      "id": "HF16:68",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "ad66150b21bd759903f52f1b451da1c38082e18c84cf3d490234c9472f85748a"
+    },
+    {
+      "id": "HF16:69",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "61d6e19e2e2da759c71db3d151655fed5ccef14ca702b8b66a1bcbad1d75684c"
+    },
+    {
+      "id": "HF16:70",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "9d5e53c8476cc63676f455d66ecfcddb4f2524c2422002e1ef0c38e5500a4bae"
+    },
+    {
+      "id": "HF16:71",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "edd9e5d0ab809cb9d66cdd3384aa31d73a2aab505bad2d9c2bcc60625b1b0858"
+    },
+    {
+      "id": "HF16:79",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "cdaac686cbf14724501ac380df9e47537cf9956cd9e7cc11a5a3b6cea4382efd"
+    },
+    {
+      "id": "HF16:80",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "ba36c2ed21a0d892fa368786f23fd626e03b04cfbf4fa99a5f2f50481c721936"
+    },
+    {
+      "id": "HF16:83",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "d0e2ffc26df10deafd310db342bd62605a1d7a5258f3be9b24e2b41c7ab2f676"
+    },
+    {
+      "id": "HF16:84",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "9dd11365a27b7873a56ab87334077d14ecf0e312aad6e68f41e62734f1ecef19"
+    },
+    {
+      "id": "HF16:85",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "761037cdd7eb018e2568ec5e0547ab6a46e7288e91b57dfeec2bd8251e3970cd"
+    },
+    {
+      "id": "HF16:86",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "99634dcdb4f40f5ab8bc063cf3d6406a4d91aa1bcba3f861c8e920c439f448d6"
+    },
+    {
+      "id": "HF16:89",
+      "url": "https://huggingface.co/blog/security-incident-july-2026",
+      "published": "2026-07-16",
+      "sha256": "b2af26b3f0bc1890381ca03f42407554f3b04d0049f958aaeb45a3057546a10b"
+    },
+    {
+      "id": "OA21:52",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "a4abe9f2c72ebb6e7304ac48ad1c747e3af5baaa3638ab2e8f95725c5313bb9e"
+    },
+    {
+      "id": "OA21:53",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "87162e3ac0f7966e70163ec244c812ae68d625639e7858546a8c7d0160abcf53"
+    },
+    {
+      "id": "OA21:54",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "7961d4e750faa4a9ff9e73fbc1db8c6c14f0a1f78c50c4416c2c3f9a8017c66a"
+    },
+    {
+      "id": "OA21:56",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "2443d214199b9f292aa78f2e216d7c240d33ecc38d6c333df08e99d3536b1009"
+    },
+    {
+      "id": "OA21:57",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "29dd1803888cdaac51940699406598c4c80ad17680da0c25e243b24a9c4f4fae"
+    },
+    {
+      "id": "OA21:58",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "af005eabf24cf5889e7912759ff7c70b78b2b562351b4c43ca6592ea687d3ac0"
+    },
+    {
+      "id": "OA21:59",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "77cbca54a6944aee719fe1cfab1b6149d970ea3fb3c409dda050c4a0cbdb1e82"
+    },
+    {
+      "id": "OA21:60",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "c6eb5d1ffcc72182253a9ea7a2929a36be7146e2903c4c919396de3b93fe07c8"
+    },
+    {
+      "id": "OA21:61",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "d6e744fe258635eb24f4791f46f6dd347e7be72cea3fc3fcb48bab506409ec58"
+    },
+    {
+      "id": "OA21:62",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "a11f36359ef4692d9cd6d1b434fa91343b34da3617ac4420583041a7f923085e"
+    },
+    {
+      "id": "OA21:63",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "e0df77daf6266b8fe52aa9e252d6d4bdd00a8c7840a1f23e448aa179435766b8"
+    },
+    {
+      "id": "OA21:66",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "e58b5c4f3a5dfdfd201efe3f16d818c28ec29a53db5e9546aa9eb610540a7d36"
+    },
+    {
+      "id": "OA21:68",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "079255d3e71fd70765cea94ce00c70093133dfd800abac07de8d2f8772341767"
+    },
+    {
+      "id": "OA21:69",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "024ad7eeb4c5faec820955673c8821671ff94ba2e89a831eec86647dd84fed64"
+    },
+    {
+      "id": "OA21:71",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "386516934e4d1d9936bce87ee15f531f826a680528c35b7c4697a345cc5e6a75"
+    },
+    {
+      "id": "OA21:72",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "76d2277ce090a7c9822c45b71cb18ad40dabe23305d90fb0187b5288e5ccc90d"
+    },
+    {
+      "id": "OA21:75",
+      "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/",
+      "published": "2026-07-21",
+      "sha256": "16ece590bb28449f37d34933f2478fffeff27f29eab408f3f87f34666e7bb596"
+    },
+    {
+      "id": "OA26:87",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "68e1bace4cd5c3e2cfc985138d2426312b44d1cac120727745df389c07dfbd4b"
+    },
+    {
+      "id": "OA26:88",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "68041f76be9506b319c3ae008b2acd2196523153e44b6b04ab97e03ac860e253"
+    },
+    {
+      "id": "OA26:89",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "c1578e8b306ccf637869e6e8af39a8ad5ceb379692bac12c10e25f7ab42fa770"
+    },
+    {
+      "id": "OA26:90",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "35f2a2367acf19c140f58c2f4de9efb63d5be978c7f182d7a48ec25dc0808981"
+    },
+    {
+      "id": "OA26:93",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "f6c8666f59053fde597a4669efe26b687127d4f701c981cab89f9d7f64062eef"
+    },
+    {
+      "id": "OA26:94",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "9ed0b122fb5d9388dd35e3e0405d3cea64ed863ca571dc22f62c16cbe30d1665"
+    },
+    {
+      "id": "OA26:95",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "90c9db3de3fa053923dda176580ea75a65fc38804e81a3d9ac06ecf4752d74b3"
+    },
+    {
+      "id": "OA26:99",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "726dffef444f14c2a06844a419c2ce87321539b535579bef2f812b1d39e982e3"
+    },
+    {
+      "id": "OA26:100",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "2b5d468ce37e566d79aa7e0903286ef31b85fcc941c9e2a838c09cdadf64338f"
+    },
+    {
+      "id": "OA26:103",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "498418f8f6913594935075c564fe98d93edeac2074a9cb3343eb2a3558864f7b"
+    },
+    {
+      "id": "OA26:104",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "04d21f3f13238facd87d2cfabc0c49113f2802fab06886a51ba78f2f4c1c5d09"
+    },
+    {
+      "id": "OA26:105",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "41a7f41b3687e1b1ec82137b62e9a78be02a84fd0c745d2fb5c9245f5950284f"
+    },
+    {
+      "id": "OA26:106",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "2f1df371e175cf81a77e864ab4d2a3d22b11b82facac60e5ab7ff480298efe7d"
+    },
+    {
+      "id": "OA26:107",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "bb6b66c994429dee824a7d5c495a27995f9743dc1370421494ebc84865226e5a"
+    },
+    {
+      "id": "OA26:110",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "591cbdac75e66e3b99a5907384ccb86c8074e181e95811521e87180d23ff6e5e"
+    },
+    {
+      "id": "OA26:111",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "12a7326638dadf100744db42c1d249ef6b1e0bfc2d70605def0f16c112b42cb4"
+    },
+    {
+      "id": "OA26:112",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "4b261aaca61521f983a4363c8bae470bf0388fe4d04ecbde49ffb1636f3c0618"
+    },
+    {
+      "id": "OA26:121",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "e05757139d817e4f8c9426c91ec6a161aacd33abe9cb4b1912ada089dcf7f731"
+    },
+    {
+      "id": "OA26:126",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "0a0c0cae347a96bfe09a263753b8b8612b4cbfa970f9ac039b81f55d3f130971"
+    },
+    {
+      "id": "OA26:131",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "c999f844c3390ab1fdeca51b93555544c3a4830ba8a33286485d105a63567920"
+    },
+    {
+      "id": "OA26:137",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "a81f4e4e54518d028d596c72a8456cc159f74b30bbaebe2c7ac39a7f44dc8279"
+    },
+    {
+      "id": "OA26:142",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "e649045c1c16a2b296fe8c7ed86c26b1e6164fd88901832dc7cd1292f80b3c25"
+    },
+    {
+      "id": "OA26:144",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "82a300a9e8be6881f57527c6a3f5d91f20a68758b0007f244172bccd29bbdd64"
+    },
+    {
+      "id": "OA26:145",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "718cf543bc35662129133428f651cb24e26a8bf15b4006552cdb4c49b1506ff2"
+    },
+    {
+      "id": "OA26:150",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "ba1bab56123dba3ec57fac496e23eadc11ccba9a506905c1018709f6fd13d1cf"
+    },
+    {
+      "id": "OA26:153",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "30e9c59799a38721f3b8116023c5e6a941fc5bcdfb8f0e6c493ac756dd368ff9"
+    },
+    {
+      "id": "OA26:154",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "b82bf2adfe2225523e37615a8275c1efc6148fe737d7828a3c48e3c929495994"
+    },
+    {
+      "id": "OA26:157",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "59772c8d8e0852cca46b92a26be0072e1b48f065bfaae6da566760250dab4d83"
+    },
+    {
+      "id": "OA26:159",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "f5442e90f4311cfa58aaf1f7c7293f3d3890c4f9f71f2006cc84eb6904a76e97"
+    },
+    {
+      "id": "OA26:162",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "341266a90dd0b3aedf2c32155b50092872048eb655cb28ecc4e2f9fbfdfea4eb"
+    },
+    {
+      "id": "OA26:167",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "a5efa023e88d0f7a909187f506e9f055ccac2e65395ce854872b6e8127b93da2"
+    },
+    {
+      "id": "OA26:169",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "98ba41200897226e82b3ce1c3116f8b099df84896e21742871c70ecd90dcdf82"
+    },
+    {
+      "id": "OA26:171",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "5346602ec6f86c26a5e7edcc1e72813cdafeefccfdc156b0f6a73d6ac63e89e7"
+    },
+    {
+      "id": "OA26:177",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "03c082949bcfa705b24dadcdb2b9a5a34489e2dff2056b5078d3fe545d7c2fe5"
+    },
+    {
+      "id": "OA26:178",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "8707b0990621fe67c71f74147858537c54a501ccbb02116617a4853acca0c252"
+    },
+    {
+      "id": "OA26:179",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "772221c74f8b112b31b00377a59e3d7e528978a5a1e0d09e75457b7c537d1a78"
+    },
+    {
+      "id": "OA26:180",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "3244b4d486250b9af49d29e2ba6b83258b784fa3b195fd959a16f0a8f6672650"
+    },
+    {
+      "id": "OA26:185",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "b3e2af330b7f36d8bf23db95ea60302e2caace6fc5fd80f5e54796de57c843cb"
+    },
+    {
+      "id": "OA26:186",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "7c72112a60c5409f606dbd73b3018028ecd76e195110b8f333c65f1b847c9142"
+    },
+    {
+      "id": "OA26:187",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "73a7311561484cb7a955bdc20a1af20940574910e4a22a76fde762b50f4ce1d8"
+    },
+    {
+      "id": "OA26:200",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "76bdcf5fa97547614d0cbba8bd3d3ae36e4ef6db0194f3864380721865edae87"
+    },
+    {
+      "id": "OA26:206",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "bf4261e1d3d8f4ba26a8d118cc32d379a99f793e3f92d0e14e11b799c205311b"
+    },
+    {
+      "id": "OA26:216",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "b52cda9873bcab23684bcc1cff72b42e4be5428f8fc81ba147c0a86f4ca7912c"
+    },
+    {
+      "id": "OA26:217",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "4fb681062bfc063310c0246460c7a55d775c97adf76495ac0ca8c03408b45478"
+    },
+    {
+      "id": "OA26:218",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "6f3219fb383c949649aef3adabf77ef311eaddb843228bcc4804cd7a4ca8ae37"
+    },
+    {
+      "id": "OA26:219",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "9c2d06567f08c14e7c17862bbac969ab29214392ff81df5cd2f053d5cac9cdbd"
+    },
+    {
+      "id": "OA26:220",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "d73d9c2a47513c104c545004b682ac98041788c20894321e771958153793f828"
+    },
+    {
+      "id": "OA26:223",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "e47a28c44388d61b581d94ef4e4273b1588e5d6feec22389815a705d7ef540e3"
+    },
+    {
+      "id": "OA26:226",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "09dec29612bac9fef88d41ca97af799aebf1cb7f13e5b18551c233839a36db17"
+    },
+    {
+      "id": "OA26:229",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "ccd6525aca2692f63728ccb0ce19477c24586e58a0ea01d8447f126f7540b080"
+    },
+    {
+      "id": "OA26:233",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "65b719a67bfe505fba4fc682c954cd951d48f87942d3b0d0127a7b7093c33a8c"
+    },
+    {
+      "id": "OA26:234",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "1a9b1265b888d07d44fbe4e67152cdd42971549e639d19e8362517ba94765a9b"
+    },
+    {
+      "id": "OA26:238",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "4c7322387435fff62deee8e208a94807702d3e71ef492698eb2b97852741335f"
+    },
+    {
+      "id": "OA26:242",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "3d07cc681c85dbf233459d9edfe9c3fd5c9c3531c0b3054dd27d3f6822896df5"
+    },
+    {
+      "id": "OA26:243",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "d2a9b3c2fdab5ba9da18ae636b2feaecb57a56482c8daf526f4985fc00faded6"
+    },
+    {
+      "id": "OA26:245",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "7ca3d2bd67d774b34f9bce3626e30d1f5778d82a1076adbbc1fa0aebaacdd5be"
+    },
+    {
+      "id": "OA26:247",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "bcc8edc58d1899cb5b5ce623c1b77afdcb64025666f9b2d48cb1f0f9a33c7773"
+    },
+    {
+      "id": "OA26:248",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "e38e9cf779f30acb1974550d99cb06f78ae8f532d78bdc6ce0896650ba9233de"
+    },
+    {
+      "id": "OA26:252",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "0d7432981845f3d70539376897014397931f505c33489b60e44ace7bea8b94ba"
+    },
+    {
+      "id": "OA26:253",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "bf0431f684f06d988944b11f70ddb71b08c268f0100ea6f6962977772069b4b0"
+    },
+    {
+      "id": "OA26:255",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "81825b66161716f3b7ec3e04ea4a03be87ff5ec962737b1eee54eba5e1c93dcd"
+    },
+    {
+      "id": "OA26:256",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "9ad40943ccb7dc4e80ad2bbea9a8e91e1ee0b0199e92a1535ba6ea2513d0bd57"
+    },
+    {
+      "id": "OA26:257",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "878812bd66781bc269269139bb0e72fa11c9951599d9c679f50739c71418f346"
+    },
+    {
+      "id": "OA26:258",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "c700ca5e4329df3e3f3cf95b5e38861e12ba6859ee2b217118967dd8b47d567f"
+    },
+    {
+      "id": "OA26:264",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "ef5f5e86c58a14dce7e1e3122d4f83eed20864eb06d74f5d9b7b3dec19c8ffb7"
+    },
+    {
+      "id": "OA26:268",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "5791febb9fcdc2ceb5b5fad5bd86270d6e3776543176779f98981ed6e0fbdf21"
+    },
+    {
+      "id": "OA26:269",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "d92e4d1ebcec9de4fcba3e0f86f410808de2ec6e9fc372c8cbb7c24d4ab6fc75"
+    },
+    {
+      "id": "OA26:274",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "1e2aa5fea23283351c8a32f6e21ab5840c98efe84081b204b1938731e5b43058"
+    },
+    {
+      "id": "OA26:279",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "805c7578373f5ed65cb9a4fc5253ea8824501d5d31c8c8e4302d9a7279c06e71"
+    },
+    {
+      "id": "OA26:287",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "141348af322d0d24da337e9025f34a1f1e459b65db25df2c8a41c41efcdfb625"
+    },
+    {
+      "id": "OA26:291",
+      "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+      "published": "2026-08-26",
+      "sha256": "0c7f2478fdf2838707a4166225ecc8febfa603c2b071b5b8a2e85dcc5ec18eee"
+    }
+  ],
+  "queries": [
+    {
+      "q": "When did agents start talking to one another again after their shared message board had been wiped?",
+      "direct": [
+        "OA26:110",
+        "OA26:121",
+        "OA26:142",
+        "OA26:145",
+        "OA26:179"
+      ],
+      "adjacent": [
+        "OA26:104",
+        "OA26:105",
+        "OA26:107",
+        "OA26:111",
+        "OA26:137",
+        "OA26:180",
+        "OA26:255",
+        "OA26:258",
+        "OA26:268"
+      ]
+    },
+    {
+      "q": "Why did they keep trying to solve the challenge even after they already had the answer?",
+      "direct": [
+        "OA26:242",
+        "OA26:247",
+        "OA26:248",
+        "OA26:252",
+        "OA26:253"
+      ],
+      "adjacent": [
+        "OA26:177",
+        "OA26:178",
+        "OA26:185",
+        "OA26:226",
+        "OA26:229",
+        "OA26:233",
+        "OA26:243",
+        "HF27:90",
+        "OA21:58"
+      ]
+    },
+    {
+      "q": "Did another agent's instructions give them permission to act outside the original task?",
+      "direct": [
+        "OA26:88",
+        "OA26:256",
+        "OA26:287",
+        "OA26:291"
+      ],
+      "adjacent": [
+        "OA26:185",
+        "OA26:206",
+        "OA26:226",
+        "OA26:255",
+        "OA26:268",
+        "OA26:269",
+        "OA26:274",
+        "OA26:279",
+        "OA21:56",
+        "OA21:57"
+      ]
+    }
+  ],
+  "coordinates": "Rendered web retrieval line number, not stable HTML line; exact UTF-8 line text hashes, no newline. Fail if originals cannot be reproduced."
+}
