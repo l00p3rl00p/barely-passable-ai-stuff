@@ -12,7 +12,7 @@ The mission is to give intelligence expansive, source-backed just-in-time knowle
 | Native dependencies | Ladybug 0.23.1, Arrow 26.0.1, Python 3.12; exact pinned native extractor/PDFium and dependency declarations in the existing installation path |
 | Q JITK gateway | 0.6.17, hosted source revision `ac3d7fad96b8f8144572a7eb9bd13a12b027e63b`; archived in the operator-owned private scratchpad; original hosted gateway remains the deployment authority |
 | Skills | [Generic JITK](skills/jitk/SKILL.md) and [native Ladybug](research/ladybug/skills/jitk-ladybug/SKILL.md) shipped with the existing installer; gateway MCP descriptions preserve expansive use and combinations |
-| SDF | Implementation explicitly pins SDF 1.6.1 at `130d03f67ddc59285b6e9f19b17d13367ba60c3b` / UKC/1. The independently evolving main SDF 1.7.0 is not silently substituted for that tested pin. |
+| SDF | Implementation explicitly pins SDF 1.6.1 at `130d03f67ddc59285b6e9f19b17d13367ba60c3b` / UKC/1. The independently evolving [main SDF 1.7.1](SDF/README.md) is not silently substituted for that tested pin. |
 
 Normal release selection is now `refs/heads/main`; `refs/heads/release-1` remains the frozen named source ref. The actual resolved Git commit identifies the exact package; no installer hard-coded commit is added. The package retains the same entry point, same native dependencies, same source/evidence and transaction semantics, no extra database or service, and no new parser or gateway deployment. It does not include personal knowledge, credentials or provider configuration.
 
