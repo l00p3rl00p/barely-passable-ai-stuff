@@ -484,7 +484,7 @@ class Kit:
     def store_observations(self,observations,references=None):
         references=references or {}
         if not observations: return
-        native=[]; chunks=[]; ids=[]; units=[]
+        native=[]; chunks=[]; ids=[]
         for observation in observations:
             id,key,version,obs=observation[:4]
             ids.append(id); source_text=None
@@ -512,22 +512,11 @@ class Kit:
                 chunks.extend(dict(id=id+':'+str(i),observationId=id,ordinal=i,**part) for i,part in enumerate(parts))
                 meta={'storage':'native-typed-v1','sha256':digest,'count':len(parts)}
             native.append(dict(id=id,sourceKey=key,version=version,payload=encode(meta),sourceText=source_text))
-            # Physical ownership only: reserve the native unit's one canonical
-            # destination node. No KP access fields, evidence inference or touch.
-            if obs['completion']=='complete':
-                for u in [{'key':'source','kind':'source'}]+writer_units(obs):
-                    uid=identity(self.authority,key,version,u['kind'],u['key'])
-                    units.append(dict(id=uid,sourceKey=key,version=version,kind=u['kind'],
-                                      unitKey=u['key'],nativeId=id,active=False))
         with self.tx(bulk=True):
             self.q('MATCH (c:JNativeChunk) WHERE c.observationId IN $ids DELETE c',ids=ids)
             self.q('MATCH (n:JNative) WHERE n.id IN $ids DELETE n',ids=ids)
             copy_table(self.c,'JNativeChunk',chunks,CHUNK_SCHEMA)
             copy_table(self.c,'JNative',native,NATIVE_SCHEMA)
-            # Fragments are the exact supplied observation owned by these records,
-            # not a second logical KP representation. Repeated IDs are untouched.
-            existing={r[0] for r in self.q('MATCH (n:JItem) WHERE n.nativeId IN $ids RETURN n.id',ids=ids)}
-            copy_table(self.c,'JItem',[u for u in units if u['id'] not in existing],ITEM_SCHEMA)
     def read_observation(self,id):
         rows=self.q('MATCH (n:JNative {id:$id}) RETURN n.payload,n.sourceKey,n.version,n.sourceText',id=id)
         if not rows: raise ValueError('incomplete_native_payload')
@@ -624,8 +613,7 @@ class Kit:
             for key,version,records in ready:
                 for r in records:
                     all_ids.append(r['id'])
-                    if r['id'] not in existing: raise ValueError('missing_emitted_native_identity')
-                    if existing[r['id']] is not None: continue
+                    if existing.get(r['id']) is not None: continue
                     author=sha(dump({'kind':r['kind'],'values':r['values'],'native':stable_unit(r['native']['value'])}))
                     machine=sha(dump(r.get('findings',[])))
                     r['evolution']={'profile':'ladybug-logical-v1','author_sha256':author,'machine_sha256':machine,'logical_sha256':sha(dump([author,machine]))}
@@ -643,13 +631,18 @@ class Kit:
                     for e in r['relations']:
                         edges.append(pack_edge(e,dump,sha))
             self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys SET n.active=false',keys=keys)
-            # KP writer updates the already emitted native records in-place.
+            # New records are complete on their first write. Old interrupted
+            # skeletons remain recoverable without resetting existing enrichment.
+            new_rows=[row for row in fresh if row['id'] not in existing]
+            legacy_rows=[row for row in fresh if row['id'] in existing]
+            copy_table(self.c,'JItem',new_rows,ITEM_SCHEMA)
             setters=','.join('n.'+f.name+'=CAST(row.'+f.name+' AS '+(VALUE_DDL if f.type==VALUE_TYPE else 'STRING' if pa.types.is_string(f.type) else 'BOOL' if pa.types.is_boolean(f.type) else 'INT32' if pa.types.is_int32(f.type) else 'INT64')+')' for f in ITEM_SCHEMA if f.name not in ('id','sourceKey','version','kind','unitKey','nativeId'))
-            for start in range(0,len(fresh),512):
-                self.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET '+setters,rows=fresh[start:start+512])
+            for start in range(0,len(legacy_rows),512):
+                self.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET '+setters,rows=legacy_rows[start:start+512])
             copy_table(self.c,'JEdge',edges,EDGE_SCHEMA)
             # Native vectorized membership update; one explicit transaction.
-            self.q('MATCH (n:JItem) WHERE n.id IN $ids SET n.active=true',ids=all_ids)
+            reactivate=[id for id in all_ids if id in existing]
+            if reactivate: self.q('MATCH (n:JItem) WHERE n.id IN $ids SET n.active=true',ids=reactivate)
             for key,version,records in ready:
                 self.q('MERGE (r:JReceipt {sourceKey:$k}) SET r.version=$v,r.count=$n',k=key,v=version,n=len(records))
         results.extend({'key':key,'status':'admitted','count':len(records)} for key,version,records in ready)
