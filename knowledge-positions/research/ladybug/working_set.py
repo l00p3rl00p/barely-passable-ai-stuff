@@ -1,7 +1,7 @@
 """Deterministic computation over caller-selected existing native KP identities.
 
-No source reads, model inference, additional index, retained working set or
-knowledge mutation. Returned metadata/edges are leads until original resolution.
+Ordinary mode does not read sources. Optional explicit temporal history verifies
+originals without additional indexes, retained working sets or knowledge mutation.
 """
 from collections import Counter
 import networkx as nx
@@ -10,7 +10,7 @@ from jitk_ladybug import identity, dump, sha
 
 MAX_SELECTED=2000
 
-def analyze(k,args):
+def analyze(k,args,history_authorized=False):
     left=set(args['ids']); right=set(args.get('compare_ids',[])); requested=left|right
     if len(requested)>MAX_SELECTED: raise ValueError('working set exceeds 2000 distinct IDs')
     filters=args.get('filters',{})
@@ -31,7 +31,16 @@ def analyze(k,args):
                          'membership':'both' if i in left and i in right else 'left' if i in left else 'right',
                          'currency':'admitted_metadata'}
     # Distinguish filtered positions from absent/invalid identities.
-    return finish(k,args,requested,left,right,selected,corrupt,found)
+    result=finish(k,args,requested,left,right,selected,corrupt,found)
+    if 'temporal' in args:
+        from temporal_graph import history
+        request=args['temporal']
+        anchor=selected.get(request['id'])
+        if anchor is None or anchor['kind']!='source':
+            raise ValueError('temporal history requires an active selected source KP')
+        result['temporal']=history(k,anchor,request,history_authorized)
+        result['coverage']['complete'] &= result['temporal']['complete']
+    return result
 
 def finish(k,args,requested,left,right,selected,corrupt,found):
     unavailable=requested-found|set(corrupt)

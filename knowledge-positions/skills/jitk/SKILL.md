@@ -98,3 +98,5 @@ operator-owned file or infer a scope from an unrelated default. If an attachment
 or source is not found, show the available authorized inventory or discovery
 path. Preserve the operator's configuration. The target implements its own
 native method; the human-facing intent, skill and evidence contract are shared.
+
+When the selected implementation advertises evidence-qualified historical working analysis, optionally compare exact authoritative prior source versions inside the current investigation. Keep historical source references distinct from canonical KPs and distinguish verified ancestry from causal or event-time claims; no persistent enrichment is required.
