@@ -92,5 +92,309 @@
       }
     ]
   },
-  "scope": "actual snapshots and report-derived graph; synthetic controls indicated in labels"
+  "scope": "actual snapshots and report-derived graph; synthetic controls indicated in labels",
+  "native_integration": {
+    "outcome": "completed_bounded",
+    "scope": {
+      "project": "jitk-knowledge"
+    },
+    "native_receipt": "8e0002be174e4fc582bab4ae44b54b29",
+    "selected_kps": [
+      {
+        "id": "ukc:v1:ddac0a4f277f7209d92674c81bbdb26a1ba1623b09c8bc19c4b4327f99c0b00e",
+        "kind": "source",
+        "version": "sha256:cb2af1d8576c77f1dfd52759cb07a89d9282fd18d17dd13e802ca8e27bb6e334",
+        "span": [
+          0,
+          39805
+        ],
+        "span_sha256": "cb2af1d8576c77f1dfd52759cb07a89d9282fd18d17dd13e802ca8e27bb6e334",
+        "resolution_receipt": "b411c143459645c19c356180bb1cc53f"
+      },
+      {
+        "id": "ukc:v1:a891bee7136ac918c93e97da3746a02d027b7ee5d4525a5a4eb071e54ef982cd",
+        "kind": "markdown_event",
+        "version": "sha256:cb2af1d8576c77f1dfd52759cb07a89d9282fd18d17dd13e802ca8e27bb6e334",
+        "span": [
+          12346,
+          12347
+        ],
+        "span_sha256": "cdb4ee2aea69cc6a83331bbe96dc2caa9a299d21329efb0336fc02a82e1839a8",
+        "resolution_receipt": "fc8cdd619e5c469190225683badcd3c8"
+      }
+    ],
+    "native_recorded_edges": [
+      {
+        "subject": "ukc:v1:ddac0a4f277f7209d92674c81bbdb26a1ba1623b09c8bc19c4b4327f99c0b00e",
+        "target": "ukc:v1:a891bee7136ac918c93e97da3746a02d027b7ee5d4525a5a4eb071e54ef982cd",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 241,
+        "evidence": {
+          "child_key": "240/event",
+          "source_version": "sha256:cb2af1d8576c77f1dfd52759cb07a89d9282fd18d17dd13e802ca8e27bb6e334"
+        }
+      }
+    ],
+    "source_history": {
+      "head": "NL",
+      "source_url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/bbe87492758149619a28c49c930d8d2856d18cce/knowledge-positions/core/lifecycle.md",
+      "snapshots": [
+        {
+          "id": "L1",
+          "ref": "b0de0f3421453992b2acfe2aac8fa312ff06249c",
+          "path": "core/lifecycle.md",
+          "sha": "7478fd74e607c4595b9559e2d75220a9987a9b3a",
+          "url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/b0de0f3421453992b2acfe2aac8fa312ff06249c/knowledge-positions/core/lifecycle.md"
+        },
+        {
+          "id": "L2",
+          "ref": "9836de38363ff2f8a869ecc22ecdf472a0cf1c78",
+          "path": "core/lifecycle.md",
+          "sha": "8051bfb2b0af633c8631cb4f92ffbaec446537b0",
+          "url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/9836de38363ff2f8a869ecc22ecdf472a0cf1c78/knowledge-positions/core/lifecycle.md"
+        },
+        {
+          "id": "NL",
+          "ref": "bbe87492758149619a28c49c930d8d2856d18cce",
+          "path": "core/lifecycle.md",
+          "sha": "65a50dc7ced93aafc9272c88a439019068bd1c00",
+          "url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/bbe87492758149619a28c49c930d8d2856d18cce/knowledge-positions/core/lifecycle.md"
+        }
+      ],
+      "ancestry_receipts": [
+        {
+          "from": "L1",
+          "to": "L2",
+          "receipt": {
+            "repository_full_name": "l00p3rl00p/barely-passable-ai-stuff",
+            "base": "b0de0f3421453992b2acfe2aac8fa312ff06249c",
+            "head": "9836de38363ff2f8a869ecc22ecdf472a0cf1c78",
+            "status": "ahead",
+            "ahead_by": 81,
+            "behind_by": 0,
+            "total_commits": 81,
+            "too_large": null,
+            "base_commit": {
+              "sha": "b0de0f3421453992b2acfe2aac8fa312ff06249c",
+              "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/b0de0f3421453992b2acfe2aac8fa312ff06249c",
+              "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/b0de0f3421453992b2acfe2aac8fa312ff06249c"
+            },
+            "merge_base_commit": {
+              "sha": "b0de0f3421453992b2acfe2aac8fa312ff06249c",
+              "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/b0de0f3421453992b2acfe2aac8fa312ff06249c",
+              "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/b0de0f3421453992b2acfe2aac8fa312ff06249c"
+            }
+          }
+        },
+        {
+          "from": "L2",
+          "to": "NL",
+          "receipt": {
+            "repository_full_name": "l00p3rl00p/barely-passable-ai-stuff",
+            "base": "9836de38363ff2f8a869ecc22ecdf472a0cf1c78",
+            "head": "bbe87492758149619a28c49c930d8d2856d18cce",
+            "status": "ahead",
+            "ahead_by": 1,
+            "behind_by": 0,
+            "total_commits": 1,
+            "too_large": null,
+            "base_commit": {
+              "sha": "9836de38363ff2f8a869ecc22ecdf472a0cf1c78",
+              "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/9836de38363ff2f8a869ecc22ecdf472a0cf1c78",
+              "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/9836de38363ff2f8a869ecc22ecdf472a0cf1c78"
+            },
+            "merge_base_commit": {
+              "sha": "9836de38363ff2f8a869ecc22ecdf472a0cf1c78",
+              "url": "https://api.github.com/repos/l00p3rl00p/barely-passable-ai-stuff/commits/9836de38363ff2f8a869ecc22ecdf472a0cf1c78",
+              "html_url": "https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/9836de38363ff2f8a869ecc22ecdf472a0cf1c78"
+            },
+            "files": [
+              {
+                "filename": "knowledge-positions/Knowledge-Asset-Evolution-Spec-v1.6.5.md",
+                "status": "modified",
+                "additions": 1,
+                "deletions": 1,
+                "changes": 2,
+                "previous_filename": null
+              },
+              {
+                "filename": "knowledge-positions/SDF/README.md",
+                "status": "modified",
+                "additions": 1,
+                "deletions": 1,
+                "changes": 2,
+                "previous_filename": null
+              },
+              {
+                "filename": "knowledge-positions/contracts/mcp-operations.md",
+                "status": "modified",
+                "additions": 1,
+                "deletions": 1,
+                "changes": 2,
+                "previous_filename": null
+              },
+              {
+                "filename": "knowledge-positions/core/lifecycle.md",
+                "status": "modified",
+                "additions": 1,
+                "deletions": 1,
+                "changes": 2,
+                "previous_filename": null
+              },
+              {
+                "filename": "knowledge-positions/research/ladybug/skills/jitk-ladybug/SKILL.md",
+                "status": "modified",
+                "additions": 2,
+                "deletions": 0,
+                "changes": 2,
+                "previous_filename": null
+              },
+              {
+                "filename": "knowledge-positions/skills/jitk/SKILL.md",
+                "status": "modified",
+                "additions": 2,
+                "deletions": 0,
+                "changes": 2,
+                "previous_filename": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "diff": {
+      "deltas": [
+        {
+          "from": "L1",
+          "to": "L2",
+          "added": 2,
+          "removed": 2
+        },
+        {
+          "from": "L2",
+          "to": "NL",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "traces": [
+        {
+          "needle": "| Intelligence enrichment | 2, 3 |",
+          "lines": {
+            "L1": [
+              21
+            ],
+            "L2": [],
+            "NL": []
+          },
+          "changes": [
+            [
+              "L1",
+              "L2",
+              "removed"
+            ],
+            [
+              "L2",
+              "NL",
+              "absent"
+            ]
+          ],
+          "sampled_recurrence": []
+        },
+        {
+          "needle": "| Opportunistic intelligence enrichment | 2, 3 (one phase) |",
+          "lines": {
+            "L1": [],
+            "L2": [
+              21
+            ],
+            "NL": [
+              21
+            ]
+          },
+          "changes": [
+            [
+              "L1",
+              "L2",
+              "added"
+            ],
+            [
+              "L2",
+              "NL",
+              "retained"
+            ]
+          ],
+          "sampled_recurrence": []
+        },
+        {
+          "needle": "after 3 freeze payload and grow outward",
+          "lines": {
+            "L1": [
+              21
+            ],
+            "L2": [
+              21
+            ],
+            "NL": [
+              21
+            ]
+          },
+          "changes": [
+            [
+              "L1",
+              "L2",
+              "retained"
+            ],
+            [
+              "L2",
+              "NL",
+              "retained"
+            ]
+          ],
+          "sampled_recurrence": []
+        }
+      ]
+    },
+    "coverage": {
+      "native_selection": {
+        "complete": true,
+        "selected": 2,
+        "active": 2,
+        "matched": 2,
+        "returned_results": 2,
+        "unavailable_count": 0,
+        "unavailable_ids": [],
+        "results_truncated": false,
+        "groups_truncated": false,
+        "basis": "native admitted metadata and recorded relationships; resolve original evidence before factual claims"
+      },
+      "native_graph_complete": true,
+      "upstream_neighborhood": {
+        "complete": false,
+        "limitations": [
+          "node or edge budget reached"
+        ],
+        "hops": 1,
+        "node_limit": 100,
+        "edge_limit": 10
+      },
+      "history": "verified sampled snapshots only; unsampled states and conceptual lineage unknown"
+    },
+    "execution": "deterministic caller composition, not a native temporal MCP operation",
+    "persistent_kps_created": 0,
+    "adapter_controls": {
+      "verified live input": "completed_bounded",
+      "missing selected resolution": "rejected: unresolved selected position",
+      "cross-domain resolution": "rejected: unverified or cross-scope resolution",
+      "wrong database binding": "rejected: unverified or cross-scope resolution",
+      "tampered resolved original bytes": "rejected: resolved span mismatch",
+      "out-of-selection edge": "rejected: out-of-selection native edge",
+      "wrong history path receipt": "rejected: historical source locator mismatch",
+      "unanchored history": "rejected: disconnected historical snapshot",
+      "misidentified native edge version": "rejected: structural edge version mismatch",
+      "partial neighborhood remains partial": "preserved"
+    }
+  }
 }
