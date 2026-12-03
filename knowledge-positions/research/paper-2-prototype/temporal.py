@@ -1,7 +1,7 @@
 from collections import Counter, defaultdict, deque
 from datetime import date
-from hashlib import sha1
-import json, pathlib, copy
+from hashlib import sha1, sha256
+import json, pathlib, copy, base64, sys
 
 def git_blob_hash(text):
     b=text.encode("utf-8")
@@ -131,6 +131,143 @@ def recurrence(nodes,edges,root,target,cutoff,predicate):
             if arrival<=by[b]["hi"]:q.append((b,gap or by[b]["state"]=="absent",arrival,path+[b],witness_edges+[edge_records[a,b]]))
     return {"result":"interruption not evidenced" if reached else "no admissible witness in sampled graph"}
 
+
+def native_temporal_diff(working_set, resolutions, snapshots, comparisons, watches,
+                         neighborhood_coverage=None,
+                         repository="l00p3rl00p/barely-passable-ai-stuff"):
+    """Read-only application adapter: native active selection -> verified source
+    spans -> bounded Git source ancestry -> existing deterministic diff.
+    A native contains edge is STRUCTURAL, never an intellectual lineage edge.
+    This pilot supports one pinned GitHub source per call; no historic KP IDs,
+    mutation, source discovery, or completeness claim about unsampled history.
+    Input envelopes must come directly from authorized providers.
+    """
+    if (working_set.get("operation") != "native_working_set"
+            or working_set.get("outcome") not in {"completed", "partial"}):
+        raise ValueError("unavailable native working set")
+    scope=working_set["scope"]
+    work=working_set["data"]
+    selected=unique(work["results"])
+    if not selected: raise ValueError("empty native selection")
+    receipt=work["retrieval_receipt"]["event_id"]
+    sources={(v["source"]["authority"], v["source"]["key"], v["source"]["version"])
+             for v in selected.values()}
+    if len(sources)!=1: raise ValueError("one version-qualified source per call")
+    authority,key,version=next(iter(sources))
+    if authority!=scope["project"]: raise ValueError("scope/authority mismatch")
+    proof={}
+    for r in resolutions:
+        if (r.get("operation")!="resolve" or r.get("outcome")!="completed" or
+            r.get("scope")!=scope or r["data"]["database_binding"]!=work["database_binding"]):
+            raise ValueError("unverified or cross-scope resolution")
+        d=r["data"]; source=d["source"]; ident=source["id"]; locator=source["locator"]
+        if ident not in selected or ident in proof: raise ValueError("unexpected or duplicate resolution")
+        if (locator["authority"],locator["key"],locator["version"])!=(authority,key,version):
+            raise ValueError("source identity mismatch")
+        if source["version"]!=version or d["retrieval_receipt"]["classification"]!="verified_source":
+            raise ValueError("unverified source version")
+        proof[ident]=(source,d["retrieval_receipt"])
+    if set(proof)!=set(selected): raise ValueError("unresolved selected position")
+    # The provider supplies full immutable originals and compare receipts;
+    # source_deltas verifies their blob identities, ordering and uniqueness.
+    result=source_deltas(snapshots,comparisons,watches,repository)
+    by=unique(snapshots)
+    locators={s["locator"]["url"] for s,_ in proof.values()}
+    if len(locators)!=1: raise ValueError("ambiguous source locator")
+    url=next(iter(locators))
+    prefix=f"https://raw.githubusercontent.com/{repository}/"
+    if not url.startswith(prefix): raise ValueError("unsupported source provider")
+    ref,_,path=url[len(prefix):].partition("/")
+    # Existing research fixtures use paths relative to knowledge-positions.
+    if not path.startswith("knowledge-positions/"):
+        raise ValueError("unsupported source path")
+    full_path=path
+    path=path.removeprefix("knowledge-positions/")
+    if any(s.get("url")!=f"https://github.com/{repository}/blob/{s['ref']}/{full_path}" for s in snapshots):
+        raise ValueError("historical source locator mismatch")
+    heads=[s for s in snapshots if s["ref"]==ref and s["path"]==path]
+    if len(heads)!=1 or any(s["path"]!=path for s in snapshots):
+        raise ValueError("history not anchored to resolved source")
+    head=heads[0]; full=head["content"].encode("utf-8")
+    digest=sha256(full).hexdigest()
+    if version!="sha256:"+digest: raise ValueError("original/source digest mismatch")
+    anchors=[]
+    for ident,(s,r) in proof.items():
+        lo,hi=s["span"]["span"]
+        if s["span"]["unit"]!="utf8-byte" or s["span"]["status"]!="known" or not 0<=lo<=hi<=len(full):
+            raise ValueError("invalid resolved span")
+        b=base64.b64decode(s["bytes_base64"],validate=True)
+        if (b!=full[lo:hi] or sha256(b).hexdigest()!=s["integrity"]["span_sha256"]
+                or s["integrity"]["source_sha256"]!=digest):
+            raise ValueError("resolved span mismatch")
+        anchors.append(dict(id=ident,kind=s["kind"],version=version,span=[lo,hi],
+                            span_sha256=s["integrity"]["span_sha256"],resolution_receipt=r["event_id"]))
+    # A sampled branch must have an actual ancestry route to the anchored head.
+    reverse=defaultdict(list)
+    for e in comparisons:reverse[e["to"]].append(e["from"])
+    connected=set(); q=deque([head["id"]])
+    while q:
+        a=q.popleft()
+        if a in connected:continue
+        connected.add(a);q.extend(reverse[a])
+    if connected!=set(by):raise ValueError("disconnected historical snapshot")
+    native_edges=work["graph"]["edges"]
+    for e in native_edges:
+        if e["subject"] not in selected or e["target"] not in selected:
+            raise ValueError("out-of-selection native edge")
+        if e.get("qualification")=="observed" and e.get("predicate")=="contains":
+            if e.get("evidence",{}).get("source_version")!=version:
+                raise ValueError("structural edge version mismatch")
+    return {
+        "outcome":"completed_bounded",
+        "scope":scope,"native_receipt":receipt,
+        "selected_kps":anchors,
+        "native_recorded_edges":native_edges,
+        "source_history":{"head":head["id"],"source_url":url,
+            "snapshots":[{k:s[k] for k in ("id","ref","path","sha","url")} for s in snapshots],
+            "ancestry_receipts":comparisons},
+        "diff":result,
+        "coverage":{"native_selection":work["coverage"],"native_graph_complete":work["graph"]["complete"],
+            "upstream_neighborhood":neighborhood_coverage,
+            "history":"verified sampled snapshots only; unsampled states and conceptual lineage unknown"},
+        "execution":"deterministic caller composition, not a native temporal MCP operation",
+        "persistent_kps_created":0
+    }
+
+def native_bundle_controls(bundle):
+    """Controls derived from the actual received bundle; mutations test failure
+    semantics, never interpreted as historical evidence."""
+    positive=native_temporal_diff(**bundle)
+    tests={"verified live input":positive["outcome"]}
+    def reject(label,mutate):
+        b=copy.deepcopy(bundle);mutate(b)
+        try:native_temporal_diff(**b)
+        except ValueError as ex:tests[label]="rejected: "+str(ex)
+        else:raise AssertionError(label+" not rejected")
+    reject("missing selected resolution",lambda b:b["resolutions"].pop())
+    reject("cross-domain resolution",lambda b:b["resolutions"][0]["scope"].update(project="another"))
+    reject("wrong database binding",lambda b:b["resolutions"][0]["data"].update(database_binding="wrong"))
+    reject("tampered resolved original bytes",lambda b:b["resolutions"][0]["data"]["source"].update(bytes_base64="Lg=="))
+    reject("out-of-selection edge",lambda b:b["working_set"]["data"]["graph"]["edges"][0].update(target="missing"))
+    reject("wrong history path receipt",lambda b:b["snapshots"][0].update(url="https://github.com/wrong/repo"))
+    reject("unanchored history",lambda b:b["comparisons"].pop(0))
+    reject("misidentified native edge version",lambda b:b["working_set"]["data"]["graph"]["edges"][0]["evidence"].update(source_version="wrong"))
+    b=copy.deepcopy(bundle)
+    b["neighborhood_coverage"]["complete"]=False
+    assert native_temporal_diff(**b)["coverage"]["upstream_neighborhood"]["complete"] is False
+    tests["partial neighborhood remains partial"]="preserved"
+    return tests
+
+if __name__=="__main__" and len(sys.argv)>1:
+    if len(sys.argv)!=3 or sys.argv[1] not in {"--native-bundle","--verify-native-bundle"}:
+        raise SystemExit("usage: temporal.py [--native-bundle JSON | --verify-native-bundle JSON]")
+    bundle=json.loads(pathlib.Path(sys.argv[2]).read_text())
+    result=native_temporal_diff(**bundle)
+    if sys.argv[1]=="--verify-native-bundle":
+        result["adapter_controls"]=native_bundle_controls(bundle)
+    print(json.dumps(result,indent=2))
+    raise SystemExit(0)
+
 if __name__=="__main__":
     root=pathlib.Path(__file__).parent
     snaps=[json.loads((root/f"{i}.json").read_text()) for i in ["R0","R1","R2","L0","L1","L2","MR2"]]
@@ -201,4 +338,5 @@ if __name__=="__main__":
     assert len(recurrence(N,E,"first","rebuilt","2026-08-26",predicate)["witness_edges"])==3
     report={"hashes_verified":len(snaps),"deltas":results["deltas"],"tests_passed":len(test),"tests":test,"real_witness":recurrence(N,E,"first","rebuilt","2026-08-26",predicate),"scope":"actual snapshots and report-derived graph; synthetic controls indicated in labels"}
     print(json.dumps(report,indent=2))
+
 
