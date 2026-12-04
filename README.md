@@ -8,6 +8,8 @@
 bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ```
 
+**[Admit and verify your first document without AI](knowledge-positions/research/ladybug/RUNBOOK.md#first-local-document-no-ai-required).**
+
 The default local database and MCP connection are `jitk-knowledge.lbdb` and `jitk-knowledge`. For simultaneous local and private cloud clients, follow the [shared-owner runbook](knowledge-positions/research/ladybug/RUNBOOK.md#shared-owner-0610).
 
 For native build prerequisites, use the [native adapter guide](knowledge-positions/research/ladybug/RUNBOOK.md#upgrade-the-native-adapter). For source permissions or slow status, use the [source-access checker](knowledge-positions/research/ladybug/RUNBOOK.md#owner-context-source-access-checker) and [operational diagnostics](knowledge-positions/research/ladybug/RUNBOOK.md#slow-status-and-database-naming--operational-acceptance). An executed search with explicitly partial source coverage is not full corpus acceptance.

@@ -16,6 +16,8 @@ bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-a
 
 Choose **1 — Upgrade (preserve existing databases and configuration)**. No release key, branch or commit selection is required. Main and the Release 1 runtime are aligned. No new installation is needed if your existing package already works; a normal reinstall is supported. The installer uses uv and verifies the actual Python package and MCP identity and copies the corresponding skills. It preserves the selected database, credentials, defaults and other configured owners. A first installation creates `jitk-knowledge` if no domain or explicit selection exists. The native extractor is compiled from the bundled public source; no private checkout is required.
 
+**[Admit and verify your first document without AI](RUNBOOK.md#first-local-document-no-ai-required).**
+
 ## Operate it
 
 Use the **[current runbook](RUNBOOK.md)** for every operating procedure: installation, named domains, local/shared clients, private gateway, source access, retrieval, automatic assessment, Refresh, receipts, and recovery. The runbook is a current guide, not a succession of release notes.

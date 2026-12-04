@@ -35,6 +35,24 @@ uvx --python 3.12 --from 'git+https://github.com/l00p3rl00p/barely-passable-ai-s
 
 An exact commit can optionally be inserted after `.git@`. No pin is necessary for ordinary use. This is direct package execution, not a second managed installer or a published registry name. It does not itself configure native owners, extractor, PDFium or IDE skills; use the standard installer above for complete managed setup and avoid a second direct connection to an active database.
 
+### First local document (no AI required)
+
+After installation, start a new terminal so `jitk-ladybug` is on PATH. This example uses the initial `jitk-knowledge` domain. Place your example file inside its `sources/` directory. If a managed owner is running (check `jitk-ladybug service-status`), stop that owner with `jitk-ladybug service-stop` before the direct CLI commands and restart it with `jitk-ladybug service-start` afterwards. On standalone Linux, no service stop/start is needed.
+
+```bash
+printf '# First document\n\nA copperleaf example.\n' > ~/jitk/jit-ladybug/databases/jitk-knowledge/sources/first.md
+jitk-ladybug --admin request '{"operation":"scan","args":{"scope":{"project":"jitk-knowledge"},"sources":["first.md"],"source_mode":"ingest","request_id":"first-document-1"}}'
+jitk-ladybug request '{"operation":"search","args":{"scope":{"project":"jitk-knowledge"},"method":"lexical","query":"copperleaf","options":{"limit":5}}}'
+```
+
+The scan should return `outcome: completed` and admitted knowledge positions. The ordinary search should return KPs with their canonical IDs. Replace `KP_ID` with one returned ID to verify the original:
+
+```bash
+jitk-ladybug request '{"operation":"resolve","args":{"scope":{"project":"jitk-knowledge"},"id":"KP_ID"}}'
+```
+
+Administrative source admission and ordinary retrieval are intentionally separate. The example uses local ingest mode; reference mode applies to explicit supported remote originals. An unauthorized scan is not an installation error. When repeating a changed request, use a new request ID. These calls are the same native operation boundary available through MCP.
+
 ## 2. Manage knowledge domains
 
 ```bash

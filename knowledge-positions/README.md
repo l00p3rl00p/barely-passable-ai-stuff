@@ -61,7 +61,7 @@ You do not need to read the whole directory.
 | Use knowledge tools as an agent | [JITK skill](skills/jitk/README.md) — independent of whether KP is available. |
 | Run the historical Python reference example | [Python getting started](#install-and-run-your-first-example). |
 | Read the research and experiments | [The paper](paper/README.md) — separate from the implementation contract. |
-| Install and use the Ladybug JITK implementation | [Ladybug JITK](research/ladybug/README.md) and [shared-owner runbook](research/ladybug/RUNBOOK.md#shared-owner-0610), [source access](research/ladybug/RUNBOOK.md#owner-context-source-access-checker) and [operational acceptance](research/ladybug/MCP-ACCEPTANCE.md). The native Ladybug 0.6.24 implementation is still pinned to SDF 1.4.0; full certification remains unestablished. |
+| Install and use the Ladybug JITK implementation | [Ladybug JITK](research/ladybug/README.md) and [shared-owner runbook](research/ladybug/RUNBOOK.md#shared-owner-0610), [source access](research/ladybug/RUNBOOK.md#owner-context-source-access-checker) and [operational acceptance](research/ladybug/MCP-ACCEPTANCE.md). The native Ladybug 0.6.32 implementation is pinned to SDF 1.6.1; full certification remains unestablished. |
 
 **Not sure? Open the SDF guide first.** The rest of this README explains the existing Python reference library; it is not a prerequisite for Rust or another kit.
 
