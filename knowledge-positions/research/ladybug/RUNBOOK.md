@@ -132,7 +132,7 @@ Independent source preparation and eligible read snapshots overlap within one na
 
 ## 8. Upgrade the native adapter
 
-The canonical [universal extractor](../../languages/rust/extractor/) and [shared serialization](../../languages/rust/serialization/) are bundled in this public repository. The installer builds the exact verified native adapter before stopping existing owners, then installs the executable. No private Scratchpad checkout or credentials are required. An explicitly supplied executable via `JITK_LADYBUG_EXTRACTOR` remains supported; the old `JITK_EXTRACTOR_CHECKOUT` override is retired. For source builds directly, run `bash native-adapter/build.sh /absolute/build-directory` from this directory (Cargo dependencies are locked).
+The canonical [universal extractor](../../languages/rust/extractor/) and [shared serialization](../../languages/rust/serialization/) are bundled in this public repository. The installer builds the exact verified native adapter in a temporary release directory before stopping existing owners or erasing a clean-build installation, then installs the executable. Clean builds use the bundled adapter and reject an explicit executable override before deletion. No private Scratchpad checkout or credentials are required. An explicitly supplied executable via `JITK_LADYBUG_EXTRACTOR` remains supported; the old `JITK_EXTRACTOR_CHECKOUT` override is retired. For source builds directly, run `bash native-adapter/build.sh /absolute/build-directory` from this directory (Cargo dependencies are locked).
 
 ## 9. Verify a release
 

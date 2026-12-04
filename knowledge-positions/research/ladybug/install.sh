@@ -87,6 +87,10 @@ perform_install() {
 # A fresh installation must include the public native adapter. Validate the
 # canonical source before stopping any existing owner or clearing state.
 explicit_extractor="${JITK_LADYBUG_EXTRACTOR:-}"
+if [ "$choice" = 4 ] && [ -n "$explicit_extractor" ]; then
+  echo 'Clean build uses the bundled native adapter; unset JITK_LADYBUG_EXTRACTOR or select Upgrade.' >&2
+  exit 1
+fi
 if [ -n "${JITK_EXTRACTOR_CHECKOUT:-}" ]; then
   echo 'JITK_EXTRACTOR_CHECKOUT is retired; the extractor is now bundled in this public release.' >&2
   exit 1
@@ -103,7 +107,12 @@ else
     echo 'Rust cargo is required to build the bundled native adapter. Install Rust and platform C/C++ build tools, then rerun.' >&2
     exit 1
   }
-  bash "$kit/native-adapter/build.sh" "$state/adapter" --verify-only
+  # Stage the build outside JITK_HOME, including for clean installation.
+  # The outer installer removes its temporary release directory on exit.
+  build_dir="$(cd "$kit/../../../.." && pwd)/adapter-build"
+  bash "$kit/native-adapter/build.sh" "$build_dir" --verify-only
+  echo 'Building verified native adapter from the bundled public source...'
+  bash "$kit/native-adapter/build.sh" "$build_dir"
 fi
 if [ "$choice" = 4 ]; then
   uv run --no-project --python 3.12 python "$kit/clean_install.py" "$state"
@@ -152,10 +161,6 @@ else
   echo "No active systemd user manager; using existing standalone stdio mode." >&2
 fi
 echo "Selected database: $JITK_DB"
-if [ -z "$explicit_extractor" ]; then
-  echo 'Building verified native adapter from the bundled public source...'
-  bash "$kit/native-adapter/build.sh" "$state/adapter-build"
-fi
 previous_bin="$(uv tool dir --bin)/jitk-ladybug"
 export UV_TOOL_DIR="$state/tools" UV_TOOL_BIN_DIR="$state/bin"
 bin="$state/bin/jitk-ladybug"
@@ -175,7 +180,7 @@ fi
 if [ -z "$explicit_extractor" ]; then
   adapter_dir="$state/adapter/target/release"
   mkdir -p "$adapter_dir"
-  cp "$state/adapter-build/target/release/jitk-ladybug-native-adapter" "$adapter_dir/.jitk-ladybug-native-adapter.new"
+  cp "$build_dir/target/release/jitk-ladybug-native-adapter" "$adapter_dir/.jitk-ladybug-native-adapter.new"
   chmod 755 "$adapter_dir/.jitk-ladybug-native-adapter.new"
   mv -f "$adapter_dir/.jitk-ladybug-native-adapter.new" "$adapter_dir/jitk-ladybug-native-adapter"
 fi
