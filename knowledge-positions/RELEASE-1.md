@@ -32,6 +32,21 @@ The universal extractor and native serialization code have moved into [the canon
 
 Exact packaging acceptance candidate: [44130a162e7b643f0abff077d1b5bdd85cae540c](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/44130a162e7b643f0abff077d1b5bdd85cae540c). Two independent static reviews passed after corrections; six independent chaos/failure cases preserved all pre-existing fixture bytes (including confirmed clean with missing Cargo and explicit extractor override). A clean isolated Linux installation fetched this public revision, compiled the native adapter in 72 seconds, validated PDFium, installed the exact runtime and both packaged skills, created the default domain and registered Codex/Antigravity. End-to-end: 101.967 seconds, exit 0. Actual installed MCP admitted 7 KPs, searched and resolved the original source digest (0.157 / 0.533 / 0.036 seconds); ordinary read-only CLI returned four candidates. Both historical OmniGraph Rust consumer lockfiles resolved their public pinned dependencies. No production data or private gateway changed. Mac fresh install and OmniGraph runtime execution were not tested; this is public packaging acceptance on Linux, not full SDF certification.
 
+### Post-promotion acceptance — ordinary public install and first real document (2026-12-03)
+
+**PASS** on isolated Linux, using the ordinary public main installer rather than a candidate ref or release override. Exact selected source: [cd56da73869b53242475abf555eb3159b7916036](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/cd56da73869b53242475abf555eb3159b7916036). New HOME, no existing JITK database or private checkout, KEEP installation path (choice 1); the host already had Rust/Cargo and a public crate cache. Native compilation completed in 68 seconds, runtime 0.6.32 installed, 23 MCP tools reported, default domain created and selected, packaged skills installed, Codex and Antigravity registrations succeeded.
+
+| Observed operation | Result |
+|---|---|
+| Default public installer, end to end | 102.238 s, exit 0 |
+| Admit the actual [Release 1 document at the tested commit](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/cd56da73869b53242475abf555eb3159b7916036/knowledge-positions/RELEASE-1.md) | 183 KPs, 1.595 s |
+| Ordinary read-only lexical lookup | 0.985 s |
+| Resolve returned KP against original admitted bytes | 1.129 s; source and span SHA-256 verified |
+
+Reproduction: follow the [first-document walkthrough](research/ladybug/RUNBOOK.md#first-local-document-no-ai-required) with the exact pinned document above in the fresh default domain's sources directory. Use the installed CLI's admin scan, then ordinary read-only search and resolve requests. Query: `eliminating the private checkout requirement`; lexical limit 10. The resolved passage describes the move of the universal extractor and native serialization code into the canonical public Rust sources. The original document Git blob is `b6f96daa7db87c1e3449797815bbe54ce6d12554`; SHA-256 is `ecf408f756b9427af011de66cb2b0174b53b5328d2079d824774138e60593b1f`. Returned test KP: `ukc:v1:9ec082fc742975961fc7b486097da48ff338be56e543e19180d081e14c209a64` (specific to the admitted source identity). The test checked both source and exact returned-span digests, not merely a search hit.
+
+Lesson applied: candidate-level assurance does not replace the actual public default installation and first-use journey after promotion. The observed real-document read closes this Linux public packaging check. It is not a fresh macOS install, remote-client end-to-end test, throughput benchmark, or whole-SDF certification. No existing production data or private gateway was changed. No runtime or installation change follows from this test.
+
 ## Actual evidence and independent review
 
 - 86 actual six-monkey calls, 172 checks, zero failures across 12 sessions and three owners; distinct native ordinary writes and independent source acquisition demonstrated, native bulk COPY conflicts constrained at the actual publication boundary.
