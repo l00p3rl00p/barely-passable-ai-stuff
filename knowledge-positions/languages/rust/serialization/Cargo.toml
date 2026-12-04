@@ -1,0 +1,18 @@
+[package]
+name = "jitk-native-serialization"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "payload.rs"
+
+[dependencies]
+jitk-extractor = { path = "../extractor" }
+anyhow = "1"
+base64 = "0.22"
+image = { version = "=0.25.10", features = ["serde"] }
+pulldown-cmark = { version = "0.13", features = ["serde"] }
+roxmltree = "0.21"
+serde_json = "1"
+tree-sitter = "0.27"
+zip = "=9.8.2"

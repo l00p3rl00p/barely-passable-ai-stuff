@@ -5,6 +5,8 @@
 <a id="release-1--ordinary-installation-and-recovery"></a>
 ## 1. Install or reinstall
 
+**First installation:** install Git, Rust (cargo), and the platform's C/C++ build tools (macOS Xcode Command Line Tools; Linux compiler, OpenSSL development headers, and pkg-config). Use the command below. The installer builds the verified public native adapter, installs the runtime, and creates the default domain on an empty installation. Existing knowledge is preserved.
+
 One standard installation entry point for macOS and Linux:
 
 ```bash
@@ -21,7 +23,7 @@ Choose **1 — Upgrade (preserve existing databases and configuration)**. Use it
 | 4. Complete Clean Build | Remove all Ladybug installation state, databases, credentials and registrations, then install; requires explicit interactive confirmation. Keep originals outside the installation directory. |
 | 5. Exit | No installation changes. |
 
-The default state is `~/jitk/jit-ladybug`. An existing database is never renamed or silently replaced. If no selected database exists, the installer installs software only; create a named database explicitly and then rerun choice 1 to start/register it. The installer reuses the existing universal extractor executable and installs/validates the pinned PDFium library. On a new machine without an extractor see [Native adapter](#upgrade-the-native-adapter); software installation alone is not source-admission readiness.
+The default state is `~/jitk/jit-ladybug`. An existing database is never renamed or silently replaced. An empty first installation without an explicit domain selection creates `jitk-knowledge`; if an explicitly selected or previously configured domain is missing, it does not create or replace it. The installer builds the bundled universal extractor and validates pinned PDFium. See [Native adapter](#upgrade-the-native-adapter).
 
 Optional, not required: `JITK_DATABASE_ACTION=keep` makes the same install noninteractive; `JITK_DB` selects an exact existing database; `JITK_RELEASE_REF` selects a deliberate branch, tag or exact commit; `JITK_EXPECTED_RELEASE_REVISION` asserts the resolved commit. Invalid/missing refs or mismatches fail before installation changes. Do not use force, reset or overwrite for an ordinary upgrade.
 
@@ -130,7 +132,7 @@ Independent source preparation and eligible read snapshots overlap within one na
 
 ## 8. Upgrade the native adapter
 
-Only if the existing native extractor is missing or deliberately being upgraded: use the existing authorized `quatrus-scratchpad` checkout pinned to `6d175a657f35d73a8fce7652f5f8de8407fa93f2` (serializer blob `27ae9ff59179e502cb87f07c4c0b9f68bf10ae79`). Cargo and source pins are verified before stopping an owner. Use the same installer with `JITK_EXTRACTOR_CHECKOUT=/actual/verified/checkout`; an explicit `JITK_LADYBUG_EXTRACTOR=/actual/executable` takes precedence. Existing adapter is automatically discovered in PATH or the installation's adapter directory. Full source admission requires the verified executable. Do not replace the universal parser or reset the database. See [exact build procedure](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/9a07fbefc9e93baf80e5fecc1b2801d682eef498/knowledge-positions/research/ladybug/RUNBOOK.md#upgrade-the-native-adapter).
+The canonical [universal extractor](../../languages/rust/extractor/) and [shared serialization](../../languages/rust/serialization/) are bundled in this public repository. The installer builds the exact verified native adapter before stopping existing owners, then installs the executable. No private Scratchpad checkout or credentials are required. An explicitly supplied executable via `JITK_LADYBUG_EXTRACTOR` remains supported; the old `JITK_EXTRACTOR_CHECKOUT` override is retired. For source builds directly, run `bash native-adapter/build.sh /absolute/build-directory` from this directory (Cargo dependencies are locked).
 
 ## 9. Verify a release
 

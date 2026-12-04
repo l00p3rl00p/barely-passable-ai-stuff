@@ -6,13 +6,15 @@ Ladybug is the first usable native implementation of the storage-independent [Kn
 
 ## Getting started
 
+**First installation:** install Git, Rust (cargo), and the platform's C/C++ build tools (macOS Xcode Command Line Tools; Linux compiler, OpenSSL development headers, and pkg-config). Use the command below. The installer builds the verified public native adapter, installs the runtime, and creates the default domain on an empty installation. Existing knowledge is preserved.
+
 Install, update or reinstall using the one normal command (macOS/Linux):
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ```
 
-Choose **1 — Upgrade (preserve existing databases and configuration)**. No release key, branch or commit selection is required. Main and the Release 1 runtime are aligned. No new installation is needed if your existing package already works; a normal reinstall is supported. The installer uses uv and verifies the actual Python package and MCP identity and copies the corresponding skills. It preserves the selected database, credentials, defaults and other configured owners. New installations without a database install software only until you explicitly create/select a domain. A verified native extractor is required for admission; normal reinstalls reuse it.
+Choose **1 — Upgrade (preserve existing databases and configuration)**. No release key, branch or commit selection is required. Main and the Release 1 runtime are aligned. No new installation is needed if your existing package already works; a normal reinstall is supported. The installer uses uv and verifies the actual Python package and MCP identity and copies the corresponding skills. It preserves the selected database, credentials, defaults and other configured owners. A first installation creates `jitk-knowledge` if no domain or explicit selection exists. The native extractor is compiled from the bundled public source; no private checkout is required.
 
 ## Operate it
 

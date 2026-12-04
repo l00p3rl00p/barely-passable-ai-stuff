@@ -84,23 +84,26 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 
 perform_install() {
-# Honor an explicit binary first, then an explicitly requested shared checkout.
-# Reject a malformed explicit request before stopping or removing any owner.
+# A fresh installation must include the public native adapter. Validate the
+# canonical source before stopping any existing owner or clearing state.
 explicit_extractor="${JITK_LADYBUG_EXTRACTOR:-}"
-upstream="${JITK_EXTRACTOR_CHECKOUT:-}"
+if [ -n "${JITK_EXTRACTOR_CHECKOUT:-}" ]; then
+  echo 'JITK_EXTRACTOR_CHECKOUT is retired; the extractor is now bundled in this public release.' >&2
+  exit 1
+fi
 if [ -n "$explicit_extractor" ]; then
   if [ ! -f "$explicit_extractor" ] || [ ! -x "$explicit_extractor" ]; then
     echo "Explicit JITK_LADYBUG_EXTRACTOR is not an executable file." >&2
     exit 1
   fi
   explicit_extractor="$(cd "$(dirname "$explicit_extractor")" && pwd -P)/$(basename "$explicit_extractor")"
-elif [ -n "$upstream" ]; then
-  if [ ! -d "$upstream/extractor-review" ] || ! command -v cargo >/dev/null 2>&1; then
-    echo 'Explicit JITK_EXTRACTOR_CHECKOUT requires the shared extractor checkout and cargo.' >&2
+else
+  # Build from canonical public source. The staged release pins these exact bytes.
+  command -v cargo >/dev/null 2>&1 || {
+    echo 'Rust cargo is required to build the bundled native adapter. Install Rust and platform C/C++ build tools, then rerun.' >&2
     exit 1
-  fi
-  upstream="$(cd "$upstream" && pwd -P)"
-  bash "$kit/native-adapter/build.sh" "$upstream" "$state/adapter" --verify-only
+  }
+  bash "$kit/native-adapter/build.sh" "$state/adapter" --verify-only
 fi
 if [ "$choice" = 4 ]; then
   uv run --no-project --python 3.12 python "$kit/clean_install.py" "$state"
@@ -112,13 +115,23 @@ fi
 mkdir -p "$state"
 state="$(cd "$state" && pwd)"
 export JITK_HOME="$state"
+# Initial ordinary installation creates only the default domain, never an
+# implicitly selected missing domain or a replacement for existing knowledge.
+initial_domain=0
+if [ "$choice" != 4 ] && [ "$action" = keep ] && [ -z "${JITK_DB:-}" ] && [ ! -e "$state/default-database" ]; then
+  existing_db="$(find "$state" -name '*.lbdb' -print -quit)"
+  if [ -z "$existing_db" ]; then
+    fresh_name=jitk-knowledge
+    initial_domain=1
+  fi
+fi
 JITK_DB="$(uv run --no-project --python 3.12 python "$kit/database_selection.py" "$state")"
 export JITK_DB
 selected=0
 if [ -f "$JITK_DB" ]; then
   selected=1
 else
-  if [ "$choice" = 4 ] && [ "$fresh_name" != - ]; then
+  if { [ "$choice" = 4 ] && [ "$fresh_name" != - ]; } || [ "$initial_domain" = 1 ]; then
     echo "Creating fresh database: $JITK_DB"
   else
     echo "Selected database missing: $JITK_DB. Installing software only; no database or registration created."
@@ -139,6 +152,10 @@ else
   echo "No active systemd user manager; using existing standalone stdio mode." >&2
 fi
 echo "Selected database: $JITK_DB"
+if [ -z "$explicit_extractor" ]; then
+  echo 'Building verified native adapter from the bundled public source...'
+  bash "$kit/native-adapter/build.sh" "$state/adapter-build"
+fi
 previous_bin="$(uv tool dir --bin)/jitk-ladybug"
 export UV_TOOL_DIR="$state/tools" UV_TOOL_BIN_DIR="$state/bin"
 bin="$state/bin/jitk-ladybug"
@@ -153,6 +170,14 @@ if "${service_python[@]}" available "$state" "$JITK_DB"; then
 fi
 if [ "$managed" = 1 ]; then
   "${service_python[@]}" stop "$state" "$JITK_DB"
+fi
+# Publish the verified executable only after relevant managed owners stopped.
+if [ -z "$explicit_extractor" ]; then
+  adapter_dir="$state/adapter/target/release"
+  mkdir -p "$adapter_dir"
+  cp "$state/adapter-build/target/release/jitk-ladybug-native-adapter" "$adapter_dir/.jitk-ladybug-native-adapter.new"
+  chmod 755 "$adapter_dir/.jitk-ladybug-native-adapter.new"
+  mv -f "$adapter_dir/.jitk-ladybug-native-adapter.new" "$adapter_dir/jitk-ladybug-native-adapter"
 fi
 uv tool install --force --python 3.12 --from "$kit" jitk-ladybug
 "$UV_TOOL_DIR/jitk-ladybug/bin/python" - "$kit/implementation.json" <<'PY_VERSION'
@@ -173,27 +198,18 @@ export PATH="$UV_TOOL_BIN_DIR:$PATH"
 JITK_PDFIUM_LIB="$(bash "$kit/native-adapter/install-pdfium.sh" "$state" "$UV_TOOL_DIR/jitk-ladybug/bin/python")"
 export JITK_PDFIUM_LIB
 echo "PDFium 8125: $JITK_PDFIUM_LIB"
-# A deliberately requested verified checkout rebuilds the adapter even when
-# an older binary is present. Otherwise preserve existing executable discovery.
-extractor="$explicit_extractor"
-if [ -z "$extractor" ] && [ -n "$upstream" ]; then
-  bash "$kit/native-adapter/build.sh" "$upstream" "$state/adapter"
+if [ -n "$explicit_extractor" ]; then
+  extractor="$explicit_extractor"
+else
   extractor="$state/adapter/target/release/jitk-ladybug-native-adapter"
-elif [ -z "$extractor" ]; then
-  extractor="$(command -v jitk-ladybug-native-adapter || true)"
-  if [ -z "$extractor" ] && [ -x "$state/adapter/target/release/jitk-ladybug-native-adapter" ]; then
-    extractor="$state/adapter/target/release/jitk-ladybug-native-adapter"
-  fi
 fi
-if [ -n "$extractor" ]; then
-  test -x "$extractor"
-  export JITK_LADYBUG_EXTRACTOR="$extractor"
-fi
+test -x "$extractor"
+export JITK_LADYBUG_EXTRACTOR="$extractor"
 if [ "$action" != keep ]; then
   inventory="$("$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/source_inventory.py" export "$bin" "$state")"
   "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/source_inventory.py" "$action" "$state" "$inventory"
 fi
-if [ "$choice" = 4 ] && [ "$fresh_name" != - ]; then
+if { [ "$choice" = 4 ] && [ "$fresh_name" != - ]; } || [ "$initial_domain" = 1 ]; then
   "$bin" create-database "$fresh_name"
   "$bin" set-default "$fresh_name"
   selected=1
@@ -281,9 +297,6 @@ if [ "$selected" = 0 ]; then
   echo 'Rerun this installer and select Upgrade to start and register the existing database.'
 else
   echo "Database: $JITK_DB"
-  if [ -z "$extractor" ]; then
-    echo "MCP connection verified; source admission requires the existing universal extractor (JITK_LADYBUG_EXTRACTOR)." >&2
-  fi
 fi
 
 }
