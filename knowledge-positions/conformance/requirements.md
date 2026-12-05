@@ -52,6 +52,7 @@ A claimed UKC SDK **fails** when:
 - It requires all source types to become synthetic Python AST.
 - It uses only a disposable graph store for hard-won prior discoveries.
 - It passes an example but cannot pass the common conformance contract.
+- It substitutes an established component without authorization ([reuse rule](../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#non-negotiable-implementation-rule--reuse-settled-code-authorize-replacement)).
 
 
 ### Lifecycle and native-boundary checks for the updated SDF
