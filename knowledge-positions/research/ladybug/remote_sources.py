@@ -70,6 +70,14 @@ def dropbox_locator(url):
 def kind(url):
     return 'dropbox' if url.startswith('dropbox://') else 'https'
 
+def immutable_locator(url):
+    if kind(url)=='dropbox': return True
+    # Same commit-addressed raw GitHub form used by the native source reader.
+    u=urlsplit(url)
+    parts=u.path.split('/')
+    return (u.hostname=='raw.githubusercontent.com' and len(parts)>=5 and
+            bool(re.fullmatch(r'[0-9a-fA-F]{40}|[0-9a-fA-F]{64}',parts[3])))
+
 def provenance(url):
     if kind(url)!='dropbox': return {}
     file_id,rev,name=dropbox_locator(url)

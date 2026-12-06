@@ -108,8 +108,16 @@ async def main():
                     result=await call('resolve',{'scope':scope,'id':search['data']['results'][0]['id']})
                     assert result['outcome']=='completed' and result['data']['source']['version']==expected,result
                     original.write_text(original.read_text()+'Changed original\n')
-                    changed=await call('rescan',args); assert changed['outcome']=='partial' and changed['data']['receipt']['failures'][0]['error']=='source_changed',changed
-                    print('PASS: real configured authenticated CLI read, exact source digest, no-op rescan, denied source not admitted, source-backed resolution, changed version refusal, owner readiness during the read',flush=True)
+                    changed=await call('scan',args); assert changed['outcome']=='partial' and changed['data']['receipt']['failures'][0]['error']=='source_changed',changed
+                    assert (await call('list_sources',{'scope':scope}))['data']['sources'][0]['version']==expected
+                    refreshed=await call('rescan',args); assert refreshed['outcome']=='completed' and refreshed['data']['receipt']['pruned_records']>0,refreshed
+                    new_version='sha256:'+hashlib.sha256(original.read_bytes()).hexdigest()
+                    rows=(await call('list_sources',{'scope':scope}))['data']['sources']; assert len(rows)==1 and rows[0]['version']==new_version,rows
+                    assert (await call('rescan',args))['outcome']=='no_op'
+                    search=await call('search',{'scope':scope,'query':'amber source checker northern passage','method':'ranked'})
+                    result=await call('resolve',{'scope':scope,'id':search['data']['results'][0]['id']})
+                    assert result['outcome']=='completed' and result['data']['source']['version']==new_version,result
+                    print('PASS: real configured authenticated CLI read, exact source digest, no-op rescan, denied source not admitted, source-backed resolution, changed scan refusal, explicit refresh, owner readiness during the read',flush=True)
             finally:
                 released.set(); process.terminate(); process.wait(timeout=15)
         finally: origin.shutdown(); origin.server_close(); thread.join(timeout=10)

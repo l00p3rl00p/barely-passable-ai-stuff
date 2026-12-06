@@ -109,10 +109,22 @@ async def main():
                     assert resolved['data']['source']['version']==expected_version, resolved
                     assert 'cobalt cartographer' in resolved['data']['source']['text'],resolved
                     source.write_text(text+'Changed source version\n')
-                    changed=await call(scoped,'rescan',args)
+                    changed=await call(scoped,'scan',args)
                     assert changed['outcome']=='partial' and changed['data']['receipt']['failures'][0]['error']=='source_changed',changed
                     assert (await call(consumer,'list_sources',{'scope':scope}))['data']['sources'][0]['version']==expected_version
-                    print('PASS: actual HTTPS source, authorized native scan and no-op rescan, exact reference version, ranked retrieval, source resolution, changed content fails closed')
+                    assert (await call(consumer,'rescan',args))['outcome']=='blocked'
+                    refreshed=await call(scoped,'rescan',args)
+                    assert refreshed['outcome']=='completed' and refreshed['data']['receipt']['pruned_records']>0,refreshed
+                    new_version='sha256:'+hashlib.sha256(source.read_bytes()).hexdigest()
+                    rows=(await call(consumer,'list_sources',{'scope':scope}))['data']['sources']
+                    assert len(rows)==1 and rows[0]['version']==new_version,rows
+                    assert (await call(scoped,'rescan',args))['outcome']=='no_op'
+                    stale=await call(consumer,'resolve',{'scope':scope,'id':top['id']})
+                    assert stale['outcome']!='completed',stale
+                    search=await call(consumer,'search',{'scope':scope,'query':'cobalt cartographer northern passage','method':'ranked'})
+                    resolved=await call(consumer,'resolve',{'scope':scope,'id':search['data']['results'][0]['id']})
+                    assert resolved['outcome']=='completed' and resolved['data']['source']['version']==new_version,resolved
+                    print('PASS: actual HTTPS source, authorized native scan and no-op rescan, exact reference version, ranked retrieval, changed scan refusal, explicit refresh and new identity')
                     print('Admitted native records:',ok['data']['receipt']['admitted'])
             finally:
                 service.terminate(); service.wait(timeout=15)
