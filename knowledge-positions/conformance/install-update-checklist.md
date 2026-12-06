@@ -20,4 +20,6 @@ Every distributed SDF kit MUST ship a packager and installer/updater. Reuse the 
 
 **Execution guidance for INSTALL-02/03/05/07:** Test the intended native domain and exact MCP binding, not just a package installation or a client registration. Include repeated installation, an existing-name collision, a busy native owner and an actionable error. Keep domain creation separate from software installation, avoid personal paths or deployment assumptions, and update the existing runbook and skill where behavior changes. See the [cross-target installation lessons](../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#cross-target-lesson-installing-knowledge-software-is-not-creating-or-maintaining-knowledge). These are concrete ways of exercising the existing checks, not a new certification barrier.
 
+For compatible updates on macOS, apply the existing service-manager lifecycle; see the [launchd environment lesson](../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#environment-lesson-macos-launchd-lifecycle-for-compatible-in-place-updates). This is an environment-specific application of INSTALL-02/03/04/07, not a new certification gate.
+
 This operational contract does not change the extractor, emitter, KP writer, enrichment, logical record or MCP operation architecture. Existing kits retain their prior framework pin until tested against this release.
