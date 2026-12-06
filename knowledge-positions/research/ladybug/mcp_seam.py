@@ -1261,7 +1261,7 @@ class Seam:
                 failures=[r for r in rows if r['status']=='failed']; admitted=sum(r.get('count',0) for r in rows if r['status']=='admitted')
                 lifecycle={name:report[name] for name in ('relinked_findings','unresolved_findings','pruned_records','pruned_observations','prune_blocked_sources') if name in report}
                 partial=bool(failures or report.get('status')=='partial')
-                return ('partial' if partial else done if admitted else no),{'receipt':{'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'sources':rows,'failures':failures,'completion':not partial,**lifecycle}}
+                return ('partial' if partial else done if admitted or report.get('pruned_records') or report.get('pruned_observations') or report.get('relinked_findings') else no),{'receipt':{'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'sources':rows,'failures':failures,'completion':not partial,**lifecycle}}
             if a.get('source_mode')=='reference': raise Fault('invalid_input','Reference mode requires explicit remote sources')
             keys=self.sources(a.get('sources')); selections=keys if keys is not None else ['.']
             self.check_intake_keys(keys)
@@ -1280,7 +1280,7 @@ class Seam:
             failures=[r for r in rows if r['status']=='failed']; admitted=sum(r['count'] for r in rows if r['status']=='admitted')
             after=self.active_index(keys)
             receipt={'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'failures':failures,'sources':rows,'changed':sum(r['status']=='admitted' for r in rows),'unchanged':sum(r['status']=='unchanged' for r in rows),'removed':len(before.keys()-after.keys()),'completion':not failures and not unresolved and not prune.get('prune_blocked_sources'),'relinked_findings':sorted(set(relinked)),'unresolved_findings':sorted(set(unresolved)),**prune}
-            return ('partial' if failures or unresolved or prune.get('prune_blocked_sources') else no if not admitted and not receipt['removed'] and not relinked else done),{'receipt':receipt}
+            return ('partial' if failures or unresolved or prune.get('prune_blocked_sources') else no if not admitted and not receipt['removed'] and not relinked and not prune.get('pruned_records') and not prune.get('pruned_observations') else done),{'receipt':receipt}
         if op=='get': return done,{'record':self.get(a['id']),'source_status':k.resolve(a['id'])['status'],'active':self.active(a['id'])}
         if op=='resolve':
             rec=k.source_position(a['id']) or self.get(a['id']); out=k.resolve(a['id'])

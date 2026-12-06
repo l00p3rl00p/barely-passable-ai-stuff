@@ -312,7 +312,18 @@ class Kit:
             receipt=self.q('MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count',k=key)
             if receipt:
                 if receipt[0][0]==version:
-                    return {'key':key,'status':'unchanged','count':receipt[0][1],'source_mode':mode,'url':url}
+                    self.remote_cache[key]=raw
+                    pending=False
+                    if before_refresh is not None:
+                        # Receipt publication can precede reconciliation. The native
+                        # inactive rows/obsolete observations are durable recovery
+                        # evidence, including abandoned candidate emission.
+                        pending=bool(self.q('MATCH (n:JItem) WHERE n.sourceKey=$key AND n.active=false RETURN count(n)',key=key)[0][0] or
+                                     self.q('MATCH (n:JNative) WHERE n.sourceKey=$key AND n.version<>$version RETURN count(n)',key=key,version=version)[0][0])
+                        if pending:
+                            self.remote_observation_cache.clear()
+                            before_refresh(key)
+                    return {'key':key,'status':'unchanged','count':receipt[0][1],'source_mode':mode,'url':url,**({'reconciliation_pending':True} if pending else {})}
                 if before_refresh is None or remote.immutable_locator(url): raise ValueError('source_changed')
             hint=meta.get('parser_hint') if meta is not None else remote.format_hint(url,key,media_type) if parser_hint is remote.AUTO_FORMAT else parser_hint
             obs=access.parse(remote.extractor_key(url,key,hint))
@@ -880,6 +891,7 @@ class Kit:
         # Snapshot existing evidence only after a changed source has been acquired
         # and completely parsed under the caller's actual admission authorization.
         start=time.monotonic(); old=None; events=[]; results=[]
+        self.remote_cache.clear(); self.remote_observation_cache.clear()
         def capture(key):
             nonlocal old,events
             if old is None:
@@ -895,7 +907,21 @@ class Kit:
                 results.append(self.scan_remote(url,selected,remote_admission=remote_admission,owner_readers=owner_readers,before_refresh=capture))
             except (ValueError,PermissionError) as error:
                 results.append({'status':'failed','error':str(error),'source_index':len(results),**remote.failure_details(error)})
-        changed={r['key'] for r in results if r.get('refreshed') and r['status']=='admitted'}
+        # A retained source-reconciliation event whose exact old version
+        # reappeared may still need replay after an interruption after pruning.
+        unchanged={r['key']:r for r in results if r['status']=='unchanged' and not r.get('reconciliation_pending')}
+        if unchanged:
+            versions={key:self.q('MATCH (r:JReceipt {sourceKey:$key}) RETURN r.version',key=key)[0][0] for key in unchanged}
+            for _,_,raw in self.q('MATCH (n:JRetainedFinding) RETURN n.item,n.version,n.finding'):
+                value=decode(raw)
+                if value.get('reason')!='source_reconciliation': continue
+                for anchor in value.get('anchors',{}).values():
+                    key=anchor['source']
+                    if key in unchanged and anchor['version']==versions[key]:
+                        unchanged[key]['reconciliation_pending']=True
+            for key,row in unchanged.items():
+                if row.get('reconciliation_pending'): capture(key)
+        changed={r['key'] for r in results if r.get('refreshed') and r['status']=='admitted' or r.get('reconciliation_pending')}
         if not changed:
             return {'results':results,'seconds':time.monotonic()-start,'status':'partial' if any(r['status']=='failed' for r in results) else 'complete','llm_calls':0}
         return self.finish_rescan(old,events,sorted(changed),results,set(),time.monotonic()-start)
@@ -932,26 +958,41 @@ class Kit:
         # Old reference-only observations cannot be reconstructed against a changed
         # mutable locator. Retain their findings before pruning; never reinterpret
         # new source bytes as the old version during finding reconciliation.
-        references={r['key'] for r in results if r['status']=='admitted' and r.get('refreshed') and r.get('source_mode')=='reference'}
+        recovering={r['key'] for r in results if r.get('reconciliation_pending')}
+        references={r['key'] for r in results if (r['status']=='admitted' and r.get('refreshed') or r.get('reconciliation_pending')) and r.get('source_mode')=='reference'}
         # Detach surviving owners of old reference evidence while their graph
         # edges still exist. Obsolete reference owners themselves are retained
         # and removed by prune_obsolete without reconstructing their old bytes.
+        detached=[]; blocked=[]
         if references:
             retained=self.retained_entries()
-            old_reference=lambda i: i in old and old[i]['source'] in references
+            obsolete={i for i, in self.q('MATCH (n:JItem) WHERE n.sourceKey IN $keys AND n.active=false RETURN n.id',keys=sorted(references))}
             for event in events:
-                if not old_reference(event['id']) and any(old_reference(e['id']) for e in self.finding_refs(event['finding'])):
+                refs=[e['id'] for e in self.finding_refs(event['finding'])]
+                if event['id'] in obsolete or not any(i in obsolete for i in refs): continue
+                try:
                     self.detach_for_reconciliation(event,old,retained,unresolved=True)
+                    detached.append(event['finding']['operation_id'])
+                except (OSError,ValueError):
+                    # A dependent owner may be temporarily inaccessible. Its
+                    # detach transaction rolls back; preserve the old endpoints
+                    # and return partial so a later explicit rescan can recover.
+                    blocked.append(event['finding']['operation_id'])
+        if blocked:
+            return {'status':'partial','results':results,'seconds':seconds,'llm_calls':0,
+                    'relinked_findings':[],'unresolved_findings':sorted(set(blocked+detached)),
+                    'pruned_records':0,'pruned_observations':0,
+                    'prune_blocked_sources':sorted(references)}
         first=self.prune_obsolete(references,set(),old)
         if first['blocked']:
             # Do not detach through unavailable old bytes; report incomplete
             # reconciliation for further native maintenance.
             return {'status':'partial','results':results,'seconds':seconds,'llm_calls':0,
-                    'relinked_findings':[],'unresolved_findings':first['unresolved_findings'],
+                    'relinked_findings':[],'unresolved_findings':sorted(set(detached+first['unresolved_findings'])),
                     'pruned_records':first['records'],'pruned_observations':first['observations'],
                     'prune_blocked_sources':first['blocked']}
         reconciliation=self.reconcile_lifecycle(old,events,scopekeys,results)
-        prune=self.prune_obsolete({r['key'] for r in results if r['status']=='admitted'}-references,missing,old)
+        prune=self.prune_obsolete(({r['key'] for r in results if r['status']=='admitted'}|recovering)-references,missing,old)
         reconciliation['unresolved_findings']=sorted((set(reconciliation['unresolved_findings']+first['unresolved_findings']+prune['unresolved_findings']))-set(reconciliation['relinked_findings']))
         reconciliation['pruned_records']=first['records']+prune['records']
         reconciliation['pruned_observations']=first['observations']+prune['observations']

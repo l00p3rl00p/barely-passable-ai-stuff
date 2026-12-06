@@ -76,7 +76,7 @@ def immutable_locator(url):
     u=urlsplit(url)
     parts=u.path.split('/')
     return (u.hostname=='raw.githubusercontent.com' and len(parts)>=5 and
-            bool(re.fullmatch(r'[0-9a-fA-F]{40}|[0-9a-fA-F]{64}',parts[3])))
+            bool(re.fullmatch(r'[0-9a-fA-F]{40}|[0-9a-fA-F]{64}',unquote(parts[3]))))
 
 def provenance(url):
     if kind(url)!='dropbox': return {}

@@ -1,6 +1,6 @@
 # JITK Release 1 — first usable engineering release
 
-**2026-12-02 · Release 1, normal main installer.**
+**2026-12-02 · Release 1, normal main installer; maintenance update 2026-12-06.**
 
 The mission is to give intelligence expansive, source-backed just-in-time knowledge: immediate, surrounding, generative, transferable and ephemeral knowledge that strengthens task-specific intuition. The human prompt supplies the initial direction. Retrieval, methods, relationships and algorithms can be combined to discover unexpected structure and enable principled exaptation; premature filtering can hide useful connections. The universal extraction/emission/deterministic-write/enrichment boundaries and native destination capabilities remain the architecture, not commitments to one database or one writer.
 
@@ -8,7 +8,7 @@ The mission is to give intelligence expansive, source-backed just-in-time knowle
 
 | Component | Release identity |
 |---|---|
-| Ladybug runtime and MCP | 0.6.32, exact tested runtime source [cdb9aca](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/cdb9aca0fa507ec0dd6cbb43123df70febce1195); the Release 1 named ref adds documentation and corrects evidence pointers only |
+| Ladybug runtime and MCP | 0.6.33, remote-reference refresh fix [4c95e25](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/4c95e2557802e90ed49fd99f3da4c3e925bbdc10). Original 0.6.32 runtime evidence: [cdb9aca](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/cdb9aca0fa507ec0dd6cbb43123df70febce1195). The installer prints the exact current package revision. |
 | Native dependencies | Ladybug 0.23.1, Arrow 26.0.1, Python 3.12; exact pinned native extractor/PDFium and dependency declarations in the existing installation path |
 | Q JITK gateway | 0.6.17, hosted source revision `ac3d7fad96b8f8144572a7eb9bd13a12b027e63b`; archived in the operator-owned private scratchpad; original hosted gateway remains the deployment authority |
 | Skills | [Generic JITK](skills/jitk/SKILL.md) and [native Ladybug](research/ladybug/skills/jitk-ladybug/SKILL.md) shipped with the existing installer; gateway MCP descriptions preserve expansive use and combinations |
@@ -18,13 +18,13 @@ Normal release selection is now `refs/heads/main`; `refs/heads/release-1` remain
 
 ## Install only if needed
 
-Current 0.6.32 users do not need to install anything. New/reinstallation uses the same installation entry point:
+Current 0.6.33 users do not need to reinstall. Upgrade from 0.6.32 to obtain the remote-reference refresh fix. New installation and upgrades use the same entry point:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ````
 
-Choose 1 (Upgrade — preserve existing databases and configuration). KEEP preserves existing selected databases and authorization configuration. The installer prints the actual commit and validates the installed version, and can optionally verify an independently supplied expected revision. The installer default and Release 1 runtime identity are now aligned at 0.6.32. For an interruption after stopping owners, repeat this same KEEP installation, check per-owner service status and inspect logs if needed; never reset to fix an installation failure. See [Ladybug runbook](research/ladybug/RUNBOOK.md#1-install-or-reinstall).
+Choose 1 (Upgrade — preserve existing databases and configuration). KEEP preserves existing selected databases and authorization configuration. The installer prints the actual commit and validates the installed version, and can optionally verify an independently supplied expected revision. The current native runtime identity is 0.6.33; the frozen release-1 ref retains the original 0.6.32 evidence. For an interruption after stopping owners, repeat this same KEEP installation, check per-owner service status and inspect logs if needed; never reset to fix an installation failure. See [Ladybug runbook](research/ladybug/RUNBOOK.md#1-install-or-reinstall).
 
 ### Public packaging and source retirement — 2026-12-03
 
