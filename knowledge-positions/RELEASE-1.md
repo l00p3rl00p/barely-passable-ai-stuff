@@ -8,7 +8,7 @@ The mission is to give intelligence expansive, source-backed just-in-time knowle
 
 | Component | Release identity |
 |---|---|
-| Ladybug runtime and MCP | 0.6.33, remote-reference refresh fix [4c95e25](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/4c95e2557802e90ed49fd99f3da4c3e925bbdc10). Original 0.6.32 runtime evidence: [cdb9aca](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/cdb9aca0fa507ec0dd6cbb43123df70febce1195). The installer prints the exact current package revision. |
+| Ladybug runtime and MCP | 0.6.33, corrected remote-reference refresh release [099955f](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/099955f0b9c7459cd6b95ce62f03b98130a34534) (merged [PR #10](https://github.com/l00p3rl00p/barely-passable-ai-stuff/pull/10); tested tree `b529f2279956c92ed79cd56a4964cfe4b308aa2a`). Original 0.6.32 runtime evidence: [cdb9aca](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/cdb9aca0fa507ec0dd6cbb43123df70febce1195). The installer prints the exact current package revision. |
 | Native dependencies | Ladybug 0.23.1, Arrow 26.0.1, Python 3.12; exact pinned native extractor/PDFium and dependency declarations in the existing installation path |
 | Q JITK gateway | 0.6.17, hosted source revision `ac3d7fad96b8f8144572a7eb9bd13a12b027e63b`; archived in the operator-owned private scratchpad; original hosted gateway remains the deployment authority |
 | Skills | [Generic JITK](skills/jitk/SKILL.md) and [native Ladybug](research/ladybug/skills/jitk-ladybug/SKILL.md) shipped with the existing installer; gateway MCP descriptions preserve expansive use and combinations |
@@ -53,6 +53,12 @@ Lesson applied: candidate-level assurance does not replace the actual public def
 - Seven independent installed Linux suites passed; subsequent five actual-engine stabilization suites and seven gateway unit cases passed. Receipt replay 0.009 s while another acquisition was held; native interrupted read released its permit, subsequent ingestion succeeded; terminal receipt write failure preserved the durable intent and source rather than replaying a mutation.
 - Live authenticated native 0.6.32 and three named database inventory observed by an independent operations red team. No new live writes, synthetic source admission, data reset or gateway publication in this release review.
 - Runtime red team: GO for named first useful release, no new runtime changes justified; identity, durable receipt/digest, transaction and error/reconciliation boundaries preserved. Operations red team: GO for named release, no silent default promotion; package version guidance and installation recovery corrected. See [ORT report](research/ladybug/ORT_REPORT.md), [MCP acceptance](research/ladybug/MCP-ACCEPTANCE.md) and [lessons](research/ladybug/LESSONS-LEARNED-AND-APPLIED.md).
+
+### 0.6.33 scoped maintenance acceptance — 2026-12-06
+
+The initial candidate `4c95e255` was rejected by independent review; it is historical defect evidence, not the release identity. The corrected exact tree passed three independent Chaos Monkey reviews and red-team review, including interrupted reference publication/reconciliation, unavailable dependent originals and encoded immutable commit selectors. The actual Proof grader returned three RED-to-GREEN claims. Actual Guardian initially checked zero candidate files with its original path selection; a temporary scoped selection exposed one pre-existing finding and no introduced findings. The existing KEEP installer was exercised on two populated disposable Linux databases with explicit refresh and repeat installation. No extra installer, schema, database or gateway change was required.
+
+The operator subsequently reported completion of the ordinary Mac KEEP upgrade; native capability discovery returned 0.6.33, still pinned to SDF 1.6.1. This is installed-runtime identity confirmation, not full populated-domain integrity, full install-byte verification or whole-SDF certification. Existing unresolved audit limitations remain separate. No further installation is required for this scoped release.
 
 ## Known limitations / deliberately separate claims
 
