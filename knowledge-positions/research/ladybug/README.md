@@ -1,6 +1,6 @@
 # Ladybug JITK
 
-**Release 1 — native implementation 0.6.32; optional Q JITK gateway 0.6.17.**
+**Release 1 — native implementation 0.6.33; optional Q JITK gateway 0.6.17.**
 
 Ladybug is the first usable native implementation of the storage-independent [Knowledge Positions SDF](../../SDF/README.md). It provides fast, expandable source-backed knowledge, relationships, proximity and experience, so intelligence can discover useful context and unfamiliar connections rather than merely retrieve a predetermined answer.
 
@@ -14,7 +14,7 @@ Install, update or reinstall using the one normal command (macOS/Linux):
 bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ```
 
-Choose **1 — Upgrade (preserve existing databases and configuration)**. No release key, branch or commit selection is required. Main and the Release 1 runtime are aligned. No new installation is needed if your existing package already works; a normal reinstall is supported. The installer uses uv and verifies the actual Python package and MCP identity and copies the corresponding skills. It preserves the selected database, credentials, defaults and other configured owners. A first installation creates `jitk-knowledge` if no domain or explicit selection exists. The native extractor is compiled from the bundled public source; no private checkout is required.
+Choose **1 — Upgrade (preserve existing databases and configuration)**. No release key, branch or commit selection is required. Main is the normal release path. Upgrade from 0.6.32 to obtain the changed-reference rescan fix; current 0.6.33 installations do not need to reinstall. The installer uses uv and verifies the actual Python package and MCP identity and copies the corresponding skills. It preserves the selected database, credentials, defaults and other configured owners. A first installation creates `jitk-knowledge` if no domain or explicit selection exists. The native extractor is compiled from the bundled public source; no private checkout is required.
 
 **[Admit and verify your first document without AI](RUNBOOK.md#first-local-document-no-ai-required).**
 
@@ -31,7 +31,7 @@ The default database starts as `jitk-knowledge.lbdb`; the operator can choose an
 
 ## Current capabilities
 
-- **Native persistence and intake:** universal extractor, native Arrow emitter, deterministic KP writer, graph relationships and native proximity access. Source versions and original evidence are verified; reference and ingest modes preserve their distinct behavior.
+- **Native persistence and intake:** universal extractor, native Arrow emitter, deterministic KP writer, graph relationships and native proximity access. Source versions and original evidence are verified; reference and ingest modes preserve their distinct behavior. Explicit rescan of a changed mutable HTTPS source verifies the new version and reconciles evidence; ordinary scan and immutable locators still reject changed content.
 - **Expansive knowledge:** ranked original passages, structural, graph, proximity, lexical, fuzzy and resonance access; hybrid retrieval, native graph algorithms, bounded working sets and ranked continuation. Explore combinations, clusters and outliers; premature filtering can restrict intuition. The [JITK skill](../../skills/jitk/SKILL.md) and [Ladybug skill](skills/jitk-ladybug/SKILL.md) ship with the package.
 - **Daily use:** independent source intake and read snapshots overlap, durable mutation receipts reconcile exact requests, native query interruption/profiling and managed owner recovery. Only engine-required bulk publication boundaries remain serialized. Automatic deterministic assessment and routine Refresh use verified native access, not invented evidence.
 - **Authorization:** authenticated exact-domain owner, source-scoped admission and provider-native read-only source access, including Dropbox and authorized pinned GitHub references. Gateway is transport only, not a second knowledge store.

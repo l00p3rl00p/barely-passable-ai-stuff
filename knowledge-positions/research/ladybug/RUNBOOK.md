@@ -1,6 +1,6 @@
 # Ladybug JITK — current runbook
 
-**Release 1: Ladybug 0.6.32 · Q JITK gateway 0.6.17.** This is the operating guide, not a release history. See [Release 1](../../RELEASE-1.md) for what is packaged, [lessons learned](LESSONS-LEARNED-AND-APPLIED.md) for why decisions were made and [ORT evidence](ORT_REPORT.md) for what was tested. The SDF remains the mission; routine use is not formal whole-SDF certification.
+**Release 1: Ladybug 0.6.33 · Q JITK gateway 0.6.17.** This is the operating guide, not a release history. See [Release 1](../../RELEASE-1.md) for what is packaged, [lessons learned](LESSONS-LEARNED-AND-APPLIED.md) for why decisions were made and [ORT evidence](ORT_REPORT.md) for what was tested. The SDF remains the mission; routine use is not formal whole-SDF certification.
 
 <a id="release-1--ordinary-installation-and-recovery"></a>
 ## 1. Install or reinstall
@@ -97,7 +97,7 @@ Use the existing trusted inbound authentication, HTTPS, exact binding and native
 <a id="scoped-remote-source-admission"></a>
 ## 5. Admit and verify originals
 
-Scan admitted sources with the explicitly selected project and stable caller `request_id`. Choose reference (original remains where it is; record native observations and content/version integrity) or ingest (authorized native intake) intentionally; do not silently change a source's mode or replace stale evidence. Relative local sources are confined to the selected root. Remote HTTPS sources must be allowlisted by the owner; no unauthorized redirects or substitute exports. Resolve real originals and compare version and evidence; an unavailable parser, permission, changed content or partial coverage is not successful admission.
+Scan admitted sources with the explicitly selected project and stable caller `request_id`. Choose reference (original remains where it is; record native observations and content/version integrity) or ingest (authorized native intake) intentionally; do not silently change a source's mode or replace stale evidence. Relative local sources are confined to the selected root. Remote HTTPS sources must be allowlisted by the owner; no unauthorized redirects or substitute exports. Resolve real originals and compare version and evidence; an unavailable parser, permission, changed content or partial coverage is not successful admission. For a registered mutable HTTPS source whose content has changed, use explicit `rescan_ladybug` with the exact source locator and scope; the verified new digest becomes current while old evidence is preserved or reported unresolved. Ordinary scan and changed immutable commit/revision pins fail closed. Inspect the rescan receipt for unresolved findings or blocked pruning before claiming full reconciliation.
 
 <a id="macos-secure-input-appears-stuck"></a>
 ### Private Dropbox references
