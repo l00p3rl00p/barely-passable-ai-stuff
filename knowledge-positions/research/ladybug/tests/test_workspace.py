@@ -66,14 +66,15 @@ def main():
             assert ws.resolve('other')==second and ws.path_for_project('Other-Authority')==second
             assert ws.path_for_project('Anchor-Authority')==anchor
             reject(lambda:ws.path_for_project('other'),'invalid_scope')
-            reject(lambda:ws.create('Other-Authority'),'invalid_scope')
+            reject(lambda:ws.create('Other-Authority'),'name_in_use')
             reject(lambda:ws.resolve('../outside'),'invalid_input')
             reject(lambda:ws.resolve('/tmp/other.lbdb'),'invalid_input')
             reject(lambda:ws.resolve('missing'),'invalid_scope')
             assert not path_for(state,'missing').exists()
             created=ws.create('new-domain')
             assert created['created'] and created['project']=='new-domain' and created['database']=='new-domain.lbdb'
-            assert not ws.create('new-domain')['created']
+            # Same name blocked and reported, never re-created or reopened.
+            reject(lambda:ws.create('new-domain'),'name_in_use')
             assert not Path(str(path_for(state,'new-domain'))+'.mcp-token').exists()
             scope={'project':'Other-Authority'}
             receipt=ws.invoke(second,'list_sources',{'scope':scope},local)
@@ -181,8 +182,8 @@ def main():
                 def no_second_owner(*_): raise AssertionError('Owner forwarding must not open another Kit')
                 got=ws.invoke(second,'list_sources',{'scope':scope},no_second_owner)
                 assert got['outcome']=='completed' and got['data']==receipt['data'],(got,receipt)
-                desc=ws.create('other')
-                assert not desc['created'] and desc['owner']=='shared' and desc['project']=='Other-Authority'
+                # A shared-owned existing name is blocked like any other name.
+                reject(lambda:ws.create('other'),'name_in_use')
                 # Daily owner already refreshes shared target; this iteration
                 # must touch only new idle domain, not anchor or child owner.
                 outcomes=list(ws.refresh_idle(local))
@@ -197,7 +198,7 @@ def main():
                         service.path.write_bytes(plistlib.dumps(dat))
                     else: service.path.write_text(f'[Service]\nExecStart=jitk-ladybug shared-service {wrong}\n')
                     reject(lambda:ws.invoke(second,'list_sources',{'scope':scope},no_second_owner),'database_unavailable')
-                print('PASS real active HTTP owner forwarding exact binding, idempotent active create, wrong endpoint denial, idle-only Refresh',flush=True)
+                print('PASS real active HTTP owner forwarding exact binding, same-name active create blocked, wrong endpoint denial, idle-only Refresh',flush=True)
             finally:
                 service_process.terminate(); service_process.wait(timeout=15); service_process=None
                 service.path.unlink(missing_ok=True)
@@ -207,7 +208,7 @@ def main():
             reject(lambda:ws.path_for_project('Other-Authority'),'invalid_scope')
             duplicates=[r for r in ws.inventory() if r['project']=='Other-Authority']
             assert len(duplicates)==2 and all(not r['available'] and r['error']=='ambiguous_project' for r in duplicates)
-            assert not ws.create('other-two')['available']
+            reject(lambda:ws.create('other-two'),'name_in_use')
             # The fail-closed fallback case: a locked intended named target
             # cannot redirect a request to an accessible duplicate alias.
             intended=native(state,'writing','writing')

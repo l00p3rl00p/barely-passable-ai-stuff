@@ -166,7 +166,15 @@ def register_connection(path, client, replace=False, shared_port=None, connectio
         check_shared(path,shared_port)
     elif active is None or Path(active)!=path:
         from jitk_ladybug import Kit
-        kit=Kit(path,None,None); kit.close()
+        kit=Kit(path,None,None); authority=kit.authority; kit.close()
+        # A manual copy keeps its original native authority. Registering it
+        # would expose a second connection to one authority: block it while
+        # the database named as that authority still exists.
+        if authority!=stem:
+            try: _, original = named_database(authority)
+            except ValueError: original = None
+            if original is not None and original!=path and original.exists():
+                raise ValueError('Same authority blocked: '+path.name+' is a copy of native authority '+authority+' ('+original.name+'); not registered')
     binary = home() / 'bin/jitk-ladybug'
     if not binary.is_file():
         raise ValueError('Install Ladybug first')

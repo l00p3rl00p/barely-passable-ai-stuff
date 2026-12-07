@@ -234,7 +234,7 @@ The failure envelope carries `data.failure` with `phase`, `exception` and `categ
 
 1. Install the upgrade by the ordinary installer: choose 1, keep databases.
 2. Run `jitk-ladybug service-status` for each owner.
-3. Call `capabilities_ladybug` on each MCP. It should report `0.6.34rc2`.
+3. Call `capabilities_ladybug` on each MCP. It should report `0.6.34rc3` (rc2 before the naming corrections below).
 4. Run `jitk-ladybug diagnostics --audit --audit-wait 300 --query "<known topic>" --project <each project>`. Confirm:
    - the readout shows both owners ready;
    - the blocked sources are listed with codes;
@@ -242,6 +242,29 @@ The failure envelope carries `data.failure` with `phase`, `exception` and `categ
 5. Run a candidate hybrid search, then `resolve_ladybug` on one of its IDs.
 6. Run a default hybrid search and poll its `hybrid-search-` cursor to ready.
 7. Record the exact operation IDs and timings. Do not raise timeouts.
+
+### Database names and copied databases — 0.6.34rc3
+
+**No two managed databases share a name.**
+- `create_database_ladybug` refuses an existing name with `name_in_use` and the message "Same name blocked". In workspace mode it also refuses a name that is already another database's native authority. Nothing is created or reopened. The `jitk-ladybug create-database` CLI, which the installer uses, keeps its existing behavior: an existing name returns `created: false` and creates nothing.
+- `register_database_ladybug` refuses a database whose native authority belongs to another existing database ("Same authority blocked"). No client configuration is changed.
+
+**A human copies a database on disk.** A copy keeps the original native authority, and every KP ID contains that authority. The existing maintainer handles it; retrieval and routing do no extra catalog work.
+- Diagnosis (`maintain_ladybug` with `apply:false`) reports `data.workspace_naming.findings` and changes nothing:
+  - `unmanaged_copy_name`: a native copy whose filename cannot be managed (for example Finder's `research copy.lbdb`), with the proposed next free name (`research-2.lbdb`).
+  - `duplicate_authority`: every file that shares one authority, and which one is canonical (the anchor, or the file named exactly as its authority).
+- Refresh (`maintain_ladybug` with `apply:true`, the daily Refresh, and owner start) renames an `unmanaged_copy_name` file to its proposed name, but only when the copy is provably idle: no `.wal`, no native file lock, not the anchor or default, and no service, token or client registration. Only the `.lbdb` file and its `.lock` move; the recorded source root does not. It never overwrites an existing file.
+- The canonical file keeps routing and stays available in `list_databases_ladybug`. Copies show `ambiguous_project` and are never routed.
+- KP identities are never rewritten. To turn a copy into an independent domain, create a distinct domain and admit its sources there.
+- Owner logs show `JITK database naming:` for each finding at start.
+
+**What consuming agents need (Q JITK adapter).** The Q JITK DSH plugin (`quatrus-scratchpad/jitk/backend/ladybug.js`) still starts the older `jitk_serve.py` corpus server; it does not call this native MCP, so none of the features below reach it yet. To use them, a consumer must:
+1. Call `capabilities_ladybug` once per connection and read `methods`, `profiles`, `ranked_continuation` and `candidate_verification`.
+2. Send `scope: {"project": "<exact project>"}` on every scoped call. Choose the project from `list_databases_ladybug`; never search across projects implicitly.
+3. Handle `outcome: "running"` for `ranked` searches and for `hybrid` searches whose methods include `ranked` (the default hybrid does): repeat the identical search, scope and options with `options.cursor` set to `data.pagination.next_cursor` until ready, then page with the next cursor. Treat `retrieval_cursor_scope_mismatch` as a caller error, not an empty result.
+4. Use `options.verification: "candidate"` for fast leads without reading originals (not with `ranked`, search only), then `resolve_ladybug` the chosen IDs for verified evidence.
+5. Read `errors[].code`, including `name_in_use` and `database_busy`, rather than treating a non-completed envelope as empty.
+These are adapter changes for a separate piece of work; the native MCP and gateway are unchanged.
 
 ## 8. Upgrade the native adapter
 

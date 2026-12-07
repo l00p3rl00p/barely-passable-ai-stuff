@@ -260,9 +260,13 @@ class Workspace:
             if row.get('available') and row.get('project'):
                 groups.setdefault(row['project'],[]).append(row)
         for group in groups.values():
-            if len(group)>1 or group[0]['project']==self.anchor.authority and group[0]['owner']!='anchor':
+            anchored=group[0]['project']==self.anchor.authority
+            if len(group)>1 or anchored and group[0]['owner']!='anchor':
                 for row in group:
-                    if row['owner']!='anchor':
+                    # The canonical file (named exactly as its authority, and
+                    # not shadowing the anchor) stays selectable, matching the
+                    # exact-name route; manual copies are flagged.
+                    if row['owner']!='anchor' and (anchored or row['name']!=row['project']):
                         row.update(available=False,error='ambiguous_project')
         unverified=any(row['project'] is None for row in rows)
         names={row['name']:row for row in rows}
@@ -321,21 +325,114 @@ class Workspace:
         from database_management import home, create_database
         paths=self.candidates(name)
         if any(p.exists() for p in paths):
-            path=self.resolve(name)
-            # Existing stable names are idempotent even when their historical
-            # native authority cannot uniquely select a remote target.
-            return {**next(row for row in self.inventory() if row['name']==path.stem),'created':False}
+            # No two managed databases share a name: an existing name is
+            # blocked and reported, never reopened as if it were created.
+            raise WorkspaceError('name_in_use','Same name blocked: a managed database named '+self.stem(name)+' already exists; choose a distinct name','blocked')
         if home()!=self.state:
             raise WorkspaceError('invalid_scope','Database creation requires the active managed installation')
         stem=self.stem(name)
         if stem==self.anchor.authority or any(row.get('project')==stem for row in self.inventory()):
-            raise WorkspaceError('invalid_scope','This native project authority is already in use; choose a distinct database name')
+            raise WorkspaceError('name_in_use','Same name blocked: native project authority '+stem+' is already in use; choose a distinct name','blocked')
         try:
             receipt=create_database(stem)
         except (RuntimeError,OSError,ValueError):
             raise WorkspaceError('database_unavailable','Native database creation failed; inspect the managed installation') from None
         path=self.resolve(name)
         return {**self.describe(path),'created':bool(receipt['created'])}
+
+    # Human copy suffixes: "name copy", "name copy 2", "name (1)".
+    COPY_SUFFIX=re.compile(r'(?:[ _-]*(?:copy|\(\d+\))(?:[ _-]*\d+)?)+$',re.IGNORECASE)
+
+    def _copy_is_idle(self,path):
+        """A manual copy may be renamed only when nothing can hold it open:
+        no write-ahead log, no exclusive native file lock, not the anchor or
+        default, and no service, credential or client registration bound to it."""
+        import fcntl
+        from database_management import live_registrations
+        from database_selection import selected_database
+        from shared_service import token_file
+        if path==self.anchor.dbpath or Path(str(path)+'.wal').exists(): return False
+        if token_file(path).exists() or token_file(path,admission=True).exists(): return False
+        try:
+            if selected_database(self.state)==path: return False
+        except (ValueError,OSError): pass
+        if str(path) in live_registrations(): return False
+        try:
+            if self.active_service(path): return False
+        except WorkspaceError: return False
+        try:
+            fd=os.open(path,os.O_RDONLY)
+        except OSError: return False
+        try:
+            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            fcntl.flock(fd,fcntl.LOCK_UN)
+            return True
+        except OSError: return False
+        finally: os.close(fd)
+
+    def reconcile_names(self,apply=False):
+        """Deterministic maintainer rule for manually copied databases.
+
+        1. A native copy saved under an unmanageable filename (for example
+           Finder's "name copy.lbdb") gets the next free physical name
+           (name-2, name-3...) when it is provably idle and apply is true.
+           Only the .lbdb file (and its .lock) moves; its recorded source root
+           is unchanged.
+        2. Databases sharing one native authority are flagged. The canonical
+           file (the anchor, or the file named as its authority) keeps routing;
+           copies are never routed (inventory marks them ambiguous). KP
+           identities hash the authority, so nothing here rewrites them.
+        Runs only from maintenance, never from retrieval or routing.
+        """
+        findings=[]
+        renamed=[]
+        taken={p.stem for p in self.state.glob('*.lbdb')}|set(self.names())
+        rows=None
+        for path in sorted(self.state.glob('*.lbdb')):
+            if NAME.fullmatch(path.name) or path.is_symlink() or not path.is_file(): continue
+            try:
+                with path.open('rb') as file:
+                    if file.read(4)!=b'LBUG': continue
+            except OSError: continue
+            base=re.sub(r'[^A-Za-z0-9_-]+','-',self.COPY_SUFFIX.sub('',path.stem)).strip('-_') or 'database'
+            if rows is None:
+                rows=self.inventory()
+                taken|={row['project'] for row in rows if row.get('project')}|{self.anchor.authority}
+            n=2
+            while f'{base}-{n}' in taken or any(p.exists() for p in self.candidates(f'{base}-{n}')): n+=1
+            target=self.state/f'{base}-{n}.lbdb'
+            finding={'code':'unmanaged_copy_name','database':path.name,'proposed':target.name}
+            if not self._copy_is_idle(path):
+                finding['action']='Copy may be open or bound; not renamed. Close it and run Refresh.'
+            elif apply:
+                try:
+                    # link+unlink never overwrites an existing file (rename would).
+                    os.link(path,target); os.unlink(path)
+                    lock=Path(str(path)+'.lock')
+                    if lock.exists() and not Path(str(target)+'.lock').exists():
+                        os.link(lock,str(target)+'.lock'); os.unlink(lock)
+                    finding['renamed']=True; renamed.append(target.name); taken.add(target.stem)
+                except OSError:
+                    finding['action']='Rename failed; file left unchanged.'
+            else:
+                finding['action']='Refresh (maintain apply:true) renames it to '+target.name
+            findings.append(finding)
+        # Authority conflicts, after any physical renames.
+        groups={}
+        for row in self.inventory():
+            if row.get('project'): groups.setdefault(row['project'],[]).append(row)
+        for project,group in sorted(groups.items()):
+            anchored=project==self.anchor.authority
+            if len(group)<2 and not (anchored and group[0]['owner']!='anchor'): continue
+            canonical=(self.anchor.dbpath.stem if anchored else
+                       next((row['name'] for row in group if row['name']==project),None))
+            findings.append({'code':'duplicate_authority','project':project,
+                             'databases':sorted(row['database'] for row in group),
+                             'canonical':canonical,
+                             'action':'Copies keep the canonical KP identities and are never routed. '
+                                      'To make a copy an independent domain, create a distinct domain and admit '
+                                      'its sources there; this maintainer never rewrites KP identities.'})
+        return {'applied':bool(apply),'renamed':renamed,'findings':findings}
 
     @route_phase('selected_dispatch')
     def invoke(self,path,op,args,invoke_local):

@@ -310,3 +310,13 @@ These are confirmed from code and live owner evidence. Applied without resets, n
 - Ranked results now also carry fine-grained `positions`. "Ranked results are source-root records" is no longer an open gap; the hit `id` itself is still the source root.
 - **Idle domains.** A new failure no longer imposes the 60 s domain retry, so several changed sources in one idle domain are classified at once instead of one per minute. Idle results carry their domain for logging.
 - **Ranked snapshots.** They stay within their byte bound now that `positions` are part of each row.
+
+## 0.6.34rc3 — database names and copied authorities (2026-12-07)
+
+- **Lesson: a copy's name and its identity are different things.** A human can copy a `.lbdb` file and give it any filename, but the copy keeps the original native authority, and every KP ID hashes that authority. Renaming the authority would rewrite every KP ID, so it is not a naming fix.
+- **Applied: block names at the door.** The MCP `create_database` refuses an existing name ("Same name blocked", `name_in_use`) instead of quietly returning the existing database. Registration refuses a copy whose authority belongs to another existing database.
+- **Applied: the maintainer owns the exception, not retrieval.** Diagnosis reports copied authorities and unmanageable copy filenames. Refresh and owner start give an idle, unbound copy the next free physical name (`name-2`). Routing and search do no extra catalog work.
+- **Applied: the canonical file stays selectable.** The catalog now matches the exact-name route: the file named as its authority stays available, and only copies are marked `ambiguous_project`.
+- **Lesson: "is it open?" needs the native signals.** A Ladybug file that is open has a `.wal` next to it and holds an exclusive file lock; `.lock` exists even when closed. The rename checks both, plus default, token, service and client registration.
+- **Applied: advertise what is implemented.** Capabilities now say that hybrid searches that include ranked also run in the background, and describe candidate verification. The Q JITK DSH plugin still talks to the older `jitk_serve.py` server; the RUNBOOK lists what it must change to use these features.
+- **Test environment note.** On macOS, tests that compare temp paths fail when the temp folder sits behind the `/var` → `/private/var` symlink. This happens on `main` too. Run them with `TMPDIR` set to a non-symlinked folder. `test_database_binding` fails on `main` as well, independent of this work.

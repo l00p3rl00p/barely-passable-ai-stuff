@@ -206,6 +206,11 @@ def candidate_verification(state):
         assert k.scan()['status']=='complete'
         doc.unlink()  # The original is now unreadable.
         seam=Seam(k); scope={'project':'cand'}
+        # Advertised to consuming agents through live capabilities.
+        caps=seam.invoke('capabilities',{})['data']
+        assert set(caps['methods'])>={'ranked','hybrid','semantic_vector','ngram_vector','exact','structural','graph'},caps['methods']
+        assert caps['candidate_verification']['values']==['original','candidate'],caps['candidate_verification']
+        assert 'hybrid' in caps['ranked_continuation']['background'],caps['ranked_continuation']
         out=seam.invoke('search',{'scope':scope,'query':'gearbox','method':'hybrid',
                                   'options':{'methods':['lexical','exact'],'verification':'candidate','limit':10}})
         assert out['outcome']=='completed',out
