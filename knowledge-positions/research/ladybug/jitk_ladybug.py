@@ -1343,7 +1343,12 @@ class Kit:
             if v is None:
                 if diagnostics is not None and space is None: diagnostics['unavailable']=True
                 return []
-            scope='' if method=='vector' else ' AND n.candidateInput=n.logicalHash'
+            scope=''
+            if method!='vector':
+                # Only profiles bound to this logical record at the current
+                # profile-input version; previous-version profiles never mix.
+                from proximity_candidates import BOUND,PROFILE_MARKER
+                scope=' AND '+BOUND; params['profile_marker']=PROFILE_MARKER
             if method=='semantic_vector': scope+=' AND n.semanticSpace=$space'; params['space']=space
             # Verify a bounded page of candidates rather than letting stale best
             # hits monopolize the requested result limit.

@@ -266,6 +266,32 @@ The failure envelope carries `data.failure` with `phase`, `exception` and `categ
 5. Read `errors[].code`, including `name_in_use` and `database_busy`, rather than treating a non-completed envelope as empty.
 Client-catalog refresh and live acceptance are separate from this native code merge. A running hybrid job cursor resumes the same job; completed hybrid results are bounded to the requested limit and do not have a second result page. Ranked snapshots continue to support ready-page cursors.
 
+### Proximity profile input v2 (no source path) — 0.6.34rc4
+
+This release supersedes the version in step 3 above: `capabilities_ladybug` should report `0.6.34rc4`.
+
+**What changed.** The `ngram_vector` and `semantic_vector` profiles are now derived from the unit's name, content and resolved findings. The source key is no longer part of that input (`profile_input = knowledge_input` without its leading source key).
+- **Unchanged:** `knowledge_input`, the legacy `vector` method and its `vector_profile_mismatch` audit, `lexical`, `exact`, `location`, `ranked` and `fuzzy`. Path lookup still works through those methods.
+- **Why:** on short units the path tokens dominated both profiles. For "chaos monkey agents" every semantic top-10 hit came from `agent/agents/red-team-agent.md`. Now 8 of 10 come from the personas file on a local copy of those two files, 7 of 10 on the 42-source `jitk/release-assurance` copy, and 9 of 10 on the committed made-up test fixture.
+
+**Versioning.** The profile binding `candidateInput` is now `pi2:` + `logicalHash` (`PROFILE_MARKER`, `PROFILE_INPUT = ladybug-profile-input-v2-without-source-key`). Profiles written by earlier releases (binding equal to `logicalHash`) are:
+- **excluded** from `ngram_vector` and `semantic_vector` results, so old and new profiles are never ranked together;
+- **reported** in `status_ladybug` → `data.deterministic_enrichment.proximity_profiles.<method>`. They count in `stale_profiles`, and the new `stale_input_version` gives the previous-version subset. There is also a limitation line, "bound to a previous profile input". `capabilities_ladybug` profile descriptors carry `profile_input`;
+- **not an integrity fault.** `maintain_ladybug` does not report them; a wrong binding at the current version is still `candidate_profile_stale`;
+- **re-derived automatically** by the existing Touch 1 worker's profile backfill. No command is needed and nothing is reset.
+
+**Cost and what to expect after upgrade (estimated, not measured live).**
+- About 380k existing profiles on the live owners are previous-version. Every one goes through the backfill, including those that hold no vector, because the backfill re-verifies each record and re-marks its binding.
+- Backfill runs only when no Touch 1 work is pending outside blocked sources. The about 603k pending positions are derived at v2 directly, once; they are not processed twice. So the 380k migration waits behind them.
+- Measured backfill rate on the fixture: about 31–46 positions per second in one worker. Most of that time goes to reading and unpacking each record (`Kit.get`), not encoding. At that rate, 380k positions need roughly 2.3–3.4 hours of owner CPU. Larger records and sources may be slower; the live rate is not measured.
+- Each backfilled source is prepared from its original again: local files are read and remote locators are downloaded. Mutable locators that changed upstream block with `source_changed` (same backoff as Touch 1). Their profiles stay excluded until the operator runs a scoped `rescan_ladybug`.
+- Until a domain is migrated, `ngram_vector` and `semantic_vector` return fewer or no results there, and every search reports the coverage limitation. The other methods are unaffected.
+
+**Check after upgrade.**
+1. `status_ladybug`: `proximity_profiles.ngram_vector.stale_input_version` should be non-zero at first and fall to 0 over time.
+2. `maintain_ladybug` (read-only) must not report `candidate_profile_stale` for previous-version profiles.
+3. Once `stale_input_version` is 0, a semantic search for a known short topic should no longer be dominated by one file whose path contains the query words.
+
 ## 8. Upgrade the native adapter
 
 The canonical [universal extractor](../../languages/rust/extractor/) and [shared serialization](../../languages/rust/serialization/) are bundled in this public repository. The installer builds the exact verified native adapter in a temporary release directory before stopping existing owners or erasing a clean-build installation, then installs the executable. Clean builds use the bundled adapter and reject an explicit executable override before deletion. No private Scratchpad checkout or credentials are required. An explicitly supplied executable via `JITK_LADYBUG_EXTRACTOR` remains supported; the old `JITK_EXTRACTOR_CHECKOUT` override is retired. For source builds directly, run `bash native-adapter/build.sh /absolute/build-directory` from this directory (Cargo dependencies are locked).
