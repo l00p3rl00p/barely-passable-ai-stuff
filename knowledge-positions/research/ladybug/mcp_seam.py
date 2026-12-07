@@ -1652,7 +1652,8 @@ async def owner_touch1(kit,seam):
             if seam.workspace is not None:
                 if idle_turn%8==0 or result['state']!='working':
                     idle=await native_worker(seam.workspace.touch1_idle_step,seam)
-                    idle_work=idle is not None and idle.get('state')=='working'
+                    # A newly blocked idle source leaves its domain's healthy sources to take promptly.
+                    idle_work=idle is not None and (idle.get('state')=='working' or bool(idle.get('newly_blocked')))
                     idle_new=(idle or {}).get('newly_blocked')
                     if idle_new:
                         log.warning('JITK Touch 1 idle domain source blocked: domain=%s source=%s code=%s stage=%s',

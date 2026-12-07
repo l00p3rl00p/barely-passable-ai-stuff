@@ -303,6 +303,12 @@ def ranked(k,query,options,*,collect_limit=None,collect_bytes=None):
             results.append(hit)
     timings['evidence_seconds']=monotonic()-evidence_started
     t=monotonic(); map_positions(k,results); timings['position_map_seconds']=monotonic()-t
+    if collect_bytes is not None:
+        # positions are part of each stored row: keep the snapshot within its
+        # byte bound by dropping trailing rows (the bounded-snapshot contract).
+        total=sum(len(json.dumps(h,ensure_ascii=False,separators=(',',':')).encode('utf8')) for h in results)
+        while results and total>collect_bytes:
+            total-=len(json.dumps(results.pop(),ensure_ascii=False,separators=(',',':')).encode('utf8')); snapshot_bound=True
     timings['total_seconds']=monotonic()-started
     return {'results':results,'timings':{key:round(value,6) for key,value in timings.items()},'coverage':{'complete':not limitations,'limitations':sorted(set(limitations)),'sources_considered':considered,'batch_size':batch_size,'sources_searched':searched,'remote_attempted':remote_attempts,'matching_sources':len(set(h[2] for h in hits)),'matching_positions':len(hits),'returned_results':len(results),'results_truncated':len(hits)>limit or snapshot_bound},'rejected_leads':rejected,'graph':None}
 

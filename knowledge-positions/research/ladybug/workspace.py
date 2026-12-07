@@ -395,10 +395,14 @@ class Workspace:
                     worker=workers.setdefault(name,Worker())
                     seam.touch1_idle_worker=worker; seam.touch1_idle_path=name
                     result=worker.step(kit)
-                    if result['state']=='working': return result
+                    if result['state']=='working': return {**result,'domain':name}
                     # Free the prepared original while the domain is idle.
                     worker.context=None
-                    if result['state']=='blocked': seam.touch1_idle_retry[name]=monotonic()+60
+                    # A NEW failure leaves other pending sources to try at once
+                    # (the failed one is now skipped by this domain's Worker);
+                    # only a domain with nothing outside its skips waits 60 s.
+                    if result['state']=='blocked' and not result.get('newly_blocked'):
+                        seam.touch1_idle_retry[name]=monotonic()+60
                     seam.touch1_idle_path=None
                     if result.get('newly_blocked') or result.get('error'):
                         # Returned so owner_touch1 logs the newly blocked source once.

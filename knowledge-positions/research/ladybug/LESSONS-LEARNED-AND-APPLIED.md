@@ -303,3 +303,10 @@ These are confirmed from code and live owner evidence. Applied without resets, n
 - "Fractional ranking" (1/average rank) did not preserve each method's total weight. Twenty tied hits summed to 1.08 instead of 3.60. Applied instead: each tied group gets the mean of its own reciprocal ranks, so totals are exact.
 - The idle-domain Touch 1 path built a fresh Worker after every blocked batch. That defect existed before this PR, and it meant idle domains still re-read changed originals every cycle. Applied: one Worker per idle domain for the owner's lifetime, with newly blocked idle sources logged once.
 - `answer` silently accepted `verification:"candidate"`. It is now search-only.
+
+**Correction (senior engineer final gate, same day).** These supersede the text above where they conflict.
+- The 0.6.34rc2 body says "hold the skip … until the admitted version changes". The applied behavior is exponential backoff (60 s to 1 h) with immediate release on a new admitted version.
+- Fusion ties use the mean of each tied group's own reciprocal ranks, not fractional ranking.
+- Ranked results now also carry fine-grained `positions`. "Ranked results are source-root records" is no longer an open gap; the hit `id` itself is still the source root.
+- **Idle domains.** A new failure no longer imposes the 60 s domain retry, so several changed sources in one idle domain are classified at once instead of one per minute. Idle results carry their domain for logging.
+- **Ranked snapshots.** They stay within their byte bound now that `positions` are part of each row.

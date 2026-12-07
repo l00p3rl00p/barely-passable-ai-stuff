@@ -198,6 +198,7 @@ The failure envelope carries `data.failure` with `phase`, `exception` and `categ
   - Re-verification backs off: 60 s, doubling, up to 1 h, instead of a full download and parse every minute.
   - A reverted or fixed original heals at its next backoff attempt, at most 1 h later.
   - The same holds for idle managed domains: each keeps its own skips for the owner's lifetime.
+  - A new failure in an idle domain moves straight on to that domain's other pending sources. Only a domain with nothing left outside its skips waits 60 s.
   - A rescan that publishes a new admitted version releases the skip at once.
   - Skips live in memory: after an owner restart, each changed original is read once more.
 - A mutable locator (a `/main/` branch or a docs website) that changed upstream needs an explicit scoped `rescan_ladybug` by the operator. Commit-pinned locators reject changed content by design.
@@ -213,6 +214,7 @@ The failure envelope carries `data.failure` with `phase`, `exception` and `categ
 - A ranked hit over a whole original keeps its source-root `id` and verified `byte_span`.
 - It now also carries `positions`: up to 8 existing KPs from the same source version, `contains_evidence` first (finest first), then `overlaps_evidence` in source order.
 - Use these IDs with `get`, `resolve`, `neighbors` or `native_working_set`.
+- Positions are mapped with one native query per ranked call or snapshot. They count toward the snapshot byte bound: rows that no longer fit are left to continuation, as with any bounded snapshot.
 
 **Hybrid fusion ties.** Positions with identical raw scores in one method now share the mean of their own reciprocal-rank weights, so equal similarity gets equal weight and each method's total weight is exactly preserved.
 

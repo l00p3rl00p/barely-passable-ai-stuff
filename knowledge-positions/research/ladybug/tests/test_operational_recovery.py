@@ -122,28 +122,32 @@ def idle_domain_holds(state):
     path=state/'databases'/'idlechg'/'idlechg.lbdb'; path.parent.mkdir(parents=True)
     root=path.parent/'sources'; root.mkdir()
     (root/'a.md').write_text('# A\n\n'+'Alpha fact.\n\n'*30); (root/'b.md').write_text('# B\n\n'+'Beta fact.\n\n'*30)
+    for n in range(3): (root/f'c{n}.md').write_text(f'# C{n}\n\n'+'Gamma fact.\n\n'*30)
     k=Kit(path,root,'idlechg',admin=True)
     try: assert k.scan()['status']=='complete'
     finally: k.close()
     (root/'a.md').write_text('# A\n\nChanged after admission.\n')
+    for n in range(3): (root/f'c{n}.md').write_text(f'# C{n}\n\nAlso changed.\n')
     k=Kit(anchor,None,None,allow_create=False)
     try:
         ws=Workspace(k); seam=Seam(k); results=[]
         for _ in range(40):
-            seam.touch1_idle_retry.clear()  # do not wait out the domain retry
             r=ws.touch1_idle_step(seam)
             if r is not None: results.append(r)
             elif results and results[-1].get('state')!='working': break
         worker=seam.touch1_idle_workers['idlechg']
-        assert 'a.md' in worker.blocked and sum(n for (key,_,_),n in worker.attempts.items() if key=='a.md')==1,(worker.blocked,worker.attempts)
+        # Without clearing the 60 s domain retry, every changed source is
+        # classified and the healthy one assessed within one pass of steps.
+        bad={'a.md','c0.md','c1.md','c2.md'}
+        assert bad<=set(worker.blocked) and all(sum(n for (key,_,_),n in worker.attempts.items() if key==b)==1 for b in bad),(worker.blocked,worker.attempts)
         logged=[r for r in results if r.get('newly_blocked') and r.get('domain')=='idlechg']
-        assert len(logged)==1 and logged[0]['newly_blocked']['source_key']=='a.md',logged
+        assert sorted(r['newly_blocked']['source_key'] for r in logged)==sorted(bad),logged
     finally:
         k.close()
     k=Kit(path,root,'idlechg',admin=True)
     try:
         pending=k.q("MATCH (n:JItem) WHERE n.active=true AND n.touch=0 AND n.deterministicAssessment IS NULL RETURN n.sourceKey,count(n)")
-        assert all(key=='a.md' for key,_ in pending),pending  # the healthy source was fully assessed
+        assert all(key in ('a.md','c0.md','c1.md','c2.md') for key,_ in pending),pending  # the healthy source was fully assessed
     finally:
         k.close()
 
@@ -183,6 +187,13 @@ def fusion_and_positions(state):
                 assert lo<b and hi>a and p['id']!=h['id'] and p['kind']!='source',p
                 assert p['relation']==('contains_evidence' if lo<=a and hi>=b else 'overlaps_evidence'),p
                 assert k.get(p['id'])['source']['key']==h['source']['key']
+        # Stored snapshot rows include positions and stay within the byte bound.
+        import json as _json
+        from retrieval import ranked
+        for bound in (1500,4000):
+            snap=ranked(k,'turbine blade note',{'limit':50},collect_limit=50,collect_bytes=bound)
+            size=sum(len(_json.dumps(h,ensure_ascii=False,separators=(',',':')).encode('utf8')) for h in snap['results'])
+            assert size<=bound,(bound,size)
     finally:
         k.close()
 
