@@ -43,7 +43,8 @@ SEARCH_OPTIONS=obj({'cursor':TEXT,'limit':{'type':'integer','minimum':1,'maximum
     # original (default, unchanged): candidates are verified against originals.
     # candidate: recorded leads only; no original acquisition; ranked excluded.
     'verification':{'enum':['original','candidate']}})
-ANSWER_SEARCH_OPTIONS=obj({key:value for key,value in SEARCH_OPTIONS['properties'].items() if key!='cursor'})
+# verification:candidate is search-only: answer results carry no data.verification marker.
+ANSWER_SEARCH_OPTIONS=obj({key:value for key,value in SEARCH_OPTIONS['properties'].items() if key not in ('cursor','verification')})
 SUGGESTIONS={'ranked': 'Returns ranked, verified original-source passages with canonical positions, versions and '
            'coverage, including reference-only content. Useful evidence for any question; can supply '
            'starting IDs for other methods.',
@@ -1652,6 +1653,10 @@ async def owner_touch1(kit,seam):
                 if idle_turn%8==0 or result['state']!='working':
                     idle=await native_worker(seam.workspace.touch1_idle_step,seam)
                     idle_work=idle is not None and idle.get('state')=='working'
+                    idle_new=(idle or {}).get('newly_blocked')
+                    if idle_new:
+                        log.warning('JITK Touch 1 idle domain source blocked: domain=%s source=%s code=%s stage=%s',
+                                    idle.get('domain'),idle_new['source_key'],idle_new['code'],idle_new['stage'])
                 idle_turn+=1
             # A single failed source is now skipped; healthy pending sources
             # may remain, so take the next one promptly. Only "blocked" without

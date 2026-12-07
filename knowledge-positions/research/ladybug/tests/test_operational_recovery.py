@@ -116,6 +116,38 @@ def blocked_source(state):
         k.close()
 
 
+def idle_domain_holds(state):
+    """Background Touch 1 on an idle managed domain keeps its source skips."""
+    anchor=native(state,'idleanchor','idleanchor','# Anchor\n\nAnchor evidence.\n')
+    path=state/'databases'/'idlechg'/'idlechg.lbdb'; path.parent.mkdir(parents=True)
+    root=path.parent/'sources'; root.mkdir()
+    (root/'a.md').write_text('# A\n\n'+'Alpha fact.\n\n'*30); (root/'b.md').write_text('# B\n\n'+'Beta fact.\n\n'*30)
+    k=Kit(path,root,'idlechg',admin=True)
+    try: assert k.scan()['status']=='complete'
+    finally: k.close()
+    (root/'a.md').write_text('# A\n\nChanged after admission.\n')
+    k=Kit(anchor,None,None,allow_create=False)
+    try:
+        ws=Workspace(k); seam=Seam(k); results=[]
+        for _ in range(40):
+            seam.touch1_idle_retry.clear()  # do not wait out the domain retry
+            r=ws.touch1_idle_step(seam)
+            if r is not None: results.append(r)
+            elif results and results[-1].get('state')!='working': break
+        worker=seam.touch1_idle_workers['idlechg']
+        assert 'a.md' in worker.blocked and sum(n for (key,_,_),n in worker.attempts.items() if key=='a.md')==1,(worker.blocked,worker.attempts)
+        logged=[r for r in results if r.get('newly_blocked') and r.get('domain')=='idlechg']
+        assert len(logged)==1 and logged[0]['newly_blocked']['source_key']=='a.md',logged
+    finally:
+        k.close()
+    k=Kit(path,root,'idlechg',admin=True)
+    try:
+        pending=k.q("MATCH (n:JItem) WHERE n.active=true AND n.touch=0 AND n.deterministicAssessment IS NULL RETURN n.sourceKey,count(n)")
+        assert all(key=='a.md' for key,_ in pending),pending  # the healthy source was fully assessed
+    finally:
+        k.close()
+
+
 def fusion_and_positions(state):
     root=state/'fuse'; root.mkdir()
     body='# Turbine\n\n'+''.join(f'Turbine blade note {n}.\n\n' for n in range(8))
@@ -128,6 +160,11 @@ def fusion_and_positions(state):
         out=seam.invoke('search',{'scope':scope,'query':'a.md','method':'hybrid','options':{'methods':['structural'],'limit':50}})
         weights={round(r['signals']['structural']['fusion_contribution'],9) for r in out['data']['results']}
         assert len(out['data']['results'])>1 and len(weights)==1,(len(out['data']['results']),weights)
+        # Each method's total reciprocal-rank weight is preserved exactly.
+        n=out['data']['context']['method_hits']['structural']
+        total=sum(r['signals']['structural']['fusion_contribution'] for r in out['data']['results'])
+        if n==len(out['data']['results']):
+            assert abs(total-sum(1/(r+1) for r in range(n)))<1e-9,(total,n)
         # Ranked source-root hits carry the finest containing canonical KPs.
         hits=seam.invoke('search',{'scope':scope,'query':'turbine blade note','method':'ranked','options':{'limit':5}})
         if hits['outcome']=='running':
@@ -203,6 +240,7 @@ def main():
             candidate_verification(state)
             blocked_source(state)
             fusion_and_positions(state)
+            idle_domain_holds(state)
             routing(state)
         finally:
             for k,v in save.items():

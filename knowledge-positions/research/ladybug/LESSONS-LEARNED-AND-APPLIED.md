@@ -298,3 +298,8 @@ These are confirmed from code and live owner evidence. Applied without resets, n
 - **Expansive behavior was preserved.** Passages that echo an earlier query rank first under the legacy vector. That is mathematically correct and is not filtered.
 - **"Could not find it in JITK".** In the right domain (`jitk-release-assurance`), `ranked` and `fuzzy` place the personas file first.
   - The live failure came from querying the wrong domain first, plus the routing wait behind maintenance (fixed above), plus path crowding in semantic results.
+
+**Correction (Red Team Mini, same day).** Three points in the addendum above were wrong or incomplete:
+- "Fractional ranking" (1/average rank) did not preserve each method's total weight. Twenty tied hits summed to 1.08 instead of 3.60. Applied instead: each tied group gets the mean of its own reciprocal ranks, so totals are exact.
+- The idle-domain Touch 1 path built a fresh Worker after every blocked batch. That defect existed before this PR, and it meant idle domains still re-read changed originals every cycle. Applied: one Worker per idle domain for the owner's lifetime, with newly blocked idle sources logged once.
+- `answer` silently accepted `verification:"candidate"`. It is now search-only.

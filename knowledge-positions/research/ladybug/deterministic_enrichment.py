@@ -183,12 +183,13 @@ class Worker:
                 del self.blocked[key]; self.block_reasons.pop(key,None)
     def blocked_summary(self):
         now=monotonic(); rows=[]
-        for key in sorted(self.blocked)[:BLOCKED_REPORT_LIMIT]:
+        active=sorted(k for k,until in self.blocked.items() if until>now)
+        for key in active[:BLOCKED_REPORT_LIMIT]:
             reason=self.block_reasons.get(key,{})
             rows.append({'source_key':key,'code':reason.get('code','unknown'),'stage':reason.get('stage','unknown'),
                          'retry':'after_rescan_or_backoff' if reason.get('code')=='source_changed' else 'after_seconds',
                          'retry_in_seconds':max(0,round(self.blocked[key]-now))})
-        return {'count':len(self.blocked),'sources':rows,'truncated':len(self.blocked)>BLOCKED_REPORT_LIMIT}
+        return {'count':len(active),'sources':rows,'truncated':len(active)>BLOCKED_REPORT_LIMIT}
     def prepare(self,k,key,version,ref):
         from jitk_ladybug import identity, sha
         if ref!=identity(k.authority,key,version,'native','source'):

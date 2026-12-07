@@ -370,6 +370,8 @@ class Workspace:
         from time import monotonic
         names=self.names()
         seam.touch1_idle_retry={name:until for name,until in seam.touch1_idle_retry.items() if name in names and until>monotonic()}
+        workers=seam.__dict__.setdefault('touch1_idle_workers',{})
+        for gone in [n for n in workers if n not in names]: del workers[gone]
         prior=seam.touch1_idle_path
         if prior in names:
             i=names.index(prior)
@@ -386,14 +388,21 @@ class Workspace:
                 with self.idle_lock, self.idle_kit(path) as kit:
                     if kit.authority!=path.stem or kit.authority==self.anchor.authority:
                         continue
-                    if seam.touch1_idle_path!=name:
-                        seam.touch1_idle_worker=Worker()
-                        seam.touch1_idle_path=name
-                    result=seam.touch1_idle_worker.step(kit)
+                    # One Worker per idle domain for the owner's lifetime, so its
+                    # source skips and backoff survive between batches (a fresh
+                    # Worker re-read every known-changed original each cycle).
+                    workers=seam.__dict__.setdefault('touch1_idle_workers',{})
+                    worker=workers.setdefault(name,Worker())
+                    seam.touch1_idle_worker=worker; seam.touch1_idle_path=name
+                    result=worker.step(kit)
                     if result['state']=='working': return result
+                    # Free the prepared original while the domain is idle.
+                    worker.context=None
                     if result['state']=='blocked': seam.touch1_idle_retry[name]=monotonic()+60
                     seam.touch1_idle_path=None
-                    seam.touch1_idle_worker=Worker()
+                    if result.get('newly_blocked') or result.get('error'):
+                        # Returned so owner_touch1 logs the newly blocked source once.
+                        return {**result,'domain':name}
             except (WorkspaceError,ValueError,OSError,RuntimeError):
                 continue
         return None

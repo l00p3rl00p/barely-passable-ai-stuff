@@ -196,11 +196,13 @@ The failure envelope carries `data.failure` with `phase`, `exception` and `categ
 - `status_ladybug` → `data.deterministic_enrichment.blocked` lists each skipped source: `code`, `stage` (`touch1` or `profile_backfill`) and `retry`.
 - `source_changed` shows `retry: after_rescan_or_backoff`. The original no longer matches the admitted version.
   - Re-verification backs off: 60 s, doubling, up to 1 h, instead of a full download and parse every minute.
-  - A reverted or fixed original heals at the next attempt.
+  - A reverted or fixed original heals at its next backoff attempt, at most 1 h later.
+  - The same holds for idle managed domains: each keeps its own skips for the owner's lifetime.
   - A rescan that publishes a new admitted version releases the skip at once.
   - Skips live in memory: after an owner restart, each changed original is read once more.
 - A mutable locator (a `/main/` branch or a docs website) that changed upstream needs an explicit scoped `rescan_ladybug` by the operator. Commit-pinned locators reject changed content by design.
 - Other codes retry after 60 s.
+- A newly blocked source in an idle domain is logged once as `JITK Touch 1 idle domain source blocked`.
 
 **Candidate discovery without original reads.**
 - `search_ladybug` with `method:"hybrid"` and `options:{"methods":["semantic_vector","ngram_vector","exact"],"verification":"candidate"}` returns KPs from indexed native records only. You get `currency:"unverified"`, locator and kind, and `data.verification.originals_read:false`.
@@ -212,7 +214,7 @@ The failure envelope carries `data.failure` with `phase`, `exception` and `categ
 - It now also carries `positions`: up to 8 existing KPs from the same source version, `contains_evidence` first (finest first), then `overlaps_evidence` in source order.
 - Use these IDs with `get`, `resolve`, `neighbors` or `native_working_set`.
 
-**Hybrid fusion ties.** Positions with identical raw scores in one method now share the average of their rank positions, so equal similarity gets equal weight. Each method's total weight is unchanged.
+**Hybrid fusion ties.** Positions with identical raw scores in one method now share the mean of their own reciprocal-rank weights, so equal similarity gets equal weight and each method's total weight is exactly preserved.
 
 **Background hybrid.** A hybrid search whose methods include `ranked` (the default set does) now returns a `hybrid-search-…` job instead of blocking until the transport times out. Poll it with `options.cursor` set to the returned cursor, keeping the same scope, query, method and options. `answer_ladybug` remains synchronous.
 

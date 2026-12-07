@@ -171,7 +171,10 @@ def main():
     emit("configuration",{"owners":len(rows),"errors":problems,
         "duplicate_ports":[n for n,c in collections.Counter(x["port"] for x in rows).items() if c>1],
         "duplicate_databases":[n for n,c in collections.Counter(x["database"] for x in rows).items() if c>1]})
-    if not rows: return 2
+    if not rows:
+        # The final readout line is always emitted, including with no owners.
+        emit("readout",{"owners":{},"note":"no managed owner configured for this installation","kp_discovery":"not_run"})
+        return 2
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         direct=list(pool.map(lambda o:inspect(o,a.kp,a.query,a.timeout,a.source_filter),rows))
     for result in direct: emit("direct_owner",result)
@@ -200,7 +203,9 @@ def main():
                 "options":{"methods":["semantic_vector","ngram_vector","vector","exact"],"verification":"candidate","limit":20}},a.timeout,target=target)
             d=r.get("data",{})
             hits=d.get("results",[]) if isinstance(d.get("results"),list) else []
-            candidates[project]=hits
+            # Readout distinguishes a failed probe from an empty result.
+            candidates[project]={"returned":len(hits)} if not (r.get("error") or r.get("errors")) else \
+                {"error":r.get("error") or [e.get("code") for e in r.get("errors",[])],"outcome":r.get("outcome")}
             emit("kp_candidate_discovery",compact(r)|{"project":project,"via":via["project"],"verification":d.get("verification"),
                 "returned":len(hits),"limitations":d.get("coverage",{}).get("limitations"),
                 "top":[{"id":h.get("id"),"score":round(h.get("score",0),4),"methods":h.get("matched_methods"),
@@ -243,7 +248,7 @@ def main():
             "blocked_sources":blocked.get("count"),"blocked_codes":sorted({x.get("code") for x in (blocked.get("sources") or [])}),
             "profiles_pending":{m:c.get("pending") for m,c in (e.get("profiles") or {}).items()}})
     emit("readout",{"owners":readout,"workspace_catalog":catalog_state,"workspace_route":route_state,
-        "kp_discovery":{p:len(h) for p,h in candidates.items()} or "not_requested"})
+        "kp_discovery":candidates or "not_requested"})
     emit("finished",{"audit_requested":a.audit,"resolve_requested":a.resolve})
     return 0
 

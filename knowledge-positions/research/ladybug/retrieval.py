@@ -409,19 +409,20 @@ def search(k,query,method,options):
     else:
         for m in methods:
             hits=base(m); method_counts[m]=len(hits)
-            # Reciprocal-rank contributions use fractional ranks: positions
-            # with identical raw scores share the average of the ranks they
-            # occupy, so equal similarity never receives unequal weight from
-            # identity order (e.g. nine tied vector scores previously spread
-            # 1/12..1/20), and each method's total weight is unchanged.
-            ranks_for=[0.0]*len(hits); start=0
+            # Tied raw scores share equal reciprocal-rank weight: each tied
+            # group receives the mean of its own 1/rank values, so equal
+            # similarity never gets unequal weight from identity order (nine
+            # tied vector scores previously spread 1/12..1/20) and each
+            # method's total weight is exactly preserved.
+            weights=[0.0]*len(hits); start=0
             while start<len(hits):
                 end=start
                 while end+1<len(hits) and hits[end+1][1]==hits[start][1]: end+=1
-                for r in range(start,end+1): ranks_for[r]=(start+end)/2+1
+                share=sum(1/(r+1) for r in range(start,end+1))/(end-start+1)
+                for r in range(start,end+1): weights[r]=share
                 start=end+1
             for rank,(i,score) in enumerate(hits):
-                accept(i,1/ranks_for[rank] if method=='hybrid' else score,m,score)
+                accept(i,weights[rank] if method=='hybrid' else score,m,score)
         view=None
         if options.get('hops',0):
             view=[]
