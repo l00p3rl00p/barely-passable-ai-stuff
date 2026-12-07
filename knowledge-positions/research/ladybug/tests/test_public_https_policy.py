@@ -34,6 +34,8 @@ class PublicHTTPSLocatorTests(unittest.TestCase):
                 'https://user:secret@www.rfc-editor.org/rfc/rfc9110.html',
                 'https://www.rfc-editor.org/rfc/rfc9110.html?token=secret',
                 'https://www.rfc-editor.org/rfc/rfc9110.html#section',
+                'https://www.rfc-editor.org/rfc/rfc9110.html?',
+                'https://www.rfc-editor.org/rfc/rfc9110.html#',
                 'https://@www.rfc-editor.org/rfc/rfc9110.html',
                 'https://www.rfc-editor.org\\@localhost/rfc/rfc9110.html',
                 'http://www.rfc-editor.org/rfc/rfc9110.html',
@@ -105,6 +107,17 @@ class PublicHTTPSLocatorTests(unittest.TestCase):
                 with acquire('https://raw.githubusercontent.com/org/repo/'+'a'*40+'/file.md'): pass
             reader.assert_not_called()
 
+    def test_response_integrity_failure_cannot_trigger_original_reader_fallback(self):
+        for reason in ('source_response_invalid','source_response_incomplete'):
+            with self.subTest(reason=reason), \
+                    patch.dict(os.environ,{'JITK_LADYBUG_REMOTE_HOSTS':'raw.githubusercontent.com','JITK_LADYBUG_SOURCE_READERS':''}), \
+                    patch('remote_sources.direct_https',side_effect=AccessFailure(reason)), \
+                    patch('native_observations.acquire_source') as reader:
+                with self.assertRaises(AccessFailure) as error:
+                    with acquire('https://raw.githubusercontent.com/org/repo/'+'a'*40+'/file.md'): pass
+                self.assertEqual(error.exception.details['reason'],reason)
+                reader.assert_not_called()
+
     def test_dns_deadline_and_recovery_no_connection_after_timeout(self):
         started=threading.Event(); release=threading.Event(); finished=threading.Event()
         def stalled(*args,**kwargs):
@@ -152,6 +165,94 @@ class PublicHTTPSLocatorTests(unittest.TestCase):
             end=time.monotonic()+1
             while len(finished)<len(started) and time.monotonic()<end: time.sleep(.005)
             self.assertEqual(len(finished),len(started))
+
+    def test_socket_allocation_after_expiry_cannot_start_tcp(self):
+        # Control allocation timing, not the actual TCP destination. The
+        # listener must see no connection when the timer fired during allocation.
+        with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as listener:
+            listener.bind(('127.0.0.1',0)); listener.listen(2); listener.settimeout(.25)
+            address=listener.getsockname(); port=address[1]
+            allocating=threading.Event(); expired=threading.Event(); release=threading.Event()
+            real_socket=socket.socket; real_expire=DestinationBoundHTTPS.expire
+            def delayed(*args,**kwargs):
+                allocating.set(); release.wait(2)
+                return real_socket(*args,**kwargs)
+            def observe(conn):
+                real_expire(conn); expired.set()
+            def request():
+                with self.assertRaises(AccessFailure) as error:
+                    direct_https(f'https://localhost:{port}/late',100)
+                self.assertEqual(error.exception.details['reason'],'source_request_timeout')
+            try:
+                with patch.dict(os.environ,{'JITK_LADYBUG_REMOTE_HOSTS':f'localhost:{port}'}), \
+                        patch.object(remote_sources,'SOURCE_REQUEST_TIMEOUT_SECONDS',.2), \
+                        patch.object(DestinationBoundHTTPS,'expire',observe), \
+                        patch('socket.getaddrinfo',return_value=[(socket.AF_INET,socket.SOCK_STREAM,socket.IPPROTO_TCP,'',address)]), \
+                        patch('socket.socket',side_effect=delayed):
+                    with ThreadPoolExecutor(max_workers=1) as pool:
+                        result=pool.submit(request)
+                        try:
+                            self.assertTrue(allocating.wait(1))
+                            self.assertTrue(expired.wait(1))
+                        finally: release.set()
+                        result.result(timeout=2)
+                with self.assertRaises(TimeoutError):
+                    remote,_=listener.accept(); remote.close()
+            finally: release.set()
+
+    def test_complete_http_framing_over_real_tls(self):
+        bodies={
+            '/exact':(b'Content-Length: 7\r\n',b'content'),
+            '/duplicate-exact':(b'Content-Length: 7\r\nContent-Length: 7\r\n',b'content'),
+            '/short':(b'Content-Length: 25\r\n',b'partial'),
+            '/conflict':(b'Content-Length: 7\r\nContent-Length: 25\r\n',b'partial'),
+            '/malformed':(b'Content-Length: seven\r\n',b'partial'),
+            '/malformed-field':(b'Content-Length : 25\r\n',b'partial'),
+            '/hidden-length':(b'Foo : bar\r\nContent-Length: 25\r\n',b'partial'),
+            '/negative-length':(b'Content-Length: -1\r\n',b'content'),
+            '/signed-length':(b'Content-Length: +7\r\n',b'content'),
+            '/ambiguous':(b'Content-Length: 7\r\nTransfer-Encoding: chunked\r\n',b'7\r\ncontent\r\n0\r\n\r\n'),
+            '/unsupported-encoding':(b'Transfer-Encoding: gzip, chunked\r\n',b'7\r\ncontent\r\n0\r\n\r\n'),
+            '/duplicate-encoding':(b'Transfer-Encoding: identity\r\nTransfer-Encoding: chunked\r\n',b'7\r\ncontent\r\n0\r\n\r\n'),
+            '/chunked':(b'Transfer-Encoding: chunked\r\n',b'7\r\ncontent\r\n0\r\n\r\n'),
+            '/chunk-short':(b'Transfer-Encoding: chunked\r\n',b'7\r\npart'),
+            '/chunk-no-end':(b'Transfer-Encoding: chunked\r\n',b'7\r\ncontent\r\n'),
+            '/close':(b'',b'content'),
+            '/oversized':(b'Content-Length: 101\r\n',b'x'*101),
+        }
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self,*args): pass
+            def do_GET(self):
+                headers,body=bodies[self.path]
+                try: self.connection.sendall(b'HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: text/plain\r\n'+headers+b'\r\n'+body)
+                except OSError: pass
+        with tempfile.TemporaryDirectory() as d:
+            cert=Path(d)/'cert.pem'; key=Path(d)/'key.pem'
+            subprocess.run(['openssl','req','-x509','-nodes','-newkey','rsa:2048','-keyout',str(key),'-out',str(cert),'-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost'],check=True,capture_output=True)
+            server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
+            tls=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); tls.load_cert_chain(cert,key)
+            server.socket=tls.wrap_socket(server.socket,server_side=True)
+            thread=threading.Thread(target=server.serve_forever,daemon=True); thread.start()
+            base=f'https://localhost:{server.server_port}'
+            try:
+                with patch.dict(os.environ,{'JITK_LADYBUG_REMOTE_HOSTS':f'localhost:{server.server_port}','SSL_CERT_FILE':str(cert)}):
+                    for path in ('/exact','/duplicate-exact','/chunked','/close'):
+                        with self.subTest(path=path):
+                            self.assertEqual(direct_https(base+path,100),(b'content','text/plain'))
+                    for path,reason in (('/short','source_response_incomplete'),('/chunk-short','source_response_incomplete'),
+                                        ('/chunk-no-end','source_response_incomplete'),('/conflict','source_response_invalid'),
+                                        ('/malformed','source_response_invalid'),('/ambiguous','source_response_invalid'),
+                                        ('/malformed-field','source_response_invalid'),('/hidden-length','source_response_invalid'),
+                                        ('/negative-length','source_response_invalid'),('/signed-length','source_response_invalid'),
+                                        ('/unsupported-encoding','source_response_invalid'),('/duplicate-encoding','source_response_invalid'),
+                                        ('/oversized','source_too_large')):
+                        with self.subTest(path=path):
+                            with self.assertRaises(AccessFailure) as error:
+                                direct_https(base+path,100)
+                            self.assertEqual(error.exception.details['reason'],reason)
+                    self.assertEqual(direct_https(base+'/exact',100),(b'content','text/plain'))
+            finally:
+                server.shutdown(); server.server_close(); thread.join(timeout=2)
 
     def test_absolute_deadline_interrupts_real_tls_header_and_body_trickle(self):
         class Handler(http.server.BaseHTTPRequestHandler):

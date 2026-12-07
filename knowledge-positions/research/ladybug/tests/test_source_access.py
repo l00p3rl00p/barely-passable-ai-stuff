@@ -20,12 +20,12 @@ async def main():
         root=Path(d); original=root/'evidence.md'
         original.write_text('# Original evidence\n\nThe amber source checker preserves the exact northern passage.\n')
         expected='sha256:'+hashlib.sha256(original.read_bytes()).hexdigest()
-        entered=threading.Event(); released=threading.Event(); reads=[]
+        entered=threading.Event(); released=threading.Event(); deny_original=threading.Event(); reads=[]
         token='Basic '+base64.b64encode(b'local-reader:fixture-password').decode()
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self,*_): pass
             def do_GET(self):
-                if self.headers.get('Authorization')!=token or self.path=='/denied.md':
+                if self.headers.get('Authorization')!=token or self.path=='/denied.md' or deny_original.is_set():
                     self.send_response(401); self.end_headers(); return
                 if self.path!='/evidence.md':
                     self.send_response(404); self.end_headers(); return
@@ -107,6 +107,25 @@ async def main():
                     assert search['data']['results'],search
                     result=await call('resolve',{'scope':scope,'id':search['data']['results'][0]['id']})
                     assert result['outcome']=='completed' and result['data']['source']['version']==expected,result
+                    kp=search['data']['results'][0]['id']
+                    deny_original.set()
+                    try:
+                        denied=await call('resolve',{'scope':scope,'id':kp})
+                        assert denied['outcome']=='failed' and denied['errors'][0]['code']=='source_inaccessible',denied
+                        assert denied['data']['access']['reason']=='source_reader_failed',denied
+                        assert 'source' not in denied['data'] and 'bytes_base64' not in denied['data'],denied
+                        assert 'fixture-password' not in json.dumps(denied),denied
+                        got=await call('get',{'scope':scope,'id':kp})
+                        assert got['outcome']=='completed' and got['data']['source_status']=='source_inaccessible',got
+                        assert got['data']['access']['reason']=='source_reader_failed',got
+                        answer=await call('answer',{'scope':scope,'question':{'kind':'resolve','id':kp}})
+                        assert answer['outcome']=='failed' and answer['errors'][0]['code']=='source_inaccessible',answer
+                        assert answer['data']['access']['reason']=='source_reader_failed',answer
+                        rows=(await call('list_sources',{'scope':scope}))['data']['sources']
+                        assert len(rows)==1 and rows[0]['version']==expected,rows
+                    finally: deny_original.clear()
+                    restored=await call('resolve',{'scope':scope,'id':kp})
+                    assert restored['outcome']=='completed' and restored['data']['source']['version']==expected,restored
                     original.write_text(original.read_text()+'Changed original\n')
                     changed=await call('scan',args); assert changed['outcome']=='partial' and changed['data']['receipt']['failures'][0]['error']=='source_changed',changed
                     assert (await call('list_sources',{'scope':scope}))['data']['sources'][0]['version']==expected

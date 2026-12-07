@@ -40,6 +40,10 @@ ACCESS_ACTIONS={
     'http_error':'Check the original source and provider availability.',
     'source_network_error':'Check source connectivity in the owner process.',
     'source_request_timeout':'Check source availability and retry the exact original; the request deadline expired.',
+    'source_response_invalid':'Check the original provider response framing; retry only the exact original.',
+    'source_response_incomplete':'Check the original provider response completeness; retry only the exact original.',
+    'dropbox_read_access_unconfigured':'Configure the intended database read-only Dropbox authorization in the owner context.',
+    'dropbox_read_access_unavailable':'Check the existing database-bound Dropbox authorization and provider availability.',
 }
 class AccessFailure(ValueError):
     def __init__(self,reason,http_status=None):
@@ -49,7 +53,14 @@ class AccessFailure(ValueError):
         if type(http_status) is int: self.details['http_status']=http_status
 
 def failure_details(error):
-    return {'access':error.details} if isinstance(error,AccessFailure) else {}
+    if isinstance(error,AccessFailure): return {'access':dict(error.details)}
+    # Preserve the two established Dropbox codes without echoing arbitrary
+    # exception text, provider payloads, credentials, or file paths.
+    if isinstance(error,ValueError) and len(error.args)==1 and type(error.args[0]) is str:
+        reason=error.args[0]
+        if reason in ('dropbox_read_access_unconfigured','dropbox_read_access_unavailable'):
+            return {'access':AccessFailure(reason).details}
+    return {}
 def default_mode():
     mode=os.environ.get('JITK_LADYBUG_SOURCE_MODE','ingest')
     if mode not in MODES: raise ValueError('invalid remote source mode')
@@ -114,7 +125,7 @@ def extractor_key(url,key,parser_hint=None):
     raise ValueError('corrupt_record')
 
 def https_url(url):
-    if not isinstance(url,str) or url.strip()!=url or any(ord(c)<33 or ord(c)==127 for c in url) or '\\' in url:
+    if not isinstance(url,str) or url.strip()!=url or any(ord(c)<33 or ord(c)==127 for c in url) or any(c in url for c in ('\\','?','#')):
         raise AccessFailure('source_locator_invalid')
     try:
         u=urlsplit(url); port=u.port
@@ -201,6 +212,10 @@ class DestinationBoundHTTPS(http.client.HTTPSConnection):
         if transport is not None:
             try: transport.shutdown(socket.SHUT_RDWR)
             except OSError: pass
+            # shutdown on an unconnected socket can fail without disabling
+            # connect(). Close it as well so expiry wins before TCP starts.
+            try: transport.close()
+            except OSError: pass
 
     def endpoints(self):
         if not _DNS_SLOTS.acquire(timeout=self.remaining()):
@@ -234,11 +249,14 @@ class DestinationBoundHTTPS(http.client.HTTPSConnection):
                 raise AccessFailure('source_destination_forbidden')
         last_error=None
         for family,socktype,proto,_,address in endpoints:
-            remaining=self.remaining()
+            self.remaining()
             sock=socket.socket(family,socktype,proto)
             self._transport=sock
             try:
-                sock.settimeout(remaining)
+                # Allocation can straddle expiry; publish the socket first,
+                # then check a fresh budget rather than the pre-allocation one.
+                sock.settimeout(self.remaining())
+                self.remaining()
                 # connect() receives the validated sockaddr, never the hostname.
                 sock.connect(address)
                 if ipaddress.ip_address(sock.getpeername()[0])!=ipaddress.ip_address(address[0]):
@@ -255,6 +273,30 @@ class DestinationBoundHTTPS(http.client.HTTPSConnection):
         self.remaining()
         raise AccessFailure('source_network_error') from last_error
 
+def complete_response_body(response,cap):
+    lengths=response.headers.get_all('Content-Length',[])
+    encodings=response.headers.get_all('Transfer-Encoding',[])
+    expected=None
+    if encodings:
+        # The HTTP parser only decodes chunked framing. Reject ambiguous or
+        # unsupported framing rather than treating encoded bytes as originals.
+        if lengths or len(encodings)!=1 or encodings[0].strip().lower()!='chunked' or not response.chunked:
+            raise AccessFailure('source_response_invalid')
+    elif lengths:
+        try:
+            if any(not re.fullmatch(r'[0-9]+',value.strip()) for value in lengths): raise ValueError
+            expected=int(lengths[0].strip())
+            if any(int(value.strip())!=expected for value in lengths) or response.length!=expected: raise ValueError
+        except ValueError: raise AccessFailure('source_response_invalid') from None
+        if expected>cap: raise AccessFailure('source_too_large')
+    try: raw=response.read(cap+1)
+    except http.client.IncompleteRead: raise AccessFailure('source_response_incomplete') from None
+    if len(raw)>cap: raise AccessFailure('source_too_large')
+    # Bounded HTTPResponse.read() may return a positive short read without
+    # IncompleteRead. Never publish such bytes as the authoritative original.
+    if expected is not None and len(raw)!=expected: raise AccessFailure('source_response_incomplete')
+    return raw
+
 def direct_https(url,cap):
     u=https_url(url)
     conn=None; timer=None
@@ -266,14 +308,16 @@ def direct_https(url,cap):
         conn.request('GET',u.path or '/',headers={'User-Agent':'JITK-Ladybug/0.5','Accept-Encoding':'identity'})
         with conn.getresponse() as response:
             conn.remaining()
+            # Malformed field syntax can cause http.client's header parser to
+            # ignore the declared framing, including subsequent valid fields.
+            if response.headers.defects: raise AccessFailure('source_response_invalid')
             if response.status!=200:
                 status=response.status
                 reason='http_access_denied' if status in (401,403) else 'http_not_found_or_denied' if status==404 else 'http_redirect_refused' if 300<=status<400 else 'http_error'
                 raise AccessFailure(reason,status)
             media_type=response.headers.get('Content-Type','').split(';',1)[0].strip().lower()
-            raw=response.read(cap+1)
+            raw=complete_response_body(response,cap)
             conn.remaining()
-        if len(raw)>cap: raise AccessFailure('source_too_large')
         return raw,media_type
     except AccessFailure:
         if conn is not None and conn.timed_out(): raise AccessFailure('source_request_timeout') from None
