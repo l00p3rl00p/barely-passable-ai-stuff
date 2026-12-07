@@ -353,3 +353,16 @@ Same copy, old then fixed code: 534 s and 7.7 GB peak footprint became about 275
 - One database holds a Dropbox access token with no refresh token. Dropbox access tokens are short-lived, so expiry is the likely cause (inferred); it needs access provisioned again.
 
 **Probe note.** Auditing private raw GitHub sources needs the owner's `JITK_LADYBUG_REMOTE_HOSTS`. Without it they all read as `source_inaccessible`, which says nothing about the database.
+
+### Follow-up — live logs, warm owner and nightly Refresh (2026-12-07)
+
+JITK retrieval led to the 0.6.30 connection-lifetime lesson and the 2026-12-01 status-audit lesson; both were checked against current source. Every `COPY` caller still runs inside a scoped bulk transaction.
+
+- **Observed in the two owner logs** (named by log file hash prefix): every scheduled Refresh line found is `unknown` / `unknown_outcome` (`0dcf`: 6; `4f00`: 5). Those lines have no `failure=` field, so they come from earlier builds and their cause is not recorded. `status` and `maintain` failures with `phase=audit_snapshot category=native_buffer_pool_exhausted` appear at `0dcf` lines 35214 and 35231 and `4f00` lines 4546, 4597, 4614 and 4623. The log does not name the database.
+- **Checkpoint "buffer pool is full" warnings** (`0dcf` lines 8895–9045, WAL 134–143 MB) are interleaved with a message the installed build no longer prints, so an earlier build wrote them. On a disposable copy, 476 real Touch 1 steps with this code checkpointed twice at the 128 MB threshold without a warning. Not reproduced; root cause still unknown, and nothing here changes that path.
+- **Warm owner:** after those steps, in the same process, the full audit completed: 521,710 records, only `source_changed` (57,874), 123 s, about 2 GB peak resident memory. An audit with concurrent search traffic was not tested.
+- **Applied:** a failed or unrunnable idle-domain Refresh was logged only at INFO with no database name. It is now a warning with database, outcome and error code. With two owners sweeping the same idle domains, expect `database_busy` warnings; they are accurate.
+
+**Also open:**
+- A Refresh that fails while reading for the audit has written nothing, yet reports `unknown_outcome` ("reconcile before retry"). Changing intent and receipt semantics was left out of this change.
+- Profile backfill retries an inaccessible source at a fixed interval and logs it as newly blocked each time; only `source_changed` backs off.
