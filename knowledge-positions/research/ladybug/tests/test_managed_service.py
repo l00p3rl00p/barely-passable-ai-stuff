@@ -9,7 +9,7 @@ from unittest.mock import patch
 from subprocess import CompletedProcess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from managed_service import Service
+from managed_service import Service, OWNER_EXIT_TIMEOUT, OWNER_RELEASE_TIMEOUT
 
 with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'HOME': tmp}):
     state = Path(tmp) / 'installation'
@@ -30,12 +30,14 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'HOME': tmp})
             if platform == 'darwin':
                 config = plistlib.loads(service.path.read_bytes())
                 assert config['KeepAlive'] and config['ThrottleInterval'] == 10
+                assert config['ExitTimeOut'] == OWNER_EXIT_TIMEOUT
                 assert config['ProgramArguments'] == [str(state/'bin/jitk-ladybug'), 'shared-service', str(port)]
                 assert config['EnvironmentVariables']['JITK_DB'] == str(db)
                 assert config['StandardOutPath'] == config['StandardErrorPath']
             else:
                 config = service.path.read_text()
                 assert 'KillMode=control-group' in config and 'RestartSec=10' in config
+                assert f'TimeoutStopSec={OWNER_EXIT_TIMEOUT}' in config
                 assert 'Restart=always' in config and 'StartLimitBurst=5' in config
             service.stop()
             assert db.read_bytes() == b'preserved'
@@ -61,6 +63,7 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
 # Upgrade persists explicit settings on the selected owner and never inherits
 # those settings on other restarted database owners.
 from managed_service import configured_environment
+from model_artifact import MODEL_DIGEST, model_path
 with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
     state=Path(t)/'state'; state.mkdir()
     a=state/'a.lbdb'; b=state/'b.lbdb'; a.touch(); b.touch()
@@ -74,7 +77,7 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
             readers_b='{"other.example":{"argv":["curl","{url}"]}}'
             with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'0','JITK_LADYBUG_REMOTE_HOSTS':'other.example','JITK_LADYBUG_SOURCE_READERS':readers_b,'JITK_LADYBUG_QUERY_TIMEOUT_MS':'80000','JITK_LADYBUG_QUERY_PROFILE':'0'}):
                 other.start(p)
-            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'1','JITK_LADYBUG_REMOTE_HOSTS':'one.example,two.example','JITK_LADYBUG_SOURCE_READERS':readers_a,'JITK_LADYBUG_QUERY_TIMEOUT_MS':'45000','JITK_LADYBUG_QUERY_PROFILE':'1'}):
+            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'1','JITK_LADYBUG_REMOTE_HOSTS':'one.example,two.example','JITK_LADYBUG_SOURCE_READERS':readers_a,'JITK_LADYBUG_QUERY_TIMEOUT_MS':'45000','JITK_LADYBUG_QUERY_PROFILE':'1','JITK_LADYBUG_MODEL_PATH':str(model_path(state)),'JITK_LADYBUG_MODEL_DIGEST':MODEL_DIGEST}):
                 owner.start(p)
                 other.start(p,inherit_policy=False)
             assert configured_environment(other.path,other.mac)['JITK_MCP_WORKSPACE']=='0'
@@ -84,6 +87,10 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
             assert configured_environment(other.path,other.mac)['JITK_LADYBUG_QUERY_PROFILE']=='0'
             assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_QUERY_TIMEOUT_MS']=='45000'
             assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_QUERY_PROFILE']=='1'
+            for service in (owner,other):
+                env=configured_environment(service.path,service.mac)
+                assert env['JITK_LADYBUG_MODEL_PATH']==str(model_path(state))
+                assert env['JITK_LADYBUG_MODEL_DIGEST']==MODEL_DIGEST
             with patch.dict(os.environ,{},clear=True):
                 owner.start(p)
             assert configured_environment(owner.path,owner.mac)['JITK_MCP_WORKSPACE']=='1'
@@ -157,7 +164,7 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
             lock=Path(str(a)+'.lock'); lock.touch(); original=lock.stat().st_ino
             with socket.socket() as listener:
                 listener.bind(('127.0.0.1',ports[0])); listener.listen()
-                with patch('managed_service.time.monotonic',side_effect=[0,31]):
+                with patch('managed_service.time.monotonic',side_effect=[0,OWNER_RELEASE_TIMEOUT+1]):
                     try: owner.stop()
                     except RuntimeError as e: assert 'port_released=False' in str(e)
                     else: raise AssertionError('active listener ignored')

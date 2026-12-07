@@ -4,6 +4,8 @@ import hashlib
 import json
 import secrets
 import stat
+import sys
+import signal
 from pathlib import Path
 
 
@@ -81,11 +83,21 @@ def serve_shared(db, root, authority, port):
     from jitk_ladybug import Kit
     from mcp_seam import serve_http
     kit = Kit(db, root, authority)
+    # Uvicorn restores and re-raises SIGTERM after its graceful lifespan.
+    # Convert that final signal into normal Python unwinding so the owning
+    # connection and advisory lock are explicitly closed, not just OS-reaped.
+    def terminate(signum, frame):
+        raise SystemExit(128 + signum)
+    previous = signal.signal(signal.SIGTERM, terminate)
     try:
         os.environ['JITK_MCP_TOKEN'] = token_for(db, create=True)
         serve_http(kit, port, binding=database_binding(db))
     finally:
-        kit.close()
+        try:
+            kit.close()
+            print('JITK shutdown: database closed', file=sys.stderr, flush=True)
+        finally:
+            signal.signal(signal.SIGTERM, previous)
 
 
 def check_shared(db, port, *, require_exact_release=True):
