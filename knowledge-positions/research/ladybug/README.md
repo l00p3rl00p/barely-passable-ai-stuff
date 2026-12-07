@@ -27,6 +27,8 @@ jitk-ladybug databases
 jitk-ladybug service-status
 ```
 
+For authorized physical database reconstruction without a software reinstall: `JITK_DB=jitk-knowledge jitk-ladybug rebuild-database --confirm`. See the runbook for resumable source admission and recovery of interrupted older rebuilds.
+
 The default database starts as `jitk-knowledge.lbdb`; the operator can choose another existing domain using `jitk-ladybug set-default NAME`. The installer never silently switches or renames an existing domain. The local command runs the installed CLI; in a shared deployment use the registered MCP connection for normal work. Use exact scoped calls for independently authorized databases and combine the evidence in the investigation.
 
 ## Current capabilities

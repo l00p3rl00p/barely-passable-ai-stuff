@@ -35,6 +35,9 @@ def main():
     if sys.argv[1] in ('databases', 'create-database', 'register-database', 'register-shared', 'set-default'):
         from database_management import cli
         return cli(sys.argv[1:])
+    if sys.argv[1] == 'rebuild-database':
+        from rebuild_recovery import cli
+        return cli(state, sys.argv[2:])
     if sys.argv[1] == 'dropbox-read':
         from remote_sources import configure_dropbox
         if sys.argv[2:] not in (['configure'], ['configure','--replace']):

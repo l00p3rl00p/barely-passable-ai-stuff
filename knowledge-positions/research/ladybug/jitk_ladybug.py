@@ -300,7 +300,10 @@ class Kit:
         remotes={tag[len('remote:'):]:decode(value) for tag,value in self.q(
             "MATCH (n:JConfig) WHERE n.id STARTS WITH 'remote:' RETURN n.id,n.value")}
         result=[]
-        for key in sorted(receipts.keys() | remotes.keys()):
+        from rebuild_recovery import intent
+        plan = intent(self) or {}
+        pending = [] if plan.get('complete') else plan.get('keys',[])
+        for key in sorted(receipts.keys() | remotes.keys() | set(pending)):
             version,count=receipts.get(key,(None,0))
             meta=remotes.get(key)
             result.append({'key':key,'locator':meta['url'] if meta else key,
@@ -350,7 +353,7 @@ class Kit:
                             before_refresh(key)
                     return {'key':key,'status':'unchanged','count':receipt[0][1],'source_mode':mode,'url':url,**({'reconciliation_pending':True} if pending else {})}
                 if before_refresh is None or remote.immutable_locator(url): raise ValueError('source_changed')
-            hint=meta.get('parser_hint') if meta is not None else remote.format_hint(url,key,media_type) if parser_hint is remote.AUTO_FORMAT else parser_hint
+            hint=meta['parser_hint'] if meta is not None and 'parser_hint' in meta else remote.format_hint(url,key,media_type) if parser_hint is remote.AUTO_FORMAT else parser_hint
             obs=access.parse(remote.extractor_key(url,key,hint))
         if obs['completion']!='complete': raise ValueError('incomplete_native_payload')
         native_id=identity(self.authority,key,version,'native','source')
@@ -1380,7 +1383,11 @@ class Kit:
         cache={}; return [self.unpack_row(row,cache) for row in rows]
     def admission_coverage(self):
         expected={self.key(p):p for p in self.files('.')}
-        expected.update({key:None for key, in self.q("MATCH (r:JReceipt) WHERE r.sourceKey STARTS WITH 'remote/' RETURN r.sourceKey") if self.remote_meta(key)})
+        from rebuild_recovery import intent
+        expected.update({s['key']:None for s in self.list_sources() if s['kind'] in ('https','dropbox')})
+        plan = intent(self) or {}
+        if not plan.get('complete'):
+            expected.update({key:None for key in plan.get('keys',[]) if key not in expected})
         admitted={k:(v,n) for k,v,n in self.q('MATCH (r:JReceipt) RETURN r.sourceKey,r.version,r.count')}
         active_counts=dict(self.q('MATCH (n:JItem) WHERE n.active=true RETURN n.sourceKey,count(n)'))
         common=expected.keys() & admitted.keys()
@@ -1868,7 +1875,10 @@ class Kit:
         params={} if not where else {'key':scopekey,'prefix':scopekey+'/'}
         with self.tx():
             for event in self.attached_findings(where,params): self.retain_finding(event,anchors,reason='source_reconciliation' if _preserve_use else 'explicit_reset')
-            if not _preserve_use: self.defer_reset_retained([scopekey])
+            if not _preserve_use:
+                self.defer_reset_retained([scopekey])
+                from rebuild_recovery import remove_scope
+                remove_scope(self,scopekey)
             ids=[i for i, in self.q('MATCH (n:JItem)'+where+' RETURN n.id',**params)]
             observations=[i for i, in self.q('MATCH (n:JNative)'+where+' RETURN n.id',**params)]
             if _preserve_use:

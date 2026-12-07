@@ -47,9 +47,9 @@ def reset_database(state, inventory, action):
     sources = manifest['sources']
     if action == 'refresh' and sources and not os.environ.get('JITK_LADYBUG_EXTRACTOR'):
         raise ValueError('Refresh requires the existing universal extractor; database not reset.')
-    # Build the replacement alongside the original. Publish only after a
-    # successful native close/checkpoint; an interrupted refresh leaves the
-    # original projection and the source manifest intact.
+    # Publish the fresh native database only after its complete authorized
+    # source inventory and rebuild intent have committed. Its existing owner
+    # resumes admission one source at a time after restart.
     import tempfile
     import shutil
     kit = Kit(db, root, authority, True, allow_create=False)
@@ -57,7 +57,13 @@ def reset_database(state, inventory, action):
     prefix = '.' + db.name + '.rebuild-'
     try:
         if kit.list_sources() != sources:
-            raise ValueError('Source inventory changed; rerun the installer.')
+            raise ValueError('Source inventory changed; capture a fresh inventory after stopping its owner.')
+        if action == 'refresh':
+            from rebuild_recovery import status
+            existing = status(kit)
+            if existing and existing['pending']:
+                print(f"refresh: existing rebuild retained ({existing['pending']} pending)")
+                return
         kit.verify_file_identity()
         identity = kit.file_identity
         lock = os.dup(kit.lock.fileno())
@@ -70,20 +76,8 @@ def reset_database(state, inventory, action):
             replacement = Kit(stage, root, authority, True, remote_credential_db=db)
             try:
                 if action == 'refresh':
-                    failures = []
-                    for source in sources:
-                        try:
-                            if source['kind'] in ('https','dropbox'):
-                                result = replacement.scan_remote(source['locator'], source['mode'], parser_hint=source.get('parser_hint'))
-                            else:
-                                result = replacement.scan(source['key'])
-                            if result['status'] not in ('complete','admitted','unchanged'):
-                                failures.append(source['key'])
-                        except Exception as error:
-                            print(f"{source['key']}: {error}",file=sys.stderr)
-                            failures.append(source['key'])
-                    if failures:
-                        raise RuntimeError(f'Refresh incomplete: {len(failures)} failed sources; original database unchanged. Inventory: {inventory}')
+                    from rebuild_recovery import begin
+                    begin(replacement, sources)
                 count = len(replacement.list_sources())
                 replacement.q('CHECKPOINT')
             finally:

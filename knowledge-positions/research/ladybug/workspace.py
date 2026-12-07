@@ -535,7 +535,9 @@ class Workspace:
                     workers=seam.__dict__.setdefault('touch1_idle_workers',{})
                     worker=workers.setdefault(name,Worker())
                     seam.touch1_idle_worker=worker; seam.touch1_idle_path=name
-                    result=worker.step(kit)
+                    from rebuild_recovery import step as rebuild_step
+                    result=rebuild_step(kit)
+                    if result['state']!='working': result=worker.step(kit)
                     if result['state']=='working': return {**result,'domain':name}
                     # Free the prepared original while the domain is idle.
                     worker.context=None

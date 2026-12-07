@@ -1668,7 +1668,10 @@ async def owner_touch1(kit,seam):
                 # A Touch 1 batch already publishes its complete delta in one
                 # native transaction. Read snapshots can see either committed
                 # state; the worker still serializes with every other mutation.
-                result=await native_worker(seam.touch1_worker.step,kit)
+                from rebuild_recovery import step as rebuild_step
+                result=await native_worker(rebuild_step,kit)
+                if result['state']!='working':
+                    result=await native_worker(seam.touch1_worker.step,kit)
             new=result.get('newly_blocked')
             if new:
                 # One credential-safe line per newly blocked source (key, code,
