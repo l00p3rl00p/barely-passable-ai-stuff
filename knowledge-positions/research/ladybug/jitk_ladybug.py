@@ -1719,6 +1719,7 @@ class Kit:
                 issues.append({'id':event['id'],'issue':'unresolved_discovery_evidence','operation_id':op})
 
         edge_repairs=[]; vector_repairs=[]; profile_repairs=[]
+        deferred_edges=defaultdict(list)  # target source -> edges still to verify
         # A matching byte span alone does not establish that the recorded KP,
         # access descriptor, or declaration is correct. Diagnose independently
         # before deciding which missing/invalid physical projections to repair.
@@ -1784,10 +1785,9 @@ class Kit:
                             native_group=edge['origin']=='deterministic-enrichment' and edge['predicate']=='part_of' and r['kind']=='office_xml_node'
                             if apply and integrity_ok and verify_access(view,id,native_group):
                                 # A target in another group needs that group's own state.
-                                other=view
                                 if edge['target'] in snapshot['foreign']:
-                                    other=open_view([snapshot['foreign'][edge['target']]['source']['key']])
-                                if verify_access(other,edge['target'],native_group):
+                                    deferred_edges[snapshot['foreign'][edge['target']]['source']['key']].append((edge,native_group))
+                                elif verify_access(view,edge['target'],native_group):
                                     edge_repairs.append(pack_edge(edge,dump,sha))
                 access_issues.extend(found_here)
                 already={(x.get('id'),x['issue']) for x in [*issues,*snapshot['problems'],*found_here]}
@@ -1805,6 +1805,13 @@ class Kit:
                                         and profile_valid(r))
         # Edge repairs are only safe when no group reported a native problem.
         if any_problem: edge_repairs=[]
+        else:
+            # Load each target source once, however many edges point into it.
+            with failure_phase('record_verification'):
+                for target_key,pending in deferred_edges.items():
+                    other=open_view([target_key])
+                    edge_repairs.extend(pack_edge(edge,dump,sha) for edge,native_group in pending
+                                        if verify_access(other,edge['target'],native_group))
         issues=[*problem_issues,*issues,*access_issues,*record_issues]
         if apply:
             with failure_phase('apply_repairs'):

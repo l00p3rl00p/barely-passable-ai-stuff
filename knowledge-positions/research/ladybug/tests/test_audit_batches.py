@@ -26,12 +26,13 @@ def main():
         (root/'a.md').write_text('# A\n\nSee [bee](b.md) and [sea](c.md).\n')
         (root/'b.md').write_text('# B\n\nBack to [ay](a.md).\n')
         (root/'c.md').write_text('# C\n\nPlain paragraph.\n')
+        (root/'d.md').write_text('# D\n\nSee [bee](b.md) and [bee again](b.md#x).\n')
         k=Kit(Path(d)/'audit.lbdb',root,'audit',admin=True)
         try:
             assert k.scan()['status']=='complete'
             assert len(list(k.audit_batches()))==1
             jitk_ladybug.AUDIT_BATCH_ROWS=1
-            assert [b for b in k.audit_batches()]==[['a.md'],['b.md'],['c.md']]
+            assert [b for b in k.audit_batches()]==[['a.md'],['b.md'],['c.md'],['d.md']]
             for rows in (WHOLE,1):
                 clean=audit(k,rows)
                 assert clean['health']=='ok' and clean['records']==len(k.records()),clean
@@ -45,6 +46,20 @@ def main():
             assert issues(whole)==issues(split) and any(x['issue']=='missing_edge' for x in split['issues']),split
             repaired=audit(k,1,apply=True)
             assert repaired['before'] and not repaired['after'],repaired
+
+            # Two missing edges into one other source load that source once.
+            links=[e for r in k.records('d.md') for e in r['relations'] if e['predicate']=='links_to']
+            assert len(links)==2,links
+            for e in links: k.q('MATCH ()-[e:JEdge]->() WHERE e.edgeKey=$key DELETE e',key=sha(dump(e)))
+            loads=[]
+            snapshot=Kit.audit_snapshot
+            def loaded(self,keys): loads.append(tuple(keys)); return snapshot(self,keys)
+            Kit.audit_snapshot=loaded
+            try: repaired=audit(k,1,apply=True)
+            finally: Kit.audit_snapshot=snapshot
+            assert repaired['before'] and not repaired['after'],repaired
+            # First pass: one load per source plus one for the target; then the re-audit.
+            assert loads.count(('b.md',))==3 and loads.count(('d.md',))==2,loads
 
             # Nothing to write: one pass answers both before and after.
             passes=[]
