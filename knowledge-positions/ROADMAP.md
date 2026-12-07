@@ -8,6 +8,18 @@ title: "Roadmap"
 
 The technical means by which Knowledge Positions intends to achieve its [mission](MISSION.md). The [architecture](ARCHITECTURE.md) defines the high-level design; the [environment](ENVIRONMENT.md) describes the actual implementation; the [runbook](RUNBOOK.md) explains how humans use it today. This roadmap describes planned engineering work and its validation.
 
+## Priority defect — public source retrieval (2026-12-06)
+
+**JITK-PUB-001 — mission-blocking; portfolio owner approved immediate correction.** Remove the mandatory per-public-host provisioning gate from ordinary public HTTPS acquisition. It has prevented admission of 185 Atlassian reference URLs and 20 primary references. Fix the acquisition boundary, not the source list. Existing protected provider integrations remain separately authorized. Do not weaken existing operational protections while replacing the gate.
+
+Acceptance and follow-on backlog (in priority order):
+- Immediate: ordinary public HTTPS retrieval without individual host provisioning; test an unlisted public host, while maintaining protected-resource boundaries.
+- Protected resources: enforce actual network and provider authorization boundaries.
+- Credentials: never forward credentials to unauthorized destinations.
+- Network security: validate actual connection destination, including DNS rebinding protection.
+- Knowledge integrity: verify source identity, provenance and content independently of access authorization.
+- Verify the live native acquisition path and replay previously blocked portfolio sources; record results, no substitution, and no production success claim until verified.
+
 ## Deferred Paper II graph capability — 2026-12-03
 
 Improve the graph and its reuse at read time, not KP quantity. The two research implementations are not a shipped native temporal graph; independent v1 audit exposed 12 adverse failures. [Change-impact and lifecycle acceptance](research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md#9-change-impact-and-lifecycle-closeout--2026-12-03) is the implementation/OCM authority for this work. Reuse the existing native working-set/graph seam, exact historical sources and canonical identities; do not ingest historical copies solely to compute temporal paths. Correct the failed cases, wire temporal selection/diff/lineage through a real consumable boundary, verify source/edge provenance, native size/speed and multi-use, then reconcile capability declarations, SDF profile, skills and operational documentation together under the existing release-assurance gates. This is a future bounded candidate, not Release 1 scope; Mission UI remains priority.
