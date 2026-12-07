@@ -1209,7 +1209,7 @@ class Kit:
     def resolve(self,id: str):
         r=self.source_position(id) or self.get(id); p=self.path(r['source']['key'])
         try: raw=self.source_bytes(r['source']['key'])
-        except (OSError,ValueError): return {'status':'source_inaccessible'}
+        except (OSError,ValueError) as error: return {'status':'source_inaccessible',**remote.failure_details(error)}
         if 'sha256:'+sha(raw)!=r['source']['version']: return {'status':'source_changed'}
         span=r['location']['span']
         if span is None:

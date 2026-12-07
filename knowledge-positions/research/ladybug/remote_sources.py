@@ -30,6 +30,8 @@ ACCESS_ACTIONS={
     'http_redirect_refused':'Use an approved original-source locator or connected reader, not a sign-in or redirect page.',
     'http_error':'Check the original source and provider availability.',
     'source_network_error':'Check source connectivity in the owner process.',
+    'dropbox_read_access_unconfigured':'Configure the intended database read-only Dropbox authorization in the owner context.',
+    'dropbox_read_access_unavailable':'Check the existing database-bound Dropbox authorization and provider availability.',
 }
 class AccessFailure(ValueError):
     def __init__(self,reason,http_status=None):
@@ -39,7 +41,14 @@ class AccessFailure(ValueError):
         if type(http_status) is int: self.details['http_status']=http_status
 
 def failure_details(error):
-    return {'access':error.details} if isinstance(error,AccessFailure) else {}
+    if isinstance(error,AccessFailure): return {'access':dict(error.details)}
+    # Preserve the two established Dropbox codes without echoing arbitrary
+    # exception text, provider payloads, credentials, or file paths.
+    if isinstance(error,ValueError) and len(error.args)==1 and type(error.args[0]) is str:
+        reason=error.args[0]
+        if reason in ('dropbox_read_access_unconfigured','dropbox_read_access_unavailable'):
+            return {'access':AccessFailure(reason).details}
+    return {}
 def default_mode():
     mode=os.environ.get('JITK_LADYBUG_SOURCE_MODE','ingest')
     if mode not in MODES: raise ValueError('invalid remote source mode')

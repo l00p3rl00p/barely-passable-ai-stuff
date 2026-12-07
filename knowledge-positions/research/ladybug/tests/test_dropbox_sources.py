@@ -41,6 +41,21 @@ class DropboxSourceTests(unittest.TestCase):
         self.config.write_text(json.dumps(value))
         self.config.chmod(mode)
 
+    def test_credential_safe_access_diagnostics(self):
+        other=Path(self.folder.name)/'uncfg.lbdb'
+        with self.assertRaisesRegex(ValueError,'dropbox_read_access_unconfigured') as e:
+            remote.read_dropbox_config(other)
+        details=remote.failure_details(e.exception)
+        self.assertEqual(details['access']['reason'],'dropbox_read_access_unconfigured')
+        self.assertNotIn(str(other),json.dumps(details))
+        self.assertEqual(remote.failure_details(ValueError('dropbox_read_access_unavailable'))['access']['reason'],
+                         'dropbox_read_access_unavailable')
+        self.assertEqual(remote.failure_details(ValueError('provider said '+TOKEN)),{})
+        self.assertEqual(remote.failure_details(OSError('provider said '+TOKEN)),{})
+        known=remote.failure_details(remote.AccessFailure('http_access_denied',403))
+        self.assertEqual(known['access']['http_status'],403)
+        self.assertNotIn(TOKEN,json.dumps(known))
+
     def test_stable_identity_and_format(self):
         self.assertEqual(remote.dropbox_locator(LOCATOR),(FILE_ID,REV,NAME))
         key=remote.locator(LOCATOR)
