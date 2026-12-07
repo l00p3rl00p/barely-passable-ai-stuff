@@ -82,7 +82,7 @@ def enrichment_readout(enrichment):
               for m,c in (enrichment.get("proximity_profiles") or {}).items()}
     return {"pending":enrichment.get("pending"),"touch_1":enrichment.get("touch_1"),"assessed_noop":enrichment.get("assessed_noop"),
             "last_state":last.get("state"),"last_error":last.get("error"),
-            "blocked":last.get("blocked") or {"count":last.get("blocked_sources"),"sources":None,
+            "blocked":enrichment.get("blocked") or last.get("blocked") or {"count":last.get("blocked_sources"),"sources":None,
                       "note":"owner predates blocked-source reasons"},
             "profiles":profiles}
 

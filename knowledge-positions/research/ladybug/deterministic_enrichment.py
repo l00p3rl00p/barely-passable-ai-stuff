@@ -19,6 +19,10 @@ DEFERRED='explicit-reset'
 BATCH=256
 # Existing per-source retry interval for a failed source preparation.
 RETRY_SECONDS=60
+# source_changed re-verification backs off exponentially (60 s doubling) up
+# to this ceiling: a reverted original still self-heals, without re-reading a
+# known-changed original every minute.
+MAX_RETRY_SECONDS=3600
 # Bounded, credential-safe blocked-source readout (source keys and codes only).
 BLOCKED_REPORT_LIMIT=20
 KNOWN_FAILURES=('invalid_identity','source_changed','source_inaccessible','corrupt_record','incomplete_admission','unresolved_group_target','incomplete_native_payload')
@@ -146,39 +150,43 @@ class Worker:
         self.block_reasons={}
         # Set by profile backfill on a new failure; reported once in last.
         self.newly_blocked=None
+        # (key,version,code) -> consecutive failures; drives backoff.
+        self.attempts={}
         self.last={'state':'idle','assessed':0,'changed':0,'no_op':0,'llm_calls':0}
     def block(self,key,version,code,stage):
-        """Skip one failed source for RETRY_SECONDS and remember why."""
+        """Skip one failed source and remember why.
+
+        Transient failures retry after RETRY_SECONDS. source_changed means the
+        original no longer matches the admitted version: re-verify it with
+        exponential backoff (a revert or upstream fix self-heals) instead of a
+        full download and parse every minute. An explicit rescan that
+        publishes a new admitted version releases the skip immediately.
+        """
         self.context=None
-        self.blocked[key]=monotonic()+RETRY_SECONDS
+        n=self.attempts.get((key,version,code),0)
+        self.attempts[(key,version,code)]=n+1
+        delay=min(RETRY_SECONDS*2**n,MAX_RETRY_SECONDS) if code=='source_changed' else RETRY_SECONDS
+        self.blocked[key]=monotonic()+delay
         self.block_reasons[key]={'code':code,'stage':stage,'version':version}
     def expire_blocks(self,k):
-        """Release expired skips.
-
-        source_changed is not transient: the original no longer matches the
-        admitted version, and only an explicit rescan publishes a new admitted
-        version. While the admitted receipt is unchanged, extend the skip
-        with one native receipt read instead of re-downloading and re-parsing
-        the original every interval. Integrity checks are unchanged: when the
-        admitted version changes (or the owner restarts) the source is
-        prepared and verified again from its original.
-        """
+        """Release expired skips; release source_changed early on a new admitted version."""
         now=monotonic()
         for key,until in list(self.blocked.items()):
-            if until>now: continue
             reason=self.block_reasons.get(key,{})
             if reason.get('code')=='source_changed':
                 rows=k.q('MATCH (r:JReceipt {sourceKey:$key}) RETURN r.version',key=key)
-                if rows and rows[0][0]==reason.get('version'):
-                    self.blocked[key]=now+RETRY_SECONDS
-                    continue
-            del self.blocked[key]; self.block_reasons.pop(key,None)
+                if not rows or rows[0][0]!=reason.get('version'):
+                    # Rescanned (or removed): the old failure no longer applies.
+                    self.attempts={a:n for a,n in self.attempts.items() if a[0]!=key}
+                    del self.blocked[key]; self.block_reasons.pop(key,None); continue
+            if until<=now:
+                del self.blocked[key]; self.block_reasons.pop(key,None)
     def blocked_summary(self):
         now=monotonic(); rows=[]
         for key in sorted(self.blocked)[:BLOCKED_REPORT_LIMIT]:
             reason=self.block_reasons.get(key,{})
             rows.append({'source_key':key,'code':reason.get('code','unknown'),'stage':reason.get('stage','unknown'),
-                         'retry':'after_rescan' if reason.get('code')=='source_changed' else 'after_seconds',
+                         'retry':'after_rescan_or_backoff' if reason.get('code')=='source_changed' else 'after_seconds',
                          'retry_in_seconds':max(0,round(self.blocked[key]-now))})
         return {'count':len(self.blocked),'sources':rows,'truncated':len(self.blocked)>BLOCKED_REPORT_LIMIT}
     def prepare(self,k,key,version,ref):
@@ -235,7 +243,10 @@ class Worker:
             if self.context is None or self.context['file_identity']!=k.file_identity or (self.context['key'],self.context['version'],self.context['ref'])!=(key,version,ref):
                 self.context=None
                 k.remote_cache.clear(); k.remote_observation_cache.clear(); k.remote_fetch_budget=None
-                try: self.context=self.prepare(k,key,version,ref)
+                try:
+                    self.context=self.prepare(k,key,version,ref)
+                    # Verified again from its original: forget its backoff history.
+                    self.attempts={a:n for a,n in self.attempts.items() if a[0]!=key}
                 finally: k.remote_cache.clear(); k.remote_observation_cache.clear()
             ctx=self.context
             batch=k.q('MATCH (n:JItem) WHERE '+PENDING+' AND n.sourceKey=$key AND n.version=$v AND n.nativeId=$ref RETURN n.id,n.kind,n.unitKey,n.startByte,n.endByte,n.spanHash,n.authorHash,n.machineHash,n.logicalHash,n.record,n.vec IS NOT NULL LIMIT '+str(BATCH),rule=RULE,deferred=DEFERRED,key=key,v=version,ref=ref)

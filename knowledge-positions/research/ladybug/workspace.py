@@ -136,7 +136,8 @@ class Workspace:
         """Temporarily own one idle database.
 
         blocking=False reports a busy file instead of waiting; used by catalog
-        rows and background work so neither waits behind the other.
+        rows. Background work waits for its own file (a skip would starve it
+        while a client polls that domain); it never holds another file.
         """
         lock_started=monotonic() if profile_enabled() else None
         lock=self._path_lock(path)
@@ -379,9 +380,10 @@ class Workspace:
                 path=self.resolve(name)
                 if path==self.anchor.dbpath or self.active_service(path):
                     continue
-                # Background: serialize with other background idle work only;
-                # skip (never wait for) a file a foreground request is using.
-                with self.idle_lock, self.idle_kit(path,blocking=False) as kit:
+                # Background: serialize with other background idle work, and
+                # take only this file's lock; requests for other files never
+                # wait behind it.
+                with self.idle_lock, self.idle_kit(path) as kit:
                     if kit.authority!=path.stem or kit.authority==self.anchor.authority:
                         continue
                     if seam.touch1_idle_path!=name:
@@ -404,7 +406,7 @@ class Workspace:
                 path=self.resolve(name)
                 if path==self.anchor.dbpath or self.active_service(path):
                     continue
-                with self.idle_lock, self.idle_kit(path,blocking=False) as kit:
+                with self.idle_lock, self.idle_kit(path) as kit:
                     result=invoke_local(kit,'maintain',{'scope':{'project':kit.authority},'apply':True})
                     try:
                         snapshot_registry(kit.dbpath,kit.root,kit.authority,kit.list_sources())

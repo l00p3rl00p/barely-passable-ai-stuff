@@ -121,6 +121,29 @@ def admitted_positions(k, ids):
         found.update({r[0]:r[1:] for r in rows})
     return found
 
+POSITION_MAP_LIMIT=8
+
+def map_positions(k,hits):
+    """Attach existing active fine-grained KPs for each verified whole-original
+    byte_span. Ranked passages are windows that can span several native units,
+    so positions that contain the evidence come first (finest first), then
+    positions that overlap it, in source order. The hit id (source root) is
+    unchanged; these are recorded canonical positions from the same source
+    version, never new IDs. One bounded native query per result page."""
+    spans=[{'i':n,'key':h['source']['key'],'v':h['source']['version'],'a':h['evidence']['byte_span'][0],'b':h['evidence']['byte_span'][1]}
+           for n,h in enumerate(hits) if (h.get('evidence') or {}).get('byte_span')]
+    if not spans: return
+    rows=k.q('UNWIND $spans AS s MATCH (n:JItem) WHERE n.active=true AND n.sourceKey=s.key AND n.version=s.v '
+             "AND n.kind<>'source' AND n.startByte IS NOT NULL AND n.startByte<s.b AND n.endByte>s.a "
+             'RETURN s.i,s.a,s.b,n.id,n.kind,n.startByte,n.endByte',spans=spans)
+    found={}
+    for n,a0,b0,i,kind,a,b in rows:
+        contains=a<=a0 and b>=b0
+        found.setdefault(n,[]).append(((0,b-a,a) if contains else (1,a,b-a),i,kind,a,b,contains))
+    for n,cands in found.items():
+        hits[n]['positions']=[{'id':i,'kind':kind,'byte_span':[a,b],'relation':'contains_evidence' if c else 'overlaps_evidence'}
+                              for _,i,kind,a,b,c in sorted(cands)[:POSITION_MAP_LIMIT]]
+
 def ranked(k,query,options,*,collect_limit=None,collect_bytes=None):
     """Rank verified original text or the existing native text positions.
     No new persistent representation. Native coordinates are never ZIP/PDF offsets.
@@ -279,6 +302,7 @@ def ranked(k,query,options,*,collect_limit=None,collect_bytes=None):
                 result_bytes+=size
             results.append(hit)
     timings['evidence_seconds']=monotonic()-evidence_started
+    t=monotonic(); map_positions(k,results); timings['position_map_seconds']=monotonic()-t
     timings['total_seconds']=monotonic()-started
     return {'results':results,'timings':{key:round(value,6) for key,value in timings.items()},'coverage':{'complete':not limitations,'limitations':sorted(set(limitations)),'sources_considered':considered,'batch_size':batch_size,'sources_searched':searched,'remote_attempted':remote_attempts,'matching_sources':len(set(h[2] for h in hits)),'matching_positions':len(hits),'returned_results':len(results),'results_truncated':len(hits)>limit or snapshot_bound},'rejected_leads':rejected,'graph':None}
 
@@ -385,8 +409,19 @@ def search(k,query,method,options):
     else:
         for m in methods:
             hits=base(m); method_counts[m]=len(hits)
+            # Reciprocal-rank contributions use fractional ranks: positions
+            # with identical raw scores share the average of the ranks they
+            # occupy, so equal similarity never receives unequal weight from
+            # identity order (e.g. nine tied vector scores previously spread
+            # 1/12..1/20), and each method's total weight is unchanged.
+            ranks_for=[0.0]*len(hits); start=0
+            while start<len(hits):
+                end=start
+                while end+1<len(hits) and hits[end+1][1]==hits[start][1]: end+=1
+                for r in range(start,end+1): ranks_for[r]=(start+end)/2+1
+                start=end+1
             for rank,(i,score) in enumerate(hits):
-                accept(i,1/(rank+1) if method=='hybrid' else score,m,score)
+                accept(i,1/ranks_for[rank] if method=='hybrid' else score,m,score)
         view=None
         if options.get('hops',0):
             view=[]

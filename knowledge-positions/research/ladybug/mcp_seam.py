@@ -482,7 +482,9 @@ class Seam:
             if observed: data['retrieval_receipt']=observed
             if op=='status':
                 if data.get('status',{}).get('mode')!='summary': data['retrieval_metrics']=self.metrics.snapshot()
-                data['deterministic_enrichment']={**data.get('deterministic_enrichment',{}),'last_batch':self.touch1_worker.last}
+                data['deterministic_enrichment']={**data.get('deterministic_enrichment',{}),'last_batch':self.touch1_worker.last,
+                                                   # Current skip list, independent of the last batch outcome.
+                                                   'blocked':self.touch1_worker.blocked_summary()}
         return {'operation':op,'destination':DEST,'scope':scope,'outcome':outcome,'data':data,'errors':errors or [],'operation_id':operation_id}
     def project(self): return {'project':self.k.authority}
     def check_scope(self,scope):
@@ -815,7 +817,7 @@ class Seam:
             job=self.search_jobs.get(cursor)
             if job is not None:
                 if job['request']!=request:
-                    return self.envelope('search',scope,'failed',errors=[{'code':'retrieval_cursor_scope_mismatch','message':'Poll the identical ranked query, scope and options.'}])
+                    return self.envelope('search',scope,'failed',errors=[{'code':'retrieval_cursor_scope_mismatch','message':'Poll the identical search, scope and options.'}])
                 return self.search_job_response(job)
             # Route an unknown handle to its actual selected owner. A local
             # expired handle or page cursor never starts another search.

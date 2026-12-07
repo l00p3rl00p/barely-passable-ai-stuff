@@ -68,6 +68,7 @@ def routing(state):
 def blocked_source(state):
     root=state/'changed'; root.mkdir()
     doc=root/'facts.md'; doc.write_text('# Facts\n\n'+'A recorded fact.\n\n'*20)
+    original=doc.read_bytes()
     k=Kit(state/'changed.lbdb',root,'changed',True)
     try:
         assert k.scan()['status']=='complete'
@@ -79,20 +80,72 @@ def blocked_source(state):
         worker=Worker(); result=worker.step(k)
         assert result.get('newly_blocked',{}).get('code')=='source_changed',result
         row=result['blocked']['sources'][0]
-        assert row=={'source_key':'facts.md','code':'source_changed','stage':'touch1','retry':'after_rescan','retry_in_seconds':row['retry_in_seconds']},row
-        assert reads==['facts.md']
-        # Interval expiry with an unchanged admitted receipt keeps the block
-        # without downloading or parsing the original again.
+        assert row=={'source_key':'facts.md','code':'source_changed','stage':'touch1','retry':'after_rescan_or_backoff','retry_in_seconds':row['retry_in_seconds']},row
+        assert 50<=row['retry_in_seconds']<=60 and reads==['facts.md'],(row,reads)
+        # Before expiry the known-changed original is never read again.
+        for _ in range(3): assert worker.step(k)['state']=='blocked'
+        assert reads==['facts.md'],reads
+        # The current skip list is published at a stable status path, even
+        # after the last batch changes.
+        seam=Seam(k); seam.touch1_worker=worker
+        status=seam.invoke('status',{'scope':{'project':'changed'},'mode':'summary'})
+        del reads[1:]  # status itself is not the worker; count worker reads only
+        assert status['data']['deterministic_enrichment']['blocked']['count']==1,status['data'].get('deterministic_enrichment')
+        # Expiry re-verifies once (self-healing) and the next hold doubles.
         worker.blocked['facts.md']=0
         result=worker.step(k)
-        assert reads==['facts.md'],reads
-        assert result['state']=='blocked' and result['blocked']['count']==1 and not result.get('newly_blocked'),result
-        # An explicit rescan publishes a new admitted version; the next expiry
-        # releases the block and the source is verified again from its original.
-        assert k.rescan()['status'] in ('complete','partial')
+        assert reads==['facts.md']*2,reads
+        assert 110<=result['blocked']['sources'][0]['retry_in_seconds']<=120,result
+        # A reverted original heals without restart or rescan.
+        doc.write_bytes(original)
         worker.blocked['facts.md']=0
+        result=worker.step(k)
+        assert result['state']=='working' and 'facts.md' not in worker.blocked,result
+        # A changed original released by an explicit rescan is not held for
+        # the remaining backoff: the new admitted version releases it at once.
+        admitted=k.q('MATCH (r:JReceipt {sourceKey:$key}) RETURN r.version',key='facts.md')[0][0]
+        worker.block('facts.md',admitted,'source_changed','touch1')
+        worker.block('facts.md',admitted,'source_changed','touch1')  # second failure: longer hold
+        assert worker.blocked['facts.md']>time.monotonic()+100
+        worker.expire_blocks(k); assert 'facts.md' in worker.blocked  # unchanged receipt keeps the hold
+        doc.write_text('# Facts\n\nChanged again after admission.\n')
+        assert k.rescan()['status'] in ('complete','partial')
         worker.expire_blocks(k)
         assert 'facts.md' not in worker.blocked
+    finally:
+        k.close()
+
+
+def fusion_and_positions(state):
+    root=state/'fuse'; root.mkdir()
+    body='# Turbine\n\n'+''.join(f'Turbine blade note {n}.\n\n' for n in range(8))
+    (root/'a.md').write_text(body); (root/'b.md').write_text(body.replace('Turbine','Rotor',1))
+    k=Kit(state/'fuse.lbdb',root,'fuse',True)
+    try:
+        assert k.scan()['status']=='complete'
+        seam=Seam(k); scope={'project':'fuse'}
+        # Structural matches are unranked (equal raw score): equal fusion weight.
+        out=seam.invoke('search',{'scope':scope,'query':'a.md','method':'hybrid','options':{'methods':['structural'],'limit':50}})
+        weights={round(r['signals']['structural']['fusion_contribution'],9) for r in out['data']['results']}
+        assert len(out['data']['results'])>1 and len(weights)==1,(len(out['data']['results']),weights)
+        # Ranked source-root hits carry the finest containing canonical KPs.
+        hits=seam.invoke('search',{'scope':scope,'query':'turbine blade note','method':'ranked','options':{'limit':5}})
+        if hits['outcome']=='running':
+            # Background ranked job: poll with the returned cursor.
+            cursor=hits['data']['pagination']['next_cursor']
+            for _ in range(100):
+                hits=seam.invoke('search',{'scope':scope,'query':'turbine blade note','method':'ranked','options':{'limit':5,'cursor':cursor}})
+                if hits['outcome']!='running': break
+                time.sleep(.1)
+        mapped=[h for h in hits['data']['results'] if h.get('positions')]
+        assert mapped,hits['data']['results'][:1]
+        for h in mapped:
+            a,b=h['evidence']['byte_span']
+            for p in h['positions']:
+                lo,hi=p['byte_span']
+                assert lo<b and hi>a and p['id']!=h['id'] and p['kind']!='source',p
+                assert p['relation']==('contains_evidence' if lo<=a and hi>=b else 'overlaps_evidence'),p
+                assert k.get(p['id'])['source']['key']==h['source']['key']
     finally:
         k.close()
 
@@ -149,6 +202,7 @@ def main():
             background_routing(); failure_tagging()
             candidate_verification(state)
             blocked_source(state)
+            fusion_and_positions(state)
             routing(state)
         finally:
             for k,v in save.items():
