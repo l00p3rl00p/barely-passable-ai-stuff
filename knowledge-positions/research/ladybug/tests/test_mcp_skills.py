@@ -28,6 +28,7 @@ async def main():
                     async def call(name,args):
                         return (await s.call_tool(name+'_ladybug',args)).structured_content
                     cap = (await call('capabilities',{}))['data']
+                    assert cap['iterative_discovery']['hybrid_default_methods']==['ranked','structural','ngram_vector','semantic_vector','resonance']
                     assert cap['identity']['database']=='jitk-knowledge.lbdb'
                     assert [x['name'] for x in cap['skill_discovery']]==['jitk','jitk-ladybug','ladybug-skill']
                     upstream = (await call('native_skill',{'name':'ladybug-skill'}))['data']['skills'][0]

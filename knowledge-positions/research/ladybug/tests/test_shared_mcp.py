@@ -27,7 +27,7 @@ async def main():
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             port = sock.getsockname()[1]
-        service = subprocess.Popen([binary, 'shared-service', str(port)], env=env)
+        service = subprocess.Popen([binary, 'shared-service', str(port)], env=env, stderr=subprocess.PIPE, text=True)
         try:
             async with httpx.AsyncClient(trust_env=False) as http:
                 for _ in range(100):
@@ -86,8 +86,15 @@ async def main():
                 project = projects['data']['projects'][0]['project']
                 assert project == 'original-owner'
                 assert projects['data']['database'] == db.name
-                result = await s.call_tool('search_ladybug', {'scope':{'project':project}, 'query':'a missing topic', 'method':'ranked'})
-                assert result.structured_content['outcome'] == 'completed'
+                args={'scope':{'project':project}, 'query':'a missing topic', 'method':'ranked'}
+                for _ in range(100):
+                    result = await s.call_tool('search_ladybug', args)
+                    envelope=result.structured_content
+                    if envelope['outcome']=='completed': break
+                    assert envelope['outcome']=='running',envelope
+                    args['options']={'cursor':envelope['data']['pagination']['next_cursor']}
+                    await asyncio.sleep(.05)
+                else: raise AssertionError('ranked search did not complete')
                 assert (await s.list_resources()).resources
                 return project
             config = StdioServerParameters(command=binary, args=['shared-proxy',str(port)], env=env)
@@ -101,9 +108,11 @@ async def main():
             print('PASS: two simultaneous clients, same native database, protected token, direct owner blocked, real discovery/retrieval/resources/reconnect')
         finally:
             service.terminate()
-            service.wait(timeout=15)
+            _, logs=service.communicate(timeout=15)
+            assert "checkpoint complete" in logs and "database closed" in logs,logs
+            assert not Path(str(db)+".wal").exists(),logs
         # Reopen the identical database and listener after a real SIGTERM.
-        service = subprocess.Popen([binary, 'shared-service', str(port)], env=env)
+        service = subprocess.Popen([binary, 'shared-service', str(port)], env=env, stderr=subprocess.PIPE, text=True)
         try:
             for _ in range(100):
                 try:
@@ -122,7 +131,9 @@ async def main():
             print('PASS: same database and port after SIGTERM; duplicate owner rejected')
         finally:
             service.terminate()
-            service.wait(timeout=15)
+            _, logs=service.communicate(timeout=15)
+            assert "checkpoint complete" in logs and "database closed" in logs,logs
+            assert not Path(str(db)+".wal").exists(),logs
 
 if __name__ == '__main__':
     asyncio.run(main())

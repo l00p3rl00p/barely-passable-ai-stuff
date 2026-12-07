@@ -110,16 +110,21 @@ def finish_cooperative(k, run):
 
 def stats(k):
     """Native counts; no source resolution or full status audit required here."""
-    rows=k.q("MATCH (n:JItem) WHERE n.active=true AND n.touch IS NOT NULL RETURN n.touch,n.deterministicAssessment,count(n)")
-    out={'rule':RULE,'pending':0,'assessed_noop':0,'deferred':0,'touch_1':0,'touch_2_3':0,'active':0}
+    rows=k.q("MATCH (n:JItem) WHERE n.active=true RETURN n.touch,n.deterministicAssessment,count(n)")
+    out={'rule':RULE,'pending':0,'assessed_noop':0,'deferred':0,'touch_1':0,'touch_2_3':0,'active':0,'by_touch':{'0':0,'1':0,'2':0,'3':0,'unknown':0,'other':0}}
     for touch,marker,count in rows:
         out['active']+=count
+        bucket=str(touch) if touch in (0,1,2,3) else 'unknown' if touch is None else 'other'
+        out['by_touch'][bucket]+=count
+        if touch is None: continue
         if touch>=2: out['touch_2_3']+=count
         elif touch==1: out['touch_1']+=count
         elif marker==DEFERRED: out['deferred']+=count
         elif marker==RULE: out['assessed_noop']+=count
         else: out['pending']+=count
     out['cooperative_intake_pending']=cooperative_pending(k) is not None
+    from proximity_candidates import profile_coverage
+    out['proximity_profiles']={m:profile_coverage(k,m) for m in ('ngram_vector','semantic_vector')}
     return out
 
 class Worker:
@@ -143,7 +148,7 @@ class Worker:
         if k.q('MATCH (n:JItem) WHERE n.active=true AND n.nativeId=$ref RETURN count(n)',ref=ref)!=[[len(units)]]:
             raise ValueError('incomplete_admission')
         return {'key':key,'version':version,'ref':ref,'file_identity':k.file_identity,'raw':raw,'units':{u['key']:u for u in units},
-                'groups':targets(obs,units[1:]),'text_output':text_output and obs['parser']!='opaque'}
+                'groups':targets(obs,units[1:]),'parser':obs['parser'],'text_output':text_output and obs['parser']!='opaque'}
     def step(self,k):
         from jitk_ladybug import identity, sha, dump, deterministic_proximity
         k.verify_file_identity()
@@ -161,6 +166,16 @@ class Worker:
         if not row:
             row=k.q('MATCH (n:JItem) WHERE '+PENDING+' AND NOT n.sourceKey IN $skip RETURN n.sourceKey,n.version,n.nativeId LIMIT 1',**params)
         if not row:
+            from proximity_candidates import backfill
+            added=backfill(k,self)
+            if added:
+                # Migration is derived-access work, not another canonical
+                # Touch 1 assessment. A blocked source is excluded on the
+                # next step so healthy sources still get their turn.
+                self.last={'state':'working','assessed':0,'changed':0,'no_op':0,'llm_calls':0,
+                           'candidate_profiles':max(0,added),'candidate_blocked':int(added<0),
+                           'blocked_sources':len(self.blocked),'groups':0,'vectors':0}
+                return self.last
             self.context=None
             self.last={'state':'blocked' if self.blocked else 'idle','assessed':0,'changed':0,'no_op':0,'llm_calls':0,'blocked_sources':len(self.blocked)}
             return self.last
@@ -173,7 +188,9 @@ class Worker:
                 finally: k.remote_cache.clear(); k.remote_observation_cache.clear()
             ctx=self.context
             batch=k.q('MATCH (n:JItem) WHERE '+PENDING+' AND n.sourceKey=$key AND n.version=$v AND n.nativeId=$ref RETURN n.id,n.kind,n.unitKey,n.startByte,n.endByte,n.spanHash,n.authorHash,n.machineHash,n.logicalHash,n.record,n.vec IS NOT NULL LIMIT '+str(BATCH),rule=RULE,deferred=DEFERRED,key=key,v=version,ref=ref)
-            changes=[]; vectors=[]; edges=[]; noops=[]
+            from proximity_candidates import expected_profiles, publish_rows, configured_model
+            model=configured_model()
+            changes=[]; vectors=[]; edges=[]; noops=[]; profiles=[]
             source={'authority':k.authority,'key':key,'version':version}
             for id,kind,unit_key,a,b,span_hash,author_hash,machine_hash,logical_hash,extension,has_vector in batch:
                 u=ctx['units'].get(unit_key)
@@ -193,6 +210,9 @@ class Worker:
                 extra=decode(extension) if extension is not None else {'proximity':{'status':'unknown'},'findings':[],'relation_keys':[]}
                 if extra.get('findings') or extra.get('proximity',{}).get('status')!='unknown' or has_vector or machine_hash!=sha(dump([])) or logical_hash!=sha(dump([author_hash,machine_hash])):
                     raise ValueError('corrupt_record')
+                profile_record={'id':id,'kind':kind,'source':source,'values':values,'findings':[],
+                                'location':{'span':span},'native':{'value':u['native'],'parser':ctx['parser']}}
+                profiles.append((id,logical_hash,*expected_profiles(profile_record,model)))
                 if not e and not p:
                     noops.append(id); continue
                 extra.setdefault('relation_keys',[])
@@ -224,7 +244,8 @@ class Worker:
                     k.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.vec=CAST(row.vector AS FLOAT[512])',rows=vectors)
                 if noops:
                     k.q('MATCH (n:JItem) WHERE n.id IN $ids SET n.deterministicAssessment=$rule',ids=noops,rule=RULE)
-            self.last={'state':'working','assessed':len(batch),'changed':len(changes),'no_op':len(noops),'groups':len(edges),'vectors':len(vectors),'llm_calls':0,'checked_at':datetime.now(timezone.utc).isoformat()}
+                publish_rows(k,profiles)
+            self.last={'state':'working','assessed':len(batch),'changed':len(changes),'no_op':len(noops),'groups':len(edges),'vectors':len(vectors),'candidate_profiles':sum(1 for p in profiles if p[2] is not None or p[3] is not None),'llm_calls':0,'checked_at':datetime.now(timezone.utc).isoformat()}
             return self.last
         except (ValueError,OSError,KeyError,TypeError,RuntimeError) as error:
             self.context=None; self.blocked[key]=monotonic()+60

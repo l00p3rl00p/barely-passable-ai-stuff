@@ -4,7 +4,7 @@
   "spec_revision": "130d03f67ddc59285b6e9f19b17d13367ba60c3b",
   "record_contract": "ukc/1",
   "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug",
-  "implementation_version": "0.6.33",
+  "implementation_version": "0.6.34rc1",
   "destination": "ladybug",
   "roles": [
     "scanner",
@@ -126,6 +126,14 @@
     "pdfium": "chromium/8125 platform shared library",
     "platform": "POSIX (fcntl file ownership lock)",
     "javascript_runtime": false,
-    "verification": "Native typed boundary and lifecycle tests; historical prior-release tests not current certification."
+    "verification": "Native typed boundary and lifecycle tests; historical prior-release tests not current certification.",
+    "static_semantic_model": {
+      "library": "model2vec==0.11.0",
+      "model": "minishlab/potion-base-8M",
+      "revision": "bf8b056651a2c21b8d2565580b8569da283cab23",
+      "artifact_sha256": "e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4",
+      "dimensions": 256,
+      "provisioning": "managed installer; verified local files only at runtime"
+    }
   }
 }

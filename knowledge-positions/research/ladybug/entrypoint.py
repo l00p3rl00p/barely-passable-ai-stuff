@@ -16,6 +16,8 @@ def main():
         sys.argv.append('mcp')
     state = Path(os.environ.get('JITK_HOME', Path.home() / 'jitk/jit-ladybug')).expanduser().resolve()
     os.environ['JITK_HOME'] = str(state)
+    from model_artifact import configure_runtime
+    configure_runtime(state)
     lib = state / 'pdfium/8125/lib' / ('libpdfium.dylib' if sys.platform == 'darwin' else 'libpdfium.so')
     if lib.is_file():
         os.environ.setdefault('JITK_PDFIUM_LIB', str(lib))

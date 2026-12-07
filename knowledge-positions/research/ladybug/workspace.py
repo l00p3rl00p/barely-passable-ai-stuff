@@ -5,15 +5,44 @@ database resolution, authoritative project discovery, and the existing native
 owner lock. It neither creates a new MCP service nor federates searches.
 """
 import json
+import logging
 import os
 import re
 from contextlib import contextmanager
 from pathlib import Path
 from threading import RLock
+from time import monotonic
 
 from shared_service import database_binding, token_for, check_shared
+from native_query import profile_enabled
 
 NAME = re.compile(r'[A-Za-z0-9_-]+(?:\.lbdb)?')
+
+
+def _route_log(stage,started,outcome,database=None):
+    data={'stage':stage,'elapsed_ms':round((monotonic()-started)*1000),
+          'outcome':outcome}
+    if database is not None: data['database']=database
+    # Opt-in diagnostic logging must never change native routing/lock outcomes.
+    try: logging.getLogger(__name__).warning('JITK workspace profile: %s',data)
+    except Exception: pass
+
+
+@contextmanager
+def route_phase(stage, database=None):
+    """Existing opt-in owner diagnostics; no arguments, source bytes or receipt changes."""
+    if not profile_enabled():
+        yield
+        return
+    started=monotonic()
+    outcome='completed'
+    try:
+        yield
+    except BaseException:
+        outcome='failed'
+        raise
+    finally:
+        _route_log(stage,started,outcome,database)
 
 
 class WorkspaceError(ValueError):
@@ -92,10 +121,13 @@ class Workspace:
 
     @contextmanager
     def idle_kit(self,path):
+        lock_started=monotonic() if profile_enabled() else None
         with self.idle_lock:
+            if lock_started is not None: _route_log('idle_lock_wait',lock_started,'completed',path.stem)
             from jitk_ladybug import Kit
             try:
-                kit=Kit(path,None,None,allow_create=False)
+                with route_phase('idle_native_open',path.stem):
+                    kit=Kit(path,None,None,allow_create=False)
             except ValueError as error:
                 if str(error).startswith('database_busy:'):
                     raise WorkspaceError('database_busy','Database has an existing native owner; connect through its verified endpoint','blocked') from None
@@ -105,7 +137,8 @@ class Workspace:
             try:
                 yield kit
             finally:
-                kit.close()
+                with route_phase('idle_native_close',path.stem):
+                    kit.close()
 
     @staticmethod
     def _call(client, endpoint, headers, op, args, *, dispatched=False):
@@ -135,7 +168,8 @@ class Workspace:
             port=service.configured_port()
             # Existing authenticated native binding probe. Never substitute
             # another owner's port or credentials when it fails.
-            owner_version=check_shared(path,port,require_exact_release=False)
+            with route_phase('owner_initialize',path.stem):
+                owner_version=check_shared(path,port,require_exact_release=False)
             binding=database_binding(path)
             headers={'Authorization':'Bearer '+token_for(path),
                      'X-JITK-Database-Binding':binding,
@@ -145,7 +179,9 @@ class Workspace:
         endpoint=f'http://127.0.0.1:{port}/mcp'
         with httpx.Client(trust_env=False,timeout=20) as client:
             def call(op,args,*,dispatched=False):
-                result=self._call(client,endpoint,headers,op,args,dispatched=dispatched)
+                stage='owner_dispatch' if dispatched else ('owner_capabilities' if op=='capabilities' else 'owner_projects')
+                with route_phase(stage,path.stem):
+                    result=self._call(client,endpoint,headers,op,args,dispatched=dispatched)
                 data=result.get('data',{})
                 if data.get('database')!=path.name or data.get('database_binding')!=binding:
                     raise WorkspaceError('database_unavailable','Native owner returned a different database identity',
@@ -178,12 +214,14 @@ class Workspace:
         with self.idle_kit(path) as kit:
             return {**descriptor,'project':kit.authority,'owner':'idle','available':True}
 
+    @route_phase('catalog_inventory')
     def inventory(self):
         rows=[]
         for name in self.names():
             try:
-                path=self.resolve(name)
-                rows.append(self.describe(path))
+                with route_phase('catalog_describe',name):
+                    path=self.resolve(name)
+                    rows.append(self.describe(path))
             except (WorkspaceError,ValueError,OSError) as error:
                 rows.append({'name':name,'database':name+'.lbdb','project':None,'available':False,
                              'owner':'unverified','error':getattr(error,'code','database_unavailable')})
@@ -252,6 +290,7 @@ class Workspace:
         path=self.resolve(name)
         return {**self.describe(path),'created':bool(receipt['created'])}
 
+    @route_phase('selected_dispatch')
     def invoke(self,path,op,args,invoke_local):
         """Execute exactly one database operation on its existing/temporary owner.
 
@@ -275,7 +314,8 @@ class Workspace:
             scope=args.get('scope')
             if scope is not None and (not isinstance(scope,dict) or scope.get('project')!=kit.authority):
                 raise WorkspaceError('invalid_scope','Operation scope differs from the selected native project')
-            return invoke_local(kit,op,args)
+            with route_phase('idle_dispatch',path.stem):
+                return invoke_local(kit,op,args)
 
     def touch1_idle_step(self,seam):
         """One bounded batch in an exact idle domain using the existing router."""

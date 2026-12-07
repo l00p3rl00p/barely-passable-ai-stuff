@@ -1,23 +1,32 @@
 """Remote source access: exact HTTPS and private Dropbox locators, bounded reads.
 
-No crawler, persistent cache, or redirects. Operators
-explicitly allow trusted hosts; remote content is never used as instructions.
+No crawler, persistent cache, or redirects. Public HTTPS does not require
+host provisioning; protected readers retain explicit owner authorization.
+Remote content is never used as instructions.
 """
-import hashlib, json, os, re, stat, tempfile
+import hashlib, http.client, ipaddress, json, os, re, socket, stat, tempfile
+from time import monotonic
 from contextlib import contextmanager
+from queue import Queue, Empty
+from threading import BoundedSemaphore, Event, Thread, Timer
 from urllib.parse import urlsplit, unquote, quote, urlencode
 from urllib.request import build_opener, HTTPRedirectHandler, Request
-from urllib.error import HTTPError, URLError
+from urllib.error import URLError
 from pathlib import Path, PurePosixPath
 
 MODES=('ingest','reference')
 AUTO_FORMAT=object()
+SOURCE_REQUEST_TIMEOUT_SECONDS=20
+# OS resolver calls cannot be cancelled portably. No unbounded resolver queue
+# or thread creation: at most four outstanding DNS-only workers per process.
+_DNS_SLOTS=BoundedSemaphore(4)
 
 # Keep the established machine code and add only bounded, credential-free
 # diagnostics. A read is the access check; there is no speculative login.
 ACCESS_ACTIONS={
     'source_locator_invalid':'Use an exact original-source locator without credentials or query parameters.',
     'source_host_not_allowed':'Check the existing owner host policy; approve only the intended source host.',
+    'source_destination_forbidden':'Use a public HTTPS original or an explicitly authorized protected source capability.',
     'source_reader_unconfigured':'Connect an approved read-only source capability in the owner context.',
     'source_reader_missing':'Install or expose the source CLI to the owner process.',
     'source_reader_failed':'Check the existing CLI login and exact source permission in the owner context; retry.',
@@ -30,6 +39,11 @@ ACCESS_ACTIONS={
     'http_redirect_refused':'Use an approved original-source locator or connected reader, not a sign-in or redirect page.',
     'http_error':'Check the original source and provider availability.',
     'source_network_error':'Check source connectivity in the owner process.',
+    'source_request_timeout':'Check source availability and retry the exact original; the request deadline expired.',
+    'source_response_invalid':'Check the original provider response framing; retry only the exact original.',
+    'source_response_incomplete':'Check the original provider response completeness; retry only the exact original.',
+    'dropbox_read_access_unconfigured':'Configure the intended database read-only Dropbox authorization in the owner context.',
+    'dropbox_read_access_unavailable':'Check the existing database-bound Dropbox authorization and provider availability.',
 }
 class AccessFailure(ValueError):
     def __init__(self,reason,http_status=None):
@@ -39,7 +53,14 @@ class AccessFailure(ValueError):
         if type(http_status) is int: self.details['http_status']=http_status
 
 def failure_details(error):
-    return {'access':error.details} if isinstance(error,AccessFailure) else {}
+    if isinstance(error,AccessFailure): return {'access':dict(error.details)}
+    # Preserve the two established Dropbox codes without echoing arbitrary
+    # exception text, provider payloads, credentials, or file paths.
+    if isinstance(error,ValueError) and len(error.args)==1 and type(error.args[0]) is str:
+        reason=error.args[0]
+        if reason in ('dropbox_read_access_unconfigured','dropbox_read_access_unavailable'):
+            return {'access':AccessFailure(reason).details}
+    return {}
 def default_mode():
     mode=os.environ.get('JITK_LADYBUG_SOURCE_MODE','ingest')
     if mode not in MODES: raise ValueError('invalid remote source mode')
@@ -103,22 +124,29 @@ def extractor_key(url,key,parser_hint=None):
     if parser_hint=='html' and not PurePosixPath(key).suffix: return key+'.html'
     raise ValueError('corrupt_record')
 
+def https_url(url):
+    if not isinstance(url,str) or url.strip()!=url or any(ord(c)<33 or ord(c)==127 for c in url) or any(c in url for c in ('\\','?','#')):
+        raise AccessFailure('source_locator_invalid')
+    try:
+        u=urlsplit(url); port=u.port
+        if (u.scheme!='https' or not u.hostname or u.username is not None or u.password is not None
+                or u.fragment or u.query or '%' in u.netloc or port==0):
+            raise ValueError
+    except ValueError: raise AccessFailure('source_locator_invalid') from None
+    return u
+
+def owner_approved(url):
+    u=https_url(url)
+    hosts={h.strip().lower() for h in os.environ.get('JITK_LADYBUG_REMOTE_HOSTS','').split(',') if h.strip()}
+    endpoint=u.hostname.lower() if u.port in (None,443) else u.netloc.lower()
+    return endpoint in hosts
+
 def locator(url):
     if isinstance(url,str) and url.startswith('dropbox://'):
         file_id,_,_=dropbox_locator(url)
         return 'remote/'+hashlib.sha256(('dropbox:'+file_id).encode()).hexdigest()+'/source'
 
-    if not isinstance(url,str) or url.strip()!=url or any(ord(c)<33 or ord(c)==127 for c in url): raise AccessFailure('source_locator_invalid')
-    try:
-        u=urlsplit(url); port=u.port
-    except ValueError: raise AccessFailure('source_locator_invalid') from None
-    hosts={h.strip().lower() for h in os.environ.get('JITK_LADYBUG_REMOTE_HOSTS','').split(',') if h.strip()}
-    endpoint=u.hostname.lower() if u.hostname and port in (None,443) else u.netloc.lower()
-    if u.scheme!='https' or not u.hostname or u.username or u.password or u.fragment:
-        raise AccessFailure('source_locator_invalid')
-    if endpoint not in hosts: raise AccessFailure('source_host_not_allowed')
-    # No signed URLs or embedded credentials in persistent source metadata.
-    if u.query: raise AccessFailure('source_locator_invalid')
+    u=https_url(url)
     name=PurePosixPath(unquote(u.path)).name or 'index.html'
     name=re.sub(r'[^A-Za-z0-9._-]','_',name)
     if name in ('.','..',''): name='index.html'
@@ -132,18 +160,176 @@ def byte_limit():
     if not 1<=cap<=64*1024*1024: raise ValueError('invalid remote byte limit')
     return cap
 
+def public_address(address):
+    ip=ipaddress.ip_address(address)
+    if isinstance(ip,ipaddress.IPv6Address):
+        if ip.ipv4_mapped is not None: ip=ip.ipv4_mapped
+        elif ip.is_site_local or ip.sixtofour is not None or ip.teredo is not None: return False
+    # is_global alone includes multicast on some Python versions.
+    return ip.is_global and not (ip.is_multicast or ip.is_reserved or ip.is_unspecified or ip.is_loopback or ip.is_link_local)
+
+def protected_address(host,address,approved):
+    """An old public-host entry is NOT a grant to any private address it resolves to.
+
+    Preserve explicit local/literal owner targets; named protected services use
+    their explicitly configured read-only provider capability instead.
+    """
+    if not approved: return False
+    ip=ipaddress.ip_address(address)
+    if ip.is_multicast or ip.is_unspecified: return False
+    if host.lower()=='localhost': return ip.is_loopback
+    try: return ipaddress.ip_address(host)==ip
+    except ValueError: return False
+
+class DestinationBoundHTTPS(http.client.HTTPSConnection):
+    """One absolute read deadline and one validated numeric destination.
+
+    System DNS runs in a bounded DNS-only worker; it cannot connect to a
+    source or retain ownership if the caller times out. Connection, original
+    TLS verification, headers and body share the remaining request budget.
+    """
+    def __init__(self,host,port,*,approved,timeout):
+        self.deadline=monotonic()+timeout
+        super().__init__(host,port,timeout=timeout)
+        self.approved=approved
+        self._expired=Event()
+        self._transport=None
+
+    def timed_out(self):
+        return self._expired.is_set() or monotonic()>=self.deadline
+
+    def remaining(self):
+        remaining=self.deadline-monotonic()
+        if self._expired.is_set() or remaining<=0: raise AccessFailure('source_request_timeout')
+        return remaining
+
+    def expire(self):
+        self._expired.set()
+        # Shutdown the retained transport even if HTTPConnection handed its
+        # socket to an HTTPResponse (e.g. Connection: close). Interrupts a
+        # trickled header/body without replacing destination or TLS checks.
+        transport=self._transport
+        if transport is not None:
+            try: transport.shutdown(socket.SHUT_RDWR)
+            except OSError: pass
+            # shutdown on an unconnected socket can fail without disabling
+            # connect(). Close it as well so expiry wins before TCP starts.
+            try: transport.close()
+            except OSError: pass
+
+    def endpoints(self):
+        if not _DNS_SLOTS.acquire(timeout=self.remaining()):
+            raise AccessFailure('source_request_timeout')
+        results=Queue(maxsize=1)
+        def resolve():
+            try:
+                try:
+                    value=socket.getaddrinfo(self.host,self.port,type=socket.SOCK_STREAM,proto=socket.IPPROTO_TCP)
+                    results.put((True,value))
+                except Exception:
+                    results.put((False,None))
+            finally: _DNS_SLOTS.release()
+        try: Thread(target=resolve,daemon=True,name='jitk-source-dns').start()
+        except RuntimeError:
+            _DNS_SLOTS.release()
+            raise AccessFailure('source_network_error') from None
+        except BaseException:
+            _DNS_SLOTS.release()
+            raise
+        try: ok,addresses=results.get(timeout=self.remaining())
+        except Empty: raise AccessFailure('source_request_timeout') from None
+        self.remaining()
+        if not ok or not addresses: raise AccessFailure('source_network_error')
+        return addresses
+
+    def connect(self):
+        endpoints=self.endpoints()
+        for family,_,_,_,address in endpoints:
+            if family not in (socket.AF_INET,socket.AF_INET6) or not (public_address(address[0]) or protected_address(self.host,address[0],self.approved)):
+                raise AccessFailure('source_destination_forbidden')
+        last_error=None
+        for family,socktype,proto,_,address in endpoints:
+            self.remaining()
+            sock=socket.socket(family,socktype,proto)
+            self._transport=sock
+            try:
+                # Allocation can straddle expiry; publish the socket first,
+                # then check a fresh budget rather than the pre-allocation one.
+                sock.settimeout(self.remaining())
+                self.remaining()
+                # connect() receives the validated sockaddr, never the hostname.
+                sock.connect(address)
+                if ipaddress.ip_address(sock.getpeername()[0])!=ipaddress.ip_address(address[0]):
+                    raise AccessFailure('source_destination_forbidden')
+                sock.settimeout(self.remaining())
+                self.sock=self._context.wrap_socket(sock,server_hostname=self.host)
+                self._transport=self.sock
+                self.sock.settimeout(self.remaining())
+                return
+            except OSError as error:
+                last_error=error; sock.close()
+            except BaseException:
+                sock.close(); raise
+        self.remaining()
+        raise AccessFailure('source_network_error') from last_error
+
+def complete_response_body(response,cap):
+    lengths=response.headers.get_all('Content-Length',[])
+    encodings=response.headers.get_all('Transfer-Encoding',[])
+    expected=None
+    if encodings:
+        # The HTTP parser only decodes chunked framing. Reject ambiguous or
+        # unsupported framing rather than treating encoded bytes as originals.
+        if lengths or len(encodings)!=1 or encodings[0].strip().lower()!='chunked' or not response.chunked:
+            raise AccessFailure('source_response_invalid')
+    elif lengths:
+        try:
+            if any(not re.fullmatch(r'[0-9]+',value.strip()) for value in lengths): raise ValueError
+            expected=int(lengths[0].strip())
+            if any(int(value.strip())!=expected for value in lengths) or response.length!=expected: raise ValueError
+        except ValueError: raise AccessFailure('source_response_invalid') from None
+        if expected>cap: raise AccessFailure('source_too_large')
+    try: raw=response.read(cap+1)
+    except http.client.IncompleteRead: raise AccessFailure('source_response_incomplete') from None
+    if len(raw)>cap: raise AccessFailure('source_too_large')
+    # Bounded HTTPResponse.read() may return a positive short read without
+    # IncompleteRead. Never publish such bytes as the authoritative original.
+    if expected is not None and len(raw)!=expected: raise AccessFailure('source_response_incomplete')
+    return raw
+
 def direct_https(url,cap):
+    u=https_url(url)
+    conn=None; timer=None
     try:
-        with build_opener(NoRedirect()).open(Request(url,headers={'User-Agent':'JITK-Ladybug/0.5','Accept-Encoding':'identity'}),timeout=20) as response:
-            if response.status!=200: raise AccessFailure('http_error',response.status)
+        conn=DestinationBoundHTTPS(u.hostname,u.port or 443,approved=owner_approved(url),timeout=SOURCE_REQUEST_TIMEOUT_SECONDS)
+        timer=Timer(conn.remaining(),conn.expire); timer.daemon=True
+        try: timer.start()
+        except RuntimeError: raise AccessFailure('source_network_error') from None
+        conn.request('GET',u.path or '/',headers={'User-Agent':'JITK-Ladybug/0.5','Accept-Encoding':'identity'})
+        with conn.getresponse() as response:
+            conn.remaining()
+            # Malformed field syntax can cause http.client's header parser to
+            # ignore the declared framing, including subsequent valid fields.
+            if response.headers.defects: raise AccessFailure('source_response_invalid')
+            if response.status!=200:
+                status=response.status
+                reason='http_access_denied' if status in (401,403) else 'http_not_found_or_denied' if status==404 else 'http_redirect_refused' if 300<=status<400 else 'http_error'
+                raise AccessFailure(reason,status)
             media_type=response.headers.get('Content-Type','').split(';',1)[0].strip().lower()
-            raw=response.read(cap+1)
-        if len(raw)>cap: raise AccessFailure('source_too_large')
+            raw=complete_response_body(response,cap)
+            conn.remaining()
         return raw,media_type
-    except HTTPError as e:
-        reason='http_access_denied' if e.code in (401,403) else 'http_not_found_or_denied' if e.code==404 else 'http_redirect_refused' if 300<=e.code<400 else 'http_error'
-        raise AccessFailure(reason,e.code) from None
-    except (OSError,URLError): raise AccessFailure('source_network_error') from None
+    except AccessFailure:
+        if conn is not None and conn.timed_out(): raise AccessFailure('source_request_timeout') from None
+        raise
+    except (OSError,http.client.HTTPException,ValueError,UnicodeError) as error:
+        reason='source_request_timeout' if isinstance(error,TimeoutError) or (conn is not None and conn.timed_out()) else 'source_network_error'
+        raise AccessFailure(reason) from None
+    finally:
+        if timer is not None:
+            timer.cancel()
+            if timer.ident is not None: timer.join()
+        if conn is not None: conn.close()
 
 def owner_reader(url):
     # This configuration is owned by the application/service operator, not
@@ -157,12 +343,14 @@ def owner_reader(url):
         u=urlsplit(url); host=u.hostname.lower() if u.port in (None,443) else u.netloc.lower()
         reader=readers.get(host)
         if reader is None: return None
+        if not owner_approved(url): raise AccessFailure('source_host_not_allowed')
         if not isinstance(reader,dict) or set(reader)-{'argv','media_type'} or not isinstance(reader.get('argv'),list): raise ValueError
         argv=reader['argv']
         if not 1<=len(argv)<=32 or any(not isinstance(a,str) or not a or '\0' in a or len(a)>8192 for a in argv) or '{url}' in argv[0] or not any(a=='{url}' for a in argv[1:]) or any('{url}' in a and a!='{url}' for a in argv[1:]): raise ValueError
         if 'media_type' in reader and (not isinstance(reader['media_type'],str) or not re.fullmatch(r'[a-z0-9.+-]+/[a-z0-9.+-]+',reader['media_type'])): raise ValueError
         if len(json.dumps(reader).encode())>65000: raise ValueError
         return reader
+    except AccessFailure: raise
     except (ValueError,TypeError,AttributeError): raise AccessFailure('source_reader_invalid') from None
 
 class DirectRead:
@@ -173,7 +361,7 @@ class DirectRead:
 
 @contextmanager
 def acquire(url,db=None,*,authenticated=True):
-    locator(url) # existing scope, exact locator, approved host, no credentials
+    locator(url) # canonical original identity, independent of access
     cap=byte_limit()
     if kind(url)=='dropbox':
         yield DirectRead(fetch_dropbox(url,db,cap),None); return
@@ -187,7 +375,7 @@ def acquire(url,db=None,*,authenticated=True):
         # Only the known, exact original GitHub locator can be read through
         # the installed GitHub CLI. Do not change hosts or silently substitute
         # data for network, redirect, or other acquisition failures.
-        if not authenticated or not url.startswith('https://raw.githubusercontent.com/') or error.details.get('http_status') not in (401,403,404): raise
+        if not authenticated or not owner_approved(url) or not url.startswith('https://raw.githubusercontent.com/') or error.details.get('http_status') not in (401,403,404): raise
         from native_observations import acquire_source
         try:
             with acquire_source(url,cap,None) as access: yield access
