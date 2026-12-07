@@ -1709,12 +1709,38 @@ class Kit:
             health=self.maintain(scope)
             return {'before':issues,'after':health['issues'],'health':health,**replay}
         return {'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':record_count,'issues':issues,'health':'issues' if issues else 'ok','retained_refresh_deferred':deferred}
+    def storage_status(self):
+        self.verify_file_identity()
+        def file_size(path):
+            try:
+                st=path.stat()
+            except FileNotFoundError:
+                return {'apparent_bytes':0,'allocated_bytes':0}
+            return {'apparent_bytes':st.st_size,'allocated_bytes':st.st_blocks*512 if hasattr(st,'st_blocks') else None}
+        files={'database':file_size(self.dbpath),
+               'wal':file_size(self.dbpath.with_suffix(self.dbpath.suffix+'.wal'))}
+        apparent=sum(v['apparent_bytes'] for v in files.values())
+        allocated=sum(v['allocated_bytes'] for v in files.values()) if all(v['allocated_bytes'] is not None for v in files.values()) else None
+        return {'files':files,'apparent_bytes':apparent,'allocated_bytes':allocated,
+                'native_disk':self.q('CALL disk_size_info() RETURN *'),
+                'native_free_space':self.q('CALL fsm_info() RETURN *')}
+    def status_summary(self):
+        """Read-only native inventory; no source reads, audit, or checkpoint."""
+        from deterministic_enrichment import stats
+        return {'database':self.dbpath.name,'checked_at':datetime.now(timezone.utc).isoformat(),
+                'storage':self.storage_status(),
+                'records':{'total':self.q('MATCH (n:JItem) RETURN count(n)')[0][0],
+                           'sources':self.q('MATCH (n:JReceipt) RETURN count(n)')[0][0],
+                           'retained_findings':self.q('MATCH (n:JRetainedFinding) RETURN count(n)')[0][0]},
+                'deterministic_enrichment':stats(self)}
     def status(self,scope: str='.'):
         result=self.maintain(scope)
         result['database']=self.dbpath.name
         from deterministic_enrichment import stats
         result['deterministic_enrichment']=stats(self)
-        result['native_storage']={'disk':self.q('CALL disk_size_info() RETURN *'),'free_space':self.q('CALL fsm_info() RETURN *')}
+        storage=self.storage_status()
+        result['native_storage']={'disk':storage['native_disk'],'free_space':storage['native_free_space'],
+                                  **{k:v for k,v in storage.items() if k not in ('native_disk','native_free_space')}}
         return result
     def list_projects(self): return {'authority':self.authority,'root':str(self.root),'target':'ladybug'}
     def require_reset(self,confirm,operation):

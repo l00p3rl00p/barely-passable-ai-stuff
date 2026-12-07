@@ -15,6 +15,17 @@ async def main():
     with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'JITK_HOME':d,'HOME':d,'JITK_LADYBUG_BUFFER_MB':'128'}):
         root=Path(d)/'sources'; root.mkdir()
         db=Path(d)/'databases/jitk-knowledge/jitk-knowledge.lbdb'; db.parent.mkdir(parents=True)
+        # Native count fixture: active stages, unknown/invalid stages, historical KP.
+        fixture=Kit(Path(d)/'counts.lbdb',root,'counts')
+        try:
+            for i,t in enumerate([0,1,2,3,None,4,2]):
+                fixture.q('CREATE (n:JItem {id:$id,active:$active,touch:$touch})',id=str(i),active=i!=6,touch=t)
+            summary=fixture.status_summary()
+            assert summary['records']['total']==7 and summary['deterministic_enrichment']['active']==6
+            assert summary['deterministic_enrichment']['by_touch']==dict.fromkeys(['0','1','2','3','unknown','other'],1)
+            assert summary['storage']['files']['database']['apparent_bytes']==fixture.dbpath.stat().st_size
+        finally:
+            fixture.close()
         k=Kit(db,root,'jitk-knowledge'); k.close()
         with socket.socket() as sock:
             sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
@@ -49,6 +60,14 @@ main()
                     nonlocal n
                     n+=1; r=await client.post(endpoint,headers=headers,json={'jsonrpc':'2.0','id':n,'method':method,'params':params});r.raise_for_status();return r.json()['result']
                 async def call(op,args): return (await rpc('tools/call',{'name':op+'_ladybug','arguments':args}))['structuredContent']
+                started=time.monotonic()
+                summary=await call('status',{'scope':scope,'mode':'summary'})
+                assert summary['outcome']=='completed' and summary['data']['status']['health']=='unknown',summary
+                h=summary['data']['status']['summary']
+                assert h['records']['total']==0 and summary['data']['deterministic_enrichment']['by_touch']==dict.fromkeys(['0','1','2','3','unknown','other'],0)
+                assert h['storage']['apparent_bytes']>=db.stat().st_size
+                assert time.monotonic()-started<2 and not marker.read_text(),summary
+                print('PASS summary: native bytes and touch counts, no audit invocation')
                 started=time.monotonic(); first=await call('status',{'scope':scope}); latency=time.monotonic()-started
                 assert first['outcome']=='running' and latency<2,first
                 oid=first['operation_id']; assert oid and first['data']['database_binding']==database_binding(db)
