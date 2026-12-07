@@ -12,6 +12,8 @@ title: "Runbook"
 
 [SDF guide](SDF/README.md) · [Rust components](languages/rust/README.md). This runbook serves the historical Python library and its optional host integrations, not the current Rust deployment.
 
+**Internal MCP upgrades:** use the existing service installer and refresh its connected tools as one routine; see [ordinary internal MCP upgrade and tool refresh](research/ladybug/RUNBOOK.md#ordinary-internal-mcp-upgrade-and-tool-refresh). Do not use the historical Python examples to reinstall a current native server.
+
 A human-facing guide to installing, running, using and experimenting with Knowledge Positions.
 
 ## 0. Agent capture workflow

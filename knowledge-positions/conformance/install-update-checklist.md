@@ -10,7 +10,7 @@ Every distributed SDF kit MUST ship a packager and installer/updater. Reuse the 
 1. Stop existing owner/service and wait for exit.
 2. Replace the packaged runtime files in the existing installation.
 3. Refresh installed skills and update MCP registration, file paths or dependencies only where required by the release. Preserve all unrelated settings.
-4. Restart the same owner/service. Verify actual MCP discovery, runtime version, source inventory and source-backed retrieval.
+4. Restart the same owner/service. Refresh the existing connected client's MCP tool catalog, then verify actual MCP discovery, runtime version, source inventory and source-backed retrieval. Invoke the changed capability with its existing authorization. Native installation and client refresh are one routine update; a missing client tool after confirmed refresh requires diagnosis of the first divergent catalog, not another installation.
 
 - [ ] INSTALL-03 Exercise the above sequence against a previously installed kit and a real source-backed database; prove the same database, source inventory, authority, source paths, unchanged extractor and unchanged dependencies are retained. No re-ingestion or rebuild on a compatible update.
 - [ ] INSTALL-04 Simulate verification failure. Stop the new owner, restore previous changed files/configuration and restart the previous release; report any rollback failure instead of claiming success.

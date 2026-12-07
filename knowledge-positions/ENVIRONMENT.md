@@ -8,6 +8,10 @@ title: "Environment"
 ---
 # Environment
 
+## Current native MCP operational environment
+
+The historical Python reference below is not the current deployed Ladybug MCP. Current native owners, client registrations and authenticated gateway connections are documented in the [Ladybug runbook](research/ladybug/RUNBOOK.md). Existing internal MCP servers use their own established repository-backed in-place installer, followed by refresh of tools in the existing client and live invocation. These are one routine upgrade. Preserve the existing native owner, data and gateway; use the current authorized execution environment or operator machine for execution, Git only for source control. Never infer a new infrastructure requirement from a stale tool catalog. See [ordinary upgrade and refresh](research/ladybug/RUNBOOK.md#ordinary-internal-mcp-upgrade-and-tool-refresh) and [installation contract](conformance/install-update-checklist.md).
+
 [SDF guide](SDF/README.md) · [Current inspected Rust components](languages/rust/README.md) · [Capability map](docs/component-and-capability-map.md). The environment below is for the existing Python reference library.
 
 ## Actual implementation

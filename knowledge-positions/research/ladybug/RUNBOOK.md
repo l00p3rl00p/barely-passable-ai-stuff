@@ -35,6 +35,15 @@ uvx --python 3.12 --from 'git+https://github.com/l00p3rl00p/barely-passable-ai-s
 
 An exact commit can optionally be inserted after `.git@`. No pin is necessary for ordinary use. This is direct package execution, not a second managed installer or a published registry name. It does not itself configure native owners, extractor, PDFium or IDE skills; use the standard installer above for complete managed setup and avoid a second direct connection to an active database.
 
+
+### Ordinary internal MCP upgrade and tool refresh
+
+**One routine: build/test → existing installer (Upgrade/KEEP) → refresh existing client tools → invoke the changed capability.** Do not expand this into a deployment or architecture project. The agent builds and tests in the current authorized execution environment or on the operator's machine; Git is source control, not execution. Give the operator the actual supported upgrade command promptly. For Ladybug use the command and menu choice 1 above; for another existing MCP use its own established installer from its repository. Preserve the database, configuration, owner, gateway, credentials and permissions. No new installation path or registration for an ordinary update.
+
+After the installation receipt, verify actual native identity/capabilities and refresh tools in the existing connected MCP client (or restart/reload the existing IDE connection as documented). Inspect the resulting live tool catalog and invoke the requested capability with its existing authorization and proportionate regression checks. Client tool refresh is part of the same upgrade. Do not confuse it with Ladybug's database Refresh menu choice 3. If a new tool is still missing AFTER a confirmed refresh, compare the actual native and adapter/client catalogs; correct only the first divergent boundary through its existing update path. Do not repeat a successful install, assume refresh happened, invent publishing commands, change permission mode, or require Work mode without evidence. A specific inaccessible control is a bounded blocker, not proof the established integration is impossible. Provide the exact remaining action if one is genuinely required. Close on a live result, not a build, registration, or guide alone.
+
+Before meaningful writes use Check → Write → Check → Write: mission, relevant established KPs and decisions, native capability reuse, smallest change, verification, learning. Keep the useful KPs in working context. See [the recorded lesson](LESSONS-LEARNED-AND-APPLIED.md#internal-mcp-upgrades--keep-the-ordinary-upgrade-ordinary-2026-12-07).
+
 ### First local document (no AI required)
 
 After installation, start a new terminal so `jitk-ladybug` is on PATH. This example uses the initial `jitk-knowledge` domain. Place your example file inside its `sources/` directory. If a managed owner is running (check `jitk-ladybug service-status`), stop that owner with `jitk-ladybug service-stop` before the direct CLI commands and restart it with `jitk-ladybug service-start` afterwards. On standalone Linux, no service stop/start is needed.
