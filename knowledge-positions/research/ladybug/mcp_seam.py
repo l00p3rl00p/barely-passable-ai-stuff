@@ -700,7 +700,12 @@ class Seam:
                 self.idle_metrics.move_to_end(binding)
                 if len(self.idle_metrics)>32: self.idle_metrics.popitem(last=False)
                 kit.retrieval_metrics=self.idle_metrics[binding]
-        return Seam(kit,workspace_local=True,ranked_pages=self.ranked_pages).invoke(op,args)
+        local=Seam(kit,workspace_local=True,ranked_pages=self.ranked_pages)
+        # Routed status reads the idle domain's persistent background worker
+        # (its blocked sources and backoff), not an empty per-call worker.
+        worker=self.__dict__.get('touch1_idle_workers',{}).get(kit.dbpath.stem)
+        if worker is not None and kit is not self.k: local.touch1_worker=worker
+        return local.invoke(op,args)
     def routed_scope(self,op,args):
         if self.workspace is not None and self.workspace_authorized() and op in FIELDS.keys()|EXTENSIONS.keys() and op not in UNSCOPED and self.allowed(op):
             scope=args.get('scope') if isinstance(args,dict) else None
@@ -854,6 +859,11 @@ class Seam:
                         result=self.envelope('search',scope,'failed',errors=[{'code':'native_failure','message':'Native ranked search failed'}])
                     result['data'].update(job['binding'])
                     return result
+                # Same publication gate local_sdk applies: hybrid graph hops
+                # must not read cross-source links before scan finalization.
+                if self.requires_finalized_intake('search',args):
+                    async with self.sdk_publication_gate:
+                        return await self.snapshot_sdk('search',args)
                 return await self.snapshot_sdk('search',args)
             finally: job['finished_at']=monotonic()
         job['task']=asyncio.create_task(run()); self.search_jobs[oid]=job

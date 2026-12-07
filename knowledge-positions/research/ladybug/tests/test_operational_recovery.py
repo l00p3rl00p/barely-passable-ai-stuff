@@ -130,7 +130,7 @@ def idle_domain_holds(state):
     for n in range(3): (root/f'c{n}.md').write_text(f'# C{n}\n\nAlso changed.\n')
     k=Kit(anchor,None,None,allow_create=False)
     try:
-        ws=Workspace(k); seam=Seam(k); results=[]
+        ws=Workspace(k); seam=Seam(k,workspace=ws,workspace_local=True); results=[]
         for _ in range(40):
             r=ws.touch1_idle_step(seam)
             if r is not None: results.append(r)
@@ -142,6 +142,11 @@ def idle_domain_holds(state):
         assert bad<=set(worker.blocked) and all(sum(n for (key,_,_),n in worker.attempts.items() if key==b)==1 for b in bad),(worker.blocked,worker.attempts)
         logged=[r for r in results if r.get('newly_blocked') and r.get('domain')=='idlechg']
         assert sorted(r['newly_blocked']['source_key'] for r in logged)==sorted(bad),logged
+        # Routed status reads this domain's persistent worker, not an empty one.
+        st=seam.invoke('status',{'scope':{'project':'idlechg'},'mode':'summary'})
+        blocked=st['data']['deterministic_enrichment']['blocked']
+        assert st['outcome']=='completed' and blocked['count']==4,st
+        assert sorted(row['source_key'] for row in blocked['sources'])==sorted(bad),blocked
     finally:
         k.close()
     k=Kit(path,root,'idlechg',admin=True)
@@ -224,6 +229,38 @@ def candidate_verification(state):
         k.close()
 
 
+def background_publication_gate(state):
+    """A background hybrid search with graph hops waits for scan finalization,
+    the same publication gate local_sdk applies to synchronous searches."""
+    import asyncio
+    root=state/'gate'; root.mkdir()
+    (root/'a.md').write_text('# Gate\n\nGate evidence.\n')
+    k=Kit(state/'gate.lbdb',root,'gate',True)
+    try:
+        assert k.scan()['status']=='complete'
+        seam=Seam(k); scope={'project':'gate'}
+        args={'scope':scope,'query':'gate','method':'hybrid','options':{'methods':['ranked','structural'],'hops':1,'limit':10}}
+        assert seam.background_search(args) and seam.requires_finalized_intake('search',args)
+        async def run():
+            async with seam.sdk_publication_gate:
+                # An unfinished scan holds the gate: the job must not finish.
+                first=await seam.invoke_sdk('search',args)
+                assert first['outcome']=='running',first
+                cursor=first['data']['pagination']['next_cursor']
+                await asyncio.sleep(0.5)
+                held=await seam.invoke_sdk('search',{**args,'options':{**args['options'],'cursor':cursor}})
+                assert held['outcome']=='running',held
+            for _ in range(200):
+                done=await seam.invoke_sdk('search',{**args,'options':{**args['options'],'cursor':cursor}})
+                if done['outcome']!='running': return done
+                await asyncio.sleep(0.05)
+            raise AssertionError('background search never finished after the gate opened')
+        done=asyncio.run(run())
+        assert done['outcome'] in ('completed','partial') and done['data']['results'],done
+    finally:
+        k.close()
+
+
 def background_routing():
     bg=Seam.background_search
     assert bg({'method':'ranked'})
@@ -254,6 +291,7 @@ def main():
         try:
             background_routing(); failure_tagging()
             candidate_verification(state)
+            background_publication_gate(state)
             blocked_source(state)
             fusion_and_positions(state)
             idle_domain_holds(state)
