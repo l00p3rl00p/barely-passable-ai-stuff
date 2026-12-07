@@ -1,17 +1,22 @@
-"""JITK-PUB-001: locator identity is independent of public-host provisioning.
+"""JITK-PUB-001: identity, destination policy and actual local TLS transport.
 
-This first regression exercises the local identity boundary only; it does not
-certify network destination safety or actual public-source read/resolve.
+The local fixture is not a live public-source or native admission acceptance.
 """
 import hashlib
+import http.server
 import os
 from pathlib import Path
+import socket
+import ssl
+import subprocess
 import sys
+import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from remote_sources import AccessFailure, locator
+from remote_sources import AccessFailure, DestinationBoundHTTPS, acquire, direct_https, locator, owner_reader, public_address
 
 
 class PublicHTTPSLocatorTests(unittest.TestCase):
@@ -26,10 +31,98 @@ class PublicHTTPSLocatorTests(unittest.TestCase):
                 'https://user:secret@www.rfc-editor.org/rfc/rfc9110.html',
                 'https://www.rfc-editor.org/rfc/rfc9110.html?token=secret',
                 'https://www.rfc-editor.org/rfc/rfc9110.html#section',
+                'https://@www.rfc-editor.org/rfc/rfc9110.html',
+                'https://www.rfc-editor.org\\@localhost/rfc/rfc9110.html',
                 'http://www.rfc-editor.org/rfc/rfc9110.html',
             ):
                 with self.subTest(url=url), self.assertRaises(AccessFailure):
                     locator(url)
+
+    def test_address_classifier(self):
+        for address in ('127.0.0.1','10.0.0.1','172.16.1.2','192.168.1.2','169.254.169.254',
+                        '100.64.0.1','0.0.0.0','224.0.0.1','240.0.0.1','192.0.2.1',
+                        '::1','::','fe80::1','fc00::1','ff02::1','::ffff:127.0.0.1',
+                        '2002:0a00:0001::1','2001::1','64:ff9b::a00:1'):
+            with self.subTest(address=address): self.assertFalse(public_address(address))
+        for address in ('8.8.8.8','1.1.1.1','2606:4700:4700::1111'):
+            with self.subTest(address=address): self.assertTrue(public_address(address))
+
+    def test_mixed_dns_answers_and_former_public_host_approval_do_not_grant_private_access(self):
+        addresses=[(socket.AF_INET,socket.SOCK_STREAM,socket.IPPROTO_TCP,'',('8.8.8.8',443)),
+                   (socket.AF_INET,socket.SOCK_STREAM,socket.IPPROTO_TCP,'',('127.0.0.1',443))]
+        with patch.dict(os.environ,{'JITK_LADYBUG_REMOTE_HOSTS':'www.rfc-editor.org'}), \
+                patch('socket.getaddrinfo',return_value=addresses), patch('socket.socket') as create:
+            with self.assertRaises(AccessFailure) as e: direct_https('https://www.rfc-editor.org/source',100)
+            self.assertEqual(e.exception.details['reason'],'source_destination_forbidden')
+            create.assert_not_called()
+
+    def test_unlisted_public_connection_is_numeric_and_peer_is_checked_before_tls(self):
+        address=('8.8.8.8',443)
+        endpoints=[(socket.AF_INET,socket.SOCK_STREAM,socket.IPPROTO_TCP,'',address)]
+        for peer in (address,('127.0.0.1',443)):
+            with self.subTest(peer=peer), patch('socket.getaddrinfo',return_value=endpoints) as dns, \
+                    patch('socket.socket') as create:
+                conn=DestinationBoundHTTPS('www.rfc-editor.org',443,approved=False,timeout=20)
+                sock=create.return_value; sock.getpeername.return_value=peer
+                with patch.object(conn._context,'wrap_socket') as tls:
+                    if peer==address:
+                        conn.connect()
+                        tls.assert_called_once_with(sock,server_hostname='www.rfc-editor.org')
+                    else:
+                        with self.assertRaises(AccessFailure) as e: conn.connect()
+                        self.assertEqual(e.exception.details['reason'],'source_destination_forbidden')
+                        tls.assert_not_called()
+                    dns.assert_called_once_with('www.rfc-editor.org',443,type=socket.SOCK_STREAM,proto=socket.IPPROTO_TCP)
+                    sock.connect.assert_called_once_with(address)
+                conn.close()
+
+    def test_configured_reader_remains_host_authorized(self):
+        with patch.dict(os.environ,{'JITK_LADYBUG_REMOTE_HOSTS':'', 'JITK_LADYBUG_SOURCE_READERS':
+                '{"www.rfc-editor.org":{"argv":["test-reader","{url}"]}}'}):
+            with self.assertRaises(AccessFailure) as e: owner_reader('https://www.rfc-editor.org/source')
+            self.assertEqual(e.exception.details['reason'],'source_host_not_allowed')
+        with patch.dict(os.environ,{'JITK_LADYBUG_REMOTE_HOSTS':'', 'JITK_LADYBUG_SOURCE_READERS':''}), \
+                patch('remote_sources.direct_https',side_effect=AccessFailure('http_access_denied',403)), \
+                patch('native_observations.acquire_source') as reader:
+            with self.assertRaises(AccessFailure):
+                with acquire('https://raw.githubusercontent.com/org/repo/'+'a'*40+'/file.md'): pass
+            reader.assert_not_called()
+
+    def test_real_tls_exact_owner_endpoint_and_no_implicit_redirect_or_proxy(self):
+        reads=[]
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self,*args): pass
+            def do_GET(self):
+                reads.append((self.path, self.headers.get('Authorization'),self.headers.get('Cookie')))
+                if self.path=='/redirect':
+                    self.send_response(302); self.send_header('Location','https://127.0.0.1/other'); self.end_headers(); return
+                self.send_response(200); self.send_header('Content-Type','text/plain'); self.end_headers(); self.wfile.write(b'original bytes')
+        with tempfile.TemporaryDirectory() as d:
+            cert=Path(d)/'cert.pem'; key=Path(d)/'key.pem'
+            subprocess.run(['openssl','req','-x509','-nodes','-newkey','rsa:2048','-keyout',str(key),'-out',str(cert),'-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost'],check=True,capture_output=True)
+            server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
+            tls=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); tls.load_cert_chain(cert,key)
+            server.socket=tls.wrap_socket(server.socket,server_side=True)
+            thread=threading.Thread(target=server.serve_forever,daemon=True); thread.start()
+            url=f'https://localhost:{server.server_port}'
+            try:
+                with patch.dict(os.environ,{'JITK_LADYBUG_REMOTE_HOSTS':'', 'SSL_CERT_FILE':str(cert)}):
+                    with self.assertRaises(AccessFailure) as e: direct_https(url+'/source',100)
+                    self.assertEqual(e.exception.details['reason'],'source_destination_forbidden')
+                    self.assertEqual(reads,[])
+                with patch.dict(os.environ,{'JITK_LADYBUG_REMOTE_HOSTS':f'localhost:{server.server_port}',
+                        'SSL_CERT_FILE':str(cert),'https_proxy':'http://127.0.0.1:9','HTTPS_PROXY':'http://127.0.0.1:9'}):
+                    resolve=socket.getaddrinfo
+                    with patch('socket.getaddrinfo',wraps=resolve) as dns:
+                        self.assertEqual(direct_https(url+'/source',100),(b'original bytes','text/plain'))
+                        self.assertEqual(dns.call_count,1)
+                    with self.assertRaises(AccessFailure) as e: direct_https(url+'/redirect',100)
+                    self.assertEqual(e.exception.details['reason'],'http_redirect_refused')
+                    with self.assertRaises(AccessFailure) as e: direct_https(url+'/source',1)
+                    self.assertEqual(e.exception.details['reason'],'source_too_large')
+                self.assertEqual(reads,[('/source',None,None),('/redirect',None,None),('/source',None,None)])
+            finally:
+                server.shutdown(); server.server_close(); thread.join(timeout=2)
 
 
 if __name__ == '__main__':
