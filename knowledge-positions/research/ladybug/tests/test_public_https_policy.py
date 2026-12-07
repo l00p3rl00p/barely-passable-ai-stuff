@@ -2,6 +2,7 @@
 
 The local fixture is not a live public-source or native admission acceptance.
 """
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import http.server
 import os
@@ -12,10 +13,12 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import remote_sources
 from remote_sources import AccessFailure, DestinationBoundHTTPS, acquire, direct_https, locator, owner_reader, public_address
 
 
@@ -101,6 +104,90 @@ class PublicHTTPSLocatorTests(unittest.TestCase):
             with self.assertRaises(AccessFailure):
                 with acquire('https://raw.githubusercontent.com/org/repo/'+'a'*40+'/file.md'): pass
             reader.assert_not_called()
+
+    def test_dns_deadline_and_recovery_no_connection_after_timeout(self):
+        started=threading.Event(); release=threading.Event(); finished=threading.Event()
+        def stalled(*args,**kwargs):
+            started.set()
+            try:
+                release.wait(3)
+                return [(socket.AF_INET,socket.SOCK_STREAM,socket.IPPROTO_TCP,'',('8.8.8.8',443))]
+            finally: finished.set()
+        try:
+            with patch.object(remote_sources,'SOURCE_REQUEST_TIMEOUT_SECONDS',.15), \
+                    patch('socket.getaddrinfo',side_effect=stalled), patch('socket.socket') as create:
+                begin=time.monotonic()
+                with self.assertRaises(AccessFailure) as e: direct_https('https://www.rfc-editor.org/source',100)
+                elapsed=time.monotonic()-begin
+                self.assertTrue(started.is_set())
+                self.assertEqual(e.exception.details['reason'],'source_request_timeout')
+                self.assertLess(elapsed,.8)
+                create.assert_not_called()
+        finally:
+            release.set(); self.assertTrue(finished.wait(1))
+
+    def test_dns_workers_remain_bounded_without_late_connection(self):
+        release=threading.Event(); lock=threading.Lock(); started=[]; finished=[]
+        def stalled(*args,**kwargs):
+            with lock: started.append(1)
+            try:
+                release.wait(3)
+                return [(socket.AF_INET,socket.SOCK_STREAM,socket.IPPROTO_TCP,'',('8.8.8.8',443))]
+            finally:
+                with lock: finished.append(1)
+        def request():
+            try: direct_https('https://www.rfc-editor.org/source',100)
+            except AccessFailure as e: return e.details['reason']
+            return 'unexpected_success'
+        try:
+            with patch.object(remote_sources,'SOURCE_REQUEST_TIMEOUT_SECONDS',.4), \
+                    patch('socket.getaddrinfo',side_effect=stalled), patch('socket.socket') as create:
+                with ThreadPoolExecutor(max_workers=6) as callers:
+                    outcomes=list(callers.map(lambda _:request(),range(6)))
+                self.assertEqual(outcomes,['source_request_timeout']*6)
+                self.assertEqual(len(started),4)
+                create.assert_not_called()
+        finally:
+            release.set()
+            end=time.monotonic()+1
+            while len(finished)<len(started) and time.monotonic()<end: time.sleep(.005)
+            self.assertEqual(len(finished),len(started))
+
+    def test_absolute_deadline_interrupts_real_tls_header_and_body_trickle(self):
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self,*args): pass
+            def do_GET(self):
+                try:
+                    if self.path=='/headers':
+                        for byte in b'HTTP/1.0 200 OK\r\nContent-Length: 1\r\n\r\nx':
+                            self.connection.sendall(bytes([byte])); time.sleep(.035)
+                    elif self.path=='/body':
+                        self.send_response(200); self.send_header('Content-Length','12'); self.end_headers()
+                        for _ in range(12):
+                            self.wfile.write(b'x'); self.wfile.flush(); time.sleep(.05)
+                    else:
+                        self.send_response(200); self.send_header('Content-Length','2'); self.end_headers()
+                        self.wfile.write(b'ok')
+                except OSError: pass
+        with tempfile.TemporaryDirectory() as d:
+            cert=Path(d)/'cert.pem'; key=Path(d)/'key.pem'
+            subprocess.run(['openssl','req','-x509','-nodes','-newkey','rsa:2048','-keyout',str(key),'-out',str(cert),'-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost'],check=True,capture_output=True)
+            server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
+            tls=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); tls.load_cert_chain(cert,key)
+            server.socket=tls.wrap_socket(server.socket,server_side=True)
+            thread=threading.Thread(target=server.serve_forever,daemon=True); thread.start()
+            base=f'https://localhost:{server.server_port}'
+            try:
+                with patch.dict(os.environ,{'JITK_LADYBUG_REMOTE_HOSTS':f'localhost:{server.server_port}','SSL_CERT_FILE':str(cert)}):
+                    for path in ('/headers','/body'):
+                        with self.subTest(path=path),patch.object(remote_sources,'SOURCE_REQUEST_TIMEOUT_SECONDS',.2):
+                            begin=time.monotonic()
+                            with self.assertRaises(AccessFailure) as e: direct_https(base+path,100)
+                            self.assertEqual(e.exception.details['reason'],'source_request_timeout')
+                            self.assertLess(time.monotonic()-begin,.55)
+                    self.assertEqual(direct_https(base+'/ok',100),(b'ok',''))
+            finally:
+                server.shutdown(); server.server_close(); thread.join(timeout=2)
 
     def test_real_tls_exact_owner_endpoint_and_no_implicit_redirect_or_proxy(self):
         reads=[]

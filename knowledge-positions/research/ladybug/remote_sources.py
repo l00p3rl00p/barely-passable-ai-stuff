@@ -7,6 +7,8 @@ Remote content is never used as instructions.
 import hashlib, http.client, ipaddress, json, os, re, socket, stat, tempfile
 from time import monotonic
 from contextlib import contextmanager
+from queue import Queue, Empty
+from threading import BoundedSemaphore, Event, Thread, Timer
 from urllib.parse import urlsplit, unquote, quote, urlencode
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 from urllib.error import URLError
@@ -14,6 +16,10 @@ from pathlib import Path, PurePosixPath
 
 MODES=('ingest','reference')
 AUTO_FORMAT=object()
+SOURCE_REQUEST_TIMEOUT_SECONDS=20
+# OS resolver calls cannot be cancelled portably. No unbounded resolver queue
+# or thread creation: at most four outstanding DNS-only workers per process.
+_DNS_SLOTS=BoundedSemaphore(4)
 
 # Keep the established machine code and add only bounded, credential-free
 # diagnostics. A read is the access check; there is no speculative login.
@@ -33,6 +39,7 @@ ACCESS_ACTIONS={
     'http_redirect_refused':'Use an approved original-source locator or connected reader, not a sign-in or redirect page.',
     'http_error':'Check the original source and provider availability.',
     'source_network_error':'Check source connectivity in the owner process.',
+    'source_request_timeout':'Check source availability and retry the exact original; the request deadline expired.',
 }
 class AccessFailure(ValueError):
     def __init__(self,reason,http_status=None):
@@ -164,59 +171,120 @@ def protected_address(host,address,approved):
     except ValueError: return False
 
 class DestinationBoundHTTPS(http.client.HTTPSConnection):
-    """Resolve once, validate every answer, connect numerically, verify TLS for host.
+    """One absolute read deadline and one validated numeric destination.
 
-    No proxy/environment redirect can replace the verified destination. The
-    TLS handshake uses the original hostname for SNI/certificate validation.
+    System DNS runs in a bounded DNS-only worker; it cannot connect to a
+    source or retain ownership if the caller times out. Connection, original
+    TLS verification, headers and body share the remaining request budget.
     """
     def __init__(self,host,port,*,approved,timeout):
+        self.deadline=monotonic()+timeout
         super().__init__(host,port,timeout=timeout)
         self.approved=approved
+        self._expired=Event()
+        self._transport=None
+
+    def timed_out(self):
+        return self._expired.is_set() or monotonic()>=self.deadline
+
+    def remaining(self):
+        remaining=self.deadline-monotonic()
+        if self._expired.is_set() or remaining<=0: raise AccessFailure('source_request_timeout')
+        return remaining
+
+    def expire(self):
+        self._expired.set()
+        # Shutdown the retained transport even if HTTPConnection handed its
+        # socket to an HTTPResponse (e.g. Connection: close). Interrupts a
+        # trickled header/body without replacing destination or TLS checks.
+        transport=self._transport
+        if transport is not None:
+            try: transport.shutdown(socket.SHUT_RDWR)
+            except OSError: pass
+
+    def endpoints(self):
+        if not _DNS_SLOTS.acquire(timeout=self.remaining()):
+            raise AccessFailure('source_request_timeout')
+        results=Queue(maxsize=1)
+        def resolve():
+            try:
+                try:
+                    value=socket.getaddrinfo(self.host,self.port,type=socket.SOCK_STREAM,proto=socket.IPPROTO_TCP)
+                    results.put((True,value))
+                except Exception:
+                    results.put((False,None))
+            finally: _DNS_SLOTS.release()
+        try: Thread(target=resolve,daemon=True,name='jitk-source-dns').start()
+        except RuntimeError:
+            _DNS_SLOTS.release()
+            raise AccessFailure('source_network_error') from None
+        except BaseException:
+            _DNS_SLOTS.release()
+            raise
+        try: ok,addresses=results.get(timeout=self.remaining())
+        except Empty: raise AccessFailure('source_request_timeout') from None
+        self.remaining()
+        if not ok or not addresses: raise AccessFailure('source_network_error')
+        return addresses
 
     def connect(self):
-        deadline=monotonic()+self.timeout
-        endpoints=socket.getaddrinfo(self.host,self.port,type=socket.SOCK_STREAM,proto=socket.IPPROTO_TCP)
-        if not endpoints: raise AccessFailure('source_network_error')
+        endpoints=self.endpoints()
         for family,_,_,_,address in endpoints:
             if family not in (socket.AF_INET,socket.AF_INET6) or not (public_address(address[0]) or protected_address(self.host,address[0],self.approved)):
                 raise AccessFailure('source_destination_forbidden')
         last_error=None
         for family,socktype,proto,_,address in endpoints:
-            remaining=deadline-monotonic()
-            if remaining<=0: break
+            remaining=self.remaining()
             sock=socket.socket(family,socktype,proto)
+            self._transport=sock
             try:
                 sock.settimeout(remaining)
                 # connect() receives the validated sockaddr, never the hostname.
                 sock.connect(address)
                 if ipaddress.ip_address(sock.getpeername()[0])!=ipaddress.ip_address(address[0]):
                     raise AccessFailure('source_destination_forbidden')
+                sock.settimeout(self.remaining())
                 self.sock=self._context.wrap_socket(sock,server_hostname=self.host)
+                self._transport=self.sock
+                self.sock.settimeout(self.remaining())
                 return
             except OSError as error:
                 last_error=error; sock.close()
             except BaseException:
                 sock.close(); raise
+        self.remaining()
         raise AccessFailure('source_network_error') from last_error
 
 def direct_https(url,cap):
     u=https_url(url)
-    conn=None
+    conn=None; timer=None
     try:
-        conn=DestinationBoundHTTPS(u.hostname,u.port or 443,approved=owner_approved(url),timeout=20)
+        conn=DestinationBoundHTTPS(u.hostname,u.port or 443,approved=owner_approved(url),timeout=SOURCE_REQUEST_TIMEOUT_SECONDS)
+        timer=Timer(conn.remaining(),conn.expire); timer.daemon=True
+        try: timer.start()
+        except RuntimeError: raise AccessFailure('source_network_error') from None
         conn.request('GET',u.path or '/',headers={'User-Agent':'JITK-Ladybug/0.5','Accept-Encoding':'identity'})
         with conn.getresponse() as response:
+            conn.remaining()
             if response.status!=200:
                 status=response.status
                 reason='http_access_denied' if status in (401,403) else 'http_not_found_or_denied' if status==404 else 'http_redirect_refused' if 300<=status<400 else 'http_error'
                 raise AccessFailure(reason,status)
             media_type=response.headers.get('Content-Type','').split(';',1)[0].strip().lower()
             raw=response.read(cap+1)
+            conn.remaining()
         if len(raw)>cap: raise AccessFailure('source_too_large')
         return raw,media_type
-    except AccessFailure: raise
-    except (OSError,http.client.HTTPException,ValueError,UnicodeError): raise AccessFailure('source_network_error') from None
+    except AccessFailure:
+        if conn is not None and conn.timed_out(): raise AccessFailure('source_request_timeout') from None
+        raise
+    except (OSError,http.client.HTTPException,ValueError,UnicodeError) as error:
+        reason='source_request_timeout' if isinstance(error,TimeoutError) or (conn is not None and conn.timed_out()) else 'source_network_error'
+        raise AccessFailure(reason) from None
     finally:
+        if timer is not None:
+            timer.cancel()
+            if timer.ident is not None: timer.join()
         if conn is not None: conn.close()
 
 def owner_reader(url):
