@@ -1,7 +1,7 @@
 """Opt-in live source reference acceptance against actual original documents.
 
 Default URLs are official Ladybug, MCP, Rust, and JITK documentation. Supply
---url to test another exact approved original URL. No fixture, saved response,
+--url to test another exact public original URL. No fixture, saved response,
 search snippet, redirect, or fallback source is used. The temporary database
 is deleted at exit and source response bytes are not copied into the root.
 """
@@ -32,8 +32,11 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url',action='append',dest='urls',help='Exact original documentation URL; use more than once')
     urls=parser.parse_args().urls or OFFICIAL
-    # Scope this isolated test to only the caller-selected official origins.
-    os.environ['JITK_LADYBUG_REMOTE_HOSTS']=','.join(sorted({urlsplit(url).netloc for url in urls}))
+    # Prove public access does not depend on prior owner host provisioning,
+    # a delegated CLI, or GitHub credential fallback. Keep all exact-source
+    # admission, native observation, digest and resolution checks below.
+    os.environ['JITK_LADYBUG_REMOTE_HOSTS']=''
+    os.environ['JITK_LADYBUG_SOURCE_READERS']=''
     with tempfile.TemporaryDirectory() as d:
         folder=Path(d); root=folder/'empty-source-root'; root.mkdir(); db=folder/'documentation.lbdb'
         k=Kit(db,root,'live-documentation-acceptance')
