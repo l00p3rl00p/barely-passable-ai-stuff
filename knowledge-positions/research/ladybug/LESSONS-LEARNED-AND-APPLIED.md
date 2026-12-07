@@ -334,12 +334,13 @@ These are confirmed from code and live owner evidence. Applied without resets, n
 
 Reviewed on 0.6.34rc3 against disposable copy-on-write copies of the real local databases. No database was repaired, reset or deleted, and nothing was deployed.
 
-**Verdict: no corruption found.** Every row of every table read back from copies of all eight databases. Full audits of the two reproduced databases (521,710 and 650,256 records) reported only `source_changed`: originals whose live content no longer matches the admitted version. The failures were ours.
+**Verdict: no corruption found.** Every row of every table read back from copies of all eight databases. The old audit query fails on the three databases over 600,000 records and succeeds on the other five. Full audits with the fix reported only `source_changed` (originals whose live content no longer matches the admitted version) or nothing at all. The failures were ours.
 
 - **Lesson: one query over the whole database is not an audit plan.** `status` and `maintain` read every active record, three vector columns and a global `ORDER BY` in one query, whatever scope was asked for. On the 650k-record database that query fails with "buffer pool is full" at the default 1 GB; unsorted or per source it succeeds. **Applied:** audit whole sources in groups of about 20,000 records, then discard each group. A single larger source still loads whole.
 - **Lesson: never compare process-local identifiers.** `verify_record` compared tree-sitter `native_id`, a new value on every parse. Reference sources are reparsed on read, so healthy records were reported `record_field_mismatch:native` (433,739 of 521,710 on one database) and their repairs were refused. The result also depended on what the observation cache happened to hold. **Applied:** compare with the existing `stable_unit`.
 - **Applied:** `maintain apply:true` runs its second full audit only when the first pass could have written.
 - **Applied:** when a source's stored observation cannot load, its other records take the same verdict without reading it again.
+- **Applied:** missing Dropbox read access is reported `source_inaccessible`, not `native_payload_mismatch`.
 
 Same copy, old then fixed code: 534 s and 7.7 GB peak footprint became about 275 s and 2.8–3.2 GB. With the 433,739 false findings removed, the old finding list equals the new one exactly.
 

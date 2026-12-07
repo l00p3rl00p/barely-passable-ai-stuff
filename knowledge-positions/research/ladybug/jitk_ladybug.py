@@ -1648,6 +1648,8 @@ class Kit:
                     problems.append({'id':id,'source_key':key,'issue':'duplicate_legacy_representation','repair':'authorized reset_knowledge to rebuild in place'})
             except (ValueError,TypeError,KeyError) as error:
                 issue=str(error) if str(error) in ('source_changed','source_inaccessible') else 'native_payload_mismatch'
+                # Missing provider access says nothing about the stored record.
+                if str(error)=='dropbox_read_access_unconfigured': issue='source_inaccessible'
                 problems.append({'id':id,'source_key':key,'issue':issue})
                 # The shared observation itself could not load (for example an
                 # unreachable original): do not retry it once per record.
