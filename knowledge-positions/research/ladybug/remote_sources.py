@@ -146,7 +146,7 @@ def public_address(address):
     ip=ipaddress.ip_address(address)
     if isinstance(ip,ipaddress.IPv6Address):
         if ip.ipv4_mapped is not None: ip=ip.ipv4_mapped
-        elif ip.sixtofour is not None or ip.teredo is not None: return False
+        elif ip.is_site_local or ip.sixtofour is not None or ip.teredo is not None: return False
     # is_global alone includes multicast on some Python versions.
     return ip.is_global and not (ip.is_multicast or ip.is_reserved or ip.is_unspecified or ip.is_loopback or ip.is_link_local)
 

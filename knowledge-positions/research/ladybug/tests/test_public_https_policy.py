@@ -42,7 +42,8 @@ class PublicHTTPSLocatorTests(unittest.TestCase):
         for address in ('127.0.0.1','10.0.0.1','172.16.1.2','192.168.1.2','169.254.169.254',
                         '100.64.0.1','0.0.0.0','224.0.0.1','240.0.0.1','192.0.2.1',
                         '::1','::','fe80::1','fc00::1','ff02::1','::ffff:127.0.0.1',
-                        '2002:0a00:0001::1','2001::1','64:ff9b::a00:1'):
+                        '2002:0a00:0001::1','2001::1','64:ff9b::a00:1',
+                        'fec0::1','fedf::1','feff::1'):
             with self.subTest(address=address): self.assertFalse(public_address(address))
         for address in ('8.8.8.8','1.1.1.1','2606:4700:4700::1111'):
             with self.subTest(address=address): self.assertTrue(public_address(address))
@@ -55,6 +56,19 @@ class PublicHTTPSLocatorTests(unittest.TestCase):
             with self.assertRaises(AccessFailure) as e: direct_https('https://www.rfc-editor.org/source',100)
             self.assertEqual(e.exception.details['reason'],'source_destination_forbidden')
             create.assert_not_called()
+
+    def test_deprecated_ipv6_site_local_rejected_before_any_connection(self):
+        for target in ('fec0::1','fedf::1','feff::1'):
+            addresses=[(socket.AF_INET6,socket.SOCK_STREAM,socket.IPPROTO_TCP,'',(target,443,0,0))]
+            # Existing public hostname approval is still not private destination authorization.
+            for approved_hosts in ('','www.rfc-editor.org'):
+                with self.subTest(target=target,approved_hosts=approved_hosts), \
+                        patch.dict(os.environ,{'JITK_LADYBUG_REMOTE_HOSTS':approved_hosts}), \
+                        patch('socket.getaddrinfo',return_value=addresses), patch('socket.socket') as create:
+                    with self.assertRaises(AccessFailure) as e:
+                        direct_https('https://www.rfc-editor.org/source',100)
+                    self.assertEqual(e.exception.details['reason'],'source_destination_forbidden')
+                    create.assert_not_called()
 
     def test_unlisted_public_connection_is_numeric_and_peer_is_checked_before_tls(self):
         address=('8.8.8.8',443)
