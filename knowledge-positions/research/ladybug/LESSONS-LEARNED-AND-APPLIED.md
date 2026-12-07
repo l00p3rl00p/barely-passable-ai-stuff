@@ -273,3 +273,28 @@ These are confirmed from code and live owner evidence. Applied without resets, n
   - `answer` is still synchronous;
   - ranked results are source-root records, not fine-grained KPs;
   - each routed call still makes two owner handshakes.
+
+### 0.6.34rc2 addendum — red-team corrections and hybrid retrieval quality (2026-12-07)
+
+**Corrections found by the independent audit and existing tests:**
+- **An indefinite `source_changed` hold stranded reverted originals.** Replaced with exponential backoff (60 s → 1 h) plus immediate release on a new admitted version.
+- **The blocked list disappeared from status after any healthy batch.** It is now published directly.
+- **Background work had been switched to a non-blocking skip on its own file.** That starved Touch 1 while a client polled the same domain; `test_touch1_worker` caught it. Background work now waits for its own file, which keeps the routing fix intact (other files never wait).
+
+**Hybrid retrieval quality.** Measured on the live installation (read-only) and on disposable fixtures built from the same pinned originals.
+
+- **December 3 PyPI-badge cluster: not reproduced.** Today, 0 badges appear in the top 20 of `vector`, `ngram_vector` and `semantic_vector`.
+- **Agreement between methods: none.** The live top-20 overlap between those three methods is zero.
+- **Coverage gap.** Only 11,799 positions have n-gram or semantic profiles; 603,380 are pending.
+  - This is a coverage condition, aggravated by the Touch 1 churn fixed above, not a scoring defect.
+  - The new profiles cannot yet be judged on the live corpus.
+- **Defect: tied raw scores got unequal fusion weight by identity order.** Nine tied legacy-vector scores received weights from 1/12 down to 1/20.
+  - Fixed with fractional ranking.
+  - The reciprocal-rank form itself was kept, because with zero cross-method overlap no change to its constant can alter the live ordering. No replacement was justified.
+- **Defect measured, code deliberately not changed: proximity inputs include the source path.**
+  - `knowledge_input` prefixes the source key. For "chaos monkey agents", every result in the semantic top 10 came from `agent/agents/red-team-agent.md` and none from the personas file. With the path removed, 6 of the 10 are persona passages.
+  - It is not changed here because the same input feeds the legacy-vector integrity audit, and n-gram profile staleness is bound only to `logicalHash`. A change would therefore flag every legacy vector, or silently mix old and new n-gram profiles.
+  - A correct fix needs a versioned profile-input space with self-healing re-derivation. That is follow-up work.
+- **Expansive behavior was preserved.** Passages that echo an earlier query rank first under the legacy vector. That is mathematically correct and is not filtered.
+- **"Could not find it in JITK".** In the right domain (`jitk-release-assurance`), `ranked` and `fuzzy` place the personas file first.
+  - The live failure came from querying the wrong domain first, plus the routing wait behind maintenance (fixed above), plus path crowding in semantic results.
