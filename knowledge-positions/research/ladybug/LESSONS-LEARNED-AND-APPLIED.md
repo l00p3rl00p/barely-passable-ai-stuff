@@ -251,3 +251,81 @@ The ordinary KEEP upgrade was reported complete and native 0.6.33 identity was i
 **Owner direction:** Server upgrade and client tool refresh are two small steps of ONE routine update, not two engineering projects. Git is source control; execute tests here or on the authorized operator machine, not GitHub Actions. The agent builds and tests, gives the operator the normal installation command, and verifies after installation. Consult the established working path before claiming a capability unavailable; test the actual interface rather than infer a restriction from an unfamiliar label. A missing action in the current interface is not evidence that the established upgrade workflow is impossible. Do not require a different interaction mode, new gateway, or new publishing process without verified necessity.
 
 **Check → Write → Check → Write:** Before each meaningful write check mission, accumulated knowledge/decisions, native capabilities (including Agentgateway), smallest action, actual verification, and learning. Carry relevant KPs forward. The operational instructions are in the [ordinary internal MCP upgrade runbook](RUNBOOK.md#ordinary-internal-mcp-upgrade-and-tool-refresh); the existing [installation contract](../../conformance/install-update-checklist.md) remains the authority. This is application of existing practice, not a new release ceremony.
+
+## 0.6.34rc2 — operational retrieval recovery (2026-12-07)
+
+These are confirmed from code and live owner evidence. Applied without resets, new stores, dependencies or longer timeouts.
+
+- **One shared lock made routing wait behind unrelated maintenance.** Workspace routing opened every idle domain under the same lock that background Touch 1 and Refresh hold. A route could therefore wait 8 s or more behind work on another domain.
+  - Applied: per-file locks; non-blocking catalog rows (`database_busy`); a direct exact-name route.
+  - Alias ambiguity rules are unchanged.
+- **A known-changed source was re-downloaded every minute.** `source_changed` was retried every 60 s with a full download and parse of the original.
+  - Applied: hold the skip with one native receipt read until the admitted version changes.
+  - Blocked sources and their reasons are now visible, and profile-backfill failures keep their reason.
+- **Unclassified native failures were swallowed.** They became `native_failure` with no log line.
+  - Applied: tag the failing maintenance or status phase and a credential-safe category, log it, and return it in `data.failure`.
+- **Every discovery method read every candidate's original, and only ranked had a background job.**
+  - Applied: an opt-in `verification:"candidate"` mode, which returns leads only and no evidence.
+  - Applied: background jobs for hybrid searches that include ranked.
+- **Not established (still open):**
+  - the root cause of the Knowledge audit `native_failure`;
+  - why Handar has 0 proximity profiles;
+  - `answer` is still synchronous;
+  - ranked results are source-root records, not fine-grained KPs;
+  - each routed call still makes two owner handshakes.
+
+### 0.6.34rc2 addendum — red-team corrections and hybrid retrieval quality (2026-12-07)
+
+**Corrections found by the independent audit and existing tests:**
+- **An indefinite `source_changed` hold stranded reverted originals.** Replaced with exponential backoff (60 s → 1 h) plus immediate release on a new admitted version.
+- **The blocked list disappeared from status after any healthy batch.** It is now published directly.
+- **Background work had been switched to a non-blocking skip on its own file.** That starved Touch 1 while a client polled the same domain; `test_touch1_worker` caught it. Background work now waits for its own file, which keeps the routing fix intact (other files never wait).
+
+**Hybrid retrieval quality.** Measured on the live installation (read-only) and on disposable fixtures built from the same pinned originals.
+
+- **December 3 PyPI-badge cluster: not reproduced.** Today, 0 badges appear in the top 20 of `vector`, `ngram_vector` and `semantic_vector`.
+- **Agreement between methods: none.** The live top-20 overlap between those three methods is zero.
+- **Coverage gap.** Only 11,799 positions have n-gram or semantic profiles; 603,380 are pending.
+  - This is a coverage condition, aggravated by the Touch 1 churn fixed above, not a scoring defect.
+  - The new profiles cannot yet be judged on the live corpus.
+- **Defect: tied raw scores got unequal fusion weight by identity order.** Nine tied legacy-vector scores received weights from 1/12 down to 1/20.
+  - Fixed with fractional ranking.
+  - The reciprocal-rank form itself was kept, because with zero cross-method overlap no change to its constant can alter the live ordering. No replacement was justified.
+- **Defect measured, code deliberately not changed: proximity inputs include the source path.**
+  - `knowledge_input` prefixes the source key. For "chaos monkey agents", every result in the semantic top 10 came from `agent/agents/red-team-agent.md` and none from the personas file. With the path removed, 6 of the 10 are persona passages.
+  - It is not changed here because the same input feeds the legacy-vector integrity audit, and n-gram profile staleness is bound only to `logicalHash`. A change would therefore flag every legacy vector, or silently mix old and new n-gram profiles.
+  - A correct fix needs a versioned profile-input space with self-healing re-derivation. That is follow-up work.
+- **Expansive behavior was preserved.** Passages that echo an earlier query rank first under the legacy vector. That is mathematically correct and is not filtered.
+- **"Could not find it in JITK".** In the right domain (`jitk-release-assurance`), `ranked` and `fuzzy` place the personas file first.
+  - The live failure came from querying the wrong domain first, plus the routing wait behind maintenance (fixed above), plus path crowding in semantic results.
+
+**Correction (Red Team Mini, same day).** Three points in the addendum above were wrong or incomplete:
+- "Fractional ranking" (1/average rank) did not preserve each method's total weight. Twenty tied hits summed to 1.08 instead of 3.60. Applied instead: each tied group gets the mean of its own reciprocal ranks, so totals are exact.
+- The idle-domain Touch 1 path built a fresh Worker after every blocked batch. That defect existed before this PR, and it meant idle domains still re-read changed originals every cycle. Applied: one Worker per idle domain for the owner's lifetime, with newly blocked idle sources logged once.
+- `answer` silently accepted `verification:"candidate"`. It is now search-only.
+
+**Correction (senior engineer final gate, same day).** These supersede the text above where they conflict.
+- The 0.6.34rc2 body says "hold the skip … until the admitted version changes". The applied behavior is exponential backoff (60 s to 1 h) with immediate release on a new admitted version.
+- Fusion ties use the mean of each tied group's own reciprocal ranks, not fractional ranking.
+- Ranked results now also carry fine-grained `positions`. "Ranked results are source-root records" is no longer an open gap; the hit `id` itself is still the source root.
+- **Idle domains.** A new failure no longer imposes the 60 s domain retry, so several changed sources in one idle domain are classified at once instead of one per minute. Idle results carry their domain for logging.
+- **Ranked snapshots.** They stay within their byte bound now that `positions` are part of each row.
+
+## 0.6.34rc3 — database names and copied authorities (2026-12-07)
+
+- **Lesson: a copy's name and its identity are different things.** A human can copy a `.lbdb` file and give it any filename, but the copy keeps the original native authority, and every KP ID hashes that authority. Renaming the authority would rewrite every KP ID, so it is not a naming fix.
+- **Applied: block names at the door.** The MCP `create_database` refuses an existing name ("Same name blocked", `name_in_use`) instead of quietly returning the existing database. Registration refuses a copy whose authority belongs to another existing database.
+- **Applied: the maintainer owns the exception, not retrieval.** Diagnosis reports copied authorities and unmanageable copy filenames. Refresh and owner start give an idle, unbound copy the next free physical name (`name-2`). Routing and search do no extra catalog work.
+- **Applied: the canonical file stays selectable.** The catalog now matches the exact-name route: the file named as its authority stays available, and only copies are marked `ambiguous_project`.
+- **Lesson: "is it open?" needs the native signals.** A Ladybug file that is open has a `.wal` next to it and holds an exclusive file lock; `.lock` exists even when closed. The rename checks both, plus default, token, service and client registration.
+- **Applied: advertise what is implemented.** Capabilities now say that hybrid searches that include ranked also run in the background, and describe candidate verification. The Q JITK DSH plugin still talks to the older `jitk_serve.py` server; the RUNBOOK lists what it must change to use these features.
+- **Test environment note.** On macOS, tests that compare temp paths fail when the temp folder sits behind the `/var` → `/private/var` symlink. This happens on `main` too. Run them with `TMPDIR` set to a non-symlinked folder. `test_database_binding` fails on `main` as well, independent of this work.
+
+### 0.6.34rc3 — independent merge review (2026-12-07)
+
+- Candidate exact search called the full reference-record unpacker; resonance called `get()` to recover an already-recorded location. Both acquired remote originals, contradicting the candidate contract. Exact candidate search now selects scoped, bounded native IDs using the existing exact predicate; resonance candidate search uses recorded positions. Original verification and explicit resolution are unchanged. The new real TLS/native MCP seam integration test reproduced the unexpected original GET before the fix and proves zero GETs afterward for exact, resonance, structural/graph and hybrid leads; resolving a selected lead still contacts the original.
+- Hybrid now forwards the fine-grained ranked positions with its evidence.
+- The copy-name maintainer holds the application and native file locks until the physical rename completes, protects the actual default even under a per-owner `JITK_DB` override and declines database-bound provider credentials. No overwrite or identity rewrite; tests cover the pre-native-open application lock, provider binding and default protection.
+- Routed hybrid jobs continue with the same task and request, reject mismatches and expired handles; ranked page 2 reuses the verified snapshot. Hybrid job completion is not hybrid result pagination.
+- The external native Q JITK client catalog still needs its existing refresh/verification after owner upgrade. It is distinct from the older DSH adapter.
+- Independent Linux acceptance: current release dependencies, verified matching native adapter sources and lockfile, the release's verified semantic-model artifact, isolated temporary native databases. 22 distinct suites passed: operational recovery, workspace, registration collision, database binding, database rename, evolving discovery, ranked continuation, remote reference refresh, status audit, Touch 1 worker/eligibility/profiles, shared MCP, MCP personas/skills, lifecycle chaos, Refresh/Refresh chaos, workspace route profiling, routed hybrid continuation, naming chaos and candidate reference. Source-access failed at the same get/receipt assertion on unchanged main (`303d349`) and the candidate; not introduced by this PR. Live Mac deployment, audit failure root cause and real corpus performance remain unverified.

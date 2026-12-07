@@ -17,6 +17,19 @@ from compact_record import pack_edge, EDGE_NAMES
 RULE='native-touch1-v1'
 DEFERRED='explicit-reset'
 BATCH=256
+# Existing per-source retry interval for a failed source preparation.
+RETRY_SECONDS=60
+# source_changed re-verification backs off exponentially (60 s doubling) up
+# to this ceiling: a reverted original still self-heals, without re-reading a
+# known-changed original every minute.
+MAX_RETRY_SECONDS=3600
+# Bounded, credential-safe blocked-source readout (source keys and codes only).
+BLOCKED_REPORT_LIMIT=20
+KNOWN_FAILURES=('invalid_identity','source_changed','source_inaccessible','corrupt_record','incomplete_admission','unresolved_group_target','incomplete_native_payload')
+
+def failure_code(error):
+    """Stable public code; never the exception text (may carry provider detail)."""
+    return str(error) if str(error) in KNOWN_FAILURES else 'deterministic_assessment_failed'
 # The original lexical-hash profile is retained. Bound the automatically
 # selected lexical entry points; no vector for a filename-only or markup-only KP.
 MAX_VECTOR_BYTES=8192
@@ -131,8 +144,52 @@ class Worker:
     """Owned by the existing MCP process; no independent DB connection."""
     def __init__(self):
         self.context=None
+        # key -> monotonic retry time; also the skip list for both queries.
         self.blocked={}
+        # key -> {'code','stage','version'}: why each source is skipped.
+        self.block_reasons={}
+        # Set by profile backfill on a new failure; reported once in last.
+        self.newly_blocked=None
+        # (key,version,code) -> consecutive failures; drives backoff.
+        self.attempts={}
         self.last={'state':'idle','assessed':0,'changed':0,'no_op':0,'llm_calls':0}
+    def block(self,key,version,code,stage):
+        """Skip one failed source and remember why.
+
+        Transient failures retry after RETRY_SECONDS. source_changed means the
+        original no longer matches the admitted version: re-verify it with
+        exponential backoff (a revert or upstream fix self-heals) instead of a
+        full download and parse every minute. An explicit rescan that
+        publishes a new admitted version releases the skip immediately.
+        """
+        self.context=None
+        n=self.attempts.get((key,version,code),0)
+        self.attempts[(key,version,code)]=n+1
+        delay=min(RETRY_SECONDS*2**n,MAX_RETRY_SECONDS) if code=='source_changed' else RETRY_SECONDS
+        self.blocked[key]=monotonic()+delay
+        self.block_reasons[key]={'code':code,'stage':stage,'version':version}
+    def expire_blocks(self,k):
+        """Release expired skips; release source_changed early on a new admitted version."""
+        now=monotonic()
+        for key,until in list(self.blocked.items()):
+            reason=self.block_reasons.get(key,{})
+            if reason.get('code')=='source_changed':
+                rows=k.q('MATCH (r:JReceipt {sourceKey:$key}) RETURN r.version',key=key)
+                if not rows or rows[0][0]!=reason.get('version'):
+                    # Rescanned (or removed): the old failure no longer applies.
+                    self.attempts={a:n for a,n in self.attempts.items() if a[0]!=key}
+                    del self.blocked[key]; self.block_reasons.pop(key,None); continue
+            if until<=now:
+                del self.blocked[key]; self.block_reasons.pop(key,None)
+    def blocked_summary(self):
+        now=monotonic(); rows=[]
+        active=sorted(k for k,until in self.blocked.items() if until>now)
+        for key in active[:BLOCKED_REPORT_LIMIT]:
+            reason=self.block_reasons.get(key,{})
+            rows.append({'source_key':key,'code':reason.get('code','unknown'),'stage':reason.get('stage','unknown'),
+                         'retry':'after_rescan_or_backoff' if reason.get('code')=='source_changed' else 'after_seconds',
+                         'retry_in_seconds':max(0,round(self.blocked[key]-now))})
+        return {'count':len(active),'sources':rows,'truncated':len(active)>BLOCKED_REPORT_LIMIT}
     def prepare(self,k,key,version,ref):
         from jitk_ladybug import identity, sha
         if ref!=identity(k.authority,key,version,'native','source'):
@@ -157,8 +214,7 @@ class Worker:
             self.context=None
             self.last={'state':'intake_pending','assessed':0,'changed':0,'no_op':0,'llm_calls':0}
             return self.last
-        now=monotonic()
-        self.blocked={key:until for key,until in self.blocked.items() if until>now}
+        self.expire_blocks(k)
         params={'rule':RULE,'deferred':DEFERRED,'skip':list(self.blocked)}
         row=[]
         if self.context is not None and self.context['file_identity']==k.file_identity:
@@ -174,17 +230,24 @@ class Worker:
                 # next step so healthy sources still get their turn.
                 self.last={'state':'working','assessed':0,'changed':0,'no_op':0,'llm_calls':0,
                            'candidate_profiles':max(0,added),'candidate_blocked':int(added<0),
-                           'blocked_sources':len(self.blocked),'groups':0,'vectors':0}
+                           'blocked_sources':len(self.blocked),'groups':0,'vectors':0,
+                           'blocked':self.blocked_summary()}
+                if added<0 and self.newly_blocked:
+                    self.last.update(error=self.newly_blocked['code'],newly_blocked=self.newly_blocked)
+                self.newly_blocked=None
                 return self.last
             self.context=None
-            self.last={'state':'blocked' if self.blocked else 'idle','assessed':0,'changed':0,'no_op':0,'llm_calls':0,'blocked_sources':len(self.blocked)}
+            self.last={'state':'blocked' if self.blocked else 'idle','assessed':0,'changed':0,'no_op':0,'llm_calls':0,'blocked_sources':len(self.blocked),'blocked':self.blocked_summary()}
             return self.last
         key,version,ref=row[0]
         try:
             if self.context is None or self.context['file_identity']!=k.file_identity or (self.context['key'],self.context['version'],self.context['ref'])!=(key,version,ref):
                 self.context=None
                 k.remote_cache.clear(); k.remote_observation_cache.clear(); k.remote_fetch_budget=None
-                try: self.context=self.prepare(k,key,version,ref)
+                try:
+                    self.context=self.prepare(k,key,version,ref)
+                    # Verified again from its original: forget its backoff history.
+                    self.attempts={a:n for a,n in self.attempts.items() if a[0]!=key}
                 finally: k.remote_cache.clear(); k.remote_observation_cache.clear()
             ctx=self.context
             batch=k.q('MATCH (n:JItem) WHERE '+PENDING+' AND n.sourceKey=$key AND n.version=$v AND n.nativeId=$ref RETURN n.id,n.kind,n.unitKey,n.startByte,n.endByte,n.spanHash,n.authorHash,n.machineHash,n.logicalHash,n.record,n.vec IS NOT NULL LIMIT '+str(BATCH),rule=RULE,deferred=DEFERRED,key=key,v=version,ref=ref)
@@ -248,9 +311,10 @@ class Worker:
             self.last={'state':'working','assessed':len(batch),'changed':len(changes),'no_op':len(noops),'groups':len(edges),'vectors':len(vectors),'candidate_profiles':sum(1 for p in profiles if p[2] is not None or p[3] is not None),'llm_calls':0,'checked_at':datetime.now(timezone.utc).isoformat()}
             return self.last
         except (ValueError,OSError,KeyError,TypeError,RuntimeError) as error:
-            self.context=None; self.blocked[key]=monotonic()+60
             # Never expose provider credentials or raw content. Retry the
             # pending native epoch later; no completed marker for failures.
-            code=str(error) if str(error) in ('invalid_identity','source_changed','source_inaccessible','corrupt_record','incomplete_admission','unresolved_group_target','incomplete_native_payload') else 'deterministic_assessment_failed'
-            self.last={'state':'blocked','error':code,'assessed':0,'changed':0,'no_op':0,'llm_calls':0,'blocked_sources':len(self.blocked)}
+            code=failure_code(error)
+            self.block(key,version,code,'touch1')
+            self.last={'state':'blocked','error':code,'assessed':0,'changed':0,'no_op':0,'llm_calls':0,'blocked_sources':len(self.blocked),
+                       'newly_blocked':{'source_key':key,'code':code,'stage':'touch1'},'blocked':self.blocked_summary()}
             return self.last

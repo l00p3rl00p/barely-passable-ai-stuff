@@ -23,6 +23,31 @@ def identity(authority,key,version,kind,unit):
     raw=json.dumps(["ukc/1",authority,key,version,kind,unit],ensure_ascii=False,separators=(',',':'))
     return "ukc:v1:"+sha(raw)
 def words(x): return re.findall(r'\w+',x.casefold())
+
+@contextmanager
+def failure_phase(name):
+    """Tag an escaping exception with the innermost operation phase.
+
+    Diagnostic only: never changes control flow, outcome or receipts. The
+    phase is a fixed name; no arguments, URLs or source bytes are attached.
+    """
+    try:
+        yield
+    except BaseException as error:
+        if getattr(error,'jitk_phase',None) is None:
+            try: error.jitk_phase=name
+            except Exception: pass
+        raise
+
+def failure_category(error):
+    """Credential-safe class of an unexpected failure; never its message text."""
+    if isinstance(error,MemoryError): return 'process_memory_exhausted'
+    if isinstance(error,RuntimeError):
+        # Ladybug buffer-manager failures carry this fixed engine prefix.
+        return 'native_buffer_pool_exhausted' if 'Buffer manager exception' in str(error) else 'native_runtime_error'
+    if isinstance(error,(KeyError,TypeError,AttributeError,IndexError)): return 'implementation_error'
+    if isinstance(error,OSError): return 'local_io_error'
+    return 'unexpected_exception'
 SPACE="ladybug-lexical-sha256-512-v1"
 # Extractor output kinds (shared payload.rs kind()) whose positions are over source text bytes.
 TEXT_OUTPUT_KINDS={'tree_sitter','markdown','text','rendered_dom'}
@@ -1243,7 +1268,7 @@ class Kit:
         day=datetime.now(timezone.utc).date().isoformat()
         self.q('CREATE (n:JUse {id:$k,item:$i,cue:$c,day:$d})',k=key,i=id,c=cue,d=day)
         return {'status':'complete','day':day}
-    def activation(self,cue: str,scoring_day: str|None=None,limit: int=20):
+    def activation(self,cue: str,scoring_day: str|None=None,limit: int=20,verify=True):
         if not cue.strip() or not 1<=limit<=100: raise ValueError('invalid activation')
         day=date.fromisoformat(scoring_day) if scoring_day else datetime.now(timezone.utc).date()
         q=Counter(words(cue)); scores={}
@@ -1261,7 +1286,12 @@ class Kit:
                     mass=sum(n/math.sqrt(1+d) for d,n in observations)
                     candidates.append((math.log(mass)+math.log(sim),c,sum(n for d,n in observations)))
             if candidates:
-                score,c,count=max(candidates); out.append({'id':id,'score':score,'cue':c,'count':count,'location':self.get(id)['location']})
+                score,c,count=max(candidates)
+                # Recorded resonance and its location are native metadata.
+                # Candidate mode must not reconstruct a reference record
+                # through get(), which acquires its remote original.
+                position=self.get(id) if verify else self.source_position(id)
+                if position: out.append({'id':id,'score':score,'cue':c,'count':count,'location':position['location']})
         return sorted(out,key=lambda r:(-r['score'],r['id']))[:limit]
     def reset_resonance(self,scope: str,confirm: str,ids=None):
         self.require_reset(confirm,'reset_resonance_ladybug')
@@ -1296,7 +1326,10 @@ class Kit:
         try: return search(self,query,'hybrid',options)
         finally:
             self.remote_cache.clear(); self.remote_observation_cache.clear(); self.remote_fetch_budget=None
-    def search(self,query: str,method: str='lexical',limit: int=50,source_prefix='',kind=None,vector_metric='cosine',diagnostics=None):
+    def search(self,query: str,method: str='lexical',limit: int=50,source_prefix='',kind=None,vector_metric='cosine',diagnostics=None,verify=True):
+        """verify=False returns recorded candidate identities without reading
+        originals: currency is 'unverified' and stale positions are not
+        excluded. Default behavior (verify=True) is unchanged."""
         if not 1<=limit<=200: raise ValueError('invalid limit')
         filters=' AND n.sourceKey STARTS WITH $prefix'+(' AND n.kind=$kind' if kind else '')
         params={'prefix':source_prefix,**({'kind':kind} if kind else {})}
@@ -1322,8 +1355,8 @@ class Kit:
                 if raw is None or not math.isfinite(raw): invalid+=1; continue
                 score=max(0.,min(1.,1.-raw/2 if vector_metric=='distance' else raw))
                 if score<=0: continue
-                currency=self.resolve(i)['status']
-                if currency!='exact': stale+=1; continue
+                currency=self.resolve(i)['status'] if verify else 'unverified'
+                if verify and currency!='exact': stale+=1; continue
                 hits.append({'id':i,'score':score,'raw_score':raw,'method':method,'currency':currency})
                 if len(hits)>=limit: break
             if diagnostics is not None:
@@ -1331,11 +1364,19 @@ class Kit:
             return hits
         if method not in ('lexical','exact','location'): raise ValueError('unsupported_method')
         if method=='exact':
+            if not verify:
+                # Use the same exact predicate and ordering, scoped and bounded
+                # in the native query. Unpacking full reference records here
+                # would acquire originals even before currency verification.
+                rows=self.q(self.EXACT_MATCH+filters+" RETURN n.id"+self.EXACT_ORDER+" LIMIT $l",q=query,l=limit,**params)
+                return [{'id':i,'method':method,'currency':'unverified'} for i, in rows]
             return [{'id':r['id'],'method':method,'currency':self.resolve(r['id'])['status']} for r in [r for r in self.exact_matches(query) if r['source']['key'].startswith(source_prefix) and (kind is None or r['kind']==kind)][:limit]]
         rows=self.q(('MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId'+LEXICAL_WITH if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+('n.sourceKey=$q' if method=='location' else LEXICAL)+filters+" RETURN n.id ORDER BY CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l",q=query,l=limit,**params)
-        return [{'id':i,'method':method,'currency':self.resolve(i)['status']} for i, in rows]
+        return [{'id':i,'method':method,'currency':self.resolve(i)['status'] if verify else 'unverified'} for i, in rows]
+    EXACT_MATCH="MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.sourceText,n.startChar+1,n.endChar-n.startChar)=$q))"
+    EXACT_ORDER=" ORDER BY n.sourceKey,CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id"
     def exact_matches(self,query):
-        rows=self.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.sourceText,n.startChar+1,n.endChar-n.startChar)=$q)) RETURN "+SELECT+" ORDER BY n.sourceKey,CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id",q=query)
+        rows=self.q(self.EXACT_MATCH+" RETURN "+SELECT+self.EXACT_ORDER,q=query)
         cache={}; return [self.unpack_row(row,cache) for row in rows]
     def admission_coverage(self):
         expected={self.key(p):p for p in self.files('.')}
@@ -1616,7 +1657,8 @@ class Kit:
         return 'exact'
     def maintain(self,scope: str='.',apply: bool=False):
         # Routine reconciliation is not a reset or an administrative operation.
-        issues=[]; snapshot=self.audit_snapshot(); key=self.key(self.path(scope))
+        with failure_phase('audit_snapshot'):
+            issues=[]; snapshot=self.audit_snapshot(); key=self.key(self.path(scope))
         selected=lambda source: key=='.' or source==key or isinstance(source,str) and source.startswith(key+'/')
         records=[r for r in snapshot['records'].values() if selected(r['source']['key'])]
         issues.extend(p for p in snapshot['problems'] if selected(p.get('source_key')))
@@ -1626,7 +1668,8 @@ class Kit:
         for finding in self.unresolved_retained():
             if any(selected(a['source']) for a in finding['anchors'].values()):
                 issues.append({'id':finding['id'],'issue':'unresolved_discovery_evidence','operation_id':finding['operation_id']})
-        retained,deferred=self.refresh_retained([key])
+        with failure_phase('retained_refresh'):
+            retained,deferred=self.refresh_retained([key])
         for event in retained:
             op=event['finding']['operation_id']
             if not any(x.get('operation_id')==op and x['issue']=='unresolved_discovery_evidence' for x in issues):
@@ -1653,61 +1696,65 @@ class Kit:
                 verified[id]=(self.snapshot_state(r,snapshot),found)
             return (verified[id][0]=='exact' or (native_group and verified[id][0]=='unresolved_location' and snapshot['records'][id]['kind']=='office_xml_node')) and not (verified[id][1]-physical_faults)
         integrity_ok=not any(x['issue']=='native_finding_integrity' for x in issues)
-        for r in records:
-            id=r['id']; state=self.snapshot_state(r,snapshot)
-            if state not in ('exact','unresolved_location'): issues.append({'id':id,'issue':state})
-            if not self.vector_matches(r,snapshot['vectors'][id]):
-                issues.append({'id':id,'issue':'missing_or_invalid_vector'})
-                # Do not synthesize unrecorded access on a touch-0 KP, or erase
-                # unexpected access simply because a declaration is absent.
-                if apply and integrity_ok and verify_access(id) and r['lifecycle']['touch']>0 and r['proximity'].get('status')=='known':
-                    vector_repairs.append((id,r['proximity'].get('vector')))
-            from proximity_candidates import audit_profiles
-            faults=audit_profiles(self,r,snapshot['profiles'][id]) if state=='exact' else []
-            if faults:
-                issues.extend({'id':id,'issue':fault} for fault in faults)
-                if apply and integrity_ok and verify_access(id) and set(faults)<=physical_faults:
-                    profile_repairs.append(r)
-            actual=snapshot['links'][id]
-            for edge in r['relations']:
-                if dump(edge) not in actual:
-                    if edge['origin']=='accepted-discovery' and (any(f['operation_id']==edge['evidence'].get('operation_id') and any(not self.current(ref['id']) for ref in self.finding_refs(f)) for f in r['findings']) or not self.current(edge['target']) or edge['evidence'].get('reference_version')!=self.get(edge['target'])['source']['version']):
-                        issues.append({'id':id,'issue':'unresolved_discovery_evidence','edge':edge})
-                        continue
-                    issues.append({'id':id,'issue':'missing_edge','edge':edge})
-                    native_group=edge['origin']=='deterministic-enrichment' and edge['predicate']=='part_of' and r['kind']=='office_xml_node'
-                    if apply and integrity_ok and verify_access(id,native_group) and verify_access(edge['target'],native_group) and not snapshot['problems']:
-                        edge_repairs.append(pack_edge(edge,dump,sha))
-        already={(x.get('id'),x['issue']) for x in issues}
-        for r in records:
-            id=r['id']; verify_access(id)
-            for issue in sorted(verified[id][1] if id in verified else self.verify_record(id,verification_cache,snapshot)):
-                if (r['id'],issue) not in already: issues.append({'id':r['id'],'issue':issue});already.add((r['id'],issue))
+        # Originals, vectors, profiles, edges and declarations per record.
+        with failure_phase('record_verification'):
+            for r in records:
+                id=r['id']; state=self.snapshot_state(r,snapshot)
+                if state not in ('exact','unresolved_location'): issues.append({'id':id,'issue':state})
+                if not self.vector_matches(r,snapshot['vectors'][id]):
+                    issues.append({'id':id,'issue':'missing_or_invalid_vector'})
+                    # Do not synthesize unrecorded access on a touch-0 KP, or erase
+                    # unexpected access simply because a declaration is absent.
+                    if apply and integrity_ok and verify_access(id) and r['lifecycle']['touch']>0 and r['proximity'].get('status')=='known':
+                        vector_repairs.append((id,r['proximity'].get('vector')))
+                from proximity_candidates import audit_profiles
+                with failure_phase('profile_audit'):
+                    faults=audit_profiles(self,r,snapshot['profiles'][id]) if state=='exact' else []
+                if faults:
+                    issues.extend({'id':id,'issue':fault} for fault in faults)
+                    if apply and integrity_ok and verify_access(id) and set(faults)<=physical_faults:
+                        profile_repairs.append(r)
+                actual=snapshot['links'][id]
+                for edge in r['relations']:
+                    if dump(edge) not in actual:
+                        if edge['origin']=='accepted-discovery' and (any(f['operation_id']==edge['evidence'].get('operation_id') and any(not self.current(ref['id']) for ref in self.finding_refs(f)) for f in r['findings']) or not self.current(edge['target']) or edge['evidence'].get('reference_version')!=self.get(edge['target'])['source']['version']):
+                            issues.append({'id':id,'issue':'unresolved_discovery_evidence','edge':edge})
+                            continue
+                        issues.append({'id':id,'issue':'missing_edge','edge':edge})
+                        native_group=edge['origin']=='deterministic-enrichment' and edge['predicate']=='part_of' and r['kind']=='office_xml_node'
+                        if apply and integrity_ok and verify_access(id,native_group) and verify_access(edge['target'],native_group) and not snapshot['problems']:
+                            edge_repairs.append(pack_edge(edge,dump,sha))
+            already={(x.get('id'),x['issue']) for x in issues}
+            for r in records:
+                id=r['id']; verify_access(id)
+                for issue in sorted(verified[id][1] if id in verified else self.verify_record(id,verification_cache,snapshot)):
+                    if (r['id'],issue) not in already: issues.append({'id':r['id'],'issue':issue});already.add((r['id'],issue))
         if apply:
-            if edge_repairs or vector_repairs or profile_repairs:
-                with self.tx(bulk=bool(edge_repairs)):
-                    copy_table(self.c,'JEdge',edge_repairs,EDGE_SCHEMA)
-                    # Use native vector-array updates in one transaction.
-                    for id,v in vector_repairs:
-                        self.q('MATCH (n:JItem {id:$id}) SET n.vec=CAST($v AS FLOAT[512])',id=id,v=v)
-                    from proximity_candidates import publish_profiles
-                    for r in profile_repairs: publish_profiles(self,r)
-            # Routine replay is limited to source-lifecycle retention, never an
-            # intentional reset or an ambiguous legacy archive. Verify all
-            # potential destinations independently, ignoring only the retained
-            # event itself (attached invalid findings still block repair).
-            replay={'relinked_findings':[],'unresolved_findings':[],'deterministic_restored':[]}
-            if retained and integrity_ok:
-                replay_snapshot={**snapshot,'unresolved_ids':set()}
-                verified_ids={id for id,r in snapshot['records'].items()
-                              if id not in problem_ids and self.snapshot_state(r,snapshot)=='exact'
-                              and not (set(self.verify_record(id,verification_cache,replay_snapshot))-physical_faults)
-                              and profile_valid(r)}
-                replay=self.reconcile_lifecycle(self.lifecycle_anchors([key]),retained,[key],[],routine_verified=verified_ids)
-            if edge_repairs or vector_repairs or profile_repairs or replay['relinked_findings'] or replay['deterministic_restored']:
-                self.checkpoint_if_needed(force=True)
-            health=self.maintain(scope)
-            return {'before':issues,'after':health['issues'],'health':health,**replay}
+            with failure_phase('apply_repairs'):
+                if edge_repairs or vector_repairs or profile_repairs:
+                    with self.tx(bulk=bool(edge_repairs)):
+                        copy_table(self.c,'JEdge',edge_repairs,EDGE_SCHEMA)
+                        # Use native vector-array updates in one transaction.
+                        for id,v in vector_repairs:
+                            self.q('MATCH (n:JItem {id:$id}) SET n.vec=CAST($v AS FLOAT[512])',id=id,v=v)
+                        from proximity_candidates import publish_profiles
+                        for r in profile_repairs: publish_profiles(self,r)
+                # Routine replay is limited to source-lifecycle retention, never an
+                # intentional reset or an ambiguous legacy archive. Verify all
+                # potential destinations independently, ignoring only the retained
+                # event itself (attached invalid findings still block repair).
+                replay={'relinked_findings':[],'unresolved_findings':[],'deterministic_restored':[]}
+                if retained and integrity_ok:
+                    replay_snapshot={**snapshot,'unresolved_ids':set()}
+                    verified_ids={id for id,r in snapshot['records'].items()
+                                  if id not in problem_ids and self.snapshot_state(r,snapshot)=='exact'
+                                  and not (set(self.verify_record(id,verification_cache,replay_snapshot))-physical_faults)
+                                  and profile_valid(r)}
+                    replay=self.reconcile_lifecycle(self.lifecycle_anchors([key]),retained,[key],[],routine_verified=verified_ids)
+                if edge_repairs or vector_repairs or profile_repairs or replay['relinked_findings'] or replay['deterministic_restored']:
+                    self.checkpoint_if_needed(force=True)
+                health=self.maintain(scope)
+                return {'before':issues,'after':health['issues'],'health':health,**replay}
         return {'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':record_count,'issues':issues,'health':'issues' if issues else 'ok','retained_refresh_deferred':deferred}
     def storage_status(self):
         self.verify_file_identity()
@@ -1737,8 +1784,10 @@ class Kit:
         result=self.maintain(scope)
         result['database']=self.dbpath.name
         from deterministic_enrichment import stats
-        result['deterministic_enrichment']=stats(self)
-        storage=self.storage_status()
+        with failure_phase('enrichment_stats'):
+            result['deterministic_enrichment']=stats(self)
+        with failure_phase('storage_status'):
+            storage=self.storage_status()
         result['native_storage']={'disk':storage['native_disk'],'free_space':storage['native_free_space'],
                                   **{k:v for k,v in storage.items() if k not in ('native_disk','native_free_space')}}
         return result

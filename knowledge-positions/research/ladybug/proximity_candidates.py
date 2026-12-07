@@ -232,7 +232,6 @@ def backfill(k,worker):
     from deterministic_enrichment import RULE,DEFERRED,BATCH
     from jitk_ladybug import sha,dump
     from native_observations import stable_unit
-    from time import monotonic
     model=configured_model()
     condition='n.candidateInput IS NULL OR n.candidateInput<>n.logicalHash'
     params={'rule':RULE,'deferred':DEFERRED,'skip':list(worker.blocked)}
@@ -267,7 +266,11 @@ def backfill(k,worker):
             changes.append((i,digest,*expected_profiles(r,model)))
         with k.tx(): publish_rows(k,changes)
         return len(changes)
-    except (ValueError,OSError,RuntimeError,TypeError,KeyError):
-        worker.context=None
-        worker.blocked[key]=monotonic()+60
+    except (ValueError,OSError,RuntimeError,TypeError,KeyError) as error:
+        # Same retry interval as Touch 1, but keep the reason: a silent block
+        # cannot be diagnosed or reconciled by the operator.
+        from deterministic_enrichment import failure_code
+        code=failure_code(error)
+        worker.block(key,version,code,'profile_backfill')
+        worker.newly_blocked={'source_key':key,'code':code,'stage':'profile_backfill'}
         return -1

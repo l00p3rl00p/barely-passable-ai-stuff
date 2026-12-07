@@ -27,11 +27,14 @@ def similarity(query, candidate, method):
 
 def traverse(k, root, filters):
     if not k.source_position(root): raise ValueError("unknown_id")
+    # Candidate verification traverses recorded edges without reading originals.
+    candidate=filters.get('verification')=='candidate'
     direction=filters.get('direction','both'); kinds=filters.get('relation_types',[])
     hops=filters.get('hops',1); budget=filters.get('node_limit',100); limit=filters.get('limit',20)
     seen={root}; queue=deque([(root,0)]); edges={}; truncated=False; stale=False
     currency={}
     def current(i):
+        if candidate: return True
         if i not in currency:
             try: currency[i]=k.resolve(i)['status'] in ('exact','unresolved_location')
             except (ValueError,OSError): currency[i]=False
@@ -117,6 +120,29 @@ def admitted_positions(k, ids):
                  rows=[{'id':i} for i in ids[start:start+256]])
         found.update({r[0]:r[1:] for r in rows})
     return found
+
+POSITION_MAP_LIMIT=8
+
+def map_positions(k,hits):
+    """Attach existing active fine-grained KPs for each verified whole-original
+    byte_span. Ranked passages are windows that can span several native units,
+    so positions that contain the evidence come first (finest first), then
+    positions that overlap it, in source order. The hit id (source root) is
+    unchanged; these are recorded canonical positions from the same source
+    version, never new IDs. One bounded native query per result page."""
+    spans=[{'i':n,'key':h['source']['key'],'v':h['source']['version'],'a':h['evidence']['byte_span'][0],'b':h['evidence']['byte_span'][1]}
+           for n,h in enumerate(hits) if (h.get('evidence') or {}).get('byte_span')]
+    if not spans: return
+    rows=k.q('UNWIND $spans AS s MATCH (n:JItem) WHERE n.active=true AND n.sourceKey=s.key AND n.version=s.v '
+             "AND n.kind<>'source' AND n.startByte IS NOT NULL AND n.startByte<s.b AND n.endByte>s.a "
+             'RETURN s.i,s.a,s.b,n.id,n.kind,n.startByte,n.endByte',spans=spans)
+    found={}
+    for n,a0,b0,i,kind,a,b in rows:
+        contains=a<=a0 and b>=b0
+        found.setdefault(n,[]).append(((0,b-a,a) if contains else (1,a,b-a),i,kind,a,b,contains))
+    for n,cands in found.items():
+        hits[n]['positions']=[{'id':i,'kind':kind,'byte_span':[a,b],'relation':'contains_evidence' if c else 'overlaps_evidence'}
+                              for _,i,kind,a,b,c in sorted(cands)[:POSITION_MAP_LIMIT]]
 
 def ranked(k,query,options,*,collect_limit=None,collect_bytes=None):
     """Rank verified original text or the existing native text positions.
@@ -276,6 +302,13 @@ def ranked(k,query,options,*,collect_limit=None,collect_bytes=None):
                 result_bytes+=size
             results.append(hit)
     timings['evidence_seconds']=monotonic()-evidence_started
+    t=monotonic(); map_positions(k,results); timings['position_map_seconds']=monotonic()-t
+    if collect_bytes is not None:
+        # positions are part of each stored row: keep the snapshot within its
+        # byte bound by dropping trailing rows (the bounded-snapshot contract).
+        total=sum(len(json.dumps(h,ensure_ascii=False,separators=(',',':')).encode('utf8')) for h in results)
+        while results and total>collect_bytes:
+            total-=len(json.dumps(results.pop(),ensure_ascii=False,separators=(',',':')).encode('utf8')); snapshot_bound=True
     timings['total_seconds']=monotonic()-started
     return {'results':results,'timings':{key:round(value,6) for key,value in timings.items()},'coverage':{'complete':not limitations,'limitations':sorted(set(limitations)),'sources_considered':considered,'batch_size':batch_size,'sources_searched':searched,'remote_attempted':remote_attempts,'matching_sources':len(set(h[2] for h in hits)),'matching_positions':len(hits),'returned_results':len(results),'results_truncated':len(hits)>limit or snapshot_bound},'rejected_leads':rejected,'graph':None}
 
@@ -285,6 +318,15 @@ def search(k,query,method,options):
     threshold=options.get('threshold',0.72 if method=='fuzzy' else 0.1)
     limitations=[]; candidates={}; ranks={}; method_counts={}; ranked_coverage=None; profile_coverages={}; vector_signals={}; vector_diagnostics={}
     methods=options.get('methods',list(DEFAULT_HYBRID_METHODS)) if method=='hybrid' else [method]
+    # Candidate verification: discover recorded identities, scores, metadata
+    # and method contributions without acquiring any original. Results are
+    # leads (currency 'unverified'), never evidence; resolve to verify.
+    candidate=options.get('verification','original')=='candidate'
+    if candidate:
+        if 'ranked' in methods:
+            if method=='ranked': raise ValueError('candidate verification excludes ranked, which reads originals')
+            methods=[m for m in methods if m!='ranked']
+            limitations.append('ranked excluded: candidate verification reads no originals')
     metric=options.get('vector_metric','cosine')
     if metric not in VECTOR_METRICS: raise ValueError('unsupported_vector_metric')
     if 'vector_metric' in options and not any(m in VECTOR_METHODS for m in methods): raise ValueError('vector_metric requires a vector retrieval method')
@@ -294,13 +336,20 @@ def search(k,query,method,options):
         else: r=k.source_position(i)
         if not r: return
         if prefix and not r['source']['key'].startswith(prefix) or kind and r['kind']!=kind: return
-        if i not in candidates: candidates[i]={'id':i,'source':r['source'],'method':method,'currency':ranks[i]['currency'] if i in ranks else k.resolve(i)['status'],'score':0,'matched_methods':[],'signals':{}}
+        if i not in candidates:
+            candidates[i]={'id':i,'source':r['source'],'method':method,'currency':ranks[i]['currency'] if i in ranks else ('unverified' if candidate else k.resolve(i)['status']),'score':0,'matched_methods':[],'signals':{}}
+            if candidate:
+                meta=k.remote_meta(r['source']['key']) if r['source']['key'].startswith('remote/') else None
+                candidates[i].update(verification='candidate',kind=r.get('kind'),location=r.get('location'),
+                                     **({'locator':meta['url'],'mode':meta.get('mode')} if meta else {}))
         if m in candidates[i]['matched_methods']: return
         candidates[i]['matched_methods'].append(m)
         candidates[i]['score']+=score
         candidates[i]['signals'][m]={'score':raw_score if raw_score is not None else score,'fusion_contribution':score}
         if (i,m) in vector_signals: candidates[i]['signals'][m].update(vector_signals[i,m])
-        if i in ranks: candidates[i]['evidence']=ranks[i]['evidence']; candidates[i]['matched_terms']=ranks[i]['matched_terms']
+        if i in ranks:
+            candidates[i]['evidence']=ranks[i]['evidence']; candidates[i]['matched_terms']=ranks[i]['matched_terms']
+            if 'positions' in ranks[i]: candidates[i]['positions']=ranks[i]['positions']
     def check_native_text_coverage(m):
         if m not in ('lexical','fuzzy','token_overlap'): return
         # These existing column-only methods cannot inspect non-persisted native
@@ -314,7 +363,7 @@ def search(k,query,method,options):
         if m=='resonance':
             requested=options.get('candidate_limit',limit)
             if requested>100: limitations.append('resonance candidate retrieval limited to 100 observations')
-            rows=k.activation(query,limit=min(100,requested))
+            rows=k.activation(query,limit=min(100,requested),verify=not candidate)
             if not rows: limitations.append('No matching learned-use observations; resonance cannot corroborate')
             return [(r['id'],r['score']) for r in rows]
         if m=='ranked':
@@ -339,7 +388,7 @@ def search(k,query,method,options):
         cap=min(200,options.get('candidate_limit',max(limit*3,10)))
         if m in VECTOR_METHODS:
             diagnostics={}
-            rows=k.search(query,m,cap,source_prefix=prefix,kind=kind,vector_metric=metric,diagnostics=diagnostics)
+            rows=k.search(query,m,cap,source_prefix=prefix,kind=kind,vector_metric=metric,diagnostics=diagnostics,verify=not candidate)
             vector_diagnostics[m]=diagnostics
             limitations.extend(diagnostics.get('limitations',[]))
             if diagnostics.get('stale_excluded'): limitations.append(f"{m}: {diagnostics['stale_excluded']} stale/unresolved candidate positions excluded")
@@ -358,7 +407,7 @@ def search(k,query,method,options):
                 vector_signals[r['id'],m]={'vector_metric':metric,'native_raw_score':r.get('raw_score',r.get('score'))}
             if 'threshold' in options: rows=[r for r in rows if r.get('score',0)>=options['threshold']]
         else:
-            rows=k.search(query,'location' if m=='structural' else m,cap,source_prefix=prefix,kind=kind)
+            rows=k.search(query,'location' if m=='structural' else m,cap,source_prefix=prefix,kind=kind,verify=not candidate)
         if len(rows)>=cap: limitations.append(m+' candidate result bound reached')
         return [(r['id'],r.get('score',1.0)) for r in rows]
     if method=='graph':
@@ -368,8 +417,20 @@ def search(k,query,method,options):
     else:
         for m in methods:
             hits=base(m); method_counts[m]=len(hits)
+            # Tied raw scores share equal reciprocal-rank weight: each tied
+            # group receives the mean of its own 1/rank values, so equal
+            # similarity never gets unequal weight from identity order (nine
+            # tied vector scores previously spread 1/12..1/20) and each
+            # method's total weight is exactly preserved.
+            weights=[0.0]*len(hits); start=0
+            while start<len(hits):
+                end=start
+                while end+1<len(hits) and hits[end+1][1]==hits[start][1]: end+=1
+                share=sum(1/(r+1) for r in range(start,end+1))/(end-start+1)
+                for r in range(start,end+1): weights[r]=share
+                start=end+1
             for rank,(i,score) in enumerate(hits):
-                accept(i,1/(rank+1) if method=='hybrid' else score,m,score)
+                accept(i,weights[rank] if method=='hybrid' else score,m,score)
         view=None
         if options.get('hops',0):
             view=[]
@@ -387,7 +448,7 @@ def search(k,query,method,options):
         group=groups.setdefault(row['source']['key'],{'source':row['source'],'ids':[],'methods':[]})
         group['ids'].append(row['id'])
         group['methods']=sorted(set(group['methods'])|set(row['matched_methods']))
-        if method=='hybrid' and row.get('evidence') is None and row['currency']=='exact':
+        if method=='hybrid' and not candidate and row.get('evidence') is None and row['currency']=='exact':
             try:
                 resolved=k.resolve(row['id'])
                 if resolved['status']=='exact':
@@ -397,4 +458,9 @@ def search(k,query,method,options):
                     if span and len(raw.encode('utf8'))<=1400 and hashlib.sha256(raw.encode('utf8')).hexdigest()==record['evidence']['span_sha256']:
                         row['evidence']={'text':raw,'byte_span':span,'span_sha256':record['evidence']['span_sha256']}
             except (ValueError,OSError): limitations.append('Some contextual evidence unavailable')
-    return {'results':selected,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations))},'graph':view,'context':{'ranked_coverage':ranked_coverage,'method_hits':method_counts,'profile_coverage':profile_coverages,'vector_diagnostics':vector_diagnostics,'source_groups':list(groups.values()),'interpretation':'Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.'}}
+    out={'results':selected,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations))},'graph':view,'context':{'ranked_coverage':ranked_coverage,'method_hits':method_counts,'profile_coverage':profile_coverages,'vector_diagnostics':vector_diagnostics,'source_groups':list(groups.values()),'interpretation':'Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.'}}
+    # Explicit, machine-readable distinction between leads and evidence.
+    out['verification']=({'mode':'candidate','originals_read':False,
+                          'meaning':'recorded identities, scores, metadata and locators; resolve an ID to verify its original'}
+                         if candidate else {'mode':'original'})
+    return out

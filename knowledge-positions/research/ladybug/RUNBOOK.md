@@ -157,6 +157,115 @@ Independent source preparation and eligible read snapshots overlap within one na
 - **Connection failure:** verify actual owner readiness, binding, selected project, then gateway initialization. No repeated authentication or blind restart of unrelated owners. Check exact source permissions separately.
 - **Known full-domain audit response issue:** live status polling can return invalid native MCP JSON. This does not establish healthy or damaged data. Record the exact operation ID and correlate native owner and gateway body/HTTP logs, response size and memory. Ordinary reads may still work. Do not erase, truncate evidence, increase timeouts blindly or retry a mutation. See [release limitations](../../RELEASE-1.md#known-limitations--deliberately-separate-claims).
 
+### Operational diagnostics and slow-retrieval recovery — 0.6.34rc2
+
+**Read-only diagnostics.** Both entry points run the same module. It talks only to the authenticated owners over loopback. It never opens a database, repairs, rescans or restarts anything, and it never prints credentials.
+
+```bash
+jitk-ladybug diagnostics --audit --audit-wait 120 --query "copilotkit agent ui" --project jitk-knowledge --project quadris-knowledge
+```
+
+```bash
+./diagnostics.sh --audit --audit-wait 120
+```
+
+`diagnostics.sh` fetches `diagnostics.py` from `main`, so these flags reach it only after this change is merged. The installed `jitk-ladybug diagnostics` uses the installed copy.
+
+| Flag | Effect |
+|---|---|
+| `--audit --audit-wait N` | Starts fresh read-only audits; polls a fresh status audit for up to N seconds (1–600). Reports `total_seconds`, `polls` and `still_running`; a running audit is not a result. |
+| `--project P` | Repeatable. Adds a read-only candidate discovery probe for this exact project, routed through the owner that holds it. |
+| `--source-filter a,b` | Admitted-source substrings to report per owner (default `copilotkit,ag-ui`). |
+| `--query Q` | Text for the candidate probe (semantic, n-gram, vector and exact; no originals read). |
+| `--resolve-candidates N` | 0–5. Separately timed original reads for the top N candidates. |
+
+The final `readout` line summarizes the following:
+
+- per owner: connection, readiness, a native query, the audit, enrichment, pending count, blocked sources (count and codes) and pending profiles;
+- the workspace catalog and route;
+- candidate discovery.
+
+The operation log now records:
+
+- each source that becomes blocked, once, with its source and code (`JITK Touch 1 source blocked`);
+- each unclassified native failure, with its phase and category (`JITK native operation failed`).
+
+The failure envelope carries `data.failure` with `phase`, `exception` and `category`, for example `audit_snapshot` / `native_buffer_pool_exhausted`.
+
+**Blocked sources.**
+- `status_ladybug` → `data.deterministic_enrichment.blocked` lists each skipped source: `code`, `stage` (`touch1` or `profile_backfill`) and `retry`.
+- `source_changed` shows `retry: after_rescan_or_backoff`. The original no longer matches the admitted version.
+  - Re-verification backs off: 60 s, doubling, up to 1 h, instead of a full download and parse every minute.
+  - A reverted or fixed original heals at its next backoff attempt, at most 1 h later.
+  - The same holds for idle managed domains: each keeps its own skips for the owner's lifetime.
+  - A new failure in an idle domain moves straight on to that domain's other pending sources. Only a domain with nothing left outside its skips waits 60 s.
+  - A rescan that publishes a new admitted version releases the skip at once.
+  - Skips live in memory: after an owner restart, each changed original is read once more.
+- A mutable locator (a `/main/` branch or a docs website) that changed upstream needs an explicit scoped `rescan_ladybug` by the operator. Commit-pinned locators reject changed content by design.
+- Other codes retry after 60 s.
+- A newly blocked source in an idle domain is logged once as `JITK Touch 1 idle domain source blocked`.
+
+**Candidate discovery without original reads.**
+- `search_ladybug` with `method:"hybrid"` and `options:{"methods":["semantic_vector","ngram_vector","exact"],"verification":"candidate"}` returns KPs from indexed native records only. You get `currency:"unverified"`, locator and kind, and `data.verification.originals_read:false`.
+- Exact and resonance candidate discovery uses recorded native identities and locations without reconstructing full reference records. Candidates are leads, not evidence. Call `resolve_ladybug` on the selected IDs to verify them against the original.
+- `ranked` always reads originals. It is rejected with candidate verification and excluded from candidate hybrid.
+
+**Ranked fine-grained positions.**
+- A ranked hit over a whole original keeps its source-root `id` and verified `byte_span`.
+- It now also carries `positions`: up to 8 existing KPs from the same source version, `contains_evidence` first (finest first), then `overlaps_evidence` in source order.
+- The same verified `positions` accompany ranked evidence when included in hybrid results. Use these IDs with `get`, `resolve`, `neighbors` or `native_working_set`.
+- Positions are mapped with one native query per ranked call or snapshot. They count toward the snapshot byte bound: rows that no longer fit are left to continuation, as with any bounded snapshot.
+
+**Hybrid fusion ties.** Positions with identical raw scores in one method now share the mean of their own reciprocal-rank weights, so equal similarity gets equal weight and each method's total weight is exactly preserved.
+
+**Background hybrid.** A hybrid search whose methods include `ranked` (the default set does) now returns a `hybrid-search-…` job instead of blocking until the transport times out. Poll it with `options.cursor` set to the returned cursor, keeping the same scope, query, method and options. `answer_ladybug` remains synchronous.
+
+**Routing.**
+- A project whose managed file name equals its authority is now verified directly. Routing no longer opens every idle domain or waits behind Touch 1 or Refresh on unrelated domains.
+- Catalog rows report `database_busy` instead of waiting.
+- Alias authorities still use the full inventory and still reject ambiguity.
+- An exact name route no longer rejects when another file also claims the same authority. That ambiguity is still reported by `list_databases_ladybug`.
+- A foreground request and background work on *different* idle domains can now each hold one open database. Peak buffer-pool memory is therefore up to twice `JITK_LADYBUG_BUFFER_MB` (default 1024). Read the owner's resident memory during acceptance.
+- Background work still waits for its own domain, so a request for the domain being maintained waits for one bounded step.
+
+**Where knowledge lives.** The CopilotKit / AG-UI sources are admitted in `quadris-knowledge`, which has no managed owner, not in `jitk-knowledge`. Use diagnostics `--project quadris-knowledge` to see where they are. An absent result in another domain is not proof of absence.
+
+**Acceptance procedure for this release (operator-run).**
+
+1. Install the upgrade by the ordinary installer: choose 1, keep databases.
+2. Run `jitk-ladybug service-status` for each owner.
+3. Call `capabilities_ladybug` on each MCP. It should report `0.6.34rc3` (rc2 before the naming corrections below).
+4. Run `jitk-ladybug diagnostics --audit --audit-wait 300 --query "<known topic>" --project <each project>`. Confirm:
+   - the readout shows both owners ready;
+   - the blocked sources are listed with codes;
+   - the audit completes, or reports a `failure` phase and category instead of an unexplained `native_failure`.
+5. Run a candidate hybrid search, then `resolve_ladybug` on one of its IDs.
+6. Run a default hybrid search and poll its `hybrid-search-` cursor to ready.
+7. Record the exact operation IDs and timings. Do not raise timeouts.
+
+### Database names and copied databases — 0.6.34rc3
+
+**No two managed databases share a name.**
+- `create_database_ladybug` refuses an existing name with `name_in_use` and the message "Same name blocked". In workspace mode it also refuses a name that is already another database's native authority. Nothing is created or reopened. The `jitk-ladybug create-database` CLI, which the installer uses, keeps its existing behavior: an existing name returns `created: false` and creates nothing.
+- `register_database_ladybug` refuses a database whose native authority belongs to another existing database ("Same authority blocked"). No client configuration is changed.
+
+**A human copies a database on disk.** A copy keeps the original native authority, and every KP ID contains that authority. The existing maintainer handles it; retrieval and routing do no extra catalog work.
+- Diagnosis (`maintain_ladybug` with `apply:false`) reports `data.workspace_naming.findings` and changes nothing:
+  - `unmanaged_copy_name`: a native copy whose filename cannot be managed (for example Finder's `research copy.lbdb`), with the proposed next free name (`research-2.lbdb`).
+  - `duplicate_authority`: every file that shares one authority, and which one is canonical (the anchor, or the file named exactly as its authority).
+- Refresh (`maintain_ladybug` with `apply:true`, the daily Refresh, and owner start) renames an `unmanaged_copy_name` file to its proposed name, but only when the copy is provably idle: no `.wal`, no native or application lock held by another owner, not the anchor or operator default, and no service, token, provider credential or client registration. The maintainer holds both owner locks throughout the rename. Only the `.lbdb` file and its `.lock` move; the recorded source root does not. It never overwrites an existing file.
+- The canonical file keeps routing and stays available in `list_databases_ladybug`. Copies show `ambiguous_project` and are never routed.
+- KP identities are never rewritten. To turn a copy into an independent domain, create a distinct domain and admit its sources there.
+- Owner logs show `JITK database naming:` for each finding at start.
+
+**What consuming agents need (native MCP clients).** The native MCP is the capability authority. The existing external Q JITK gateway may expose an older client tool catalog even when it reaches the native MCP. After upgrading the owner, refresh the existing client registration/catalog and verify that the exposed search schema includes the native methods and options; do not create another MCP or gateway. The older DSH corpus adapter is a separate integration. To use the native features, a consumer must:
+1. Call `capabilities_ladybug` once per connection and read `methods`, `profiles`, `ranked_continuation` and `candidate_verification`.
+2. Send `scope: {"project": "<exact project>"}` on every scoped call. Choose the project from `list_databases_ladybug`; never search across projects implicitly.
+3. Handle `outcome: "running"` for `ranked` searches and for `hybrid` searches whose methods include `ranked` (the default hybrid does): repeat the identical search, scope and options with `options.cursor` set to `data.pagination.next_cursor` until ready, then page with the next cursor. Treat `retrieval_cursor_scope_mismatch` as a caller error, not an empty result.
+4. Use `options.verification: "candidate"` for fast leads without reading originals (not with `ranked`, search only), then `resolve_ladybug` the chosen IDs for verified evidence.
+5. Read `errors[].code`, including `name_in_use` and `database_busy`, rather than treating a non-completed envelope as empty.
+Client-catalog refresh and live acceptance are separate from this native code merge. A running hybrid job cursor resumes the same job; completed hybrid results are bounded to the requested limit and do not have a second result page. Ranked snapshots continue to support ready-page cursors.
+
 ## 8. Upgrade the native adapter
 
 The canonical [universal extractor](../../languages/rust/extractor/) and [shared serialization](../../languages/rust/serialization/) are bundled in this public repository. The installer builds the exact verified native adapter in a temporary release directory before stopping existing owners or erasing a clean-build installation, then installs the executable. Clean builds use the bundled adapter and reject an explicit executable override before deletion. No private Scratchpad checkout or credentials are required. An explicitly supplied executable via `JITK_LADYBUG_EXTRACTOR` remains supported; the old `JITK_EXTRACTOR_CHECKOUT` override is retired. For source builds directly, run `bash native-adapter/build.sh /absolute/build-directory` from this directory (Cargo dependencies are locked).
