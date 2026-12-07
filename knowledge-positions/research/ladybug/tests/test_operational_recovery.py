@@ -192,6 +192,19 @@ def fusion_and_positions(state):
                 assert lo<b and hi>a and p['id']!=h['id'] and p['kind']!='source',p
                 assert p['relation']==('contains_evidence' if lo<=a and hi>=b else 'overlaps_evidence'),p
                 assert k.get(p['id'])['source']['key']==h['source']['key']
+        # Hybrid must retain ranked's fine-grained canonical positions alongside
+        # the evidence it already forwards, rather than returning root IDs only.
+        hybrid=seam.invoke('search',{'scope':scope,'query':'turbine blade note','method':'hybrid',
+                                      'options':{'methods':['ranked','structural'],'limit':5}})
+        if hybrid['outcome']=='running':
+            cursor=hybrid['data']['pagination']['next_cursor']
+            for _ in range(100):
+                hybrid=seam.invoke('search',{'scope':scope,'query':'turbine blade note','method':'hybrid',
+                                            'options':{'methods':['ranked','structural'],'limit':5,'cursor':cursor}})
+                if hybrid['outcome']!='running': break
+                time.sleep(.1)
+        assert hybrid['outcome'] in ('completed','partial'),hybrid
+        assert any(h.get('positions') for h in hybrid['data']['results'] if 'ranked' in h['matched_methods']),hybrid
         # Stored snapshot rows include positions and stay within the byte bound.
         import json as _json
         from retrieval import ranked

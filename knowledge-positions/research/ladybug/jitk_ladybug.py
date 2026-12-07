@@ -1268,7 +1268,7 @@ class Kit:
         day=datetime.now(timezone.utc).date().isoformat()
         self.q('CREATE (n:JUse {id:$k,item:$i,cue:$c,day:$d})',k=key,i=id,c=cue,d=day)
         return {'status':'complete','day':day}
-    def activation(self,cue: str,scoring_day: str|None=None,limit: int=20):
+    def activation(self,cue: str,scoring_day: str|None=None,limit: int=20,verify=True):
         if not cue.strip() or not 1<=limit<=100: raise ValueError('invalid activation')
         day=date.fromisoformat(scoring_day) if scoring_day else datetime.now(timezone.utc).date()
         q=Counter(words(cue)); scores={}
@@ -1286,7 +1286,12 @@ class Kit:
                     mass=sum(n/math.sqrt(1+d) for d,n in observations)
                     candidates.append((math.log(mass)+math.log(sim),c,sum(n for d,n in observations)))
             if candidates:
-                score,c,count=max(candidates); out.append({'id':id,'score':score,'cue':c,'count':count,'location':self.get(id)['location']})
+                score,c,count=max(candidates)
+                # Recorded resonance and its location are native metadata.
+                # Candidate mode must not reconstruct a reference record
+                # through get(), which acquires its remote original.
+                position=self.get(id) if verify else self.source_position(id)
+                if position: out.append({'id':id,'score':score,'cue':c,'count':count,'location':position['location']})
         return sorted(out,key=lambda r:(-r['score'],r['id']))[:limit]
     def reset_resonance(self,scope: str,confirm: str,ids=None):
         self.require_reset(confirm,'reset_resonance_ladybug')
@@ -1359,11 +1364,19 @@ class Kit:
             return hits
         if method not in ('lexical','exact','location'): raise ValueError('unsupported_method')
         if method=='exact':
-            return [{'id':r['id'],'method':method,'currency':self.resolve(r['id'])['status'] if verify else 'unverified'} for r in [r for r in self.exact_matches(query) if r['source']['key'].startswith(source_prefix) and (kind is None or r['kind']==kind)][:limit]]
+            if not verify:
+                # Use the same exact predicate and ordering, scoped and bounded
+                # in the native query. Unpacking full reference records here
+                # would acquire originals even before currency verification.
+                rows=self.q(self.EXACT_MATCH+filters+" RETURN n.id"+self.EXACT_ORDER+" LIMIT $l",q=query,l=limit,**params)
+                return [{'id':i,'method':method,'currency':'unverified'} for i, in rows]
+            return [{'id':r['id'],'method':method,'currency':self.resolve(r['id'])['status']} for r in [r for r in self.exact_matches(query) if r['source']['key'].startswith(source_prefix) and (kind is None or r['kind']==kind)][:limit]]
         rows=self.q(('MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId'+LEXICAL_WITH if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+('n.sourceKey=$q' if method=='location' else LEXICAL)+filters+" RETURN n.id ORDER BY CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l",q=query,l=limit,**params)
         return [{'id':i,'method':method,'currency':self.resolve(i)['status'] if verify else 'unverified'} for i, in rows]
+    EXACT_MATCH="MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.sourceText,n.startChar+1,n.endChar-n.startChar)=$q))"
+    EXACT_ORDER=" ORDER BY n.sourceKey,CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id"
     def exact_matches(self,query):
-        rows=self.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.sourceText,n.startChar+1,n.endChar-n.startChar)=$q)) RETURN "+SELECT+" ORDER BY n.sourceKey,CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id",q=query)
+        rows=self.q(self.EXACT_MATCH+" RETURN "+SELECT+self.EXACT_ORDER,q=query)
         cache={}; return [self.unpack_row(row,cache) for row in rows]
     def admission_coverage(self):
         expected={self.key(p):p for p in self.files('.')}

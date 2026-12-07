@@ -347,7 +347,9 @@ def search(k,query,method,options):
         candidates[i]['score']+=score
         candidates[i]['signals'][m]={'score':raw_score if raw_score is not None else score,'fusion_contribution':score}
         if (i,m) in vector_signals: candidates[i]['signals'][m].update(vector_signals[i,m])
-        if i in ranks: candidates[i]['evidence']=ranks[i]['evidence']; candidates[i]['matched_terms']=ranks[i]['matched_terms']
+        if i in ranks:
+            candidates[i]['evidence']=ranks[i]['evidence']; candidates[i]['matched_terms']=ranks[i]['matched_terms']
+            if 'positions' in ranks[i]: candidates[i]['positions']=ranks[i]['positions']
     def check_native_text_coverage(m):
         if m not in ('lexical','fuzzy','token_overlap'): return
         # These existing column-only methods cannot inspect non-persisted native
@@ -361,7 +363,7 @@ def search(k,query,method,options):
         if m=='resonance':
             requested=options.get('candidate_limit',limit)
             if requested>100: limitations.append('resonance candidate retrieval limited to 100 observations')
-            rows=k.activation(query,limit=min(100,requested))
+            rows=k.activation(query,limit=min(100,requested),verify=not candidate)
             if not rows: limitations.append('No matching learned-use observations; resonance cannot corroborate')
             return [(r['id'],r['score']) for r in rows]
         if m=='ranked':

@@ -207,13 +207,13 @@ The failure envelope carries `data.failure` with `phase`, `exception` and `categ
 
 **Candidate discovery without original reads.**
 - `search_ladybug` with `method:"hybrid"` and `options:{"methods":["semantic_vector","ngram_vector","exact"],"verification":"candidate"}` returns KPs from indexed native records only. You get `currency:"unverified"`, locator and kind, and `data.verification.originals_read:false`.
-- Candidates are leads, not evidence. Call `resolve_ladybug` on the selected IDs to verify them against the original.
+- Exact and resonance candidate discovery uses recorded native identities and locations without reconstructing full reference records. Candidates are leads, not evidence. Call `resolve_ladybug` on the selected IDs to verify them against the original.
 - `ranked` always reads originals. It is rejected with candidate verification and excluded from candidate hybrid.
 
 **Ranked fine-grained positions.**
 - A ranked hit over a whole original keeps its source-root `id` and verified `byte_span`.
 - It now also carries `positions`: up to 8 existing KPs from the same source version, `contains_evidence` first (finest first), then `overlaps_evidence` in source order.
-- Use these IDs with `get`, `resolve`, `neighbors` or `native_working_set`.
+- The same verified `positions` accompany ranked evidence when included in hybrid results. Use these IDs with `get`, `resolve`, `neighbors` or `native_working_set`.
 - Positions are mapped with one native query per ranked call or snapshot. They count toward the snapshot byte bound: rows that no longer fit are left to continuation, as with any bounded snapshot.
 
 **Hybrid fusion ties.** Positions with identical raw scores in one method now share the mean of their own reciprocal-rank weights, so equal similarity gets equal weight and each method's total weight is exactly preserved.
@@ -253,18 +253,18 @@ The failure envelope carries `data.failure` with `phase`, `exception` and `categ
 - Diagnosis (`maintain_ladybug` with `apply:false`) reports `data.workspace_naming.findings` and changes nothing:
   - `unmanaged_copy_name`: a native copy whose filename cannot be managed (for example Finder's `research copy.lbdb`), with the proposed next free name (`research-2.lbdb`).
   - `duplicate_authority`: every file that shares one authority, and which one is canonical (the anchor, or the file named exactly as its authority).
-- Refresh (`maintain_ladybug` with `apply:true`, the daily Refresh, and owner start) renames an `unmanaged_copy_name` file to its proposed name, but only when the copy is provably idle: no `.wal`, no native file lock, not the anchor or default, and no service, token or client registration. Only the `.lbdb` file and its `.lock` move; the recorded source root does not. It never overwrites an existing file.
+- Refresh (`maintain_ladybug` with `apply:true`, the daily Refresh, and owner start) renames an `unmanaged_copy_name` file to its proposed name, but only when the copy is provably idle: no `.wal`, no native or application lock held by another owner, not the anchor or operator default, and no service, token, provider credential or client registration. The maintainer holds both owner locks throughout the rename. Only the `.lbdb` file and its `.lock` move; the recorded source root does not. It never overwrites an existing file.
 - The canonical file keeps routing and stays available in `list_databases_ladybug`. Copies show `ambiguous_project` and are never routed.
 - KP identities are never rewritten. To turn a copy into an independent domain, create a distinct domain and admit its sources there.
 - Owner logs show `JITK database naming:` for each finding at start.
 
-**What consuming agents need (Q JITK adapter).** The Q JITK DSH plugin (`quatrus-scratchpad/jitk/backend/ladybug.js`) still starts the older `jitk_serve.py` corpus server; it does not call this native MCP, so none of the features below reach it yet. To use them, a consumer must:
+**What consuming agents need (native MCP clients).** The native MCP is the capability authority. The existing external Q JITK gateway may expose an older client tool catalog even when it reaches the native MCP. After upgrading the owner, refresh the existing client registration/catalog and verify that the exposed search schema includes the native methods and options; do not create another MCP or gateway. The older DSH corpus adapter is a separate integration. To use the native features, a consumer must:
 1. Call `capabilities_ladybug` once per connection and read `methods`, `profiles`, `ranked_continuation` and `candidate_verification`.
 2. Send `scope: {"project": "<exact project>"}` on every scoped call. Choose the project from `list_databases_ladybug`; never search across projects implicitly.
 3. Handle `outcome: "running"` for `ranked` searches and for `hybrid` searches whose methods include `ranked` (the default hybrid does): repeat the identical search, scope and options with `options.cursor` set to `data.pagination.next_cursor` until ready, then page with the next cursor. Treat `retrieval_cursor_scope_mismatch` as a caller error, not an empty result.
 4. Use `options.verification: "candidate"` for fast leads without reading originals (not with `ranked`, search only), then `resolve_ladybug` the chosen IDs for verified evidence.
 5. Read `errors[].code`, including `name_in_use` and `database_busy`, rather than treating a non-completed envelope as empty.
-These are adapter changes for a separate piece of work; the native MCP and gateway are unchanged.
+Client-catalog refresh and live acceptance are separate from this native code merge. A running hybrid job cursor resumes the same job; completed hybrid results are bounded to the requested limit and do not have a second result page. Ranked snapshots continue to support ready-page cursors.
 
 ## 8. Upgrade the native adapter
 

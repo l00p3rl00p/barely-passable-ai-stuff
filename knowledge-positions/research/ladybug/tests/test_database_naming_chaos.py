@@ -124,6 +124,32 @@ async def main(state):
             assert open_copy[0]['proposed']=='research-3.lbdb' and 'renamed' not in open_copy[0],open_copy
             assert 'not renamed' in open_copy[0]['action'] and held.exists()
         finally: os.close(fd)
+        # An opener can hold the application lock before the native database
+        # is open (no WAL yet). Maintenance must not move a file in this gap.
+        lock=Path(str(held)+'.lock')
+        fd=os.open(lock,os.O_WRONLY|os.O_CREAT,0o600); fcntl.flock(fd,fcntl.LOCK_EX)
+        try:
+            r=await seam.invoke_sdk('maintain',{'scope':scope,'apply':True})
+            assert 'renamed' not in findings(r,'unmanaged_copy_name')[0] and held.exists(),r
+        finally: os.close(fd)
+        # A database-scoped provider registration also binds the path.
+        credential=Path(str(held)+'.dropbox-read.json')
+        credential.touch(mode=0o600)
+        try:
+            r=await seam.invoke_sdk('maintain',{'scope':scope,'apply':True})
+            assert 'renamed' not in findings(r,'unmanaged_copy_name')[0] and held.exists(),r
+        finally: credential.unlink()
+        # Other active owners can have JITK_DB set independently of the
+        # operator's default. The default's path must still be protected.
+        default=state/'default-database'; default.write_text(str(held))
+        previous=os.environ.get('JITK_DB'); os.environ['JITK_DB']='anchor'
+        try:
+            r=await seam.invoke_sdk('maintain',{'scope':scope,'apply':True})
+            assert 'renamed' not in findings(r,'unmanaged_copy_name')[0] and held.exists(),r
+        finally:
+            default.unlink()
+            if previous is None: os.environ.pop('JITK_DB',None)
+            else: os.environ['JITK_DB']=previous
         # Released: the next Refresh renames it to the next free name.
         r=await seam.invoke_sdk('maintain',{'scope':scope,'apply':True})
         assert findings(r,'unmanaged_copy_name')[0].get('renamed') is True,r

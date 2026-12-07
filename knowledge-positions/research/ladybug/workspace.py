@@ -343,32 +343,78 @@ class Workspace:
     # Human copy suffixes: "name copy", "name copy 2", "name (1)".
     COPY_SUFFIX=re.compile(r'(?:[ _-]*(?:copy|\(\d+\))(?:[ _-]*\d+)?)+$',re.IGNORECASE)
 
-    def _copy_is_idle(self,path):
-        """A manual copy may be renamed only when nothing can hold it open:
-        no write-ahead log, no exclusive native file lock, not the anchor or
-        default, and no service, credential or client registration bound to it."""
+    @contextmanager
+    def _copy_guard(self,path,apply):
+        """Hold the existing owner locks through the physical rename, not
+        just a point-in-time idle check. Diagnosis never creates a lock.
+        """
         import fcntl
+        from contextlib import ExitStack
         from database_management import live_registrations
-        from database_selection import selected_database
+        from database_selection import DEFAULT_DATABASE, selected_database
         from shared_service import token_file
-        if path==self.anchor.dbpath or Path(str(path)+'.wal').exists(): return False
-        if token_file(path).exists() or token_file(path,admission=True).exists(): return False
+        if (path==self.anchor.dbpath or Path(str(path)+'.wal').exists()
+                or Path(str(path)+'.dropbox-read.json').exists()
+                or token_file(path).exists() or token_file(path,admission=True).exists()):
+            yield False; return
         try:
-            if selected_database(self.state)==path: return False
-        except (ValueError,OSError): pass
-        if str(path) in live_registrations(): return False
+            default_file=self.state/'default-database'
+            default_name=default_file.read_text().strip() if default_file.is_file() else DEFAULT_DATABASE
+            bound=path in (selected_database(self.state),selected_database(self.state,name=default_name or DEFAULT_DATABASE))
+        except (ValueError,OSError):
+            yield False; return
+        if bound:
+            yield False; return
+        if str(path) in live_registrations():
+            yield False; return
+        try: active=self.active_service(path)
+        except WorkspaceError:
+            yield False; return
+        if active:
+            yield False; return
+        with ExitStack() as held:
+            try:
+                # Match Kit's lock order. Lock the application sidecar even
+                # if the opener has not yet created its native WAL or flock.
+                lock=Path(str(path)+'.lock')
+                if apply or lock.exists() or lock.is_symlink():
+                    flags=os.O_WRONLY|os.O_NOFOLLOW|(os.O_CREAT if apply else 0)
+                    fd=os.open(lock,flags,0o600)
+                    held.callback(os.close,fd)
+                    fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                    info=os.fstat(fd); named=lock.stat()
+                    if (info.st_dev,info.st_ino)!=(named.st_dev,named.st_ino): raise OSError('lock replaced')
+                fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+                held.callback(os.close,fd)
+                fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                info=os.fstat(fd); named=path.stat()
+                if ((info.st_dev,info.st_ino)!=(named.st_dev,named.st_ino)
+                        or info.st_nlink!=1 or Path(str(path)+'.wal').exists()):
+                    raise OSError('database no longer idle')
+            except OSError:
+                yield False; return
+            yield True
+
+    @staticmethod
+    def _rename_copy(path,target):
+        """Publish the target lock before the target file, with no overwrite.
+        The source locks remain held by the caller across both links.
+        """
+        lock=Path(str(path)+'.lock'); new_lock=Path(str(target)+'.lock')
+        os.link(lock,new_lock)
+        linked=False
         try:
-            if self.active_service(path): return False
-        except WorkspaceError: return False
-        try:
-            fd=os.open(path,os.O_RDONLY)
+            os.link(path,target); linked=True
+            os.unlink(path)
+        except OSError:
+            if linked: os.unlink(target)
+            os.unlink(new_lock)
+            raise
+        # The data rename committed. A leftover old lock is safe and must not
+        # be misreported as an unchanged database if its unlink fails.
+        try: os.unlink(lock)
         except OSError: return False
-        try:
-            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
-            fcntl.flock(fd,fcntl.LOCK_UN)
-            return True
-        except OSError: return False
-        finally: os.close(fd)
+        return True
 
     def reconcile_names(self,apply=False):
         """Deterministic maintainer rule for manually copied databases.
@@ -402,20 +448,18 @@ class Workspace:
             while f'{base}-{n}' in taken or any(p.exists() for p in self.candidates(f'{base}-{n}')): n+=1
             target=self.state/f'{base}-{n}.lbdb'
             finding={'code':'unmanaged_copy_name','database':path.name,'proposed':target.name}
-            if not self._copy_is_idle(path):
-                finding['action']='Copy may be open or bound; not renamed. Close it and run Refresh.'
-            elif apply:
-                try:
-                    # link+unlink never overwrites an existing file (rename would).
-                    os.link(path,target); os.unlink(path)
-                    lock=Path(str(path)+'.lock')
-                    if lock.exists() and not Path(str(target)+'.lock').exists():
-                        os.link(lock,str(target)+'.lock'); os.unlink(lock)
-                    finding['renamed']=True; renamed.append(target.name); taken.add(target.stem)
-                except OSError:
-                    finding['action']='Rename failed; file left unchanged.'
-            else:
-                finding['action']='Refresh (maintain apply:true) renames it to '+target.name
+            with self._copy_guard(path,apply) as idle:
+                if not idle:
+                    finding['action']='Copy may be open or bound; not renamed. Close it and run Refresh.'
+                elif apply:
+                    try:
+                        clean=self._rename_copy(path,target)
+                        finding['renamed']=True; renamed.append(target.name); taken.add(target.stem)
+                        if not clean: finding['action']='Renamed; old lock sidecar could not be removed.'
+                    except OSError:
+                        finding['action']='Rename failed; inspect source and target; no overwrite attempted.'
+                else:
+                    finding['action']='Refresh (maintain apply:true) renames it to '+target.name
             findings.append(finding)
         # Authority conflicts, after any physical renames.
         groups={}
