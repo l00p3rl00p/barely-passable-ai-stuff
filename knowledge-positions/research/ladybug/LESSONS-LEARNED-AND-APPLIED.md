@@ -329,3 +329,24 @@ These are confirmed from code and live owner evidence. Applied without resets, n
 - Routed hybrid jobs continue with the same task and request, reject mismatches and expired handles; ranked page 2 reuses the verified snapshot. Hybrid job completion is not hybrid result pagination.
 - The external native Q JITK client catalog still needs its existing refresh/verification after owner upgrade. It is distinct from the older DSH adapter.
 - Independent Linux acceptance: current release dependencies, verified matching native adapter sources and lockfile, the release's verified semantic-model artifact, isolated temporary native databases. 22 distinct suites passed: operational recovery, workspace, registration collision, database binding, database rename, evolving discovery, ranked continuation, remote reference refresh, status audit, Touch 1 worker/eligibility/profiles, shared MCP, MCP personas/skills, lifecycle chaos, Refresh/Refresh chaos, workspace route profiling, routed hybrid continuation, naming chaos and candidate reference. Source-access failed at the same get/receipt assertion on unchanged main (`303d349`) and the candidate; not introduced by this PR. Live Mac deployment, audit failure root cause and real corpus performance remain unverified.
+
+## Database health review — audit memory and false mismatches (2026-12-07)
+
+Reviewed on 0.6.34rc3 against disposable copy-on-write copies of the real local databases. No database was repaired, reset or deleted, and nothing was deployed.
+
+**Verdict: no corruption found.** Every row of every table read back from copies of all eight databases. Full audits of the two reproduced databases (521,710 and 650,256 records) reported only `source_changed`: originals whose live content no longer matches the admitted version. The failures were ours.
+
+- **Lesson: one query over the whole database is not an audit plan.** `status` and `maintain` read every active record, three vector columns and a global `ORDER BY` in one query, whatever scope was asked for. On the 650k-record database that query fails with "buffer pool is full" at the default 1 GB; unsorted or per source it succeeds. **Applied:** audit whole sources in groups of about 20,000 records, then discard each group. A single larger source still loads whole.
+- **Lesson: never compare process-local identifiers.** `verify_record` compared tree-sitter `native_id`, a new value on every parse. Reference sources are reparsed on read, so healthy records were reported `record_field_mismatch:native` (433,739 of 521,710 on one database) and their repairs were refused. The result also depended on what the observation cache happened to hold. **Applied:** compare with the existing `stable_unit`.
+- **Applied:** `maintain apply:true` runs its second full audit only when the first pass could have written.
+- **Applied:** when a source's stored observation cannot load, its other records take the same verdict without reading it again.
+
+Same copy, old then fixed code: 534 s and 7.7 GB peak footprint became about 275 s and 2.8–3.2 GB. With the 433,739 false findings removed, the old finding list equals the new one exactly.
+
+**Not changed, still open:**
+- A full audit still takes minutes (about 4.5 and 11 on the two databases). Scheduled Refresh blocks reads for that whole time, and default `status` holds the owner's anchor lock. This is the likely cause of an owner looking unresponsive; it was not observed directly.
+- Both long-running services do background work over idle managed domains. A request for a domain the other process holds at that moment gets `database_busy` immediately.
+- The checkpoint "buffer pool is full" warnings in the owner log come from an earlier build and were not reproduced or explained here.
+- Sources reported `source_changed` need an explicit rescan.
+
+**Probe note.** Auditing private raw GitHub sources needs the owner's `JITK_LADYBUG_REMOTE_HOSTS`. Without it they all read as `source_inaccessible`, which says nothing about the database.
