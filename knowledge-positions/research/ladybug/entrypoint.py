@@ -10,6 +10,14 @@ VERSION = json.loads((HERE / "implementation.json").read_text())["implementation
 def main():
     # The settled runtime modules use flat absolute imports.
     sys.path.insert(0, str(HERE))
+    if len(sys.argv) > 1 and sys.argv[1] == 'diagnostics':
+        # Same standalone read-only module as diagnostics.sh: talks only to the
+        # authenticated native owners over loopback; never opens a database,
+        # repairs, rescans or restarts. Dispatched before any runtime import
+        # so it still works when the runtime or workspace router is unhealthy.
+        from diagnostics import main as diagnostics
+        sys.argv = [sys.argv[0] + ' diagnostics', *sys.argv[2:]]
+        return diagnostics()
     from jitk_ladybug import main as runtime
     from database_selection import selected_database
     if len(sys.argv) == 1:

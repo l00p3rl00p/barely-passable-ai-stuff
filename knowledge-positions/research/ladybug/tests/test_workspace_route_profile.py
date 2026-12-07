@@ -44,7 +44,7 @@ class WorkspaceRouteProfileTests(unittest.TestCase):
         ws.anchor=SimpleNamespace(authority='anchor')
         ws.names=lambda:['a','b']
         ws.resolve=lambda name:Path(name+'.lbdb')
-        ws.describe=lambda path:{'name':path.stem,'database':path.name,
+        ws.describe=lambda path,**_:{'name':path.stem,'database':path.name,
             'project':'duplicate','owner':'shared','available':True}
         with patch.dict(os.environ,{'JITK_LADYBUG_QUERY_PROFILE':'1'}):
             with self.assertLogs('workspace',level='WARNING') as records:

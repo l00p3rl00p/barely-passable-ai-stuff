@@ -10,7 +10,7 @@ import os
 import re
 from contextlib import contextmanager
 from pathlib import Path
-from threading import RLock
+from threading import Lock, RLock
 from time import monotonic
 
 from shared_service import database_binding, token_for, check_shared
@@ -56,7 +56,15 @@ class Workspace:
         from database_management import home
         self.anchor = anchor_kit
         self.state = Path(state if state is not None else home()).resolve()
+        # Serializes *background* idle work (Touch 1 idle steps and scheduled
+        # idle Refresh) so at most one background idle native owner is open.
+        # Foreground routing never waits on it: an unrelated domain's
+        # maintenance must not delay an explicit request for another domain.
         self.idle_lock=RLock()
+        # One in-process opener per idle database file; a different database
+        # is never serialized behind it.
+        self._path_locks={}
+        self._path_locks_guard=Lock()
 
     @staticmethod
     def stem(name):
@@ -119,10 +127,23 @@ class Workspace:
             raise WorkspaceError('database_unavailable','Native owner configuration is unavailable or ambiguous') from None
         return None
 
+    def _path_lock(self,path):
+        with self._path_locks_guard:
+            return self._path_locks.setdefault(Path(path),RLock())
+
     @contextmanager
-    def idle_kit(self,path):
+    def idle_kit(self,path,blocking=True):
+        """Temporarily own one idle database.
+
+        blocking=False reports a busy file instead of waiting; used by catalog
+        rows and background work so neither waits behind the other.
+        """
         lock_started=monotonic() if profile_enabled() else None
-        with self.idle_lock:
+        lock=self._path_lock(path)
+        if not lock.acquire(blocking=blocking):
+            if lock_started is not None: _route_log('idle_lock_wait',lock_started,'busy',path.stem)
+            raise WorkspaceError('database_busy','Managed database is busy with another in-process operation; retry or poll','blocked')
+        try:
             if lock_started is not None: _route_log('idle_lock_wait',lock_started,'completed',path.stem)
             from jitk_ladybug import Kit
             try:
@@ -139,6 +160,8 @@ class Workspace:
             finally:
                 with route_phase('idle_native_close',path.stem):
                     kit.close()
+        finally:
+            lock.release()
 
     @staticmethod
     def _call(client, endpoint, headers, op, args, *, dispatched=False):
@@ -202,7 +225,7 @@ class Workspace:
                 raise WorkspaceError('database_unavailable','Native owner did not verify one exact project authority')
             yield rows[0]['project'],call
 
-    def describe(self,path):
+    def describe(self,path,blocking=True):
         descriptor={'name':path.stem,'database':path.name,'binding':database_binding(path)}
         if path==self.anchor.dbpath:
             self.anchor.verify_file_identity()
@@ -211,7 +234,7 @@ class Workspace:
         if owner:
             with self.owner_connection(path,owner) as (project,_):
                 return {**descriptor,'project':project,'owner':'shared','available':True}
-        with self.idle_kit(path) as kit:
+        with self.idle_kit(path,blocking=blocking) as kit:
             return {**descriptor,'project':kit.authority,'owner':'idle','available':True}
 
     @route_phase('catalog_inventory')
@@ -221,7 +244,10 @@ class Workspace:
             try:
                 with route_phase('catalog_describe',name):
                     path=self.resolve(name)
-                    rows.append(self.describe(path))
+                    # A catalog row never waits behind in-process background
+                    # work on that file; it reports database_busy (unverified),
+                    # which the rules below already treat fail-closed.
+                    rows.append(self.describe(path,blocking=False))
             except (WorkspaceError,ValueError,OSError) as error:
                 rows.append({'name':name,'database':name+'.lbdb','project':None,'available':False,
                              'owner':'unverified','error':getattr(error,'code','database_unavailable')})
@@ -261,6 +287,26 @@ class Workspace:
             # The preexisting binding is authoritative even when the operator
             # registered it outside the managed workspace directory.
             return self.anchor.dbpath
+        # Exact named route: a managed file named exactly as the requested
+        # authority is verified directly (its own native scope or active owner
+        # handshake) without opening or handshaking unrelated domains. The
+        # name must still verify as that authority; root/nested name ambiguity
+        # is still rejected by resolve(). Alias authorities (no file of that
+        # name) keep the exhaustive inventory below and its ambiguity rules.
+        try:
+            named_exists=any(p.exists() for p in self.candidates(project))
+        except WorkspaceError:
+            named_exists=False
+        if named_exists:
+            path=self.resolve(project)
+            try:
+                with route_phase('named_describe',path.stem):
+                    row=self.describe(path)
+            except WorkspaceError as error:
+                raise WorkspaceError('invalid_scope','The explicitly named managed database is unavailable ('+error.code+') or has a different authority; no substitute selected') from None
+            if row.get('project')!=project:
+                raise WorkspaceError('invalid_scope','The explicitly named managed database is unavailable or has a different authority; no substitute selected')
+            return path
         rows=self.inventory()
         named=next((row for row in rows if row['name']==project),None)
         if named and (not named.get('available') or named.get('project')!=project):
@@ -333,7 +379,9 @@ class Workspace:
                 path=self.resolve(name)
                 if path==self.anchor.dbpath or self.active_service(path):
                     continue
-                with self.idle_kit(path) as kit:
+                # Background: serialize with other background idle work only;
+                # skip (never wait for) a file a foreground request is using.
+                with self.idle_lock, self.idle_kit(path,blocking=False) as kit:
                     if kit.authority!=path.stem or kit.authority==self.anchor.authority:
                         continue
                     if seam.touch1_idle_path!=name:
@@ -356,7 +404,7 @@ class Workspace:
                 path=self.resolve(name)
                 if path==self.anchor.dbpath or self.active_service(path):
                     continue
-                with self.idle_kit(path) as kit:
+                with self.idle_lock, self.idle_kit(path,blocking=False) as kit:
                     result=invoke_local(kit,'maintain',{'scope':{'project':kit.authority},'apply':True})
                     try:
                         snapshot_registry(kit.dbpath,kit.root,kit.authority,kit.list_sources())

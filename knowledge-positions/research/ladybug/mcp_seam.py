@@ -39,7 +39,10 @@ SOURCES=arr(TEXT); IDS=arr(ID)
 HOPS={'type':'integer','minimum':1,'maximum':3}
 BOUNDED={'type':'integer','minimum':1,'maximum':5000}
 GRAPH_FILTERS=obj({'relation_types':arr(TEXT),'direction':{'enum':['incoming','outgoing','both']},'limit':LIMIT,'hops':HOPS,'node_limit':LIMIT,'algorithm':{'enum':list(ALGORITHMS)},'target':ID})
-SEARCH_OPTIONS=obj({'cursor':TEXT,'limit':{'type':'integer','minimum':1,'maximum':PAGE_ROWS,'default':DEFAULT_ROWS},'batch_size':{'type':'integer','minimum':1},'source_prefix':TEXT,'kind':TEXT,'threshold':{'type':'number','minimum':0,'maximum':1},'vector_metric':{'enum':list(VECTOR_METRICS)},'candidate_limit':{'type':'integer','minimum':1},'remote_limit':{'type':'integer','minimum':0},'methods':arr({'enum':list(BASE)}),'hops':HOPS,'node_limit':LIMIT,'edge_limit':LIMIT,'relation_types':arr(TEXT),'direction':{'enum':['incoming','outgoing','both']}})
+SEARCH_OPTIONS=obj({'cursor':TEXT,'limit':{'type':'integer','minimum':1,'maximum':PAGE_ROWS,'default':DEFAULT_ROWS},'batch_size':{'type':'integer','minimum':1},'source_prefix':TEXT,'kind':TEXT,'threshold':{'type':'number','minimum':0,'maximum':1},'vector_metric':{'enum':list(VECTOR_METRICS)},'candidate_limit':{'type':'integer','minimum':1},'remote_limit':{'type':'integer','minimum':0},'methods':arr({'enum':list(BASE)}),'hops':HOPS,'node_limit':LIMIT,'edge_limit':LIMIT,'relation_types':arr(TEXT),'direction':{'enum':['incoming','outgoing','both']},
+    # original (default, unchanged): candidates are verified against originals.
+    # candidate: recorded leads only; no original acquisition; ranked excluded.
+    'verification':{'enum':['original','candidate']}})
 ANSWER_SEARCH_OPTIONS=obj({key:value for key,value in SEARCH_OPTIONS['properties'].items() if key!='cursor'})
 SUGGESTIONS={'ranked': 'Returns ranked, verified original-source passages with canonical positions, versions and '
            'coverage, including reference-only content. Useful evidence for any question; can supply '
@@ -784,11 +787,22 @@ class Seam:
             # Preserve a downstream active owner's own continuation.
             return result if result.get('operation_id') is not None else {**result,'operation_id':job['id']}
         data={'results':[],'pagination':{'state':'running','next_cursor':job['id'],
-            'has_more':True,'retry_after_seconds':2,'instruction':'Poll the same ranked query and options with options.cursor; do not restart.'}}
+            'has_more':True,'retry_after_seconds':2,'instruction':'Poll the same query, method and options with options.cursor; do not restart.'}}
         result=self.envelope('search',job['scope'],'running',data=data,operation_id=job['id'])
         result['data'].update(job['binding'])
         return result
 
+    @staticmethod
+    def background_search(args):
+        """Searches that read originals across sources get the existing bounded
+        job/poll continuation instead of blocking until transport timeout:
+        ranked, and hybrid whose effective methods include ranked. Candidate
+        verification reads no originals and stays synchronous."""
+        method=args.get('method'); options=args.get('options') or {}
+        if method=='ranked': return True
+        if method!='hybrid' or not isinstance(options,dict) or options.get('verification')=='candidate': return False
+        methods=options.get('methods',DEFAULT_HYBRID_METHODS)
+        return isinstance(methods,(list,tuple)) and 'ranked' in methods
     async def search_sdk(self,args,route):
         from anyio import to_thread
         from shared_service import database_binding
@@ -823,7 +837,7 @@ class Seam:
             result=self.envelope('search',scope,'blocked',errors=[{'code':'database_busy','message':'Ranked retrieval jobs are at capacity; poll an existing cursor.'}])
             result['data'].update(database=path.name,database_binding=database_binding(path))
             return result
-        oid='ranked-search-'+uuid.uuid4().hex
+        oid=('ranked-search-' if args.get('method')=='ranked' else 'hybrid-search-')+uuid.uuid4().hex
         job={'id':oid,'scope':scope,'request':request,'binding':{'database':path.name,'database_binding':database_binding(path)},'finished_at':None}
         async def run():
             try:
@@ -860,7 +874,7 @@ class Seam:
                 if result is not None: return result
             result=await self.status_sdk(args,route)
             if result is not None: return result
-        if op=='search' and isinstance(args,dict) and args.get('method')=='ranked' and not list(jsonschema.Draft202012Validator(schema(op)).iter_errors(args)) and (route is not None or args['scope']==self.project()):
+        if op=='search' and isinstance(args,dict) and self.background_search(args) and not list(jsonschema.Draft202012Validator(schema(op)).iter_errors(args)) and (route is not None or args['scope']==self.project()):
             result=await self.search_sdk(args,route)
             if result is not None: return result
         if route is not None:
@@ -1006,9 +1020,22 @@ class Seam:
                 {'code':'unknown_outcome' if opid is not None else 'native_query_cancelled',
                  'message':'Native query cancelled; inspect status before attempting another mutation' if opid is not None else
                            'Native read cancelled'}],operation_id=opid)
-        except Exception:
+        except Exception as error:
             # A native exception after intent may have committed effects. No automatic retry.
-            return self.fault_envelope(op,scope,Fault('unknown_outcome' if intent else 'native_failure','Native operation failed; inspect status and reconcile before retry','unknown' if intent else 'failed'),opid)
+            # Diagnose without masking: fixed phase name, exception class and
+            # category only. Exception text may echo provider/request detail,
+            # so it is neither returned nor logged.
+            from jitk_ladybug import failure_category
+            failure={'phase':getattr(error,'jitk_phase',None) or 'unclassified','exception':type(error).__name__,
+                     'category':failure_category(error)}
+            import logging
+            logging.getLogger(__name__).warning('JITK native operation failed: operation=%s phase=%s exception=%s category=%s',
+                                                op,failure['phase'],failure['exception'],failure['category'])
+            result=self.fault_envelope(op,scope,Fault('unknown_outcome' if intent else 'native_failure',
+                f"Native operation failed during {failure['phase']} ({failure['category']}); inspect status and reconcile before retry",
+                'unknown' if intent else 'failed'),opid)
+            result['data']['failure']=failure
+            return result
     def validate_external(self,events,existing):
         refs=arr(obj({'id':ID,'qualification':TEXT,'quote':TEXT},['id','qualification','quote']))
         delta_props={key:FIELDS['enrich'][0]['delta']['properties'][key] for key in ('facts','relationships','investigation')}
@@ -1372,8 +1399,10 @@ class Seam:
             return ('partial' if limitations else done),{'answer':{'kind':kind,'value':value},'evidence':([] if kind=='list' and not value else [{'operation':kind,'question':question,'scope':self.project()}]),'leads':leads,'coverage':{'complete':not limitations,'limitations':limitations,**coverage}}
         if op=='search':
             method=a['method']; options={'limit':DEFAULT_ROWS,**a.get('options',{})}
-            if 'cursor' in options and method!='ranked': raise ValueError('cursor applies to ranked search only')
+            if 'cursor' in options and method!='ranked': raise ValueError('cursor applies to ranked pages or an active background search job')
             if 'vector_metric' in options and method not in (*VECTOR_METHODS,'hybrid'): raise ValueError('vector_metric requires a vector retrieval method')
+            if method=='ranked' and options.get('verification')=='candidate':
+                raise ValueError('candidate verification excludes ranked, which reads originals')
             if method=='ranked':
                 result=self.ranked_pages.advance(k,a['query'],options) if 'cursor' in options else self.ranked_pages.start(k,a['query'],options)
                 result['coverage']['basis']='admitted native knowledge; original evidence verified at snapshot creation'
@@ -1611,15 +1640,21 @@ async def owner_touch1(kit,seam):
                 # native transaction. Read snapshots can see either committed
                 # state; the worker still serializes with every other mutation.
                 result=await native_worker(seam.touch1_worker.step,kit)
-            if result['state']=='blocked':
-                log.warning('JITK Touch 1 pending: %s',result.get('error','source retry deferred'))
+            new=result.get('newly_blocked')
+            if new:
+                # One credential-safe line per newly blocked source (key, code,
+                # stage); still-blocked sources are not re-logged each poll.
+                log.warning('JITK Touch 1 source blocked: source=%s code=%s stage=%s',new['source_key'],new['code'],new['stage'])
             idle_work=False
             if seam.workspace is not None:
                 if idle_turn%8==0 or result['state']!='working':
                     idle=await native_worker(seam.workspace.touch1_idle_step,seam)
                     idle_work=idle is not None and idle.get('state')=='working'
                 idle_turn+=1
-            if result['state']=='working' or idle_work:
+            # A single failed source is now skipped; healthy pending sources
+            # may remain, so take the next one promptly. Only "blocked" without
+            # a new failure (nothing outside the skip set) or idle waits.
+            if result['state']=='working' or idle_work or (result['state']=='blocked' and new):
                 await asyncio.sleep(.05)
                 continue
         except Exception as error:
@@ -1648,9 +1683,9 @@ async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
                         result=await native_worker(seam.invoke,'maintain',{'scope':seam.project(),'apply':True})
                 data=result.get('data',{})
                 if result['outcome']!='completed' or not data.get('verification',{}).get('valid'):
-                    log.warning('Scheduled JITK Refresh: %s; remaining=%s; errors=%s',result['outcome'],
+                    log.warning('Scheduled JITK Refresh: %s; remaining=%s; errors=%s; failure=%s',result['outcome'],
                                 len(data.get('verification',{}).get('remaining',[])),
-                                [e['code'] for e in result['errors']])
+                                [e['code'] for e in result['errors']],data.get('failure'))
                 else:
                     log.info('Scheduled JITK Refresh: checked=%s repaired=%s',data['health']['records'],len(data['repairs']))
             except Exception:

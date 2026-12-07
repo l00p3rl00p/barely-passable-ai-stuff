@@ -251,3 +251,25 @@ The ordinary KEEP upgrade was reported complete and native 0.6.33 identity was i
 **Owner direction:** Server upgrade and client tool refresh are two small steps of ONE routine update, not two engineering projects. Git is source control; execute tests here or on the authorized operator machine, not GitHub Actions. The agent builds and tests, gives the operator the normal installation command, and verifies after installation. Consult the established working path before claiming a capability unavailable; test the actual interface rather than infer a restriction from an unfamiliar label. A missing action in the current interface is not evidence that the established upgrade workflow is impossible. Do not require a different interaction mode, new gateway, or new publishing process without verified necessity.
 
 **Check → Write → Check → Write:** Before each meaningful write check mission, accumulated knowledge/decisions, native capabilities (including Agentgateway), smallest action, actual verification, and learning. Carry relevant KPs forward. The operational instructions are in the [ordinary internal MCP upgrade runbook](RUNBOOK.md#ordinary-internal-mcp-upgrade-and-tool-refresh); the existing [installation contract](../../conformance/install-update-checklist.md) remains the authority. This is application of existing practice, not a new release ceremony.
+
+## 0.6.34rc2 — operational retrieval recovery (2026-12-07)
+
+These are confirmed from code and live owner evidence. Applied without resets, new stores, dependencies or longer timeouts.
+
+- **One shared lock made routing wait behind unrelated maintenance.** Workspace routing opened every idle domain under the same lock that background Touch 1 and Refresh hold. A route could therefore wait 8 s or more behind work on another domain.
+  - Applied: per-file locks; non-blocking catalog rows (`database_busy`); a direct exact-name route.
+  - Alias ambiguity rules are unchanged.
+- **A known-changed source was re-downloaded every minute.** `source_changed` was retried every 60 s with a full download and parse of the original.
+  - Applied: hold the skip with one native receipt read until the admitted version changes.
+  - Blocked sources and their reasons are now visible, and profile-backfill failures keep their reason.
+- **Unclassified native failures were swallowed.** They became `native_failure` with no log line.
+  - Applied: tag the failing maintenance or status phase and a credential-safe category, log it, and return it in `data.failure`.
+- **Every discovery method read every candidate's original, and only ranked had a background job.**
+  - Applied: an opt-in `verification:"candidate"` mode, which returns leads only and no evidence.
+  - Applied: background jobs for hybrid searches that include ranked.
+- **Not established (still open):**
+  - the root cause of the Knowledge audit `native_failure`;
+  - why Handar has 0 proximity profiles;
+  - `answer` is still synchronous;
+  - ranked results are source-root records, not fine-grained KPs;
+  - each routed call still makes two owner handshakes.

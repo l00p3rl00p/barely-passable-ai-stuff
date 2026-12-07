@@ -27,11 +27,14 @@ def similarity(query, candidate, method):
 
 def traverse(k, root, filters):
     if not k.source_position(root): raise ValueError("unknown_id")
+    # Candidate verification traverses recorded edges without reading originals.
+    candidate=filters.get('verification')=='candidate'
     direction=filters.get('direction','both'); kinds=filters.get('relation_types',[])
     hops=filters.get('hops',1); budget=filters.get('node_limit',100); limit=filters.get('limit',20)
     seen={root}; queue=deque([(root,0)]); edges={}; truncated=False; stale=False
     currency={}
     def current(i):
+        if candidate: return True
         if i not in currency:
             try: currency[i]=k.resolve(i)['status'] in ('exact','unresolved_location')
             except (ValueError,OSError): currency[i]=False
@@ -285,6 +288,15 @@ def search(k,query,method,options):
     threshold=options.get('threshold',0.72 if method=='fuzzy' else 0.1)
     limitations=[]; candidates={}; ranks={}; method_counts={}; ranked_coverage=None; profile_coverages={}; vector_signals={}; vector_diagnostics={}
     methods=options.get('methods',list(DEFAULT_HYBRID_METHODS)) if method=='hybrid' else [method]
+    # Candidate verification: discover recorded identities, scores, metadata
+    # and method contributions without acquiring any original. Results are
+    # leads (currency 'unverified'), never evidence; resolve to verify.
+    candidate=options.get('verification','original')=='candidate'
+    if candidate:
+        if 'ranked' in methods:
+            if method=='ranked': raise ValueError('candidate verification excludes ranked, which reads originals')
+            methods=[m for m in methods if m!='ranked']
+            limitations.append('ranked excluded: candidate verification reads no originals')
     metric=options.get('vector_metric','cosine')
     if metric not in VECTOR_METRICS: raise ValueError('unsupported_vector_metric')
     if 'vector_metric' in options and not any(m in VECTOR_METHODS for m in methods): raise ValueError('vector_metric requires a vector retrieval method')
@@ -294,7 +306,12 @@ def search(k,query,method,options):
         else: r=k.source_position(i)
         if not r: return
         if prefix and not r['source']['key'].startswith(prefix) or kind and r['kind']!=kind: return
-        if i not in candidates: candidates[i]={'id':i,'source':r['source'],'method':method,'currency':ranks[i]['currency'] if i in ranks else k.resolve(i)['status'],'score':0,'matched_methods':[],'signals':{}}
+        if i not in candidates:
+            candidates[i]={'id':i,'source':r['source'],'method':method,'currency':ranks[i]['currency'] if i in ranks else ('unverified' if candidate else k.resolve(i)['status']),'score':0,'matched_methods':[],'signals':{}}
+            if candidate:
+                meta=k.remote_meta(r['source']['key']) if r['source']['key'].startswith('remote/') else None
+                candidates[i].update(verification='candidate',kind=r.get('kind'),location=r.get('location'),
+                                     **({'locator':meta['url'],'mode':meta.get('mode')} if meta else {}))
         if m in candidates[i]['matched_methods']: return
         candidates[i]['matched_methods'].append(m)
         candidates[i]['score']+=score
@@ -339,7 +356,7 @@ def search(k,query,method,options):
         cap=min(200,options.get('candidate_limit',max(limit*3,10)))
         if m in VECTOR_METHODS:
             diagnostics={}
-            rows=k.search(query,m,cap,source_prefix=prefix,kind=kind,vector_metric=metric,diagnostics=diagnostics)
+            rows=k.search(query,m,cap,source_prefix=prefix,kind=kind,vector_metric=metric,diagnostics=diagnostics,verify=not candidate)
             vector_diagnostics[m]=diagnostics
             limitations.extend(diagnostics.get('limitations',[]))
             if diagnostics.get('stale_excluded'): limitations.append(f"{m}: {diagnostics['stale_excluded']} stale/unresolved candidate positions excluded")
@@ -358,7 +375,7 @@ def search(k,query,method,options):
                 vector_signals[r['id'],m]={'vector_metric':metric,'native_raw_score':r.get('raw_score',r.get('score'))}
             if 'threshold' in options: rows=[r for r in rows if r.get('score',0)>=options['threshold']]
         else:
-            rows=k.search(query,'location' if m=='structural' else m,cap,source_prefix=prefix,kind=kind)
+            rows=k.search(query,'location' if m=='structural' else m,cap,source_prefix=prefix,kind=kind,verify=not candidate)
         if len(rows)>=cap: limitations.append(m+' candidate result bound reached')
         return [(r['id'],r.get('score',1.0)) for r in rows]
     if method=='graph':
@@ -387,7 +404,7 @@ def search(k,query,method,options):
         group=groups.setdefault(row['source']['key'],{'source':row['source'],'ids':[],'methods':[]})
         group['ids'].append(row['id'])
         group['methods']=sorted(set(group['methods'])|set(row['matched_methods']))
-        if method=='hybrid' and row.get('evidence') is None and row['currency']=='exact':
+        if method=='hybrid' and not candidate and row.get('evidence') is None and row['currency']=='exact':
             try:
                 resolved=k.resolve(row['id'])
                 if resolved['status']=='exact':
@@ -397,4 +414,9 @@ def search(k,query,method,options):
                     if span and len(raw.encode('utf8'))<=1400 and hashlib.sha256(raw.encode('utf8')).hexdigest()==record['evidence']['span_sha256']:
                         row['evidence']={'text':raw,'byte_span':span,'span_sha256':record['evidence']['span_sha256']}
             except (ValueError,OSError): limitations.append('Some contextual evidence unavailable')
-    return {'results':selected,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations))},'graph':view,'context':{'ranked_coverage':ranked_coverage,'method_hits':method_counts,'profile_coverage':profile_coverages,'vector_diagnostics':vector_diagnostics,'source_groups':list(groups.values()),'interpretation':'Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.'}}
+    out={'results':selected,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations))},'graph':view,'context':{'ranked_coverage':ranked_coverage,'method_hits':method_counts,'profile_coverage':profile_coverages,'vector_diagnostics':vector_diagnostics,'source_groups':list(groups.values()),'interpretation':'Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.'}}
+    # Explicit, machine-readable distinction between leads and evidence.
+    out['verification']=({'mode':'candidate','originals_read':False,
+                          'meaning':'recorded identities, scores, metadata and locators; resolve an ID to verify its original'}
+                         if candidate else {'mode':'original'})
+    return out
