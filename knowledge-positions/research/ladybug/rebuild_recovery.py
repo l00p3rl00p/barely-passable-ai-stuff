@@ -65,7 +65,7 @@ def status(kit):
     admitted = {key for key, in kit.q('MATCH (r:JReceipt) RETURN r.sourceKey')}
     pending = [key for key in plan['keys'] if key not in admitted]
     blocked = {key:plan['blocked'][key] for key in pending if key in plan['blocked']}
-    return {'state':'complete' if not pending else 'blocked' if len(blocked)==len(pending) else 'pending',
+    return {'state':'finalizing' if not pending else 'blocked' if len(blocked)==len(pending) else 'pending',
             'requested':len(plan['keys']), 'admitted':len(plan['keys'])-len(pending),
             'pending':len(pending), 'blocked':blocked}
 
@@ -78,8 +78,18 @@ def step(kit, now=None):
     admitted = {key for key, in kit.q('MATCH (r:JReceipt) RETURN r.sourceKey')}
     pending = [key for key in plan['keys'] if key not in admitted]
     if not pending:
-        plan['complete'] = True
-        plan['blocked'] = {}
+        # A receipt commits before scan finalization, so an interrupted source
+        # can lack its cross-source links. Finalization is idempotent: finish it
+        # before declaring the rebuild complete.
+        if plan.get('finalize_retry_at',0) > now: return {'state':'idle'}
+        try:
+            if any(k not in plan['remote_keys'] for k in plan['keys']): kit.finalize_scan([])
+        except Exception:
+            plan['finalize_retry_at'] = now+RETRY_SECONDS
+        else:
+            plan['complete'] = True
+            plan['blocked'] = {}
+            plan.pop('finalize_retry_at',None)
         with kit.tx(): save(kit,plan)
         return {'state':'idle'}
     key = next((key for key in pending if plan['blocked'].get(key,{}).get('retry_at',0) <= now), None)
@@ -109,7 +119,6 @@ def step(kit, now=None):
         plan['blocked'][key] = {'code':code, 'retry_at':now+RETRY_SECONDS, **({'access':details} if details else {})}
     else:
         plan['blocked'].pop(key,None)
-        if len(pending)==1: plan['complete'] = True
     kit.remote_cache.clear(); kit.remote_observation_cache.clear()
     with kit.tx(): save(kit,plan)
     return {'state':'working','source_key':key}

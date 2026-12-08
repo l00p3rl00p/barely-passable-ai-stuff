@@ -84,6 +84,22 @@ def failing_source_does_not_stall_rebuild():
         else: os.environ['JITK_LADYBUG_BUFFER_MB']=previous
 
 
+def interrupted_rebuild_still_gets_links():
+    with tempfile.TemporaryDirectory() as d:
+        root,k=fresh(d,'links',{'target.md':2})
+        try:
+            (root/'from.md').write_text('# From\n\nSee [the target](target.md).\n')
+            begin(k,[{'key':key,'locator':key,'mode':'ingest','kind':'file'} for key in ('from.md','target.md')])
+            # The owner died after admission committed and before finalization.
+            k.scan_batch([root/'from.md',root/'target.md'])
+            links="MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE e.predicate='links_to' RETURN count(e)"
+            assert k.q(links)==[[0]] and status(k)['state']=='finalizing',(k.q(links),status(k))
+            step(k)
+            assert k.q(links)==[[1]] and status(k)['state']=='complete',(k.q(links),status(k))
+            print('PASS an interrupted source gets its cross-source link before the rebuild completes')
+        finally: k.close()
+
+
 def profiles_progress_beside_touch1():
     with tempfile.TemporaryDirectory() as d:
         root,k=fresh(d,'profiles',{'old.md':40})
@@ -109,5 +125,6 @@ def profiles_progress_beside_touch1():
 
 if __name__=='__main__':
     # Optional argument runs one check by function name.
-    for check in (reads_continue_during_refresh,failing_source_does_not_stall_rebuild,profiles_progress_beside_touch1):
+    for check in (reads_continue_during_refresh,failing_source_does_not_stall_rebuild,
+                  interrupted_rebuild_still_gets_links,profiles_progress_beside_touch1):
         if sys.argv[1:] in ([],[check.__name__]): check()
