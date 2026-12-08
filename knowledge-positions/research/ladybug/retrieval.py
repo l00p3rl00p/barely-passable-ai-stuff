@@ -1,12 +1,17 @@
 """Bounded read-only retrieval over existing canonical records; no persistent index."""
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from itertools import islice
 from difflib import SequenceMatcher
 import re, math, hashlib, json
 from time import monotonic
 from collections import Counter
 from functools import lru_cache
 import networkx as nx
+import remote_sources as remote_url
 
+# Web originals read at once by ranked search.
+REMOTE_READERS=8
 METHODS=('exact','structural','vector','ngram_vector','semantic_vector','fuzzy','token_overlap','ranked','resonance','graph','hybrid','lexical')
 ALGORITHMS=('bfs','dfs','shortest_path','reachable','topological_sort','union_find','cycle','connected_components','bipartite','flood_fill','minimum_spanning_forest','ancestors','descendants','neighborhood')
 VECTOR_METHODS=('vector','ngram_vector','semantic_vector')
@@ -190,16 +195,42 @@ def ranked(k,query,options,*,collect_limit=None,collect_bytes=None):
                 matched=set(q)&(counts.keys()|title.keys())
                 if matched: scored.append((byte_offset+len(passage[:off-offset].encode('utf8')) if byte_offsets else off,text,Counter({w:counts[w] for w in matched}),matched,sum(counts.values())))
         return scored,seen
-    for root,path,version,ref in source_rows():
+    def read_ahead(pool):
+        """Same rows in the same order; the next few web originals are read at once.
+
+        Only the network read runs in the pool. Native queries, budgets and the
+        version check stay on this thread.
+        """
+        rows=source_rows()
+        while chunk:=list(islice(rows,REMOTE_READERS)):
+            started_reads=0; pending=[]
+            for row in chunk:
+                path=row[1]; meta=k.remote_meta(path) if path.startswith('remote/') else None
+                read=None
+                budget=k.remote_fetch_budget
+                if (meta and path not in k.remote_cache
+                        and (budget is None or (remote_attempts+len(pending)<budget and k.remote_fetches+started_reads<budget))):
+                    # A locator that no longer matches is left to source_bytes to reject.
+                    try: matches=remote_url.locator(meta['url'])==path
+                    except ValueError: matches=False
+                    if matches: read=pool.submit(remote_url.fetch,meta['url'],k.remote_credential_db); started_reads+=1
+                pending.append((row,meta,read))
+            yield from pending
+    with ThreadPoolExecutor(REMOTE_READERS) as pool:
+     for (root,path,version,ref),remote,read in read_ahead(pool):
         considered+=1
-        remote=k.remote_meta(path) if path.startswith('remote/') else None
         if remote: metadata[path]=remote
         if remote:
             if k.remote_fetch_budget is not None and remote_attempts>=k.remote_fetch_budget:
                 limitations.append('Remote candidate fetch budget reached'); continue
             remote_attempts+=1
         t=monotonic()
-        try: raw=k.source_bytes(path)
+        try:
+            if read is not None:
+                k.remote_fetches+=1
+                if len(k.remote_cache)>=4: k.remote_cache.clear()
+                k.remote_cache[path]=read.result()
+            raw=k.source_bytes(path)
         except (ValueError,OSError):
             limitations.append('source_inaccessible'); continue
         finally: timings['source_read_seconds']+=monotonic()-t
