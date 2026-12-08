@@ -329,3 +329,40 @@ These are confirmed from code and live owner evidence. Applied without resets, n
 - Routed hybrid jobs continue with the same task and request, reject mismatches and expired handles; ranked page 2 reuses the verified snapshot. Hybrid job completion is not hybrid result pagination.
 - The external native Q JITK client catalog still needs its existing refresh/verification after owner upgrade. It is distinct from the older DSH adapter.
 - Independent Linux acceptance: current release dependencies, verified matching native adapter sources and lockfile, the release's verified semantic-model artifact, isolated temporary native databases. 22 distinct suites passed: operational recovery, workspace, registration collision, database binding, database rename, evolving discovery, ranked continuation, remote reference refresh, status audit, Touch 1 worker/eligibility/profiles, shared MCP, MCP personas/skills, lifecycle chaos, Refresh/Refresh chaos, workspace route profiling, routed hybrid continuation, naming chaos and candidate reference. Source-access failed at the same get/receipt assertion on unchanged main (`303d349`) and the candidate; not introduced by this PR. Live Mac deployment, audit failure root cause and real corpus performance remain unverified.
+
+## Database health review — audit memory and false mismatches (2026-12-07)
+
+Reviewed on 0.6.34rc3 against disposable copy-on-write copies of the real local databases. No database was repaired, reset or deleted, and nothing was deployed.
+
+**Verdict: no corruption found.** Every row of every table read back from copies of all eight databases. The old audit query fails on the three databases over 600,000 records and succeeds on the other five. All eight were then audited with the fix: seven reported only `source_changed` (originals whose live content no longer matches the admitted version) or nothing at all. The eighth could not be verified against originals, because every one of its Dropbox sources is currently inaccessible, to the live owner as well. The memory failures and false mismatches were ours.
+
+- **Lesson: one query over the whole database is not an audit plan.** `status` and `maintain` read every active record, three vector columns and a global `ORDER BY` in one query, whatever scope was asked for. On the 650k-record database that query fails with "buffer pool is full" at the default 1 GB; unsorted or per source it succeeds. **Applied:** audit whole sources in groups of about 20,000 records, then discard each group. A single larger source still loads whole.
+- **Lesson: never compare process-local identifiers.** `verify_record` compared tree-sitter `native_id`, a new value on every parse. Reference sources are reparsed on read, so healthy records were reported `record_field_mismatch:native` (433,739 of 521,710 on one database) and their repairs were refused. The result also depended on what the observation cache happened to hold. **Applied:** compare with the existing `stable_unit`.
+- **Applied:** `maintain apply:true` runs its second full audit only when the first pass could have written.
+- **Applied:** when a source's stored observation cannot load, its other records take the same verdict without reading it again.
+- **Applied:** missing Dropbox read access is reported `source_inaccessible`, not `native_payload_mismatch`.
+
+Same copy, old then fixed code: 534 s and 7.7 GB peak footprint became about 275 s and 2.8–3.2 GB. With the 433,739 false findings removed, the old finding list equals the new one exactly.
+
+**Not changed, still open:**
+- **Know before installing:** large idle domains used to fail within seconds and will now run to completion (about 11 and 17 minutes on two of them), holding that domain's lock throughout, including during the nightly Refresh.
+- A full audit still takes minutes (about 4.5 and 11 on the two databases). Scheduled Refresh blocks reads for that whole time, and default `status` holds the owner's anchor lock. This is the likely cause of an owner looking unresponsive; it was not observed directly.
+- Both long-running services do background work over idle managed domains. A request for a domain the other process holds at that moment gets `database_busy` immediately.
+- The checkpoint "buffer pool is full" warnings in the owner log come from an earlier build and were not reproduced or explained here.
+- Sources reported `source_changed` need an explicit rescan.
+- One database holds a Dropbox access token with no refresh token. Dropbox access tokens are short-lived, so expiry is the likely cause (inferred); it needs access provisioned again.
+
+**Probe note.** Auditing private raw GitHub sources needs the owner's `JITK_LADYBUG_REMOTE_HOSTS`. Without it they all read as `source_inaccessible`, which says nothing about the database.
+
+### Follow-up — live logs, warm owner and nightly Refresh (2026-12-07)
+
+JITK retrieval led to the 0.6.30 connection-lifetime lesson and the 2026-12-01 status-audit lesson; both were checked against current source. Every `COPY` caller still runs inside a scoped bulk transaction.
+
+- **Observed in the two owner logs** (named by log file hash prefix): every scheduled Refresh line found is `unknown` / `unknown_outcome` (`0dcf`: 6; `4f00`: 5). Those lines have no `failure=` field, so they come from earlier builds and their cause is not recorded. `status` and `maintain` failures with `phase=audit_snapshot category=native_buffer_pool_exhausted` appear at `0dcf` lines 35214 and 35231 and `4f00` lines 4546, 4597, 4614 and 4623. The log does not name the database.
+- **Checkpoint "buffer pool is full" warnings** (`0dcf` lines 8895–9045, WAL 134–143 MB) are interleaved with a message the installed build no longer prints, so an earlier build wrote them. On a disposable copy, 476 real Touch 1 steps with this code checkpointed twice at the 128 MB threshold without a warning. Not reproduced; root cause still unknown, and nothing here changes that path.
+- **Warm owner:** after those steps, in the same process, the full audit completed: 521,710 records, only `source_changed` (57,874), 123 s, about 2 GB peak resident memory. An audit with concurrent search traffic was not tested.
+- **Applied:** a failed or unrunnable idle-domain Refresh was logged only at INFO with no database name. It is now a warning with database, outcome and error code. With two owners sweeping the same idle domains, expect `database_busy` warnings; they are accurate.
+
+**Also open:**
+- A Refresh that fails while reading for the audit has written nothing, yet reports `unknown_outcome` ("reconcile before retry"). Changing intent and receipt semantics was left out of this change.
+- Profile backfill retries an inaccessible source at a fixed interval and logs it as newly blocked each time; only `source_changed` backs off.

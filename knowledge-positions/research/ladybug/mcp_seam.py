@@ -1739,7 +1739,14 @@ async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
                 results=await native_worker(lambda:list(seam.workspace.refresh_idle(seam.invoke_workspace_local)))
                 for result in results:
                     data=result.get('data',{})
-                    log.info('Scheduled idle domain Refresh: %s; remaining=%s',result.get('outcome'),len(data.get('verification',{}).get('remaining',[])))
+                    verification=data.get('verification',{})
+                    # Same rule as the anchor: a failed or incomplete Refresh
+                    # must be visible in the owner log and name its database.
+                    ok=result.get('outcome')=='completed' and verification.get('valid')
+                    log.log(logging.INFO if ok else logging.WARNING,
+                            'Scheduled idle domain Refresh: database=%s %s; remaining=%s; errors=%s; failure=%s',
+                            data.get('database'),result.get('outcome'),len(verification.get('remaining',[])),
+                            [e['code'] for e in result.get('errors',[])],data.get('failure'))
             except Exception:
                 log.exception('Idle domain Refresh failed; manual Refresh remains available')
         try:

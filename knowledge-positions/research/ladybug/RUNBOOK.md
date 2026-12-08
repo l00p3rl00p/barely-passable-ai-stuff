@@ -273,3 +273,9 @@ The canonical [universal extractor](../../languages/rust/extractor/) and [shared
 ## 9. Verify a release
 
 Normal install checks identity and actual native MCP where selected. For full target acceptance: verify the exact intended package/owners, gateway authentication, named scope inventory, original evidence, fresh audit completion, representative simultaneous intake/retrieval and operation recovery. Do not claim a full SDF pass from installation, unit tests or a successful read. The [release record](../../RELEASE-1.md) and [ORT](ORT_REPORT.md) hold current evidence, known limitations and prior results. For actual private-provider acceptance the existing opt-in [test script](tests/test_private_dropbox_live.py) admits a deliberately selected authorized source; use actual owner/locator, not fixture substitution.
+
+### Reading audit results
+
+- `source_changed` and `source_inaccessible` describe the original, not the database. Rescan the source, or fix its access, in the owner's environment.
+- A full `status` or `maintain` can take minutes on a large database. Use `status` with `mode:"summary"` for a quick check.
+- `native_buffer_pool_exhausted` is a memory limit, not corruption.
