@@ -366,3 +366,8 @@ JITK retrieval led to the 0.6.30 connection-lifetime lesson and the 2026-12-01 s
 **Also open:**
 - A Refresh that fails while reading for the audit has written nothing, yet reports `unknown_outcome` ("reconcile before retry"). Changing intent and receipt semantics was left out of this change.
 - Profile backfill retries an inaccessible source at a fixed interval and logs it as newly blocked each time; only `source_changed` backs off.
+
+
+### 2026-12-07 — Operator interruption is a native lifecycle acceptance test
+
+A physical Knowledge overwrite of 191 reference locators succeeded; the operator interrupted the independent intake after 63 printed completions (64 admitted on readback). A repeat using the old inventory correctly refused a second reset, but the native owner could not recover the 127 absent registrations without agent reconstruction. Eleven further sources were admitted via MCP with no failures (75 total). Two original locators were inaccessible on the Mac despite the exact GitHub revision being readable to an authorized GitHub connector. No source copy or substituted payload is a repair. A physical refresh must record the complete authorized source identity set *before* starting admission. The existing owner resumes using native receipts, preserves failed registrations and discloses backoff; ordinary unregistered sources are never inferred. Repeat maintenance resumes, not reinstalls or resets. See `REBUILD-RECOVERY-HANDOFF.md` for reproducible acceptance and live limitations.

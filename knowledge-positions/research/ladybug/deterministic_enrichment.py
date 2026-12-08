@@ -136,6 +136,8 @@ def stats(k):
         elif marker==RULE: out['assessed_noop']+=count
         else: out['pending']+=count
     out['cooperative_intake_pending']=cooperative_pending(k) is not None
+    from rebuild_recovery import status as rebuild_status
+    out['source_rebuild']=rebuild_status(k)
     from proximity_candidates import profile_coverage
     out['proximity_profiles']={m:profile_coverage(k,m) for m in ('ngram_vector','semantic_vector')}
     return out

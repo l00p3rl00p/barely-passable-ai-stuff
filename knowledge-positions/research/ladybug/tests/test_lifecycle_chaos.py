@@ -166,21 +166,26 @@ reset_database(sys.argv[1],sys.argv[2],sys.argv[3])
     reset_database(state,manifest,'refresh')
     k=Kit(db,None,None); assert k.list_sources()==[]; k.close()
     report(15,'refresh native replacement on empty source set')
-    # A registered file disappears between inventory and refresh.
+    # A missing original no longer blocks the whole authorized rebuild.
+    from rebuild_recovery import step, status
     k=Kit(db,None,None)
     k.q("CREATE (:JReceipt {sourceKey:'missing.txt',version:'sha256:test',count:1})")
     manifest=write_inventory(db,root,'chaos',k.list_sources())
     original=(db.stat().st_dev,db.stat().st_ino)
     k.close()
     os.environ['JITK_LADYBUG_EXTRACTOR']='/not-an-extractor'
+    reset_database(state,manifest,'refresh')
+    assert (db.stat().st_dev,db.stat().st_ino)!=original
+    k=Kit(db,None,None)
     try:
-        reset_database(state,manifest,'refresh')
-    except RuntimeError as error:
-        assert 'original database unchanged' in str(error)
-    else: raise AssertionError('refresh silently discarded missing source')
-    assert (db.stat().st_dev,db.stat().st_ino)==original
-    k=Kit(db,None,None); assert k.list_sources()[0]['key']=='missing.txt'; k.close()
-    report(16,'missing registered source mid-refresh; original receipt retained')
+        assert k.list_sources()[0]['state']=='registered_pending'
+        assert step(k)['state']=='working'
+        assert status(k)['blocked']['missing.txt']['code']=='source_inaccessible'
+    finally: k.close()
+    k=Kit(db,None,None)
+    try: assert status(k)['pending']==1 and status(k)['state']=='blocked'
+    finally: k.close()
+    report(16,'missing registered source retained as pending in new database; blocked status survives restart')
 
 # A renamed sidecar cannot bypass the still-held native inode during publication.
 from unittest.mock import patch

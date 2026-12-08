@@ -19,7 +19,7 @@ Choose **1 — Upgrade (preserve existing databases and configuration)**. Use it
 |---|---|
 | 1. Upgrade | Keep knowledge, originals, configuration, default and existing owner policy. |
 | 2. Overwrite | Empty the selected database after a recovery inventory. |
-| 3. Refresh | Rebuild the selected database from its registered originals; failed rebuild preserves the old database. |
+| 3. Refresh | Publish a fresh native database with all source registrations and a durable rebuild intent, then resume admission in the owner. Individual inaccessible sources remain pending. |
 | 4. Complete Clean Build | Remove all Ladybug installation state, databases, credentials and registrations, then install; requires explicit interactive confirmation. Keep originals outside the installation directory. |
 | 5. Exit | No installation changes. |
 
@@ -35,6 +35,25 @@ uvx --python 3.12 --from 'git+https://github.com/l00p3rl00p/barely-passable-ai-s
 
 An exact commit can optionally be inserted after `.git@`. No pin is necessary for ordinary use. This is direct package execution, not a second managed installer or a published registry name. It does not itself configure native owners, extractor, PDFium or IDE skills; use the standard installer above for complete managed setup and avoid a second direct connection to an active database.
 
+
+
+### Rebuild one database without reinstalling
+
+Use an explicitly selected existing database, in the local authorized owner context:
+
+```bash
+JITK_DB=jitk-knowledge jitk-ladybug rebuild-database --confirm
+```
+
+This is a maintenance operation, not installation: stop only the selected owner, capture its source-only inventory, atomically publish a fresh physical database containing every exact locator and the authorized rebuild intent, and restart that owner. No original bytes or database backup are copied. An already pending rebuild is resumed, never wiped again. The existing native owner takes one source per step independently of the client. Successful source receipts are the completion authority; blocked sources are retained and retried with a five-minute backoff. `list_sources_ladybug` exposes registered pending sources and `status_ladybug` summary/audit includes `deterministic_enrichment.source_rebuild` (requested, admitted, pending, blocked). Routine maintenance does not admit arbitrary new sources. Only an explicitly authorized native rebuild intent permits these admissions. Explicit source deletion cancels its pending rebuild authorization. No new worker process or sidecar knowledge store is involved.
+
+To recover a pre-0.6.34rc4 interrupted physical overwrite from its exact source-only inventory, without resetting already admitted KPs:
+
+```bash
+JITK_DB=jitk-knowledge jitk-ladybug rebuild-database --confirm --resume-inventory /path/to/exact-source-inventory.bak
+```
+
+The command validates database, authority, source root, and existing source bindings against that inventory before scheduling. An incomplete or mismatched inventory is refused. The native owner retains progress across client interruption and service restart. A source-access failure is not evidence of a missing original or database corruption. Verify completion separately from service readiness; a rebuild with blocked sources is incomplete, not success.
 
 ### Ordinary internal MCP upgrade and tool refresh
 
