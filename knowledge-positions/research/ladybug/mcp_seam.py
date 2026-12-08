@@ -1765,7 +1765,7 @@ async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
                                 data.get('verification',{}).get('remaining_total'),
                                 [e['code'] for e in result['errors']],data.get('failure'))
                 else:
-                    log.info('Scheduled JITK Refresh: checked=%s repaired=%s',data['health']['records'],len(data['repairs']))
+                    log.info('Scheduled JITK Refresh: checked=%s repaired=%s',data['health']['records'],data['repair_total'])
             except Exception:
                 log.exception('Scheduled JITK Refresh failed; manual Refresh remains available')
         if not first and seam.workspace is not None:

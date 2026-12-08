@@ -27,10 +27,6 @@ PROFILE_MARKER = "pi2:"
 # Native predicate; every query using it passes profile_marker=PROFILE_MARKER.
 BOUND = "n.candidateInput=concat($profile_marker,n.logicalHash)"
 
-# Search also serves the previous input version of the same logical record, so
-# upgrading does not empty n-gram and semantic retrieval while backfill runs.
-SEARCHABLE = "("+BOUND+" OR n.candidateInput=n.logicalHash)"
-
 def profile_binding(digest):
     return PROFILE_MARKER+digest
 
@@ -175,7 +171,7 @@ def profile_coverage(k,method,prefix='',kind=None):
         limitations.append('semantic model unavailable; configure pinned local artifact')
     for bucket in ('pending','deferred','stale_profiles'):
         if counts[bucket]: limitations.append(f"{counts[bucket]} active scoped positions {bucket} for {method}")
-    if previous: limitations.append(f"{previous} active scoped positions bound to a previous profile input for {method}; still searched until backfill re-derives them as {PROFILE_INPUT}")
+    if previous: limitations.append(f"{previous} active scoped positions bound to a previous profile input for {method}; excluded until backfill re-derives them as {PROFILE_INPUT}")
     return {**counts,'stale_input_version':previous,'profile_input':PROFILE_INPUT,'limitations':limitations}
 
 def availability(k,method,prefix='',kind=None):

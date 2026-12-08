@@ -1350,11 +1350,10 @@ class Kit:
                 return []
             scope=''
             if method!='vector':
-                # Profiles bound to this logical record. A previous input
-                # version stays searchable until backfill re-derives it;
-                # coverage reports how many are still waiting.
-                from proximity_candidates import SEARCHABLE,PROFILE_MARKER
-                scope=' AND '+SEARCHABLE; params['profile_marker']=PROFILE_MARKER
+                # Only profiles bound to this logical record at the current
+                # profile-input version; previous-version profiles never mix.
+                from proximity_candidates import BOUND,PROFILE_MARKER
+                scope=' AND '+BOUND; params['profile_marker']=PROFILE_MARKER
             if method=='semantic_vector': scope+=' AND n.semanticSpace=$space'; params['space']=space
             # Verify a bounded page of candidates rather than letting stale best
             # hits monopolize the requested result limit.

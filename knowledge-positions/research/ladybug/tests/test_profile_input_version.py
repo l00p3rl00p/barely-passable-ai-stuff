@@ -10,7 +10,7 @@ agent/agents/review-agent.md because its source key was part of the input.
 
 previous_version(): profiles bound the way the unversioned (v1) code bound
 them -- candidateInput=logicalHash, vectors from knowledge_input(r) -- are
-reported stale, still searched until re-derived, are not an integrity fault, and are
+reported stale, never searched, are not an integrity fault, and are
 re-derived by the existing Worker backfill; an unavailable model never
 carries a v1 semantic vector into the new binding.
 """
@@ -75,12 +75,12 @@ def previous_version(k):
             k.q('MATCH (n:JItem {id:$id}) SET n.ngramVec=CAST($a AS FLOAT[512]),n.semanticVec=CAST($b AS FLOAT[256])',
                 id=id,a=lexical_ngram(text),b=next(encoded)['vector'])
     n=len(rows)
-    # Reported stale by version, and still searchable until re-derived.
+    # Reported stale, by version, never silently mixed into results.
     for method in ('ngram_vector','semantic_vector'):
         c=profile_coverage(k,method)
         assert c['stale_profiles']==n and c['stale_input_version']==n and c['available']==0,(method,c)
         assert any('previous profile input' in x for x in c['limitations']),c
-        assert len(k.search(QUERY,method,limit=10))==10,('previous-input profiles must keep serving until re-derived',method)
+        assert k.search(QUERY,method,limit=10)==[],method
     # Pending migration is coverage, not corruption.
     persona=[i for i,_,_ in rows if k.get(i)['source']['key']==PERSONAS][0]
     assert not [x for x in k.verify_record(persona) if x.startswith('candidate_')],k.verify_record(persona)
@@ -123,6 +123,6 @@ def main():
             regression(k)
             previous_version(k)
         finally: k.close()
-    print('PASS persona passages rank without path crowding; previous-version profiles reported stale, still served, re-derived')
+    print('PASS persona passages rank without path crowding; previous-version profiles reported stale, excluded, re-derived')
 
 if __name__=='__main__':main()

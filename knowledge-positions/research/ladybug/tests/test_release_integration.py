@@ -2,8 +2,7 @@
 
 1. Searches complete while the owner's Refresh is auditing and repairing.
 2. A rebuild source that fails with any error backs off; the next one admits.
-3. Profile re-derivation progresses while Touch 1 still has a queue, and
-   previous-input profiles keep serving search meanwhile.
+3. Profile re-derivation progresses while Touch 1 still has a queue.
 """
 import asyncio, os, sys, tempfile, time
 from pathlib import Path
@@ -94,7 +93,6 @@ def profiles_progress_beside_touch1():
             k.q('MATCH (n:JItem) WHERE n.candidateInput IS NOT NULL SET n.candidateInput=n.logicalHash')
             previous=profile_coverage(k,'ngram_vector')['stale_input_version']
             assert previous>0
-            assert k.search('harbor ledger','ngram_vector',limit=5),'previous-input profiles must keep serving'
             (root/'new.md').write_text(document('new',1500))
             assert k.scan('new.md')['status'] in ('complete','admitted')
             queued="MATCH (n:JItem) WHERE n.active=true AND n.sourceKey='new.md' AND n.touch=0 AND n.deterministicAssessment IS NULL RETURN count(n)"

@@ -291,10 +291,10 @@ This release supersedes the version in step 3 above: `capabilities_ladybug` shou
 
 **What changed.** The `ngram_vector` and `semantic_vector` profiles are now derived from the unit's name, content and resolved findings. The source key is no longer part of that input (`profile_input = knowledge_input` without its leading source key).
 - **Unchanged:** `knowledge_input`, the legacy `vector` method and its `vector_profile_mismatch` audit, `lexical`, `exact`, `location`, `ranked` and `fuzzy`. Path lookup still works through those methods.
-- **Why:** on short units the path tokens dominated both profiles. For "chaos monkey agents" every semantic top-10 hit came from `agent/agents/red-team-agent.md`. Now 8 of 10 come from the personas file on a local copy of those two files, 7 of 10 on the 42-source `jitk/release-assurance` copy, and 9 of 10 on the committed made-up test fixture.
+- **Why:** on short units the path tokens dominated both profiles. For "chaos monkey agents" every semantic top-10 hit came from the one file whose path holds the query words. Now 8 of 10 come from the personas file on a local copy of those two files, 7 of 10 on a 42-source private copy, and 9 of 10 on the committed made-up test fixture.
 
 **Versioning.** The profile binding `candidateInput` is now `pi2:` + `logicalHash` (`PROFILE_MARKER`, `PROFILE_INPUT = ladybug-profile-input-v2-without-source-key`). Profiles written by earlier releases (binding equal to `logicalHash`) are:
-- **still searched** by `ngram_vector` and `semantic_vector` until each is re-derived, so retrieval does not empty on upgrade. Old and new profiles of the same encoder are ranked together during that window;
+- **excluded** from `ngram_vector` and `semantic_vector` results, so old and new profiles are never ranked together;
 - **reported** in `status_ladybug` → `data.deterministic_enrichment.proximity_profiles.<method>`. They count in `stale_profiles`, and the new `stale_input_version` gives the previous-version subset. There is also a limitation line, "bound to a previous profile input". `capabilities_ladybug` profile descriptors carry `profile_input`;
 - **not an integrity fault.** `maintain_ladybug` does not report them; a wrong binding at the current version is still `candidate_profile_stale`;
 - **re-derived automatically** by the existing Touch 1 worker's profile backfill. No command is needed and nothing is reset.
@@ -303,7 +303,8 @@ This release supersedes the version in step 3 above: `capabilities_ladybug` shou
 - About 405k positions in `jitk-knowledge` are previous-version. All go through the backfill, including those that hold no vector, because it re-verifies each record and re-marks its binding.
 - Backfill takes every fourth Touch 1 step while Touch 1 has a queue, and every step otherwise. It does not wait for the queue to empty.
 - Measured: 487 positions per second (73,559 in 151 s, one worker, peak memory 1.0 GB). The pre-release code managed about 1 per second on a 14,000-unit source because it re-parsed the source for every position.
-- Each source is prepared from its original again: local files are read and remote locators are downloaded. Changed mutable locators block with `source_changed`; their old profiles keep serving until a scoped `rescan_ladybug`.
+- Each source is prepared from its original again: local files are read and remote locators are downloaded. Changed mutable locators block with `source_changed`; their profiles stay excluded until a scoped `rescan_ladybug`.
+- Until then `ngram_vector` and `semantic_vector` (and hybrid's share from them) return fewer results, and say so in coverage. Other methods are unaffected.
 
 **Check after upgrade.**
 1. `status_ladybug`: `proximity_profiles.ngram_vector.stale_input_version` should be non-zero at first and fall over time. It reaches 0 only after changed sources are rescanned.
