@@ -203,13 +203,14 @@ def ranked(k,query,options,*,collect_limit=None,collect_bytes=None):
         """
         rows=source_rows()
         while chunk:=list(islice(rows,REMOTE_READERS)):
-            started_reads=0; pending=[]
+            started_reads=0; seen_remote=0; pending=[]
             for row in chunk:
                 path=row[1]; meta=k.remote_meta(path) if path.startswith('remote/') else None
                 read=None
                 budget=k.remote_fetch_budget
-                if (meta and path not in k.remote_cache
-                        and (budget is None or (remote_attempts+len(pending)<budget and k.remote_fetches+started_reads<budget))):
+                if meta: seen_remote+=1
+                if (meta and meta['url'].startswith('https://') and path not in k.remote_cache
+                        and (budget is None or (remote_attempts+seen_remote<=budget and k.remote_fetches+started_reads<budget))):
                     # A locator that no longer matches is left to source_bytes to reject.
                     try: matches=remote_url.locator(meta['url'])==path
                     except ValueError: matches=False
@@ -436,11 +437,13 @@ def search(k,query,method,options):
                 if counts: limitations.append('unenriched scoped records lack legacy vectors')
             for r in rows:
                 vector_signals[r['id'],m]={'vector_metric':metric,'native_raw_score':r.get('raw_score',r.get('score'))}
+                if 'profile_input' in r: vector_signals[r['id'],m]['profile_input']=r['profile_input']
+                if 'rank_score' in r: vector_signals[r['id'],m].update(migration_rank_score=r['rank_score'],native_normalized_score=r['score'])
             if 'threshold' in options: rows=[r for r in rows if r.get('score',0)>=options['threshold']]
         else:
             rows=k.search(query,'location' if m=='structural' else m,cap,source_prefix=prefix,kind=kind,verify=not candidate)
         if len(rows)>=cap: limitations.append(m+' candidate result bound reached')
-        return [(r['id'],r.get('score',1.0)) for r in rows]
+        return [(r['id'],r.get('rank_score',r.get('score',1.0))) for r in rows]
     if method=='graph':
         view=traverse(k,query,{**options,'limit':options.get('edge_limit',100),'hops':options.get('hops',3)})
         for i in view['ids']: accept(i,1.0,'graph')

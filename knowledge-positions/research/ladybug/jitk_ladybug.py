@@ -1349,28 +1349,50 @@ class Kit:
                 if diagnostics is not None and space is None: diagnostics['unavailable']=True
                 return []
             scope=''
-            if method!='vector':
-                # Only profiles bound to this logical record at the current
-                # profile-input version; previous-version profiles never mix.
-                from proximity_candidates import BOUND,PROFILE_MARKER
-                scope=' AND '+BOUND; params['profile_marker']=PROFILE_MARKER
             if method=='semantic_vector': scope+=' AND n.semanticSpace=$space'; params['space']=space
-            # Verify a bounded page of candidates rather than letting stale best
-            # hits monopolize the requested result limit.
+            # Rank valid bindings within their own input version. During
+            # migration, use reciprocal ranks rather than compare unlike scores.
             budget=max(200,limit*8)
             order='ASC' if vector_metric=='distance' else 'DESC'
-            rows=self.q(f'MATCH (n:JItem) WHERE n.active=true AND n.{col} IS NOT NULL'+scope+filters+f' RETURN n.id,{metrics[vector_metric]}(n.{col},CAST($v AS FLOAT[{dim}])) AS raw ORDER BY raw {order},n.id LIMIT $budget',v=v,budget=budget+1,**params)
-            hits=[]; stale=0; invalid=0
-            for i,raw in rows[:budget]:
-                if raw is None or not math.isfinite(raw): invalid+=1; continue
-                score=max(0.,min(1.,1.-raw/2 if vector_metric=='distance' else raw))
-                if score<=0: continue
-                currency=self.resolve(i)['status'] if verify else 'unverified'
+            cohorts=[(None,'',{})]
+            if method!='vector':
+                from proximity_candidates import BOUND,PROFILE_MARKER,PROFILE_INPUT,PREVIOUS_PROFILE_INPUT
+                cohorts=[(PROFILE_INPUT,' AND '+BOUND,{'profile_marker':PROFILE_MARKER}),
+                         (PREVIOUS_PROFILE_INPUT,' AND n.candidateInput=n.logicalHash',{})]
+            ranked=[]; invalid=0; bounded=False
+            for version,binding,extra in cohorts:
+                rows=self.q(f'MATCH (n:JItem) WHERE n.active=true AND n.{col} IS NOT NULL'+scope+binding+filters+f' RETURN n.id,{metrics[vector_metric]}(n.{col},CAST($v AS FLOAT[{dim}])) AS raw ORDER BY raw {order},n.id LIMIT $budget',v=v,budget=budget+1,**params,**extra)
+                bounded |= len(rows)>budget
+                items=[]
+                for i,raw in rows[:budget]:
+                    if raw is None or not math.isfinite(raw): invalid+=1; continue
+                    score=max(0.,min(1.,1.-raw/2 if vector_metric=='distance' else raw))
+                    if score<=0: continue
+                    hit={'id':i,'score':score,'raw_score':raw,'method':method}
+                    if version: hit['profile_input']=version
+                    items.append(hit)
+                if items: ranked.append(items)
+            mixed=len(ranked)>1
+            if mixed:
+                for items in ranked:
+                    start=0
+                    while start<len(items):
+                        end=start+1
+                        while end<len(items) and items[end]['score']==items[start]['score']: end+=1
+                        share=sum(1/(r+1) for r in range(start,end))/(end-start)
+                        for hit in items[start:end]: hit['rank_score']=share
+                        start=end
+                ordered=sorted((hit for items in ranked for hit in items),key=lambda h:(-h['rank_score'],h['profile_input']!=PROFILE_INPUT,h['id']))
+            else: ordered=ranked[0] if ranked else []
+            hits=[]; stale=0
+            for hit in ordered[:budget]:
+                currency=self.resolve(hit['id'])['status'] if verify else 'unverified'
                 if verify and currency!='exact': stale+=1; continue
-                hits.append({'id':i,'score':score,'raw_score':raw,'method':method,'currency':currency})
+                hits.append({**hit,'currency':currency})
                 if len(hits)>=limit: break
             if diagnostics is not None:
-                diagnostics.update(stale_excluded=stale,invalid_excluded=invalid,candidate_bound_reached=len(rows)>budget,metric=vector_metric)
+                diagnostics.update(stale_excluded=stale,invalid_excluded=invalid,candidate_bound_reached=bounded or len(ordered)>budget,metric=vector_metric)
+                if mixed: diagnostics['migration_rank_fusion']=True
             return hits
         if method not in ('lexical','exact','location'): raise ValueError('unsupported_method')
         if method=='exact':

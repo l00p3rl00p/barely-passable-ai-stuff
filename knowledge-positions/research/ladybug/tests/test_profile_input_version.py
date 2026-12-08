@@ -10,7 +10,7 @@ agent/agents/review-agent.md because its source key was part of the input.
 
 previous_version(): profiles bound the way the unversioned (v1) code bound
 them -- candidateInput=logicalHash, vectors from knowledge_input(r) -- are
-reported stale, never searched, are not an integrity fault, and are
+reported stale, searched as qualified migration leads, are not an integrity fault, and are
 re-derived by the existing Worker backfill; an unavailable model never
 carries a v1 semantic vector into the new binding.
 """
@@ -57,7 +57,7 @@ def previous_version(k):
     from jitk_ladybug import knowledge_input
     from deterministic_enrichment import record_vector_candidate
     from proximity_candidates import (PROFILE_MARKER,configured_model,expected_profiles,
-                                      lexical_ngram,profile_coverage)
+                                      lexical_ngram,profile_coverage,PREVIOUS_PROFILE_INPUT,PROFILE_INPUT,publish_profiles)
     model=configured_model(); assert model is not None
     rows=k.q('MATCH (n:JItem) WHERE n.active=true AND n.candidateInput IS NOT NULL RETURN n.id,n.logicalHash,n.candidateInput')
     assert rows and all(c==PROFILE_MARKER+h for _,h,c in rows),'fresh profiles must carry the current input version'
@@ -80,7 +80,9 @@ def previous_version(k):
         c=profile_coverage(k,method)
         assert c['stale_profiles']==n and c['stale_input_version']==n and c['available']==0,(method,c)
         assert any('previous profile input' in x for x in c['limitations']),c
-        assert k.search(QUERY,method,limit=10)==[],method
+        hits=k.search(QUERY,method,limit=10,verify=False)
+        assert c['legacy_available']>0 and len(hits)==10,(method,c,hits)
+        assert all(h['profile_input']==PREVIOUS_PROFILE_INPUT for h in hits),hits
     # Pending migration is coverage, not corruption.
     persona=[i for i,_,_ in rows if k.get(i)['source']['key']==PERSONAS][0]
     assert not [x for x in k.verify_record(persona) if x.startswith('candidate_')],k.verify_record(persona)
@@ -89,13 +91,22 @@ def previous_version(k):
     with k.tx(): k.q('MATCH (n:JItem {id:$id}) SET n.candidateInput=$c',id=persona,c=PROFILE_MARKER+'0'*64)
     assert 'candidate_profile_stale' in k.verify_record(persona)
     with k.tx(): k.q('MATCH (n:JItem {id:$id}) SET n.candidateInput=n.logicalHash',id=persona)
+    # Some positions migrate while others remain available. Cohorts use
+    # separate ranks and expose their input version; no duplicate identity.
+    with k.tx(): publish_profiles(k,k.get(persona))
+    for method in ('ngram_vector','semantic_vector'):
+        diag={}
+        hits=k.search(QUERY,method,limit=10,verify=False,diagnostics=diag)
+        assert {h['profile_input'] for h in hits}=={PROFILE_INPUT,PREVIOUS_PROFILE_INPUT},hits
+        assert diag['migration_rank_fusion'] and len({h['id'] for h in hits})==len(hits)
+        assert all('rank_score' in h for h in hits)
     # Model unavailable during backfill: n-gram re-derives, the v1 semantic
     # vector is dropped rather than carried into the new binding.
     saved={x:os.environ.pop(x) for x in ('JITK_LADYBUG_MODEL_PATH','JITK_LADYBUG_MODEL_DIGEST')}
     try:
         assert configured_model() is None
         settle(k)
-        assert k.q('MATCH (n:JItem) WHERE n.active=true AND n.candidateInput IS NOT NULL AND n.semanticVec IS NOT NULL RETURN count(n)')==[[0]]
+        assert k.q('MATCH (n:JItem) WHERE n.active=true AND n.candidateInput=n.logicalHash AND n.semanticVec IS NOT NULL RETURN count(n)')==[[0]]
         assert profile_coverage(k,'ngram_vector')['stale_profiles']==0
         found,_=persona_hits(k,'ngram_vector'); assert found>=MIN_PERSONAS['ngram_vector'],found
     finally: os.environ.update(saved)
@@ -123,6 +134,6 @@ def main():
             regression(k)
             previous_version(k)
         finally: k.close()
-    print('PASS persona passages rank without path crowding; previous-version profiles reported stale, excluded, re-derived')
+    print('PASS persona passages rank without path crowding; previous-version profiles qualified during migration, re-derived')
 
 if __name__=='__main__':main()

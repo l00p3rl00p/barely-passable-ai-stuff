@@ -85,7 +85,7 @@ async def test():
                         assert [r['id'] for r in measurements[0][0]['results']]==[r['id'] for r in measurements[1][0]['results']]
                         print('Comparison',count,'old/new seconds & native calls:',[(m[1],m[2]) for m in measurements],flush=True)
             finally: k.close()
-            server.gets.clear(); server.delay=.8
+            server.gets.clear(); server.delay=2.0  # slower than the initial job wait even with parallel reads
             with socket.socket() as sock: sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
             env=dict(os.environ,JITK_DB='domain',PYTHONPATH=str(HERE))
             process=subprocess.Popen([sys.executable,'-c','from entrypoint import main; main()','shared-service',str(port)],env=env)

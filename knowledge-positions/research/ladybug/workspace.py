@@ -321,7 +321,7 @@ class Workspace:
             raise WorkspaceError('invalid_scope','Project is absent, unavailable or ambiguous; select an exact managed database')
         return self.resolve(matches[0]['name'])
 
-    def create(self,name):
+    def create(self,name,root=None):
         from database_management import home, create_database
         paths=self.candidates(name)
         if any(p.exists() for p in paths):
@@ -334,8 +334,12 @@ class Workspace:
         if stem==self.anchor.authority or any(row.get('project')==stem for row in self.inventory()):
             raise WorkspaceError('name_in_use','Same name blocked: native project authority '+stem+' is already in use; choose a distinct name','blocked')
         try:
-            receipt=create_database(stem)
-        except (RuntimeError,OSError,ValueError):
+            receipt=create_database(stem,root=root)
+        except (FileNotFoundError,NotADirectoryError,ValueError) as error:
+            if root is not None:
+                raise WorkspaceError('invalid_input',str(error)) from None
+            raise WorkspaceError('database_unavailable','Native database creation failed; inspect the managed installation') from None
+        except (RuntimeError,OSError):
             raise WorkspaceError('database_unavailable','Native database creation failed; inspect the managed installation') from None
         path=self.resolve(name)
         return {**self.describe(path),'created':bool(receipt['created'])}

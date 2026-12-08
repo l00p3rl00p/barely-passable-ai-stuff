@@ -19,10 +19,11 @@ DIMENSIONS = 512
 # units (all semantic top 10 for "chaos monkey agents" came from the file
 # whose path holds "agents"). v2 derives from profile_input(r) and binds
 # n.candidateInput=PROFILE_MARKER+n.logicalHash. A v1 binding is therefore
-# never "bound": search excludes it, coverage counts it stale, and the
-# existing backfill re-derives it. knowledge_input, the legacy vec and its
+# not current: search qualifies it separately, coverage counts migration,
+# and the existing backfill re-derives it. knowledge_input, the legacy vec and its
 # vector_profile_mismatch audit are unchanged.
 PROFILE_INPUT = "ladybug-profile-input-v2-without-source-key"
+PREVIOUS_PROFILE_INPUT = "ladybug-profile-input-v1-with-source-key"
 PROFILE_MARKER = "pi2:"
 # Native predicate; every query using it passes profile_marker=PROFILE_MARKER.
 BOUND = "n.candidateInput=concat($profile_marker,n.logicalHash)"
@@ -151,7 +152,7 @@ def profile_coverage(k,method,prefix='',kind=None):
     if kind: scope+=' AND n.kind=$kind'; params['kind']=kind
     counts={'available':0,'assessed_no_vector':0,'pending':0,'deferred':0,'unavailable':0,'stale_profiles':0}
     # Subset of stale_profiles: bound to the previous (v1) profile input.
-    previous=0
+    previous=0; legacy_available=0
     params['deferred']=DEFERRED; params['space']=model.space if model else ''; params['profile_marker']=PROFILE_MARKER
     rows=k.q('MATCH (n:JItem) WHERE n.active=true'+scope+
              f' RETURN n.deterministicAssessment=$deferred,n.candidateInput IS NULL,{BOUND},n.candidateInput=n.logicalHash,n.semanticSpace=$space,n.{col} IS NOT NULL,count(n)',**params)
@@ -161,7 +162,9 @@ def profile_coverage(k,method,prefix='',kind=None):
         elif unassessed: bucket='pending'
         elif not bound:
             bucket='stale_profiles'
-            if legacy: previous+=count
+            if legacy:
+                previous+=count
+                if has_vector and (method!='semantic_vector' or matching_space): legacy_available+=count
         elif method=='semantic_vector' and not matching_space: bucket='pending'
         elif has_vector: bucket='available'
         else: bucket='assessed_no_vector'
@@ -171,8 +174,8 @@ def profile_coverage(k,method,prefix='',kind=None):
         limitations.append('semantic model unavailable; configure pinned local artifact')
     for bucket in ('pending','deferred','stale_profiles'):
         if counts[bucket]: limitations.append(f"{counts[bucket]} active scoped positions {bucket} for {method}")
-    if previous: limitations.append(f"{previous} active scoped positions bound to a previous profile input for {method}; excluded until backfill re-derives them as {PROFILE_INPUT}")
-    return {**counts,'stale_input_version':previous,'profile_input':PROFILE_INPUT,'limitations':limitations}
+    if previous: limitations.append(f"{previous} active scoped positions bound to a previous profile input for {method}; {legacy_available} have usable previous-version vectors, ranked separately until backfill re-derives them as {PROFILE_INPUT}")
+    return {**counts,'stale_input_version':previous,'legacy_available':legacy_available,'profile_input':PROFILE_INPUT,'limitations':limitations}
 
 def availability(k,method,prefix='',kind=None):
     return profile_coverage(k,method,prefix,kind)['limitations']

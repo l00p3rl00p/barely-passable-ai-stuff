@@ -19,7 +19,7 @@ Choose **1 — Upgrade (preserve existing databases and configuration)**. Use it
 |---|---|
 | 1. Upgrade | Keep knowledge, originals, configuration, default and existing owner policy. |
 | 2. Overwrite | Empty the selected database after a recovery inventory. |
-| 3. Refresh | Publish a fresh native database with all source registrations and a durable rebuild intent, then resume admission in the owner. Individual inaccessible sources remain pending. **Knowledge is partial until re-admission finishes.** Not part of an ordinary upgrade. |
+| 3. Refresh | Stage a fresh native database from all source registrations and preserve durable knowledge. Publish only after re-admission and reconciliation succeed; inaccessible sources leave the original database unchanged. Not part of an ordinary upgrade. |
 | 4. Complete Clean Build | Remove all Ladybug installation state, databases, credentials and registrations, then install; requires explicit interactive confirmation. Keep originals outside the installation directory. |
 | 5. Exit | No installation changes. |
 
@@ -45,7 +45,7 @@ Use an explicitly selected existing database, in the local authorized owner cont
 JITK_DB=jitk-knowledge jitk-ladybug rebuild-database --confirm
 ```
 
-This is a maintenance operation, not installation: stop only the selected owner, capture its source-only inventory, atomically publish a fresh physical database containing every exact locator and the authorized rebuild intent, and restart that owner. No original bytes or database backup are copied. An already pending rebuild is resumed, never wiped again. The existing native owner takes one source per step independently of the client. Successful source receipts are the completion authority; blocked sources are retained and retried with a five-minute backoff. `list_sources_ladybug` exposes registered pending sources and `status_ladybug` summary/audit includes `deterministic_enrichment.source_rebuild` (requested, admitted, pending, blocked). Routine maintenance does not admit arbitrary new sources. Only an explicitly authorized native rebuild intent permits these admissions. Explicit source deletion cancels its pending rebuild authorization. No new worker process or sidecar knowledge store is involved.
+This is a maintenance operation, not installation: stop only the selected owner, capture its source-only inventory, stage a fresh physical database from every exact locator, preserve accepted findings, resonance and durable deferrals, and atomically replace only after all source receipts and reconciliation succeed. If a source is blocked, the old database remains unchanged. No original bytes or database backup are copied. For an already-published pending recovery intent, resume the existing owner rather than wiping it again. In that recovery mode the native owner takes one source per step independently of the client, and blocked sources are retained and retried with a five-minute backoff. Successful source receipts and completed reconciliation are the completion authority. `list_sources_ladybug` exposes registered pending sources and `status_ladybug` summary/audit includes `deterministic_enrichment.source_rebuild` (requested, admitted, pending, blocked). Routine maintenance does not admit arbitrary new sources. Only an explicitly authorized native rebuild intent permits these admissions. Explicit source deletion cancels its pending rebuild authorization. No new worker process or sidecar knowledge store is involved.
 
 To recover a pre-0.6.34rc4 interrupted physical overwrite from its exact source-only inventory, without resetting already admitted KPs:
 
@@ -294,8 +294,8 @@ This release supersedes the version in step 3 above: `capabilities_ladybug` shou
 - **Why:** on short units the path tokens dominated both profiles. For "chaos monkey agents" every semantic top-10 hit came from the one file whose path holds the query words. Now 8 of 10 come from the personas file on a local copy of those two files, 7 of 10 on a 42-source private copy, and 9 of 10 on the committed made-up test fixture.
 
 **Versioning.** The profile binding `candidateInput` is now `pi2:` + `logicalHash` (`PROFILE_MARKER`, `PROFILE_INPUT = ladybug-profile-input-v2-without-source-key`). Profiles written by earlier releases (binding equal to `logicalHash`) are:
-- **excluded** from `ngram_vector` and `semantic_vector` results, so old and new profiles are never ranked together;
-- **reported** in `status_ladybug` → `data.deterministic_enrichment.proximity_profiles.<method>`. They count in `stale_profiles`, and the new `stale_input_version` gives the previous-version subset. There is also a limitation line, "bound to a previous profile input". `capabilities_ladybug` profile descriptors carry `profile_input`;
+- **available as qualified migration leads** in `ngram_vector` and `semantic_vector` results if the previous binding and encoder space are valid. Rank each input version independently, then combine by reciprocal rank without equating raw similarity scores;
+- **reported** in `status_ladybug` → `data.deterministic_enrichment.proximity_profiles.<method>`. They count in `stale_profiles`, and the new `stale_input_version` gives the previous-version subset and `legacy_available` counts its usable vectors. There is also a limitation line, "bound to a previous profile input". `capabilities_ladybug` profile descriptors carry `profile_input`;
 - **not an integrity fault.** `maintain_ladybug` does not report them; a wrong binding at the current version is still `candidate_profile_stale`;
 - **re-derived automatically** by the existing Touch 1 worker's profile backfill. No command is needed and nothing is reset.
 
@@ -303,7 +303,7 @@ This release supersedes the version in step 3 above: `capabilities_ladybug` shou
 - About 405k positions in `jitk-knowledge` are previous-version. All go through the backfill, including those that hold no vector, because it re-verifies each record and re-marks its binding.
 - Backfill takes every fourth Touch 1 step while Touch 1 has a queue, and every step otherwise. It does not wait for the queue to empty.
 - Measured: all 405,149 previous-version positions on a copy of `jitk-knowledge` were re-derived in 16.5 minutes by one worker, leaving none stale. The pre-release code managed about 1 per second on a 14,000-unit source because it re-parsed the source for every position.
-- Each source is prepared from its original again: local files are read and remote locators are downloaded. Changed mutable locators block with `source_changed`; their profiles stay excluded until a scoped `rescan_ladybug`.
+- Each source is prepared from its original again: local files are read and remote locators are downloaded. Changed mutable locators block with `source_changed`; their previous profiles remain qualified candidates (not verified evidence) until a scoped `rescan_ladybug`.
 - Until then `ngram_vector` and `semantic_vector` (and hybrid's share from them) return fewer results, and say so in coverage. Other methods are unaffected.
 
 **Check after upgrade.**

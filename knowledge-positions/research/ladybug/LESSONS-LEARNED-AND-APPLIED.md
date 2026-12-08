@@ -404,3 +404,32 @@ The audit, rebuild-recovery and profile-input changes were each reviewed alone. 
 - **Re-derivation waited behind the Touch 1 queue**, and ran at about 1 position per second on a large source because every record re-parsed that source. It now takes a regular turn and parses each source once (487 per second measured).
 - **Refresh could not finish once the audit worked.** With 202,014 `source_changed` findings, comparing the before and after lists was quadratic, then saving every finding several times over in the operation receipt exhausted memory and left the outcome unknown. Neither was visible while the audit itself still failed. The comparison now uses a set, and results list at most 500 findings with counts for all of them.
 - **Observed, not fixed:** a native out-of-memory failure on the very first admission into an empty database made later admissions in that process fail until it was reopened. Seen with a 64 MB test buffer pool; the managed default is 1 GB.
+### 0.6.34rc3 — closeout record (2026-12-08)
+
+- **Merged:** PR #14 into `main` as `d3c74d4` on 2026-12-07. It includes the naming and copied-database maintainer (`e8f5d92`), the two review-thread fixes (`0577f53`: background hybrid keeps the scan publication gate; routed status reads the idle domain's persistent worker) and the independent merge-review corrections (`c2036b2`).
+- **Review threads:** both automated review findings were fixed in `0577f53`. The threads were not marked resolved on GitHub.
+- **Not part of this evidence:** the haiku Chaos Monkey users, Red Team Mini and the senior engineer review launched on `e8f5d92` were stopped before reporting, so they are not counted here. The independent Linux acceptance above is the merge evidence.
+- **Not verified or deployed:** live Mac installation (follows the ordinary KEEP upgrade), the Q JITK client catalog refresh, audit failure root cause and real-corpus performance.
+- **Separate work:** proximity profiles without source paths (PR #17) and database health (PR #16) are open on their own branches; this record does not cover them.
+- The working branch `fix/ladybug-retrieval-operational-recovery` is closed: it was deleted from GitHub after the merge, and the local branch and worktree were removed after this record was pushed.
+
+## 2026-12-08: reference retrieval and open release state
+
+**State.** PRs #15, #16, #17 and #18 are open. `release/ladybug-0.6.34rc4` consolidates #15 to #17. `release/ladybug-0.6.34rc5` is rc4 plus a version bump and parallel web reads in ranked search; it has had no full test run. Neither is merged or installed. #19 was merged into the #16 branch after the consolidation and is **not** in rc4 or rc5.
+
+**Reference retrieval, observed on a copy of a live database and in the code:**
+
+- Reference sources store locators, digests, positions and structure, not the words. Markdown text and heading names are not stored; code symbol names are.
+- Ranked search, which default hybrid includes, reads every remote original on each query. A record lookup for a reference source also reads and reparses its original.
+- The SDF does not require a stored copy of the source. Its example locates a likely source from recorded values and then reads the relevant section. Reading every original per query is an implementation choice, not an SDF requirement.
+- With candidate verification, lexical, fuzzy and token methods have little to match on reference sources. After the rc4 profile input change, semantic and n-gram methods returned nothing on the copy until profiles were re-derived.
+
+**Open, not fixed:** status and source listing stayed unanswered for minutes on a disposable rc4 server after rebuild, kill and restart. The follow-up investigation stopped before reporting.
+
+### Independent rc5 consolidation review (2026-12-08)
+
+This supersedes the open-release state and the prior profile-exclusion and destructive rebuild decisions above. #19 has been incorporated alongside #15–18. New physical refreshes stage and validate all admissions and reconciliation before publication; they retain accepted findings (including retained anchors), resonance observations and durable deferrals. A blocked source leaves the original database unchanged. Previously published recovery intents still resume. On disposable native databases, both the missing-source refusal and successful preservation were tested.
+
+Valid previous-input vectors remain qualified migration leads. In mixed migration, each input version is ordered independently and combined by reciprocal rank; raw native similarity scores and version are exposed separately. Previous binding is not a corruption condition. Backfill retains its normal convergence and the new path-crowding fixture still ranks the intended passages. A real TLS test verifies parallel ranked reads against the sequential implementation at the same bounds, including changed and inaccessible sources and zero acquisition during candidate hybrid.
+
+The parallel read improvement does not eliminate default ranked corpus acquisition. The previously observed live-size server hang and reference Get failure are not claimed fixed. A missing original is an access/currency fact, not by itself corruption. No live installation, database reset or throughput claim is part of this review.

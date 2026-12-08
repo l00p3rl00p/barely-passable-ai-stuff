@@ -97,7 +97,7 @@ def validate_native_file(path):
     validate_configuration_destination(path)
 
 
-def create_database(name):
+def create_database(name, root=None):
     from jitk_ladybug import Kit
     if not re.fullmatch(r'[A-Za-z0-9_-]+(?:\.lbdb)?', name):
         raise ValueError('Creation requires a database name, not a path')
@@ -110,10 +110,16 @@ def create_database(name):
         kit=Kit(path,None,None); kit.close()
         remember_database(path)
         return {'name': stem, 'created': False}
-    path.parent.mkdir(parents=True, exist_ok=True)
-    root = path.parent / 'sources'
-    root.mkdir(parents=True, exist_ok=True)
-    kit = Kit(path, root, stem)
+    if root is not None:
+        source_root = Path(root).expanduser().resolve(strict=True)
+        if not source_root.is_dir():
+            raise ValueError('Root must be an existing directory')
+        if path.resolve().is_relative_to(source_root):
+            raise ValueError('database must be outside source scope')
+    else:
+        source_root = path.parent / 'sources'
+        source_root.mkdir(parents=True, exist_ok=True)
+    kit = Kit(path, source_root, stem)
     kit.close()
     remember_database(path)
     return {'name': stem, 'created': True}

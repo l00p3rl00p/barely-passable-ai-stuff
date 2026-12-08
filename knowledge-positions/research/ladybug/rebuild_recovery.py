@@ -107,7 +107,8 @@ def step(kit, now=None):
                                      owner_readers=True, parser_hint=meta.get('parser_hint',remote.AUTO_FORMAT))
         else:
             if not kit.path(key).is_file(): raise ValueError('source_inaccessible')
-            result = kit.scan(key)
+            # Publish this one source; finish cross-source links once, after all receipts.
+            result = kit.scan_batch([kit.path(key)])[0]
         if result['status'] not in ('admitted','complete','unchanged') or not kit.q('MATCH (r:JReceipt {sourceKey:$key}) RETURN r.sourceKey',key=key):
             raise ValueError('source_admission_incomplete')
     except Exception as error:
