@@ -329,3 +329,12 @@ These are confirmed from code and live owner evidence. Applied without resets, n
 - Routed hybrid jobs continue with the same task and request, reject mismatches and expired handles; ranked page 2 reuses the verified snapshot. Hybrid job completion is not hybrid result pagination.
 - The external native Q JITK client catalog still needs its existing refresh/verification after owner upgrade. It is distinct from the older DSH adapter.
 - Independent Linux acceptance: current release dependencies, verified matching native adapter sources and lockfile, the release's verified semantic-model artifact, isolated temporary native databases. 22 distinct suites passed: operational recovery, workspace, registration collision, database binding, database rename, evolving discovery, ranked continuation, remote reference refresh, status audit, Touch 1 worker/eligibility/profiles, shared MCP, MCP personas/skills, lifecycle chaos, Refresh/Refresh chaos, workspace route profiling, routed hybrid continuation, naming chaos and candidate reference. Source-access failed at the same get/receipt assertion on unchanged main (`303d349`) and the candidate; not introduced by this PR. Live Mac deployment, audit failure root cause and real corpus performance remain unverified.
+
+### 0.6.34rc3 — closeout record (2026-12-08)
+
+- **Merged:** PR #14 into `main` as `d3c74d4` on 2026-12-07. It includes the naming and copied-database maintainer (`e8f5d92`), the two review-thread fixes (`0577f53`: background hybrid keeps the scan publication gate; routed status reads the idle domain's persistent worker) and the independent merge-review corrections (`c2036b2`).
+- **Review threads:** both automated review findings were fixed in `0577f53`. The threads were not marked resolved on GitHub.
+- **Not part of this evidence:** the haiku Chaos Monkey users, Red Team Mini and the senior engineer review launched on `e8f5d92` were stopped before reporting, so they are not counted here. The independent Linux acceptance above is the merge evidence.
+- **Not verified or deployed:** live Mac installation (follows the ordinary KEEP upgrade), the Q JITK client catalog refresh, audit failure root cause and real-corpus performance.
+- **Separate work:** proximity profiles without source paths (PR #17) and database health (PR #16) are open on their own branches; this record does not cover them.
+- The working branch `fix/ladybug-retrieval-operational-recovery` is closed: it was deleted from GitHub after the merge, and the local branch and worktree were removed after this record was pushed.
