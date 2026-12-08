@@ -2,7 +2,7 @@
 import fcntl
 import argparse, ast, base64, csv, hashlib, io, json, math, os, re, sys, time
 from pathlib import Path
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from threading import Condition, RLock
 from copy import copy
 from collections import Counter, defaultdict
@@ -49,6 +49,8 @@ def failure_category(error):
     if isinstance(error,OSError): return 'local_io_error'
     return 'unexpected_exception'
 SPACE="ladybug-lexical-sha256-512-v1"
+# Largest group of records one audit step loads (a single bigger source still loads whole).
+AUDIT_BATCH_ROWS=20000
 # Extractor output kinds (shared payload.rs kind()) whose positions are over source text bytes.
 TEXT_OUTPUT_KINDS={'tree_sitter','markdown','text','rendered_dom'}
 def vector(text):
@@ -300,7 +302,10 @@ class Kit:
         remotes={tag[len('remote:'):]:decode(value) for tag,value in self.q(
             "MATCH (n:JConfig) WHERE n.id STARTS WITH 'remote:' RETURN n.id,n.value")}
         result=[]
-        for key in sorted(receipts.keys() | remotes.keys()):
+        from rebuild_recovery import intent
+        plan = intent(self) or {}
+        pending = [] if plan.get('complete') else plan.get('keys',[])
+        for key in sorted(receipts.keys() | remotes.keys() | set(pending)):
             version,count=receipts.get(key,(None,0))
             meta=remotes.get(key)
             result.append({'key':key,'locator':meta['url'] if meta else key,
@@ -350,7 +355,7 @@ class Kit:
                             before_refresh(key)
                     return {'key':key,'status':'unchanged','count':receipt[0][1],'source_mode':mode,'url':url,**({'reconciliation_pending':True} if pending else {})}
                 if before_refresh is None or remote.immutable_locator(url): raise ValueError('source_changed')
-            hint=meta.get('parser_hint') if meta is not None else remote.format_hint(url,key,media_type) if parser_hint is remote.AUTO_FORMAT else parser_hint
+            hint=meta['parser_hint'] if meta is not None and 'parser_hint' in meta else remote.format_hint(url,key,media_type) if parser_hint is remote.AUTO_FORMAT else parser_hint
             obs=access.parse(remote.extractor_key(url,key,hint))
         if obs['completion']!='complete': raise ValueError('incomplete_native_payload')
         native_id=identity(self.authority,key,version,'native','source')
@@ -1343,24 +1348,51 @@ class Kit:
             if v is None:
                 if diagnostics is not None and space is None: diagnostics['unavailable']=True
                 return []
-            scope='' if method=='vector' else ' AND n.candidateInput=n.logicalHash'
+            scope=''
             if method=='semantic_vector': scope+=' AND n.semanticSpace=$space'; params['space']=space
-            # Verify a bounded page of candidates rather than letting stale best
-            # hits monopolize the requested result limit.
+            # Rank valid bindings within their own input version. During
+            # migration, use reciprocal ranks rather than compare unlike scores.
             budget=max(200,limit*8)
             order='ASC' if vector_metric=='distance' else 'DESC'
-            rows=self.q(f'MATCH (n:JItem) WHERE n.active=true AND n.{col} IS NOT NULL'+scope+filters+f' RETURN n.id,{metrics[vector_metric]}(n.{col},CAST($v AS FLOAT[{dim}])) AS raw ORDER BY raw {order},n.id LIMIT $budget',v=v,budget=budget+1,**params)
-            hits=[]; stale=0; invalid=0
-            for i,raw in rows[:budget]:
-                if raw is None or not math.isfinite(raw): invalid+=1; continue
-                score=max(0.,min(1.,1.-raw/2 if vector_metric=='distance' else raw))
-                if score<=0: continue
-                currency=self.resolve(i)['status'] if verify else 'unverified'
+            cohorts=[(None,'',{})]
+            if method!='vector':
+                from proximity_candidates import BOUND,PROFILE_MARKER,PROFILE_INPUT,PREVIOUS_PROFILE_INPUT
+                cohorts=[(PROFILE_INPUT,' AND '+BOUND,{'profile_marker':PROFILE_MARKER}),
+                         (PREVIOUS_PROFILE_INPUT,' AND n.candidateInput=n.logicalHash',{})]
+            ranked=[]; invalid=0; bounded=False
+            for version,binding,extra in cohorts:
+                rows=self.q(f'MATCH (n:JItem) WHERE n.active=true AND n.{col} IS NOT NULL'+scope+binding+filters+f' RETURN n.id,{metrics[vector_metric]}(n.{col},CAST($v AS FLOAT[{dim}])) AS raw ORDER BY raw {order},n.id LIMIT $budget',v=v,budget=budget+1,**params,**extra)
+                bounded |= len(rows)>budget
+                items=[]
+                for i,raw in rows[:budget]:
+                    if raw is None or not math.isfinite(raw): invalid+=1; continue
+                    score=max(0.,min(1.,1.-raw/2 if vector_metric=='distance' else raw))
+                    if score<=0: continue
+                    hit={'id':i,'score':score,'raw_score':raw,'method':method}
+                    if version: hit['profile_input']=version
+                    items.append(hit)
+                if items: ranked.append(items)
+            mixed=len(ranked)>1
+            if mixed:
+                for items in ranked:
+                    start=0
+                    while start<len(items):
+                        end=start+1
+                        while end<len(items) and items[end]['score']==items[start]['score']: end+=1
+                        share=sum(1/(r+1) for r in range(start,end))/(end-start)
+                        for hit in items[start:end]: hit['rank_score']=share
+                        start=end
+                ordered=sorted((hit for items in ranked for hit in items),key=lambda h:(-h['rank_score'],h['profile_input']!=PROFILE_INPUT,h['id']))
+            else: ordered=ranked[0] if ranked else []
+            hits=[]; stale=0
+            for hit in ordered[:budget]:
+                currency=self.resolve(hit['id'])['status'] if verify else 'unverified'
                 if verify and currency!='exact': stale+=1; continue
-                hits.append({'id':i,'score':score,'raw_score':raw,'method':method,'currency':currency})
+                hits.append({**hit,'currency':currency})
                 if len(hits)>=limit: break
             if diagnostics is not None:
-                diagnostics.update(stale_excluded=stale,invalid_excluded=invalid,candidate_bound_reached=len(rows)>budget,metric=vector_metric)
+                diagnostics.update(stale_excluded=stale,invalid_excluded=invalid,candidate_bound_reached=bounded or len(ordered)>budget,metric=vector_metric)
+                if mixed: diagnostics['migration_rank_fusion']=True
             return hits
         if method not in ('lexical','exact','location'): raise ValueError('unsupported_method')
         if method=='exact':
@@ -1380,7 +1412,11 @@ class Kit:
         cache={}; return [self.unpack_row(row,cache) for row in rows]
     def admission_coverage(self):
         expected={self.key(p):p for p in self.files('.')}
-        expected.update({key:None for key, in self.q("MATCH (r:JReceipt) WHERE r.sourceKey STARTS WITH 'remote/' RETURN r.sourceKey") if self.remote_meta(key)})
+        from rebuild_recovery import intent
+        expected.update({s['key']:None for s in self.list_sources() if s['kind'] in ('https','dropbox')})
+        plan = intent(self) or {}
+        if not plan.get('complete'):
+            expected.update({key:None for key in plan.get('keys',[]) if key not in expected})
         admitted={k:(v,n) for k,v,n in self.q('MATCH (r:JReceipt) RETURN r.sourceKey,r.version,r.count')}
         active_counts=dict(self.q('MATCH (n:JItem) WHERE n.active=true RETURN n.sourceKey,count(n)'))
         common=expected.keys() & admitted.keys()
@@ -1601,13 +1637,39 @@ class Kit:
     def vector_ok(self,r):
         actual=self.q('MATCH (n:JItem {id:$id}) RETURN n.vec',id=r['id'])[0][0]
         return self.vector_matches(r,actual)
-    def audit_snapshot(self):
-        rows=self.q('MATCH (n:JItem) WHERE n.active=true RETURN '+SELECT+',n.vec,n.candidateInput,n.ngramVec,n.semanticVec,n.semanticSpace,n.deterministicAssessment ORDER BY n.sourceKey')
+    def audit_batches(self):
+        """Active KPs grouped into whole sources, in source order.
+
+        One query over every record (with a global sort) exhausts the native
+        buffer pool on large databases, so the audit reads one group at a time.
+        A source is never split: its records share one stored observation.
+        """
+        counts=self.q('MATCH (n:JItem) WHERE n.active=true RETURN n.sourceKey,count(n)')
+        batch=[]; size=0
+        for key,count in sorted(counts,key=lambda row:(row[0] is None,row[0] or '')):
+            if batch and size+count>AUDIT_BATCH_ROWS:
+                yield batch
+                batch=[]; size=0
+            batch.append(key); size+=count
+        if batch: yield batch
+    def audit_snapshot(self,keys):
+        """Native state of the active KPs belonging to the given source keys."""
+        named=[key for key in keys if key is not None]
+        def within(var):
+            parts=[var+'.sourceKey IN $keys'] if named else []
+            if len(named)<len(keys): parts.append(var+'.sourceKey IS NULL')
+            return '('+' OR '.join(parts)+')'
+        params={'keys':named} if named else {}
+        rows=self.q('MATCH (n:JItem) WHERE n.active=true AND '+within('n')+' RETURN '+SELECT+',n.vec,n.candidateInput,n.ngramVec,n.semanticVec,n.semanticSpace,n.deterministicAssessment',**params)
+        rows.sort(key=lambda row:(row[1] is None,row[1] or ''))
         records={}; vectors={}; profiles={}; problems=[]; source_keys={}
-        cache={}
+        cache={}; failed={}; native_ref=NAMES.index('nativeId')
         for row in rows:
             id,key=row[:2]; vec=row[-6]; profiles[id]=tuple(row[-5:])
-            source_keys[id]=key
+            source_keys[id]=key; ref=row[native_ref]
+            if ref in failed:
+                problems.append({'id':id,'source_key':key,'issue':failed[ref]})
+                continue
             try:
                 r=self.unpack_row(row[:-6],cache)
                 if not isinstance(r,dict) or r.get('id')!=id or not {'source','location','relations','proximity','evidence','native','findings'}<=r.keys():
@@ -1619,10 +1681,17 @@ class Kit:
                     any(f.get('evidence_refs') and 'evidence_id' in f for f in extra.get('findings',[]))):
                     problems.append({'id':id,'source_key':key,'issue':'duplicate_legacy_representation','repair':'authorized reset_knowledge to rebuild in place'})
             except (ValueError,TypeError,KeyError) as error:
-                problems.append({'id':id,'source_key':key,'issue':str(error) if str(error) in ('source_changed','source_inaccessible') else 'native_payload_mismatch'})
+                issue=str(error) if str(error) in ('source_changed','source_inaccessible') else 'native_payload_mismatch'
+                # Missing provider access says nothing about the stored record.
+                if str(error)=='dropbox_read_access_unconfigured': issue='source_inaccessible'
+                problems.append({'id':id,'source_key':key,'issue':issue})
+                # The shared observation itself could not load (for example an
+                # unreachable original): do not retry it once per record.
+                if ref not in cache: failed[ref]=issue
         links=defaultdict(set)
         declared={i:{dump(e) for e in r['relations']} for i,r in records.items()}
-        for row in self.q('MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.active=true AND b.active=true RETURN '+EDGE_SELECT):
+        edges='MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.active=true AND b.active=true AND '
+        for row in self.q(edges+within('a')+' RETURN '+EDGE_SELECT,**params):
             a,b=row[:2]
             try:
                 parsed=unpack_edge(row,dump,sha,self.edge_references)
@@ -1640,7 +1709,20 @@ class Kit:
                 links[a].add(canonical);links[b].add(canonical)
             except (ValueError,TypeError):
                 problems.append({'id':a,'target':b,'source_key':source_keys.get(a),'issue':'corrupt_edge_payload'})
-        return {'records':records,'vectors':vectors,'profiles':profiles,'links':links,'raw':{},'problems':problems,'source_keys':source_keys,'unresolved_ids':{f['id'] for f in self.unresolved_retained()}}
+        # Edges arriving from other groups. Their faults are reported by the
+        # group that owns the subject; here they only complete the target links.
+        outside='(a.sourceKey IS NULL OR NOT '+within('a')+')' if named else 'a.sourceKey IS NOT NULL'
+        for row in self.q(edges+within('b')+' AND '+outside+' RETURN '+EDGE_SELECT,**params):
+            try: links[row[1]].add(dump(unpack_edge(row,dump,sha,self.edge_references)))
+            except (ValueError,TypeError): pass
+        # Relationship targets outside this group are still checked.
+        foreign={}
+        wanted=sorted({e['target'] for r in records.values() for e in r['relations']}-source_keys.keys())
+        if wanted:
+            for row in self.q('MATCH (n:JItem) WHERE n.active=true AND n.id IN $ids RETURN '+SELECT,ids=wanted):
+                try: foreign[row[0]]=self.unpack_row(row,cache)
+                except (ValueError,TypeError,KeyError): pass
+        return {'records':records,'vectors':vectors,'profiles':profiles,'links':links,'foreign':foreign,'raw':{},'problems':problems,'source_keys':source_keys}
     def snapshot_state(self,r,snapshot):
         key=r['source']['key']; rawcache=snapshot['raw']
         if key not in rawcache:
@@ -1657,15 +1739,12 @@ class Kit:
         return 'exact'
     def maintain(self,scope: str='.',apply: bool=False):
         # Routine reconciliation is not a reset or an administrative operation.
-        with failure_phase('audit_snapshot'):
-            issues=[]; snapshot=self.audit_snapshot(); key=self.key(self.path(scope))
+        issues=[]; key=self.key(self.path(scope))
         selected=lambda source: key=='.' or source==key or isinstance(source,str) and source.startswith(key+'/')
-        records=[r for r in snapshot['records'].values() if selected(r['source']['key'])]
-        issues.extend(p for p in snapshot['problems'] if selected(p.get('source_key')))
-        record_count=sum(selected(source) for source in snapshot['source_keys'].values())
         try: self.events()
         except ValueError as e: issues.append({'issue':'native_finding_integrity','detail':str(e)})
-        for finding in self.unresolved_retained():
+        unresolved=self.unresolved_retained()
+        for finding in unresolved:
             if any(selected(a['source']) for a in finding['anchors'].values()):
                 issues.append({'id':finding['id'],'issue':'unresolved_discovery_evidence','operation_id':finding['operation_id']})
         with failure_phase('retained_refresh'):
@@ -1675,62 +1754,105 @@ class Kit:
             if not any(x.get('operation_id')==op and x['issue']=='unresolved_discovery_evidence' for x in issues):
                 issues.append({'id':event['id'],'issue':'unresolved_discovery_evidence','operation_id':op})
 
-        verification_cache={}; already=set(); edge_repairs=[]; vector_repairs=[]; profile_repairs=[]
+        edge_repairs=[]; vector_repairs=[]; profile_repairs=[]
+        deferred_edges=defaultdict(list)  # target source -> edges still to verify
         # A matching byte span alone does not establish that the recorded KP,
         # access descriptor, or declaration is correct. Diagnose independently
         # before deciding which missing/invalid physical projections to repair.
         physical_faults={'missing_edge','missing_observed_edge','missing_discovery_edge','missing_or_invalid_vector','candidate_profile_stale','candidate_profile_unbound','candidate_ngram_invalid','candidate_semantic_invalid','candidate_semantic_space_mismatch'}
-        problem_ids={p.get('id') for p in snapshot['problems']}
-        verified={}
         def profile_valid(r):
             p=r['proximity']
             return p.get('status')!='known' or (p.get('vector') is not None and p.get('dimensions')==512 and
                    p.get('encoder')=='sha256 signed counts; Unicode casefold word runs; L2; float32 storage')
-        def verify_access(id,native_group=False):
+        unresolved_ids={f['id'] for f in unresolved}
+        def open_view(keys):
+            with failure_phase('audit_snapshot'):
+                snapshot=self.audit_snapshot(keys)
+            snapshot['unresolved_ids']=unresolved_ids
+            return {'snapshot':snapshot,'cache':{},'verified':{},'problem_ids':{p.get('id') for p in snapshot['problems']}}
+        def verify_access(view,id,native_group=False):
+            snapshot=view['snapshot']; verified=view['verified']
             if id not in verified:
                 r=snapshot['records'].get(id)
-                if r is None or id in problem_ids:
+                if r is None or id in view['problem_ids']:
                     return False
-                found=set(self.verify_record(id,verification_cache,snapshot))
+                found=set(self.verify_record(id,view['cache'],snapshot))
                 if not profile_valid(r): found.add('vector_profile_mismatch')
                 verified[id]=(self.snapshot_state(r,snapshot),found)
             return (verified[id][0]=='exact' or (native_group and verified[id][0]=='unresolved_location' and snapshot['records'][id]['kind']=='office_xml_node')) and not (verified[id][1]-physical_faults)
         integrity_ok=not any(x['issue']=='native_finding_integrity' for x in issues)
-        # Originals, vectors, profiles, edges and declarations per record.
-        with failure_phase('record_verification'):
-            for r in records:
-                id=r['id']; state=self.snapshot_state(r,snapshot)
-                if state not in ('exact','unresolved_location'): issues.append({'id':id,'issue':state})
-                if not self.vector_matches(r,snapshot['vectors'][id]):
-                    issues.append({'id':id,'issue':'missing_or_invalid_vector'})
-                    # Do not synthesize unrecorded access on a touch-0 KP, or erase
-                    # unexpected access simply because a declaration is absent.
-                    if apply and integrity_ok and verify_access(id) and r['lifecycle']['touch']>0 and r['proximity'].get('status')=='known':
-                        vector_repairs.append((id,r['proximity'].get('vector')))
-                from proximity_candidates import audit_profiles
-                with failure_phase('profile_audit'):
-                    faults=audit_profiles(self,r,snapshot['profiles'][id]) if state=='exact' else []
-                if faults:
-                    issues.extend({'id':id,'issue':fault} for fault in faults)
-                    if apply and integrity_ok and verify_access(id) and set(faults)<=physical_faults:
-                        profile_repairs.append(r)
-                actual=snapshot['links'][id]
-                for edge in r['relations']:
-                    if dump(edge) not in actual:
-                        if edge['origin']=='accepted-discovery' and (any(f['operation_id']==edge['evidence'].get('operation_id') and any(not self.current(ref['id']) for ref in self.finding_refs(f)) for f in r['findings']) or not self.current(edge['target']) or edge['evidence'].get('reference_version')!=self.get(edge['target'])['source']['version']):
-                            issues.append({'id':id,'issue':'unresolved_discovery_evidence','edge':edge})
-                            continue
-                        issues.append({'id':id,'issue':'missing_edge','edge':edge})
-                        native_group=edge['origin']=='deterministic-enrichment' and edge['predicate']=='part_of' and r['kind']=='office_xml_node'
-                        if apply and integrity_ok and verify_access(id,native_group) and verify_access(edge['target'],native_group) and not snapshot['problems']:
-                            edge_repairs.append(pack_edge(edge,dump,sha))
-            already={(x.get('id'),x['issue']) for x in issues}
-            for r in records:
-                id=r['id']; verify_access(id)
-                for issue in sorted(verified[id][1] if id in verified else self.verify_record(id,verification_cache,snapshot)):
-                    if (r['id'],issue) not in already: issues.append({'id':r['id'],'issue':issue});already.add((r['id'],issue))
+        replaying=apply and retained and integrity_ok
+        problem_issues=[]; access_issues=[]; record_issues=[]; verified_ids=set()
+        record_count=0; any_problem=False
+        # One bounded group at a time; nothing record-sized outlives its group
+        # except the issues found and the repairs it needs.
+        for keys in list(self.audit_batches()):
+            view=open_view(keys); snapshot=view['snapshot']
+            records=[r for r in snapshot['records'].values() if selected(r['source']['key'])]
+            problem_issues.extend(p for p in snapshot['problems'] if selected(p.get('source_key')))
+            record_count+=sum(selected(source) for source in snapshot['source_keys'].values())
+            any_problem=any_problem or bool(snapshot['problems'])
+            found_here=[]
+            # Originals, vectors, profiles, edges and declarations per record.
+            with failure_phase('record_verification'):
+                for r in records:
+                    id=r['id']; state=self.snapshot_state(r,snapshot)
+                    if state not in ('exact','unresolved_location'): found_here.append({'id':id,'issue':state})
+                    if not self.vector_matches(r,snapshot['vectors'][id]):
+                        found_here.append({'id':id,'issue':'missing_or_invalid_vector'})
+                        # Do not synthesize unrecorded access on a touch-0 KP, or erase
+                        # unexpected access simply because a declaration is absent.
+                        if apply and integrity_ok and verify_access(view,id) and r['lifecycle']['touch']>0 and r['proximity'].get('status')=='known':
+                            vector_repairs.append((id,r['proximity'].get('vector')))
+                    from proximity_candidates import audit_profiles
+                    with failure_phase('profile_audit'):
+                        faults=audit_profiles(self,r,snapshot['profiles'][id]) if state=='exact' else []
+                    if faults:
+                        found_here.extend({'id':id,'issue':fault} for fault in faults)
+                        if apply and integrity_ok and verify_access(view,id) and set(faults)<=physical_faults:
+                            profile_repairs.append(r)
+                    actual=snapshot['links'][id]
+                    for edge in r['relations']:
+                        if dump(edge) not in actual:
+                            if edge['origin']=='accepted-discovery' and (any(f['operation_id']==edge['evidence'].get('operation_id') and any(not self.current(ref['id']) for ref in self.finding_refs(f)) for f in r['findings']) or not self.current(edge['target']) or edge['evidence'].get('reference_version')!=self.get(edge['target'])['source']['version']):
+                                found_here.append({'id':id,'issue':'unresolved_discovery_evidence','edge':edge})
+                                continue
+                            found_here.append({'id':id,'issue':'missing_edge','edge':edge})
+                            native_group=edge['origin']=='deterministic-enrichment' and edge['predicate']=='part_of' and r['kind']=='office_xml_node'
+                            if apply and integrity_ok and verify_access(view,id,native_group):
+                                # A target in another group needs that group's own state.
+                                if edge['target'] in snapshot['foreign']:
+                                    deferred_edges[snapshot['foreign'][edge['target']]['source']['key']].append((edge,native_group))
+                                elif verify_access(view,edge['target'],native_group):
+                                    edge_repairs.append(pack_edge(edge,dump,sha))
+                access_issues.extend(found_here)
+                already={(x.get('id'),x['issue']) for x in [*issues,*snapshot['problems'],*found_here]}
+                for r in records:
+                    id=r['id']; verify_access(view,id)
+                    for issue in sorted(view['verified'][id][1] if id in view['verified'] else self.verify_record(id,view['cache'],snapshot)):
+                        if (r['id'],issue) not in already: record_issues.append({'id':r['id'],'issue':issue});already.add((r['id'],issue))
+                if replaying:
+                    # Judge every destination while its group is loaded, ignoring only
+                    # the retained event itself.
+                    replay_snapshot={**snapshot,'unresolved_ids':set()}
+                    verified_ids.update(id for id,r in snapshot['records'].items()
+                                        if id not in view['problem_ids'] and self.snapshot_state(r,snapshot)=='exact'
+                                        and not (set(self.verify_record(id,view['cache'],replay_snapshot))-physical_faults)
+                                        and profile_valid(r))
+        # Edge repairs are only safe when no group reported a native problem.
+        if any_problem: edge_repairs=[]
+        else:
+            # Load each target source once, however many edges point into it.
+            with failure_phase('record_verification'):
+                for target_key,pending in deferred_edges.items():
+                    other=open_view([target_key])
+                    edge_repairs.extend(pack_edge(edge,dump,sha) for edge,native_group in pending
+                                        if verify_access(other,edge['target'],native_group))
+        issues=[*problem_issues,*issues,*access_issues,*record_issues]
         if apply:
-            with failure_phase('apply_repairs'):
+            # The audit above runs beside ordinary reads. The owner supplies
+            # write_gate to drain readers for the writes only.
+            with (getattr(self,'write_gate',None) or nullcontext)(), failure_phase('apply_repairs'):
                 if edge_repairs or vector_repairs or profile_repairs:
                     with self.tx(bulk=bool(edge_repairs)):
                         copy_table(self.c,'JEdge',edge_repairs,EDGE_SCHEMA)
@@ -1744,17 +1866,17 @@ class Kit:
                 # potential destinations independently, ignoring only the retained
                 # event itself (attached invalid findings still block repair).
                 replay={'relinked_findings':[],'unresolved_findings':[],'deterministic_restored':[]}
-                if retained and integrity_ok:
-                    replay_snapshot={**snapshot,'unresolved_ids':set()}
-                    verified_ids={id for id,r in snapshot['records'].items()
-                                  if id not in problem_ids and self.snapshot_state(r,snapshot)=='exact'
-                                  and not (set(self.verify_record(id,verification_cache,replay_snapshot))-physical_faults)
-                                  and profile_valid(r)}
+                if replaying:
                     replay=self.reconcile_lifecycle(self.lifecycle_anchors([key]),retained,[key],[],routine_verified=verified_ids)
                 if edge_repairs or vector_repairs or profile_repairs or replay['relinked_findings'] or replay['deterministic_restored']:
                     self.checkpoint_if_needed(force=True)
+            # A second full audit only proves something when this one wrote.
+            # It only reads, so readers are admitted again.
+            if edge_repairs or vector_repairs or profile_repairs or replaying:
                 health=self.maintain(scope)
-                return {'before':issues,'after':health['issues'],'health':health,**replay}
+            else:
+                health={'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':record_count,'issues':issues,'health':'issues' if issues else 'ok','retained_refresh_deferred':deferred}
+            return {'before':issues,'after':health['issues'],'health':health,**replay}
         return {'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':record_count,'issues':issues,'health':'issues' if issues else 'ok','retained_refresh_deferred':deferred}
     def storage_status(self):
         self.verify_file_identity()
@@ -1868,7 +1990,10 @@ class Kit:
         params={} if not where else {'key':scopekey,'prefix':scopekey+'/'}
         with self.tx():
             for event in self.attached_findings(where,params): self.retain_finding(event,anchors,reason='source_reconciliation' if _preserve_use else 'explicit_reset')
-            if not _preserve_use: self.defer_reset_retained([scopekey])
+            if not _preserve_use:
+                self.defer_reset_retained([scopekey])
+                from rebuild_recovery import remove_scope
+                remove_scope(self,scopekey)
             ids=[i for i, in self.q('MATCH (n:JItem)'+where+' RETURN n.id',**params)]
             observations=[i for i, in self.q('MATCH (n:JNative)'+where+' RETURN n.id',**params)]
             if _preserve_use:
@@ -1963,7 +2088,12 @@ class Kit:
         expected=expected_records.get(id)
         if expected is None: return issues+['invalid_identity']
         for field in ('schema','id','source','kind','unit_key','normalization','location','values','native','evidence'):
-            if r.get(field)!=expected.get(field): issues.append('record_field_mismatch:'+field)
+            actual,wanted=r.get(field),expected.get(field)
+            # Parser node ids are process-local memory addresses. A reference
+            # source is reparsed on read, so comparing them reports healthy
+            # records as mismatched and blocks their repair.
+            if field=='native': actual,wanted=({**x,'value':stable_unit(x.get('value'))} for x in (actual,wanted))
+            if actual!=wanted: issues.append('record_field_mismatch:'+field)
         actual_edges=snapshot['links'][id] if snapshot is not None else {dump(e) for e in self.neighbors(id)}
         stored_edges={dump(e) for e in r['relations']}
         for edge in expected['relations']:
@@ -1978,7 +2108,7 @@ class Kit:
         for edge in r['relations']:
             if edge['subject']!=id: issues.append('relation_subject_mismatch')
             try:
-                other=snapshot['records'].get(edge['target']) if snapshot is not None else self.get(edge['target'])
+                other=(snapshot['records'].get(edge['target']) or snapshot['foreign'].get(edge['target'])) if snapshot is not None else self.get(edge['target'])
                 if other is None: raise ValueError('unknown_id')
                 if edge.get('evidence',{}).get('reference_version') not in (None,other['source']['version']): issues.append('relation_version_mismatch')
                 if dump(edge) not in actual_edges: issues.append('missing_edge')

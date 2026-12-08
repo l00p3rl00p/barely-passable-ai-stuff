@@ -321,7 +321,7 @@ class Workspace:
             raise WorkspaceError('invalid_scope','Project is absent, unavailable or ambiguous; select an exact managed database')
         return self.resolve(matches[0]['name'])
 
-    def create(self,name):
+    def create(self,name,root=None):
         from database_management import home, create_database
         paths=self.candidates(name)
         if any(p.exists() for p in paths):
@@ -334,8 +334,12 @@ class Workspace:
         if stem==self.anchor.authority or any(row.get('project')==stem for row in self.inventory()):
             raise WorkspaceError('name_in_use','Same name blocked: native project authority '+stem+' is already in use; choose a distinct name','blocked')
         try:
-            receipt=create_database(stem)
-        except (RuntimeError,OSError,ValueError):
+            receipt=create_database(stem,root=root)
+        except (FileNotFoundError,NotADirectoryError,ValueError) as error:
+            if root is not None:
+                raise WorkspaceError('invalid_input',str(error)) from None
+            raise WorkspaceError('database_unavailable','Native database creation failed; inspect the managed installation') from None
+        except (RuntimeError,OSError):
             raise WorkspaceError('database_unavailable','Native database creation failed; inspect the managed installation') from None
         path=self.resolve(name)
         return {**self.describe(path),'created':bool(receipt['created'])}
@@ -535,10 +539,12 @@ class Workspace:
                     workers=seam.__dict__.setdefault('touch1_idle_workers',{})
                     worker=workers.setdefault(name,Worker())
                     seam.touch1_idle_worker=worker; seam.touch1_idle_path=name
-                    result=worker.step(kit)
+                    from rebuild_recovery import step as rebuild_step
+                    result=rebuild_step(kit)
+                    if result['state']!='working': result=worker.step(kit)
                     if result['state']=='working': return {**result,'domain':name}
                     # Free the prepared original while the domain is idle.
-                    worker.context=None
+                    worker.context=None; worker.profile_context=None
                     # A NEW failure leaves other pending sources to try at once
                     # (the failed one is now skipped by this domain's Worker);
                     # only a domain with nothing outside its skips waits 60 s.

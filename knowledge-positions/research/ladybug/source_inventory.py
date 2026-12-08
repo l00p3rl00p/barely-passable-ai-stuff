@@ -35,6 +35,70 @@ def export_existing(executable, state):
         kit.close()
 
 
+def preserve_rebuild_state(original, replacement):
+    """Move durable discoveries/use state into the staged native replacement.
+
+    Only existing native retention records and evidence anchors are copied.
+    A temporary candidate is not a second knowledge store. Old authoritative
+    source bytes are never substituted for an inaccessible original.
+    """
+    from native_values import encode, decode
+    from deterministic_enrichment import DEFERRED
+    # Accepted contributions have intelligence-stage touch 2 or 3. Query
+    # those records, not the entire flattened projection.
+    attached = list(original.attached_findings(' WHERE n.touch>=2'))
+    retained = original.q('MATCH (n:JRetainedFinding) RETURN n.operationId,n.item,n.version,n.finding')
+    uses = original.q('MATCH (u:JUse) RETURN u.id,u.item,u.cue,u.day,u.anchor')
+    deferred = [i for i, in original.q('MATCH (n:JItem) WHERE n.active=true AND n.deterministicAssessment=$marker RETURN n.id',marker=DEFERRED)]
+    ids = {i for event in attached for i in [event['id'],*(r['id'] for r in original.finding_refs(event['finding']))]}
+    ids.update(i for _,i,_,_,_ in uses)
+    keys = set()
+    ordered = sorted(ids)
+    for start in range(0,len(ordered),256):
+        keys.update(key for key, in original.q('MATCH (n:JItem) WHERE n.id IN $ids RETURN DISTINCT n.sourceKey',ids=ordered[start:start+256]))
+    anchors = {}
+    for key in sorted(keys):
+        anchors.update({i:a for i,a in original.lifecycle_anchors([key],exact_sources=True).items() if i in ids})
+    expected = {event['finding']['operation_id'] for event in attached}
+    if len(expected)!=len(attached) or expected.intersection(op for op,_,_,_ in retained):
+        raise ValueError('duplicate native finding')
+    expected.update(op for op,_,_,_ in retained)
+    # Explicit reset/legacy-deferred retention is copied after replay so that
+    # it cannot be inadvertently materialized or advance a touch.
+    deferred_findings = []
+    def restore(row):
+        op,i,v,raw = row
+        replacement.q('CREATE (:JRetainedFinding {operationId:$op,item:$id,version:$v,finding:$f})',op=op,id=i,v=v,f=raw)
+    with replacement.tx():
+        for row in retained:
+            if decode(row[3]).get('reason')=='source_reconciliation': restore(row)
+            else: deferred_findings.append(row)
+        for event in attached:
+            replacement.retain_finding(event,anchors)
+        anchored = {i for _,i,_,_,a in uses if a is not None}
+        for uid,i,cue,day,anchor in uses:
+            if anchor is None and i not in anchored and i in anchors:
+                anchor=encode(anchors[i]); anchored.add(i)
+            if anchor is None:
+                replacement.q('CREATE (:JUse {id:$uid,item:$i,cue:$cue,day:$day})',uid=uid,i=i,cue=cue,day=day)
+            else:
+                replacement.q('CREATE (:JUse {id:$uid,item:$i,cue:$cue,day:$day,anchor:$a})',uid=uid,i=i,cue=cue,day=day,a=anchor)
+    if attached or retained or uses:
+        replay,_ = replacement.refresh_retained(['.'])
+        if replay or uses:
+            replacement.reconcile_lifecycle({},replay,['.'],[])
+    with replacement.tx():
+        for row in deferred_findings: restore(row)
+        for start in range(0,len(deferred),256):
+            replacement.q('MATCH (n:JItem) WHERE n.id IN $ids AND n.touch=0 SET n.deterministicAssessment=$marker',ids=deferred[start:start+256],marker=DEFERRED)
+    actual = [e['finding']['operation_id'] for e in replacement.attached_findings(' WHERE n.touch>=2')]
+    actual.extend(op for op, in replacement.q('MATCH (n:JRetainedFinding) RETURN n.operationId'))
+    if len(actual)!=len(expected) or set(actual)!=expected:
+        raise RuntimeError('Durable finding preservation incomplete; original database unchanged')
+    if replacement.q('MATCH (u:JUse) RETURN count(u)') != [[len(uses)]]:
+        raise RuntimeError('Learned-use preservation incomplete; original database unchanged')
+
+
 def reset_database(state, inventory, action):
     # Reuse the installed runtime and its existing database ownership guard.
     from jitk_ladybug import Kit
@@ -47,9 +111,9 @@ def reset_database(state, inventory, action):
     sources = manifest['sources']
     if action == 'refresh' and sources and not os.environ.get('JITK_LADYBUG_EXTRACTOR'):
         raise ValueError('Refresh requires the existing universal extractor; database not reset.')
-    # Build the replacement alongside the original. Publish only after a
-    # successful native close/checkpoint; an interrupted refresh leaves the
-    # original projection and the source manifest intact.
+    # Preserve the existing pre-publication safety boundary: a source-only
+    # inventory is not the recorded knowledge. Rebuild the candidate before
+    # replacing the original; recover already-pending owners in place.
     import tempfile
     import shutil
     kit = Kit(db, root, authority, True, allow_create=False)
@@ -57,7 +121,13 @@ def reset_database(state, inventory, action):
     prefix = '.' + db.name + '.rebuild-'
     try:
         if kit.list_sources() != sources:
-            raise ValueError('Source inventory changed; rerun the installer.')
+            raise ValueError('Source inventory changed; capture a fresh inventory after stopping its owner.')
+        if action == 'refresh':
+            from rebuild_recovery import status
+            existing = status(kit)
+            if existing and existing['state']!='complete':
+                print(f"refresh: existing rebuild retained ({existing['pending']} pending)")
+                return
         kit.verify_file_identity()
         identity = kit.file_identity
         lock = os.dup(kit.lock.fileno())
@@ -70,20 +140,13 @@ def reset_database(state, inventory, action):
             replacement = Kit(stage, root, authority, True, remote_credential_db=db)
             try:
                 if action == 'refresh':
-                    failures = []
-                    for source in sources:
-                        try:
-                            if source['kind'] in ('https','dropbox'):
-                                result = replacement.scan_remote(source['locator'], source['mode'], parser_hint=source.get('parser_hint'))
-                            else:
-                                result = replacement.scan(source['key'])
-                            if result['status'] not in ('complete','admitted','unchanged'):
-                                failures.append(source['key'])
-                        except Exception as error:
-                            print(f"{source['key']}: {error}",file=sys.stderr)
-                            failures.append(source['key'])
-                    if failures:
-                        raise RuntimeError(f'Refresh incomplete: {len(failures)} failed sources; original database unchanged. Inventory: {inventory}')
+                    from rebuild_recovery import begin, step, status
+                    begin(replacement, sources)
+                    while step(replacement)['state']=='working': pass
+                    progress = status(replacement)
+                    if progress['state']!='complete':
+                        raise RuntimeError(f"Refresh incomplete: {progress['pending']} pending sources; original database unchanged. Inventory: {inventory}")
+                    preserve_rebuild_state(kit,replacement)
                 count = len(replacement.list_sources())
                 replacement.q('CHECKPOINT')
             finally:

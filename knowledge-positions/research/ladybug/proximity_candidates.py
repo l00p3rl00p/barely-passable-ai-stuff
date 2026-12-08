@@ -13,6 +13,32 @@ from importlib.metadata import version
 LEXICAL_SPACE = "ladybug-lexical-ngram-blake2b-512-v1"
 DIMENSIONS = 512
 
+# Profile-input version for the n-gram and semantic access profiles only.
+# v1 (unversioned) bound n.candidateInput=n.logicalHash and derived both
+# profiles from knowledge_input(r), whose source-key prefix crowded short
+# units (all semantic top 10 for "chaos monkey agents" came from the file
+# whose path holds "agents"). v2 derives from profile_input(r) and binds
+# n.candidateInput=PROFILE_MARKER+n.logicalHash. A v1 binding is therefore
+# not current: search qualifies it separately, coverage counts migration,
+# and the existing backfill re-derives it. knowledge_input, the legacy vec and its
+# vector_profile_mismatch audit are unchanged.
+PROFILE_INPUT = "ladybug-profile-input-v2-without-source-key"
+PREVIOUS_PROFILE_INPUT = "ladybug-profile-input-v1-with-source-key"
+PROFILE_MARKER = "pi2:"
+# Native predicate; every query using it passes profile_marker=PROFILE_MARKER.
+BOUND = "n.candidateInput=concat($profile_marker,n.logicalHash)"
+
+def profile_binding(digest):
+    return PROFILE_MARKER+digest
+
+def profile_input(r):
+    """knowledge_input(r) without its leading source key: name, content and
+    resolved findings exactly as knowledge_input joins them."""
+    from jitk_ladybug import knowledge_input
+    text=knowledge_input(r); key=r['source']['key']
+    if not text.startswith(key+' '): raise ValueError('unexpected knowledge input layout')
+    return text[len(key)+1:]
+
 def _normalize(values):
     norm = math.sqrt(sum(float(v)*float(v) for v in values))
     return [float(v)/norm for v in values] if norm else None
@@ -113,8 +139,8 @@ def query_profile(method,text):
 def profile_descriptors():
     model=configured_model()
     return [
-        {"space":LEXICAL_SPACE,"dimensions":512,"method":"ngram_vector","available":True},
-        {"space":model.space if model else None,"dimensions":256,"method":"semantic_vector","available":model is not None}
+        {"space":LEXICAL_SPACE,"dimensions":512,"method":"ngram_vector","available":True,"profile_input":PROFILE_INPUT},
+        {"space":model.space if model else None,"dimensions":256,"method":"semantic_vector","available":model is not None,"profile_input":PROFILE_INPUT}
     ]
 
 def profile_coverage(k,method,prefix='',kind=None):
@@ -125,14 +151,20 @@ def profile_coverage(k,method,prefix='',kind=None):
     scope=' AND n.sourceKey STARTS WITH $prefix'
     if kind: scope+=' AND n.kind=$kind'; params['kind']=kind
     counts={'available':0,'assessed_no_vector':0,'pending':0,'deferred':0,'unavailable':0,'stale_profiles':0}
-    params['deferred']=DEFERRED; params['space']=model.space if model else ''
+    # Subset of stale_profiles: bound to the previous (v1) profile input.
+    previous=0; legacy_available=0
+    params['deferred']=DEFERRED; params['space']=model.space if model else ''; params['profile_marker']=PROFILE_MARKER
     rows=k.q('MATCH (n:JItem) WHERE n.active=true'+scope+
-             f' RETURN n.deterministicAssessment=$deferred,n.candidateInput IS NULL,n.candidateInput=n.logicalHash,n.semanticSpace=$space,n.{col} IS NOT NULL,count(n)',**params)
-    for deferred,unassessed,bound,matching_space,has_vector,count in rows:
+             f' RETURN n.deterministicAssessment=$deferred,n.candidateInput IS NULL,{BOUND},n.candidateInput=n.logicalHash,n.semanticSpace=$space,n.{col} IS NOT NULL,count(n)',**params)
+    for deferred,unassessed,bound,legacy,matching_space,has_vector,count in rows:
         if deferred: bucket='deferred'
         elif method=='semantic_vector' and model is None: bucket='unavailable'
         elif unassessed: bucket='pending'
-        elif not bound: bucket='stale_profiles'
+        elif not bound:
+            bucket='stale_profiles'
+            if legacy:
+                previous+=count
+                if has_vector and (method!='semantic_vector' or matching_space): legacy_available+=count
         elif method=='semantic_vector' and not matching_space: bucket='pending'
         elif has_vector: bucket='available'
         else: bucket='assessed_no_vector'
@@ -142,7 +174,8 @@ def profile_coverage(k,method,prefix='',kind=None):
         limitations.append('semantic model unavailable; configure pinned local artifact')
     for bucket in ('pending','deferred','stale_profiles'):
         if counts[bucket]: limitations.append(f"{counts[bucket]} active scoped positions {bucket} for {method}")
-    return {**counts,'limitations':limitations}
+    if previous: limitations.append(f"{previous} active scoped positions bound to a previous profile input for {method}; {legacy_available} have usable previous-version vectors, ranked separately until backfill re-derives them as {PROFILE_INPUT}")
+    return {**counts,'stale_input_version':previous,'legacy_available':legacy_available,'profile_input':PROFILE_INPUT,'limitations':limitations}
 
 def availability(k,method,prefix='',kind=None):
     return profile_coverage(k,method,prefix,kind)['limitations']
@@ -150,14 +183,16 @@ def availability(k,method,prefix='',kind=None):
 _CONFIGURED=object()
 
 def expected_profiles(r,model=_CONFIGURED):
-    """Derive from canonical evidence, not from existence of the legacy vector."""
+    """Derive from canonical evidence, not from existence of the legacy vector.
+
+    Input is profile_input(r) (PROFILE_INPUT): the source key is location, not
+    content, and on short units it dominated both profiles."""
     from deterministic_enrichment import record_vector_candidate
-    from jitk_ladybug import knowledge_input
     model=configured_model() if model is _CONFIGURED else model
     space=model.space if model else None
     if not record_vector_candidate(r):
         return None,None,space
-    text=knowledge_input(r)
+    text=profile_input(r)
     # The admission span is bounded in the established eligibility rule.
     # Findings may expand the actual access input; cap that deterministic input.
     if len(text.encode('utf-8'))>32768: return None,None,space
@@ -172,14 +207,15 @@ def publish_rows(k,rows):
     # Avoid parameter typing of lists mixing arrays and null values.
     # Stage the shared logical binding and then publish populated arrays.
     for model_available in (True,False):
-        markers=[{'id':i,'digest':d} for i,d,_,_,space in rows if (space is not None)==model_available]
+        markers=[{'id':i,'digest':d,'binding':profile_binding(d)} for i,d,_,_,space in rows if (space is not None)==model_available]
         if not markers: continue
         # An unavailable encoder is not contrary evidence. Preserve previously
-        # derived semantic access only when it is bound to the same input.
+        # derived semantic access only when it is bound to the same input,
+        # at the same profile-input version: a v1 vector never carries over.
         semantic=('n.semanticVec=NULL,n.semanticSpace=NULL' if model_available else
-                  'n.semanticVec=CASE WHEN n.candidateInput=row.digest THEN n.semanticVec ELSE NULL END,'
-                  'n.semanticSpace=CASE WHEN n.candidateInput=row.digest THEN n.semanticSpace ELSE NULL END')
-        k.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) WHERE n.active=true AND n.logicalHash=row.digest SET n.ngramVec=NULL,'+semantic+',n.candidateInput=row.digest',rows=markers)
+                  'n.semanticVec=CASE WHEN n.candidateInput=row.binding THEN n.semanticVec ELSE NULL END,'
+                  'n.semanticSpace=CASE WHEN n.candidateInput=row.binding THEN n.semanticSpace ELSE NULL END')
+        k.q('UNWIND $rows AS row MATCH (n:JItem {id:row.id}) WHERE n.active=true AND n.logicalHash=row.digest SET n.ngramVec=NULL,'+semantic+',n.candidateInput=row.binding',rows=markers)
     for col,dim,idx in [('ngramVec',512,2),('semanticVec',256,3)]:
         vectors=[{'id':r[0],'digest':r[1],'vector':r[idx]} for r in rows if r[idx] is not None]
         if vectors:
@@ -211,7 +247,11 @@ def audit_profiles(k,r,stored):
         return ['candidate_profile_deferred'] if any(v is not None for v in (binding,ngram,semantic,space)) else []
     if binding is None:
         return ['candidate_profile_unbound'] if any(v is not None for v in (ngram,semantic,space)) else []
-    if binding!=r['evolution']['logical_sha256']: return ['candidate_profile_stale']
+    digest=r['evolution']['logical_sha256']
+    # A previous profile-input version bound to the current logical record is
+    # pending migration (coverage, excluded from search), not corruption.
+    if binding==digest: return []
+    if binding!=profile_binding(digest): return ['candidate_profile_stale']
     a,b,s=expected_profiles(r)
     issues=[]
     if not _vector_matches(ngram,a): issues.append('candidate_ngram_invalid')
@@ -233,8 +273,10 @@ def backfill(k,worker):
     from jitk_ladybug import sha,dump
     from native_observations import stable_unit
     model=configured_model()
-    condition='n.candidateInput IS NULL OR n.candidateInput<>n.logicalHash'
-    params={'rule':RULE,'deferred':DEFERRED,'skip':list(worker.blocked)}
+    # Unbound, bound to an older logical record, or bound to a previous
+    # profile-input version: all re-derived from the verified original.
+    condition='n.candidateInput IS NULL OR NOT '+BOUND
+    params={'rule':RULE,'deferred':DEFERRED,'skip':list(worker.blocked),'profile_marker':PROFILE_MARKER}
     if model:
         condition+=' OR n.semanticSpace IS NULL OR n.semanticSpace<>$space'
         params['space']=model.space
@@ -243,14 +285,24 @@ def backfill(k,worker):
     if not rows: return 0
     key,version,ref=rows[0]
     try:
-        if worker.context is None or worker.context['file_identity']!=k.file_identity or (worker.context['key'],worker.context['version'],worker.context['ref'])!=(key,version,ref):
-            worker.context=worker.prepare(k,key,version,ref)
-        ctx=worker.context
+        ctx=worker.profile_context
+        if ctx is None or ctx['file_identity']!=k.file_identity or (ctx['key'],ctx['version'],ctx['ref'])!=(key,version,ref):
+            ctx=worker.profile_context=worker.prepare(k,key,version,ref)
         params.pop('skip'); params.update(key=key,v=version,ref=ref)
         batch=k.q('MATCH (n:JItem) WHERE '+predicate+' AND n.sourceKey=$key AND n.version=$v AND n.nativeId=$ref RETURN n.id,n.logicalHash,n.unitKey LIMIT '+str(BATCH),**params)
         changes=[]
+        # Unpack the batch with one cache per prepared source. Kit.get rebuilt
+        # the whole source observation for every position (about 1/s on a
+        # 14,000-unit source).
+        from compact_record import SELECT
+        rows=k.q('MATCH (n:JItem) WHERE n.id IN $ids AND n.touch IS NOT NULL RETURN '+SELECT,ids=[i for i,_,_ in batch])
+        cache=ctx.setdefault('unpack_cache',{})
+        records={}
+        for row in rows:
+            r=k.unpack_row(row,cache); records[r['id']]=r
         for i,digest,unit in batch:
-            r=k.get(i)
+            r=records.get(i)
+            if r is None: raise ValueError('corrupt_record')
             u=ctx['units'].get(unit)
             if u is None or u['span']!=r['location']['span'] or u['kind']!=r['kind']:
                 raise ValueError('corrupt_record')

@@ -9,7 +9,7 @@ from threading import RLock
 from time import monotonic
 from retrieval_metrics import RetrievalMetrics, OUTCOMES as FEEDBACK_OUTCOMES
 from contextvars import ContextVar
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 import jsonschema
@@ -200,7 +200,7 @@ EXTENSIONS={
  'native_retrieval_feedback':({'event_id':{'type':'string','pattern':'^[a-f0-9]{32}$'},'outcome':{'enum':list(FEEDBACK_OUTCOMES)}},['event_id','outcome'],'Report actual caller use of one retrieval receipt: JITK sufficient, independently verified, or external fallback; no knowledge write'),
  'list_sources':({},[],'List registered native source tags, locators, modes and admission versions without reading sources'),
  'list_databases':({},[],'List exact managed knowledge databases, authorities and availability; use scope.project to select one'),
- 'create_database':({'name':TEXT,'confirm':BOOL},['name','confirm'],'Create one independent named managed knowledge database; does not change default or active binding'),
+ 'create_database':({'name':TEXT,'root':TEXT,'confirm':BOOL},['name','confirm'],'Create one independent named managed knowledge database; optional root binds an existing local directory; does not change default or active binding'),
  'register_database':({'name':TEXT,'client':{'enum':['codex','claude','antigravity']},'confirm':BOOL},['name','client','confirm'],'Register existing local database using its exact filename stem as the MCP name; restart client')}
 LOCAL_MANAGEMENT={'list_databases','create_database','register_database'}
 WORKSPACE_OPERATIONS={'scan','rescan','enrich_deterministic','list_databases','create_database'}
@@ -237,6 +237,9 @@ TOUCH1_INTAKE={'scan','rescan','import_okf','rebuild','reset_knowledge'}
 # reconciliation, repair and signing-key reset remain exclusive.
 SNAPSHOT_READS={'get','resolve','search','answer','neighbors','list_sources',
                 'native_observation','native_working_set','export_okf','resonance_activate','verify'}
+
+# Most findings listed per maintenance result; counts always cover all of them.
+FINDING_LIMIT=500
 
 async def native_worker(fn,*args,interrupt_read=False):
     """Do not release an owner/reader permit while its thread is still native."""
@@ -360,6 +363,18 @@ class Seam:
         # prevents a continuous stream of new reads from starving a reset.
         async with self.sdk_read_gate, self.sdk_read_slots, self.sdk_read_slots, self.sdk_receipt_slot:
             yield
+    def invoke_maintain(self,args):
+        """Refresh on a native worker thread; readers drain only while it writes."""
+        from anyio import from_thread
+        @contextmanager
+        def write_gate():
+            gate=self.exclusive_reads()
+            from_thread.run(gate.__aenter__)
+            try: yield
+            finally: from_thread.run(gate.__aexit__,None,None,None)
+        kit=self._owner_kit; kit.write_gate=write_gate
+        try: return self.invoke('maintain',args)
+        finally: kit.write_gate=None
     def invoke_snapshot(self,op,args):
         try:
             with self._owner_kit.read_snapshot() as reader:
@@ -498,9 +513,9 @@ class Seam:
         rec=self.get(id)
         if not self.active(id): raise Fault('version_conflict','Historical record is inactive; authoritative rescan required')
         return rec
-    def sources(self,selection):
+    def sources(self,selection,*,allow_dirs=False):
         if selection is None: return None
-        out=[]
+        out=[]; directories=[]
         for source in selection:
             if source.startswith('file:'):
                 u=urlparse(source)
@@ -513,18 +528,35 @@ class Seam:
             elif '://' in source: raise Fault('unsupported_adapter','Only local file and approved HTTPS or private Dropbox sources are supported','unsupported')
             try: p=self.k.path(source)
             except ValueError: raise Fault('invalid_scope','Source escapes bound project')
-            if p==self.k.root: raise Fault('invalid_input','An explicit source cannot select the entire project')
-            if p.is_dir(): raise Fault('invalid_input','Explicit sources must identify individual files')
-            key=self.k.key(p)
+            if p==self.k.root:
+                if not allow_dirs: raise Fault('invalid_input','An explicit source cannot select the entire project')
+                key='.'
+                directories.append(key)
+            elif p.is_dir():
+                if not allow_dirs: raise Fault('invalid_input','Explicit sources must identify individual files')
+                key=self.k.key(p)
+                directories.append(key)
+            else:
+                key=self.k.key(p)
             if key in out: raise Fault('invalid_input','Duplicate source locator')
             out.append(key)
+        # An explicit directory and a contained selection would scan the same
+        # source twice and inflate the receipt. Reject before publishing.
+        if any(d!=key and self.k.scope_match(key,[d]) for d in directories for key in out):
+            raise Fault('invalid_input','Overlapping source selections')
         return out
-    def active_index(self,keys=None):
+    def active_index(self,keys=None,*,directories=()):
         # Scope/corruption preflight must not deserialize the projections being repaired.
         condition='n.active=true'
         params={}
         if keys is not None and '.' not in keys:
-            condition+=' AND n.sourceKey IN $keys'; params['keys']=keys
+            params['keys']=keys
+            clauses=['n.sourceKey IN $keys']
+            for i,key in enumerate(directories):
+                param='prefix'+str(i)
+                clauses.append('n.sourceKey STARTS WITH $'+param)
+                params[param]=key+'/'
+            condition+=' AND ('+' OR '.join(clauses)+')'
         return dict(self.k.q('MATCH (n:JItem) WHERE '+condition+' RETURN n.id,n.sourceKey',**params))
     def selected(self,ids=None,sources=None):
         keys=self.sources(sources)
@@ -928,6 +960,8 @@ class Seam:
                     result=await native_worker(self.invoke,op,args)
             elif op=='status' or op=='maintain' and isinstance(args,dict) and not args.get('apply',False):
                 result=await native_worker(self.invoke,op,args)
+            elif op=='maintain':
+                result=await native_worker(self.invoke_maintain,args)
             else:
                 async with self.exclusive_reads():
                     result=await native_worker(self.invoke,op,args)
@@ -1268,12 +1302,13 @@ class Seam:
             if op=='create_database':
                 if self.workspace is not None and self.workspace_authorized():
                     from workspace import WorkspaceError
-                    try: r=self.workspace.create(a['name'])
+                    try: r=self.workspace.create(a['name'],root=a.get('root'))
                     except WorkspaceError as e: raise Fault(e.code,str(e),e.outcome) from e
                 else:
                     if dm.named_database(a['name'])[1].exists():
                         raise Fault('name_in_use','Same name blocked: a database named '+a['name'].removesuffix('.lbdb')+' already exists; choose a distinct name','blocked')
-                    r=dm.create_database(a['name'])
+                    try: r=dm.create_database(a['name'],root=a.get('root'))
+                    except (FileNotFoundError,NotADirectoryError,ValueError) as e: raise Fault('invalid_input',str(e)) from e
                 return (done if r['created'] else no),{'receipt':r}
             return done,{'receipt':dm.register_database(a['name'],a['client'],active=k.dbpath)}
         if op=='list_projects': return done,{'projects':[self.project()]}
@@ -1294,7 +1329,12 @@ class Seam:
                 counts=h.pop('deterministic_enrichment')
                 identity={key:value for key,value in self.identity().items() if key in ('implementation','implementation_version','database','database_binding','sdf_version','sdf_revision')}
                 return done,{'identity':identity,'status':{'mode':'summary','state':'ready','health':'unknown','freshness':{'state':'not_checked'},'checked_at':h['checked_at'],'summary':h},'deterministic_enrichment':counts}
-            h=k.status(); return done,{'identity':self.identity(),'status':{'state':'ready','health':h['health'],'freshness':{'issues':h['issues']},'coverage':{'records':h['records']},'checked_at':h['checked_at'],'maintenance':h},'deterministic_enrichment':h['deterministic_enrichment']}
+            h=k.status()
+            # Same bound as maintain: every finding was 84 MB on a 600k database.
+            counts={}
+            for finding in h['issues']: counts[finding['issue']]=counts.get(finding['issue'],0)+1
+            h={**h,'finding_counts':counts,'issue_total':len(h['issues']),'issues':h['issues'][:FINDING_LIMIT]}
+            return done,{'identity':self.identity(),'status':{'state':'ready','health':h['health'],'freshness':{'issues':h['issues']},'coverage':{'records':h['records']},'checked_at':h['checked_at'],'maintenance':h},'deterministic_enrichment':h['deterministic_enrichment']}
         if op in ('scan','rescan'):
             selections=a.get('sources',[])
             if any(remote.is_remote(x) for x in selections):
@@ -1317,12 +1357,13 @@ class Seam:
                 partial=bool(failures or report.get('status')=='partial')
                 return ('partial' if partial else done if admitted or report.get('pruned_records') or report.get('pruned_observations') or report.get('relinked_findings') else no),{'receipt':{'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'sources':rows,'failures':failures,'completion':not partial,**lifecycle}}
             if a.get('source_mode')=='reference': raise Fault('invalid_input','Reference mode requires explicit remote sources')
-            keys=self.sources(a.get('sources')); selections=keys if keys is not None else ['.']
+            keys=self.sources(a.get('sources'),allow_dirs=(op=='scan')); selections=keys if keys is not None else ['.']
             self.check_intake_keys(keys)
-            before=self.active_index(keys)
+            directories=[key for key in selections if key!='.' and k.path(key).is_dir()] if op=='scan' else []
+            before=self.active_index(keys,directories=directories)
             # Preflight explicit selection before any native writes.
             for key in selections:
-                if key!='.' and not k.path(key).is_file() and op=='scan': raise Fault('source_inaccessible','Selected source is absent')
+                if key!='.' and not (k.path(key).is_file() or k.path(key).is_dir()) and op=='scan': raise Fault('source_inaccessible','Selected source is absent')
                 if key!='.' and op=='rescan' and not k.path(key).exists() and key not in before.values(): raise Fault('source_inaccessible','Selected source was never admitted')
             rows=[]; unresolved=[]; relinked=[]; prune={}
             if op=='rescan':
@@ -1332,7 +1373,7 @@ class Seam:
             else:
                 for key in selections: rows.extend(k.scan(key)['results'])
             failures=[r for r in rows if r['status']=='failed']; admitted=sum(r['count'] for r in rows if r['status']=='admitted')
-            after=self.active_index(keys)
+            after=self.active_index(keys,directories=directories)
             receipt={'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'failures':failures,'sources':rows,'changed':sum(r['status']=='admitted' for r in rows),'unchanged':sum(r['status']=='unchanged' for r in rows),'removed':len(before.keys()-after.keys()),'completion':not failures and not unresolved and not prune.get('prune_blocked_sources'),'relinked_findings':sorted(set(relinked)),'unresolved_findings':sorted(set(unresolved)),**prune}
             return ('partial' if failures or unresolved or prune.get('prune_blocked_sources') else no if not admitted and not receipt['removed'] and not relinked and not prune.get('pruned_records') and not prune.get('pruned_observations') else done),{'receipt':receipt}
         if op=='get':
@@ -1460,11 +1501,22 @@ class Seam:
                 findings=result['before']; remaining=result['after']
                 health=result['health']
                 replay={key:result[key] for key in replay}
-                repairs=[x for x in findings if x not in remaining]
+                # Set lookup: comparing the two lists directly is quadratic and ran for
+                # hours with a few hundred thousand source_changed findings.
+                left={dump(x) for x in remaining}
+                repairs=[x for x in findings if dump(x) not in left]
             else:
                 health=k.maintain()
                 findings=remaining=health['issues']; repairs=[]
-            data={'health':health,'findings':findings,'repairs':repairs,'replay':replay,'verification':{'applied':apply,'remaining':remaining,'valid':not remaining}}
+            # The envelope is also saved as the operation receipt. Hundreds of
+            # thousands of findings, listed several times, exhaust native memory
+            # and leave the outcome unknown: list a bounded sample, count all.
+            counts={}
+            for finding in findings: counts[finding['issue']]=counts.get(finding['issue'],0)+1
+            health={**health,'issues':health['issues'][:FINDING_LIMIT]}
+            data={'health':health,'findings':findings[:FINDING_LIMIT],'repairs':repairs[:FINDING_LIMIT],'replay':replay,
+                  'finding_counts':counts,'repair_total':len(repairs),
+                  'verification':{'applied':apply,'remaining':remaining[:FINDING_LIMIT],'remaining_total':len(remaining),'valid':not remaining}}
             if self.workspace is not None:
                 # Deterministic naming rule for manually copied databases:
                 # report on diagnosis, rename unmanaged copy names only on
@@ -1668,7 +1720,14 @@ async def owner_touch1(kit,seam):
                 # A Touch 1 batch already publishes its complete delta in one
                 # native transaction. Read snapshots can see either committed
                 # state; the worker still serializes with every other mutation.
-                result=await native_worker(seam.touch1_worker.step,kit)
+                from rebuild_recovery import step as rebuild_step, active as rebuild_active
+                result={'state':'idle'}
+                if await native_worker(rebuild_active,kit):
+                    # A rebuild admission finalizes links like any other scan.
+                    async with seam.sdk_publication_gate.shared():
+                        result=await native_worker(rebuild_step,kit)
+                if result['state']!='working':
+                    result=await native_worker(seam.touch1_worker.step,kit)
             new=result.get('newly_blocked')
             if new:
                 # One credential-safe line per newly blocked source (key, code,
@@ -1723,15 +1782,14 @@ async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
         if not first:
             try:
                 async with seam.sdk_anchor_lock:
-                    async with seam.exclusive_reads():
-                        result=await native_worker(seam.invoke,'maintain',{'scope':seam.project(),'apply':True})
+                    result=await native_worker(seam.invoke_maintain,{'scope':seam.project(),'apply':True})
                 data=result.get('data',{})
                 if result['outcome']!='completed' or not data.get('verification',{}).get('valid'):
                     log.warning('Scheduled JITK Refresh: %s; remaining=%s; errors=%s; failure=%s',result['outcome'],
-                                len(data.get('verification',{}).get('remaining',[])),
+                                data.get('verification',{}).get('remaining_total'),
                                 [e['code'] for e in result['errors']],data.get('failure'))
                 else:
-                    log.info('Scheduled JITK Refresh: checked=%s repaired=%s',data['health']['records'],len(data['repairs']))
+                    log.info('Scheduled JITK Refresh: checked=%s repaired=%s',data['health']['records'],data['repair_total'])
             except Exception:
                 log.exception('Scheduled JITK Refresh failed; manual Refresh remains available')
         if not first and seam.workspace is not None:
@@ -1739,7 +1797,14 @@ async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
                 results=await native_worker(lambda:list(seam.workspace.refresh_idle(seam.invoke_workspace_local)))
                 for result in results:
                     data=result.get('data',{})
-                    log.info('Scheduled idle domain Refresh: %s; remaining=%s',result.get('outcome'),len(data.get('verification',{}).get('remaining',[])))
+                    verification=data.get('verification',{})
+                    # Same rule as the anchor: a failed or incomplete Refresh
+                    # must be visible in the owner log and name its database.
+                    ok=result.get('outcome')=='completed' and verification.get('valid')
+                    log.log(logging.INFO if ok else logging.WARNING,
+                            'Scheduled idle domain Refresh: database=%s %s; remaining=%s; errors=%s; failure=%s',
+                            data.get('database'),result.get('outcome'),verification.get('remaining_total'),
+                            [e['code'] for e in result.get('errors',[])],data.get('failure'))
             except Exception:
                 log.exception('Idle domain Refresh failed; manual Refresh remains available')
         try:

@@ -330,6 +330,80 @@ These are confirmed from code and live owner evidence. Applied without resets, n
 - The external native Q JITK client catalog still needs its existing refresh/verification after owner upgrade. It is distinct from the older DSH adapter.
 - Independent Linux acceptance: current release dependencies, verified matching native adapter sources and lockfile, the release's verified semantic-model artifact, isolated temporary native databases. 22 distinct suites passed: operational recovery, workspace, registration collision, database binding, database rename, evolving discovery, ranked continuation, remote reference refresh, status audit, Touch 1 worker/eligibility/profiles, shared MCP, MCP personas/skills, lifecycle chaos, Refresh/Refresh chaos, workspace route profiling, routed hybrid continuation, naming chaos and candidate reference. Source-access failed at the same get/receipt assertion on unchanged main (`303d349`) and the candidate; not introduced by this PR. Live Mac deployment, audit failure root cause and real corpus performance remain unverified.
 
+## Database health review — audit memory and false mismatches (2026-12-07)
+
+Reviewed on 0.6.34rc3 against disposable copy-on-write copies of the real local databases. No database was repaired, reset or deleted, and nothing was deployed.
+
+**Verdict: no corruption found.** Every row of every table read back from copies of all eight databases. The old audit query fails on the three databases over 600,000 records and succeeds on the other five. All eight were then audited with the fix: seven reported only `source_changed` (originals whose live content no longer matches the admitted version) or nothing at all. The eighth could not be verified against originals, because every one of its Dropbox sources is currently inaccessible, to the live owner as well. The memory failures and false mismatches were ours.
+
+- **Lesson: one query over the whole database is not an audit plan.** `status` and `maintain` read every active record, three vector columns and a global `ORDER BY` in one query, whatever scope was asked for. On the 650k-record database that query fails with "buffer pool is full" at the default 1 GB; unsorted or per source it succeeds. **Applied:** audit whole sources in groups of about 20,000 records, then discard each group. A single larger source still loads whole.
+- **Lesson: never compare process-local identifiers.** `verify_record` compared tree-sitter `native_id`, a new value on every parse. Reference sources are reparsed on read, so healthy records were reported `record_field_mismatch:native` (433,739 of 521,710 on one database) and their repairs were refused. The result also depended on what the observation cache happened to hold. **Applied:** compare with the existing `stable_unit`.
+- **Applied:** `maintain apply:true` runs its second full audit only when the first pass could have written.
+- **Applied:** when a source's stored observation cannot load, its other records take the same verdict without reading it again.
+- **Applied:** missing Dropbox read access is reported `source_inaccessible`, not `native_payload_mismatch`.
+
+Same copy, old then fixed code: 534 s and 7.7 GB peak footprint became about 275 s and 2.8–3.2 GB. With the 433,739 false findings removed, the old finding list equals the new one exactly.
+
+**Not changed, still open:**
+- **Know before installing:** large idle domains used to fail within seconds and will now run to completion (about 11 and 17 minutes on two of them), holding that domain's lock throughout, including during the nightly Refresh.
+- A full audit still takes minutes (about 4.5 and 11 on the two databases). Scheduled Refresh blocks reads for that whole time, and default `status` holds the owner's anchor lock. This is the likely cause of an owner looking unresponsive; it was not observed directly.
+- Both long-running services do background work over idle managed domains. A request for a domain the other process holds at that moment gets `database_busy` immediately.
+- The checkpoint "buffer pool is full" warnings in the owner log come from an earlier build and were not reproduced or explained here.
+- Sources reported `source_changed` need an explicit rescan.
+- One database holds a Dropbox access token with no refresh token. Dropbox access tokens are short-lived, so expiry is the likely cause (inferred); it needs access provisioned again.
+
+**Probe note.** Auditing private raw GitHub sources needs the owner's `JITK_LADYBUG_REMOTE_HOSTS`. Without it they all read as `source_inaccessible`, which says nothing about the database.
+
+### Follow-up — live logs, warm owner and nightly Refresh (2026-12-07)
+
+JITK retrieval led to the 0.6.30 connection-lifetime lesson and the 2026-12-01 status-audit lesson; both were checked against current source. Every `COPY` caller still runs inside a scoped bulk transaction.
+
+- **Observed in the two owner logs** (named by log file hash prefix): every scheduled Refresh line found is `unknown` / `unknown_outcome` (`0dcf`: 6; `4f00`: 5). Those lines have no `failure=` field, so they come from earlier builds and their cause is not recorded. `status` and `maintain` failures with `phase=audit_snapshot category=native_buffer_pool_exhausted` appear at `0dcf` lines 35214 and 35231 and `4f00` lines 4546, 4597, 4614 and 4623. The log does not name the database.
+- **Checkpoint "buffer pool is full" warnings** (`0dcf` lines 8895–9045, WAL 134–143 MB) are interleaved with a message the installed build no longer prints, so an earlier build wrote them. On a disposable copy, 476 real Touch 1 steps with this code checkpointed twice at the 128 MB threshold without a warning. Not reproduced; root cause still unknown, and nothing here changes that path.
+- **Warm owner:** after those steps, in the same process, the full audit completed: 521,710 records, only `source_changed` (57,874), 123 s, about 2 GB peak resident memory. An audit with concurrent search traffic was not tested.
+- **Applied:** a failed or unrunnable idle-domain Refresh was logged only at INFO with no database name. It is now a warning with database, outcome and error code. With two owners sweeping the same idle domains, expect `database_busy` warnings; they are accurate.
+
+**Also open:**
+- A Refresh that fails while reading for the audit has written nothing, yet reports `unknown_outcome` ("reconcile before retry"). Changing intent and receipt semantics was left out of this change.
+- Profile backfill retries an inaccessible source at a fixed interval and logs it as newly blocked each time; only `source_changed` backs off.
+
+
+### 2026-12-07 — Operator interruption is a native lifecycle acceptance test
+
+A physical Knowledge overwrite of 191 reference locators succeeded; the operator interrupted the independent intake after 63 printed completions (64 admitted on readback). A repeat using the old inventory correctly refused a second reset, but the native owner could not recover the 127 absent registrations without agent reconstruction. Eleven further sources were admitted via MCP with no failures (75 total). Two original locators were inaccessible on the Mac despite the exact GitHub revision being readable to an authorized GitHub connector. No source copy or substituted payload is a repair. A physical refresh must record the complete authorized source identity set *before* starting admission. The existing owner resumes using native receipts, preserves failed registrations and discloses backoff; ordinary unregistered sources are never inferred. Repeat maintenance resumes, not reinstalls or resets. See `REBUILD-RECOVERY-HANDOFF.md` for reproducible acceptance and live limitations.
+
+## 0.6.34rc4 — proximity profile input without the source path (2026-12-07)
+
+Follow-up to the rc2 finding "proximity inputs include the source path". Applied here.
+
+- **Defect (measured, real native fixtures).** `expected_profiles` built `ngramVec` and `semanticVec` from `knowledge_input(r)`, which starts with the source key. On short units the path tokens dominated both profiles. For "chaos monkey agents":
+  - the operator's two real files (a personas file and an agent file from a private repository, measured on a local copy, not committed): base `88e9aad` gives 0/10 persona passages in the semantic and in the n-gram top 10; this change gives 8/10 semantic and 10/10 n-gram;
+  - committed made-up fixture that reproduces the same condition (`tests/fixtures/path-crowding`): base gives 0/10 semantic and 1/10 n-gram; this change gives 9/10 semantic and 5/10 n-gram;
+  - 42-source private fixture: base 0/10 for both; this change gives 7/10 semantic and 1/10 n-gram. The n-gram top 10 now spreads over skills documents instead of one path.
+- **Applied.** Only the n-gram and semantic profile input changed: `profile_input(r)` is `knowledge_input(r)` without its leading source key. `knowledge_input`, the legacy `vec` and the `vector_profile_mismatch` audit are unchanged, so no legacy record is flagged. Query-side encoding was already the raw query text through the same encoders, so it needed no change.
+- **Versioned, self-healing.** The binding `candidateInput` became `pi2:` + `logicalHash`. One native predicate (`BOUND`) is shared by search scope, coverage and backfill; `publish_rows` writes and compares the new marker.
+  - A previous-version profile is never searched, so old and new profiles are never mixed.
+  - `profile_coverage` reports it in `stale_profiles`, with the subset in `stale_input_version`.
+  - The existing backfill re-derives it.
+  - With the model unavailable, a v1 semantic vector is dropped rather than carried into the new binding.
+- **Lesson: a version change is a coverage condition, not corruption.** Returning `candidate_profile_stale` for previous-version bindings would have put every existing profile (about 380k) into maintain as a physical fault: the same mass-flag problem that made changing `knowledge_input` unacceptable. `audit_profiles` treats a binding equal to the record's `logicalHash` as pending migration. Any other mismatch remains `candidate_profile_stale`.
+- **Checked, not a problem.** Units whose only content was their path never had profiles: `record_vector_candidate` already excludes them. Coverage on the 42-source fixture is identical before and after (2,087 available, 57,122 assessed without a vector, per method). The 32 KiB input cap now measures the shorter input.
+- **Cost disclosed, not deployed.** About 380k existing live profiles must pass through the backfill. It runs behind about 603k pending Touch 1 positions, which are derived at v2 once. It re-reads or re-downloads each source's original. The fixture rate of about 31–46 positions per second, which is dominated by `Kit.get` record unpacking, suggests roughly 2.3–3.4 hours of owner CPU; the live rate is unmeasured. During migration, semantic and n-gram results shrink in unmigrated domains and say so in coverage.
+- **Tests.** `tests/test_profile_input_version.py` uses real native databases, made-up originals that reproduce the condition, and the pinned local model. It fails on `88e9aad` with `('semantic_vector', 0, 10)` and passes here. It also rebuilds v1 state exactly as the unversioned code derived it, then checks stale reporting, exclusion, maintain health, re-derivation with and without the model, and equality with a fresh v2 derivation. A separate manual check, on the local copy of the two real files, built a database with the base code and opened it with this code:
+  - before backfill: 554 of 554 bindings stale by version and 0 hits;
+  - maintain `ok`;
+  - backfill took 11.9 s;
+  - after backfill: 0 stale, 8/10 semantic and 10/10 n-gram persona hits, maintain `ok`.
+
+## 0.6.34rc4 — consolidated release: where the three changes meet (2026-12-08)
+
+The audit, rebuild-recovery and profile-input changes were each reviewed alone. Combining them, and running them on copies of the live databases, showed problems none of them showed separately. Applied in this release:
+
+- **Refresh blocked every read.** Scheduled and explicit `apply:true` maintenance held the exclusive read gate for the whole audit. Readiness probes still answered, so the service looked healthy while every search waited. The gate is now taken only around the writes.
+- **One failing rebuild source could stop all background work.** A native memory error is not an access error, so it escaped without a backoff and the same source ran again ahead of Touch 1. Any failure now backs the source off.
+- **Re-derivation waited behind the Touch 1 queue**, and ran at about 1 position per second on a large source because every record re-parsed that source. It now takes a regular turn and parses each source once (487 per second measured).
+- **Refresh could not finish once the audit worked.** With 202,014 `source_changed` findings, comparing the before and after lists was quadratic, then saving every finding several times over in the operation receipt exhausted memory and left the outcome unknown. Neither was visible while the audit itself still failed. The comparison now uses a set, and results list at most 500 findings with counts for all of them.
+- **Observed, not fixed:** a native out-of-memory failure on the very first admission into an empty database made later admissions in that process fail until it was reopened. Seen with a 64 MB test buffer pool; the managed default is 1 GB.
 ### 0.6.34rc3 — closeout record (2026-12-08)
 
 - **Merged:** PR #14 into `main` as `d3c74d4` on 2026-12-07. It includes the naming and copied-database maintainer (`e8f5d92`), the two review-thread fixes (`0577f53`: background hybrid keeps the scan publication gate; routed status reads the idle domain's persistent worker) and the independent merge-review corrections (`c2036b2`).
@@ -351,3 +425,11 @@ These are confirmed from code and live owner evidence. Applied without resets, n
 - With candidate verification, lexical, fuzzy and token methods have little to match on reference sources. After the rc4 profile input change, semantic and n-gram methods returned nothing on the copy until profiles were re-derived.
 
 **Open, not fixed:** status and source listing stayed unanswered for minutes on a disposable rc4 server after rebuild, kill and restart. The follow-up investigation stopped before reporting.
+
+### Independent rc5 consolidation review (2026-12-08)
+
+This supersedes the open-release state and the prior profile-exclusion and destructive rebuild decisions above. #19 has been incorporated alongside #15–18. New physical refreshes stage and validate all admissions and reconciliation before publication; they retain accepted findings (including retained anchors), resonance observations and durable deferrals. A blocked source leaves the original database unchanged. Previously published recovery intents still resume. On disposable native databases, both the missing-source refusal and successful preservation were tested.
+
+Valid previous-input vectors remain qualified migration leads. In mixed migration, each input version is ordered independently and combined by reciprocal rank; raw native similarity scores and version are exposed separately. Previous binding is not a corruption condition. Backfill retains its normal convergence and the new path-crowding fixture still ranks the intended passages. A real TLS test verifies parallel ranked reads against the sequential implementation at the same bounds, including changed and inaccessible sources and zero acquisition during candidate hybrid.
+
+The parallel read improvement does not eliminate default ranked corpus acquisition. The previously observed live-size server hang and reference Get failure are not claimed fixed. A missing original is an access/currency fact, not by itself corruption. No live installation, database reset or throughput claim is part of this review.

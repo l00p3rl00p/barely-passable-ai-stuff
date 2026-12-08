@@ -19,7 +19,7 @@ Choose **1 — Upgrade (preserve existing databases and configuration)**. Use it
 |---|---|
 | 1. Upgrade | Keep knowledge, originals, configuration, default and existing owner policy. |
 | 2. Overwrite | Empty the selected database after a recovery inventory. |
-| 3. Refresh | Rebuild the selected database from its registered originals; failed rebuild preserves the old database. |
+| 3. Refresh | Stage a fresh native database from all source registrations and preserve durable knowledge. Publish only after re-admission and reconciliation succeed; inaccessible sources leave the original database unchanged. Not part of an ordinary upgrade. |
 | 4. Complete Clean Build | Remove all Ladybug installation state, databases, credentials and registrations, then install; requires explicit interactive confirmation. Keep originals outside the installation directory. |
 | 5. Exit | No installation changes. |
 
@@ -35,6 +35,25 @@ uvx --python 3.12 --from 'git+https://github.com/l00p3rl00p/barely-passable-ai-s
 
 An exact commit can optionally be inserted after `.git@`. No pin is necessary for ordinary use. This is direct package execution, not a second managed installer or a published registry name. It does not itself configure native owners, extractor, PDFium or IDE skills; use the standard installer above for complete managed setup and avoid a second direct connection to an active database.
 
+
+
+### Rebuild one database without reinstalling
+
+Use an explicitly selected existing database, in the local authorized owner context:
+
+```bash
+JITK_DB=jitk-knowledge jitk-ladybug rebuild-database --confirm
+```
+
+This is a maintenance operation, not installation: stop only the selected owner, capture its source-only inventory, stage a fresh physical database from every exact locator, preserve accepted findings, resonance and durable deferrals, and atomically replace only after all source receipts and reconciliation succeed. If a source is blocked, the old database remains unchanged. No original bytes or database backup are copied. For an already-published pending recovery intent, resume the existing owner rather than wiping it again. In that recovery mode the native owner takes one source per step independently of the client, and blocked sources are retained and retried with a five-minute backoff. Successful source receipts and completed reconciliation are the completion authority. `list_sources_ladybug` exposes registered pending sources and `status_ladybug` summary/audit includes `deterministic_enrichment.source_rebuild` (requested, admitted, pending, blocked). Routine maintenance does not admit arbitrary new sources. Only an explicitly authorized native rebuild intent permits these admissions. Explicit source deletion cancels its pending rebuild authorization. No new worker process or sidecar knowledge store is involved.
+
+To recover a pre-0.6.34rc4 interrupted physical overwrite from its exact source-only inventory, without resetting already admitted KPs:
+
+```bash
+JITK_DB=jitk-knowledge jitk-ladybug rebuild-database --confirm --resume-inventory /path/to/exact-source-inventory.bak
+```
+
+The command validates database, authority, source root, and existing source bindings against that inventory before scheduling. An incomplete or mismatched inventory is refused. The native owner retains progress across client interruption and service restart. A source-access failure is not evidence of a missing original or database corruption. Verify completion separately from service readiness; a rebuild with blocked sources is incomplete, not success.
 
 ### Ordinary internal MCP upgrade and tool refresh
 
@@ -266,6 +285,32 @@ The failure envelope carries `data.failure` with `phase`, `exception` and `categ
 5. Read `errors[].code`, including `name_in_use` and `database_busy`, rather than treating a non-completed envelope as empty.
 Client-catalog refresh and live acceptance are separate from this native code merge. A running hybrid job cursor resumes the same job; completed hybrid results are bounded to the requested limit and do not have a second result page. Ranked snapshots continue to support ready-page cursors.
 
+### Proximity profile input v2 (no source path) — 0.6.34rc4
+
+This release supersedes the version in step 3 above: `capabilities_ladybug` should report `0.6.34rc4`.
+
+**What changed.** The `ngram_vector` and `semantic_vector` profiles are now derived from the unit's name, content and resolved findings. The source key is no longer part of that input (`profile_input = knowledge_input` without its leading source key).
+- **Unchanged:** `knowledge_input`, the legacy `vector` method and its `vector_profile_mismatch` audit, `lexical`, `exact`, `location`, `ranked` and `fuzzy`. Path lookup still works through those methods.
+- **Why:** on short units the path tokens dominated both profiles. For "chaos monkey agents" every semantic top-10 hit came from the one file whose path holds the query words. Now 8 of 10 come from the personas file on a local copy of those two files, 7 of 10 on a 42-source private copy, and 9 of 10 on the committed made-up test fixture.
+
+**Versioning.** The profile binding `candidateInput` is now `pi2:` + `logicalHash` (`PROFILE_MARKER`, `PROFILE_INPUT = ladybug-profile-input-v2-without-source-key`). Profiles written by earlier releases (binding equal to `logicalHash`) are:
+- **available as qualified migration leads** in `ngram_vector` and `semantic_vector` results if the previous binding and encoder space are valid. Rank each input version independently, then combine by reciprocal rank without equating raw similarity scores;
+- **reported** in `status_ladybug` → `data.deterministic_enrichment.proximity_profiles.<method>`. They count in `stale_profiles`, and the new `stale_input_version` gives the previous-version subset and `legacy_available` counts its usable vectors. There is also a limitation line, "bound to a previous profile input". `capabilities_ladybug` profile descriptors carry `profile_input`;
+- **not an integrity fault.** `maintain_ladybug` does not report them; a wrong binding at the current version is still `candidate_profile_stale`;
+- **re-derived automatically** by the existing Touch 1 worker's profile backfill. No command is needed and nothing is reset.
+
+**What to expect after upgrade (measured on copy-on-write copies of the live databases).**
+- About 405k positions in `jitk-knowledge` are previous-version. All go through the backfill, including those that hold no vector, because it re-verifies each record and re-marks its binding.
+- Backfill takes every fourth Touch 1 step while Touch 1 has a queue, and every step otherwise. It does not wait for the queue to empty.
+- Measured: all 405,149 previous-version positions on a copy of `jitk-knowledge` were re-derived in 16.5 minutes by one worker, leaving none stale. The pre-release code managed about 1 per second on a 14,000-unit source because it re-parsed the source for every position.
+- Each source is prepared from its original again: local files are read and remote locators are downloaded. Changed mutable locators block with `source_changed`; their previous profiles remain qualified candidates (not verified evidence) until a scoped `rescan_ladybug`.
+- Until then `ngram_vector` and `semantic_vector` (and hybrid's share from them) return fewer results, and say so in coverage. Other methods are unaffected.
+
+**Check after upgrade.**
+1. `status_ladybug`: `proximity_profiles.ngram_vector.stale_input_version` should be non-zero at first and fall over time. It reaches 0 only after changed sources are rescanned.
+2. `maintain_ladybug` (read-only) must not report `candidate_profile_stale` for previous-version profiles.
+3. Once `stale_input_version` is 0, a semantic search for a known short topic should no longer be dominated by one file whose path contains the query words.
+
 ## 8. Upgrade the native adapter
 
 The canonical [universal extractor](../../languages/rust/extractor/) and [shared serialization](../../languages/rust/serialization/) are bundled in this public repository. The installer builds the exact verified native adapter in a temporary release directory before stopping existing owners or erasing a clean-build installation, then installs the executable. Clean builds use the bundled adapter and reject an explicit executable override before deletion. No private Scratchpad checkout or credentials are required. An explicitly supplied executable via `JITK_LADYBUG_EXTRACTOR` remains supported; the old `JITK_EXTRACTOR_CHECKOUT` override is retired. For source builds directly, run `bash native-adapter/build.sh /absolute/build-directory` from this directory (Cargo dependencies are locked).
@@ -273,3 +318,10 @@ The canonical [universal extractor](../../languages/rust/extractor/) and [shared
 ## 9. Verify a release
 
 Normal install checks identity and actual native MCP where selected. For full target acceptance: verify the exact intended package/owners, gateway authentication, named scope inventory, original evidence, fresh audit completion, representative simultaneous intake/retrieval and operation recovery. Do not claim a full SDF pass from installation, unit tests or a successful read. The [release record](../../RELEASE-1.md) and [ORT](ORT_REPORT.md) hold current evidence, known limitations and prior results. For actual private-provider acceptance the existing opt-in [test script](tests/test_private_dropbox_live.py) admits a deliberately selected authorized source; use actual owner/locator, not fixture substitution.
+
+### Reading audit results
+
+- `source_changed` and `source_inaccessible` describe the original, not the database. Rescan the source, or fix its access, in the owner's environment.
+- A full `status` or `maintain` can take minutes on a large database. Use `status` with `mode:"summary"` for a quick check.
+- `native_buffer_pool_exhausted` is a memory limit, not corruption.
+- Since 0.6.34rc4 `maintain` and the full `status` list at most 500 findings and repairs; `finding_counts`, `issue_total`, `repair_total` and `verification.remaining_total` cover all of them.
