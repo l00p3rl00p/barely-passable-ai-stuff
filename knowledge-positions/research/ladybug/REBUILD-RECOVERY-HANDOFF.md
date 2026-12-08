@@ -39,3 +39,7 @@ Validate the actual inventory and current native source bindings first. The comm
 Future ordinary rebuild (not for the current partial recovery): `JITK_DB=jitk-knowledge jitk-ladybug rebuild-database --confirm`.
 
 **Out of scope:** PR #14 search/ranking/routing improvements and semantic path-word crowding; audit buffer-pool exhaustion; changing provider credentials; Agent Gateway; reinstallation or other databases. No redesign of the knowledge model.
+
+## Status at 0.6.34rc4 (2026-12-08)
+
+Reviewed and merged into the consolidated rc4 release. The positive real-extractor test passed with the adapter built from this release. Real remote reference-only recovery on the operator's machine was **not** run. The "Operator recovery" counts above describe 2026-12-07; check the live inventory before using that command.

@@ -19,7 +19,7 @@ Choose **1 — Upgrade (preserve existing databases and configuration)**. Use it
 |---|---|
 | 1. Upgrade | Keep knowledge, originals, configuration, default and existing owner policy. |
 | 2. Overwrite | Empty the selected database after a recovery inventory. |
-| 3. Refresh | Publish a fresh native database with all source registrations and a durable rebuild intent, then resume admission in the owner. Individual inaccessible sources remain pending. |
+| 3. Refresh | Publish a fresh native database with all source registrations and a durable rebuild intent, then resume admission in the owner. Individual inaccessible sources remain pending. **Knowledge is partial until re-admission finishes.** Not part of an ordinary upgrade. |
 | 4. Complete Clean Build | Remove all Ladybug installation state, databases, credentials and registrations, then install; requires explicit interactive confirmation. Keep originals outside the installation directory. |
 | 5. Exit | No installation changes. |
 
@@ -294,20 +294,19 @@ This release supersedes the version in step 3 above: `capabilities_ladybug` shou
 - **Why:** on short units the path tokens dominated both profiles. For "chaos monkey agents" every semantic top-10 hit came from `agent/agents/red-team-agent.md`. Now 8 of 10 come from the personas file on a local copy of those two files, 7 of 10 on the 42-source `jitk/release-assurance` copy, and 9 of 10 on the committed made-up test fixture.
 
 **Versioning.** The profile binding `candidateInput` is now `pi2:` + `logicalHash` (`PROFILE_MARKER`, `PROFILE_INPUT = ladybug-profile-input-v2-without-source-key`). Profiles written by earlier releases (binding equal to `logicalHash`) are:
-- **excluded** from `ngram_vector` and `semantic_vector` results, so old and new profiles are never ranked together;
+- **still searched** by `ngram_vector` and `semantic_vector` until each is re-derived, so retrieval does not empty on upgrade. Old and new profiles of the same encoder are ranked together during that window;
 - **reported** in `status_ladybug` → `data.deterministic_enrichment.proximity_profiles.<method>`. They count in `stale_profiles`, and the new `stale_input_version` gives the previous-version subset. There is also a limitation line, "bound to a previous profile input". `capabilities_ladybug` profile descriptors carry `profile_input`;
 - **not an integrity fault.** `maintain_ladybug` does not report them; a wrong binding at the current version is still `candidate_profile_stale`;
 - **re-derived automatically** by the existing Touch 1 worker's profile backfill. No command is needed and nothing is reset.
 
-**Cost and what to expect after upgrade (estimated, not measured live).**
-- About 380k existing profiles on the live owners are previous-version. Every one goes through the backfill, including those that hold no vector, because the backfill re-verifies each record and re-marks its binding.
-- Backfill runs only when no Touch 1 work is pending outside blocked sources. The about 603k pending positions are derived at v2 directly, once; they are not processed twice. So the 380k migration waits behind them.
-- Measured backfill rate on the fixture: about 31–46 positions per second in one worker. Most of that time goes to reading and unpacking each record (`Kit.get`), not encoding. At that rate, 380k positions need roughly 2.3–3.4 hours of owner CPU. Larger records and sources may be slower; the live rate is not measured.
-- Each backfilled source is prepared from its original again: local files are read and remote locators are downloaded. Mutable locators that changed upstream block with `source_changed` (same backoff as Touch 1). Their profiles stay excluded until the operator runs a scoped `rescan_ladybug`.
-- Until a domain is migrated, `ngram_vector` and `semantic_vector` return fewer or no results there, and every search reports the coverage limitation. The other methods are unaffected.
+**What to expect after upgrade (measured on copy-on-write copies of the live databases).**
+- About 405k positions in `jitk-knowledge` are previous-version. All go through the backfill, including those that hold no vector, because it re-verifies each record and re-marks its binding.
+- Backfill takes every fourth Touch 1 step while Touch 1 has a queue, and every step otherwise. It does not wait for the queue to empty.
+- Measured: 487 positions per second (73,559 in 151 s, one worker, peak memory 1.0 GB). The pre-release code managed about 1 per second on a 14,000-unit source because it re-parsed the source for every position.
+- Each source is prepared from its original again: local files are read and remote locators are downloaded. Changed mutable locators block with `source_changed`; their old profiles keep serving until a scoped `rescan_ladybug`.
 
 **Check after upgrade.**
-1. `status_ladybug`: `proximity_profiles.ngram_vector.stale_input_version` should be non-zero at first and fall to 0 over time.
+1. `status_ladybug`: `proximity_profiles.ngram_vector.stale_input_version` should be non-zero at first and fall over time. It reaches 0 only after changed sources are rescanned.
 2. `maintain_ladybug` (read-only) must not report `candidate_profile_stale` for previous-version profiles.
 3. Once `stale_input_version` is 0, a semantic search for a known short topic should no longer be dominated by one file whose path contains the query words.
 

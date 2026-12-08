@@ -540,7 +540,7 @@ class Workspace:
                     if result['state']!='working': result=worker.step(kit)
                     if result['state']=='working': return {**result,'domain':name}
                     # Free the prepared original while the domain is idle.
-                    worker.context=None
+                    worker.context=None; worker.profile_context=None
                     # A NEW failure leaves other pending sources to try at once
                     # (the failed one is now skipped by this domain's Worker);
                     # only a domain with nothing outside its skips waits 60 s.

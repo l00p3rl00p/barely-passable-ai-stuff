@@ -377,7 +377,7 @@ A physical Knowledge overwrite of 191 reference locators succeeded; the operator
 Follow-up to the rc2 finding "proximity inputs include the source path". Applied here.
 
 - **Defect (measured, real native fixtures).** `expected_profiles` built `ngramVec` and `semanticVec` from `knowledge_input(r)`, which starts with the source key. On short units the path tokens dominated both profiles. For "chaos monkey agents":
-  - the operator's two real files (`personas/mcp-test-personas.md` and `agent/agents/red-team-agent.md` from `quatrus-scratchpad@c6c428b`, measured on a local copy, not committed): base `88e9aad` gives 0/10 persona passages in the semantic and in the n-gram top 10; this change gives 8/10 semantic and 10/10 n-gram;
+  - the operator's two real files (a personas file and an agent file from a private repository, measured on a local copy, not committed): base `88e9aad` gives 0/10 persona passages in the semantic and in the n-gram top 10; this change gives 8/10 semantic and 10/10 n-gram;
   - committed made-up fixture that reproduces the same condition (`tests/fixtures/path-crowding`): base gives 0/10 semantic and 1/10 n-gram; this change gives 9/10 semantic and 5/10 n-gram;
   - 42-source `jitk/release-assurance` fixture: base 0/10 for both; this change gives 7/10 semantic and 1/10 n-gram. The n-gram top 10 now spreads over skills documents instead of one path.
 - **Applied.** Only the n-gram and semantic profile input changed: `profile_input(r)` is `knowledge_input(r)` without its leading source key. `knowledge_input`, the legacy `vec` and the `vector_profile_mismatch` audit are unchanged, so no legacy record is flagged. Query-side encoding was already the raw query text through the same encoders, so it needed no change.
@@ -394,3 +394,13 @@ Follow-up to the rc2 finding "proximity inputs include the source path". Applied
   - maintain `ok`;
   - backfill took 11.9 s;
   - after backfill: 0 stale, 8/10 semantic and 10/10 n-gram persona hits, maintain `ok`.
+
+## 0.6.34rc4 — consolidated release: where the three changes meet (2026-12-08)
+
+The audit, rebuild-recovery and profile-input changes were each reviewed alone. Combining them, and running them on copies of the live databases, showed problems none of them showed separately. Applied in this release:
+
+- **Refresh blocked every read.** Scheduled and explicit `apply:true` maintenance held the exclusive read gate for the whole audit. Readiness probes still answered, so the service looked healthy while every search waited. The gate is now taken only around the writes.
+- **One failing rebuild source could stop all background work.** A native memory error is not an access error, so it escaped without a backoff and the same source ran again ahead of Touch 1. Any failure now backs the source off.
+- **The profile change emptied n-gram and semantic search until re-derivation.** This supersedes "never searched" above: previous-input profiles keep serving until each is re-derived.
+- **Re-derivation waited behind the Touch 1 queue**, and ran at about 1 position per second on a large source because every record re-parsed that source. It now takes a regular turn and parses each source once (487 per second measured).
+- **Observed, not fixed:** a native out-of-memory failure on the very first admission into an empty database made later admissions in that process fail until it was reopened. Seen with a 64 MB test buffer pool; the managed default is 1 GB.

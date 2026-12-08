@@ -19,6 +19,8 @@ DEFERRED='explicit-reset'
 BATCH=256
 # Existing per-source retry interval for a failed source preparation.
 RETRY_SECONDS=60
+# One step in this many goes to profile backfill while Touch 1 has work.
+PROFILE_TURN=4
 # source_changed re-verification backs off exponentially (60 s doubling) up
 # to this ceiling: a reverted original still self-heals, without re-reading a
 # known-changed original every minute.
@@ -146,6 +148,11 @@ class Worker:
     """Owned by the existing MCP process; no independent DB connection."""
     def __init__(self):
         self.context=None
+        # Profile backfill keeps its own prepared original, so alternating with
+        # Touch 1 does not re-read and re-parse a source on every turn.
+        self.profile_context=None
+        self.turn=0
+        self.profile_idle_until=0
         # key -> monotonic retry time; also the skip list for both queries.
         self.blocked={}
         # key -> {'code','stage','version'}: why each source is skipped.
@@ -164,7 +171,7 @@ class Worker:
         full download and parse every minute. An explicit rescan that
         publishes a new admitted version releases the skip immediately.
         """
-        self.context=None
+        self.context=None; self.profile_context=None
         n=self.attempts.get((key,version,code),0)
         self.attempts[(key,version,code)]=n+1
         delay=min(RETRY_SECONDS*2**n,MAX_RETRY_SECONDS) if code=='source_changed' else RETRY_SECONDS
@@ -208,15 +215,41 @@ class Worker:
             raise ValueError('incomplete_admission')
         return {'key':key,'version':version,'ref':ref,'file_identity':k.file_identity,'raw':raw,'units':{u['key']:u for u in units},
                 'groups':targets(obs,units[1:]),'parser':obs['parser'],'text_output':text_output and obs['parser']!='opaque'}
+    def profile_step(self,k):
+        """One backfill batch; None when no profile work is available."""
+        from proximity_candidates import backfill
+        added=backfill(k,self)
+        if not added:
+            # Looking costs a table scan: do not repeat it on every turn.
+            self.profile_context=None
+            self.profile_idle_until=monotonic()+RETRY_SECONDS
+            return None
+        # Migration is derived-access work, not another canonical Touch 1
+        # assessment. A blocked source is excluded on the next step so healthy
+        # sources still get their turn.
+        self.last={'state':'working','assessed':0,'changed':0,'no_op':0,'llm_calls':0,
+                   'candidate_profiles':max(0,added),'candidate_blocked':int(added<0),
+                   'blocked_sources':len(self.blocked),'groups':0,'vectors':0,
+                   'blocked':self.blocked_summary()}
+        if added<0 and self.newly_blocked:
+            self.last.update(error=self.newly_blocked['code'],newly_blocked=self.newly_blocked)
+        self.newly_blocked=None
+        return self.last
     def step(self,k):
         from jitk_ladybug import identity, sha, dump, deterministic_proximity
         k.verify_file_identity()
         if cooperative_pending(k) is not None:
             # Discard any prepared source context across the intake boundary.
-            self.context=None
+            self.context=None; self.profile_context=None
             self.last={'state':'intake_pending','assessed':0,'changed':0,'no_op':0,'llm_calls':0}
             return self.last
         self.expire_blocks(k)
+        # Every PROFILE_TURN-th step serves profile backfill first, so
+        # re-derivation progresses while a long Touch 1 queue drains.
+        self.turn+=1
+        if self.turn%PROFILE_TURN==0 and monotonic()>=self.profile_idle_until:
+            done=self.profile_step(k)
+            if done: return done
         params={'rule':RULE,'deferred':DEFERRED,'skip':list(self.blocked)}
         row=[]
         if self.context is not None and self.context['file_identity']==k.file_identity:
@@ -224,21 +257,9 @@ class Worker:
         if not row:
             row=k.q('MATCH (n:JItem) WHERE '+PENDING+' AND NOT n.sourceKey IN $skip RETURN n.sourceKey,n.version,n.nativeId LIMIT 1',**params)
         if not row:
-            from proximity_candidates import backfill
-            added=backfill(k,self)
-            if added:
-                # Migration is derived-access work, not another canonical
-                # Touch 1 assessment. A blocked source is excluded on the
-                # next step so healthy sources still get their turn.
-                self.last={'state':'working','assessed':0,'changed':0,'no_op':0,'llm_calls':0,
-                           'candidate_profiles':max(0,added),'candidate_blocked':int(added<0),
-                           'blocked_sources':len(self.blocked),'groups':0,'vectors':0,
-                           'blocked':self.blocked_summary()}
-                if added<0 and self.newly_blocked:
-                    self.last.update(error=self.newly_blocked['code'],newly_blocked=self.newly_blocked)
-                self.newly_blocked=None
-                return self.last
-            self.context=None
+            done=self.profile_step(k)
+            if done: return done
+            self.context=None; self.profile_context=None
             self.last={'state':'blocked' if self.blocked else 'idle','assessed':0,'changed':0,'no_op':0,'llm_calls':0,'blocked_sources':len(self.blocked),'blocked':self.blocked_summary()}
             return self.last
         key,version,ref=row[0]

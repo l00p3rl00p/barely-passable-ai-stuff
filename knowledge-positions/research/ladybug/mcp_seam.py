@@ -9,7 +9,7 @@ from threading import RLock
 from time import monotonic
 from retrieval_metrics import RetrievalMetrics, OUTCOMES as FEEDBACK_OUTCOMES
 from contextvars import ContextVar
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 import jsonschema
@@ -360,6 +360,18 @@ class Seam:
         # prevents a continuous stream of new reads from starving a reset.
         async with self.sdk_read_gate, self.sdk_read_slots, self.sdk_read_slots, self.sdk_receipt_slot:
             yield
+    def invoke_maintain(self,args):
+        """Refresh on a native worker thread; readers drain only while it writes."""
+        from anyio import from_thread
+        @contextmanager
+        def write_gate():
+            gate=self.exclusive_reads()
+            from_thread.run(gate.__aenter__)
+            try: yield
+            finally: from_thread.run(gate.__aexit__,None,None,None)
+        kit=self._owner_kit; kit.write_gate=write_gate
+        try: return self.invoke('maintain',args)
+        finally: kit.write_gate=None
     def invoke_snapshot(self,op,args):
         try:
             with self._owner_kit.read_snapshot() as reader:
@@ -928,6 +940,8 @@ class Seam:
                     result=await native_worker(self.invoke,op,args)
             elif op=='status' or op=='maintain' and isinstance(args,dict) and not args.get('apply',False):
                 result=await native_worker(self.invoke,op,args)
+            elif op=='maintain':
+                result=await native_worker(self.invoke_maintain,args)
             else:
                 async with self.exclusive_reads():
                     result=await native_worker(self.invoke,op,args)
@@ -1668,8 +1682,12 @@ async def owner_touch1(kit,seam):
                 # A Touch 1 batch already publishes its complete delta in one
                 # native transaction. Read snapshots can see either committed
                 # state; the worker still serializes with every other mutation.
-                from rebuild_recovery import step as rebuild_step
-                result=await native_worker(rebuild_step,kit)
+                from rebuild_recovery import step as rebuild_step, active as rebuild_active
+                result={'state':'idle'}
+                if await native_worker(rebuild_active,kit):
+                    # A rebuild admission finalizes links like any other scan.
+                    async with seam.sdk_publication_gate.shared():
+                        result=await native_worker(rebuild_step,kit)
                 if result['state']!='working':
                     result=await native_worker(seam.touch1_worker.step,kit)
             new=result.get('newly_blocked')
@@ -1726,8 +1744,7 @@ async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
         if not first:
             try:
                 async with seam.sdk_anchor_lock:
-                    async with seam.exclusive_reads():
-                        result=await native_worker(seam.invoke,'maintain',{'scope':seam.project(),'apply':True})
+                    result=await native_worker(seam.invoke_maintain,{'scope':seam.project(),'apply':True})
                 data=result.get('data',{})
                 if result['outcome']!='completed' or not data.get('verification',{}).get('valid'):
                     log.warning('Scheduled JITK Refresh: %s; remaining=%s; errors=%s; failure=%s',result['outcome'],

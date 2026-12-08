@@ -27,6 +27,10 @@ PROFILE_MARKER = "pi2:"
 # Native predicate; every query using it passes profile_marker=PROFILE_MARKER.
 BOUND = "n.candidateInput=concat($profile_marker,n.logicalHash)"
 
+# Search also serves the previous input version of the same logical record, so
+# upgrading does not empty n-gram and semantic retrieval while backfill runs.
+SEARCHABLE = "("+BOUND+" OR n.candidateInput=n.logicalHash)"
+
 def profile_binding(digest):
     return PROFILE_MARKER+digest
 
@@ -171,7 +175,7 @@ def profile_coverage(k,method,prefix='',kind=None):
         limitations.append('semantic model unavailable; configure pinned local artifact')
     for bucket in ('pending','deferred','stale_profiles'):
         if counts[bucket]: limitations.append(f"{counts[bucket]} active scoped positions {bucket} for {method}")
-    if previous: limitations.append(f"{previous} active scoped positions bound to a previous profile input for {method}; excluded until backfill re-derives them as {PROFILE_INPUT}")
+    if previous: limitations.append(f"{previous} active scoped positions bound to a previous profile input for {method}; still searched until backfill re-derives them as {PROFILE_INPUT}")
     return {**counts,'stale_input_version':previous,'profile_input':PROFILE_INPUT,'limitations':limitations}
 
 def availability(k,method,prefix='',kind=None):
@@ -282,14 +286,24 @@ def backfill(k,worker):
     if not rows: return 0
     key,version,ref=rows[0]
     try:
-        if worker.context is None or worker.context['file_identity']!=k.file_identity or (worker.context['key'],worker.context['version'],worker.context['ref'])!=(key,version,ref):
-            worker.context=worker.prepare(k,key,version,ref)
-        ctx=worker.context
+        ctx=worker.profile_context
+        if ctx is None or ctx['file_identity']!=k.file_identity or (ctx['key'],ctx['version'],ctx['ref'])!=(key,version,ref):
+            ctx=worker.profile_context=worker.prepare(k,key,version,ref)
         params.pop('skip'); params.update(key=key,v=version,ref=ref)
         batch=k.q('MATCH (n:JItem) WHERE '+predicate+' AND n.sourceKey=$key AND n.version=$v AND n.nativeId=$ref RETURN n.id,n.logicalHash,n.unitKey LIMIT '+str(BATCH),**params)
         changes=[]
+        # Unpack the batch with one cache per prepared source. Kit.get rebuilt
+        # the whole source observation for every position (about 1/s on a
+        # 14,000-unit source).
+        from compact_record import SELECT
+        rows=k.q('MATCH (n:JItem) WHERE n.id IN $ids AND n.touch IS NOT NULL RETURN '+SELECT,ids=[i for i,_,_ in batch])
+        cache=ctx.setdefault('unpack_cache',{})
+        records={}
+        for row in rows:
+            r=k.unpack_row(row,cache); records[r['id']]=r
         for i,digest,unit in batch:
-            r=k.get(i)
+            r=records.get(i)
+            if r is None: raise ValueError('corrupt_record')
             u=ctx['units'].get(unit)
             if u is None or u['span']!=r['location']['span'] or u['kind']!=r['kind']:
                 raise ValueError('corrupt_record')

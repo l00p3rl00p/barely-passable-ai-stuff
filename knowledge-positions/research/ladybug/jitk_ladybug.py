@@ -2,7 +2,7 @@
 import fcntl
 import argparse, ast, base64, csv, hashlib, io, json, math, os, re, sys, time
 from pathlib import Path
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from threading import Condition, RLock
 from copy import copy
 from collections import Counter, defaultdict
@@ -1350,10 +1350,11 @@ class Kit:
                 return []
             scope=''
             if method!='vector':
-                # Only profiles bound to this logical record at the current
-                # profile-input version; previous-version profiles never mix.
-                from proximity_candidates import BOUND,PROFILE_MARKER
-                scope=' AND '+BOUND; params['profile_marker']=PROFILE_MARKER
+                # Profiles bound to this logical record. A previous input
+                # version stays searchable until backfill re-derives it;
+                # coverage reports how many are still waiting.
+                from proximity_candidates import SEARCHABLE,PROFILE_MARKER
+                scope=' AND '+SEARCHABLE; params['profile_marker']=PROFILE_MARKER
             if method=='semantic_vector': scope+=' AND n.semanticSpace=$space'; params['space']=space
             # Verify a bounded page of candidates rather than letting stale best
             # hits monopolize the requested result limit.
@@ -1828,7 +1829,9 @@ class Kit:
                                         if verify_access(other,edge['target'],native_group))
         issues=[*problem_issues,*issues,*access_issues,*record_issues]
         if apply:
-            with failure_phase('apply_repairs'):
+            # The audit above runs beside ordinary reads. The owner supplies
+            # write_gate to drain readers for the writes only.
+            with (getattr(self,'write_gate',None) or nullcontext)(), failure_phase('apply_repairs'):
                 if edge_repairs or vector_repairs or profile_repairs:
                     with self.tx(bulk=bool(edge_repairs)):
                         copy_table(self.c,'JEdge',edge_repairs,EDGE_SCHEMA)
@@ -1846,12 +1849,13 @@ class Kit:
                     replay=self.reconcile_lifecycle(self.lifecycle_anchors([key]),retained,[key],[],routine_verified=verified_ids)
                 if edge_repairs or vector_repairs or profile_repairs or replay['relinked_findings'] or replay['deterministic_restored']:
                     self.checkpoint_if_needed(force=True)
-                # A second full audit only proves something when this one wrote.
-                if edge_repairs or vector_repairs or profile_repairs or replaying:
-                    health=self.maintain(scope)
-                else:
-                    health={'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':record_count,'issues':issues,'health':'issues' if issues else 'ok','retained_refresh_deferred':deferred}
-                return {'before':issues,'after':health['issues'],'health':health,**replay}
+            # A second full audit only proves something when this one wrote.
+            # It only reads, so readers are admitted again.
+            if edge_repairs or vector_repairs or profile_repairs or replaying:
+                health=self.maintain(scope)
+            else:
+                health={'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':record_count,'issues':issues,'health':'issues' if issues else 'ok','retained_refresh_deferred':deferred}
+            return {'before':issues,'after':health['issues'],'health':health,**replay}
         return {'target':'ladybug','scope':scope,'checked_at':datetime.now(timezone.utc).isoformat(),'records':record_count,'issues':issues,'health':'issues' if issues else 'ok','retained_refresh_deferred':deferred}
     def storage_status(self):
         self.verify_file_identity()

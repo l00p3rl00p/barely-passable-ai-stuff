@@ -52,6 +52,11 @@ def begin(kit, sources):
     return status(kit)
 
 
+def active(kit):
+    plan = intent(kit)
+    return plan is not None and not plan.get('complete')
+
+
 def status(kit):
     plan = intent(kit)
     if plan is None: return None
@@ -79,6 +84,8 @@ def step(kit, now=None):
         return {'state':'idle'}
     key = next((key for key in pending if plan['blocked'].get(key,{}).get('retry_at',0) <= now), None)
     if key is None: return {'state':'idle'}
+    # Admission keeps originals in the request cache; release them per source.
+    kit.remote_cache.clear(); kit.remote_observation_cache.clear()
     try:
         if key in plan['remote_keys']:
             meta = kit.remote_meta(key)
@@ -93,7 +100,9 @@ def step(kit, now=None):
             result = kit.scan(key)
         if result['status'] not in ('admitted','complete','unchanged') or not kit.q('MATCH (r:JReceipt {sourceKey:$key}) RETURN r.sourceKey',key=key):
             raise ValueError('source_admission_incomplete')
-    except (ValueError, PermissionError, OSError) as error:
+    except Exception as error:
+        # Any failure backs this source off. An escaping error would retry the
+        # same source forever and starve Touch 1, which runs after this step.
         # Never leak provider payloads, secrets or arbitrary exception text.
         details = remote.failure_details(error).get('access',{})
         code = str(error) if str(error) in ('source_inaccessible','source_admission_incomplete','source_changed','version_conflict','invalid rebuild source identity') else 'source_retry_required'
@@ -101,6 +110,7 @@ def step(kit, now=None):
     else:
         plan['blocked'].pop(key,None)
         if len(pending)==1: plan['complete'] = True
+    kit.remote_cache.clear(); kit.remote_observation_cache.clear()
     with kit.tx(): save(kit,plan)
     return {'state':'working','source_key':key}
 
