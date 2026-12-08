@@ -34,7 +34,7 @@ def live_registrations():
     import tomllib
     roots = {'codex':Path.home()/'.codex/config.toml',
              'claude':Path.home()/'.claude.json',
-             'antigravity':Path.home()/'.gemini/antigravity/mcp_config.json'}
+             'antigravity':Path.home()/'.gemini/config/mcp_config.json'}
     rows = {}
     for client, file in roots.items():
         if not file.is_file():
@@ -110,7 +110,6 @@ def create_database(name, root=None):
         kit=Kit(path,None,None); kit.close()
         remember_database(path)
         return {'name': stem, 'created': False}
-    path.parent.mkdir(parents=True, exist_ok=True)
     if root is not None:
         source_root = Path(root).expanduser().resolve(strict=True)
         if not source_root.is_dir():
@@ -136,7 +135,7 @@ def registration_entry(client, name):
     import tomllib
     paths={'codex':Path.home()/'.codex/config.toml',
            'claude':Path.home()/'.claude.json',
-           'antigravity':Path.home()/'.gemini/antigravity/mcp_config.json'}
+           'antigravity':Path.home()/'.gemini/config/mcp_config.json'}
     p=paths[client]
     if not p.is_file():
         return None
@@ -210,7 +209,7 @@ def register_connection(path, client, replace=False, shared_port=None, connectio
         for key, value in env.items(): args += ['-e', key+'='+value]
         args += ['--', str(binary), *launch_args]
     elif client == 'antigravity':
-        p = Path.home() / '.gemini/antigravity/mcp_config.json'
+        p = Path.home() / '.gemini/config/mcp_config.json'
         if replace: p.parent.mkdir(parents=True, exist_ok=True)
         if not p.parent.is_dir(): raise ValueError('Antigravity configuration not found')
         config = json.loads(p.read_text()) if p.exists() else {}
