@@ -323,3 +323,4 @@ Normal install checks identity and actual native MCP where selected. For full ta
 - `source_changed` and `source_inaccessible` describe the original, not the database. Rescan the source, or fix its access, in the owner's environment.
 - A full `status` or `maintain` can take minutes on a large database. Use `status` with `mode:"summary"` for a quick check.
 - `native_buffer_pool_exhausted` is a memory limit, not corruption.
+- Since 0.6.34rc4 `maintain` lists at most 500 findings and repairs; `finding_counts`, `repair_total` and `verification.remaining_total` cover all of them.

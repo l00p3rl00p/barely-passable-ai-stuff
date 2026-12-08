@@ -238,6 +238,9 @@ TOUCH1_INTAKE={'scan','rescan','import_okf','rebuild','reset_knowledge'}
 SNAPSHOT_READS={'get','resolve','search','answer','neighbors','list_sources',
                 'native_observation','native_working_set','export_okf','resonance_activate','verify'}
 
+# Most findings listed per maintenance result; counts always cover all of them.
+FINDING_LIMIT=500
+
 async def native_worker(fn,*args,interrupt_read=False):
     """Do not release an owner/reader permit while its thread is still native."""
     from anyio import CancelScope, to_thread
@@ -1474,11 +1477,22 @@ class Seam:
                 findings=result['before']; remaining=result['after']
                 health=result['health']
                 replay={key:result[key] for key in replay}
-                repairs=[x for x in findings if x not in remaining]
+                # Set lookup: comparing the two lists directly is quadratic and ran for
+                # hours with a few hundred thousand source_changed findings.
+                left={dump(x) for x in remaining}
+                repairs=[x for x in findings if dump(x) not in left]
             else:
                 health=k.maintain()
                 findings=remaining=health['issues']; repairs=[]
-            data={'health':health,'findings':findings,'repairs':repairs,'replay':replay,'verification':{'applied':apply,'remaining':remaining,'valid':not remaining}}
+            # The envelope is also saved as the operation receipt. Hundreds of
+            # thousands of findings, listed several times, exhaust native memory
+            # and leave the outcome unknown: list a bounded sample, count all.
+            counts={}
+            for finding in findings: counts[finding['issue']]=counts.get(finding['issue'],0)+1
+            health={**health,'issues':health['issues'][:FINDING_LIMIT]}
+            data={'health':health,'findings':findings[:FINDING_LIMIT],'repairs':repairs[:FINDING_LIMIT],'replay':replay,
+                  'finding_counts':counts,'repair_total':len(repairs),
+                  'verification':{'applied':apply,'remaining':remaining[:FINDING_LIMIT],'remaining_total':len(remaining),'valid':not remaining}}
             if self.workspace is not None:
                 # Deterministic naming rule for manually copied databases:
                 # report on diagnosis, rename unmanaged copy names only on
@@ -1748,7 +1762,7 @@ async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
                 data=result.get('data',{})
                 if result['outcome']!='completed' or not data.get('verification',{}).get('valid'):
                     log.warning('Scheduled JITK Refresh: %s; remaining=%s; errors=%s; failure=%s',result['outcome'],
-                                len(data.get('verification',{}).get('remaining',[])),
+                                data.get('verification',{}).get('remaining_total'),
                                 [e['code'] for e in result['errors']],data.get('failure'))
                 else:
                     log.info('Scheduled JITK Refresh: checked=%s repaired=%s',data['health']['records'],len(data['repairs']))
@@ -1765,7 +1779,7 @@ async def owner_maintenance(kit,seam,sleep=asyncio.sleep):
                     ok=result.get('outcome')=='completed' and verification.get('valid')
                     log.log(logging.INFO if ok else logging.WARNING,
                             'Scheduled idle domain Refresh: database=%s %s; remaining=%s; errors=%s; failure=%s',
-                            data.get('database'),result.get('outcome'),len(verification.get('remaining',[])),
+                            data.get('database'),result.get('outcome'),verification.get('remaining_total'),
                             [e['code'] for e in result.get('errors',[])],data.get('failure'))
             except Exception:
                 log.exception('Idle domain Refresh failed; manual Refresh remains available')
