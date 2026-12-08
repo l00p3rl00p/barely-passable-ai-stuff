@@ -338,3 +338,16 @@ These are confirmed from code and live owner evidence. Applied without resets, n
 - **Not verified or deployed:** live Mac installation (follows the ordinary KEEP upgrade), the Q JITK client catalog refresh, audit failure root cause and real-corpus performance.
 - **Separate work:** proximity profiles without source paths (PR #17) and database health (PR #16) are open on their own branches; this record does not cover them.
 - The working branch `fix/ladybug-retrieval-operational-recovery` is closed: it was deleted from GitHub after the merge, and the local branch and worktree were removed after this record was pushed.
+
+## 2026-12-08: reference retrieval and open release state
+
+**State.** PRs #15, #16, #17 and #18 are open. `release/ladybug-0.6.34rc4` consolidates #15 to #17. `release/ladybug-0.6.34rc5` is rc4 plus a version bump and parallel web reads in ranked search; it has had no full test run. Neither is merged or installed. #19 was merged into the #16 branch after the consolidation and is **not** in rc4 or rc5.
+
+**Reference retrieval, observed on a copy of a live database and in the code:**
+
+- Reference sources store locators, digests, positions and structure, not the words. Markdown text and heading names are not stored; code symbol names are.
+- Ranked search, which default hybrid includes, reads every remote original on each query. A record lookup for a reference source also reads and reparses its original.
+- The SDF does not require a stored copy of the source. Its example locates a likely source from recorded values and then reads the relevant section. Reading every original per query is an implementation choice, not an SDF requirement.
+- With candidate verification, lexical, fuzzy and token methods have little to match on reference sources. After the rc4 profile input change, semantic and n-gram methods returned nothing on the copy until profiles were re-derived.
+
+**Open, not fixed:** status and source listing stayed unanswered for minutes on a disposable rc4 server after rebuild, kill and restart. The follow-up investigation stopped before reporting.
