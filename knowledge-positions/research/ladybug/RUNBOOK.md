@@ -302,7 +302,7 @@ This release supersedes the version in step 3 above: `capabilities_ladybug` shou
 **What to expect after upgrade (measured on copy-on-write copies of the live databases).**
 - About 405k positions in `jitk-knowledge` are previous-version. All go through the backfill, including those that hold no vector, because it re-verifies each record and re-marks its binding.
 - Backfill takes every fourth Touch 1 step while Touch 1 has a queue, and every step otherwise. It does not wait for the queue to empty.
-- Measured: 487 positions per second (73,559 in 151 s, one worker, peak memory 1.0 GB). The pre-release code managed about 1 per second on a 14,000-unit source because it re-parsed the source for every position.
+- Measured: all 405,149 previous-version positions on a copy of `jitk-knowledge` were re-derived in 16.5 minutes by one worker, leaving none stale. The pre-release code managed about 1 per second on a 14,000-unit source because it re-parsed the source for every position.
 - Each source is prepared from its original again: local files are read and remote locators are downloaded. Changed mutable locators block with `source_changed`; their profiles stay excluded until a scoped `rescan_ladybug`.
 - Until then `ngram_vector` and `semantic_vector` (and hybrid's share from them) return fewer results, and say so in coverage. Other methods are unaffected.
 
@@ -324,4 +324,4 @@ Normal install checks identity and actual native MCP where selected. For full ta
 - `source_changed` and `source_inaccessible` describe the original, not the database. Rescan the source, or fix its access, in the owner's environment.
 - A full `status` or `maintain` can take minutes on a large database. Use `status` with `mode:"summary"` for a quick check.
 - `native_buffer_pool_exhausted` is a memory limit, not corruption.
-- Since 0.6.34rc4 `maintain` lists at most 500 findings and repairs; `finding_counts`, `repair_total` and `verification.remaining_total` cover all of them.
+- Since 0.6.34rc4 `maintain` and the full `status` list at most 500 findings and repairs; `finding_counts`, `issue_total`, `repair_total` and `verification.remaining_total` cover all of them.

@@ -1311,7 +1311,12 @@ class Seam:
                 counts=h.pop('deterministic_enrichment')
                 identity={key:value for key,value in self.identity().items() if key in ('implementation','implementation_version','database','database_binding','sdf_version','sdf_revision')}
                 return done,{'identity':identity,'status':{'mode':'summary','state':'ready','health':'unknown','freshness':{'state':'not_checked'},'checked_at':h['checked_at'],'summary':h},'deterministic_enrichment':counts}
-            h=k.status(); return done,{'identity':self.identity(),'status':{'state':'ready','health':h['health'],'freshness':{'issues':h['issues']},'coverage':{'records':h['records']},'checked_at':h['checked_at'],'maintenance':h},'deterministic_enrichment':h['deterministic_enrichment']}
+            h=k.status()
+            # Same bound as maintain: every finding was 84 MB on a 600k database.
+            counts={}
+            for finding in h['issues']: counts[finding['issue']]=counts.get(finding['issue'],0)+1
+            h={**h,'finding_counts':counts,'issue_total':len(h['issues']),'issues':h['issues'][:FINDING_LIMIT]}
+            return done,{'identity':self.identity(),'status':{'state':'ready','health':h['health'],'freshness':{'issues':h['issues']},'coverage':{'records':h['records']},'checked_at':h['checked_at'],'maintenance':h},'deterministic_enrichment':h['deterministic_enrichment']}
         if op in ('scan','rescan'):
             selections=a.get('sources',[])
             if any(remote.is_remote(x) for x in selections):
