@@ -200,7 +200,7 @@ EXTENSIONS={
  'native_retrieval_feedback':({'event_id':{'type':'string','pattern':'^[a-f0-9]{32}$'},'outcome':{'enum':list(FEEDBACK_OUTCOMES)}},['event_id','outcome'],'Report actual caller use of one retrieval receipt: JITK sufficient, independently verified, or external fallback; no knowledge write'),
  'list_sources':({},[],'List registered native source tags, locators, modes and admission versions without reading sources'),
  'list_databases':({},[],'List exact managed knowledge databases, authorities and availability; use scope.project to select one'),
- 'create_database':({'name':TEXT,'confirm':BOOL},['name','confirm'],'Create one independent named managed knowledge database; does not change default or active binding'),
+ 'create_database':({'name':TEXT,'root':TEXT,'confirm':BOOL},['name','confirm'],'Create one independent named managed knowledge database; optional root binds an existing local directory; does not change default or active binding'),
  'register_database':({'name':TEXT,'client':{'enum':['codex','claude','antigravity']},'confirm':BOOL},['name','client','confirm'],'Register existing local database using its exact filename stem as the MCP name; restart client')}
 LOCAL_MANAGEMENT={'list_databases','create_database','register_database'}
 WORKSPACE_OPERATIONS={'scan','rescan','enrich_deterministic','list_databases','create_database'}
@@ -498,9 +498,9 @@ class Seam:
         rec=self.get(id)
         if not self.active(id): raise Fault('version_conflict','Historical record is inactive; authoritative rescan required')
         return rec
-    def sources(self,selection):
+    def sources(self,selection,*,allow_dirs=False):
         if selection is None: return None
-        out=[]
+        out=[]; directories=[]
         for source in selection:
             if source.startswith('file:'):
                 u=urlparse(source)
@@ -513,18 +513,35 @@ class Seam:
             elif '://' in source: raise Fault('unsupported_adapter','Only local file and approved HTTPS or private Dropbox sources are supported','unsupported')
             try: p=self.k.path(source)
             except ValueError: raise Fault('invalid_scope','Source escapes bound project')
-            if p==self.k.root: raise Fault('invalid_input','An explicit source cannot select the entire project')
-            if p.is_dir(): raise Fault('invalid_input','Explicit sources must identify individual files')
-            key=self.k.key(p)
+            if p==self.k.root:
+                if not allow_dirs: raise Fault('invalid_input','An explicit source cannot select the entire project')
+                key='.'
+                directories.append(key)
+            elif p.is_dir():
+                if not allow_dirs: raise Fault('invalid_input','Explicit sources must identify individual files')
+                key=self.k.key(p)
+                directories.append(key)
+            else:
+                key=self.k.key(p)
             if key in out: raise Fault('invalid_input','Duplicate source locator')
             out.append(key)
+        # An explicit directory and a contained selection would scan the same
+        # source twice and inflate the receipt. Reject before publishing.
+        if any(d!=key and self.k.scope_match(key,[d]) for d in directories for key in out):
+            raise Fault('invalid_input','Overlapping source selections')
         return out
-    def active_index(self,keys=None):
+    def active_index(self,keys=None,*,directories=()):
         # Scope/corruption preflight must not deserialize the projections being repaired.
         condition='n.active=true'
         params={}
         if keys is not None and '.' not in keys:
-            condition+=' AND n.sourceKey IN $keys'; params['keys']=keys
+            params['keys']=keys
+            clauses=['n.sourceKey IN $keys']
+            for i,key in enumerate(directories):
+                param='prefix'+str(i)
+                clauses.append('n.sourceKey STARTS WITH $'+param)
+                params[param]=key+'/'
+            condition+=' AND ('+' OR '.join(clauses)+')'
         return dict(self.k.q('MATCH (n:JItem) WHERE '+condition+' RETURN n.id,n.sourceKey',**params))
     def selected(self,ids=None,sources=None):
         keys=self.sources(sources)
@@ -1268,12 +1285,13 @@ class Seam:
             if op=='create_database':
                 if self.workspace is not None and self.workspace_authorized():
                     from workspace import WorkspaceError
-                    try: r=self.workspace.create(a['name'])
+                    try: r=self.workspace.create(a['name'],root=a.get('root'))
                     except WorkspaceError as e: raise Fault(e.code,str(e),e.outcome) from e
                 else:
                     if dm.named_database(a['name'])[1].exists():
                         raise Fault('name_in_use','Same name blocked: a database named '+a['name'].removesuffix('.lbdb')+' already exists; choose a distinct name','blocked')
-                    r=dm.create_database(a['name'])
+                    try: r=dm.create_database(a['name'],root=a.get('root'))
+                    except (FileNotFoundError,NotADirectoryError,ValueError) as e: raise Fault('invalid_input',str(e)) from e
                 return (done if r['created'] else no),{'receipt':r}
             return done,{'receipt':dm.register_database(a['name'],a['client'],active=k.dbpath)}
         if op=='list_projects': return done,{'projects':[self.project()]}
@@ -1317,12 +1335,13 @@ class Seam:
                 partial=bool(failures or report.get('status')=='partial')
                 return ('partial' if partial else done if admitted or report.get('pruned_records') or report.get('pruned_observations') or report.get('relinked_findings') else no),{'receipt':{'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'sources':rows,'failures':failures,'completion':not partial,**lifecycle}}
             if a.get('source_mode')=='reference': raise Fault('invalid_input','Reference mode requires explicit remote sources')
-            keys=self.sources(a.get('sources')); selections=keys if keys is not None else ['.']
+            keys=self.sources(a.get('sources'),allow_dirs=(op=='scan')); selections=keys if keys is not None else ['.']
             self.check_intake_keys(keys)
-            before=self.active_index(keys)
+            directories=[key for key in selections if key!='.' and k.path(key).is_dir()] if op=='scan' else []
+            before=self.active_index(keys,directories=directories)
             # Preflight explicit selection before any native writes.
             for key in selections:
-                if key!='.' and not k.path(key).is_file() and op=='scan': raise Fault('source_inaccessible','Selected source is absent')
+                if key!='.' and not (k.path(key).is_file() or k.path(key).is_dir()) and op=='scan': raise Fault('source_inaccessible','Selected source is absent')
                 if key!='.' and op=='rescan' and not k.path(key).exists() and key not in before.values(): raise Fault('source_inaccessible','Selected source was never admitted')
             rows=[]; unresolved=[]; relinked=[]; prune={}
             if op=='rescan':
@@ -1332,7 +1351,7 @@ class Seam:
             else:
                 for key in selections: rows.extend(k.scan(key)['results'])
             failures=[r for r in rows if r['status']=='failed']; admitted=sum(r['count'] for r in rows if r['status']=='admitted')
-            after=self.active_index(keys)
+            after=self.active_index(keys,directories=directories)
             receipt={'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'failures':failures,'sources':rows,'changed':sum(r['status']=='admitted' for r in rows),'unchanged':sum(r['status']=='unchanged' for r in rows),'removed':len(before.keys()-after.keys()),'completion':not failures and not unresolved and not prune.get('prune_blocked_sources'),'relinked_findings':sorted(set(relinked)),'unresolved_findings':sorted(set(unresolved)),**prune}
             return ('partial' if failures or unresolved or prune.get('prune_blocked_sources') else no if not admitted and not receipt['removed'] and not relinked and not prune.get('pruned_records') and not prune.get('pruned_observations') else done),{'receipt':receipt}
         if op=='get':
