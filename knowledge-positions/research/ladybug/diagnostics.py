@@ -78,7 +78,7 @@ def enrichment_readout(enrichment):
     """Pending counts, last batch, blocked source keys/codes and profile coverage."""
     if not isinstance(enrichment,dict): return None
     last=enrichment.get("last_batch") or {}
-    profiles={m:{k:v for k,v in (c or {}).items() if k in ("available","assessed_no_vector","pending","deferred","stale_profiles","unavailable")}
+    profiles={m:{k:v for k,v in (c or {}).items() if k in ("available","assessed_no_vector","pending","deferred","stale_profiles","stale_input_version","unavailable")}
               for m,c in (enrichment.get("proximity_profiles") or {}).items()}
     return {"pending":enrichment.get("pending"),"touch_1":enrichment.get("touch_1"),"assessed_noop":enrichment.get("assessed_noop"),
             "last_state":last.get("state"),"last_error":last.get("error"),

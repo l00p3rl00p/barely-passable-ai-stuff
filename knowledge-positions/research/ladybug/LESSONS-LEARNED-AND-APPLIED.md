@@ -371,3 +371,26 @@ JITK retrieval led to the 0.6.30 connection-lifetime lesson and the 2026-12-01 s
 ### 2026-12-07 — Operator interruption is a native lifecycle acceptance test
 
 A physical Knowledge overwrite of 191 reference locators succeeded; the operator interrupted the independent intake after 63 printed completions (64 admitted on readback). A repeat using the old inventory correctly refused a second reset, but the native owner could not recover the 127 absent registrations without agent reconstruction. Eleven further sources were admitted via MCP with no failures (75 total). Two original locators were inaccessible on the Mac despite the exact GitHub revision being readable to an authorized GitHub connector. No source copy or substituted payload is a repair. A physical refresh must record the complete authorized source identity set *before* starting admission. The existing owner resumes using native receipts, preserves failed registrations and discloses backoff; ordinary unregistered sources are never inferred. Repeat maintenance resumes, not reinstalls or resets. See `REBUILD-RECOVERY-HANDOFF.md` for reproducible acceptance and live limitations.
+
+## 0.6.34rc4 — proximity profile input without the source path (2026-12-07)
+
+Follow-up to the rc2 finding "proximity inputs include the source path". Applied here.
+
+- **Defect (measured, real native fixtures).** `expected_profiles` built `ngramVec` and `semanticVec` from `knowledge_input(r)`, which starts with the source key. On short units the path tokens dominated both profiles. For "chaos monkey agents":
+  - the operator's two real files (`personas/mcp-test-personas.md` and `agent/agents/red-team-agent.md` from `quatrus-scratchpad@c6c428b`, measured on a local copy, not committed): base `88e9aad` gives 0/10 persona passages in the semantic and in the n-gram top 10; this change gives 8/10 semantic and 10/10 n-gram;
+  - committed made-up fixture that reproduces the same condition (`tests/fixtures/path-crowding`): base gives 0/10 semantic and 1/10 n-gram; this change gives 9/10 semantic and 5/10 n-gram;
+  - 42-source `jitk/release-assurance` fixture: base 0/10 for both; this change gives 7/10 semantic and 1/10 n-gram. The n-gram top 10 now spreads over skills documents instead of one path.
+- **Applied.** Only the n-gram and semantic profile input changed: `profile_input(r)` is `knowledge_input(r)` without its leading source key. `knowledge_input`, the legacy `vec` and the `vector_profile_mismatch` audit are unchanged, so no legacy record is flagged. Query-side encoding was already the raw query text through the same encoders, so it needed no change.
+- **Versioned, self-healing.** The binding `candidateInput` became `pi2:` + `logicalHash`. One native predicate (`BOUND`) is shared by search scope, coverage and backfill; `publish_rows` writes and compares the new marker.
+  - A previous-version profile is never searched, so old and new profiles are never mixed.
+  - `profile_coverage` reports it in `stale_profiles`, with the subset in `stale_input_version`.
+  - The existing backfill re-derives it.
+  - With the model unavailable, a v1 semantic vector is dropped rather than carried into the new binding.
+- **Lesson: a version change is a coverage condition, not corruption.** Returning `candidate_profile_stale` for previous-version bindings would have put every existing profile (about 380k) into maintain as a physical fault: the same mass-flag problem that made changing `knowledge_input` unacceptable. `audit_profiles` treats a binding equal to the record's `logicalHash` as pending migration. Any other mismatch remains `candidate_profile_stale`.
+- **Checked, not a problem.** Units whose only content was their path never had profiles: `record_vector_candidate` already excludes them. Coverage on the 42-source fixture is identical before and after (2,087 available, 57,122 assessed without a vector, per method). The 32 KiB input cap now measures the shorter input.
+- **Cost disclosed, not deployed.** About 380k existing live profiles must pass through the backfill. It runs behind about 603k pending Touch 1 positions, which are derived at v2 once. It re-reads or re-downloads each source's original. The fixture rate of about 31–46 positions per second, which is dominated by `Kit.get` record unpacking, suggests roughly 2.3–3.4 hours of owner CPU; the live rate is unmeasured. During migration, semantic and n-gram results shrink in unmigrated domains and say so in coverage.
+- **Tests.** `tests/test_profile_input_version.py` uses real native databases, made-up originals that reproduce the condition, and the pinned local model. It fails on `88e9aad` with `('semantic_vector', 0, 10)` and passes here. It also rebuilds v1 state exactly as the unversioned code derived it, then checks stale reporting, exclusion, maintain health, re-derivation with and without the model, and equality with a fresh v2 derivation. A separate manual check, on the local copy of the two real files, built a database with the base code and opened it with this code:
+  - before backfill: 554 of 554 bindings stale by version and 0 hits;
+  - maintain `ok`;
+  - backfill took 11.9 s;
+  - after backfill: 0 stale, 8/10 semantic and 10/10 n-gram persona hits, maintain `ok`.
