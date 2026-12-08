@@ -51,3 +51,9 @@ Native retrieval regression: a successful private-reference admission and exact 
 ### Background Touch 1 guardrails (0.6.25)
 
 Accept Touch 0 before enrichment. Test backlog startup and intake, bounded continuation, prior touch/no-op skip, reference/ingest parity, explicit reset deferral, fail-closed changed/inaccessible original, and exact domain ownership. Verify no new KPs or LLM calls and independent repair of recorded Office groups. Do not treat no-op as a missing vector or source failure as no-op. Preserve Refresh and provenance tests. See `tests/test_touch1_worker.py` and `tests/test_native_retrieval_formats.py --touch1`.
+
+## Independent red team: PR 18, head 098e925 (started 2026-12-08, in progress)
+
+Review only. No code, database, service or install changes. Database names are not used here: "anchor DB" and "second DB" are the two large live databases. Findings are added below as they are confirmed.
+
+Stopped before it reported. No findings were recorded here, and the server hang it was then asked to fix has no fix in rc5.
