@@ -200,7 +200,7 @@ EXTENSIONS={
  'native_retrieval_feedback':({'event_id':{'type':'string','pattern':'^[a-f0-9]{32}$'},'outcome':{'enum':list(FEEDBACK_OUTCOMES)}},['event_id','outcome'],'Report actual caller use of one retrieval receipt: JITK sufficient, independently verified, or external fallback; no knowledge write'),
  'list_sources':({},[],'List registered native source tags, locators, modes and admission versions without reading sources'),
  'list_databases':({},[],'List exact managed knowledge databases, authorities and availability; use scope.project to select one'),
- 'create_database':({'name':TEXT,'confirm':BOOL},['name','confirm'],'Create one independent named managed knowledge database; does not change default or active binding'),
+ 'create_database':({'name':TEXT,'root':TEXT,'confirm':BOOL},['name','confirm'],'Create one independent named managed knowledge database; does not change default or active binding'),
  'register_database':({'name':TEXT,'client':{'enum':['codex','claude','antigravity']},'confirm':BOOL},['name','client','confirm'],'Register existing local database using its exact filename stem as the MCP name; restart client')}
 LOCAL_MANAGEMENT={'list_databases','create_database','register_database'}
 WORKSPACE_OPERATIONS={'scan','rescan','enrich_deterministic','list_databases','create_database'}
@@ -498,7 +498,7 @@ class Seam:
         rec=self.get(id)
         if not self.active(id): raise Fault('version_conflict','Historical record is inactive; authoritative rescan required')
         return rec
-    def sources(self,selection):
+    def sources(self,selection,*,allow_dirs=False):
         if selection is None: return None
         out=[]
         for source in selection:
@@ -513,9 +513,14 @@ class Seam:
             elif '://' in source: raise Fault('unsupported_adapter','Only local file and approved HTTPS or private Dropbox sources are supported','unsupported')
             try: p=self.k.path(source)
             except ValueError: raise Fault('invalid_scope','Source escapes bound project')
-            if p==self.k.root: raise Fault('invalid_input','An explicit source cannot select the entire project')
-            if p.is_dir(): raise Fault('invalid_input','Explicit sources must identify individual files')
-            key=self.k.key(p)
+            if p==self.k.root:
+                if not allow_dirs: raise Fault('invalid_input','An explicit source cannot select the entire project')
+                key='.'
+            elif p.is_dir():
+                if not allow_dirs: raise Fault('invalid_input','Explicit sources must identify individual files')
+                key=self.k.key(p)
+            else:
+                key=self.k.key(p)
             if key in out: raise Fault('invalid_input','Duplicate source locator')
             out.append(key)
         return out
@@ -523,9 +528,13 @@ class Seam:
         # Scope/corruption preflight must not deserialize the projections being repaired.
         condition='n.active=true'
         params={}
-        if keys is not None and '.' not in keys:
+        exact=keys is not None and '.' not in keys and not any(self.k.path(k).is_dir() for k in keys)
+        if exact:
             condition+=' AND n.sourceKey IN $keys'; params['keys']=keys
-        return dict(self.k.q('MATCH (n:JItem) WHERE '+condition+' RETURN n.id,n.sourceKey',**params))
+        rows=self.k.q('MATCH (n:JItem) WHERE '+condition+' RETURN n.id,n.sourceKey',**params)
+        if keys is not None and not exact and '.' not in keys:
+            return {i:sk for i,sk in rows if self.k.scope_match(sk,keys)}
+        return dict(rows)
     def selected(self,ids=None,sources=None):
         keys=self.sources(sources)
         if ids is not None:
@@ -959,7 +968,7 @@ class Seam:
             self.validate_call(op,args,scope)
             if op=='status': opid=args.get('operation_id')
             if getattr(self.k,'intake_source_keys',None) is not None:
-                try: selections=self.sources(args['sources'])
+                try: selections=self.sources(args['sources'],allow_dirs=(op=='scan'))
                 except (Fault,ValueError,PermissionError):
                     raise Fault('source_changed','Explicit source identity changed while queued; retry using the intended exact source') from None
                 self.check_intake_keys(selections)
@@ -1268,12 +1277,13 @@ class Seam:
             if op=='create_database':
                 if self.workspace is not None and self.workspace_authorized():
                     from workspace import WorkspaceError
-                    try: r=self.workspace.create(a['name'])
+                    try: r=self.workspace.create(a['name'],root=a.get('root'))
                     except WorkspaceError as e: raise Fault(e.code,str(e),e.outcome) from e
                 else:
                     if dm.named_database(a['name'])[1].exists():
                         raise Fault('name_in_use','Same name blocked: a database named '+a['name'].removesuffix('.lbdb')+' already exists; choose a distinct name','blocked')
-                    r=dm.create_database(a['name'])
+                    try: r=dm.create_database(a['name'],root=a.get('root'))
+                    except (FileNotFoundError,NotADirectoryError,ValueError) as e: raise Fault('invalid_input',str(e)) from e
                 return (done if r['created'] else no),{'receipt':r}
             return done,{'receipt':dm.register_database(a['name'],a['client'],active=k.dbpath)}
         if op=='list_projects': return done,{'projects':[self.project()]}
@@ -1317,12 +1327,12 @@ class Seam:
                 partial=bool(failures or report.get('status')=='partial')
                 return ('partial' if partial else done if admitted or report.get('pruned_records') or report.get('pruned_observations') or report.get('relinked_findings') else no),{'receipt':{'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'sources':rows,'failures':failures,'completion':not partial,**lifecycle}}
             if a.get('source_mode')=='reference': raise Fault('invalid_input','Reference mode requires explicit remote sources')
-            keys=self.sources(a.get('sources')); selections=keys if keys is not None else ['.']
+            keys=self.sources(a.get('sources'),allow_dirs=(op=='scan')); selections=keys if keys is not None else ['.']
             self.check_intake_keys(keys)
             before=self.active_index(keys)
             # Preflight explicit selection before any native writes.
             for key in selections:
-                if key!='.' and not k.path(key).is_file() and op=='scan': raise Fault('source_inaccessible','Selected source is absent')
+                if key!='.' and not (k.path(key).is_file() or k.path(key).is_dir()) and op=='scan': raise Fault('source_inaccessible','Selected source is absent')
                 if key!='.' and op=='rescan' and not k.path(key).exists() and key not in before.values(): raise Fault('source_inaccessible','Selected source was never admitted')
             rows=[]; unresolved=[]; relinked=[]; prune={}
             if op=='rescan':

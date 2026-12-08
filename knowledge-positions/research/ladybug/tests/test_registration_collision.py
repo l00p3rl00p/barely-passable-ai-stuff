@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as t:
     root=Path(t); state=root/'jitk'; db=state/'research.lbdb'
     (state/'bin').mkdir(parents=True); (state/'bin/jitk-ladybug').touch(); sources=root/'source'; sources.mkdir(); k=Kit(db,sources,'test'); k.close()
     env=dict(os.environ,HOME=t,JITK_HOME=str(state))
-    config=root/'.gemini/config/mcp_config.json'; config.parent.mkdir(parents=True)
+    config=root/'.gemini/antigravity/mcp_config.json'; config.parent.mkdir(parents=True)
     unrelated={'mcpServers':{'research':{'command':'unrelated-service','args':['valuable']}}}
     config.write_text(json.dumps(unrelated))
     cmd=[sys.executable,str(HERE/'database_management.py'),'install-register',str(db),'antigravity','stdio']

@@ -34,7 +34,7 @@ def live_registrations():
     import tomllib
     roots = {'codex':Path.home()/'.codex/config.toml',
              'claude':Path.home()/'.claude.json',
-             'antigravity':Path.home()/'.gemini/config/mcp_config.json'}
+             'antigravity':Path.home()/'.gemini/antigravity/mcp_config.json'}
     rows = {}
     for client, file in roots.items():
         if not file.is_file():
@@ -97,7 +97,7 @@ def validate_native_file(path):
     validate_configuration_destination(path)
 
 
-def create_database(name):
+def create_database(name, root=None):
     from jitk_ladybug import Kit
     if not re.fullmatch(r'[A-Za-z0-9_-]+(?:\.lbdb)?', name):
         raise ValueError('Creation requires a database name, not a path')
@@ -111,9 +111,16 @@ def create_database(name):
         remember_database(path)
         return {'name': stem, 'created': False}
     path.parent.mkdir(parents=True, exist_ok=True)
-    root = path.parent / 'sources'
-    root.mkdir(parents=True, exist_ok=True)
-    kit = Kit(path, root, stem)
+    if root is not None:
+        source_root = Path(root).expanduser().resolve(strict=True)
+        if not source_root.is_dir():
+            raise ValueError('Root must be an existing directory')
+        if path.resolve().is_relative_to(source_root):
+            raise ValueError('database must be outside source scope')
+    else:
+        source_root = path.parent / 'sources'
+        source_root.mkdir(parents=True, exist_ok=True)
+    kit = Kit(path, source_root, stem)
     kit.close()
     remember_database(path)
     return {'name': stem, 'created': True}
@@ -129,7 +136,7 @@ def registration_entry(client, name):
     import tomllib
     paths={'codex':Path.home()/'.codex/config.toml',
            'claude':Path.home()/'.claude.json',
-           'antigravity':Path.home()/'.gemini/config/mcp_config.json'}
+           'antigravity':Path.home()/'.gemini/antigravity/mcp_config.json'}
     p=paths[client]
     if not p.is_file():
         return None
@@ -203,7 +210,7 @@ def register_connection(path, client, replace=False, shared_port=None, connectio
         for key, value in env.items(): args += ['-e', key+'='+value]
         args += ['--', str(binary), *launch_args]
     elif client == 'antigravity':
-        p = Path.home() / '.gemini/config/mcp_config.json'
+        p = Path.home() / '.gemini/antigravity/mcp_config.json'
         if replace: p.parent.mkdir(parents=True, exist_ok=True)
         if not p.parent.is_dir(): raise ValueError('Antigravity configuration not found')
         config = json.loads(p.read_text()) if p.exists() else {}
