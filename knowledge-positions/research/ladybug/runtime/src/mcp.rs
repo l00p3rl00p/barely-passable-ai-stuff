@@ -390,6 +390,9 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
         let known = self.tool_names().iter().any(|n| n == name);
         let scope = a.get("scope").cloned().unwrap_or(J::Null);
         let mut used: Option<std::sync::Arc<Db>> = None;
+        // One native write transaction at a time: mutations and the touch-1 worker share one lock.
+        let writing = MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
+        let writer = if writing { Some(crate::touch1::writer()) } else { None };
         let result: Done = (|| {
             if !known { return Err(ops::fault("unsupported_operation", format!("unknown tool {name}; tools/list and capabilities_ladybug name the available tools"))) }
             self.validate(name, a)?;
@@ -455,9 +458,25 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
                 _ => Err(ops::unsupported(format!("{op} is not yet implemented in the Rust runtime"))),
             }
         })();
+        drop(writer);
         let scope = if UNSCOPED.contains(&op) { J::Null } else { scope };
         match result {
             Ok((outcome, mut data)) => {
+                // Touch 1 after a committed intake (lifecycle.md:70), queued to the hosted owner's worker.
+                if let (Some(db), true) = (used.as_ref(), matches!(outcome, "completed" | "partial")) {
+                    let t1 = match op {
+                        "scan" | "rescan" => Some(crate::touch1::schedule(db, op, crate::touch1::admitted_keys(&data))),
+                        "import_okf" => Some(crate::touch1::schedule(db, op, None)),
+                        "reset_knowledge" | "reset_enrichment" | "reset_all" => Some(json!({"state": "not_scheduled",
+                            "reason": "an explicit reset is not permission to re-enrich the same IDs (LESSONS-LEARNED-AND-APPLIED.md, Automatic Touch 1); call enrich_deterministic_ladybug explicitly"})),
+                        _ => None,
+                    };
+                    if let Some(t1) = t1 {
+                        if let Some(r) = data.get_mut("receipt").and_then(J::as_object_mut) { r.insert("deterministic_enrichment".into(), t1); }
+                        else if let Some(d) = data.as_object_mut() { d.insert("deterministic_enrichment".into(), t1); }
+                    }
+                }
+                if op == "status" { if let (Some(db), Some(d)) = (used.as_ref(), data.as_object_mut()) { d.insert("deterministic_enrichment".into(), crate::touch1::status(db)); } }
                 // Owner-local retrieval receipt for retrieval operations (crate::tools::observe).
                 if let Some(r) = used.as_ref().and_then(|u| crate::tools::observe(&u.authority, op, outcome, &data)) {
                     if let Some(d) = data.as_object_mut() { d.insert("retrieval_receipt".into(), r); }

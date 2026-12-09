@@ -22,7 +22,8 @@ def free_port():
     s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
 
 port = free_port()
-env = {**os.environ, "JITK_DB": db}
+# Workspace mode with a disposable home: the touch-1 step below creates its own small database.
+env = {**os.environ, "JITK_DB": db, "JITK_MCP_WORKSPACE": "1", "JITK_HOME": os.path.join(tmp, "home")}
 evidence = {"port": port, "source_database": os.path.abspath(SRC), "binary": os.path.abspath(BIN), "steps": []}
 
 def step(name, **kw):
@@ -91,10 +92,30 @@ cases = {"no_binding": raw(None), "wrong_binding": raw("0" * 64), "exact_binding
 step("binding_gate", cases=cases, ok=cases["no_binding"]["http"] == 409 and "X-JITK-Database-Binding" in cases["no_binding"]["body"]
      and cases["wrong_binding"]["http"] == 409 and cases["exact_binding"]["http"] == 200 and '"result"' in cases["exact_binding"]["body"] and 'outcome' in cases["exact_binding"]["body"])
 
+# Automatic touch 1 when hosted (lifecycle.md:70): a scan through the HTTP owner reaches touch 1
+# with no explicit enrich call. The scan receipt says it is pending or running; status reports it.
+originals = os.path.join(tmp, "touch1-originals")
+shutil.copytree(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "parsers-originals"), originals)
+def tool(name, args):
+    r = call("tools/call", {"name": name, "arguments": args}); return r.get("result", {}).get("structuredContent") or r
+tool("native_create_database_ladybug", {"name": "kp-touch1", "root": originals, "confirm": True})
+sc = {"project": "kp-touch1"}
+scan = tool("scan_ladybug", {"scope": sc})
+queued = (scan.get("data", {}).get("receipt", {}).get("deterministic_enrichment") or {}).get("state")
+deadline = time.monotonic() + 120; st = {}
+while time.monotonic() < deadline:
+    st = tool("status_ladybug", {"scope": sc, "mode": "summary"}).get("data", {})
+    if (st.get("deterministic_enrichment") or {}).get("state") in ("completed", "no_op", "partial", "failed"): break
+    time.sleep(0.5)
+de = st.get("deterministic_enrichment") or {}
+touch1 = (st.get("status", {}).get("records", {}).get("by_touch") or {}).get("1", 0)
+step("automatic_touch1_after_hosted_scan", scan_outcome=scan.get("outcome"), receipt_state=queued, worker=de, touch1_positions=touch1,
+     ok=queued in ("pending", "running") and de.get("state") in ("completed", "partial") and de.get("affected", 0) > 0 and touch1 > 0)
+
 owner.send_signal(signal.SIGTERM); owner.wait(timeout=30)
 proxy.stdin.close(); proxy.wait(timeout=10)
 s = evidence["steps"]
-evidence["passed"] = bool(s[0]["ok"] and s[1]["ok"] and s[2]["refused"] and s[2]["prompt"] and s[3]["within_drain"] and s[4]["proxy_alive"] and s[4]["error"] and s[5]["ok"] and s[6]["ok"])
+evidence["passed"] = bool(s[0]["ok"] and s[1]["ok"] and s[2]["refused"] and s[2]["prompt"] and s[3]["within_drain"] and s[4]["proxy_alive"] and s[4]["error"] and s[5]["ok"] and s[6]["ok"] and s[7]["ok"])
 json.dump(evidence, open(OUT, "w"), indent=1)
 shutil.rmtree(tmp)
 print("PASSED" if evidence["passed"] else "FAILED")

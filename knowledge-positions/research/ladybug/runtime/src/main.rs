@@ -25,6 +25,7 @@ mod search;
 mod service;
 mod text;
 mod tools;
+mod touch1;
 mod values;
 mod workspace;
 

@@ -90,6 +90,8 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
     let name = server.ws.anchor().name();
     let g = Arc::new(Gate { token, binding: server.ws.anchor().binding.clone(), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
     let handler = Mcp { server: Arc::new(server), stdio: false };
+    // Hosted owner: automatic touch 1 after intake runs on its single background worker (lifecycle.md:70).
+    crate::touch1::start();
     let mut cfg = StreamableHttpServerConfig::default();
     cfg.legacy_session_mode = false; // stateless: every POST is independent, no session survives an owner restart to go stale
     cfg.json_response = true;        // plain application/json for request/response tools
