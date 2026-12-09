@@ -1,0 +1,6 @@
+{"calls":[
+ {"tool":"capabilities_ladybug"},
+ {"tool":"search_ladybug","args":{"query":"temporal computation","method":"ranked","options":{"limit":3},"scope":{"project":"jitk-a2a"}}},
+ {"tool":"search_ladybug","args":{"query":"temporal computation","method":"hybrid","options":{"limit":5,"methods":["ranked","ngram_vector","structural"]},"scope":{"project":"jitk-a2a"}}},
+ {"tool":"search_ladybug","args":{"query":"temporal computation","method":"ranked","options":{"verification":"candidate"},"scope":{"project":"jitk-a2a"}}}
+]}

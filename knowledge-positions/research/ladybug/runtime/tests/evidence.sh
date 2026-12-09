@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Produce wire evidence tied to one exact build.
+# Builds COMMIT in a clean detached worktree (no uncommitted files can leak in), runs every
+# wire check against a fresh disposable copy of DB, and stamps each evidence file with the
+# commit, the binary's sha256 and the database copy it ran against.
+#   usage: tests/evidence.sh COMMIT DB_SOURCE PYTHON_WITH_MCP SCRATCH_DIR
+# PYTHON_WITH_MCP drives tests/wire_calls.py (an MCP client); the runtime itself is pure Rust.
+set -euo pipefail
+commit=$1 db_src=$2 py=$3 scratch=$4
+here=$(cd "$(dirname "$0")/.." && pwd)
+repo=$(git -C "$here" rev-parse --show-toplevel)
+rel=${here#"$repo"/}
+sha=$(git -C "$repo" rev-parse "$commit")
+wt="$scratch/evidence-$sha"; tgt="$scratch/evidence-target"
+rm -rf "$wt"; git -C "$repo" worktree add -q --detach "$wt" "$sha"
+trap 'git -C "$repo" worktree remove --force "$wt"' EXIT
+(cd "$wt/$rel" && CARGO_TARGET_DIR="$tgt" cargo build --release -q)
+bin="$tgt/release/jitk-ladybug"; bin_sha=$(shasum -a 256 "$bin" | cut -d' ' -f1)
+out="$here/tests/evidence"
+fresh() { local d="$scratch/evidence-db-$1"; rm -rf "$d"; mkdir -p "$d"; cp "$db_src" "$d/"; echo "$d/$(basename "$db_src")"; }
+stamp() { # file db
+  jq --arg c "$sha" --arg b "$bin_sha" --arg d "$2" --arg s "$db_src" \
+    'del(.. | .database_binding?) | (.. | objects | select(has("retrieval_id")) | .retrieval_id) |= (if . then "<signed receipt redacted>" else . end)
+     | .provenance = {commit: $c, binary_sha256: $b, database_copy: $d, database_source: $s}' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+db=$(fresh lifecycle); python3 "$wt/$rel/tests/lifecycle.py" "$bin" "$db" "$out/lifecycle-gateway-independence.json"; stamp "$out/lifecycle-gateway-independence.json" "$db"
+for name in read resolve ranked; do
+  db=$(fresh "$name"); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/$name-calls.json" "$db" "$out/$name-wire.json" -- "$bin" mcp || true  # expected refusals (e.g. unknown id) count as failed calls; content is the evidence
+  stamp "$out/$name-wire.json" "$db"
+done
+if grep -l -E '[0-9a-f]{32}\.[0-9a-f]{64}' "$out"/*.json; then echo "receipt-shaped value left in evidence" >&2; exit 1; fi
+echo "evidence for $sha (binary $bin_sha)"
