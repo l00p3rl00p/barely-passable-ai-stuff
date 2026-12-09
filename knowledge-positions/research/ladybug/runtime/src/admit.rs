@@ -185,7 +185,7 @@ fn positioned_bytes(rows: &[(String, J)]) -> u64 {
 fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
     let max_bytes = max_positioned_bytes();
     let mut rows = vec![];
-    let done = match jitk_extractor::extract(Path::new(key), raw, |out| {
+    let res = jitk_extractor::extract(Path::new(key), raw, |out| {
         // Bound the native Tree-sitter tree itself (its own node byte ranges, walked with its own
         // cursor) before it is serialized and materialized: stops at the first byte over the bound.
         if let jitk_extractor::NativeOutput::TreeSitter(tree) = &out {
@@ -203,13 +203,15 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
         let text = jitk_native_serialization::serialized(&out)?;
         rows.push((jitk_native_serialization::kind(&out).to_string(), sorted(&serde_json::from_str::<J>(&text)?)));
         Ok(())
-    }) {
+    });
+    let done = match res {
         Ok(d) => d,
         // UKC-17 (requirements.md:30): an unsupported or opaque binary still keeps one source
-        // identity with exact position and digest. The extractor's `unsupported` output is the
-        // complete observation; no text, no invented structure.
-        Err(e) if is_unsupported_format(&format!("{e:#}")) => {
-            return Ok(Observation { rows: vec![("unsupported".into(), J::Null)], complete: Ok(()), parser: OPAQUE })
+        // identity with exact position and digest. The extractor itself emits an `unsupported`
+        // output before refusing the format; that emitted row is the complete observation, kept
+        // exactly as delivered. No text, no invented structure.
+        Err(e) if is_unsupported_format(&format!("{e:#}")) && !rows.is_empty() && rows.iter().all(|(k, _)| k == "unsupported") => {
+            return Ok(Observation { rows, complete: Ok(()), parser: OPAQUE })
         }
         Err(e) if format!("{e:#}").starts_with(LIMIT) => return Err(format!("{e:#}")),
         Err(e) => return Err(format!("universal extraction failed: {e:#}")),

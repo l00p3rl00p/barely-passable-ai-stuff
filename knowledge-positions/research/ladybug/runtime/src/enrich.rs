@@ -74,9 +74,10 @@ fn reparse(key: &str, raw: &[u8]) -> Result<J, &'static str> {
     });
     let done = match done {
         Ok(d) => d,
-        // Same opaque observation admission records for a format without a parser (admit::parse).
-        Err(e) if crate::admit::is_unsupported_format(&format!("{e:#}")) =>
-            return Ok(json!({"parser": crate::admit::OPAQUE, "payload": [{"kind": "unsupported", "ordinal": 0, "payload": null}], "completion": "complete", "diagnostic": null})),
+        // Same opaque observation admission records (admit::parse): the extractor's own emitted
+        // `unsupported` output, recorded as it was delivered before the format refusal.
+        Err(e) if crate::admit::is_unsupported_format(&format!("{e:#}")) && !rows.is_empty() && rows.iter().all(|r| r["kind"] == "unsupported") =>
+            return Ok(json!({"parser": crate::admit::OPAQUE, "payload": rows, "completion": "complete", "diagnostic": null})),
         Err(_) => return Err("incomplete_native_payload"),
     };
     if !matches!(done, jitk_extractor::Completion::Complete) { return Err("incomplete_native_payload") }
