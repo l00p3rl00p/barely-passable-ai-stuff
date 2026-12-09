@@ -197,7 +197,11 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
                     return Err(std::io::Error::other(format!("{LIMIT}: more than {max_bytes} positioned bytes in the native Tree-sitter tree (deeply nested structure: every nested node records its own span); nothing admitted for this source")).into());
                 }
                 if c.goto_first_child() || c.goto_next_sibling() { continue }
-                loop { if !c.goto_parent() { break 'walk } if c.goto_next_sibling() { break } }
+                // Climb until a next sibling exists; the root ends the walk.
+                loop {
+                    if !c.goto_parent() { break 'walk }
+                    if c.goto_next_sibling() { break }
+                }
             }
         }
         let text = jitk_native_serialization::serialized(&out)?;
