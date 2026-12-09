@@ -242,7 +242,7 @@ that file's top-level `changes` list.
   never reattached.** When a changed original no longer has the unit an accepted relation (origin
   `accepted-discovery`) points at, scan and rescan list it once in `unresolved_findings`
   (`status: endpoint_inactive`, `source_key` = the finding's own source, the changed source named in
-  `reason`); the relation and the finding record stay, and only native-parser and
+  `reason`; the run's outcome is `partial`, the same rule for scan, remote scan and rescan); the relation and the finding record stay, and only native-parser and
   deterministic-enrichment edges are retired. Reattaching it to a new position automatically would
   manufacture an edge (`core/lifecycle.md:65`: "Do not manufacture an edge or rewrite an accepted
   relationship"); re-submit it through `enrich_ladybug` after checking it still holds. (Policy as of

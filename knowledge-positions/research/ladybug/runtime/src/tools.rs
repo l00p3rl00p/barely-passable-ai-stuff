@@ -415,6 +415,7 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     rc.insert("missing_sources".into(), json!(missing));
     rc.insert("unresolved_findings".into(), json!(unresolved));
     rc.insert("previously_admitted".into(), json!(before.len()));
+    // Same outcome rule as scan (see admit::scan): non-empty unresolved_findings -> partial.
     let outcome = if !unresolved.is_empty() && matches!(outcome, "completed" | "no_op") { "partial" } else { outcome };
     Ok((outcome, data))
 }

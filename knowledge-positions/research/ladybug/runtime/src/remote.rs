@@ -52,7 +52,10 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
         ("unchanged", json!(rows.iter().filter(|r| r["status"] == "unchanged").count())), ("removed", json!(0)),
         ("completion", json!(failures.is_empty())), ("observed_links", json!(0)),
         ("limitations", json!(["remote cross-document URL links are not materialized"]))] { receipt.insert(k.into(), v); }
-    let outcome = if !failures.is_empty() { if emitted > 0 { "partial" } else { "failed" } } else if admitted == 0 { "no_op" } else { "completed" };
+    // Same outcome rule as local scan (admit::scan): unresolved findings make the run partial.
+    let retired = crate::admit::retired_notes(&rows);
+    if !retired.is_empty() { receipt.insert("unresolved_findings".into(), json!(retired)); }
+    let outcome = if !failures.is_empty() { if emitted > 0 { "partial" } else { "failed" } } else if !retired.is_empty() { "partial" } else if admitted == 0 { "no_op" } else { "completed" };
     let code = if failures.iter().all(|f| f["error"].as_str().is_some_and(|e| e.contains("changes mode"))) { "duplicate_conflict" } else { "source_inaccessible" };
     if outcome == "failed" { return Err(fault(code, failures.iter().filter_map(|f| f["error"].as_str()).collect::<Vec<_>>().join("; "))) }
     Ok((outcome, json!({"receipt": receipt})))

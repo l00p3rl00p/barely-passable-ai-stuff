@@ -584,6 +584,11 @@ fn live_accepted(tx: &Tx, key: &str) -> Result<Vec<J>, String> {
     Ok(rows.into_iter().map(|r| json!(r)).collect())
 }
 
+/// The retired-endpoint notes admit_one put on each source row, collected for the scan receipt.
+pub(crate) fn retired_notes(rows: &[J]) -> Vec<J> {
+    rows.iter().flat_map(|r| r["unresolved_findings"].as_array().cloned().unwrap_or_default()).collect()
+}
+
 /// The touch-0 KP writes of one parsed source, inside the caller's transaction.
 #[allow(clippy::too_many_arguments)]
 fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>, native_id: &str) -> Result<usize, String> {
@@ -818,9 +823,15 @@ pub fn scan(db: &Db, a: &J) -> Done {
         ("unchanged", json!(rows.iter().filter(|r| r["status"] == "unchanged").count())), ("removed", json!(removed)),
         ("completion", json!(failures.is_empty())), ("observed_links", json!(links))] { receipt.insert(k.into(), v); }
     // Accepted findings whose endpoint this scan retired (admit_one notes them per source).
-    let retired: Vec<J> = rows.iter().flat_map(|r| r["unresolved_findings"].as_array().cloned().unwrap_or_default()).collect();
-    if !retired.is_empty() { receipt.insert("unresolved_findings".into(), json!(retired)); }
-    let outcome = if !failures.is_empty() { "partial" } else if admitted == 0 && removed == 0 { "no_op" } else { "completed" };
+    let retired = retired_notes(&rows);
+    let unresolved = !retired.is_empty();
+    if unresolved { receipt.insert("unresolved_findings".into(), json!(retired)); }
+    // Outcome rule shared by scan, remote scan and rescan: a non-empty `unresolved_findings` makes a
+    // run that would be completed/no_op `partial`. Unreconciled accepted findings are unfinished
+    // source-change work (docs/operational-mcp-template.md:77-78 "Reconcile accepted findings on
+    // verified evidence" / "Do not label partially completed work successful"; contracts/
+    // mcp-operations.md:75 "Return explicit partial/unknown state, never fabricate successful data").
+    let outcome = if !failures.is_empty() || unresolved { "partial" } else if admitted == 0 && removed == 0 { "no_op" } else { "completed" };
     Ok((outcome, json!({"receipt": receipt})))
 }
 
@@ -904,7 +915,7 @@ mod tests {
         // relation and the touch-2 record stay, and the receipt names the retired endpoint.
         std::fs::write(root.join("a.md"), "# A\n\nText a.\n").unwrap();
         let (outcome, data) = scan(&db, &sc).unwrap();
-        assert_eq!(outcome, "completed");
+        assert_eq!(outcome, "partial", "unresolved findings make the scan partial (same rule as rescan)");
         assert_eq!(status(&data)["a.md"], "admitted");
         let notes = data["receipt"]["unresolved_findings"].as_array().expect("note for the retired endpoint");
         assert_eq!(notes.len(), 1, "{notes:?}");
