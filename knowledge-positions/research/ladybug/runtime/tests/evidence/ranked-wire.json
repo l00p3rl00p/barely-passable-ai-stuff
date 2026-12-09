@@ -2,7 +2,7 @@
   "calls": [
     {
       "args": {},
-      "ms": 108.9,
+      "ms": 44.1,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -171,7 +171,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 437.8,
+      "ms": 245.6,
       "result": {
         "data": {
           "coverage": {
@@ -195,14 +195,14 @@
             "cursor_ttl_seconds": 900,
             "has_more": true,
             "matching_positions": 8,
-            "next_cursor": "1662edf8e06a527e9921ffeed4f374f9",
+            "next_cursor": "9668d81f27525e7f92fbb8a8f5ecb587",
             "offset": 0,
             "page_limit": 3,
             "page_result_bytes": 7495,
             "remaining_positions": 5,
             "requested_limit": 3,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-09T01:39:33.380232+00:00",
+            "snapshot_verified_at": "2026-12-09T01:53:50.829136+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -543,13 +543,13 @@
             }
           ],
           "timings": {
-            "evidence_seconds": 0.000423,
-            "position_map_seconds": 0.04057,
-            "projection_seconds": 0.019539,
-            "rank_seconds": 0.003361,
-            "source_query_seconds": 0.025352,
-            "source_read_seconds": 0.281482,
-            "total_seconds": 0.392275
+            "evidence_seconds": 0.000141,
+            "position_map_seconds": 0.027582,
+            "projection_seconds": 0.012777,
+            "rank_seconds": 0.001263,
+            "source_query_seconds": 0.026565,
+            "source_read_seconds": 0.147844,
+            "total_seconds": 0.228205
           }
         },
         "destination": "ladybug",
@@ -579,7 +579,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 349.8,
+      "ms": 320.9,
       "result": {
         "data": {
           "context": {
@@ -1054,7 +1054,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 0.9,
+      "ms": 1.3,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -1100,5 +1100,11 @@
     "search_ladybug",
     "status_ladybug",
     "verify_ladybug"
-  ]
+  ],
+  "provenance": {
+    "commit": "5e264b26d486d133d7ab077efeae63e4918c1a90",
+    "binary_sha256": "39b1435cd0ec693617884baec36f0d83a5f2514b4c78a6c7409280b8b153efe2",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-ranked/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb"
+  }
 }

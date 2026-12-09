@@ -7,7 +7,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 151.5,
+      "ms": 174.2,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -56,7 +56,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 1.6,
+      "ms": 3.2,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -84,7 +84,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 14.0,
+      "ms": 26.7,
       "result": {
         "data": {
           "active": true,
@@ -196,5 +196,11 @@
     "search_ladybug",
     "status_ladybug",
     "verify_ladybug"
-  ]
+  ],
+  "provenance": {
+    "commit": "5e264b26d486d133d7ab077efeae63e4918c1a90",
+    "binary_sha256": "39b1435cd0ec693617884baec36f0d83a5f2514b4c78a6c7409280b8b153efe2",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-resolve/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb"
+  }
 }
