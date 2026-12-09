@@ -1,0 +1,27 @@
+[package]
+name = "jitk-ladybug-runtime"
+version = "0.7.0-alpha.1"
+edition = "2021"
+description = "Rust Ladybug JITK MCP runtime (replaces the Python runtime; same public MCP surface)"
+license = "MIT"
+
+[[bin]]
+name = "jitk-ladybug"
+path = "src/main.rs"
+
+[dependencies]
+# Same native engine version as the Python runtime's ladybug==0.23.1: opens existing databases unchanged.
+lbug = "=0.23.1"
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+blake2 = "0.10"
+hex = "0.4"
+# Small synchronous HTTP server/client: loopback owner and stateless stdio proxy, no async runtime.
+tiny_http = "0.12"
+ureq = { version = "2", default-features = false, features = ["json"] }
+signal-hook = "0.3"
+libc = "0.2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4

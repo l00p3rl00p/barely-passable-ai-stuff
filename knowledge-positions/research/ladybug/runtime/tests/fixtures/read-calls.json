@@ -1,0 +1,20 @@
+{"env":{"JITK_MCP_WORKSPACE":"1"},"calls":[
+{"tool":"capabilities_ladybug"},
+{"tool":"list_projects_ladybug"},
+{"tool":"list_sources_ladybug","args":{"scope":{"project":"jitk-a2a"}}},
+{"tool":"status_ladybug","args":{"scope":{"project":"jitk-a2a"},"mode":"summary"}},
+{"tool":"get_ladybug","args":{"scope":{"project":"jitk-a2a"},"id":"ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b"}},
+{"tool":"get_ladybug","args":{"scope":{"project":"jitk-a2a"},"id":"ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7"}},
+{"tool":"get_ladybug","args":{"scope":{"project":"jitk-a2a"},"id":"ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"}},
+{"tool":"get_ladybug","args":{"scope":{"project":"other"},"id":"ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b"}},
+{"tool":"neighbors_ladybug","args":{"scope":{"project":"jitk-a2a"},"id":"ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b"}},
+{"tool":"neighbors_ladybug","args":{"scope":{"project":"jitk-a2a"},"id":"ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7","filters":{"direction":"outgoing","limit":3}}},
+{"tool":"search_ladybug","args":{"scope":{"project":"jitk-a2a"},"query":"temporal","method":"exact"}},
+{"tool":"search_ladybug","args":{"scope":{"project":"jitk-a2a"},"query":"temporal","method":"structural","options":{"limit":5}}},
+{"tool":"search_ladybug","args":{"scope":{"project":"jitk-a2a"},"query":"temporal retrieval","method":"lexical","options":{"limit":5}}},
+{"tool":"search_ladybug","args":{"scope":{"project":"jitk-a2a"},"query":"temporal retrieval","method":"ngram_vector","options":{"limit":5}}},
+{"tool":"search_ladybug","args":{"scope":{"project":"jitk-a2a"},"query":"temporal retrieval","method":"hybrid","options":{"limit":5,"verification":"candidate"}}},
+{"tool":"answer_ladybug","args":{"scope":{"project":"jitk-a2a"},"question":{"kind":"count","query":"temporal","method":"structural"}}},
+{"tool":"native_working_set_ladybug","args":{"scope":{"project":"jitk-a2a"},"ids":["ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b","ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7"],"group_by":"kind","include_graph":true}},
+{"tool":"guide_ladybug","args":{"intent":"find","target":"temporal"}}
+]}

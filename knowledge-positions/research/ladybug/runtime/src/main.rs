@@ -1,0 +1,58 @@
+//! jitk-ladybug: Rust Ladybug JITK MCP runtime.
+//! Same command line as the previous installed entry point for the MCP paths:
+//!   jitk-ladybug [mcp]                 MCP over stdio, owning JITK_DB
+//!   jitk-ladybug shared-service PORT   loopback HTTP owner (bounded drain on SIGTERM)
+//!   jitk-ladybug shared-proxy PORT     stateless stdio proxy to the owner
+//! Other administrative commands are not yet ported and say so.
+mod db;
+mod graph;
+mod similarity;
+mod mcp;
+mod ops;
+mod pyuni;
+mod service;
+mod text;
+mod values;
+
+use std::path::PathBuf;
+
+fn database() -> Result<PathBuf, String> {
+    if let Ok(p) = std::env::var("JITK_DB") { return Ok(PathBuf::from(p)) }
+    let home = std::env::var("JITK_HOME").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(std::env::var("HOME").unwrap_or_default()).join("jitk/jit-ladybug"));
+    let d = home.join("default-database");
+    std::fs::read_link(&d).or_else(|_| std::fs::read_to_string(&d).map(|s| PathBuf::from(s.trim()))).map_err(|_| "No database selected: set JITK_DB".to_string())
+}
+
+fn port(v: Option<&String>) -> Result<u16, String> {
+    v.and_then(|x| x.parse::<u16>().ok()).filter(|p| *p > 0).ok_or_else(|| "Usage: jitk-ladybug shared-service|shared-proxy PORT".into())
+}
+
+fn run() -> Result<(), String> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let cmd = args.first().map(String::as_str).unwrap_or("mcp");
+    let workspace = std::env::var("JITK_MCP_WORKSPACE").map(|v| v == "1").unwrap_or(false);
+    match cmd {
+        "mcp" => {
+            let db = db::Db::open(&database()?, true, false)?;
+            service::serve_stdio(&mcp::Server { db, workspace }).map_err(|e| e.to_string())
+        }
+        "shared-service" => {
+            let p = port(args.get(1))?;
+            let path = database()?;
+            let db = db::Db::open(&path, true, false)?;
+            let t = service::token(&path, true)?;
+            service::serve_http(mcp::Server { db, workspace }, p, t)
+        }
+        "shared-proxy" => {
+            let p = port(args.get(1))?;
+            let path = database()?;
+            service::proxy(p, service::token(&path, false)?, db::database_binding(&path)).map_err(|e| e.to_string())
+        }
+        "--version" | "version" => { println!("{} {}", mcp::SERVER_NAME, mcp::VERSION); Ok(()) }
+        other => Err(format!("'{other}' is not yet available in the Rust runtime; see runtime/README.md")),
+    }
+}
+
+fn main() {
+    if let Err(e) = run() { eprintln!("{e}"); std::process::exit(2) }
+}
