@@ -2,7 +2,7 @@
   "calls": [
     {
       "args": {},
-      "ms": 53.2,
+      "ms": 35.7,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -25,9 +25,10 @@
           },
           "method_guidance": {
             "exact": "Identity, exact source key or recorded name; admitted values only.",
-            "hybrid": "Reciprocal-rank fusion of selected admitted-value methods (default exact, structural, lexical, ngram_vector). Ranked original reads only when explicitly selected.",
+            "hybrid": "Reciprocal-rank fusion of selected methods (default structural, ngram_vector, semantic_vector, resonance). Ranked original reads only when explicitly selected.",
             "lexical": "Literal recorded values (names, lexical text, ingest-mode native text); reference-only text not indexed.",
             "ngram_vector": "Signed n-gram proximity over current-binding recorded profiles; a lead, not evidence.",
+            "ranked": "Reads and verifies originals at query time; pages with options.cursor.",
             "structural": "Recorded source/unit location structure; admitted values only.",
             "vector": "Legacy lexical-hash proximity over recorded profiles; a lead, not evidence."
           },
@@ -61,8 +62,7 @@
               "reason": "not yet implemented in the Rust runtime"
             },
             "enrich_deterministic": {
-              "availability": "unsupported",
-              "reason": "not yet implemented in the Rust runtime"
+              "availability": "supported"
             },
             "export_okf": {
               "availability": "unsupported",
@@ -86,8 +86,7 @@
               "availability": "supported"
             },
             "maintain": {
-              "availability": "unsupported",
-              "reason": "not yet implemented in the Rust runtime"
+              "availability": "supported"
             },
             "native_observation": {
               "availability": "unsupported",
@@ -127,8 +126,7 @@
               "reason": "not yet implemented in the Rust runtime"
             },
             "scan": {
-              "availability": "unsupported",
-              "reason": "not yet implemented in the Rust runtime"
+              "availability": "supported"
             },
             "search": {
               "availability": "supported"
@@ -137,8 +135,7 @@
               "availability": "supported"
             },
             "verify": {
-              "availability": "unsupported",
-              "reason": "not yet implemented in the Rust runtime"
+              "availability": "supported"
             }
           },
           "profiles": [
@@ -155,7 +152,13 @@
               "space": "ladybug-lexical-ngram-blake2b-512-v1"
             }
           ],
-          "retrieval_boundary": "search, get, neighbors and answer read admitted knowledge only; resolve is the explicit original-evidence operation",
+          "ranked_continuation": {
+            "cursor": "pagination.next_cursor, passed back as options.cursor with the same query, scope and options",
+            "default_rows": 50,
+            "page_rows": 200,
+            "ttl_seconds": 900
+          },
+          "retrieval_boundary": "get, neighbors, answer and every search method except ranked read admitted knowledge only; ranked search and resolve read and verify originals",
           "vector_metrics": [
             "cosine",
             "distance",
@@ -174,7 +177,7 @@
     },
     {
       "args": {},
-      "ms": 9.0,
+      "ms": 3.4,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -199,7 +202,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 193.8,
+      "ms": 130.1,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -350,7 +353,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 21.3,
+      "ms": 9.2,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -409,7 +412,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 17.5,
+      "ms": 9.0,
       "result": {
         "data": {
           "active": true,
@@ -503,7 +506,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 18.8,
+      "ms": 8.7,
       "result": {
         "data": {
           "active": true,
@@ -4269,7 +4272,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 2.3,
+      "ms": 1.4,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -4297,7 +4300,7 @@
           "project": "other"
         }
       },
-      "ms": 0.8,
+      "ms": 0.4,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -4325,7 +4328,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 34.8,
+      "ms": 17.3,
       "result": {
         "data": {
           "coverage": {
@@ -4391,7 +4394,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 11.0,
+      "ms": 4.2,
       "result": {
         "data": {
           "coverage": {
@@ -4469,7 +4472,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 63.6,
+      "ms": 27.5,
       "result": {
         "data": {
           "context": {
@@ -4563,7 +4566,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 5.4,
+      "ms": 3.3,
       "result": {
         "data": {
           "context": {
@@ -4612,7 +4615,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 150.3,
+      "ms": 67.2,
       "result": {
         "data": {
           "context": {
@@ -4663,7 +4666,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 48.1,
+      "ms": 22.0,
       "result": {
         "data": {
           "context": {
@@ -4960,7 +4963,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 266.7,
+      "ms": 172.7,
       "result": {
         "data": {
           "context": {
@@ -5331,7 +5334,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 14.1,
+      "ms": 8.2,
       "result": {
         "data": {
           "answer": {
@@ -5380,7 +5383,7 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 12.9,
+      "ms": 9.1,
       "result": {
         "data": {
           "comparison": {
@@ -5478,7 +5481,7 @@
         "intent": "find",
         "target": "temporal"
       },
-      "ms": 0.8,
+      "ms": 0.5,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -5527,8 +5530,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "5e264b26d486d133d7ab077efeae63e4918c1a90",
-    "binary_sha256": "39b1435cd0ec693617884baec36f0d83a5f2514b4c78a6c7409280b8b153efe2",
+    "commit": "79ba0bed446d131c3c09fbbe9028dba74cee1045",
+    "binary_sha256": "1733516aa178912fc63ad41eae6a1d593aa574d4a4ade2e735bd3eab504fa9de",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-read/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb"
   }

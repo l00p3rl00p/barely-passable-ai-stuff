@@ -1,5 +1,5 @@
 {
-  "port": 51138,
+  "port": 51767,
   "source_database": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-lifecycle/jitk-a2a.lbdb",
   "binary": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-target/release/jitk-ladybug",
   "steps": [
@@ -10,53 +10,53 @@
         "version": "0.7.0-alpha.1"
       },
       "step": "initialize",
-      "t": 1856591.754
+      "t": 1857151.835
     },
     {
       "ok": true,
       "reply": "{'jsonrpc': '2.0', 'id': 2, 'result': {'content': [{'type': 'text', 'text': '{\"operation\":\"status\",\"destination\":\"ladybug\",\"scope\":{\"project\":\"jitk-a2a\"},\"outcome\":\"completed\",\"data\":{\"status\":{\"mode\":\"summary\",\"health\":\"not_audited\",\"service\":\"available\",\"records\":{\"total\":23222,\"active\":23222,\"by_",
       "step": "status_before",
-      "t": 1856591.768
+      "t": 1857151.853
     },
     {
       "refused": true,
-      "seconds": 0.0,
+      "seconds": 0.001,
       "prompt": true,
       "error": {
         "code": -32000,
-        "message": "JITK owner temporarily unavailable on 127.0.0.1:51138 (HTTP 503); retry shortly"
+        "message": "JITK owner temporarily unavailable on 127.0.0.1:51767 (HTTP 503); retry shortly"
       },
       "step": "new_request_during_drain",
-      "t": 1856592.775
+      "t": 1857152.863
     },
     {
       "exit_code": 0,
-      "exit_seconds": 10.09,
+      "exit_seconds": 10.095,
       "within_drain": true,
       "step": "sigterm_with_open_connection",
-      "t": 1856601.859
+      "t": 1857161.948
     },
     {
       "proxy_alive": true,
       "error": {
         "code": -32000,
-        "message": "JITK owner temporarily unavailable on 127.0.0.1:51138 (not listening); retry shortly"
+        "message": "JITK owner temporarily unavailable on 127.0.0.1:51767 (not listening); retry shortly"
       },
       "step": "call_while_owner_down",
-      "t": 1856601.862
+      "t": 1857161.948
     },
     {
-      "same_proxy_pid": 56806,
+      "same_proxy_pid": 69417,
       "ok": true,
       "reply": "{'jsonrpc': '2.0', 'id': 5, 'result': {'content': [{'type': 'text', 'text': '{\"operation\":\"status\",\"destination\":\"ladybug\",\"scope\":{\"project\":\"jitk-a2a\"},\"outcome\":\"completed\",\"data\":{\"status\":{\"mode\":\"summary\",\"health\":\"not_audited\",\"service\":\"available\",\"records\":{\"total\":23222,\"active\":23222,\"by_",
       "step": "call_after_restart",
-      "t": 1856601.988
+      "t": 1857162.071
     }
   ],
   "passed": true,
   "provenance": {
-    "commit": "5e264b26d486d133d7ab077efeae63e4918c1a90",
-    "binary_sha256": "39b1435cd0ec693617884baec36f0d83a5f2514b4c78a6c7409280b8b153efe2",
+    "commit": "79ba0bed446d131c3c09fbbe9028dba74cee1045",
+    "binary_sha256": "1733516aa178912fc63ad41eae6a1d593aa574d4a4ade2e735bd3eab504fa9de",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-lifecycle/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb"
   }
