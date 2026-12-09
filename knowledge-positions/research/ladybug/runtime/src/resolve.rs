@@ -1,0 +1,168 @@
+//! Resolve (spec §3.2): the one ordinary read that acquires and verifies an original.
+//! Get never reads originals; Resolve fetches the exact registered locator, checks the whole
+//! source digest against the recorded version and the span digest against the recorded
+//! evidence, and only then returns bytes. It never writes.
+//!
+//! Remote access keeps the established safety rules (remote_sources.direct_https): https only,
+//! no query/fragment/userinfo, no redirects, public addresses only unless the owner approved
+//! the host (JITK_LADYBUG_REMOTE_HOSTS), a byte cap (JITK_LADYBUG_REMOTE_MAX_BYTES, default
+//! 8 MiB), a 20 s bound, and exact framing. Dropbox and owner-configured reader CLIs are not
+//! yet ported and answer source_inaccessible with an explicit access reason.
+use base64::Engine;
+use hmac::{Hmac, Mac};
+use serde_json::{json, Value as J};
+use sha2::{Digest, Sha256};
+use std::io::Read;
+use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
+use std::time::Duration;
+
+use crate::db::Db;
+use crate::ops::{fault, Done, Fault};
+
+const TIMEOUT: Duration = Duration::from_secs(20);
+
+/// remote_sources.public_address
+fn public(ip: IpAddr) -> bool {
+    let ip = match ip { IpAddr::V6(v6) => v6.to_ipv4_mapped().map(IpAddr::V4).unwrap_or(IpAddr::V6(v6)), x => x };
+    match ip {
+        IpAddr::V4(a) => !(a.is_private() || a.is_loopback() || a.is_link_local() || a.is_broadcast() || a.is_documentation()
+            || a.is_unspecified() || a.is_multicast() || a.octets()[0] == 0 || (a.octets()[0] == 100 && (a.octets()[1] & 0xc0) == 64)
+            || a.octets()[0] >= 240 || (a.octets()[0] == 192 && a.octets()[1] == 0 && a.octets()[2] == 0) || (a.octets()[0] == 198 && (a.octets()[1] & 0xfe) == 18)),
+        IpAddr::V6(a) => {
+            let s = a.segments();
+            !(a.is_loopback() || a.is_unspecified() || a.is_multicast() || (s[0] & 0xfe00) == 0xfc00 || (s[0] & 0xffc0) == 0xfe80
+                || (s[0] & 0xffc0) == 0xfec0 || s[0] == 0x2002 || (s[0] == 0x2001 && s[1] == 0) || (s[0] == 0x2001 && s[1] == 0xdb8) || (s[0] & 0xe000) != 0x2000)
+        }
+    }
+}
+
+/// remote_sources.https_url: returns (host, port, path).
+fn https_url(url: &str) -> Result<(String, u16, String), &'static str> {
+    if url.trim() != url || url.chars().any(|c| (c as u32) < 33 || c as u32 == 127 || matches!(c, '\\' | '?' | '#')) { return Err("source_locator_invalid") }
+    let rest = url.strip_prefix("https://").ok_or("source_locator_invalid")?;
+    let (netloc, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
+    if netloc.is_empty() || netloc.contains('@') || netloc.contains('%') { return Err("source_locator_invalid") }
+    let (host, port) = match netloc.rsplit_once(':') {
+        Some((h, p)) if !h.ends_with(']') || netloc.starts_with('[') => (h.to_string(), p.parse::<u16>().map_err(|_| "source_locator_invalid")?),
+        _ => (netloc.to_string(), 443),
+    };
+    if host.is_empty() || port == 0 { return Err("source_locator_invalid") }
+    Ok((host.trim_matches(|c| c == '[' || c == ']').to_lowercase(), port, if path.is_empty() { "/".into() } else { path.into() }))
+}
+
+fn approved(host: &str, port: u16, netloc_lower: &str) -> bool {
+    let hosts: Vec<String> = std::env::var("JITK_LADYBUG_REMOTE_HOSTS").unwrap_or_default().split(',').map(|h| h.trim().to_lowercase()).filter(|h| !h.is_empty()).collect();
+    let endpoint = if port == 443 { host.to_string() } else { netloc_lower.to_string() };
+    hosts.contains(&endpoint)
+}
+
+/// remote_sources.protected_address: an approval never grants a private address a public name resolves to.
+fn protected_ok(host: &str, ip: IpAddr, approved: bool) -> bool {
+    if !approved || ip.is_multicast() || ip.is_unspecified() { return false }
+    if host == "localhost" { return ip.is_loopback() }
+    host.parse::<IpAddr>().map(|h| h == ip).unwrap_or(false)
+}
+
+/// Destination-bound resolver: every address the connection may use passes the address policy.
+struct Bound { approved: bool }
+impl ureq::Resolver for Bound {
+    fn resolve(&self, netloc: &str) -> std::io::Result<Vec<SocketAddr>> {
+        let host = netloc.rsplit_once(':').map(|x| x.0).unwrap_or(netloc).trim_matches(|c| c == '[' || c == ']').to_lowercase();
+        let addrs: Vec<SocketAddr> = netloc.to_socket_addrs()?.filter(|a| public(a.ip()) || protected_ok(&host, a.ip(), self.approved)).collect();
+        if addrs.is_empty() { return Err(std::io::Error::other("source_host_not_allowed")) }
+        Ok(addrs)
+    }
+}
+
+/// Fetch the exact original bytes of an https locator, or an access reason.
+pub fn fetch(url: &str) -> Result<Vec<u8>, J> {
+    let fail = |reason: &str, status: Option<u16>| { let mut d = json!({"reason": reason}); if let Some(s) = status { d["http_status"] = json!(s) } d };
+    let (host, port, _) = https_url(url).map_err(|r| fail(r, None))?;
+    let netloc = url.strip_prefix("https://").and_then(|r| r.split('/').next()).unwrap_or("").to_lowercase();
+    let cap: usize = std::env::var("JITK_LADYBUG_REMOTE_MAX_BYTES").ok().and_then(|v| v.parse().ok()).unwrap_or(8 * 1024 * 1024);
+    if !(1..=64 * 1024 * 1024).contains(&cap) { return Err(fail("invalid remote byte limit", None)) }
+    let agent = ureq::AgentBuilder::new().redirects(0).timeout(TIMEOUT).user_agent("JITK-Ladybug/0.5")
+        .resolver(Bound { approved: approved(&host, port, &netloc) }).build();
+    let resp = match agent.get(url).set("Accept-Encoding", "identity").call() {
+        Ok(r) => r,
+        Err(ureq::Error::Status(s, _)) => return Err(fail(match s { 401 | 403 => "http_access_denied", 404 => "http_not_found_or_denied", 300..=399 => "http_redirect_refused", _ => "http_error" }, Some(s))),
+        Err(ureq::Error::Transport(t)) => return Err(fail(if t.to_string().contains("source_host_not_allowed") { "source_host_not_allowed" } else if t.to_string().contains("timed out") { "source_request_timeout" } else { "source_network_error" }, None)),
+    };
+    if resp.status() != 200 { return Err(fail(if (300..400).contains(&resp.status()) { "http_redirect_refused" } else { "http_error" }, Some(resp.status()))) }
+    // Exact framing: a declared length must be consistent, within the cap, and fully delivered.
+    let lengths = resp.all("Content-Length");
+    let expected = if lengths.is_empty() { None } else {
+        if resp.header("Transfer-Encoding").is_some() || lengths.iter().any(|v| v.trim().is_empty() || !v.trim().bytes().all(|b| b.is_ascii_digit())) { return Err(fail("source_response_invalid", None)) }
+        let n: usize = lengths[0].trim().parse().map_err(|_| fail("source_response_invalid", None))?;
+        if lengths.iter().any(|v| v.trim().parse::<usize>().ok() != Some(n)) { return Err(fail("source_response_invalid", None)) }
+        if n > cap { return Err(fail("source_too_large", None)) }
+        Some(n)
+    };
+    let mut raw = Vec::new();
+    resp.into_reader().take(cap as u64 + 1).read_to_end(&mut raw).map_err(|_| fail("source_response_incomplete", None))?;
+    if raw.len() > cap { return Err(fail("source_too_large", None)) }
+    if expected.is_some_and(|n| n != raw.len()) { return Err(fail("source_response_incomplete", None)) }
+    Ok(raw)
+}
+
+fn sha(b: &[u8]) -> String { hex::encode(Sha256::digest(b)) }
+
+/// Signed retrieval receipt with the database's existing MCP signing key (mcp_seam.receipt).
+/// Resolve performs no write: without a key there is no receipt, stated in the result.
+fn receipt(db: &Db, id: &str, version: &str) -> Result<Option<String>, Fault> {
+    let Some(secret) = db.config("mcp_receipt_key").map_err(|e| fault("native_error", e))? else { return Ok(None) };
+    let key = hex::decode(secret.as_str().unwrap_or("")).map_err(|_| fault("corrupt_record", "receipt key"))?;
+    let mut nonce = [0u8; 16];
+    std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut nonce)).map_err(|e| fault("native_error", e.to_string()))?;
+    let nonce = hex::encode(nonce);
+    let msg = serde_json::to_string(&json!([db.authority, id, version, nonce])).unwrap();
+    let mut mac = Hmac::<Sha256>::new_from_slice(&key).map_err(|_| fault("corrupt_record", "receipt key"))?;
+    mac.update(msg.as_bytes());
+    Ok(Some(format!("{nonce}.{}", hex::encode(mac.finalize().into_bytes()))))
+}
+
+/// resolve_ladybug: verified original span for a recorded byte-addressable position.
+pub fn resolve(db: &Db, a: &J) -> Done {
+    let id = a["id"].as_str().unwrap_or("");
+    let rows = db.q("MATCH (n:JItem {id:$id}) WHERE n.touch IS NOT NULL RETURN n.sourceKey,n.version,n.startByte,n.endByte,n.locationUnit,n.spanHash,n.kind,n.unitKey,n.active",
+        vec![("id", lbug::Value::String(id.into()))]).map_err(|e| fault("native_error", e))?;
+    let Some(r) = rows.first() else { return Err(fault("invalid_identity", "unknown_id")) };
+    let (key, version, kind) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""), r[6].as_str().unwrap_or(""));
+    if crate::text::identity(&db.authority, key, version, kind, r[7].as_str().unwrap_or("")) != id { return Err(fault("corrupt_record", "identity does not match recorded position")) }
+    let failed = |code: &'static str, access: Option<J>| { let mut f = fault(code, "Original span could not be resolved"); if let Some(x) = access { f.message = format!("Original span could not be resolved: {x}") } f };
+    let meta = db.config(&format!("remote:{key}")).map_err(|e| fault("native_error", e))?;
+    let Some(meta) = meta else { return Err(failed("source_inaccessible", Some(json!({"reason": "local originals require a configured root; not available to the shared owner"})))) };
+    let url = meta["url"].as_str().unwrap_or("");
+    if url.starts_with("dropbox://") { return Err(failed("source_inaccessible", Some(json!({"reason": "dropbox access not yet available in the Rust runtime"})))) }
+    let raw = fetch(url).map_err(|d| failed("source_inaccessible", Some(d)))?;
+    if format!("sha256:{}", sha(&raw)) != version { return Err(failed("source_changed", None)) }
+    let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) else { return Err(failed("unresolved_location", Some(json!({"reason": "non-byte-addressable position; native text units not yet available in the Rust runtime"})))) };
+    let (s, e) = (s as usize, e as usize);
+    if !(s <= e && e <= raw.len()) { return Err(failed("corrupt_record", None)) }
+    let b = &raw[s..e];
+    let span_sha = sha(b);
+    if Some(span_sha.as_str()) != r[5].as_str() { return Err(failed("corrupt_record", None)) }
+    let retrieval_id = if r[8].as_bool() == Some(true) { receipt(db, id, version)? } else { None };
+    Ok(("completed", json!({"source": {"id": id, "kind": kind,
+        "locator": {"authority": db.authority, "key": key, "version": version, "url": url}, "version": version,
+        "integrity": {"source_sha256": version.trim_start_matches("sha256:"), "span_sha256": span_sha},
+        "span": {"status": "known", "unit": r[4], "span": [s, e]},
+        "bytes_base64": base64::engine::general_purpose::STANDARD.encode(b), "text": String::from_utf8_lossy(b), "retrieval_id": retrieval_id}})))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn address_policy() {
+        for a in ["127.0.0.1", "10.1.2.3", "192.168.0.1", "169.254.1.1", "100.64.0.1", "::1", "fe80::1", "fc00::1", "::ffff:10.0.0.1", "0.0.0.0"] {
+            assert!(!public(a.parse().unwrap()), "{a} must not be public");
+        }
+        for a in ["8.8.8.8", "140.82.112.3", "2606:4700::1111"] { assert!(public(a.parse().unwrap()), "{a} is public") }
+    }
+    #[test]
+    fn locator_rules() {
+        for u in ["http://x.com/a", "https://u@x.com/a", "https://x.com/a?b", "https://x.com/a#b", "https://x.com:0/a", " https://x.com/a"] { assert!(https_url(u).is_err(), "{u}") }
+        assert_eq!(https_url("https://raw.githubusercontent.com/a/b").unwrap(), ("raw.githubusercontent.com".into(), 443, "/a/b".into()));
+    }
+}

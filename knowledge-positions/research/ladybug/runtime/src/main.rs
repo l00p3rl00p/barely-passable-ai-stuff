@@ -10,6 +10,7 @@ mod similarity;
 mod mcp;
 mod ops;
 mod pyuni;
+mod resolve;
 mod search;
 mod service;
 mod text;

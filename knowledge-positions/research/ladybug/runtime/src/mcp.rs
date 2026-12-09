@@ -20,7 +20,7 @@ fn surface() -> &'static J {
 
 /// Operations implemented in this runtime. Anything else in the surface answers
 /// `unsupported` and is advertised as unsupported — never as available.
-pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set"];
+pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve"];
 /// Search methods implemented over admitted values.
 pub const METHODS: &[&str] = crate::search::METHODS;
 
@@ -130,6 +130,7 @@ impl Server {
                 "neighbors" => ops::neighbors(&self.db, a),
                 "search" => crate::search::search(&self.db, a),
             "native_working_set" => crate::graph::working_set(&self.db, a),
+            "resolve" => crate::resolve::resolve(&self.db, a),
                 "answer" => ops::answer(&self.db, a),
                 _ => Err(ops::unsupported(format!("{op} is not yet implemented in the Rust runtime"))),
             }

@@ -18,11 +18,14 @@ blake2 = "0.10"
 hex = "0.4"
 # Small synchronous HTTP server/client: loopback owner and stateless stdio proxy, no async runtime.
 tiny_http = "0.12"
-ureq = { version = "2", default-features = false, features = ["json"] }
+ureq = { version = "2", default-features = false, features = ["json", "tls"] } # tls (rustls): resolve fetches https originals
 signal-hook = "0.3"
 libc = "0.2"
 # Same Rust encoder the pinned Python model2vec 0.11.0 uses internally (float32-exact, verified).
 model2vec-rs = { version = "=0.5.1", default-features = false, features = ["onig"] } # default minus hf-hub: local files only, never downloads
+# Resolve: base64 for verified span bytes, hmac for signed retrieval receipts.
+base64 = "0.22"
+hmac = "0.12"
 
 [profile.release]
 lto = "thin"

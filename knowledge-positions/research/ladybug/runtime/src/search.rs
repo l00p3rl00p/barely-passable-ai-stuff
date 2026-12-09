@@ -16,7 +16,7 @@ use crate::text;
 
 pub const METHODS: &[&str] = &["exact", "structural", "vector", "ngram_vector", "semantic_vector", "fuzzy", "token_overlap", "resonance", "graph", "hybrid", "lexical"];
 const VECTOR_METHODS: &[&str] = &["vector", "ngram_vector", "semantic_vector"];
-/// Established hybrid default (ranked, structural, ngram_vector, semantic_vector, resonance) without ranked.
+/// Hybrid default: the established default minus ranked, which reads originals (spec §3.3).
 pub const DEFAULT_HYBRID: &[&str] = &["structural", "ngram_vector", "semantic_vector", "resonance"];
 const PROFILE_INPUT: &str = "ladybug-profile-input-v2-without-source-key";
 const PREVIOUS_PROFILE_INPUT: &str = "ladybug-profile-input-v1-with-source-key";

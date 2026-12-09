@@ -1,0 +1,5 @@
+{"workspace": false, "calls": [
+ {"tool": "resolve_ladybug", "args": {"id": "ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b", "scope": {"project": "jitk-a2a"}}},
+ {"tool": "resolve_ladybug", "args": {"id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000", "scope": {"project": "jitk-a2a"}}},
+ {"tool": "get_ladybug", "args": {"id": "ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b", "scope": {"project": "jitk-a2a"}}}
+]}
