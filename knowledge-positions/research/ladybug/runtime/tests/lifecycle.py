@@ -76,10 +76,22 @@ owner = start_owner()
 r = call("tools/call", {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}, "mode": "summary"}})
 step("call_after_restart", same_proxy_pid=proxy.pid, ok="result" in r and not r["result"].get("isError"), reply=str(r)[:300])
 
+# Binding gate on the real owner: a token alone must not be enough (no header and a wrong header are
+# both refused); the exact binding is served.
+import urllib.request, urllib.error
+def raw(bind):
+    h = {"Authorization": "Bearer " + token, "Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
+    if bind is not None: h["X-JITK-Database-Binding"] = bind
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}, "mode": "summary"}}}).encode()
+    try: return urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d/mcp" % port, body, h), timeout=30).status
+    except urllib.error.HTTPError as e: return e.code
+codes = {"no_binding": raw(None), "wrong_binding": raw("0" * 64), "exact_binding": raw(binding)}
+step("binding_gate", codes=codes, ok=codes["no_binding"] == 409 and codes["wrong_binding"] == 409 and codes["exact_binding"] == 200)
+
 owner.send_signal(signal.SIGTERM); owner.wait(timeout=30)
 proxy.stdin.close(); proxy.wait(timeout=10)
 s = evidence["steps"]
-evidence["passed"] = bool(s[0]["ok"] and s[1]["ok"] and s[2]["refused"] and s[2]["prompt"] and s[3]["within_drain"] and s[4]["proxy_alive"] and s[4]["error"] and s[5]["ok"])
+evidence["passed"] = bool(s[0]["ok"] and s[1]["ok"] and s[2]["refused"] and s[2]["prompt"] and s[3]["within_drain"] and s[4]["proxy_alive"] and s[4]["error"] and s[5]["ok"] and s[6]["ok"])
 json.dump(evidence, open(OUT, "w"), indent=1)
 shutil.rmtree(tmp)
 print("PASSED" if evidence["passed"] else "FAILED")

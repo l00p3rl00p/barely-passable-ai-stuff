@@ -72,7 +72,10 @@ async fn gate(State(g): State<Arc<Gate>>, req: axum::extract::Request, next: axu
     let refused = {
         let header = |n: &str| req.headers().get(n).and_then(|v| v.to_str().ok()).map(str::to_string);
         if header("authorization").as_deref() != Some(&format!("Bearer {}", g.token)) { Some((401, "unauthorized")) }
-        else if header("x-jitk-database-binding").is_some_and(|b| b != g.binding) { Some((409, "database binding mismatch")) }
+        // The binding is mandatory: a token alone never selects the database (spec :15 and :112 keep the
+        // database-identity safeguard). A missing header is refused like a wrong one.
+        else if header("x-jitk-database-binding").is_none() { Some((409, "database binding required: send X-JITK-Database-Binding for this owner's database")) }
+        else if header("x-jitk-database-binding").as_deref() != Some(g.binding.as_str()) { Some((409, "database binding mismatch")) }
         else { None }
     };
     if let Some((code, why)) = refused { return reply(code, json!({"error": why})) }
