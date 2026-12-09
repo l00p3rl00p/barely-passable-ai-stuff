@@ -133,7 +133,29 @@ pub fn neighbors(db: &Db, a: &J) -> Done {
     let _ = row;
     let f = &a["filters"];
     let direction = f["direction"].as_str().unwrap_or("both");
-    let limit = f["limit"].as_i64().unwrap_or(20).clamp(1, 100);
+    let page = f["limit"].as_i64().unwrap_or(20).clamp(1, 100);
+    // Stateless continuation (MCP-04): the cursor carries only the edge offset into this exact
+    // deterministic traversal (edges ordered by edgeKey per frontier node), bound to the id, the
+    // other filters and the database. It holds no server state, so it never expires; a cursor
+    // presented with a different request is refused, never reinterpreted (mcp-operations.md:106).
+    let mut sel = f.as_object().cloned().unwrap_or_default();
+    sel.remove("cursor"); sel.remove("limit");
+    let bind = crate::text::sha_hex(serde_json::to_string(&json!([id, sel, db.binding])).unwrap_or_default().as_bytes())[..16].to_string();
+    let offset: i64 = match f["cursor"].as_str() {
+        None => 0,
+        Some(c) => {
+            let parsed = base64::Engine::decode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, c).ok()
+                .and_then(|b| serde_json::from_slice::<J>(&b).ok());
+            match parsed {
+                Some(v) if v["b"].as_str() == Some(bind.as_str()) && v["o"].as_i64().is_some_and(|o| o > 0) => v["o"].as_i64().unwrap(),
+                Some(v) if v["o"].is_i64() => return Err(fault("retrieval_cursor_scope_mismatch", "this cursor belongs to a different neighbors request; repeat the same id, scope and filters (filters.limit may change)")),
+                _ => return Err(fault("invalid_input", "filters.cursor is not a cursor returned by neighbors_ladybug")),
+            }
+        }
+    };
+    // Traversal cost is bounded: a page may start at most 10 000 edges in.
+    if offset > 10_000 { return Err(fault("invalid_input", "filters.cursor is beyond the 10000-edge traversal bound; narrow with relation_types, direction or hops")) }
+    let limit = offset + page;
     let kinds: Vec<String> = f["relation_types"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
     let hops = f["hops"].as_i64().unwrap_or(1).clamp(1, 3);
     let node_limit = f["node_limit"].as_i64().unwrap_or(100).clamp(1, 100) as usize;
@@ -167,11 +189,18 @@ pub fn neighbors(db: &Db, a: &J) -> Done {
         if frontier.is_empty() { break }
     }
     // The caller's edge/node limits are page bounds, not incomplete coverage (mcp-operations.md:105):
-    // truncation is reported in pagination; coverage stays about the relations searched.
+    // truncation is reported in pagination with a usable next_cursor; coverage stays about the
+    // relations searched.
+    let edges: Vec<J> = edges.into_iter().skip(offset as usize).collect();
+    let more_edges = truncated && (edges.len() as i64) >= page;
+    let next = more_edges.then(|| base64::Engine::encode(&base64::engine::general_purpose::URL_SAFE_NO_PAD,
+        serde_json::to_vec(&json!({"o": offset + page, "b": bind})).unwrap_or_default()));
+    let continuation = if next.is_some() { "pass pagination.next_cursor as filters.cursor with the same id, scope and filters" }
+        else if truncated { "node_limit reached: raise filters.node_limit (max 100) or traverse from returned ids" } else { "exhausted" };
     Ok(("completed", json!({"edges": edges, "ids": seen,
-        "pagination": {"edge_limit": limit, "node_limit": node_limit, "returned_edges": edges.len(), "has_more": truncated, "next_cursor": null,
-                       "continuation": "not enumerable: raise filters.limit / filters.node_limit, or traverse from returned ids"},
-        "coverage": {"complete": true, "limitations": [], "hops": hops, "node_limit": node_limit, "edge_limit": limit,
+        "pagination": {"edge_limit": page, "offset": offset, "node_limit": node_limit, "returned_edges": edges.len(), "has_more": truncated, "next_cursor": next,
+                       "continuation": continuation},
+        "coverage": {"complete": true, "limitations": [], "hops": hops, "node_limit": node_limit, "edge_limit": page,
                      "basis": "recorded native relations; originals not read"}})))
 }
 
@@ -284,6 +313,35 @@ pub fn answer(db: &Db, a: &J) -> Done {
                 "coverage": {"complete": complete, "limitations": limitations, "limit": limit,
                     "original_freshness": {"status": "not_checked", "meaning": "originals were not read; resolve verifies currency"}}})))
         }
-        _ => Err(unsupported(format!("answer kind {kind} is not yet available in the Rust runtime"))),
+        // get / resolve / neighbors compose the existing primitives (mcp-operations.md:63: "may
+        // compose existing supported read operations"); same scope, same authorization, same result.
+        "get" | "resolve" | "neighbors" => {
+            let id = q["id"].clone();
+            let (outcome, d) = match kind {
+                "get" => get(db, &json!({"id": id})),
+                "resolve" => crate::resolve::resolve(db, &json!({"id": id})),
+                _ => neighbors(db, &json!({"id": id, "filters": q.get("filters").cloned().unwrap_or(J::Null)})),
+            }?;
+            let (value, mut limitations) = match kind {
+                "get" => (d["record"].clone(), vec![]),
+                "resolve" => (d["source"].clone(), vec![]),
+                _ => (d["edges"].clone(), vec![]),
+            };
+            if kind == "neighbors" && d["pagination"]["has_more"] == json!(true) {
+                // A bounded edge list declares its bound (:65); the next page is neighbors_ladybug's cursor.
+                limitations.push(format!("edges bounded at {} per page; more exist: call neighbors_ladybug with filters.cursor = {}",
+                    d["pagination"]["edge_limit"], d["pagination"]["next_cursor"]));
+            }
+            let complete = limitations.is_empty();
+            let mut evidence = vec![json!({"operation": kind, "id": id})];
+            if let Some(r) = d.get("retrieval_receipt") { evidence[0]["retrieval_receipt"] = r.clone() }
+            Ok((if complete { outcome } else { "partial" }, json!({"answer": {"kind": kind, "value": value}, "evidence": evidence, "leads": [],
+                "coverage": {"complete": complete, "limitations": limitations,
+                    "basis": match kind { "resolve" => "verified original span (resolve)", "get" => "recorded knowledge (get); originals not read", _ => "recorded native relations (neighbors); originals not read" }}})))
+        }
+        _ => Err(unsupported(format!("answer kind {kind:?} is not available; supported kinds: {}", ANSWER_KINDS.join(", ")))),
     }
 }
+
+/// Deterministic answer kinds this runtime serves (mcp-operations.md:55-61), named in capabilities.
+pub const ANSWER_KINDS: &[&str] = &["count", "list", "get", "resolve", "neighbors"];

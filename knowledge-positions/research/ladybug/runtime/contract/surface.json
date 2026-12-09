@@ -26,6 +26,12 @@
     "register_database_ladybug"
    ],
    "reason": "Requested by the user (\"They should be renamed\"). These five are native extensions, not SDF canonical operations; extension tools carry the native_ prefix (mcp-operations.md native extensions). The operation field of each envelope carries the new name."
+  },
+  {
+   "date": "2026-12-09",
+   "tool": "neighbors_ladybug",
+   "added_input": "filters.cursor",
+   "reason": "Chaos finding R1: a truncated neighbors page reported has_more:true with next_cursor:null, so a person could not continue. filters.cursor takes pagination.next_cursor (stateless: an edge offset bound to the id, the other filters and the database). Coverage stays independent of page size (mcp-operations.md:105). Optional and additive; existing calls are unchanged."
   }
  ],
  "instructions": "For ambiguous human operational intents (reset, replace, find or connect), call native_guide_ladybug and present its numbered choices and consequences before asking for explicit selection. Never infer consent from an ambiguous intent. Discover capabilities and the bound project first. When workspace access is enabled, list managed databases, create only upon explicit request and select each named project explicitly in scope; never search across projects implicitly. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Reuse skill content already loaded; fetch only a relevant missing or changed skill when guidance is needed. Short guidance is conditional, not a full skill. If available, report actual retrieval receipt use through native_retrieval_feedback_ladybug; never infer external verification or fallback. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Choose any supported retrieval method or hybrid combination as the investigation evolves; there is no prescribed sequence. Preserve uncertain original human wording as a query candidate. Consider semantic_vector for paraphrases and ngram_vector for fragments or spelling when available; explicitly select these methods in hybrid options.methods. Inspect profiles, coverage and native vector_metric guidance; similarity is a lead, not fact. Default search 50 KPs, maximum 200. Ranked search, and hybrid search that includes ranked, may be running; poll or page using pagination.next_cursor as options.cursor with the same query, scope and options. options.verification:candidate returns recorded leads without reading originals (not with ranked). Treat retrieval as expansive working knowledge: pursue clusters or outliers when useful, reuse previously returned KPs in later inquiries, and practice exaptation through structural isomorphism by testing transferred governing relationships. Use accumulated canonical IDs and deterministic computation for the next inquiry; commit only qualified enrichment, never inferred links from retrieval alone. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily.",
@@ -3355,6 +3361,11 @@
        },
        "target": {
         "pattern": "^ukc:v1:[a-f0-9]{64}$",
+        "type": "string"
+       },
+       "cursor": {
+        "minLength": 1,
+        "pattern": "\\S",
         "type": "string"
        }
       },

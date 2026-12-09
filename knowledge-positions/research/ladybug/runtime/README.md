@@ -104,6 +104,13 @@ that file's top-level `changes` list.
   `register_database_ladybug` to `native_register_database_ladybug`. Each envelope's `operation`
   field carries the new name. The old names are gone; clients that call them get `unsupported_operation`.
 
+- **2026-12-09: `neighbors_ladybug` gains optional `filters.cursor`.** Chaos finding R1: a cut page
+  said `has_more:true` with `next_cursor:null`, so a person could not continue. Pass
+  `pagination.next_cursor` back as `filters.cursor` with the same id, scope and filters (`filters.limit`
+  may change). The cursor is stateless: an edge offset bound to the id, the other filters and the
+  database; a cursor from another request is refused (`retrieval_cursor_scope_mismatch`). Coverage
+  stays independent of page size (`mcp-operations.md:105`). Additive; existing calls are unchanged.
+
 ## Integration notes (2026-12-09)
 
 - `native_create_database` now creates the database's own receipt-signing key
