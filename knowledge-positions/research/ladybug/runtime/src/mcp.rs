@@ -119,19 +119,27 @@ impl Server {
         json!({"operation": op, "destination": DEST, "scope": scope, "outcome": outcome, "data": data, "errors": errors, "operation_id": J::Null})
     }
 
+    /// Why a canonical operation is unavailable (the same reason capabilities lists).
+    fn capabilities_reason(&self, op: &str) -> String {
+        let names = self.tool_names();
+        let exposed = names.iter().any(|n| n == &format!("{op}_ladybug"));
+        let workspace_only = surface()["workspace_tools"].as_array().into_iter().flatten().any(|n| n == &json!(format!("{op}_ladybug")));
+        let class = CANONICAL.iter().find(|(c, _)| *c == op).map(|(_, k)| *k).unwrap_or("");
+        if exposed { "not yet implemented in the Rust runtime; the tool answers unsupported_operation".to_string() }
+        else if workspace_only { "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)".to_string() }
+        else if class.contains('A') { "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)".to_string() }
+        else { "not implemented in the Rust runtime and not exposed as a tool".to_string() }
+    }
+
     fn capabilities(&self, db: &Db) -> Done {
         let names = self.tool_names();
         let exposed = |op: &str| names.iter().any(|n| n == &format!("{op}_ladybug"));
-        let workspace_only = |op: &str| surface()["workspace_tools"].as_array().into_iter().flatten().any(|n| n == &json!(format!("{op}_ladybug")));
         // Canonical operations: every one is listed with availability and, when unavailable, why.
         let mut operations = Map::new();
         for (op, class) in CANONICAL {
             let a = if exposed(op) && IMPLEMENTED.contains(op) { json!({"availability": "supported", "class": class, "tool": format!("{op}_ladybug")}) }
                 else {
-                    let reason = if exposed(op) { "not yet implemented in the Rust runtime; the tool answers unsupported_operation".to_string() }
-                        else if workspace_only(op) { "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)".to_string() }
-                        else if class.contains('A') { "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)".to_string() }
-                        else { "not implemented in the Rust runtime and not exposed as a tool".to_string() };
+                    let reason = self.capabilities_reason(op);
                     json!({"availability": "unsupported", "class": class, "reason": reason})
                 };
             operations.insert(op.to_string(), a);
@@ -402,7 +410,15 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
         let writing = MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
         let writer = if writing { Some(crate::touch1::writer()) } else { None };
         let result: Done = (|| {
-            if !known { return Err(ops::fault("unsupported_operation", format!("unknown tool {name}; tools/list and capabilities_ladybug name the available tools"))) }
+            if !known {
+                // A canonical operation this runtime does not expose answers the contract's typed
+                // `unsupported` outcome (mcp-operations.md:13) with the reason capabilities gives.
+                if CANONICAL.iter().any(|(c, _)| *c == op) {
+                    let reason = self.capabilities_reason(op);
+                    return Err(ops::unsupported(format!("{op} is a canonical operation this runtime does not support: {reason}")))
+                }
+                return Err(ops::fault("unsupported_operation", format!("unknown tool {name}; tools/list and capabilities_ladybug name the available tools")))
+            }
             self.validate(name, a)?;
             let db = self.route(op, a).map_err(|f| if f.code == "invalid_scope" { self.scope_fault(f.message.trim_end_matches('.').to_string()) } else { f })?;
             used = Some(db.clone());
