@@ -18,6 +18,7 @@ evidence, it is not MET. The SDF has not changed since 71a0386.
   - PARTIAL: stamped evidence covers part of it; the gap is named.
   - NOT MET: no stamped evidence, or the requirement was not executed.
   - N/A: not applicable, with the reason given.
+  - BLOCKED: an external condition (scope, missing SDF input, or an authority this work lacks) prevents it; the condition is named. (Added 2026-12-09.)
 
 ## A. Conformance review (Review)
 
@@ -34,14 +35,14 @@ evidence, it is not MET. The SDF has not changed since 71a0386.
 | R-4.1 | Moved passage: candidate by recorded position, verify before calling it current (Review:94) | PARTIAL | moved original: get served, resolve refused, verify `partial` with a limitation naming the source (write#53-56) | Locating a candidate at the new location by recorded position is not exercised |
 | R-4.2 | Missing source: keep facts, qualify availability, find an alternative (Review:95) | PARTIAL | rescan reports `missing_sources` with records kept (tools#49); still retrievable (tools#50); resolve typed (write#59) | Grounded-alternative lookup not exercised |
 | R-4.3 | No alternative: keep the historical/unresolved record (Review:96) | MET | discovery on a superseded version stays retained and is reported unresolved (tools#69); changed-source findings reported unresolved (tools#36) | — |
-| R-4.4 | Rebuild keeps registrations, accepted discoveries and resonance; missing originals do not permit erasure (Review:98) | MET | reset refused while an original is missing (tools#55, #65); the discovery survives with identical hashes (tools#56-58, #63, #67-70); other database unchanged (tools#71); unparseable source means nothing cleared (tools#73-76); `reset::tests::rebuild_rolls_back_in_full` | — |
+| R-4.4 | Rebuild keeps registrations, accepted discoveries and resonance; missing originals do not permit erasure (Review:98) | PARTIAL | reset refused while an original is missing (tools#55, #65); the discovery survives with identical hashes (tools#56-58, #63, #67-70); other database unchanged (tools#71); unparseable source means nothing cleared (tools#73-76); `reset::tests::rebuild_rolls_back_in_full` (tools#71 is only a status call; it has no before/after counts for the other database) | No wire proof that the other database is unchanged; the parser branch is adding it |
 | R-5.1 | Touch-1 preparation: no redundant blocking; touch 0 retrievable at once (Review:102) | PARTIAL | lifecycle `automatic_touch1_after_hosted_scan` (worker completed, 36 affected); `bounded_deep_json_owner_responsive` (other clients served during the scan, max 0.079 s) | Listed as a concern, not a requirement; redundant reconstruction not measured |
 | R-5.2 | Status and maintenance responsive; availability, progress and integrity kept distinct (Review:103) | MET | lifecycle `status_before`, `call_after_restart`, `bounded_deep_json_owner_responsive`; fresh status after a change (write#60-63) | — |
-| R-6.1 | rc5: staged rebuild keeps discoveries; missing sources cannot publish a destructive partial (Review:109) | MET | tools#55, #65, #73-76; `reset::tests::rebuild_rolls_back_in_full` | — |
+| R-6.1 | rc5: staged rebuild keeps discoveries; missing sources cannot publish a destructive partial (Review:109) | MET | tools#55, #65, #73-76; `reset::tests::rebuild_rolls_back_in_full`; the full rollback is a **component proof** (in-process cargo test); the wire cases above prove the refusal and nothing-cleared paths | — |
 | R-6.2 | rc5: grouped audit and stable observations; correct failure tags (Review:110) | PARTIAL | maintain healthy (write#18, #19); GA1 audit `edge_endpoint_inactive == 0` (tools#80, #86) | `maintain::tests::*` ignored; no stamped false-corruption regression case |
 | R-6.3 | rc5: path-word crowding, compatible profiles, consistent fusion (Review:111) | NOT MET | — | No stamped case for path-word crowding or migration-compatible profiles |
 | R-6.4 | rc5: bounded remote acquisition, exact pagination, routing and identity safeguards (Review:112) | MET | remote reference/ingest/no-op/mode conflict (parsers#13-16); pages 50/20/57/200 and 0/201 refused (read#18-23); cursors (ranked#4-6, read#26-28); `binding_gate` 409/409/200 | — |
-| R-6.5 | rc5: root binding, scoped scans, collision and escape checks (Review:113) | MET | write#5, #35-37, #72, #73; `resolve::tests::local_paths_stay_inside_root` | — |
+| R-6.5 | rc5: root binding, scoped scans, collision and escape checks (Review:113) | MET | write#5, #35-37, #72, #73; `resolve::tests::local_paths_stay_inside_root`; `local_paths_stay_inside_root` is a **component proof**; the wire cases above prove the root and escape checks | — |
 | R-2 | Phase 1 YES for all 8 components (Review:21-34) | NOT MET | — | Follows from the NOT MET and PARTIAL rows below |
 
 ## B. UKC core tests (Req:13-38)
@@ -54,16 +55,16 @@ evidence, it is not MET. The SDF has not changed since 71a0386.
 | UKC-04 | Missing values stay explicitly unknown (Req:18) | PARTIAL | opaque lexical null (parsers#22); count null when coverage is incomplete (read#24) | Missing vector, title and unknown relation not asserted |
 | UKC-05 | Admit with no LLM, encoder or network; access before vectors (Req:19) | PARTIAL | scans complete in the harness; ranked works on admitted data before touch 1 (parsers#2 before #9); lifecycle bounded scan | No stamped assert that no encoder or network ran during admission |
 | UKC-06 | Known edge queryable at once with direction, type and provenance (Req:20) | PARTIAL | neighbors completed (write#15, read#8) | Direction, type and provenance of an input link not asserted at touch 0 |
-| UKC-07 | Enrichment delta: evidence-backed only, idempotent (Req:21) | MET | deterministic rerun is a no_op (write#9-10, parsers#9-10); qualified enrich, then repeat no_op (tools#23-24); unqualified refused (tools#26-28); version conflict (tools#29); frozen at touch 3 (tools#32-33) | — |
+| UKC-07 | Enrichment delta: evidence-backed only, idempotent (Req:21) | MET | deterministic rerun is a no_op (write#9-10, parsers#9-10); qualified enrich, then repeat no_op (tools#23-24); unqualified refused (tools#26-28); version conflict (tools#29); frozen at touch 3 (tools#32-33); rechecked 2026-12-09: each cited call has the stated outcome; tools#24 is a registry replay; content-level repeat under a new request_id is a no_op (`conformance-runs/ukc16-woburn.json`#10) | — |
 | UKC-08 | Vector profile: reject mismatches; reproduce own encoder deterministically (Req:22) | PARTIAL | `similarity::tests::semantic_query_matches_python_float32` and `similarity_matches_python_exactly` | No stamped mismatched-profile rejection |
-| UKC-09 | Imperfect lead investigated end to end (Req:23) | NOT MET | — | Not executed |
+| UKC-09 | Imperfect lead investigated end to end (Req:23) | MET | recorded run `conformance-runs/ukc09-mcp10-mcp14-investigation.json`: misspelt query without a direct answer (#11), refined lead (#12), resolve gives exact verified text (#14), neighbor places it (#15), second source agrees (#17) | Recorded, not stamped by evidence.sh |
 | UKC-10 | Changed source refuses stale exact reads and keeps prior evidence (Req:24) | MET | write#49-52 (get served, resolve `source_changed`, verify invalid); tools#36 | — |
 | UKC-11 | Recreate projections from sources and accepted discoveries (Req:25) | PARTIAL | reset_all to 0 records, then reset_knowledge reattaches with identical hashes (tools#67-70); parsers#28-31 | Vector projection reconstruction not asserted |
 | UKC-12 | Cross-language agreement (Req:26) | N/A | — | Single-language certification (Req:38); Python is not a conformance reference (user decision) |
 | UKC-13 | A known locator does not grant access (Req:27) | PARTIAL | project isolation both ways (write#21, #22); unknown scope (write#24, read#7); receipt for another KP refused (tools#47); bearer and binding gate (lifecycle `binding_gate`) | Private-locator resolution without authorization not exercised |
 | UKC-14 | Source agnostic: code, HTML, Markdown, prose, conversation (Req:28) | PARTIAL | code/Markdown/JSON (write, tools); docx/pptx/xlsx/PDF/UTF-16/opaque (parsers#1-8, #21-24) | HTML and conversation sources not in a stamped fixture |
-| UKC-15 | Re-run the original OpenKC/GPS proofs (Req:34) | NOT MET | — | Not executed |
-| UKC-16 | Woburn on-touch enrichment fixture (Req:29) | NOT MET | — | Not executed |
+| UKC-15 | Re-run the original OpenKC/GPS proofs (Req:34) | PARTIAL | recorded Rust-MCP equivalents: `conformance-runs/ukc15-openkc-roundtrip.json` (OKF export/reset/import; 4 sampled records identical; repeat no_op), `conformance-runs/ukc15-gps-replay.json` (the trial question finds the passage; bytes verify) | The original Python probes are not present (characterization.md:27), so nothing was re-executed; a `.txt` source has no passage graph, so the 4-passage navigation cannot be replayed; the lossless AST claim was not tested |
+| UKC-16 | Woburn on-touch enrichment fixture (Req:29) | MET | recorded run `conformance-runs/ukc16-woburn.json`: generic parser leaves the postal code and coordinates unlabeled (#5); evidence-quoted enrichment on the same source ID (#6); text unchanged (#8); bytes verify (#9); repeats no_op (#7, #10) | Recorded, not stamped; facts are explanation text, not typed fields; no relationship added; the enricher was the calling agent |
 | UKC-17 | Seven-source reference characterization (Req:30) | PARTIAL | opaque binary keeps one identity (parsers#21-23); Office/PDF positions (parsers#3-8) | The seven declared reference sources were not run as one fixture |
 | UKC-18 | Cold context recovery, asked twice cold (Req:31) | PARTIAL | clear and reconstruct with discoveries reattached (tools#67-70) | No two independent cold question runs |
 | UKC-19 | Native parser fidelity: real tokens, parser version, coordinate system (Req:32) | PARTIAL | observation names the parser (parsers#23); Office span unit `office_xml_part_utf8_byte` (parsers#7); code-point spans (unicode#3); `admit::tests::admit_local_fixtures` | CommonMark/HTMLParser/CSV declared cases not stamped |
@@ -73,7 +74,7 @@ evidence, it is not MET. The SDF has not changed since 71a0386.
 
 | ID | Requirement (brief) | Status | Evidence | Gap |
 |---|---|---|---|---|
-| Req-11/40 | A language-neutral runner with shared fixtures under `conformance/` (Req:11, :40) | NOT MET | the runner is `tests/wire_calls.py` with runtime-local fixtures | Nothing under shared `conformance/`; no expected-ID or hash-input fixtures |
+| Req-11/40 | A language-neutral runner with shared fixtures under `conformance/` (Req:11, :40) | BLOCKED | the runner is `tests/wire_calls.py` with runtime-local fixtures (audit: `conformance-runs/README.md` part d) | The SDF has no runner and no fixtures under `conformance/` (only Markdown; characterization.md:27); adding them changes `conformance/`, which needs SDF authority |
 | Req-60/62 | Malformed and oversized input bounded; touch 3 freeze; reads use no budget; separate supplied-edge and Start/End fixtures (Req:60-62) | PARTIAL | deep JSON bounded (lifecycle); invalid UTF-8 refused (tools#73-77); freeze (tools#33); reads leave touches unchanged (write#33, read#25, tools-a2a#0-16) | Separate supplied-edge and ungrouped Start/End fixtures not stamped |
 | Req-66/73 | Evolution: repeat with no duplicates; touch-1 idempotent; touch 2/3; affected-only on change; real native failure (Req:68-73) | PARTIAL | scan no_op (write#8); tools#23-33, #36; rollback (`reset::tests::rebuild_rolls_back_in_full`) | Concurrency with background work and machine-only no self-wake not asserted |
 | Req-75/84 | Deterministic and maintenance: A/B navigable enrichment, graph health, status before/after (Req:77-84) | PARTIAL | status before and after a change (write#60-63); audit and authorized apply (write#18-19, ranked#7); GA1 health (tools#86) | Two-source A/B case not run; `maintain::tests` ignored |
@@ -83,32 +84,32 @@ evidence, it is not MET. The SDF has not changed since 71a0386.
 | SDF-1.3 | Deterministic answers (Req:98) | PARTIAL | write#42-47; read#24, #32-35 | Exact count over more than the search limit not asserted; answers during background enrichment not asserted |
 | SDF-NATIVE-01 | Native capability inventory and restriction justification (Req:102-108) | NOT MET | — | No executed inventory or restriction record |
 | Req-129 | Common-record and OKF compliance on every write (Req:129) | PARTIAL | import validation refuses bad endpoints (parsers#29) | Export is not checked against the pinned OKF version |
-| SDF-ARCH-01 | Single-source checklist (`single-source-checklist.md:3-9`) | NOT MET | — | Not executed (size, duplication and allocation tests) |
-| SCAN-OR | Scanner/emitter OR-01..08 (`scanner-emitter-checklist.md:79-86`) | NOT MET | — | Not executed as a checklist |
-| SDF-INSTALL-01 | Install/update INSTALL-01..07 (`install-update-checklist.md:6-19`) | NOT MET | — | Not executed. The review deliverable (Review:119) excludes live install, so it is blocked by scope |
+| SDF-ARCH-01 | Single-source checklist (`single-source-checklist.md:3-9`) | PARTIAL | recorded runs `conformance-runs/sdf-arch-01-fox.json`, `conformance-runs/or07-scale.json`; per-item pointers in `conformance-runs/README.md` part c | Allocation vs payload not separated; no per-boundary transaction counts; no storage-level duplicate audit; the 149-file corpus scan failed at a 256 MB buffer |
+| SCAN-OR | Scanner/emitter OR-01..08 (`scanner-emitter-checklist.md:79-86`) | PARTIAL | per-item pointers in `conformance-runs/README.md` part c (OR-03, -04, -05 done; OR-01, -02, -06, -07 partial) | OR-08 code review not done; no stored-fragment tamper test; no peak memory or reclaim |
+| SDF-INSTALL-01 | Install/update INSTALL-01..07 (`install-update-checklist.md:6-19`) | BLOCKED | — | Blocked by scope: the review deliverable (Review:119) excludes live install, and the user said do not deploy |
 | IND-REV | Independent review (`sdf-independent-review.md`) | NOT MET | — | No independent review recorded |
 
 ## D. Operational MCP checklist (MCP-CL)
 
 | ID | Requirement (brief) | Status | Evidence | Gap |
 |---|---|---|---|---|
-| MCP-01 | Pin the protocol revision; review every spec section (MCP-CL:6) | NOT MET | the delete fixture records negotiated 2025-11-25 (delete-wire `client`) | No per-section record; the checklist pins 2026-07-28 |
+| MCP-01 | Pin the protocol revision; review every spec section (MCP-CL:6) | PARTIAL | the delete fixture records negotiated 2025-11-25 (delete-wire `client`)per-section record at 2025-11-25: `conformance-runs/mcp01-protocol-probe.json`, table in `conformance-runs/README.md` part e | Malformed JSON gets no -32700 reply; instructions advertise jitk://skills resources that are not served; progress, paging and deprecations not reviewed; the 2026-07-28 pin would disable elicitation so delete would refuse (user decision) |
 | MCP-02 | Official SDK; live discovery; typed schemas and annotations (MCP-CL:7) | PARTIAL | live tools/list and dispatch over rmcp stdio (dispatch); schemas refuse unknown arguments (read#31, write#65) | Annotations not asserted |
 | MCP-03 | Resources, prompts and completions evaluated; client features negotiated (MCP-CL:8) | PARTIAL | elicitation is negotiated and fails closed (delete-nocap#2, delete-http#2) | Resources and prompts not exercised. Delete depends on elicitation by user decision; this checklist warns against such dependencies |
 | MCP-04 | Stateless execution (MCP-CL:9) | MET | lifecycle `call_while_owner_down`, `call_after_restart`; stateless cursors (read#26-27, ranked#4-6) | — |
-| MCP-05 | Authorization, read-only vs mutation, isolation, limits, retries (MCP-CL:10) | MET | `binding_gate`; unauthorized apply (ranked#7); workspace-only tools (tools-a2a#17); limits (read#22-23, #28, #30); isolation (write#21-22) | — |
+| MCP-05 | Authorization, read-only vs mutation, isolation, limits, retries (MCP-CL:10) | MET | `binding_gate`; unauthorized apply (ranked#7); workspace-only tools (tools-a2a#17); limits (read#22-23, #28, #30); isolation (write#21-22); rechecked 2026-12-09: ranked#7 unauthorized, tools-a2a#17 unsupported_operation, read#22-23/#28/#30 invalid_input with the range, write#21-22 invalid_identity | — |
 | MCP-06 | Inventory algorithms and expose them (MCP-CL:13) | PARTIAL | `native_working_set` (read#16); `graph::tests::networkx_parity` | No stamped inventory against the algorithm crosswalk |
 | MCP-07 | Compound multi-method, multi-hop retrieval (MCP-CL:14) | PARTIAL | hybrid (ranked#2, read#14) | Up to three hops in one request not shown |
 | MCP-08 | Literal lexical only as an explicit last resort; ranked distinct (MCP-CL:15) | PARTIAL | unsupported method names the real methods (read#29) | No automatic fallback is code-only |
 | MCP-09 | Algorithmic answers: traversal, shortest path, ranking (MCP-CL:16) | PARTIAL | `graph::tests::networkx_parity` | No stamped wire call for shortest path or reachability |
-| MCP-10 | End-to-end imperfect-lead investigation (MCP-CL:17) | NOT MET | — | Not executed |
+| MCP-10 | End-to-end imperfect-lead investigation (MCP-CL:17) | PARTIAL | recorded run `conformance-runs/ukc09-mcp10-mcp14-investigation.json`: fuzzy/ngram/ranked, bounded neighbors, resolve, no-result (#21), 18 calls / 116,655 bytes / 4.37 s, read-only (#5 vs #23), a fresh owner per batch | No baseline comparison; the compound hybrid call (#19) did not find the answer; no HTTP cold client |
 | MCP-11 | Skill and guidance updated with real examples (MCP-CL:18) | PARTIAL | `native_skill` served (tools#7-8, tools-a2a#4); guide choices (tools#3-6) | Skill content accuracy not verified |
 | MCP-12 | Independent execution with exact revisions (MCP-CL:19) | PARTIAL | `evidence.sh` stamps commit and binary sha (provenance) | Not independently executed |
 | MCP-guide | Ambiguous intents return structured choices; no implicit consent (MCP-CL:25-35) | MET | reset/replace give choices with performed:false (tools#5, tools-a2a#3); fuzzy target (tools#4); ambiguous delete refused (tools#6); delete needs the client's approval prompt (delete#9-21) | — |
 | MCP-13 | Paging over more than 200 matches; bounds; stable continuation; latency (MCP-CL:42) | PARTIAL | 276 matches: 50/20/57/200, and 0/201 refused (read#18-23); cursor scope and expiry (ranked#5-6) | No full-walk no-duplicate assert; latency and bytes not recorded; installed client not used |
-| MCP-14 | Adaptive multi-method investigation (MCP-CL:43) | NOT MET | — | Not executed |
+| MCP-14 | Adaptive multi-method investigation (MCP-CL:43) | PARTIAL | same receipt: two adaptive combinations from returned IDs (#12 to #14-17; #22 working set), a contradiction (#20: rebuild unsupported though runbooks name it), no-result (#21), stop decision in the README | No same-ID/different-span or overlapping-span cases; resonance not exercised |
 
-## Totals
+## Totals (as of a629814; superseded by the 2026-12-09 update below)
 
 | Status | Rows |
 |---|---|
@@ -121,3 +122,51 @@ evidence, it is not MET. The SDF has not changed since 71a0386.
 The rows that are not MET (PARTIAL and NOT MET) are listed in the tables above with their gaps. The
 NOT MET rows are R-6.3, R-2, UKC-01, UKC-09, UKC-15, UKC-16, Req-11/40, SDF-NATIVE-01, SDF-ARCH-01,
 SCAN-OR, SDF-INSTALL-01, IND-REV, MCP-01, MCP-10 and MCP-14.
+
+## Update 2026-12-09: recorded runs and watchdog #28
+
+The row edits above are listed here, with the previous status, so the change can be traced. New
+evidence is in `conformance-runs/` (see its README). It is **recorded** run evidence from the
+f694b47 binary (sha256 `87135cc8...46bf8d`) over the real stdio owner on disposable copies. It is
+not an `evidence.sh` stamp.
+
+| Row | Was | Now | Why |
+|---|---|---|---|
+| R-4.4 | MET | PARTIAL | Watchdog #28: tools#71 is a status call, not before/after counts for the other database |
+| R-6.1 | MET | MET | Cargo test marked component proof; wire cases tools#55, #65, #73-76 prove refusal and nothing cleared |
+| R-6.5 | MET | MET | Cargo test marked component proof; wire cases write#5, #35-37, #72-73 prove the root and escape checks |
+| UKC-07 | MET | MET | Rechecked call by call; added a content-level no_op under a new request_id |
+| MCP-05 | MET | MET | Rechecked call by call |
+| UKC-09 | NOT MET | MET | Recorded end-to-end imperfect-lead run |
+| UKC-15 | NOT MET | PARTIAL | Inputs found; Rust-MCP equivalents run; the original probes are absent |
+| UKC-16 | NOT MET | MET | Recorded Woburn run; caveats in the row |
+| Req-11/40 | NOT MET | BLOCKED | The SDF has no runner or fixtures in `conformance/` to run against |
+| SDF-ARCH-01 | NOT MET | PARTIAL | Items run with pointers; allocation and duplication audit not done |
+| SCAN-OR | NOT MET | PARTIAL | OR-03/04/05 done; OR-01/02/06/07 partial; OR-08 not done |
+| SDF-INSTALL-01 | NOT MET | BLOCKED | Scope (Review:119) and the user's "do not deploy" |
+| MCP-01 | NOT MET | PARTIAL | Per-section record at 2025-11-25; two findings; the pin conflict is for the user |
+| MCP-10 | NOT MET | PARTIAL | Run recorded; no baseline comparison |
+| MCP-14 | NOT MET | PARTIAL | Two adaptive combinations recorded; span cases and resonance missing |
+
+New findings from the runs:
+- The 149-file corpus scan at a 256 MB buffer reports `failed native_failure` with no receipt,
+  although all sources were committed.
+- A malformed JSON line gets no -32700 reply.
+- The initialize instructions advertise `jitk://skills` resources, but the server serves none.
+- Runbooks name a rebuild command that the runtime reports as unsupported for consumers.
+- `export_okf` refuses more than 50 IDs per call.
+
+### Totals (recounted from the table rows after these edits)
+
+| Status | Rows |
+|---|---|
+| MET | 14 |
+| PARTIAL | 47 |
+| NOT MET | 5 |
+| BLOCKED | 2 |
+| N/A | 1 |
+| **Total** | **69** |
+
+- NOT MET: R-6.3, R-2, UKC-01, SDF-NATIVE-01, IND-REV.
+- BLOCKED: Req-11/40, SDF-INSTALL-01.
+- Phase 1 is still **not established**.
