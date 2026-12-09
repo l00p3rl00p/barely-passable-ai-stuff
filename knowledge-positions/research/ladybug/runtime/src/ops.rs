@@ -132,6 +132,16 @@ pub fn neighbors(db: &Db, a: &J) -> Done {
     let row = item_row(db, id)?;
     let _ = row;
     let f = &a["filters"];
+    // Advertised graph algorithms (filters.algorithm / filters.target, MCP-09) run on the bounded
+    // recorded view graph::traverse builds; before, these filters were accepted by the schema but
+    // ignored. No cursor: the algorithm answers over one bounded view, and a gap (no path within
+    // the view, a cycle for topological order) is reported as incomplete coverage (partial).
+    if f.get("algorithm").is_some() || f.get("target").is_some() {
+        if f.get("cursor").is_some() { return Err(fault("invalid_input", "filters.cursor does not apply to filters.algorithm; raise filters.limit/node_limit or traverse from returned ids")) }
+        let view = crate::graph::traverse(db, id, f)?;
+        let outcome = if view["coverage"]["complete"] == json!(true) { "completed" } else { "partial" };
+        return Ok((outcome, view));
+    }
     let direction = f["direction"].as_str().unwrap_or("both");
     let page = f["limit"].as_i64().unwrap_or(20).clamp(1, 100);
     // Stateless continuation (MCP-04): the cursor carries only the edge offset into this exact

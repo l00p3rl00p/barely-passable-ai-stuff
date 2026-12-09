@@ -62,8 +62,15 @@ pub enum Decision { Approved, ExportFirst, Refused(&'static str, String) }
 pub struct Server { pub ws: crate::workspace::Workspace, pub workspace: bool }
 
 /// Implementation identity, reported by capabilities and status.
+/// The SDF release and immutable specification revision this runtime implements
+/// (contracts/public-operations.md:13-23). Checked against the repository by
+/// tests::spec_revision_matches_repository: a later SDF change fails the test until re-pinned,
+/// so the runtime never silently claims a revision it was not built against.
+pub const SDF_VERSION: &str = "1.7.1";
+pub const SPEC_REVISION: &str = "4c2ea1a533b6d30b2c583c20bceb13e08a73de39";
+
 pub fn identity() -> J {
-    json!({"framework_id": "jitk-kp-sdf", "record_contract": "ukc/1",
+    json!({"framework_id": "jitk-kp-sdf", "sdf_version": SDF_VERSION, "spec_revision": SPEC_REVISION, "record_contract": "ukc/1",
         "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
         "implementation_version": VERSION, "implementation_language": "Rust", "destination": DEST,
         "runtime_dependencies": {"native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)", "python": false},
@@ -613,5 +620,21 @@ impl Mcp {
         // Phase 3 (blocking pool): delete only on Decision::Approved, re-checking the file and registry.
         let server = self.server.clone();
         tokio::task::spawn_blocking(move || server.delete_finish(&args, &plan, decision)).await.map_err(join)
+    }
+}
+
+#[cfg(test)]
+mod identity_tests {
+    use super::*;
+    /// SPEC_REVISION is the last commit that changed the SDF documents, and SDF_VERSION is the
+    /// release that revision's SDF/README declares (SDF-ID-01).
+    #[test]
+    fn spec_revision_matches_repository() {
+        let kp = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+        let out = std::process::Command::new("git").arg("-C").arg(&kp)
+            .args(["log", "-1", "--format=%H", "--", "SDF", "contracts", "methods", "core", "conformance"]).output().expect("git");
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), SPEC_REVISION, "SDF changed since the pinned revision: re-verify and re-pin");
+        let readme = std::fs::read_to_string(kp.join("SDF/README.md")).unwrap();
+        assert!(readme.contains(&format!("## Framework release: {SDF_VERSION}")), "SDF/README release differs from SDF_VERSION");
     }
 }

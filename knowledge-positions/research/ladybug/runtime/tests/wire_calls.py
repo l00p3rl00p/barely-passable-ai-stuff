@@ -26,10 +26,15 @@ changed originals; SDF review §3.2/§4):
   | {"fs": "replace", "path": P} (copy a file over itself: same bytes, new inode)
   | {"fs": "lock", "path": P} / {"fs": "unlock", "path": P} (hold / release an exclusive flock, as
     another owner process would hold a database's .lock file)
+  | {"fs": "symlink", "path": P, "target": T} (a symbolic link P -> T, both inside ${TMP}; e.g. an
+    original replaced by a link that escapes the source root)
 move/delete/append paths must lie inside ${ORIGINALS}; write, mkdir, link, hash, replace, lock and unlock
 (a managed database's sources/ folder, a client config folder, a link to the runtime binary under test,
 a managed database file) may lie anywhere inside ${TMP}.
 A step occupies an index like a call, so ${N:...} stays aligned.
+
+{"list": "tools"} records the live tools/list as data.tools {name: {annotations, description}}
+(MCP-02: asserts can read the advertised annotations), also occupying one index.
 
 Human approval prompts (MCP elicitation/create, server -> client): the client declares the
 elicitation capability unless the fixture sets "elicitation": false. A call may carry
@@ -87,9 +92,9 @@ def check_assert(expr, result, results):
 
 def fs_step(c, td, originals, binary):
     """Apply one filesystem step inside the disposable run directory (never outside it)."""
-    root = td if c['fs'] in ('write', 'mkdir', 'link', 'hash', 'replace', 'lock', 'unlock') else originals
+    root = td if c['fs'] in ('write', 'mkdir', 'link', 'hash', 'replace', 'lock', 'unlock', 'symlink') else originals
     inside = lambda p: os.path.realpath(p).startswith(os.path.realpath(root) + os.sep)
-    paths = [c[k] for k in ('from', 'to', 'path') if k in c]
+    paths = [c[k] for k in ('from', 'to', 'path', 'target') if k in c]
     if not all(inside(p) for p in paths): raise SystemExit(f"fs step outside {root}: {c}")
     if c['fs'] in ('write', 'link'): Path(c['path']).parent.mkdir(parents=True, exist_ok=True)
     if c['fs'] == 'move': shutil.move(c['from'], c['to'])
@@ -98,6 +103,7 @@ def fs_step(c, td, originals, binary):
     elif c['fs'] == 'mkdir': os.makedirs(c['path'], exist_ok=True)
     elif c['fs'] == 'link': os.symlink(shutil.which(binary) or binary, c['path'])  # the runtime under test
     elif c['fs'] == 'delete': os.remove(c['path'])
+    elif c['fs'] == 'symlink': os.symlink(c['target'], c['path'])
     elif c['fs'] == 'hash':
         p = Path(c['path']); h = hashlib.sha256()
         files = sorted([p] if p.is_file() else [x for x in p.rglob('*') if x.is_file()])
@@ -179,6 +185,18 @@ async def run(calls, db_copy, command, env_extra, originals_src=None, elicitatio
                 out['tools'] = sorted(t.name for t in (await s.list_tools()).tools)
                 results = []
                 for c in calls:
+                    if c.get('list') == 'tools':
+                        listed = (await s.list_tools()).tools
+                        done = {'outcome': 'completed', 'data': {'tools': {t.name: {'annotations': t.annotations.model_dump(mode='json') if t.annotations else None,
+                                                                                    'description': t.description} for t in listed}}}
+                        results.append(done)
+                        entry = {'tool': 'list:tools', 'args': {}, 'expect': 'completed', 'ms': 0.0, 'result': done}
+                        if c.get('note'): entry['note'] = c['note']
+                        if c.get('assert'):
+                            entry['asserts'] = [dict(zip(('ok', 'got'), check_assert(x, done, results)), assert_=x) for x in c['assert']]
+                            for e in entry['asserts']: e['assert'] = e.pop('assert_')
+                        out['calls'].append(entry)
+                        continue
                     if 'fs' in c:
                         step = resolve({k: v for k, v in c.items() if k not in ('assert', 'note')}, results, td, originals)
                         got = fs_step(step, td, originals, command[0])
