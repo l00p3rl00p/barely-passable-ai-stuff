@@ -183,8 +183,12 @@ pub fn resolve(db: &Db, a: &J) -> Done {
         // the verified original and its stable parser observation (LESSONS-LEARNED-AND-APPLIED.md:139),
         // in the parser's own coordinates. A position without native text stays unresolved.
         let native_id = crate::text::identity(&db.authority, key, version, "native", "source");
-        let obs = crate::enrich::observation(db, &native_id, key, version, Some(&raw)).map_err(|code| failed(if code == "source_changed" { "source_changed" } else { "corrupt_record" }, Some(json!({"reason": code}))))?;
-        let unit = crate::native_text::units(&obs, r[7].as_str()).map_err(|code| failed("corrupt_record", Some(json!({"reason": code}))))?.into_iter().next();
+        // Streamed one native row at a time (crate::obs_stream); only the addressed unit is kept.
+        let only = r[7].as_str();
+        let mut found = vec![];
+        crate::obs_stream::rows(db, &native_id, key, version, Some(&raw), &mut |p, row| { if found.is_empty() { found.extend(crate::native_text::row_units(p, row, only)?) } Ok(()) })
+            .map_err(|code| failed(if code == "source_changed" { "source_changed" } else { "corrupt_record" }, Some(json!({"reason": code}))))?;
+        let unit = found.into_iter().next();
         let Some(u) = unit else { return Err(failed("unresolved_location", Some(json!({"reason": "this position carries no native text unit (no byte span and no parser text)"})))) };
         let ev = crate::native_text::evidence(&u, version);
         let retrieval_id = if r[8].as_bool() == Some(true) { receipt(db, id, version)? } else { None };

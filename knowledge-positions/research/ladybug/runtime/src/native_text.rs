@@ -51,10 +51,20 @@ pub struct Unit { pub kind: &'static str, pub unit_key: String, pub text: String
 
 /// Native text units of a complete observation, in source order. `only` restricts to one
 /// admitted unit key (resolve), including an individual Office Text node inside a paragraph.
+#[cfg(test)]
 pub fn units(obs: &J, only: Option<&str>) -> Result<Vec<Unit>, &'static str> {
-    let parser = obs["parser"].clone();
     let mut out = vec![];
-    for row in obs["payload"].as_array().into_iter().flatten() {
+    for row in obs["payload"].as_array().into_iter().flatten() { out.extend(row_units(&obs["parser"], row, only)?) }
+    Ok(out)
+}
+
+/// Native text units of one observation row (one Office XML part, PDF page or text output):
+/// the streaming path (crate::obs_stream) hands rows over one at a time.
+pub fn row_units(parser: &J, row: &J, only: Option<&str>) -> Result<Vec<Unit>, &'static str> {
+    let parser = parser.clone();
+    let mut out = vec![];
+    // One-row loop: `continue` ends this row's units, as in the whole-observation form.
+    for row in std::iter::once(row) {
         let (kind, ordinal) = (row["kind"].as_str().unwrap_or(""), row["ordinal"].as_i64().unwrap_or(-1));
         if only.is_some_and(|k| !k.starts_with(&format!("{ordinal}/"))) { continue }
         let v = &row["payload"];

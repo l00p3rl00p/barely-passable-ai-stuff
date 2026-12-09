@@ -13,6 +13,7 @@ mod import;
 mod similarity;
 mod mcp;
 mod native_text;
+mod obs_stream;
 mod ops;
 mod pyuni;
 mod ranked;

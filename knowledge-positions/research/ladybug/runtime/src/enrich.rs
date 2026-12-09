@@ -17,7 +17,6 @@
 use lbug::{LogicalType, Value};
 use serde_json::{json, Value as J};
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::path::Path;
 
 use crate::admit::dump;
 use crate::db::Db;
@@ -62,37 +61,6 @@ fn checkpoint(label: &str) -> Result<(), Fault> {
     Ok(())
 }
 
-/// RUST-ONLY (1): admission's in-process parse (admit.rs `parse`/`supplied`, private there),
-/// same extractor and serializer crates, same observation shape.
-fn reparse(key: &str, raw: &[u8]) -> Result<J, &'static str> {
-    let mut rows: Vec<J> = vec![];
-    let done = jitk_extractor::extract(Path::new(key), raw, |out| {
-        let text = jitk_native_serialization::serialized(&out)?;
-        let i = rows.len();
-        rows.push(json!({"kind": jitk_native_serialization::kind(&out).to_string(), "ordinal": i, "payload": serde_json::from_str::<J>(&text)?}));
-        Ok(())
-    });
-    let done = match done {
-        Ok(d) => d,
-        // Same opaque observation admission records (admit::parse): the extractor's own emitted
-        // `unsupported` output, recorded as it was delivered before the format refusal.
-        Err(e) if crate::admit::is_unsupported_format(&format!("{e:#}")) && !rows.is_empty() && rows.iter().all(|r| r["kind"] == "unsupported") =>
-            return Ok(json!({"parser": crate::admit::OPAQUE, "payload": rows, "completion": "complete", "diagnostic": null})),
-        Err(_) => return Err("incomplete_native_payload"),
-    };
-    if !matches!(done, jitk_extractor::Completion::Complete) { return Err("incomplete_native_payload") }
-    Ok(json!({"parser": crate::admit::PARSER, "payload": rows, "completion": "complete", "diagnostic": null}))
-}
-
-/// RUST-ONLY (1): native_observations.stable_observation_digest (process-local native IDs removed).
-fn stable_digest(obs: &J) -> String {
-    let mut o = obs.clone();
-    for r in o["payload"].as_array_mut().into_iter().flatten() {
-        if r["kind"] == "tree_sitter" { for n in r["payload"]["nodes"].as_array_mut().into_iter().flatten() { n.as_object_mut().map(|m| m.remove("native_id")); } }
-    }
-    text::sha_hex(dump(&o).as_bytes())
-}
-
 /// A verified observation and, for reference-only storage, the verified original bytes.
 struct Loaded { obs: J, raw: Option<Vec<u8>> }
 
@@ -124,45 +92,10 @@ fn load(db: &Db, id: &str, key: &str, version: &str, fetches: &mut usize) -> Res
 /// already verified it against the recorded version) with the admission extractor and checks the
 /// recorded locator and stable observation digest. Any mismatch fails closed.
 pub(crate) fn observation(db: &Db, id: &str, key: &str, version: &str, raw: Option<&[u8]>) -> Result<J, &'static str> {
-    let meta = db.q("MATCH (n:JNative {id:$id}) RETURN n.payload, n.sourceText", vec![("id", s(id))]).map_err(|_| "incomplete_native_payload")?;
-    let Some(row) = meta.first() else { return Err("incomplete_native_payload") };
-    let m = crate::values::decode(&row[0], None).map_err(|_| "corrupt_record")?;
-    let obs = match m["storage"].as_str() {
-        Some("native-typed-v1") => {
-            let parts = db.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id RETURN c.ordinal, c.payload, c.treeOrdinal, c.treeNodes ORDER BY c.ordinal", vec![("id", s(id))]).map_err(|_| "incomplete_native_payload")?;
-            let count = m["count"].as_i64().ok_or("corrupt_record")?;
-            if parts.len() as i64 != count || parts.iter().enumerate().any(|(i, p)| p[0].as_i64() != Some(i as i64)) { return Err("incomplete_native_payload") }
-            let rows: Vec<J> = parts.iter().filter_map(|p| p[1].as_array()).flatten().cloned().collect();
-            let mut obs = crate::values::decode(&J::Array(rows), row[1].as_str()).map_err(|_| "corrupt_record")?;
-            for p in &parts {
-                if let (Some(ord), Some(nodes)) = (p[2].as_u64(), p[3].as_array()) {
-                    obs["payload"][ord as usize]["payload"]["nodes"].as_array_mut().ok_or("corrupt_record")?.extend(nodes.iter().cloned());
-                }
-            }
-            if text::sha_hex(dump(&obs).as_bytes()) != m["sha256"].as_str().unwrap_or("") { return Err("corrupt_record") }
-            obs
-        }
-        Some("external-reference-v1") => {
-            let raw = raw.ok_or("source_inaccessible")?;
-            // The registered locator (as resolve uses it) must be the one the observation recorded.
-            let cfg = db.config(&format!("remote:{key}")).map_err(|_| "corrupt_record")?.ok_or("source_inaccessible")?;
-            let url = cfg["url"].as_str().unwrap_or("");
-            if url.is_empty() || Some(url) != m["url"].as_str() { return Err("corrupt_record") }
-            // remote_sources.extractor_key: a missing hint is the original parser selection.
-            let ekey = match cfg["parser_hint"].as_str() {
-                None => key.to_string(),
-                Some("html") if Path::new(key).extension().is_none() => format!("{key}.html"),
-                Some(_) => return Err("corrupt_record"),
-            };
-            if format!("sha256:{}", text::sha_hex(raw)) != version { return Err("source_changed") }
-            let obs = reparse(&ekey, raw)?;
-            if Some(stable_digest(&obs).as_str()) != m["stable_sha256"].as_str() { return Err("corrupt_record") }
-            obs
-        }
-        _ => return Err("corrupt_record"),
-    };
-    if obs["completion"] != "complete" { return Err("incomplete_native_payload") }
-    Ok(obs)
+    // The same streamed, digest-verified rows (crate::obs_stream), collected for touch 1.
+    let mut rows = vec![];
+    let parser = crate::obs_stream::rows(db, id, key, version, raw, &mut |_, r| { rows.push(r.clone()); Ok(()) })?;
+    Ok(json!({"parser": parser, "payload": rows, "completion": "complete", "diagnostic": null}))
 }
 
 /// Per-source derived context: unit native values and names (admission units), Markdown
@@ -622,7 +555,7 @@ mod tests {
 
     fn open_copy() -> Db {
         let path = std::env::var("JITK_ENRICH_DB").expect("JITK_ENRICH_DB");
-        Db::open(Path::new(&path), true, false).expect("open copy read-write")
+        Db::open(std::path::Path::new(&path), true, false).expect("open copy read-write")
     }
     fn scope(db: &Db) -> J {
         let mut a = json!({"scope": {"project": db.authority}});
@@ -666,7 +599,7 @@ mod tests {
     #[ignore = "needs a disposable database copy in JITK_ENRICH_DB"]
     fn read_only_refused() {
         let path = std::env::var("JITK_ENRICH_DB").expect("JITK_ENRICH_DB");
-        let db = Db::open(Path::new(&path), false, true).expect("open copy read-only");
+        let db = Db::open(std::path::Path::new(&path), false, true).expect("open copy read-only");
         let r = enrich_deterministic(&db, &scope(&db));
         println!("READ_ONLY {:?}", r.as_ref().map(|x| x.0).map_err(|f| (f.code, f.message.clone())));
         assert_eq!(r.err().map(|f| f.code), Some("read_only"));
