@@ -5,6 +5,9 @@ vectors were derived with Python's str.casefold() and re `\\w` (isalnum() or '_'
 Rust tokenizer must reproduce exactly those character classes from the same Unicode data.
 Run with the interpreter that produced the stored vectors (Python 3.12.16, Unicode 15.0.0):
     python tests/gen_pyuni.py > src/pyuni.rs
+On the reference machine that interpreter is the JITK runtime venv's uv-managed CPython 3.12.16
+(~/jitk/jit-ladybug/tools/jitk-ladybug/bin/python). Another Unicode version (e.g. Python 3.13 ->
+Unicode 15.1) produces different tables, so the output must be compared before replacing.
 """
 import sys, unicodedata
 

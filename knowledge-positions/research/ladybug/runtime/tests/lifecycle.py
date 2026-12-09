@@ -23,7 +23,7 @@ def free_port():
 
 port = free_port()
 env = {**os.environ, "JITK_DB": db}
-evidence = {"port": port, "steps": []}
+evidence = {"port": port, "source_database": os.path.abspath(SRC), "binary": os.path.abspath(BIN), "steps": []}
 
 def step(name, **kw):
     kw["step"] = name; kw["t"] = round(time.monotonic(), 3); evidence["steps"].append(kw); print(json.dumps(kw))
