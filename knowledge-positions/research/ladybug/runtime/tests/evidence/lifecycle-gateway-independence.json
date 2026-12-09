@@ -1,5 +1,7 @@
 {
- "port": 64820,
+ "port": 50386,
+ "source_database": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+ "binary": "/private/tmp/claude-501/s/536559630717/scratchpad/head-target/release/jitk-ladybug",
  "steps": [
   {
    "ok": true,
@@ -8,47 +10,47 @@
     "version": "0.7.0-alpha.1"
    },
    "step": "initialize",
-   "t": 1853739.754
+   "t": 1855505.636
   },
   {
    "ok": true,
    "reply": "{'jsonrpc': '2.0', 'id': 2, 'result': {'content': [{'type': 'text', 'text': '{\"operation\":\"status\",\"destination\":\"ladybug\",\"scope\":{\"project\":\"jitk-a2a\"},\"outcome\":\"completed\",\"data\":{\"status\":{\"mode\":\"summary\",\"health\":\"not_audited\",\"service\":\"available\",\"records\":{\"total\":23222,\"active\":23222,\"by_",
    "step": "status_before",
-   "t": 1853739.766
+   "t": 1855505.645
   },
   {
    "refused": true,
-   "seconds": 0.001,
+   "seconds": 0.016,
    "prompt": true,
    "error": {
     "code": -32000,
-    "message": "JITK owner temporarily unavailable on 127.0.0.1:64820 (HTTP 503); retry shortly"
+    "message": "JITK owner temporarily unavailable on 127.0.0.1:50386 (HTTP 503); retry shortly"
    },
    "step": "new_request_during_drain",
-   "t": 1853740.768
+   "t": 1855506.667
   },
   {
    "exit_code": 0,
-   "exit_seconds": 10.122,
+   "exit_seconds": 10.073,
    "within_drain": true,
    "step": "sigterm_with_open_connection",
-   "t": 1853749.888
+   "t": 1855515.717
   },
   {
    "proxy_alive": true,
    "error": {
     "code": -32000,
-    "message": "JITK owner temporarily unavailable on 127.0.0.1:64820 (not listening); retry shortly"
+    "message": "JITK owner temporarily unavailable on 127.0.0.1:50386 (not listening); retry shortly"
    },
    "step": "call_while_owner_down",
-   "t": 1853749.889
+   "t": 1855515.718
   },
   {
-   "same_proxy_pid": 9707,
+   "same_proxy_pid": 36140,
    "ok": true,
    "reply": "{'jsonrpc': '2.0', 'id': 5, 'result': {'content': [{'type': 'text', 'text': '{\"operation\":\"status\",\"destination\":\"ladybug\",\"scope\":{\"project\":\"jitk-a2a\"},\"outcome\":\"completed\",\"data\":{\"status\":{\"mode\":\"summary\",\"health\":\"not_audited\",\"service\":\"available\",\"records\":{\"total\":23222,\"active\":23222,\"by_",
    "step": "call_after_restart",
-   "t": 1853750.008
+   "t": 1855515.834
   }
  ],
  "passed": true
