@@ -1,0 +1,2947 @@
+{
+  "calls": [
+    {
+      "args": {
+        "confirm": true,
+        "name": "kp-uni",
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp12ktdbbc/originals"
+      },
+      "expect": "completed",
+      "ms": 133.7,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "authority": "kp-uni",
+            "created": true,
+            "database": "kp-uni.lbdb",
+            "default_changed": false,
+            "name": "kp-uni",
+            "next": "select it with scope.project; admit sources with scan",
+            "request_id": null,
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp12ktdbbc/originals"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_create_database",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_create_database_ladybug"
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-uni"
+        },
+        "source_mode": "ingest",
+        "sources": [
+          "punct.py",
+          "unicode.md"
+        ]
+      },
+      "expect": "completed",
+      "ms": 79.9,
+      "result": {
+        "data": {
+          "database": "kp-uni.lbdb",
+          "receipt": {
+            "admitted": 104,
+            "changed": 2,
+            "completion": true,
+            "emitted": 2,
+            "failures": [],
+            "observed_links": 0,
+            "removed": 0,
+            "sources": [
+              {
+                "count": 57,
+                "key": "punct.py",
+                "status": "admitted"
+              },
+              {
+                "count": 47,
+                "key": "unicode.md",
+                "status": "admitted"
+              }
+            ],
+            "sources_completed": 2,
+            "unchanged": 0
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "scan",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "tool": "scan_ladybug"
+    },
+    {
+      "args": {
+        "method": "lexical",
+        "options": {
+          "limit": 10
+        },
+        "query": "Combining",
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "len(data.results) == 4",
+          "got": 4,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 40.0,
+      "note": "Combining sits after ZWJ emoji and flags on the same paragraph: all 4 holders found (the grapheme-cut build found 3)",
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "lexical": 4
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
+                  "ukc:v1:b6fb6f13c367e94e38a51995ba975168f192132fb2c1d3d0005f9e109fb71243",
+                  "ukc:v1:d9e1d0efec120dc1d304916d4150635431aaa3d52419854f222a821ebbff55fe",
+                  "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7"
+                ],
+                "methods": [
+                  "lexical"
+                ],
+                "source": {
+                  "authority": "kp-uni",
+                  "key": "unicode.md",
+                  "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": true,
+            "limitations": []
+          },
+          "database": "kp-uni.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor",
+            "has_more": false,
+            "limit": 10,
+            "matching": 4,
+            "matching_basis": "fused candidates within the stated candidate bounds",
+            "next_cursor": null,
+            "remaining": 0,
+            "returned": 4
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  130,
+                  364
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:b6fb6f13c367e94e38a51995ba975168f192132fb2c1d3d0005f9e109fb71243",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  297,
+                  340
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d9e1d0efec120dc1d304916d4150635431aaa3d52419854f222a821ebbff55fe",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  130,
+                  364
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  630
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "dfe07187cd99a581314caccfb1566f03",
+            "observed_at": "2026-12-09T11:55:46Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "tool": "search_ladybug"
+    },
+    {
+      "args": {
+        "id": "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.record.location.span == [130, 364]",
+          "got": [
+            130,
+            364
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.record.values.lexical == \"Emoji 🐞🦀 and ZWJ family 👩‍👩‍👧, flags 🇫🇷🇯🇵.\\nCJK 漢字かなカナ, Korean 한국어, Arabic مرحبا بالعالم, Hebrew שלום.\\nCombining: é vs é, Å vs Å; NBSP here: [ ]; zero-width: [​].\\n\"",
+          "got": "Emoji 🐞🦀 and ZWJ family 👩‍👩‍👧, flags 🇫🇷🇯🇵.\nCJK 漢字かなカナ, Korean 한국어, Arabic مرحبا بالعالم, Hebrew שלום.\nCombining: é vs é, Å vs Å; NBSP here: [ ]; zero-width: [​].\n",
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 8.3,
+      "note": "Recorded value equals the original bytes 130..364 of unicode.md, cut by code point",
+      "result": {
+        "data": {
+          "active": true,
+          "database": "kp-uni.lbdb",
+          "record": {
+            "evidence": {
+              "source_sha256": "e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384",
+              "span_sha256": "092666384c427a2018ae4b4af439430d882415ecf7116a32de0591ea51be5f51"
+            },
+            "evolution": {
+              "author_sha256": "1f6eba8fa79241ad1a8a9dcac1238a665ca52e1508c4451774c6f9feffd324e1",
+              "logical_sha256": "95420e92e5985caeecafd3c0363f1e92dcbeb988148fa50414f2f109a34c724b",
+              "machine_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+              "profile": "ladybug-logical-v1"
+            },
+            "findings": [],
+            "id": "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
+            "kind": "markdown_event",
+            "lifecycle": {
+              "touch": 0
+            },
+            "location": {
+              "span": [
+                130,
+                364
+              ],
+              "status": "known",
+              "unit": "utf8-byte"
+            },
+            "native": {
+              "observation_id": "ukc:v1:1f07a3fa0858e95a094b7431dbd204cad39f945ec89afa005bdf464c3aa25181",
+              "parser": null,
+              "storage": "native-typed-v1",
+              "value": null,
+              "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+            },
+            "normalization": "ladybug-universal-v1",
+            "proximity": {
+              "status": "unknown"
+            },
+            "relations": [],
+            "relations_truncated": false,
+            "schema": "ukc/1",
+            "source": {
+              "authority": "kp-uni",
+              "key": "unicode.md",
+              "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+            },
+            "unit_key": "20/event",
+            "values": {
+              "lexical": "Emoji 🐞🦀 and ZWJ family 👩‍👩‍👧, flags 🇫🇷🇯🇵.\nCJK 漢字かなカナ, Korean 한국어, Arabic مرحبا بالعالم, Hebrew שלום.\nCombining: é vs é, Å vs Å; NBSP here: [ ]; zero-width: [​].\n",
+              "name": null
+            },
+            "values_status": "recorded"
+          },
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "16129ed43dca6a24910b8d0a0c03eac8",
+            "observed_at": "2026-12-09T11:55:46Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "source_access": {
+            "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original",
+            "mode": "ingest",
+            "read": false
+          },
+          "source_status": "not_checked"
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "get",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "tool": "get_ladybug"
+    },
+    {
+      "args": {
+        "method": "lexical",
+        "options": {
+          "limit": 10
+        },
+        "query": "Arabic",
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "len(data.results) == 4",
+          "got": 4,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 5.9,
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "lexical": 4
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
+                  "ukc:v1:d8b9d512b9329ae94f71f06183a1a47e2562160546368749b7baca9c70731637",
+                  "ukc:v1:d9e1d0efec120dc1d304916d4150635431aaa3d52419854f222a821ebbff55fe",
+                  "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7"
+                ],
+                "methods": [
+                  "lexical"
+                ],
+                "source": {
+                  "authority": "kp-uni",
+                  "key": "unicode.md",
+                  "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": true,
+            "limitations": []
+          },
+          "database": "kp-uni.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor",
+            "has_more": false,
+            "limit": 10,
+            "matching": 4,
+            "matching_basis": "fused candidates within the stated candidate bounds",
+            "next_cursor": null,
+            "remaining": 0,
+            "returned": 4
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  130,
+                  364
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d8b9d512b9329ae94f71f06183a1a47e2562160546368749b7baca9c70731637",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  204,
+                  296
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d9e1d0efec120dc1d304916d4150635431aaa3d52419854f222a821ebbff55fe",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  130,
+                  364
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  630
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "2058486ae0dd758f1fdac96cdc3083b5",
+            "observed_at": "2026-12-09T11:55:46Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "tool": "search_ladybug"
+    },
+    {
+      "args": {
+        "question": {
+          "kind": "count",
+          "method": "lexical",
+          "query": "Hebrew"
+        },
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.answer.value == 4",
+          "got": 4,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 13.6,
+      "result": {
+        "data": {
+          "answer": {
+            "kind": "count",
+            "value": 4
+          },
+          "coverage": {
+            "basis": "count over admitted native knowledge for this selector",
+            "complete": true,
+            "limitations": [],
+            "original_freshness": {
+              "meaning": "originals were not read; currency against current sources is established only by resolve or an explicit maintenance audit",
+              "status": "not_checked"
+            }
+          },
+          "database": "kp-uni.lbdb",
+          "evidence": [
+            {
+              "admitted_matches": 4,
+              "method": "lexical",
+              "query": "Hebrew"
+            }
+          ],
+          "leads": [],
+          "retrieval_receipt": {
+            "classification": "verified_answer",
+            "event_id": "44a9bea6ab659dd992f6860eb9ccaa0c",
+            "observed_at": "2026-12-09T11:55:46Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "answer",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "tool": "answer_ladybug"
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.receipt.failed_positions == 0",
+          "got": 0,
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.affected > 0",
+          "got": 49,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 117.8,
+      "result": {
+        "data": {
+          "database": "kp-uni.lbdb",
+          "receipt": {
+            "access_coverage": 104,
+            "affected": 49,
+            "deferred_positions": 0,
+            "evidence": "recorded native observation; reference-only originals read through the registered locator and verified against the recorded version and observation digest",
+            "failed_positions": 0,
+            "failures": [],
+            "limitations": [
+              "semantic model unavailable; semantic profiles not derived (configure pinned local artifact)"
+            ],
+            "llm_calls": 0,
+            "no_op": 55,
+            "originals_read": 0,
+            "results": [
+              {
+                "id": "ukc:v1:023348b7a0c6dec130b09a49592023c5a5ce9a492df767a32421240ed2fde71c",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:098b36ed417152a979f1406e60df154abf5f10bc9f949ce6744cad10bfb6ac45",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:0cd871d6f69c132e7c402a73ce2636972edddf314335b74aebd643b8636ce082",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:11182855b651f11f15298cdaaad5cf84dd9a4ea09e7f7c6cb51452e4338bac87",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:17a22a24734fa2830508af4b2d1ee009bbd51f698baf76b68283d4e821635b75",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:1875cf5ea425dac310c974aa1f35230300ab03c137dd3c7f3eafac4b0a52251a",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:1cc8ca86abd674d252b6074105740c54f3a59d37d9028862e17f91f784bf209e",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:1f0d76ec014c209b0d2fc177a2254eaa10a8a8785a8840b63267c6bf5292bde8",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:2d690c9e4e511ab39b8a005806378b1d6ccf62c02eed9a893bb5afefb9a2b315",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:2f42d67385058cafbf84f4dd9b9f2a99344f79518b3d13f88061215bfef0560c",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:3353873e99077744fb072ed537fe6bc165ae016f2d2f40d2d22a5ff22b0ddf41",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:34d6bb11373eb855ecf3dbd41689cc2d399dc25ec79a04003ccdc12489034cf2",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:38d354c168f24468f73b3e6ff562bed9bbb32c7677a7514be74264e604ba9340",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:3ae20bb2cdd57c4770a4bc2fd7b30d17a928f65ad5ee5bb152684f9924eca786",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:41f7546b8a833fa57aa1c0223880212edee325bf4fbd7b64e51e3a5a00322fb4",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:45895d00efbf25cb449a5c8e9c088df3b551a6404150306401ed47c6b025fe83",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:46f24e68e30f8368341a95d3b9ecaaaac52739a36bcfce74fd3a5a078fe9e3a0",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:4d0082ce7469be4f5ef0a609129c790dadf44231736e7e9ba821ec3fb3e370a9",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:50150182827b0d4ded483a2c8bd246149cbf2f94fb1737b060718e540c71d7ef",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:562cfddb93f608811e845d46fe4ff4e26e493d922a4b84a22423c1c1c24c8310",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:585e883c2a5df7ffb5c9f92deb434dc2de83959e9c409d4cc8a47edac3430910",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:60b5164645e2b3fc4f8882f469491085f4a4ee08a3ea9e8061395342cf25599d",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:64615d84e47c7f581c15bd959f0ce07402a924a73169cf59b512cd76c0b63337",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:7b4883d508a37f546e30afcbfa30bf77206305cfd0e0ae6af6e69137310ddcfd",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:7c1a6aac43c10d61cce33cad2629daa28e725b2cfbf917a299251bba9e346856",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:7c9af2c76e7c26480b08b17c44c20e1899afc1a3bfceb5160cd7e007dd333ba6",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:7d0011b85ea3bb455dd176871645fcd8779eb57d762a4fa6174571c7b2f60790",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:7f1befe14b36d52c12a68d5e712e73127f30cc3132e24373edb3cb8aed031d6c",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:7f46649c3494b104ca2d5e9f23c62c334e30bf1978ed3ed55b85912d4e5bf1e1",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:855fc4f8627b0197777e8c4396bd36c878bacd68c251146e404b84f484b37493",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:8a20e941a632fb728093d7ff6ef0069e69cdd277fa62ac1318a1c1a752d1adff",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:8ac99aa750eccf92eaac4323c1516edab8778aba692a20539aaf21ea1bba9a87",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:8f73f9e95156f09fee1cd16cb751a4816c379415f5d9582151e85157e40788c4",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:9bdd6189864af17100dc529e41261752a6082228080012ea5b13980b0afbd588",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:9d4dfc7af1df91968f0a2c6dbcb798b4487c08fe184bac985936841bb5b1accb",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:a6a0eee82c502c4deba29274c92de762bc513b73a96169d8da622c29a200334b",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:b6fb6f13c367e94e38a51995ba975168f192132fb2c1d3d0005f9e109fb71243",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:ba3b87036dfd72b1b7e34af4b076da6989d52bafd6608a61650c1399250134a9",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:c8bcf01187081680db2534cf3eaa6f9b23f7ef4001604e39a30beb027e9ab0f4",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:d8b9d512b9329ae94f71f06183a1a47e2562160546368749b7baca9c70731637",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:d9e1d0efec120dc1d304916d4150635431aaa3d52419854f222a821ebbff55fe",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:dc5b785eb9cce93139514b582708b74cafcf7f78f310b70f6756dd979046dac0",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:ddcd91127f876556fc32eed134731d10f11703aefb28c29394f0b962da61605b",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:df0ea51865ca2804fc047eb54458f873154208dd36b0175fdb6fd3e86dd52f38",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:e529703561bfdb9e4f484ae9357290c313dce2f20fcc4aa6bb7deffd1e16675d",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:0153d91e3f70044d64ac3b8a97b28a2f07a4364521c7551fcca66a71edf00db5",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:04446854b888175110aafc60afb4cf150f213639381c99e6bf25b2894acb58f8",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:0b6ffb81d021b9fa42e54f631af698d934f9aa843ad973c69d410d27f9174f96",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:0c4e8206756c910a2f87465ac5042253f04de80c076792924e7b7fa38144565a",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:14599d28f9de89e2209be1d51f14dd0a5dd815919b71766aa2dab40ca4626a56",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:15ae15208ba4fcf0645b17d315d9dbf268cd19450f73cab19c3d5cc6e888448c",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:19c5636ad0fa01fb9163f682d36a198906fd7eae604daf63e5abd04aa00244d5",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:2866ec654517cc0a5a60de433ee392f3409559dfc1f7825cf77f0427da0a54aa",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:28fee67fa4ee940447e46d9a0a6938e0bc7e4017760063666df043c73712a96f",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:2af1c4eb3f4410418c55f431229de06aef6c39e1c877c21f5bce22a231f765eb",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:31927c0306c6265af2300bb57ba1946d1009b1fe41def5e10bfa74d177eff30b",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:3ac435484cf14a328dbfb666dcddd0f1947b2b546aeb1f539c9878034fe8bd04",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:3d07e5e2fdccfc597bc13eac98c42b6fde351ed56fdd1ed827bdab74a70c9266",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:3d9ca407e030e4a7996a54c05ec981e372cd801018fefef0c8953e7d4ce67511",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:441b3be967c57520f09e3f30f533c5afc511d971f3775e755d5f6732c8812063",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:46a66e1dcbebf753548408909d77607acb8ee2f3e6febabff73cdff134ec52c5",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:47af8c8a7fd893c626d94707f9a04a4c55769be93548fa233caff3b365811ff2",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:4c01429698182286c7944efb1a72a57a667e74a8969865ca436a9a86c2a05d73",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:4f6bf57daa3e5301bada6c13ed8bb5850fc2091116b3509091cc667a08c0814b",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:50acab72ce1b96f85910e3c786fa21c55cc60a9dea0cfab3b1262b031105145f",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:54a8052f0ff596ffbfe00eec93c5df3c5a4863cccd31997b276b98b24e8f90d2",
+                "reason": "touch_1",
+                "status": "complete"
+              },
+              {
+                "id": "ukc:v1:5f3af1499bc439178b9944d9d0419768b65ee8b5871ba0566eb29dd6cb2325f4",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:663ed6dc54752443962d237832301903b3cc54c74c8ae6517c1b24cdb6ff6fcd",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:6732f8fb5dcaf78bc2d1ffadedeebee70872e6b0c6760fb3f4cad307af5b5378",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:6b518b95faf91c496d26da04febd8e5ed215d1c62ba8df2d86a560a03f209697",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:6b7b64fef674edfb95c3df147dc84db006fa2d20899c09043ff73242815c211d",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:713e7e7f720da8293e92577d01e772a8d87a8b42f363ac3d5af03c1b27884ae3",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:7f53cb216019af6790e96f645975c2d04387b4866db7c6039eb174665b597731",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:80a4ea9949fb1210953ef93224f14e98a106e37ca9ddd7039c17cf7651ea0d10",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:811b838c9f53fd20fc94389e771dc7a92045b104e1a9ff888002343d3327f533",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:884bfa59ff6b40f811bca78213d3d21d906d7a070fb1f6345f6d3a99f7047888",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:889134a7b46bd80cc8f1944f2da6c2d6300fcadc43aa8aa4904e95c36b7c0101",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:8a30fe09f77bfaf0b8b56ba83820505f272235f5ae122adb8bff59fcae6fe4b0",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:8e37f4098f743953e1a8afd4cd17806a363599512052ad924e1e536a274a84c2",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:9318b3375cfee5a207cd954699a2e7acb385d4ae94f8947ec343969588c60de7",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:95a30b567d4c98461e5fa4f59e4a873a40b7270c4bcb04908fe35045d13ee016",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:988900a26d15f7093a4f819f013e3f679769f3793a68ee2b6b725de9ed4e74c3",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:9b899a60528f641b96b194c135df95e2aeee8ca725c9154a038610156e037d51",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:a00900153381983a060bf859256fe112138176a5b44912dec3ddcab5dc151f9f",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:a83a107394f1a03ebead28aae0f17d3c83c8330914cce9445a5eff655cb05f3f",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:b07872a518e3c754a1839de20799b29e3a517e18e0cfbf7421e5ebe6635effe2",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:b22434ff4aa5af05f10beb2540acdbbbb3fb494b7c5a77d4343160c4e53ddf0a",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:baa1c8468fa6fd6b86639b56f1273f700df4e77eb7527e43a3511a50b05b7ea1",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:bcf7a11377319d901458733ba89503d55853459b31d9498353b2ed38f6ecd617",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:bfde9b408d67306af5f650a66bf61d384f49b99963d6851b4044ab5553597b51",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:c0fd8b5a5fdcacbbfd4a6d8f5e7c95be7c305d60c2ce84532205e5d552295d40",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:cb76cc5fda4bf6174f86f60015cd842ce3dc9b92b38375fba87c931a4cb415f6",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:cc07d364e55751f6d534bb37f621dd0c6cb58aef2109b27cc36f08c4f74bfcad",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:cdc800971384dc97c64e95f379df455a947d163b7ad77b9d2ed5e1d1f433ae39",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:d4d9c7c0f33b82580cb43eaf09bcdbc975ad31214e10c5a6d2d28ab3d0b2b988",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:d5511557ffdfa60bb18e77f4d3e15e944d9a8a13dc0c6f850c974d472212a075",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:d7e0e372b90136346a5717e70e4f2a0b5dea3966ebc316e3a58adc15dd39fa6c",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:daea8f5aa9c3d888b46e8db38835f5c2744fb8893269cb525615cd43fa5d27b7",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:e78c68a62e91ce5811aa630d7a046f58a1ae333f9e27a22bf73021a66c3d60ce",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:e7a1aef3887953bd33cae86d0fa9690919e531143af4c94b7dd448a0cae6a5e2",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:e864f0d6bbb6055649bb2f882efeccf4afce34c5d48a2c5e6cc061373cfde3e9",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:ee61f8e0798235783621689428ba38c153d23700ffabe01eb33e32f7d42e0f62",
+                "reason": "no_useful_delta",
+                "status": "unchanged"
+              }
+            ],
+            "rule": "native-touch1-v1",
+            "selected": 104
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "enrich_deterministic",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "tool": "enrich_deterministic_ladybug"
+    },
+    {
+      "args": {
+        "method": "structural",
+        "options": {
+          "limit": 50
+        },
+        "query": "unicode.md",
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "len(data.results) > 10",
+          "got": 47,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 3.3,
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "structural": 47
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:023348b7a0c6dec130b09a49592023c5a5ce9a492df767a32421240ed2fde71c",
+                  "ukc:v1:098b36ed417152a979f1406e60df154abf5f10bc9f949ce6744cad10bfb6ac45",
+                  "ukc:v1:0cd871d6f69c132e7c402a73ce2636972edddf314335b74aebd643b8636ce082",
+                  "ukc:v1:11182855b651f11f15298cdaaad5cf84dd9a4ea09e7f7c6cb51452e4338bac87",
+                  "ukc:v1:17a22a24734fa2830508af4b2d1ee009bbd51f698baf76b68283d4e821635b75",
+                  "ukc:v1:1875cf5ea425dac310c974aa1f35230300ab03c137dd3c7f3eafac4b0a52251a",
+                  "ukc:v1:1cc8ca86abd674d252b6074105740c54f3a59d37d9028862e17f91f784bf209e",
+                  "ukc:v1:1f0d76ec014c209b0d2fc177a2254eaa10a8a8785a8840b63267c6bf5292bde8",
+                  "ukc:v1:2d690c9e4e511ab39b8a005806378b1d6ccf62c02eed9a893bb5afefb9a2b315",
+                  "ukc:v1:2f42d67385058cafbf84f4dd9b9f2a99344f79518b3d13f88061215bfef0560c",
+                  "ukc:v1:3353873e99077744fb072ed537fe6bc165ae016f2d2f40d2d22a5ff22b0ddf41",
+                  "ukc:v1:34d6bb11373eb855ecf3dbd41689cc2d399dc25ec79a04003ccdc12489034cf2",
+                  "ukc:v1:38d354c168f24468f73b3e6ff562bed9bbb32c7677a7514be74264e604ba9340",
+                  "ukc:v1:3ae20bb2cdd57c4770a4bc2fd7b30d17a928f65ad5ee5bb152684f9924eca786",
+                  "ukc:v1:41f7546b8a833fa57aa1c0223880212edee325bf4fbd7b64e51e3a5a00322fb4",
+                  "ukc:v1:45895d00efbf25cb449a5c8e9c088df3b551a6404150306401ed47c6b025fe83",
+                  "ukc:v1:46f24e68e30f8368341a95d3b9ecaaaac52739a36bcfce74fd3a5a078fe9e3a0",
+                  "ukc:v1:4d0082ce7469be4f5ef0a609129c790dadf44231736e7e9ba821ec3fb3e370a9",
+                  "ukc:v1:50150182827b0d4ded483a2c8bd246149cbf2f94fb1737b060718e540c71d7ef",
+                  "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
+                  "ukc:v1:562cfddb93f608811e845d46fe4ff4e26e493d922a4b84a22423c1c1c24c8310",
+                  "ukc:v1:585e883c2a5df7ffb5c9f92deb434dc2de83959e9c409d4cc8a47edac3430910",
+                  "ukc:v1:60b5164645e2b3fc4f8882f469491085f4a4ee08a3ea9e8061395342cf25599d",
+                  "ukc:v1:64615d84e47c7f581c15bd959f0ce07402a924a73169cf59b512cd76c0b63337",
+                  "ukc:v1:7b4883d508a37f546e30afcbfa30bf77206305cfd0e0ae6af6e69137310ddcfd",
+                  "ukc:v1:7c1a6aac43c10d61cce33cad2629daa28e725b2cfbf917a299251bba9e346856",
+                  "ukc:v1:7c9af2c76e7c26480b08b17c44c20e1899afc1a3bfceb5160cd7e007dd333ba6",
+                  "ukc:v1:7d0011b85ea3bb455dd176871645fcd8779eb57d762a4fa6174571c7b2f60790",
+                  "ukc:v1:7f1befe14b36d52c12a68d5e712e73127f30cc3132e24373edb3cb8aed031d6c",
+                  "ukc:v1:7f46649c3494b104ca2d5e9f23c62c334e30bf1978ed3ed55b85912d4e5bf1e1",
+                  "ukc:v1:855fc4f8627b0197777e8c4396bd36c878bacd68c251146e404b84f484b37493",
+                  "ukc:v1:8a20e941a632fb728093d7ff6ef0069e69cdd277fa62ac1318a1c1a752d1adff",
+                  "ukc:v1:8ac99aa750eccf92eaac4323c1516edab8778aba692a20539aaf21ea1bba9a87",
+                  "ukc:v1:8f73f9e95156f09fee1cd16cb751a4816c379415f5d9582151e85157e40788c4",
+                  "ukc:v1:9bdd6189864af17100dc529e41261752a6082228080012ea5b13980b0afbd588",
+                  "ukc:v1:9d4dfc7af1df91968f0a2c6dbcb798b4487c08fe184bac985936841bb5b1accb",
+                  "ukc:v1:a6a0eee82c502c4deba29274c92de762bc513b73a96169d8da622c29a200334b",
+                  "ukc:v1:b6fb6f13c367e94e38a51995ba975168f192132fb2c1d3d0005f9e109fb71243",
+                  "ukc:v1:ba3b87036dfd72b1b7e34af4b076da6989d52bafd6608a61650c1399250134a9",
+                  "ukc:v1:c8bcf01187081680db2534cf3eaa6f9b23f7ef4001604e39a30beb027e9ab0f4",
+                  "ukc:v1:d8b9d512b9329ae94f71f06183a1a47e2562160546368749b7baca9c70731637",
+                  "ukc:v1:d9e1d0efec120dc1d304916d4150635431aaa3d52419854f222a821ebbff55fe",
+                  "ukc:v1:dc5b785eb9cce93139514b582708b74cafcf7f78f310b70f6756dd979046dac0",
+                  "ukc:v1:ddcd91127f876556fc32eed134731d10f11703aefb28c29394f0b962da61605b",
+                  "ukc:v1:df0ea51865ca2804fc047eb54458f873154208dd36b0175fdb6fd3e86dd52f38",
+                  "ukc:v1:e529703561bfdb9e4f484ae9357290c313dce2f20fcc4aa6bb7deffd1e16675d",
+                  "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7"
+                ],
+                "methods": [
+                  "structural"
+                ],
+                "source": {
+                  "authority": "kp-uni",
+                  "key": "unicode.md",
+                  "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": true,
+            "limitations": []
+          },
+          "database": "kp-uni.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor",
+            "has_more": false,
+            "limit": 50,
+            "matching": 47,
+            "matching_basis": "fused candidates within the stated candidate bounds",
+            "next_cursor": null,
+            "remaining": 0,
+            "returned": 47
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:023348b7a0c6dec130b09a49592023c5a5ce9a492df767a32421240ed2fde71c",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  0,
+                  84
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:098b36ed417152a979f1406e60df154abf5f10bc9f949ce6744cad10bfb6ac45",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  413,
+                  428
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:0cd871d6f69c132e7c402a73ce2636972edddf314335b74aebd643b8636ce082",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  362,
+                  363
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:11182855b651f11f15298cdaaad5cf84dd9a4ea09e7f7c6cb51452e4338bac87",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  558,
+                  594
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:17a22a24734fa2830508af4b2d1ee009bbd51f698baf76b68283d4e821635b75",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  429,
+                  436
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:1875cf5ea425dac310c974aa1f35230300ab03c137dd3c7f3eafac4b0a52251a",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  203,
+                  204
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:1cc8ca86abd674d252b6074105740c54f3a59d37d9028862e17f91f784bf209e",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  452,
+                  554
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:1f0d76ec014c209b0d2fc177a2254eaa10a8a8785a8840b63267c6bf5292bde8",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  361,
+                  362
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:2d690c9e4e511ab39b8a005806378b1d6ccf62c02eed9a893bb5afefb9a2b315",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  597,
+                  624
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:2f42d67385058cafbf84f4dd9b9f2a99344f79518b3d13f88061215bfef0560c",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  452,
+                  555
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:3353873e99077744fb072ed537fe6bc165ae016f2d2f40d2d22a5ff22b0ddf41",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  595,
+                  630
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:34d6bb11373eb855ecf3dbd41689cc2d399dc25ec79a04003ccdc12489034cf2",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  595,
+                  630
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:38d354c168f24468f73b3e6ff562bed9bbb32c7677a7514be74264e604ba9340",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  0,
+                  84
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:3ae20bb2cdd57c4770a4bc2fd7b30d17a928f65ad5ee5bb152684f9924eca786",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  130,
+                  203
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:41f7546b8a833fa57aa1c0223880212edee325bf4fbd7b64e51e3a5a00322fb4",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  556,
+                  595
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:45895d00efbf25cb449a5c8e9c088df3b551a6404150306401ed47c6b025fe83",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  358,
+                  361
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:46f24e68e30f8368341a95d3b9ecaaaac52739a36bcfce74fd3a5a078fe9e3a0",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  625,
+                  629
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:4d0082ce7469be4f5ef0a609129c790dadf44231736e7e9ba821ec3fb3e370a9",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  368,
+                  393
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:50150182827b0d4ded483a2c8bd246149cbf2f94fb1737b060718e540c71d7ef",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  357,
+                  358
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  130,
+                  364
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:562cfddb93f608811e845d46fe4ff4e26e493d922a4b84a22423c1c1c24c8310",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  393,
+                  399
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:585e883c2a5df7ffb5c9f92deb434dc2de83959e9c409d4cc8a47edac3430910",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  296,
+                  297
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:60b5164645e2b3fc4f8882f469491085f4a4ee08a3ea9e8061395342cf25599d",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  447,
+                  451
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:64615d84e47c7f581c15bd959f0ce07402a924a73169cf59b512cd76c0b63337",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  88,
+                  128
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:7b4883d508a37f546e30afcbfa30bf77206305cfd0e0ae6af6e69137310ddcfd",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  342,
+                  343
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:7c1a6aac43c10d61cce33cad2629daa28e725b2cfbf917a299251bba9e346856",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  412,
+                  413
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:7c9af2c76e7c26480b08b17c44c20e1899afc1a3bfceb5160cd7e007dd333ba6",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  365,
+                  446
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:7d0011b85ea3bb455dd176871645fcd8779eb57d762a4fa6174571c7b2f60790",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  436,
+                  437
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:7f1befe14b36d52c12a68d5e712e73127f30cc3132e24373edb3cb8aed031d6c",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  86,
+                  129
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:7f46649c3494b104ca2d5e9f23c62c334e30bf1978ed3ed55b85912d4e5bf1e1",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  399,
+                  412
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:855fc4f8627b0197777e8c4396bd36c878bacd68c251146e404b84f484b37493",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  365,
+                  446
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:8a20e941a632fb728093d7ff6ef0069e69cdd277fa62ac1318a1c1a752d1adff",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  340,
+                  341
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:8ac99aa750eccf92eaac4323c1516edab8778aba692a20539aaf21ea1bba9a87",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  556,
+                  595
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:8f73f9e95156f09fee1cd16cb751a4816c379415f5d9582151e85157e40788c4",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  341,
+                  342
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:9bdd6189864af17100dc529e41261752a6082228080012ea5b13980b0afbd588",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  452,
+                  555
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:9d4dfc7af1df91968f0a2c6dbcb798b4487c08fe184bac985936841bb5b1accb",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  556,
+                  630
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:a6a0eee82c502c4deba29274c92de762bc513b73a96169d8da622c29a200334b",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  4,
+                  81
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:b6fb6f13c367e94e38a51995ba975168f192132fb2c1d3d0005f9e109fb71243",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  297,
+                  340
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:ba3b87036dfd72b1b7e34af4b076da6989d52bafd6608a61650c1399250134a9",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  343,
+                  357
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:c8bcf01187081680db2534cf3eaa6f9b23f7ef4001604e39a30beb027e9ab0f4",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  556,
+                  630
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d8b9d512b9329ae94f71f06183a1a47e2562160546368749b7baca9c70731637",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  204,
+                  296
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d9e1d0efec120dc1d304916d4150635431aaa3d52419854f222a821ebbff55fe",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  130,
+                  364
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:dc5b785eb9cce93139514b582708b74cafcf7f78f310b70f6756dd979046dac0",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  438,
+                  445
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:ddcd91127f876556fc32eed134731d10f11703aefb28c29394f0b962da61605b",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  428,
+                  429
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:df0ea51865ca2804fc047eb54458f873154208dd36b0175fdb6fd3e86dd52f38",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  86,
+                  129
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:e529703561bfdb9e4f484ae9357290c313dce2f20fcc4aa6bb7deffd1e16675d",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  437,
+                  438
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  630
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "1f3cf75d454a9ba29254b11a6740bbcd",
+            "observed_at": "2026-12-09T11:55:46Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "tool": "search_ladybug"
+    },
+    {
+      "args": {
+        "method": "token_overlap",
+        "options": {
+          "limit": 10
+        },
+        "query": "Combining",
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "len(data.results) >= 1",
+          "got": 1,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 5.6,
+      "note": "similarity candidates read code-point spans; the paragraph after ZWJ emoji and flags is a candidate",
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "token_overlap": 1
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:b6fb6f13c367e94e38a51995ba975168f192132fb2c1d3d0005f9e109fb71243"
+                ],
+                "methods": [
+                  "token_overlap"
+                ],
+                "source": {
+                  "authority": "kp-uni",
+                  "key": "unicode.md",
+                  "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": true,
+            "limitations": []
+          },
+          "database": "kp-uni.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor",
+            "has_more": false,
+            "limit": 10,
+            "matching": 1,
+            "matching_basis": "fused candidates within the stated candidate bounds",
+            "next_cursor": null,
+            "remaining": 0,
+            "returned": 1
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:b6fb6f13c367e94e38a51995ba975168f192132fb2c1d3d0005f9e109fb71243",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  297,
+                  340
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "token_overlap"
+              ],
+              "method": "token_overlap",
+              "score": 0.1111111111111111,
+              "signals": {
+                "token_overlap": {
+                  "fusion_contribution": 0.1111111111111111,
+                  "score": 0.1111111111111111
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "ce8cf4e59edb87e0092fd1f2c5c2ba52",
+            "observed_at": "2026-12-09T11:55:46Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-uni"
+        }
+      },
+      "tool": "search_ladybug"
+    }
+  ],
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_deterministic_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "import_okf_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "rescan_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "scan_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "fb7e8d2d966f75f4f27f9f9d2418a3beef89292e",
+    "binary_sha256": "24c976a1843811d2e27f819d97809e56fcd88883cdc609673ba2f5d9a5c17875",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-unicode/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

@@ -7,10 +7,17 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 144.3,
+      "expect": "completed",
+      "ms": 144.1,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
+          "retrieval_receipt": {
+            "classification": "verified_source",
+            "event_id": "01bf07fbdd63f2ed6480b907658137cb",
+            "observed_at": "2026-12-09T11:55:40Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
           "source": {
             "bytes_base64": "QTJBIHdvcmtpbmcgbm90ZSDigJQgUGFwZXIgSUkgdGVtcG9yYWwgY29tcHV0YXRpb24gYW5kIGZ1dHVyZSBTREYgaW1wbGVtZW50YXRpb24=",
             "id": "ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b",
@@ -56,7 +63,8 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 1.4,
+      "expect": "failed:invalid_identity",
+      "ms": 1.2,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -84,7 +92,8 @@
           "project": "jitk-a2a"
         }
       },
-      "ms": 10.1,
+      "expect": "completed",
+      "ms": 10.7,
       "result": {
         "data": {
           "active": true,
@@ -153,6 +162,12 @@
             },
             "values_status": "not_recorded"
           },
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "e226fdd1cc1b86ccc41609aaaa23e8e9",
+            "observed_at": "2026-12-09T11:55:40Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
           "source_access": {
             "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original",
             "mode": "reference",
@@ -175,21 +190,21 @@
   "tools": [
     "answer_ladybug",
     "capabilities_ladybug",
-    "create_database_ladybug",
     "enrich_ladybug",
     "export_okf_ladybug",
     "get_ladybug",
-    "guide_ladybug",
-    "list_databases_ladybug",
     "list_projects_ladybug",
-    "list_sources_ladybug",
     "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
     "native_observation_ladybug",
+    "native_register_database_ladybug",
     "native_retrieval_feedback_ladybug",
     "native_skill_ladybug",
     "native_working_set_ladybug",
     "neighbors_ladybug",
-    "register_database_ladybug",
     "resolve_ladybug",
     "resonance_activate_ladybug",
     "resonance_reinforce_ladybug",
@@ -198,9 +213,10 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "79ba0bed446d131c3c09fbbe9028dba74cee1045",
-    "binary_sha256": "1733516aa178912fc63ad41eae6a1d593aa574d4a4ade2e735bd3eab504fa9de",
+    "commit": "fb7e8d2d966f75f4f27f9f9d2418a3beef89292e",
+    "binary_sha256": "24c976a1843811d2e27f819d97809e56fcd88883cdc609673ba2f5d9a5c17875",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-resolve/jitk-a2a.lbdb",
-    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb"
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
   }
 }
