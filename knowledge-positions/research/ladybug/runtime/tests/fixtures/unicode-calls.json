@@ -1,0 +1,147 @@
+{
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "originals": "unicode-originals",
+ "note": "Code-point spans over text with combining marks, ZWJ emoji, flags, CJK and RTL scripts (Ladybug substring counts grapheme clusters; spans are cut in Rust).",
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-uni",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-uni"
+    },
+    "sources": [
+     "punct.py",
+     "unicode.md"
+    ],
+    "source_mode": "ingest"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-uni"
+    },
+    "query": "Combining",
+    "method": "lexical",
+    "options": {
+     "limit": 10
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 4"
+   ],
+   "note": "Combining sits after ZWJ emoji and flags on the same paragraph: all 4 holders found (the grapheme-cut build found 3)"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-uni"
+    },
+    "id": "${2:data.results.0.id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.record.location.span == [130, 364]",
+    "data.record.values.lexical == \"Emoji 🐞🦀 and ZWJ family 👩‍👩‍👧, flags 🇫🇷🇯🇵.\\nCJK 漢字かなカナ, Korean 한국어, Arabic مرحبا بالعالم, Hebrew שלום.\\nCombining: é vs é, Å vs Å; NBSP here: [ ]; zero-width: [​].\\n\""
+   ],
+   "note": "Recorded value equals the original bytes 130..364 of unicode.md, cut by code point"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-uni"
+    },
+    "query": "Arabic",
+    "method": "lexical",
+    "options": {
+     "limit": 10
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 4"
+   ]
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-uni"
+    },
+    "question": {
+     "kind": "count",
+     "query": "Hebrew",
+     "method": "lexical"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.answer.value == 4"
+   ]
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-uni"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.failed_positions == 0",
+    "data.receipt.affected > 0"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-uni"
+    },
+    "query": "unicode.md",
+    "method": "structural",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) > 10"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-uni"
+    },
+    "query": "Combining",
+    "method": "token_overlap",
+    "options": {
+     "limit": 10
+    }
+   },
+   "expect": "completed",
+   "note": "similarity candidates read code-point spans; the paragraph after ZWJ emoji and flags is a candidate",
+   "assert": [
+    "len(data.results) >= 1"
+   ]
+  }
+ ]
+}

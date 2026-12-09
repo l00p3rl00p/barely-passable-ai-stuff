@@ -16,7 +16,7 @@
    "note": "capabilities accounts for all 27 canonical operations and lists native extensions (mcp-operations.md:7,:77; requirements.md:122)"
   },
   {
-   "tool": "create_database_ladybug",
+   "tool": "native_create_database_ladybug",
    "args": {
     "name": "kp-write",
     "confirm": true,
@@ -26,7 +26,7 @@
    "expect": "completed"
   },
   {
-   "tool": "create_database_ladybug",
+   "tool": "native_create_database_ladybug",
    "args": {
     "name": "kp-write",
     "confirm": true,
@@ -36,7 +36,7 @@
    "expect": "no_op"
   },
   {
-   "tool": "create_database_ladybug",
+   "tool": "native_create_database_ladybug",
    "args": {
     "name": "kp-write",
     "confirm": true
@@ -45,7 +45,7 @@
    "note": "name collision -> duplicate_conflict (public-operations.md:48)"
   },
   {
-   "tool": "create_database_ladybug",
+   "tool": "native_create_database_ladybug",
    "args": {
     "name": "kp-other",
     "confirm": false
@@ -53,7 +53,7 @@
    "expect": "failed:confirmation_required"
   },
   {
-   "tool": "create_database_ladybug",
+   "tool": "native_create_database_ladybug",
    "args": {
     "name": "../escape",
     "confirm": true
@@ -61,7 +61,7 @@
    "expect": "failed:invalid_input"
   },
   {
-   "tool": "list_databases_ladybug",
+   "tool": "native_list_databases_ladybug",
    "args": {},
    "expect": "completed"
   },
@@ -166,7 +166,11 @@
     },
     "id": "${13:data.results.0.id}"
    },
-   "expect": "completed"
+   "expect": "completed",
+   "assert": [
+    "data.source.retrieval_id != null"
+   ],
+   "note": "A database made by native_create_database has its own receipt key, so resolve issues a signed retrieval receipt (redacted in stamped evidence)."
   },
   {
    "tool": "verify_ladybug",
@@ -398,7 +402,7 @@
    "note": "34: §3.1 names and lexical values recorded at admission are served by get"
   },
   {
-   "tool": "create_database_ladybug",
+   "tool": "native_create_database_ladybug",
    "args": {
     "name": "kp-rel",
     "confirm": true,
@@ -407,7 +411,7 @@
    "expect": "failed:invalid_input"
   },
   {
-   "tool": "create_database_ladybug",
+   "tool": "native_create_database_ladybug",
    "args": {
     "name": "kp-none",
     "confirm": true,
@@ -416,7 +420,7 @@
    "expect": "failed:invalid_input"
   },
   {
-   "tool": "create_database_ladybug",
+   "tool": "native_create_database_ladybug",
    "args": {
     "name": "kp-esc",
     "confirm": true,
@@ -426,7 +430,7 @@
    "note": "37: a root inside the managed-database area is refused"
   },
   {
-   "tool": "create_database_ladybug",
+   "tool": "native_create_database_ladybug",
    "args": {
     "name": "kp-write",
     "confirm": true,
@@ -437,7 +441,7 @@
    "note": "38: same request_id, different payload is rejected (mcp-test-personas.md:51)"
   },
   {
-   "tool": "list_databases_ladybug",
+   "tool": "native_list_databases_ladybug",
    "args": {},
    "expect": "completed",
    "assert": [

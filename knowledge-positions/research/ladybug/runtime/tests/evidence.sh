@@ -23,14 +23,16 @@ fresh() { local d="$scratch/evidence-db-$1"; rm -rf "$d"; mkdir -p "$d"; cp "$db
 stamp() { # file db
   jq --arg c "$sha" --arg b "$bin_sha" --arg d "$2" --arg s "$db_src" \
     'del(.. | .database_binding?) | (.. | objects | select(has("retrieval_id")) | .retrieval_id) |= (if . then "<signed receipt redacted>" else . end)
+     | (.. | objects | select(has("assert") and (.assert | test("retrieval_id"))) | .got) |= (if . then "<signed receipt redacted>" else . end)
+     | (.. | objects | select(has("edge_key")) | .edge_key) |= (if type == "string" and test("^[0-9a-f]{64}$") then "sha256:" + .[0:12] + "…" else . end)
      | .provenance = {commit: $c, binary_sha256: $b, database_copy: $d, database_source: $s,
-                      redactions: "database_binding removed from every result; signed retrieval receipts (retrieval_id) redacted"}' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+                      redactions: "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"}' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
 }
 mismatches=0
-check() { # evidence file: compare every call's outcome (plus error code when failed/unsupported) with its expect
+check() { # evidence file: compare every call's outcome (plus error code when failed/unsupported/blocked) with its expect
   local bad
   bad=$(jq -r '.calls | to_entries[] | (.value.result) as $r
-      | ($r.outcome + (if ($r.outcome == "failed" or $r.outcome == "unsupported") and (($r.errors // []) | length > 0) then ":" + $r.errors[0].code else "" end)) as $got
+      | ($r.outcome + (if ($r.outcome == "failed" or $r.outcome == "unsupported" or $r.outcome == "blocked") and (($r.errors // []) | length > 0) then ":" + $r.errors[0].code else "" end)) as $got
       | select(.value.expect == null or $got != .value.expect)
       | "\(.key) \(.value.tool): expected \(.value.expect // "(missing expect)"), got \($got)"' "$1")
   # Data checks: every `assert` a fixture declared must hold (outcome alone is not conformance).
@@ -39,7 +41,7 @@ check() { # evidence file: compare every call's outcome (plus error code when fa
   if [ -n "$bad" ]; then echo "EXPECTATION MISMATCH in $(basename "$1"):" >&2; echo "$bad" >&2; mismatches=$((mismatches + 1)); fi
 }
 db=$(fresh lifecycle); python3 "$wt/$rel/tests/lifecycle.py" "$bin" "$db" "$out/lifecycle-gateway-independence.json"; stamp "$out/lifecycle-gateway-independence.json" "$db"
-for name in read resolve ranked write; do
+for name in read resolve ranked write tools tools-a2a unicode; do
   db=$(fresh "$name"); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/$name-calls.json" "$db" "$out/$name-wire.json" -- "$bin" mcp || true  # expected refusals (e.g. unknown id) count as failed calls; content is the evidence
   stamp "$out/$name-wire.json" "$db"
   check "$out/$name-wire.json"

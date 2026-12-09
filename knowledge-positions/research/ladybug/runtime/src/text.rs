@@ -13,6 +13,34 @@ pub const PROFILE_MARKER: &str = "pi2:";
 
 pub fn sha_hex(b: &[u8]) -> String { hex::encode(Sha256::digest(b)) }
 
+/// Slice recorded text by Unicode code points. Admission records startChar/endChar as code-point
+/// offsets; Ladybug's `substring`/`size` count grapheme clusters (proven: "e\u{301}" is one), so
+/// spans over JNative.sourceText are cut here, never in Cypher.
+pub fn cp_slice(t: &str, a: i64, b: i64) -> String {
+    let (a, b) = (a.max(0) as usize, b.max(0) as usize);
+    t.chars().skip(a).take(b.saturating_sub(a)).collect()
+}
+
+/// Recorded native text for each distinct JNative id, in one query (absent text omitted).
+pub fn native_texts(db: &crate::db::Db, ids: &[String]) -> Result<HashMap<String, String>, String> {
+    let mut u: Vec<String> = ids.to_vec(); u.sort(); u.dedup();
+    if u.is_empty() { return Ok(HashMap::new()) }
+    let list = lbug::Value::List(lbug::LogicalType::String, u.into_iter().map(lbug::Value::String).collect());
+    let rows = db.q("MATCH (s:JNative) WHERE list_contains($ids, s.id) AND s.sourceText IS NOT NULL RETURN s.id, s.sourceText", vec![("ids", list)])?;
+    Ok(rows.into_iter().filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string()))).collect())
+}
+
+/// Span candidates (id, nativeId, startChar, endChar, extra...) whose code-point span satisfies
+/// `keep`. The Cypher side only narrows to a superset; this is the exact check.
+pub fn span_filter(db: &crate::db::Db, rows: Vec<Vec<serde_json::Value>>, keep: &dyn Fn(&str) -> bool) -> Result<Vec<Vec<serde_json::Value>>, String> {
+    let natives: Vec<String> = rows.iter().filter_map(|r| r[1].as_str().map(str::to_string)).collect();
+    let texts = native_texts(db, &natives)?;
+    Ok(rows.into_iter().filter(|r| {
+        let (Some(t), Some(a), Some(b)) = (r[1].as_str().and_then(|n| texts.get(n)), r[2].as_i64(), r[3].as_i64()) else { return false };
+        keep(&cp_slice(t, a, b))
+    }).collect())
+}
+
 /// `ukc:v1:` + sha256 of the compact JSON array ["ukc/1",authority,key,version,kind,unit].
 pub fn identity(authority: &str, key: &str, version: &str, kind: &str, unit: &str) -> String {
     let raw = serde_json::to_string(&serde_json::json!(["ukc/1", authority, key, version, kind, unit])).expect("json");

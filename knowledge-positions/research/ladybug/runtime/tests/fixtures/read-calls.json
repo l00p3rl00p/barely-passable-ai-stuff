@@ -12,7 +12,7 @@
    "expect": "completed"
   },
   {
-   "tool": "list_sources_ladybug",
+   "tool": "native_list_sources_ladybug",
    "args": {
     "scope": {
      "project": "jitk-a2a"
@@ -197,7 +197,7 @@
    "expect": "completed"
   },
   {
-   "tool": "guide_ladybug",
+   "tool": "native_guide_ladybug",
    "args": {
     "intent": "find",
     "target": "temporal"

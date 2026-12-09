@@ -74,13 +74,13 @@ fn relations(db: &Db, id: &str, incoming: bool) -> Result<(Vec<J>, bool), Fault>
 }
 
 /// Recorded vector descriptors: which spaces have values, their dimensions and input binding,
-/// plus a digest of the stored values so an importer can verify them. Values are not inlined
-/// (derived access, rebuildable from originals; SDF lifecycle "Native maintenance").
+/// the stored values and their digest, so import_okf can restore them and verify each one
+/// (values remain derived access, rebuildable from originals; SDF lifecycle "Native maintenance").
 fn vectors(db: &Db, id: &str) -> Result<J, Fault> {
     let r = db.q("MATCH (n:JItem {id:$id}) RETURN n.vec, n.ngramVec, n.semanticVec, n.semanticSpace, n.candidateInput, n.deterministicAssessment", vec![("id", s(id))]).map_err(native)?;
     let r = r.into_iter().next().ok_or_else(|| fault("invalid_identity", "unknown_id"))?;
     let d = |v: &J, space: J, method: &str| match v.as_array() {
-        Some(a) => json!({"method": method, "space": space, "status": "recorded", "dimensions": a.len(), "values_sha256": sha_hex(dump(v).as_bytes())}),
+        Some(a) => json!({"method": method, "space": space, "status": "recorded", "dimensions": a.len(), "values_sha256": sha_hex(dump(v).as_bytes()), "values": v}),
         None => json!({"method": method, "space": space, "status": "absent", "dimensions": null, "values_sha256": null}),
     };
     Ok(json!({

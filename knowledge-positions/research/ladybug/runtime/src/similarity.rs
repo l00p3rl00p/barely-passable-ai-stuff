@@ -111,8 +111,20 @@ pub fn similarity_hits(db: &Db, query: &str, method: &str, options: &J, limit: u
     let bodies = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p RETURN s.sourceText IS NULL",
         vec![("p", Value::String(prefix.clone()))]).map_err(native)?;
     if bodies.iter().any(|r| r[0].as_bool() == Some(true)) { limitations.push(format!("{method} native text not present in columns; use ranked")) }
-    let rows = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.kind='source' OR n.name IS NOT NULL OR n.nameFromSpan=true) AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,coalesce(n.name,CASE WHEN n.nameFromSpan=true THEN substring(s.sourceText,n.startChar+1,n.endChar-n.startChar) ELSE NULL END),coalesce(n.lexical,substring(s.sourceText,n.startChar+1,n.endChar-n.startChar)),n.kind ORDER BY n.sourceKey,n.id LIMIT $cap",
+    let rows = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.kind='source' OR n.name IS NOT NULL OR n.nameFromSpan=true) AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,n.name,n.lexical,n.kind,n.nativeId,n.startChar,n.endChar,n.nameFromSpan=true ORDER BY n.sourceKey,n.id LIMIT $cap",
         vec![("p", Value::String(prefix)), ("cap", Value::Int64(cap as i64 + 1))]).map_err(native)?;
+    // Recorded spans are cut by code point in Rust (text::cp_slice; Ladybug substring counts
+    // grapheme clusters): name falls back to the span when nameFromSpan, lexical when absent.
+    let wanted: Vec<String> = rows.iter().take(cap).filter(|r| r[6].is_i64() && (r[3].is_null() || (r[2].is_null() && r[8].as_bool() == Some(true))))
+        .filter_map(|r| r[5].as_str().map(str::to_string)).collect();
+    let texts = crate::text::native_texts(db, &wanted).map_err(native)?;
+    let mut rows = rows;
+    for r in rows.iter_mut().take(cap) {
+        let span = match (r[5].as_str().and_then(|n| texts.get(n)), r[6].as_i64(), r[7].as_i64()) {
+            (Some(t), Some(a), Some(b)) => J::String(crate::text::cp_slice(t, a, b)), _ => J::Null };
+        if r[2].is_null() && r[8].as_bool() == Some(true) { r[2] = span.clone() }
+        if r[3].is_null() { r[3] = span }
+    }
     if rows.len() > cap { limitations.push("similarity candidate budget reached".into()) }
     let mut scored: Vec<(f64, String)> = vec![];
     for r in rows.iter().take(cap) {

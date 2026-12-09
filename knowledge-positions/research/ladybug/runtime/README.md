@@ -6,7 +6,7 @@ It is fully Rust: no Python, no subprocess, no wrapper around the old runtime. T
 in-process through `lbug =0.23.1`, the same storage engine as `ladybug==0.23.1`, so it opens existing
 databases unchanged.
 
-**Status: PARTIAL. Phase 1 is 0/8 established.** The Python runtime is not a conformance reference:
+**Status: PARTIAL. Phase 1 is 0/8 established (no Phase 1 assessment has been run).** The Python runtime is not a conformance reference:
 it violates the SDF in the ways the spec lists. Tests that compare against Python output only prove
 that old behaviour was preserved; they are never SDF evidence.
 
@@ -14,14 +14,14 @@ that old behaviour was preserved; they are never SDF evidence.
 
 | Component | Phase 1 | What exists now | What is missing |
 |---|---|---|---|
-| Universal scanner | NO | `jitk-extractor` (Rust, reused) | linked admission in progress |
-| Target emitter | NO | — | in progress (`admit.rs`) |
-| Target KP writer | NO | — | in progress (`admit.rs`, §3.1) |
-| Target KP enricher | NO | — | touch-1 writer in progress (`enrich.rs`, Cypher) |
-| Retrieval | NO | get, neighbors, search (all methods but ranked), answer, resolve, working set | ranked; native text units; Dropbox/reader access |
-| Target KP maintainer | NO | — | not started |
-| Interchange | NO | — | export_okf not started |
-| Operational interface / MCP | NO | 26-tool surface; one table drives callable tools and capabilities (§3.6); bounded drain | 16 of 26 tools answer `unsupported` |
+| Universal scanner | NO | `jitk-extractor` (Rust, reused); `scan`/`rescan` admit local sources (`admit.rs`, `tools.rs`) | remote rescan answers `unsupported_operation`; no Phase 1 assessment run |
+| Target emitter | NO | `admit.rs` (set-based Cypher, one transaction per source) | no Phase 1 assessment run |
+| Target KP writer | NO | `admit.rs` (touch 0), `enrich.rs` (touch 1), `tools.rs` enrich (touch 2/3, frozen at 3), `import.rs` | no Phase 1 assessment run |
+| Target KP enricher | NO | `enrich_deterministic` (touch 1, Cypher writes; record integrity checked in Rust against recorded findings) and `enrich` (qualified, evidence-backed) | semantic model is optional and reported when absent |
+| Retrieval | NO | get, neighbors, search (every method incl. ranked), answer, resolve (signed receipts), working set, resonance activate/reinforce; recorded spans cut by code point | Dropbox/reader access; no Phase 1 assessment run |
+| Target KP maintainer | NO | `status` (audit by default), `verify`, `maintain` audit/apply (`maintain.rs`) | no Phase 1 assessment run |
+| Interchange | NO | `export_okf` (with vector values) and `import_okf` (validated, all-or-nothing) | the export → import → equal views → byte-identical re-export round trip has only been run in scratch (4 databases, 2026-12-09), not as stamped evidence; no Phase 1 assessment run |
+| Operational interface / MCP | NO | rmcp 3.12.1; 27 workspace tools (23 plain), every exposed tool implemented; one table drives tools/list, tools/call and capabilities (§3.6); bounded drain | 9 canonical operations are neither implemented nor exposed: reset_knowledge, reset_enrichment, reset_all, rebuild (class R), reset_schema, admit, put_vector, upsert_relation, resonance_reset; capabilities reports each as unsupported |
 
 ## Spec violations addressed (code + real runs)
 
@@ -63,5 +63,61 @@ Wire-level calls through the real binary, on a copy of a database:
 python tests/wire_calls.py CALLS.json DB_COPY OUT.json -- target/release/jitk-ladybug mcp
 ```
 
-The persona suite (`../tests/test_mcp_personas.py` with `JITK_TEST_EXECUTABLE`) currently stops at
-its first check, because `ranked` is not yet ported.
+The persona suite (`../tests/test_mcp_personas.py` with `JITK_TEST_EXECUTABLE`) has not been re-run
+against this build (2026-12-09); its last recorded run stopped at its first check, before `ranked` was ported.
+
+`tests/evidence.sh COMMIT DB_SOURCE PYTHON_WITH_MCP SCRATCH` builds one commit in a clean worktree and
+runs lifecycle plus every `tests/fixtures/*-calls.json` set (read, resolve, ranked, write, tools,
+tools-a2a, unicode), failing on any outcome or `assert` mismatch. Fixtures may hold filesystem steps
+(`move`, `delete`, `append`, `write`, `mkdir`, `link`) that run locally between real MCP calls.
+
+## Surface changes
+
+Changes to `contract/surface.json` after it was captured from `mcp_seam.py`. The same record is in
+that file's top-level `changes` list.
+
+- **2026-12-08: `import_okf_ladybug` added.** The user asked for it ("make an import"; the MCP is a
+  fully realized application, not an operations center).
+  - Lists: `workspace_tools` only. The SDF classes import as C/A: an administrative call that writes
+    to a store, never offered to unprivileged consumers. That is the same placement as `scan` and
+    `create_database`. It is not in `plain_tools`.
+  - SDF lines it implements:
+    - `contracts/public-operations.md` import_okf (line 44): recreate the same identities, fields,
+      positions, relations, vector descriptors and source-backed payloads, with no inference.
+    - `contracts/mcp-operations.md` (line 39): class C/A, input `assets`, output receipt.
+    - `conformance/requirements.md` UKC-03 (line 17): round trip; also UKC-04.
+    - common-record §3.2: the OKF v0.3 frontmatter is a mapping with a nonempty `type`.
+  - Code: `src/import.rs`.
+  - Behaviour:
+    - Everything is validated before anything is written.
+    - Writes happen in one transaction, all or nothing.
+    - An identical existing position is preserved, never rewritten. A different one is a
+      `duplicate_conflict`.
+    - The recorded touch state is kept. Nothing is enriched, and no original is read.
+    - At most 500 assets and 64 MiB per call. A larger input is refused whole, never truncated.
+
+- **2026-12-09: five extension tools renamed to `native_*`.** The user asked for it ("They should be
+  renamed"). They are native extensions, not SDF canonical operations, so they carry the `native_`
+  prefix like the other extensions. Old to new: `guide_ladybug` to `native_guide_ladybug`,
+  `list_sources_ladybug` to `native_list_sources_ladybug`, `list_databases_ladybug` to
+  `native_list_databases_ladybug`, `create_database_ladybug` to `native_create_database_ladybug`,
+  `register_database_ladybug` to `native_register_database_ladybug`. Each envelope's `operation`
+  field carries the new name. The old names are gone; clients that call them get `unsupported_operation`.
+
+## Integration notes (2026-12-09)
+
+- `native_create_database` now creates the database's own receipt-signing key
+  (`JConfig mcp_receipt_key`, 32 bytes from the OS random source, stored as existing databases store
+  it). Before this, resolve in a newly created database issued no receipt, so resonance reinforce
+  could never succeed there. Evidence: `write-calls.json` call 16 and `tools-calls.json` calls 20, 21, 47.
+- Recorded spans over `JNative.sourceText` are cut by Unicode code point in Rust
+  (`text::cp_slice`). Ladybug's `substring` counts grapheme clusters, so a span after a combining mark,
+  ZWJ emoji or flag was cut wrong. This affected get, lexical/exact search, lexical count, similarity
+  candidates and the touch-1 writer. Evidence: `unicode-calls.json` (the value equals the original bytes 130..364; the
+  pre-fix build returned a shifted span and found 3 of 4 holders).
+- Touch-1 integrity: Cypher checks `logicalHash = sha256([authorHash, machineHash])`, and Rust checks
+  `machineHash` against the findings actually recorded. Test: `enrich::tests::tampered_machine_hash_refused`.
+  Checked against copies of every installed database (2026-12-09): all touch 0/1 records match.
+  One Python-written touch-2 record in `jitk-release-assurance` does not: its recorded findings hash
+  differently from its stored `machineHash` (Python's own decode gives the same result as Rust's),
+  so it is reported `corrupt_record`. The earlier check refused it too; the live database was not changed.

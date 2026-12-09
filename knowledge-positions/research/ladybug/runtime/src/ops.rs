@@ -51,8 +51,9 @@ fn record(db: &Db, row: &[J]) -> Result<J, Fault> {
     let mut name = row[12].clone();
     let mut value_status = "recorded";
     if lexical.is_null() && !row[8].is_null() && has_text {
-        let t = db.q("MATCH (s:JNative {id:$id}) RETURN substring(s.sourceText,$a+1,$n)", vec![("id", s(native_id)), ("a", i(row[8].as_i64().unwrap_or(0))), ("n", i(row[9].as_i64().unwrap_or(0) - row[8].as_i64().unwrap_or(0)))]).map_err(native)?;
-        lexical = t.first().map(|r| r[0].clone()).unwrap_or(J::Null);
+        // Code-point span cut in Rust (crate::text::cp_slice; Cypher substring counts graphemes).
+        let texts = crate::text::native_texts(db, &[native_id.to_string()]).map_err(native)?;
+        lexical = texts.get(native_id).map(|t| J::String(crate::text::cp_slice(t, row[8].as_i64().unwrap_or(0), row[9].as_i64().unwrap_or(0)))).unwrap_or(J::Null);
         if row[10].as_bool().unwrap_or(false) { name = lexical.clone() }
     } else if lexical.is_null() && !row[8].is_null() {
         value_status = "not_recorded";
@@ -241,11 +242,21 @@ pub fn answer(db: &Db, a: &J) -> Done {
             let pred = match method {
                 "structural" => "n.sourceKey=$q",
                 "exact" => "(n.id=$q OR n.sourceKey=$q OR n.name=$q)",
-                "lexical" => "(lower(n.sourceKey) CONTAINS lower($q) OR lower(coalesce(n.name,'')) CONTAINS lower($q) OR lower(coalesce(n.lexical,substring(s.sourceText,n.startChar+1,n.endChar-n.startChar),'')) CONTAINS lower($q))",
+                "lexical" => "(lower(n.sourceKey) CONTAINS lower($q) OR lower(coalesce(n.name,'')) CONTAINS lower($q) OR lower(coalesce(n.lexical,'')) CONTAINS lower($q))",
                 _ => return Err(unsupported(format!("count by {method} is not yet available in the Rust runtime"))),
             };
             let rows = db.q(&format!("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND {pred} RETURN count(n)"), vec![("q", s(query))]).map_err(native)?;
-            let value = rows.first().map(|r| r[0].clone()).unwrap_or(json!(0));
+            let mut value = rows.first().map(|r| r[0].clone()).unwrap_or(json!(0));
+            if method == "lexical" {
+                // Ingest-mode spans (no lexical column): narrowed by the source text in Cypher, then
+                // the code-point span is checked exactly in Rust.
+                let cand = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.lexical IS NULL AND n.startChar IS NOT NULL
+                    AND lower(s.sourceText) CONTAINS lower($q) AND NOT (lower(n.sourceKey) CONTAINS lower($q) OR lower(coalesce(n.name,'')) CONTAINS lower($q))
+                    RETURN n.id, n.nativeId, n.startChar, n.endChar", vec![("q", s(query))]).map_err(native)?;
+                let ql = query.to_lowercase();
+                let extra = crate::text::span_filter(db, cand, &|t| t.to_lowercase().contains(&ql)).map_err(native)?.len() as i64;
+                value = json!(value.as_i64().unwrap_or(0) + extra);
+            }
             let mut limitations: Vec<String> = admission_state(db)?;
             if method == "lexical" {
                 let u = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND s.sourceText IS NULL AND n.lexical IS NULL RETURN count(n)", vec![]).map_err(native)?;

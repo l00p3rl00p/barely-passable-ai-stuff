@@ -20,7 +20,9 @@ whole ${N:path} reference (compared as the raw value). Results land in each call
 A fixture entry may instead be a filesystem step between calls (to exercise moved, missing or
 changed originals; SDF review §3.2/§4):
   {"fs": "move", "from": P, "to": P} | {"fs": "delete", "path": P} | {"fs": "append", "path": P, "text": T}
-Paths must lie inside ${ORIGINALS}. A step occupies an index like a call, so ${N:...} stays aligned.
+  | {"fs": "write", "path": P, "text": T} | {"fs": "mkdir", "path": P} | {"fs": "link", "path": P}
+move/delete/append/write paths must lie inside ${ORIGINALS}; mkdir and link (a client config folder,
+a link to the runtime binary under test) may lie anywhere inside ${TMP}. A step occupies an index like a call, so ${N:...} stays aligned.
 """
 import asyncio, json, os, re, shutil, sys, tempfile, time
 from pathlib import Path
@@ -61,12 +63,17 @@ def check_assert(expr, result, results):
     except TypeError: ok = False
     return ok, got
 
-def fs_step(c, td, originals):
-    """Apply one filesystem step inside the disposable originals copy."""
-    inside = lambda p: os.path.realpath(p).startswith(os.path.realpath(originals) + os.sep)
+def fs_step(c, td, originals, binary):
+    """Apply one filesystem step inside the disposable run directory (never outside it)."""
+    root = td if c['fs'] in ('mkdir', 'link') else originals
+    inside = lambda p: os.path.realpath(p).startswith(os.path.realpath(root) + os.sep)
     paths = [c[k] for k in ('from', 'to', 'path') if k in c]
-    if not all(inside(p) for p in paths): raise SystemExit(f"fs step outside originals: {c}")
+    if not all(inside(p) for p in paths): raise SystemExit(f"fs step outside {root}: {c}")
+    if c['fs'] in ('write', 'link'): Path(c['path']).parent.mkdir(parents=True, exist_ok=True)
     if c['fs'] == 'move': shutil.move(c['from'], c['to'])
+    elif c['fs'] == 'write': Path(c['path']).write_text(c['text'], encoding='utf-8')
+    elif c['fs'] == 'mkdir': os.makedirs(c['path'], exist_ok=True)
+    elif c['fs'] == 'link': os.symlink(shutil.which(binary) or binary, c['path'])  # the runtime under test
     elif c['fs'] == 'delete': os.remove(c['path'])
     elif c['fs'] == 'append':
         with open(c['path'], 'a', encoding='utf-8') as f: f.write(c['text'])
@@ -103,7 +110,7 @@ async def run(calls, db_copy, command, env_extra, originals_src=None):
                 results = []
                 for c in calls:
                     if 'fs' in c:
-                        step = resolve(c, results, td, originals); fs_step(step, td, originals)
+                        step = resolve(c, results, td, originals); fs_step(step, td, originals, command[0])
                         done = {'outcome': 'completed', 'data': {'fs': step}}
                         results.append(done)
                         out['calls'].append({'tool': 'fs:' + c['fs'], 'args': step, 'expect': 'completed', 'ms': 0.0, 'result': done})

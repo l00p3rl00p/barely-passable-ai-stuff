@@ -12,7 +12,8 @@ path = "src/main.rs"
 [dependencies]
 # Same native engine version as the Python runtime's ladybug==0.23.1: opens existing databases unchanged.
 lbug = "=0.23.1"
-serde_json = { version = "1", features = ["preserve_order"] }
+# float_roundtrip: exported vector values re-import bit-exact (values_sha256 is checked on import).
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 serde = "1"
 sha2 = "0.10"
 blake2 = "0.10"

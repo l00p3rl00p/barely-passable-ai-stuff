@@ -1,7 +1,7 @@
 //! Touch-1 deterministic enrichment writer: `enrich_deterministic_ladybug`.
 //!
 //! Ladybug Cypher selects bounded batches, checks record integrity (`machineHash`/`logicalHash`
-//! via native `sha256`), extracts recorded text (`substring` over `JNative.sourceText`), resolves
+//! via native `sha256`), extracts recorded text (code-point spans of `JNative.sourceText`, cut in Rust), resolves
 //! group targets by `unitKey`, computes edge keys (`sha256` over the canonical edge JSON) and
 //! performs every write as a set-based `UNWIND $rows` statement. All statements of one batch run
 //! in one native transaction (`Db::begin`): a failure rolls the whole batch back and its items
@@ -202,23 +202,47 @@ struct Item { id: String, kind: String, unit: String, key: String, version: Stri
     prior_keys: Vec<String> }
 
 fn select(db: &Db, sel: &str, extra: Vec<(&'static str, Value)>) -> Result<Vec<Item>, Fault> {
-    // Native selection, integrity and recorded text in one statement; ordered by source so a
+    // Native selection and integrity in one statement (spans cut in Rust below); ordered by source so a
     // batch touches few sources (and few original acquisitions).
     let q = format!("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND {sel}
-        WITH n, s, coalesce(n.name, CASE WHEN n.nameFromSpan=true AND s.sourceText IS NOT NULL THEN substring(s.sourceText,n.startChar+1,n.endChar-n.startChar) END) AS nm,
-             CASE WHEN s.sourceText IS NOT NULL AND n.startChar IS NOT NULL THEN substring(s.sourceText,n.startChar+1,n.endChar-n.startChar) ELSE n.lexical END AS lex
-        RETURN n.id, n.kind, n.unitKey, n.sourceKey, n.version, n.nativeId, n.touch, n.endByte-n.startByte, nm, lex,
-               n.machineHash=sha256('[]') AND n.logicalHash=sha256(concat('[\"',n.authorHash,'\",\"',n.machineHash,'\"]')),
-               n.vec IS NULL, n.logicalHash, n.startByte, n.endByte, n.spanHash, n.authorHash, n.record
+        WITH n, s, s.sourceText IS NOT NULL AND n.startChar IS NOT NULL AS spanned
+        RETURN n.id, n.kind, n.unitKey, n.sourceKey, n.version, n.nativeId, n.touch, n.endByte-n.startByte,
+               n.name, CASE WHEN spanned THEN NULL ELSE n.lexical END,
+               n.logicalHash=sha256(concat('[\"',n.authorHash,'\",\"',n.machineHash,'\"]')),
+               n.vec IS NULL, n.logicalHash, n.startByte, n.endByte, n.spanHash, n.authorHash, n.record, n.machineHash, n.startChar, n.endChar, spanned, n.name IS NULL AND n.nameFromSpan=true AND spanned
         ORDER BY n.sourceKey, n.id LIMIT $batch");
     let mut p = extra; p.push(("batch", Value::Int64(BATCH)));
-    let rows = db.q(&q, p).map_err(|e| native(format!("select: {e}")))?;
+    let mut rows = db.q(&q, p).map_err(|e| native(format!("select: {e}")))?;
+    // Recorded spans (marked above) are cut by code point in Rust: Ladybug's substring counts
+    // grapheme clusters, admission offsets are code points (crate::text::cp_slice).
+    let spanned = |r: &Vec<J>| r[21].as_bool() == Some(true);
+    let natives: Vec<String> = rows.iter().filter(|r| spanned(r)).filter_map(|r| r[5].as_str().map(str::to_string)).collect();
+    let texts = text::native_texts(db, &natives).map_err(|e| native(format!("select text: {e}")))?;
+    for r in rows.iter_mut() {
+        if !spanned(r) { continue }
+        let cut = r[5].as_str().and_then(|n| texts.get(n)).map(|t| J::String(text::cp_slice(t, r[19].as_i64().unwrap_or(0), r[20].as_i64().unwrap_or(0)))).unwrap_or(J::Null);
+        if r[22].as_bool() == Some(true) { r[8] = cut.clone() }
+        r[9] = cut;
+    }
     let st = |v: &J| v.as_str().unwrap_or("").to_string();
     Ok(rows.into_iter().map(|r| { let (fresh_record, prior_keys) = admitted_record(&r[17]); Item {
         id: st(&r[0]), kind: st(&r[1]), unit: st(&r[2]), key: st(&r[3]), version: st(&r[4]), native_id: st(&r[5]),
         touch: r[6].as_i64().unwrap_or(-1), span: r[7].as_i64(), name: r[8].as_str().map(str::to_string), lexical: r[9].as_str().map(str::to_string),
-        intact: r[10].as_bool() == Some(true), fresh: r[11].as_bool() == Some(true) && fresh_record, digest: st(&r[12]),
+        // Integrity: Cypher checks logicalHash = sha256([authorHash, machineHash]); Rust checks
+        // machineHash against the findings actually recorded (none at touch 0, so sha256('[]');
+        // enrich-accepted findings at touch 2/3). A tampered hash on either side fails closed.
+        intact: r[10].as_bool() == Some(true) && r[18].as_str() == Some(recorded_machine_hash(&r[17]).as_str()), fresh: r[11].as_bool() == Some(true) && fresh_record, digest: st(&r[12]),
         start: r[13].as_u64(), end: r[14].as_u64(), span_hash: r[15].as_str().map(str::to_string), author_hash: st(&r[16]), prior_keys } }).collect())
+}
+
+/// Machine hash the recorded findings imply: absent record or no findings is sha256('[]').
+/// An undecodable record yields an impossible hash, so the integrity check fails closed.
+fn recorded_machine_hash(v: &J) -> String {
+    if v.is_null() { return crate::tools::machine_hash(&json!([])) }
+    match crate::values::decode(v, None) {
+        Ok(d) => crate::tools::machine_hash(if d["findings"].is_array() { &d["findings"] } else { &J::Null }),
+        Err(_) => String::new(),
+    }
 }
 
 /// A touch-0 record is fresh when it is absent, or holds exactly what admission records for an
@@ -551,6 +575,25 @@ mod tests {
         let second = enrich_deterministic(&db, &scope(&db)).expect("second run");
         println!("SECOND {} {}", second.0, serde_json::to_string(&second.1["receipt"]).unwrap());
         assert_eq!(second.1["receipt"]["affected"], 0, "rerun must change nothing");
+    }
+
+    /// Strict integrity: a touch-0 position whose machineHash was rewritten (and logicalHash made
+    /// consistent with it, so only the Rust findings check can notice) is refused as corrupt and
+    /// left untouched; the rest of its source is not enriched either (source stays pending).
+    #[test]
+    #[ignore = "needs a disposable database copy in JITK_ENRICH_DB"]
+    fn tampered_machine_hash_refused() {
+        let db = open_copy();
+        let r = db.q("MATCH (n:JItem) WHERE n.active=true AND n.touch=0 AND n.kind<>'source' RETURN n.id, n.authorHash, n.sourceKey ORDER BY n.id LIMIT 1", vec![]).unwrap();
+        let (id, author, key) = (r[0][0].as_str().unwrap().to_string(), r[0][1].as_str().unwrap().to_string(), r[0][2].as_str().unwrap().to_string());
+        let forged = text::sha_hex(b"[\"forged\"]");
+        let logical = text::sha_hex(dump(&json!([author, forged])).as_bytes());
+        db.q("MATCH (n:JItem {id:$i}) SET n.machineHash=$m, n.logicalHash=$l", vec![("i", Value::String(id.clone())), ("m", Value::String(forged)), ("l", Value::String(logical))]).unwrap();
+        let (o, d) = enrich_deterministic(&db, &scope(&db)).expect("run");
+        println!("TAMPER {o} {}", serde_json::to_string(&d["receipt"]).unwrap());
+        let after = db.q("MATCH (n:JItem {id:$i}) RETURN n.touch", vec![("i", Value::String(id))]).unwrap();
+        assert_eq!(after[0][0], json!(0), "tampered position must not be enriched");
+        assert!(serde_json::to_string(&d).unwrap().contains("corrupt_record"), "corrupt_record must be reported for {key}");
     }
 
     /// A read-only open must fail with a typed error, never report no_op.

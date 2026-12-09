@@ -39,12 +39,33 @@ impl Scope {
 fn basic(db: &Db, query: &str, method: &str, cap: i64, sc: &Scope) -> Result<Vec<(String, f64)>, Fault> {
     let f = sc.filter();
     let q = match method {
-        "exact" => format!("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.sourceText,n.startChar+1,n.endChar-n.startChar)=$q)){f} RETURN n.id ORDER BY n.sourceKey,CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l"),
+        "exact" => format!("MATCH (n:JItem) WHERE n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q){f} RETURN n.id, n.sourceKey, n.kind ORDER BY n.sourceKey,CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l"),
         "structural" => format!("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey=$q{f} RETURN n.id ORDER BY CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l"),
         // compact_record.LEXICAL including accepted typed finding values; unresolved findings excluded.
-        _ => format!("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId WITH n,s,lower($q) AS qj,list_transform(list_filter(n.record,x -> struct_extract(x,'field')='status' AND struct_extract(x,'text')='unresolved'),x -> struct_extract(x,'parent')) AS excluded WHERE n.active=true AND (lower(n.sourceKey) CONTAINS lower($q) OR lower(coalesce(n.name,'')) CONTAINS lower($q) OR lower(coalesce(n.lexical,substring(s.sourceText,n.startChar+1,n.endChar-n.startChar),'')) CONTAINS lower($q) OR ANY(x IN n.record WHERE struct_extract(x,'owner')>=0 AND (lower(struct_extract(x,'text')) CONTAINS qj OR lower(struct_extract(x,'field')) CONTAINS qj) AND NOT list_contains(excluded,struct_extract(x,'owner')))){f} RETURN n.id ORDER BY CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l"),
+        _ => format!("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId WITH n,s,lower($q) AS qj,list_transform(list_filter(n.record,x -> struct_extract(x,'field')='status' AND struct_extract(x,'text')='unresolved'),x -> struct_extract(x,'parent')) AS excluded WHERE n.active=true AND (lower(n.sourceKey) CONTAINS lower($q) OR lower(coalesce(n.name,'')) CONTAINS lower($q) OR lower(coalesce(n.lexical,'')) CONTAINS lower($q) OR ANY(x IN n.record WHERE struct_extract(x,'owner')>=0 AND (lower(struct_extract(x,'text')) CONTAINS qj OR lower(struct_extract(x,'field')) CONTAINS qj) AND NOT list_contains(excluded,struct_extract(x,'owner')))){f} RETURN n.id, n.sourceKey, n.kind ORDER BY CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l"),
     };
-    let rows = db.q(&q, sc.params(vec![("q", s(query)), ("l", Value::Int64(cap))])).map_err(native)?;
+    let mut rows = db.q(&q, sc.params(vec![("q", s(query)), ("l", Value::Int64(cap))])).map_err(native)?;
+    // Recorded text spans (ingest mode) are cut by code point in Rust (text::cp_slice): Cypher
+    // narrows to items whose source text contains the query, Rust checks the span exactly. The
+    // union is re-ordered with the same keys as the Cypher ORDER BY and cut to the same cap.
+    let span = match method {
+        "exact" => Some(("n.nameFromSpan=true AND s.sourceText CONTAINS $q AND NOT (n.id=$q OR n.sourceKey=$q OR coalesce(n.name,'')=$q)", false)),
+        "structural" => None,
+        _ => Some(("n.lexical IS NULL AND n.startChar IS NOT NULL AND lower(s.sourceText) CONTAINS lower($q)", true)),
+    };
+    if let Some((pred, lexical)) = span {
+        let cand = db.q(&format!("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND {pred}{f} RETURN n.id, n.nativeId, n.startChar, n.endChar, n.sourceKey, n.kind"),
+            sc.params(vec![("q", s(query))])).map_err(native)?;
+        let ql = query.to_lowercase();
+        let keep = |t: &str| if lexical { t.to_lowercase().contains(&ql) } else { t == query };
+        let seen: std::collections::HashSet<String> = rows.iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect();
+        for r in text::span_filter(db, cand, &keep).map_err(native)? {
+            if !seen.contains(r[0].as_str().unwrap_or("")) { rows.push(vec![r[0].clone(), r[4].clone(), r[5].clone()]) }
+        }
+        let key = |r: &Vec<J>| (if method == "exact" { r[1].as_str().unwrap_or("").to_string() } else { String::new() }, r[2].as_str() != Some("source"), r[0].as_str().unwrap_or("").to_string());
+        rows.sort_by_key(key);
+        rows.truncate(cap.max(0) as usize);
+    }
     Ok(rows.iter().filter_map(|r| r[0].as_str().map(|i| (i.to_string(), 1.0))).collect())
 }
 

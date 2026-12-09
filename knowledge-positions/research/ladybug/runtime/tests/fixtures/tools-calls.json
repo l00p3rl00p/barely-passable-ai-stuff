@@ -1,0 +1,667 @@
+{
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "originals": "write-originals",
+ "note": "Workspace-mode tool calls over a disposable copy; fs steps (write/link/mkdir) run locally in tests/wire_calls.py between real MCP calls.",
+ "calls": [
+  {
+   "tool": "capabilities_ladybug",
+   "args": {},
+   "expect": "completed"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-tools",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "sources": [
+     "."
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_guide_ladybug",
+   "args": {
+    "intent": "help"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_guide_ladybug",
+   "args": {
+    "intent": "find",
+    "target": "kp-tols"
+   },
+   "expect": "completed",
+   "note": "fuzzy match to the managed database kp-tools"
+  },
+  {
+   "tool": "native_guide_ladybug",
+   "args": {
+    "intent": "replace"
+   },
+   "expect": "completed",
+   "note": "choices only; performed:false"
+  },
+  {
+   "tool": "native_guide_ladybug",
+   "args": {
+    "intent": "delete"
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "native_skill_ladybug",
+   "args": {
+    "name": "jitk-ladybug"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_skill_ladybug",
+   "args": {
+    "name": "ladybug-skill"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_skill_ladybug",
+   "args": {
+    "name": "other"
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "native_observation_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_observation_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:nothex"
+   },
+   "expect": "failed:invalid_identity"
+  },
+  {
+   "tool": "native_observation_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "expect": "failed:invalid_identity"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9"
+   },
+   "expect": "completed",
+   "note": "state before enrich"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9"
+   },
+   "expect": "completed",
+   "note": "issues retrieval_id and retrieval_receipt"
+  },
+  {
+   "tool": "native_retrieval_feedback_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "event_id": "${14:data.retrieval_receipt.event_id}",
+    "outcome": "jitk_sufficient"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_retrieval_feedback_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "event_id": "${14:data.retrieval_receipt.event_id}",
+    "outcome": "jitk_sufficient"
+   },
+   "expect": "no_op"
+  },
+  {
+   "tool": "native_retrieval_feedback_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "event_id": "${14:data.retrieval_receipt.event_id}",
+    "outcome": "external_fallback"
+   },
+   "expect": "failed:conflicting_retrieval_feedback"
+  },
+  {
+   "tool": "native_retrieval_feedback_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "event_id": "00000000000000000000000000000000",
+    "outcome": "jitk_sufficient"
+   },
+   "expect": "failed:unknown_retrieval_receipt"
+  },
+  {
+   "tool": "resonance_activate_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "cue": "temporal retrieval"
+   },
+   "expect": "completed",
+   "note": "no learned use yet: empty results"
+  },
+  {
+   "tool": "resonance_reinforce_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+    "cue": "temporal retrieval",
+    "retrieval_id": "${14:data.source.retrieval_id}"
+   },
+   "expect": "completed",
+   "note": "the created database carries its own receipt key, so the resolve receipt verifies and the use is recorded",
+   "assert": [
+    "data.receipt.status == \"recorded\"",
+    "data.receipt.count == 1"
+   ]
+  },
+  {
+   "tool": "resonance_activate_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "cue": "temporal retrieval names"
+   },
+   "expect": "completed",
+   "note": "learned use recorded by the reinforce above",
+   "assert": [
+    "len(data.results) == 1"
+   ]
+  },
+  {
+   "tool": "resonance_activate_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "cue": "x",
+    "limit": 0
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+       "target": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "predicate": "implemented_by",
+       "qualification": "the quoted definition is the named temporal window"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def temporal_window(days):",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-1"
+   },
+   "expect": "completed",
+   "note": "touch 0 -> deterministic first -> touch 2"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+       "target": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "predicate": "implemented_by",
+       "qualification": "the quoted definition is the named temporal window"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def temporal_window(days):",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-1"
+   },
+   "expect": "no_op"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "A different claim.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+       "target": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "predicate": "implemented_by",
+       "qualification": "the quoted definition is the named temporal window"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def temporal_window(days):",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-1"
+   },
+   "expect": "failed:duplicate_conflict"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+       "target": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "predicate": "implemented_by",
+       "qualification": "the quoted definition is the named temporal window"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def not_in_source():",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-x"
+   },
+   "expect": "failed:unqualified_relation"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+       "target": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "predicate": "implemented_by",
+       "qualification": "the quoted definition is the named temporal window"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "class Ranker:",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-outside-span"
+   },
+   "expect": "failed:unqualified_relation",
+   "note": "the quote is in tool.py but outside the verified span of the cited position: refused, nothing written",
+   "assert": [
+    "errors.0.message ~ \"verified original span\""
+   ]
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Is this the window?"
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def temporal_window(days):",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-y"
+   },
+   "expect": "failed:unqualified_relation"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+       "target": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "predicate": "implemented_by",
+       "qualification": "the quoted definition is the named temporal window"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def temporal_window(days):",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-z"
+   },
+   "expect": "failed:version_conflict"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9"
+   },
+   "expect": "completed",
+   "note": "state after: touch 2, one finding"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9"
+   },
+   "expect": "completed",
+   "note": "derived_from and implemented_by edges"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "critical_insight",
+     "explanation": "The temporal window is linear in days (days * 2)."
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "return days * 2",
+      "qualification": "the returned expression"
+     }
+    ],
+    "request_id": "tools-enrich-2"
+   },
+   "expect": "completed",
+   "note": "touch 3"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "A third finding."
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def temporal_window(days):",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-3"
+   },
+   "expect": "blocked:frozen"
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    }
+   },
+   "expect": "no_op",
+   "note": "all sources unchanged: verified no-op"
+  },
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/guide.md",
+   "text": "# Retrieval guide\n\nSee [the tool](tool.py) for the window.\n\n## Temporal retrieval\n\nTemporal retrieval keeps recorded names and dates.\n",
+   "note": "local step: change one original"
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "sources": [
+     "guide.md"
+    ]
+   },
+   "expect": "partial",
+   "note": "changed source re-admitted; E's findings reported unresolved"
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "sources": [
+     "nope.md"
+    ]
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "sources": [
+     "remote/x"
+    ]
+   },
+   "expect": "unsupported:unsupported_operation"
+  },
+  {
+   "tool": "native_register_database_ladybug",
+   "args": {
+    "name": "kp-tools",
+    "client": "antigravity",
+    "confirm": false
+   },
+   "expect": "failed:confirmation_required"
+  },
+  {
+   "tool": "native_register_database_ladybug",
+   "args": {
+    "name": "kp-tools",
+    "client": "antigravity",
+    "confirm": true
+   },
+   "expect": "blocked:binary_unavailable"
+  },
+  {
+   "fs": "link",
+   "path": "${TMP}/bin/jitk-ladybug",
+   "note": "local step: install binary link"
+  },
+  {
+   "tool": "native_register_database_ladybug",
+   "args": {
+    "name": "kp-tools",
+    "client": "antigravity",
+    "confirm": true
+   },
+   "expect": "blocked:client_unavailable"
+  },
+  {
+   "fs": "mkdir",
+   "path": "${TMP}/.gemini/config",
+   "note": "local step: client config folder"
+  },
+  {
+   "tool": "native_register_database_ladybug",
+   "args": {
+    "name": "kp-tools",
+    "client": "antigravity",
+    "confirm": true
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_register_database_ladybug",
+   "args": {
+    "name": "kp-tools",
+    "client": "antigravity",
+    "confirm": true
+   },
+   "expect": "failed:duplicate_conflict"
+  },
+  {
+   "tool": "native_register_database_ladybug",
+   "args": {
+    "name": "nope",
+    "client": "antigravity",
+    "confirm": true
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "resonance_reinforce_ladybug",
+   "args": {
+    "cue": "temporal retrieval",
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+    "retrieval_id": "${14:data.source.retrieval_id}",
+    "scope": {
+     "project": "kp-tools"
+    }
+   },
+   "expect": "failed:invalid_input",
+   "note": "a genuine receipt for a different KP does not authorize reinforcing this one; nothing recorded"
+  }
+ ]
+}

@@ -23,8 +23,10 @@ fn surface() -> &'static J {
 
 /// Operations implemented in this runtime. Anything else in the surface answers
 /// `unsupported` and is advertised as unsupported — never as available.
-pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve",
-    "verify", "maintain", "scan", "enrich_deterministic", "list_databases", "create_database", "export_okf"];
+pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "native_list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve",
+    "verify", "maintain", "scan", "enrich_deterministic", "native_list_databases", "native_create_database", "export_okf",
+    "import_okf", "native_guide", "native_skill", "native_observation", "native_retrieval_feedback", "resonance_activate", "resonance_reinforce",
+    "rescan", "enrich", "native_register_database"];
 /// Search methods implemented over admitted values.
 pub const METHODS: &[&str] = crate::search::METHODS;
 
@@ -37,7 +39,7 @@ pub const CANONICAL: &[(&str, &str)] = &[("capabilities", "R"), ("list_projects"
     ("import_okf", "C/A"), ("verify", "R"), ("rebuild", "R/A"), ("admit", "C/A"), ("put_vector", "C/A"), ("upsert_relation", "C/A"),
     ("resonance_activate", "C"), ("resonance_reinforce", "C"), ("resonance_reset", "C")];
 
-const UNSCOPED: &[&str] = &["capabilities", "list_projects", "native_skill", "guide", "list_databases", "create_database", "register_database"];
+const UNSCOPED: &[&str] = &["capabilities", "list_projects", "native_skill", "native_guide", "native_list_databases", "native_create_database", "native_register_database"];
 
 /// One owner: its anchor database plus, in workspace mode, explicit routing to other managed databases.
 pub struct Server { pub ws: crate::workspace::Workspace, pub workspace: bool }
@@ -176,18 +178,18 @@ impl Server {
             used = db.clone();
             let db = &*db;
             match op {
-                "list_databases" => self.ws.list(),
-                "create_database" => self.ws.create(a),
+                "native_list_databases" => self.ws.list(),
+                "native_create_database" => self.ws.create(a),
                 "capabilities" => self.capabilities(),
                 "list_projects" => ops::list_projects(db),
-                "list_sources" => ops::list_sources(db),
+                "native_list_sources" => ops::list_sources(db),
                 // Contract default is the fresh audit (surface.json status_ladybug); mode:summary gives
                 // native counts. Operations here finish synchronously, so there are no operation IDs to poll.
                 "status" if a.get("operation_id").is_some_and(|x| !x.is_null()) => Err(crate::ops::unsupported("operation-ID status: Rust runtime operations complete synchronously and issue no operation IDs")),
                 "status" if a["mode"] != "summary" => crate::maintain::audit(db, &a["scope"]).map(|r| ("completed", json!({
                     "identity": identity(),
                     "status": {"mode": "audit", "service": "available", "health": r["health"], "findings": r["findings"], "coverage": r["coverage"]}}))),
-                "status" => ops::status(db, a).map(|(o, mut d)| { d["identity"] = identity(); (o, d) }),
+                "status" => ops::status(db, a).map(|(o, mut d)| { d["identity"] = identity(); d["retrieval_metrics"] = crate::tools::metrics_snapshot(); (o, d) }),
                 "verify" => crate::maintain::verify(db, a),
                 // apply:true writes through the owner's writable Db (opened read-write by mcp/shared-service).
                 // mcp-operations.md:49 "Maintenance apply requires explicit authorization." The grant is
@@ -207,12 +209,30 @@ impl Server {
                 "answer" => ops::answer(db, a),
                 // Read-only interchange of recorded knowledge (crate::export).
                 "export_okf" => crate::export::export_okf(db, a),
+                // Validated, single-transaction import of export_okf bundles (crate::import).
+                "import_okf" => crate::import::import_okf(db, a),
+                "native_guide" => crate::tools::guide(db, a, &|o| IMPLEMENTED.contains(&o) && self.tool_names().iter().any(|n| n == &format!("{o}_ladybug")),
+                    if self.workspace { self.ws.list().ok().map(|(_, d)| d["receipt"]["databases"].as_array().into_iter().flatten().filter_map(|r| r["name"].as_str().map(str::to_string)).collect()) } else { None }),
+                "native_skill" => crate::tools::native_skill(a),
+                "native_observation" => crate::tools::native_observation(db, a),
+                "native_retrieval_feedback" => crate::tools::feedback(db, a),
+                "resonance_activate" => crate::resonance::activate(db, a),
+                "resonance_reinforce" => crate::resonance::reinforce(db, a),
+                "rescan" => crate::tools::rescan(db, a),
+                "enrich" => crate::tools::enrich(db, a),
+                "native_register_database" => crate::tools::register_database(a),
                 _ => Err(ops::unsupported(format!("{op} is not yet implemented in the Rust runtime"))),
             }
         })();
         let scope = if UNSCOPED.contains(&op) { J::Null } else { scope };
         match result {
-            Ok((outcome, data)) => self.envelope(&used, op, scope, outcome, data, json!([])),
+            Ok((outcome, mut data)) => {
+                // Owner-local retrieval receipt for retrieval operations (crate::tools::observe).
+                if let Some(r) = crate::tools::observe(&used.authority, op, outcome, &data) {
+                    if let Some(d) = data.as_object_mut() { d.insert("retrieval_receipt".into(), r); }
+                }
+                self.envelope(&used, op, scope, outcome, data, json!([]))
+            }
             // mcp-operations.md:75 names native failures `native_failure`; modules owned by other
             // workers still say native_error, so the wire code is normalized here, in one place.
             Err(f) => self.envelope(&used, op, scope, f.outcome, json!({}),
