@@ -388,7 +388,9 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     // superseded version are history; report them unresolved for explicit reconciliation.
     let changed: Vec<String> = data["receipt"]["sources"].as_array().into_iter().flatten()
         .filter(|r| r["status"] == "admitted" && before.contains_key(r["key"].as_str().unwrap_or(""))).filter_map(|r| r["key"].as_str().map(str::to_string)).collect();
-    let mut unresolved: Vec<J> = vec![];
+    // Start from scan's own notes (accepted relations whose endpoint was retired), then add
+    // superseded positions that carried intelligence findings.
+    let mut unresolved: Vec<J> = data["receipt"]["unresolved_findings"].as_array().cloned().unwrap_or_default();
     if !changed.is_empty() {
         let keys = Value::List(LogicalType::String, changed.iter().map(|k| s(k)).collect());
         for r in db.q("MATCH (n:JItem) WHERE n.sourceKey IN $k AND n.active=false AND n.touch >= 2 RETURN n.id, n.sourceKey, n.version, n.touch ORDER BY n.id", vec![("k", keys)]).map_err(native)? {

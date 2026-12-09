@@ -249,8 +249,13 @@ impl Observation {
     /// Stored/lexical text of the whole source (see `source_text`).
     fn text(&self, raw: &[u8]) -> String { source_text(raw, self.transcoded()) }
     /// native_observations.stable_observation_digest (reference storage).
-    fn stable_digest(&self) -> String {
+    fn stable_digest(&self) -> String { self.stable_digest_as(self.parser) }
+    /// The stable digest this parse would have had under the parser identity `parser`: admit_one
+    /// compares a new pin's output with an observation recorded under an earlier pin, so the
+    /// comparison is of native output only, not of the pin string.
+    pub(crate) fn stable_digest_as(&self, parser: &str) -> String {
         let mut s = self.supplied();
+        s["parser"] = json!(parser);
         for r in s["payload"].as_array_mut().unwrap() {
             if r["kind"] == "tree_sitter" { for n in r["payload"]["nodes"].as_array_mut().into_iter().flatten() { n.as_object_mut().map(|o| o.remove("native_id")); } }
         }
@@ -524,12 +529,28 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
     let receipt = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count", vec![("k", s(key))])?;
     let count = db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v AND n.active=true RETURN count(n)", vec![("k", s(key)), ("v", s(&version))])?;
     let count = count.first().and_then(|r| r[0].as_i64()).unwrap_or(0);
-    if receipt.first().map_or(false, |r| r[0].as_str() == Some(version.as_str()) && r[1].as_i64() == Some(count)) && count > 0
-        && recorded_extractor(db, key, &version)?.as_deref() == Some(PARSER) {
+    let same_version = receipt.first().map_or(false, |r| r[0].as_str() == Some(version.as_str()) && r[1].as_i64() == Some(count)) && count > 0;
+    if same_version && recorded_extractor(db, key, &version)?.as_deref() == Some(PARSER) {
         return Ok(json!({"key": key, "status": "unchanged", "count": count}));
     }
     let obs = parse(key, raw)?;
     let native_id = identity(&db.authority, key, &version, "native", "source");
+    // Same original, observation recorded by another extractor pin: when the new parse has the
+    // same stable native digest, nothing the positions came from changed. Only the recorded
+    // extractor is updated (no rewrite of observation or positions); the source stays unchanged.
+    if same_version && obs.complete.is_ok() {
+        if let Ok((stored, recorded_parser)) = crate::obs_stream::stable_digest(db, &native_id, key, &version) {
+            if stored == obs.stable_digest_as(recorded_parser.as_deref().unwrap_or(obs.parser)) {
+                let rows = db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(&native_id))])?;
+                let mut meta = crate::values::decode(&rows[0][0], None).map_err(str::to_string)?;
+                let was = meta["extractor"].clone();
+                meta["extractor"] = json!(PARSER);
+                db.q("MATCH (n:JNative {id:$id}) SET n.payload=$p", vec![("id", s(&native_id)), ("p", value_list(encode(&meta, None)))])?;
+                return Ok(json!({"key": key, "status": "unchanged", "count": count,
+                    "extractor_updated": {"from": was, "to": PARSER, "basis": "equal stable native observation digest; positions not rewritten"}}));
+            }
+        }
+    }
     let tx = Tx::begin(db)?;
     store_observation(&tx, &native_id, key, &version, raw, &obs, reference)?;
     if let Err(e) = &obs.complete {
@@ -537,9 +558,28 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
         tx.commit()?;
         return Ok(json!({"key": key, "status": "failed", "error": format!("universal extraction incomplete: {e}")}));
     }
+    let live = live_accepted(&tx, key)?;
     let n = admit_items(&tx, &db.authority, key, &version, raw, &obs, reference, &native_id)?;
+    let still = live_accepted(&tx, key)?;
+    let retired: Vec<J> = live.into_iter().filter(|e| !still.contains(e)).map(|e| json!({"id": e[0], "source_key": key,
+        "relation": {"predicate": e[2], "target": e[1]}, "status": "endpoint_inactive",
+        "reason": "accepted relation endpoint retired by re-admission of a changed source; the finding and its relation stay recorded (history), not reattached",
+        "action": "Re-submit the finding against the new position through enrich_ladybug after verifying it still holds."})).collect();
     tx.commit()?;
-    Ok(json!({"key": key, "status": "admitted", "count": n}))
+    let mut out = json!({"key": key, "status": "admitted", "count": n});
+    if !retired.is_empty() { out["unresolved_findings"] = json!(retired) }
+    Ok(out)
+}
+
+/// Accepted intelligence relations (origin accepted-discovery) touching this source whose two
+/// endpoints are both active, as [subject, target, predicate]. admit_one reads this before and
+/// after a re-admission: a relation that drops out had an endpoint retired. Such relations are
+/// history and are never removed (GA1 retires only native-parser and deterministic-enrichment
+/// edges); the scan reports each in the `unresolved_findings` shape rescan already uses.
+fn live_accepted(tx: &Tx, key: &str) -> Result<Vec<J>, String> {
+    let rows = tx.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE e.origin='accepted-discovery' AND (a.sourceKey=$k OR b.sourceKey=$k) AND a.active=true AND b.active=true \
+        RETURN a.id, b.id, e.predicate", vec![("k", s(key))])?;
+    Ok(rows.into_iter().map(|r| json!(r)).collect())
 }
 
 /// The touch-0 KP writes of one parsed source, inside the caller's transaction.
@@ -775,6 +815,9 @@ pub fn scan(db: &Db, a: &J) -> Done {
         ("failures", json!(failures)), ("sources", json!(rows)), ("changed", json!(emitted)),
         ("unchanged", json!(rows.iter().filter(|r| r["status"] == "unchanged").count())), ("removed", json!(removed)),
         ("completion", json!(failures.is_empty())), ("observed_links", json!(links))] { receipt.insert(k.into(), v); }
+    // Accepted findings whose endpoint this scan retired (admit_one notes them per source).
+    let retired: Vec<J> = rows.iter().flat_map(|r| r["unresolved_findings"].as_array().cloned().unwrap_or_default()).collect();
+    if !retired.is_empty() { receipt.insert("unresolved_findings".into(), json!(retired)); }
     let outcome = if !failures.is_empty() { "partial" } else if admitted == 0 && removed == 0 { "no_op" } else { "completed" };
     Ok((outcome, json!({"receipt": receipt})))
 }
@@ -799,7 +842,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("jitk-extractor-change-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let root = dir.join("originals"); std::fs::create_dir_all(&root).unwrap(); std::fs::create_dir_all(dir.join("db")).unwrap();
-        std::fs::write(root.join("a.md"), "# A\n\nText a.\n").unwrap();
+        std::fs::write(root.join("a.md"), "# A\n\nText a.\n\n## Gone\n\nThis section disappears.\n").unwrap();
         std::fs::write(root.join("b.md"), "# B\n\nText b.\n").unwrap();
         let path = dir.join("db/x.lbdb");
         {
@@ -809,23 +852,71 @@ mod tests {
         }
         let db = Db::open(&path, false, false).unwrap();
         let sc = json!({"scope": {"project": "x-test"}});
+        let status = |data: &J| -> HashMap<String, String> { data["receipt"]["sources"].as_array().unwrap().iter()
+            .map(|r| (r["key"].as_str().unwrap().to_string(), r["status"].as_str().unwrap().to_string())).collect() };
         assert_eq!(scan(&db, &sc).unwrap().0, "completed");
         assert_eq!(scan(&db, &sc).unwrap().0, "no_op");
-        let version = format!("sha256:{}", sha_hex(&std::fs::read(root.join("a.md")).unwrap()));
+        let raw = std::fs::read(root.join("a.md")).unwrap();
+        let version = format!("sha256:{}", sha_hex(&raw));
         assert_eq!(recorded_extractor(&db, "a.md", &version).unwrap().as_deref(), Some(PARSER));
-        // Record an older extractor pin on a.md's observation, as a database admitted before a bump would hold.
+
+        // Accepted knowledge on a.md: one position at touch 2 with a record, and an accepted
+        // intelligence relation from the first heading to the section that later disappears.
+        // The smallest active units holding each text: "Text a." stays, the "Gone" section text disappears.
+        let raw0 = std::fs::read(root.join("a.md")).unwrap();
+        let unit = |text: &str| { let o = raw0.windows(text.len()).position(|w| w == text.as_bytes()).unwrap() as i64;
+            db.q("MATCH (n:JItem) WHERE n.sourceKey='a.md' AND n.active=true AND n.kind <> 'source' AND n.startByte <= $o AND n.endByte >= $e \
+                RETURN n.id ORDER BY n.endByte - n.startByte LIMIT 1", vec![("o", Value::Int64(o)), ("e", Value::Int64(o + text.len() as i64))]).unwrap() };
+        let (keep, gone) = (unit("Text a."), unit("This section disappears."));
+        assert!(!keep.is_empty() && !gone.is_empty(), "units found");
+        let (keep, gone) = (keep[0][0].as_str().unwrap().to_string(), gone[0][0].as_str().unwrap().to_string());
+        db.q("MATCH (n:JItem {id:$id}) SET n.touch=2, n.record=$r", vec![("id", s(&keep)), ("r", value_list(encode(&json!({"finding": "accepted in test"}), None)))]).unwrap();
+        let accepted = |db: &Db| db.q("MATCH (a:JItem {id:$a})-[e:JEdge]->(b:JItem {id:$b}) WHERE e.origin='accepted-discovery' RETURN count(e)", vec![("a", s(&keep)), ("b", s(&gone))]).unwrap()[0][0].as_i64().unwrap();
+        db.q("MATCH (a:JItem {id:$a}),(b:JItem {id:$b}) CREATE (a)-[:JEdge {edgeKey:'test-accepted',predicate:'implemented_by',origin:'accepted-discovery',qualification:'test',ordinal:0}]->(b)",
+            vec![("a", s(&keep)), ("b", s(&gone))]).unwrap();
+        let positions = |db: &Db| db.q("MATCH (n:JItem) WHERE n.sourceKey='a.md' RETURN n.id, n.active, n.touch ORDER BY n.id", vec![]).unwrap();
+        let before = positions(&db);
+
+        // (a) A pin bump with identical native output: the observation is re-recorded exactly as a
+        // database admitted under an older pin holds it (older parser identity, older extractor).
         let id = identity(&db.authority, "a.md", &version, "native", "source");
+        let old = Observation { parser: "jitk-extractor-0.0.9@older-pin", ..parse("a.md", &raw).unwrap() };
+        let tx = Tx::begin(&db).unwrap();
+        store_observation(&tx, &id, "a.md", &version, &raw, &old, None).unwrap();
+        tx.commit().unwrap();
         let mut meta = crate::values::decode(&db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(&id))]).unwrap()[0][0], None).unwrap();
         meta["extractor"] = json!("jitk-extractor-0.0.9@older-pin");
         db.q("MATCH (n:JNative {id:$id}) SET n.payload=$p", vec![("id", s(&id)), ("p", value_list(encode(&meta, None)))]).unwrap();
         let (outcome, data) = scan(&db, &sc).unwrap();
-        let status: HashMap<String, String> = data["receipt"]["sources"].as_array().unwrap().iter()
-            .map(|r| (r["key"].as_str().unwrap().to_string(), r["status"].as_str().unwrap().to_string())).collect();
-        assert_eq!(outcome, "completed");
-        assert_eq!(status["a.md"], "admitted", "older extractor pin must re-admit");
-        assert_eq!(status["b.md"], "unchanged");
+        assert_eq!(outcome, "no_op", "{data}");
+        assert_eq!(status(&data)["a.md"], "unchanged", "same output under a new pin is not a change");
+        let row = data["receipt"]["sources"].as_array().unwrap().iter().find(|r| r["key"] == "a.md").unwrap().clone();
+        assert_eq!(row["extractor_updated"]["from"], "jitk-extractor-0.0.9@older-pin");
+        assert_eq!(data["receipt"]["changed"], 0);
         assert_eq!(recorded_extractor(&db, "a.md", &version).unwrap().as_deref(), Some(PARSER));
+        assert_eq!(positions(&db), before, "positions not rewritten");
+        assert_eq!(accepted(&db), 1, "accepted relation survives the pin bump");
         assert_eq!(scan(&db, &sc).unwrap().0, "no_op");
+
+        // (b) The original changes so the target section disappears: re-admitted, the accepted
+        // relation and the touch-2 record stay, and the receipt names the retired endpoint.
+        std::fs::write(root.join("a.md"), "# A\n\nText a.\n").unwrap();
+        let (outcome, data) = scan(&db, &sc).unwrap();
+        assert_eq!(outcome, "completed");
+        assert_eq!(status(&data)["a.md"], "admitted");
+        let notes = data["receipt"]["unresolved_findings"].as_array().expect("note for the retired endpoint");
+        assert_eq!(notes.len(), 1, "{notes:?}");
+        assert_eq!(notes[0]["id"], json!(keep));
+        assert_eq!(notes[0]["relation"]["target"], json!(gone));
+        assert_eq!(notes[0]["status"], "endpoint_inactive");
+        assert_eq!(accepted(&db), 1, "accepted relation is never removed by re-admission");
+        let kept = db.q("MATCH (n:JItem {id:$id}) RETURN n.touch, n.record IS NOT NULL", vec![("id", s(&keep))]).unwrap();
+        assert_eq!((kept[0][0].as_i64(), kept[0][1].as_bool()), (Some(2), Some(true)), "touch-2 record kept");
+        let gone_active = db.q("MATCH (n:JItem {id:$id}) RETURN n.active", vec![("id", s(&gone))]).unwrap();
+        assert_eq!(gone_active[0][0].as_bool(), Some(false));
+        let (outcome, data) = scan(&db, &sc).unwrap();
+        assert_eq!(outcome, "no_op");
+        assert!(data["receipt"]["unresolved_findings"].is_null(), "the note is reported once, at the change");
         drop(db);
         let _ = std::fs::remove_dir_all(&dir);
     }

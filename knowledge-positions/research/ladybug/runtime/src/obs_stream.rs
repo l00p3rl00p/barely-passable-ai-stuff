@@ -191,3 +191,30 @@ fn reparsed(key: &str, raw: &[u8], stable: &str, visit: &mut Visit) -> Result<J,
     if digest != stable { return Err("corrupt_record") }
     Ok(parser)
 }
+
+/// Stable digest of a recorded observation (native_observations.stable_observation_digest:
+/// process-local Tree-sitter native_id removed) and the parser identity it was recorded under:
+/// the recorded stable_sha256 for reference storage (its parser from meta, None when an older
+/// record did not keep it), streamed from the stored rows for ingest storage. admit_one compares
+/// it with a fresh parse to tell whether a new extractor pin changed this source's native output.
+pub(crate) fn stable_digest(db: &Db, id: &str, key: &str, version: &str) -> Result<(String, Option<String>), &'static str> {
+    let meta = db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(id))]).map_err(|_| "incomplete_native_payload")?;
+    let Some(row) = meta.first() else { return Err("incomplete_native_payload") };
+    let m = crate::values::decode(&row[0], None).map_err(|_| "corrupt_record")?;
+    if m["storage"] == "external-reference-v1" {
+        let d = m["stable_sha256"].as_str().map(str::to_string).ok_or("corrupt_record")?;
+        return Ok((d, m["parser"].as_str().map(str::to_string)));
+    }
+    let header = |p: &J| json!({"completion": "complete", "diagnostic": null, "parser": p, "payload": []});
+    let mut h: Option<Hash> = None;
+    let parser = rows(db, id, key, version, None, &mut |p, r| {
+        if h.is_none() { h = Some(Hash::new(&header(p))?) }
+        // Same normalization as Observation::stable_digest: drop process-local native_id.
+        let mut r = r.clone();
+        if r["kind"] == "tree_sitter" { for x in r["payload"]["nodes"].as_array_mut().into_iter().flatten() { x.as_object_mut().map(|o| o.remove("native_id")); } }
+        h.as_mut().expect("hash").row(&r);
+        Ok(())
+    })?;
+    let d = match h { Some(h) => h.finish(), None => Hash::new(&header(&parser))?.finish() };
+    Ok((d, parser.as_str().map(str::to_string)))
+}
