@@ -75,11 +75,14 @@ impl ureq::Resolver for Bound {
 }
 
 /// Fetch the exact original bytes of an https locator, or an access reason.
+/// Byte cap for any original read (JITK_LADYBUG_REMOTE_MAX_BYTES, default 8 MiB).
+fn max_bytes() -> usize { std::env::var("JITK_LADYBUG_REMOTE_MAX_BYTES").ok().and_then(|v| v.parse().ok()).unwrap_or(8 * 1024 * 1024) }
+
 pub fn fetch(url: &str) -> Result<Vec<u8>, J> {
     let fail = |reason: &str, status: Option<u16>| { let mut d = json!({"reason": reason}); if let Some(s) = status { d["http_status"] = json!(s) } d };
     let (host, port, _) = https_url(url).map_err(|r| fail(r, None))?;
     let netloc = url.strip_prefix("https://").and_then(|r| r.split('/').next()).unwrap_or("").to_lowercase();
-    let cap: usize = std::env::var("JITK_LADYBUG_REMOTE_MAX_BYTES").ok().and_then(|v| v.parse().ok()).unwrap_or(8 * 1024 * 1024);
+    let cap = max_bytes();
     if !(1..=64 * 1024 * 1024).contains(&cap) { return Err(fail("invalid remote byte limit", None)) }
     let agent = ureq::AgentBuilder::new().redirects(0).timeout(TIMEOUT).user_agent("JITK-Ladybug/0.5")
         .resolver(Bound { approved: approved(&host, port, &netloc) }).build();
@@ -121,6 +124,29 @@ fn receipt(db: &Db, id: &str, version: &str) -> Result<Option<String>, Fault> {
     Ok(Some(format!("{nonce}.{}", hex::encode(mac.finalize().into_bytes()))))
 }
 
+/// Local original under the admitted root. The key is a relative POSIX path recorded at
+/// admission; after resolving symlinks the file must still lie inside the root.
+fn local_path(root: &str, key: &str) -> Result<std::path::PathBuf, J> {
+    let rel = std::path::Path::new(key);
+    if key.is_empty() || rel.is_absolute() || rel.components().any(|c| !matches!(c, std::path::Component::Normal(_))) {
+        return Err(json!({"reason": "source key is not a relative path inside the root"}));
+    }
+    let root = std::fs::canonicalize(root).map_err(|e| json!({"reason": format!("originals root unavailable: {e}")}))?;
+    let p = std::fs::canonicalize(root.join(rel)).map_err(|e| json!({"reason": format!("original unavailable: {e}")}))?;
+    if !p.starts_with(&root) { return Err(json!({"reason": "original resolves outside the admitted root"})) }
+    Ok(p)
+}
+
+/// Bounded read of a local original (same byte cap as remote fetches).
+fn read_local(p: &std::path::Path) -> Result<Vec<u8>, J> {
+    let cap = max_bytes();
+    let f = std::fs::File::open(p).map_err(|e| json!({"reason": e.to_string()}))?;
+    let mut raw = Vec::new();
+    f.take(cap as u64 + 1).read_to_end(&mut raw).map_err(|e| json!({"reason": e.to_string()}))?;
+    if raw.len() > cap { return Err(json!({"reason": "original exceeds the configured byte limit"})) }
+    Ok(raw)
+}
+
 /// resolve_ladybug: verified original span for a recorded byte-addressable position.
 pub fn resolve(db: &Db, a: &J) -> Done {
     let id = a["id"].as_str().unwrap_or("");
@@ -131,10 +157,21 @@ pub fn resolve(db: &Db, a: &J) -> Done {
     if crate::text::identity(&db.authority, key, version, kind, r[7].as_str().unwrap_or("")) != id { return Err(fault("corrupt_record", "identity does not match recorded position")) }
     let failed = |code: &'static str, access: Option<J>| { let mut f = fault(code, "Original span could not be resolved"); if let Some(x) = access { f.message = format!("Original span could not be resolved: {x}") } f };
     let meta = db.config(&format!("remote:{key}")).map_err(|e| fault("native_error", e))?;
-    let Some(meta) = meta else { return Err(failed("source_inaccessible", Some(json!({"reason": "local originals require a configured root; not available to the shared owner"})))) };
-    let url = meta["url"].as_str().unwrap_or("");
-    if url.starts_with("dropbox://") { return Err(failed("source_inaccessible", Some(json!({"reason": "dropbox access not yet available in the Rust runtime"})))) }
-    let raw = fetch(url).map_err(|d| failed("source_inaccessible", Some(d)))?;
+    // Remote originals come over hardened HTTPS; local originals from the admitted root.
+    let (raw, url) = match meta {
+        Some(meta) => {
+            let url = meta["url"].as_str().unwrap_or("").to_string();
+            if url.starts_with("dropbox://") { return Err(failed("source_inaccessible", Some(json!({"reason": "dropbox access not yet available in the Rust runtime"})))) }
+            (fetch(&url).map_err(|d| failed("source_inaccessible", Some(d)))?, url)
+        }
+        None => {
+            let root = db.config("scope").map_err(|e| fault("native_error", e))?.and_then(|s| s["root"].as_str().map(str::to_string));
+            let Some(root) = root else { return Err(failed("source_inaccessible", Some(json!({"reason": "no originals root recorded for this database"})))) };
+            let p = local_path(&root, key).map_err(|d| failed("source_inaccessible", Some(d)))?;
+            (read_local(&p).map_err(|d| failed("source_inaccessible", Some(d)))?, format!("file://{}", p.display()))
+        }
+    };
+    let url = url.as_str();
     if format!("sha256:{}", sha(&raw)) != version { return Err(failed("source_changed", None)) }
     let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) else { return Err(failed("unresolved_location", Some(json!({"reason": "non-byte-addressable position; native text units not yet available in the Rust runtime"})))) };
     let (s, e) = (s as usize, e as usize);
@@ -159,6 +196,17 @@ mod tests {
             assert!(!public(a.parse().unwrap()), "{a} must not be public");
         }
         for a in ["8.8.8.8", "140.82.112.3", "2606:4700::1111"] { assert!(public(a.parse().unwrap()), "{a} is public") }
+    }
+    #[test]
+    fn local_paths_stay_inside_root() {
+        let d = std::env::temp_dir().join(format!("jitk-resolve-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("a")).unwrap();
+        std::fs::write(d.join("a/x.md"), b"hi").unwrap();
+        let r = d.to_str().unwrap();
+        assert!(local_path(r, "a/x.md").is_ok());
+        for k in ["../etc/passwd", "/etc/passwd", "a/../../x", "", "./a/x.md"] { assert!(local_path(r, k).is_err(), "{k}") }
+        #[cfg(unix)] { std::os::unix::fs::symlink("/etc", d.join("esc")).unwrap(); assert!(local_path(r, "esc/hosts").is_err()) }
+        std::fs::remove_dir_all(&d).unwrap();
     }
     #[test]
     fn locator_rules() {
