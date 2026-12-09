@@ -77,7 +77,13 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
     // Stop accepting (listener drops below), then bounded drain; never wait on clients.
     eprintln!("JITK shutdown: draining {} in-flight request(s), at most {DRAIN_SECONDS}s", inflight.load(Ordering::SeqCst));
     let deadline = Instant::now() + Duration::from_secs(DRAIN_SECONDS);
-    while inflight.load(Ordering::SeqCst) > 0 && Instant::now() < deadline { std::thread::sleep(Duration::from_millis(50)) }
+    while inflight.load(Ordering::SeqCst) > 0 && Instant::now() < deadline {
+        // Stopped accepting work: any new request during the drain is refused at once (503),
+        // which the stdio proxy reports as "temporarily unavailable"; it never waits for exit.
+        if let Ok(Some(req)) = http.recv_timeout(Duration::from_millis(50)) {
+            let _ = req.respond(tiny_http::Response::from_string("{\"error\":\"JITK owner shutting down; retry shortly\"}").with_status_code(503));
+        }
+    }
     let left = inflight.load(Ordering::SeqCst);
     drop(http);
     if left > 0 { eprintln!("JITK shutdown: {left} request(s) did not finish within the drain window; exiting (read-only work is safe to abandon)") }

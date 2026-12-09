@@ -54,6 +54,11 @@ step("status_before", ok="result" in r and not r["result"].get("isError"), reply
 held = socket.create_connection(("127.0.0.1", port))
 held.sendall(b"POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 100000\r\n\r\n{")  # incomplete request body
 t0 = time.monotonic(); owner.send_signal(signal.SIGTERM)
+# A new request arriving during the drain must be refused promptly, not left hanging until exit.
+time.sleep(1.0); t1 = time.monotonic()
+r = call("tools/call", {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}}})
+mid_s = round(time.monotonic() - t1, 3)
+step("new_request_during_drain", refused=bool(r.get("error")), seconds=mid_s, prompt=mid_s < 2, error=r.get("error"))
 try: rc = owner.wait(timeout=30); exit_s = round(time.monotonic() - t0, 3)
 except subprocess.TimeoutExpired: owner.kill(); rc, exit_s = None, None
 step("sigterm_with_open_connection", exit_code=rc, exit_seconds=exit_s, within_drain=exit_s is not None and exit_s <= 12)
@@ -69,7 +74,7 @@ step("call_after_restart", same_proxy_pid=proxy.pid, ok="result" in r and not r[
 owner.send_signal(signal.SIGTERM); owner.wait(timeout=30)
 proxy.stdin.close(); proxy.wait(timeout=10)
 s = evidence["steps"]
-evidence["passed"] = bool(s[0]["ok"] and s[1]["ok"] and s[2]["within_drain"] and s[3]["proxy_alive"] and s[3]["error"] and s[4]["ok"])
+evidence["passed"] = bool(s[0]["ok"] and s[1]["ok"] and s[2]["refused"] and s[2]["prompt"] and s[3]["within_drain"] and s[4]["proxy_alive"] and s[4]["error"] and s[5]["ok"])
 json.dump(evidence, open(OUT, "w"), indent=1)
 shutil.rmtree(tmp)
 print("PASSED" if evidence["passed"] else "FAILED")

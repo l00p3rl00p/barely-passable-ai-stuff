@@ -1,5 +1,5 @@
 {
- "port": 64490,
+ "port": 64820,
  "steps": [
   {
    "ok": true,
@@ -8,36 +8,47 @@
     "version": "0.7.0-alpha.1"
    },
    "step": "initialize",
-   "t": 1853374.054
+   "t": 1853739.754
   },
   {
    "ok": true,
    "reply": "{'jsonrpc': '2.0', 'id': 2, 'result': {'content': [{'type': 'text', 'text': '{\"operation\":\"status\",\"destination\":\"ladybug\",\"scope\":{\"project\":\"jitk-a2a\"},\"outcome\":\"completed\",\"data\":{\"status\":{\"mode\":\"summary\",\"health\":\"not_audited\",\"service\":\"available\",\"records\":{\"total\":23222,\"active\":23222,\"by_",
    "step": "status_before",
-   "t": 1853374.075
+   "t": 1853739.766
+  },
+  {
+   "refused": true,
+   "seconds": 0.001,
+   "prompt": true,
+   "error": {
+    "code": -32000,
+    "message": "JITK owner temporarily unavailable on 127.0.0.1:64820 (HTTP 503); retry shortly"
+   },
+   "step": "new_request_during_drain",
+   "t": 1853740.768
   },
   {
    "exit_code": 0,
-   "exit_seconds": 10.289,
+   "exit_seconds": 10.122,
    "within_drain": true,
    "step": "sigterm_with_open_connection",
-   "t": 1853384.365
+   "t": 1853749.888
   },
   {
    "proxy_alive": true,
    "error": {
     "code": -32000,
-    "message": "JITK owner temporarily unavailable on 127.0.0.1:64490 (not listening); retry shortly"
+    "message": "JITK owner temporarily unavailable on 127.0.0.1:64820 (not listening); retry shortly"
    },
    "step": "call_while_owner_down",
-   "t": 1853384.366
+   "t": 1853749.889
   },
   {
-   "same_proxy_pid": 6755,
+   "same_proxy_pid": 9707,
    "ok": true,
-   "reply": "{'jsonrpc': '2.0', 'id': 4, 'result': {'content': [{'type': 'text', 'text': '{\"operation\":\"status\",\"destination\":\"ladybug\",\"scope\":{\"project\":\"jitk-a2a\"},\"outcome\":\"completed\",\"data\":{\"status\":{\"mode\":\"summary\",\"health\":\"not_audited\",\"service\":\"available\",\"records\":{\"total\":23222,\"active\":23222,\"by_",
+   "reply": "{'jsonrpc': '2.0', 'id': 5, 'result': {'content': [{'type': 'text', 'text': '{\"operation\":\"status\",\"destination\":\"ladybug\",\"scope\":{\"project\":\"jitk-a2a\"},\"outcome\":\"completed\",\"data\":{\"status\":{\"mode\":\"summary\",\"health\":\"not_audited\",\"service\":\"available\",\"records\":{\"total\":23222,\"active\":23222,\"by_",
    "step": "call_after_restart",
-   "t": 1853384.594
+   "t": 1853750.008
   }
  ],
  "passed": true

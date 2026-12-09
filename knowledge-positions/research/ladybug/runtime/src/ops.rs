@@ -213,6 +213,21 @@ pub fn status(db: &Db, a: &J) -> Done {
 
 /// Answer count/list from recorded values for the selector actually asked (spec §3.5):
 /// no admission audit, no source reads; returned-count never presented as total.
+/// Recorded admission state for answer coverage (spec §3.5): read from JReceipt / JConfig only,
+/// never by opening, hashing or fetching any original. Returns limitations.
+fn admission_state(db: &Db) -> Result<Vec<String>, Fault> {
+    let mut out = vec![];
+    // Registered remote sources that have no admission receipt are not in the counted knowledge.
+    let r = db.q("MATCH (c:JConfig) WHERE c.id STARTS WITH 'remote:' WITH substring(c.id,8,size(c.id)) AS k OPTIONAL MATCH (r:JReceipt {sourceKey:k}) WITH k,r WHERE r IS NULL RETURN count(k)", vec![]).map_err(native)?;
+    let pending = r.first().and_then(|x| x[0].as_i64()).unwrap_or(0);
+    if pending > 0 { out.push(format!("Project admission incomplete: {pending} registered source(s) without an admission receipt")) }
+    // An unfinished administrative rebuild means recorded knowledge is mid-replacement.
+    if let Some(plan) = db.config("source-rebuild").map_err(native)? {
+        if plan.get("complete").and_then(|x| x.as_bool()) != Some(true) { out.push("Project admission incomplete: source rebuild pending".into()) }
+    }
+    Ok(out)
+}
+
 pub fn answer(db: &Db, a: &J) -> Done {
     let q = &a["question"];
     let kind = q["kind"].as_str().unwrap_or("");
@@ -228,23 +243,27 @@ pub fn answer(db: &Db, a: &J) -> Done {
             };
             let rows = db.q(&format!("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND {pred} RETURN count(n)"), vec![("q", s(query))]).map_err(native)?;
             let value = rows.first().map(|r| r[0].clone()).unwrap_or(json!(0));
-            let mut limitations = vec![];
+            let mut limitations: Vec<String> = admission_state(db)?;
             if method == "lexical" {
                 let u = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND s.sourceText IS NULL AND n.lexical IS NULL RETURN count(n)", vec![]).map_err(native)?;
-                if u.first().and_then(|r| r[0].as_i64()).unwrap_or(0) > 0 { limitations.push("reference-only sources without recorded text are not lexically counted; total over original text unknown") }
+                if u.first().and_then(|r| r[0].as_i64()).unwrap_or(0) > 0 { limitations.push("reference-only sources without recorded text are not lexically counted; total over original text unknown".into()) }
             }
             let complete = limitations.is_empty();
             Ok((if complete { "completed" } else { "partial" }, json!({"answer": {"kind": kind, "value": if complete { value.clone() } else { J::Null }},
                 "evidence": [{"method": method, "query": query, "admitted_matches": value}], "leads": [],
-                "coverage": {"complete": complete, "limitations": limitations, "basis": "count over admitted native knowledge for this selector; source freshness not audited"}})))
+                "coverage": {"complete": complete, "limitations": limitations, "basis": "count over admitted native knowledge for this selector",
+                    "original_freshness": {"status": "not_checked", "meaning": "originals were not read; currency against current sources is established only by resolve or an explicit maintenance audit"}}})))
         }
         "list" => {
             let limit = q["options"]["limit"].as_i64().unwrap_or(50);
             let (_, d) = crate::search::search(db, &json!({"query": query, "method": method, "options": {"limit": limit}}))?;
             let ids: Vec<J> = d["results"].as_array().unwrap().iter().map(|h| h["id"].clone()).collect();
-            let complete = d["coverage"]["complete"].as_bool().unwrap_or(false);
+            let mut limitations: Vec<J> = d["coverage"]["limitations"].as_array().cloned().unwrap_or_default();
+            limitations.extend(admission_state(db)?.into_iter().map(J::from));
+            let complete = limitations.is_empty();
             Ok((if complete { "completed" } else { "partial" }, json!({"answer": {"kind": kind, "value": ids}, "evidence": d["results"], "leads": [],
-                "coverage": {"complete": complete, "limitations": d["coverage"]["limitations"], "limit": limit}})))
+                "coverage": {"complete": complete, "limitations": limitations, "limit": limit,
+                    "original_freshness": {"status": "not_checked", "meaning": "originals were not read; resolve verifies currency"}}})))
         }
         _ => Err(unsupported(format!("answer kind {kind} is not yet available in the Rust runtime"))),
     }
