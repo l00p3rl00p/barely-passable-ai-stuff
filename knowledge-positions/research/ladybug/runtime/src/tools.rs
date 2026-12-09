@@ -98,11 +98,18 @@ pub fn guide(db: &Db, a: &J, available: &dyn Fn(&str) -> bool, databases: Option
                 choice(&mut choices, available, "Start a separate database", "native_create_database", "Create a new, independent managed database (optionally bound to an existing originals folder); the current database and the default binding are unchanged.",
                     "The current database entirely.", json!({"name": "<new name>", "confirm": true}), true);
             }
-            // Canonical destructive resets (SDF mcp-operations) that this server does not offer.
-            for (op, effect) in [("reset_enrichment", "Clear derived enrichment and vectors and reset touches."), ("reset_knowledge", "Rebuild the selected sources' knowledge from originals."),
-                                 ("reset_all", "Clear native projections, receipts and learned use."), ("rebuild", "Reconstruct sources and reconcile supplied accepted discoveries."),
-                                 ("resonance_reset", "Clear learned use only.")] {
-                choice(&mut choices, available, &format!("({op})"), op, effect, "Originals and durable accepted discoveries.", json!({"scope": scope, "confirm": false}), true);
+            // Canonical destructive resets (SDF mcp-operations.md:29-33). Implemented ones state exactly
+            // what they remove and keep (crate::reset); the rest are listed as unavailable.
+            for (title, op, effect, keeps) in [
+                ("Clear derived enrichment", "reset_enrichment", "Remove touch-1 enrichment and derived access (assessments, vectors, profile bindings, deterministic relations); touch-1 positions return to touch 0.",
+                    "Originals, admitted knowledge, accepted discoveries (touch 2+), learned use and other databases."),
+                ("Rebuild knowledge from originals", "reset_knowledge", "Remove the selected sources' projection and re-admit them from the originals at touch 0; accepted discoveries are reattached to identical IDs. Refused while a selected original is missing.",
+                    "Originals, accepted discoveries (retained; unresolved ones reported), learned use and other databases."),
+                ("Clear all projections", "reset_all", "Remove every local source's records, relations, observations and receipts; reset_knowledge rebuilds them. Refused while an original is missing.",
+                    "Originals, the source root and registration, accepted discoveries (retained), learned use and other databases."),
+                ("(rebuild)", "rebuild", "Reconstruct sources and reconcile supplied accepted discoveries.", "Originals and durable accepted discoveries."),
+                ("(resonance_reset)", "resonance_reset", "Clear learned use only.", "Originals, knowledge and accepted discoveries.")] {
+                choice(&mut choices, available, title, op, effect, keeps, json!({"scope": scope, "confirm": false}), true);
             }
             json!({"question": "Which numbered action do you want? Confirm the exact database and selection before execution; nothing has been done.",
                    "source_count": sources.len()})

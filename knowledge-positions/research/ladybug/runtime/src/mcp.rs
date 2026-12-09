@@ -26,7 +26,7 @@ fn surface() -> &'static J {
 pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "native_list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve",
     "verify", "maintain", "scan", "enrich_deterministic", "native_list_databases", "native_create_database", "export_okf",
     "import_okf", "native_guide", "native_skill", "native_observation", "native_retrieval_feedback", "resonance_activate", "resonance_reinforce",
-    "rescan", "enrich", "native_register_database"];
+    "rescan", "enrich", "native_register_database", "reset_knowledge", "reset_enrichment", "reset_all"];
 /// Search methods implemented over admitted values.
 pub const METHODS: &[&str] = crate::search::METHODS;
 
@@ -363,6 +363,13 @@ impl Server {
                 "resonance_activate" => crate::resonance::activate(db, a),
                 "resonance_reinforce" => crate::resonance::reinforce(db, a),
                 "rescan" => crate::tools::rescan(db, a),
+                // Destructive resets (mcp-operations.md:29-31, :49): confirm:true never replaces
+                // authorization; the grant is the operator's workspace mode, as for maintain apply.
+                "reset_knowledge" | "reset_enrichment" | "reset_all" if !self.workspace => Err(ops::fault("unauthorized",
+                    format!("{op} requires operator authorization (owner started with JITK_MCP_WORKSPACE=1); nothing changed"))),
+                "reset_knowledge" => crate::reset::reset_knowledge(db, a),
+                "reset_enrichment" => crate::reset::reset_enrichment(db, a),
+                "reset_all" => crate::reset::reset_all(db, a),
                 "enrich" => crate::tools::enrich(db, a),
                 "native_register_database" => crate::tools::register_database(a),
                 _ => Err(ops::unsupported(format!("{op} is not yet implemented in the Rust runtime"))),

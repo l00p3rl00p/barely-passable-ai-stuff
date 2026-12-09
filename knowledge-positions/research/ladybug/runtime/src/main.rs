@@ -17,6 +17,7 @@ mod pyuni;
 mod ranked;
 mod resonance;
 mod maintain;
+mod reset;
 mod resolve;
 mod schema;
 mod search;

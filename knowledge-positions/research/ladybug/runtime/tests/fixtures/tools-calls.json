@@ -697,6 +697,318 @@
     "len(data.results) >= 1"
    ],
    "note": "N1: the recorded knowledge of the missing source is still retrievable"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "note": "M6: the other database before any reset"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "query": "Ranker",
+    "method": "exact"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.id != null"
+   ],
+   "note": "M6: a second tool.py position"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+     "expected_source_version": "sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "temporal_window and Ranker are defined side by side in tool.py.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "target": "${52:data.results.0.id}",
+       "predicate": "defined_alongside",
+       "qualification": "both definitions are in the same module"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "${52:data.results.0.id}",
+      "quote": "class Ranker:",
+      "qualification": "the second definition in the module"
+     }
+    ],
+    "request_id": "tools-reset-enrich"
+   },
+   "expect": "completed",
+   "note": "M6: an accepted discovery on a current position (touch 2)"
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": false
+   },
+   "expect": "failed:confirmation_required",
+   "note": "M6: confirm must be true (mcp-operations.md:49)"
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "failed:source_inaccessible",
+   "assert": [
+    "errors.0.message ~ \"config.json\""
+   ],
+   "note": "M6: config.json is missing; a reset would erase knowledge that cannot be rebuilt, so nothing changes"
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true,
+    "sources": [
+     "tool.py"
+    ],
+    "request_id": "tools-reset-k1"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.relinked_findings.0.id == \"ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c\"",
+    "data.receipt.retained.accepted_discoveries == 1",
+    "data.receipt.rebuilt.touch == 0",
+    "data.receipt.after.records > 0",
+    "len(data.receipt.inbound_relations.unresolved) == 0",
+    "data.receipt.retained.originals ~ \"unchanged\"",
+    "data.receipt.inbound_relations.restored >= 1"
+   ],
+   "note": "M6: reset_knowledge rebuilds tool.py from its original at touch 0, reattaches the accepted discovery to the identical ID and restores relations from other sources"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "completed",
+   "note": "M6: the accepted discovery survives reset_knowledge",
+   "assert": [
+    "data.record ~ \"temporal_window and Ranker\""
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.edges ~ \"defined_alongside\""
+   ],
+   "note": "M6: the discovery's own relation is restored on the rebuilt position"
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true,
+    "sources": [
+     "tool.py"
+    ],
+    "request_id": "tools-reset-k1"
+   },
+   "expect": "no_op",
+   "assert": [
+    "data.replay.request_id == \"tools-reset-k1\""
+   ],
+   "note": "M6: replay returns the recorded result; nothing runs again"
+  },
+  {
+   "tool": "reset_all_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true,
+    "request_id": "tools-reset-k1"
+   },
+   "expect": "failed:operation_conflict",
+   "note": "M6: same request_id, different operation"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    }
+   },
+   "expect": "completed",
+   "note": "M6: derive touch-1 access so reset_enrichment has something to remove"
+  },
+  {
+   "tool": "reset_enrichment_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.removed_derived_state.records > 0",
+    "data.receipt.retained.accepted_discoveries >= 1"
+   ],
+   "note": "M6: derived enrichment removed; accepted discoveries kept"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "completed",
+   "note": "M6: the touch-2 discovery is untouched by reset_enrichment",
+   "assert": [
+    "data.record ~ \"temporal_window and Ranker\"",
+    "data.record.evolution.machine_sha256 == ${57:data.record.evolution.machine_sha256}",
+    "data.record.evolution.logical_sha256 == ${57:data.record.evolution.logical_sha256}"
+   ]
+  },
+  {
+   "tool": "reset_enrichment_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "no_op",
+   "note": "M6: nothing derived left"
+  },
+  {
+   "tool": "reset_all_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "failed:source_inaccessible",
+   "note": "M6: reset_all refuses while an original is missing"
+  },
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/config.json",
+   "text": "{\"restored\": true}\n",
+   "note": "local step: the missing original is restored (new content)"
+  },
+  {
+   "tool": "reset_all_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.after.records == 0",
+    "data.receipt.after.receipts == 0",
+    "data.receipt.after.retained_findings >= 1",
+    "data.receipt.retained.originals ~ \"unchanged\""
+   ],
+   "note": "M6: projections cleared; originals, learned use and retained discoveries kept"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "failed:invalid_identity",
+   "note": "M6: no projection after reset_all"
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "partial",
+   "assert": [
+    "data.receipt.relinked_findings ~ \"ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c\"",
+    "data.receipt.unresolved_findings ~ \"ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9\"",
+    "len(data.receipt.sources) == 4"
+   ],
+   "note": "M6: rebuild from originals reattaches the current discovery; the guide.md discovery on a superseded version stays retained and is reported unresolved (partial)"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "completed",
+   "note": "M6: the accepted discovery is back on the identical ID",
+   "assert": [
+    "data.record ~ \"temporal_window and Ranker\"",
+    "data.record.evolution.machine_sha256 == ${57:data.record.evolution.machine_sha256}",
+    "data.record.evolution.logical_sha256 == ${57:data.record.evolution.logical_sha256}"
+   ]
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.status.records == ${51:data.status.records}",
+    "data.status.relations == ${51:data.status.relations}",
+    "data.status.sources == ${51:data.status.sources}"
+   ],
+   "note": "M6: the other database's knowledge is unchanged"
   }
  ]
 }

@@ -32,6 +32,16 @@
    "tool": "neighbors_ladybug",
    "added_input": "filters.cursor",
    "reason": "Chaos finding R1: a truncated neighbors page reported has_more:true with next_cursor:null, so a person could not continue. filters.cursor takes pagination.next_cursor (stateless: an edge offset bound to the id, the other filters and the database). Coverage stays independent of page size (mcp-operations.md:105). Optional and additive; existing calls are unchanged."
+  },
+  {
+   "date": "2026-12-09",
+   "tool": "reset_knowledge_ladybug, reset_enrichment_ladybug, reset_all_ladybug",
+   "added_tools": [
+    "reset_knowledge_ladybug",
+    "reset_enrichment_ladybug",
+    "reset_all_ladybug"
+   ],
+   "reason": "Chaos finding M6: the required destructive resets (mcp-operations.md:29-31, class R) were advertised unsupported. They are now offered in workspace mode only (the operator's write grant, like scan), require confirm:true (:49), act only on the routed database, never write originals, retain separately durable accepted discoveries and learned use, and refuse before any change when a selected original is missing. Additive; existing tools are unchanged."
   }
  ],
  "instructions": "For ambiguous human operational intents (reset, replace, find or connect), call native_guide_ladybug and present its numbered choices and consequences before asking for explicit selection. Never infer consent from an ambiguous intent. Discover capabilities and the bound project first. When workspace access is enabled, list managed databases, create only upon explicit request and select each named project explicitly in scope; never search across projects implicitly. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Reuse skill content already loaded; fetch only a relevant missing or changed skill when guidance is needed. Short guidance is conditional, not a full skill. If available, report actual retrieval receipt use through native_retrieval_feedback_ladybug; never infer external verification or fallback. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Choose any supported retrieval method or hybrid combination as the investigation evolves; there is no prescribed sequence. Preserve uncertain original human wording as a query candidate. Consider semantic_vector for paraphrases and ngram_vector for fragments or spelling when available; explicitly select these methods in hybrid options.methods. Inspect profiles, coverage and native vector_metric guidance; similarity is a lead, not fact. Default search 50 KPs, maximum 200. Ranked search, and hybrid search that includes ranked, may be running; poll or page using pagination.next_cursor as options.cursor with the same query, scope and options. options.verification:candidate returns recorded leads without reading originals (not with ranked). Treat retrieval as expansive working knowledge: pursue clusters or outliers when useful, reuse previously returned KPs in later inquiries, and practice exaptation through structural isomorphism by testing transferred governing relationships. Use accumulated canonical IDs and deterministic computation for the next inquiry; commit only qualified enrichment, never inferred links from retrieval alone. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily.",
@@ -2572,7 +2582,7 @@
     "open_world_hint": false,
     "read_only_hint": true
    },
-   "description": "Returns a canonical KP’s stored parser observation, including extraction/reconstruction evidence. Combine with resolve to compare recorded position with original source bytes.",
+   "description": "Returns a canonical KP\u2019s stored parser observation, including extraction/reconstruction evidence. Combine with resolve to compare recorded position with original source bytes.",
    "input_schema": {
     "additionalProperties": false,
     "properties": {
@@ -5180,6 +5190,524 @@
     ],
     "type": "object"
    }
+  },
+  "reset_knowledge_ladybug": {
+   "annotations": {
+    "destructive_hint": true,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Ladybug canonical reset_knowledge: remove the selected sources' knowledge projection and rebuild it from the originals at touch 0. Accepted discoveries are retained and reattached to identical IDs; learned use, originals and other databases are unchanged. Refused, with nothing changed, when a selected original is missing. Requires confirm:true.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     },
+     "confirm": {
+      "type": "boolean"
+     },
+     "sources": {
+      "items": {
+       "minLength": 1,
+       "pattern": "\\S",
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     }
+    },
+    "required": [
+     "scope",
+     "confirm"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "reset_knowledge"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "reset_enrichment_ladybug": {
+   "annotations": {
+    "destructive_hint": true,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Ladybug canonical reset_enrichment: remove derived (touch-1) enrichment and derived access (assessments, vectors, profile bindings, deterministic relations) and return touch-1 positions to touch 0. Admitted knowledge, accepted discoveries (touch 2+) and learned use are retained. Requires confirm:true.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     },
+     "confirm": {
+      "type": "boolean"
+     },
+     "ids": {
+      "items": {
+       "minLength": 1,
+       "pattern": "\\S",
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     }
+    },
+    "required": [
+     "scope",
+     "confirm"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "reset_enrichment"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "reset_all_ladybug": {
+   "annotations": {
+    "destructive_hint": true,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Ladybug canonical reset_all: clear the native projections (records, relations, observations, receipts) of every local source in this database. Originals, the source root and registration, separately durable accepted discoveries (retained for reattachment), learned use and other databases are unchanged. Requires confirm:true; reset_knowledge rebuilds.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     },
+     "confirm": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "scope",
+     "confirm"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "reset_all"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
   }
  },
  "workspace_tools": [
@@ -5209,6 +5737,9 @@
   "native_list_databases_ladybug",
   "native_create_database_ladybug",
   "native_register_database_ladybug",
-  "import_okf_ladybug"
+  "import_okf_ladybug",
+  "reset_knowledge_ladybug",
+  "reset_enrichment_ladybug",
+  "reset_all_ladybug"
  ]
 }

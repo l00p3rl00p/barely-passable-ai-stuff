@@ -111,6 +111,31 @@ that file's top-level `changes` list.
   database; a cursor from another request is refused (`retrieval_cursor_scope_mismatch`). Coverage
   stays independent of page size (`mcp-operations.md:105`). Additive; existing calls are unchanged.
 
+- **2026-12-09: `reset_knowledge_ladybug`, `reset_enrichment_ladybug`, `reset_all_ladybug` added.**
+  Chaos finding M6: the three required destructive resets (`mcp-operations.md:29-31`, class R) were
+  advertised unsupported. Code: `src/reset.rs`.
+  - Lists: `workspace_tools` only (the operator's write grant, like `scan`); the router also refuses
+    them with `unauthorized` outside workspace mode. `confirm:true` is required and never replaces
+    that authorization (`:49`). They act only on the routed `scope.project`.
+  - What each removes and keeps:
+    - `reset_enrichment {confirm, ids?}`: touch-1 enrichment and derived access (assessment, vectors,
+      profile binding, deterministic relations); touch-1 positions return to touch 0. Admitted
+      knowledge, accepted discoveries (touch 2+) and learned use are unchanged.
+    - `reset_knowledge {confirm, sources?}`: the selected sources' projection, rebuilt from the
+      originals at touch 0 through the one admission path (`lifecycle.md:122`). Accepted
+      discoveries are copied into `JRetainedFinding` first and reattached only to the identical
+      canonical ID with the identical author hash; relations from other sources into the selection
+      are captured and restored. What cannot be reattached stays retained and is reported (`partial`).
+    - `reset_all {confirm}`: records, relations, observations and receipts of every local source.
+      Originals, the source root and registration, retained accepted discoveries, learned use and the
+      request registry are kept; `reset_knowledge` rebuilds.
+  - A selected original that is missing refuses the whole reset before any change
+    (`source_inaccessible`; spec §4/§6). Remote sources are never cleared (this runtime cannot
+    re-admit them). Learned use is a separate domain (`resonance_reset`, not built).
+  - Superseded positions (history of an earlier version of a changed source) are projection: a
+    reset removes them; accepted discoveries on them stay retained and are reported unresolved.
+  - Additive; existing tools are unchanged.
+
 ## Integration notes (2026-12-09)
 
 - `native_create_database` now creates the database's own receipt-signing key
@@ -157,7 +182,7 @@ that file's top-level `changes` list.
   guard against system folders (`/`, `$HOME`) — a scan of such a root reads everything below it.
 - **Deleting a database is not an operation.** It is not an SDF operation and is not built. Remove a
   managed database by hand (stop the owner, delete `databases/<name>/`); reset clears knowledge
-  inside a database, not the database.
+  inside a database (`reset_*`), not the database.
 - **Rescan reports vanished originals.** A previously admitted local source that is gone is listed in
   `missing_sources` and `unresolved_findings` (outcome `partial`); its records are retained, not
   erased (spec §4).
