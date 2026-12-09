@@ -120,6 +120,13 @@ def resolve(v, results, td, originals):
     if isinstance(v, dict): return {k: resolve(x, results, td, originals) for k, x in v.items()}
     if isinstance(v, list): return [resolve(x, results, td, originals) for x in v]
     if not isinstance(v, str): return v
+    # A string that is exactly one result reference to an object or array takes that value
+    # itself (e.g. export_okf assets fed to import_okf); everything else is substituted as text.
+    whole = REF.fullmatch(v)
+    if whole and whole.group(1) not in ('TMP', 'ORIGINALS'):
+        cur = results[int(whole.group(2))]
+        for k in whole.group(3).split('.'): cur = cur[int(k)] if isinstance(cur, list) else cur[k]
+        if isinstance(cur, (dict, list)): return cur
     def one(m):
         if m.group(1) == 'TMP': return td
         if m.group(1) == 'ORIGINALS': return originals

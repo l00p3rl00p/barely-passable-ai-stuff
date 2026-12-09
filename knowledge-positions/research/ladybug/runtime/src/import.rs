@@ -17,7 +17,7 @@
 //!   different content is a `duplicate_conflict` and nothing is imported.
 //! - Recorded touch state is kept as exported. No touch is advanced, no enrichment runs, no
 //!   original is read, and a value the asset does not carry stays unknown.
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use lbug::{LogicalType as T, Value};
 use serde::de::{self, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
@@ -340,11 +340,28 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
             if here == incoming { preserved.push(id.to_string()) } else { conflicts.push(id.to_string()) }
         }
     }
+    // Batched reads (no per-item round trip): every carried observation id and every source
+    // registration is looked up once, in BATCH-sized IN lists, and reused below by the write plan.
+    let oids: Vec<String> = observations.keys().cloned().collect();
+    let mut stored_payloads: HashMap<String, J> = HashMap::new();
+    for part in oids.chunks(BATCH) {
+        for r in db.q("MATCH (n:JNative) WHERE n.id IN $ids RETURN n.id,n.payload", vec![("ids", str_list(part))]).map_err(native)? {
+            if let Some(i) = r[0].as_str() { stored_payloads.insert(i.into(), r[1].clone()); }
+        }
+    }
+    let cids: Vec<String> = remotes.keys().map(|k| format!("remote:{k}")).collect();
+    let mut stored_regs: HashMap<String, J> = HashMap::new();
+    for part in cids.chunks(BATCH) {
+        for r in db.q("MATCH (c:JConfig) WHERE c.id IN $ids RETURN c.id,c.value", vec![("ids", str_list(part))]).map_err(native)? {
+            if let (Some(i), false) = (r[0].as_str(), r[1].is_null()) {
+                stored_regs.insert(i.into(), crate::values::decode(&r[1], None).map_err(|e| fault("corrupt_record", e))?);
+            }
+        }
+    }
     for (oid, o) in &observations {
-        let stored = db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(oid))]).map_err(native)?;
-        match stored.first() {
-            Some(r) => {
-                let m = crate::values::decode(&r[0], None).map_err(|e| fault("corrupt_record", e))?;
+        match stored_payloads.get(oid) {
+            Some(payload) => {
+                let m = crate::values::decode(payload, None).map_err(|e| fault("corrupt_record", e))?;
                 let same = m["storage"] == o.meta["storage"] && match o.meta["storage"].as_str() {
                     Some("native-typed-v1") => m["sha256"] == o.meta["sha256"],
                     _ => m["url"] == o.meta["url"] && m["stable_sha256"] == o.meta["stable_sha256"],
@@ -358,7 +375,7 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
         }
     }
     for (key, reg) in &remotes {
-        if let Some(m) = db.config(&format!("remote:{key}")).map_err(native)? {
+        if let Some(m) = stored_regs.get(&format!("remote:{key}")) {
             if m["url"] != reg["url"] || m["mode"] != reg["mode"] { conflicts.push(format!("source registration {key}")) }
         }
     }
@@ -391,10 +408,8 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
 
     // ---- 3. Write everything in one transaction.
     let new_units: Vec<&Unit> = units.iter().filter(|u| !existing.contains(&u.id)).collect();
-    let stored_obs: HashSet<String> = observations.keys().filter(|k| db.q("MATCH (n:JNative {id:$id}) RETURN n.id", vec![("id", s(k))]).map(|r| !r.is_empty()).unwrap_or(false)).cloned().collect();
-    let new_obs: Vec<&Observation> = observations.values().filter(|o| !stored_obs.contains(&o.id)).collect();
-    let mut new_remotes = vec![];
-    for (k, reg) in &remotes { if db.config(&format!("remote:{k}")).map_err(native)?.is_none() { new_remotes.push((k.clone(), reg.clone())) } }
+    let new_obs: Vec<&Observation> = observations.values().filter(|o| !stored_payloads.contains_key(&o.id)).collect();
+    let new_remotes: Vec<(String, J)> = remotes.iter().filter(|(k, _)| !stored_regs.contains_key(&format!("remote:{k}"))).map(|(k, reg)| (k.clone(), reg.clone())).collect();
     let new_edges: Vec<&J> = relations.iter().filter(|(k, _)| !stored_keys.contains(*k)).map(|(_, r)| r).collect();
     let nothing = new_units.is_empty() && new_obs.is_empty() && new_remotes.is_empty() && new_edges.is_empty();
     if !nothing {

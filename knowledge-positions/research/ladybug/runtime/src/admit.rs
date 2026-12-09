@@ -545,11 +545,15 @@ fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String]) -> 
     let rows = db.rq("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.hasLink=true AND n.sourceKey IN $keys RETURN n.id,n.sourceKey,n.version,n.unitKey,s.sourceText",
         vec![("keys", Value::List(T::String, keys.iter().map(|k| s(k)).collect()))])?;
     let mut edges = vec![]; let mut updates = vec![];
+    // Each source's observation is read and decoded once, not once per linked event (N+1).
+    let mut decoded: HashMap<(String, String), J> = HashMap::new();
     for r in rows {
         let (id, key, version, unit) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""), r[2].as_str().unwrap_or(""), r[3].as_str().unwrap_or(""));
         // The event's native dest_url, read from the recorded observation chunk rows.
         let seq: usize = match unit.split('/').next().and_then(|x| x.parse().ok()) { Some(x) => x, None => continue };
-        let Some(href) = recorded_link(db, authority, key, version, seq, r[4].as_str())? else { continue };
+        let ck = (key.to_string(), version.to_string());
+        if !decoded.contains_key(&ck) { decoded.insert(ck.clone(), recorded_observation(db, authority, key, version, r[4].as_str())?); }
+        let Some(href) = decoded[&ck]["payload"][seq]["payload"]["event"]["Start"]["Link"]["dest_url"].as_str().map(str::to_string) else { continue };
         let Some(target_key) = link_target(root, key, &href) else { continue };
         let Some(target) = roots.get(&target_key) else { continue };
         let e = json!({"subject": id, "target": target, "predicate": "links_to", "origin": "native-parser", "qualification": "observed",
@@ -578,13 +582,13 @@ fn link_write(tx: &Tx, updates: &[(String, J)], edges: &[J]) -> Result<(), Strin
     Ok(())
 }
 
-/// dest_url of the Markdown Link Start event at payload ordinal `seq`, from the stored observation.
-fn recorded_link(db: &impl Reader, authority: &str, key: &str, version: &str, seq: usize, text: Option<&str>) -> Result<Option<String>, String> {
+/// The stored observation of one source version, decoded from its chunk rows (link_plan reads
+/// each source once and looks up every Link Start event's dest_url in it).
+fn recorded_observation(db: &impl Reader, authority: &str, key: &str, version: &str, text: Option<&str>) -> Result<J, String> {
     let oid = identity(authority, key, version, "native", "source");
     let parts = db.rq("MATCH (c:JNativeChunk) WHERE c.observationId=$o AND c.payload IS NOT NULL RETURN c.payload ORDER BY c.ordinal", vec![("o", s(&oid))])?;
     let rows: Vec<J> = parts.into_iter().flat_map(|r| r[0].as_array().cloned().unwrap_or_default()).collect();
-    let obs = crate::values::decode(&J::Array(rows), text).map_err(str::to_string)?;
-    Ok(obs["payload"][seq]["payload"]["event"]["Start"]["Link"]["dest_url"].as_str().map(str::to_string))
+    crate::values::decode(&J::Array(rows), text).map_err(str::to_string)
 }
 
 /// Query function bound to one open transaction (lets a caller's own staged reads and writes join it).

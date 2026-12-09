@@ -423,6 +423,102 @@
     "data.results ~ \"utf16.txt\""
    ],
    "note": "item 6: UTF-16 lexical is the transcoded text (before: replacement-decoded bytes, 0 hits); partial = Office/PDF body text is not in lexical columns"
+  },
+  {
+   "tool": "export_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "ids": [
+     "${18:data.results.0.positions.0.id}",
+     "${3:data.results.0.id}",
+     "${21:data.results.1.id}"
+    ]
+   },
+   "expect": "completed",
+   "note": "item 7: export a remote reference position, a docx paragraph and the opaque source for the batched import checks"
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "assets": "${25:data.assets}"
+   },
+   "expect": "no_op",
+   "assert": [
+    "data.receipt.native_observations.admitted == 0",
+    "data.receipt.native_observations.preserved == 3",
+    "data.receipt.preserved ~ \"ukc:v1\""
+   ],
+   "note": "import into the same database: observations and source registrations are compared through the batched IN reads (before: one query per observation and per registration), all preserved"
+  },
+  {
+   "tool": "export_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "ids": [
+     "${21:data.results.0.id}",
+     "${21:data.results.1.id}"
+    ]
+   },
+   "expect": "completed",
+   "note": "a closed set: the opaque source record and its unsupported child (one observation)"
+  },
+  {
+   "tool": "reset_all_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "confirm": true
+   },
+   "expect": "completed",
+   "note": "clears the local sources' projections; the remote registration stays"
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "assets": "${25:data.assets}"
+   },
+   "expect": "failed:unqualified_relation",
+   "note": "relation endpoints cleared by reset_all are refused before any write (batched endpoint lookup)"
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "assets": "${27:data.assets}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.native_observations.admitted == 1",
+    "len(data.receipt.admitted) == 2"
+   ],
+   "note": "the cleared observation is not found by the batched IN read and is written once"
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "assets": "${27:data.assets}"
+   },
+   "expect": "no_op",
+   "assert": [
+    "data.receipt.native_observations.preserved == 1"
+   ],
+   "note": "repeat import changes nothing"
   }
  ]
 }
