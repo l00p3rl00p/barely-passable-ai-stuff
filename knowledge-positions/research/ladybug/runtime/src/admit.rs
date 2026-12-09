@@ -561,9 +561,11 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
     let live = live_accepted(&tx, key)?;
     let n = admit_items(&tx, &db.authority, key, &version, raw, &obs, reference, &native_id)?;
     let still = live_accepted(&tx, key)?;
-    let retired: Vec<J> = live.into_iter().filter(|e| !still.contains(e)).map(|e| json!({"id": e[0], "source_key": key,
+    // source_key is the finding position's own source (as in rescan's unresolved_findings); the
+    // re-admitted source that retired the endpoint is named in the reason.
+    let retired: Vec<J> = live.into_iter().filter(|e| !still.contains(e)).map(|e| json!({"id": e[0], "source_key": e[3],
         "relation": {"predicate": e[2], "target": e[1]}, "status": "endpoint_inactive",
-        "reason": "accepted relation endpoint retired by re-admission of a changed source; the finding and its relation stay recorded (history), not reattached",
+        "reason": format!("accepted relation endpoint retired by re-admission of changed source {key}; the finding and its relation stay recorded (history), not reattached"),
         "action": "Re-submit the finding against the new position through enrich_ladybug after verifying it still holds."})).collect();
     tx.commit()?;
     let mut out = json!({"key": key, "status": "admitted", "count": n});
@@ -572,13 +574,13 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
 }
 
 /// Accepted intelligence relations (origin accepted-discovery) touching this source whose two
-/// endpoints are both active, as [subject, target, predicate]. admit_one reads this before and
+/// endpoints are both active, as [subject, target, predicate, subject source key]. admit_one reads this before and
 /// after a re-admission: a relation that drops out had an endpoint retired. Such relations are
 /// history and are never removed (GA1 retires only native-parser and deterministic-enrichment
 /// edges); the scan reports each in the `unresolved_findings` shape rescan already uses.
 fn live_accepted(tx: &Tx, key: &str) -> Result<Vec<J>, String> {
     let rows = tx.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE e.origin='accepted-discovery' AND (a.sourceKey=$k OR b.sourceKey=$k) AND a.active=true AND b.active=true \
-        RETURN a.id, b.id, e.predicate", vec![("k", s(key))])?;
+        RETURN a.id, b.id, e.predicate, a.sourceKey", vec![("k", s(key))])?;
     Ok(rows.into_iter().map(|r| json!(r)).collect())
 }
 
@@ -909,6 +911,7 @@ mod tests {
         assert_eq!(notes[0]["id"], json!(keep));
         assert_eq!(notes[0]["relation"]["target"], json!(gone));
         assert_eq!(notes[0]["status"], "endpoint_inactive");
+        assert_eq!(notes[0]["source_key"], "a.md", "the finding position's own source");
         assert_eq!(accepted(&db), 1, "accepted relation is never removed by re-admission");
         let kept = db.q("MATCH (n:JItem {id:$id}) RETURN n.touch, n.record IS NOT NULL", vec![("id", s(&keep))]).unwrap();
         assert_eq!((kept[0][0].as_i64(), kept[0][1].as_bool()), (Some(2), Some(true)), "touch-2 record kept");
