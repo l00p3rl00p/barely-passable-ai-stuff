@@ -3,7 +3,7 @@
     {
       "args": {},
       "expect": "completed",
-      "ms": 438.8,
+      "ms": 80.2,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -34,10 +34,10 @@
       "args": {
         "confirm": true,
         "name": "kp-del",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpiw5s1esx/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp0c1mb1po/originals"
       },
       "expect": "completed",
-      "ms": 149.0,
+      "ms": 102.1,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -50,7 +50,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpiw5s1esx/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp0c1mb1po/originals"
           }
         },
         "destination": "ladybug",
@@ -93,7 +93,7 @@
       },
       "elicitation": null,
       "expect": "blocked:approval_unavailable",
-      "ms": 50.7,
+      "ms": 34.8,
       "note": "the client declares elicitation, but the stateless HTTP owner cannot send it a prompt: fail closed, no bypass",
       "result": {
         "data": {
@@ -139,7 +139,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 37.5,
+      "ms": 26.4,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -179,7 +179,7 @@
         "request_id": "del-http"
       },
       "expect": "blocked:approval_unavailable",
-      "ms": 35.7,
+      "ms": 25.8,
       "note": "a blocked result is never recorded: the same request_id is refused again, not replayed as no_op",
       "result": {
         "data": {
@@ -204,7 +204,7 @@
         "name": "jitk-a2a"
       },
       "expect": "failed:invalid_scope",
-      "ms": 1.3,
+      "ms": 0.6,
       "note": "anchor refused on the HTTP owner too",
       "result": {
         "data": {
@@ -227,7 +227,8 @@
   ],
   "client": {
     "elicitation_capability": true,
-    "owner": "shared-service"
+    "owner": "shared-service",
+    "protocol_version": "2025-11-25"
   },
   "tools": [
     "answer_ladybug",
@@ -263,8 +264,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "e9c613e07ade7286f362ec062a5296e519344898",
-    "binary_sha256": "7cbe61406e9b8e8bb5342b91e165a499fe625652c2143ca4fb9333d416e23a29",
+    "commit": "c5dee0c9fc145d04695d6a3fa5fe1e430a6c4963",
+    "binary_sha256": "fd2b55651b25c6d0c2699429f831f80d264d7a71b1fb5bbe988599d2335b3d13",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-delete-http/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

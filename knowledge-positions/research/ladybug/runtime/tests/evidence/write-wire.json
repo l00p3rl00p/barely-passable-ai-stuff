@@ -20,7 +20,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 436.6,
+      "ms": 79.3,
       "note": "capabilities accounts for all 27 canonical operations and lists native extensions (mcp-operations.md:7,:77; requirements.md:122)",
       "result": {
         "data": {
@@ -709,10 +709,10 @@
         "confirm": true,
         "name": "kp-write",
         "request_id": "evidence-create-1",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals"
       },
       "expect": "completed",
-      "ms": 154.2,
+      "ms": 111.6,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -725,7 +725,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": "evidence-create-1",
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals"
           }
         },
         "destination": "ladybug",
@@ -742,10 +742,10 @@
         "confirm": true,
         "name": "kp-write",
         "request_id": "evidence-create-1",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals"
       },
       "expect": "no_op",
-      "ms": 3.6,
+      "ms": 0.9,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -758,7 +758,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": "evidence-create-1",
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals"
           },
           "replay": {
             "meaning": "this request_id was already applied; the recorded result is returned and nothing changed",
@@ -781,7 +781,7 @@
         "name": "kp-write"
       },
       "expect": "failed:duplicate_conflict",
-      "ms": 1.5,
+      "ms": 0.4,
       "note": "name collision -> duplicate_conflict (public-operations.md:48)",
       "result": {
         "data": {
@@ -807,7 +807,7 @@
         "name": "kp-other"
       },
       "expect": "failed:confirmation_required",
-      "ms": 0.7,
+      "ms": 0.3,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -832,7 +832,7 @@
         "name": "../escape"
       },
       "expect": "failed:invalid_input",
-      "ms": 0.6,
+      "ms": 0.2,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -854,7 +854,7 @@
     {
       "args": {},
       "expect": "completed",
-      "ms": 54.2,
+      "ms": 28.0,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -895,7 +895,7 @@
         }
       },
       "expect": "completed",
-      "ms": 380.6,
+      "ms": 117.9,
       "result": {
         "data": {
           "database": "kp-write.lbdb",
@@ -955,7 +955,7 @@
         }
       },
       "expect": "no_op",
-      "ms": 9.3,
+      "ms": 4.3,
       "result": {
         "data": {
           "database": "kp-write.lbdb",
@@ -1018,7 +1018,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 596.8,
+      "ms": 253.6,
       "result": {
         "data": {
           "database": "kp-write.lbdb",
@@ -1609,7 +1609,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 9.7,
+      "ms": 4.6,
       "note": "re-run is a no-op and advances no touch (lifecycle.md:68)",
       "result": {
         "data": {
@@ -1648,7 +1648,7 @@
         }
       },
       "expect": "completed",
-      "ms": 314.4,
+      "ms": 91.7,
       "result": {
         "data": {
           "database": "kp-write.lbdb",
@@ -1699,7 +1699,7 @@
                 "missing": 0,
                 "unsupported": 0
               },
-              "checked_at_unix": 1796837113,
+              "checked_at_unix": 1796852310,
               "checks": {
                 "edge_endpoint_inactive": 0,
                 "edge_version_stale": 0,
@@ -1718,7 +1718,7 @@
                 "semantic_space_missing": 0,
                 "touch_record_missing": 0
               },
-              "elapsed_ms": 306,
+              "elapsed_ms": 88,
               "mode": "live audit; no writes; no touches consumed",
               "scope": {
                 "project": "kp-write"
@@ -1748,7 +1748,7 @@
         }
       },
       "expect": "completed",
-      "ms": 9.7,
+      "ms": 2.2,
       "result": {
         "data": {
           "database": "kp-write.lbdb",
@@ -1781,7 +1781,7 @@
             "reported": 0,
             "retrieval_operations": 0,
             "returned": {},
-            "started_at": "2026-12-09T17:25:13Z",
+            "started_at": "2026-12-09T21:38:30Z",
             "unreported": 0
           },
           "status": {
@@ -1825,7 +1825,7 @@
         }
       },
       "expect": "completed",
-      "ms": 16.8,
+      "ms": 7.2,
       "result": {
         "data": {
           "context": {
@@ -1903,8 +1903,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "09bac4238049fe2c0c81983908ddc2d6",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "2d5ac0342d938f7c2a076f6be35e0e33",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1932,7 +1932,7 @@
         }
       },
       "expect": "completed",
-      "ms": 20.0,
+      "ms": 5.9,
       "result": {
         "data": {
           "active": true,
@@ -2055,8 +2055,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "91138ed7588c1408ec049d71507eddd3",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "e13c39b2c2a5fa3cc1429dde6335d1e7",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -2085,7 +2085,7 @@
         }
       },
       "expect": "completed",
-      "ms": 23.6,
+      "ms": 5.7,
       "result": {
         "data": {
           "coverage": {
@@ -2191,8 +2191,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "5c81337a0c8f7d4a73ed12c614f5377b",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "25efe7e890d7a147fb82532e9b8442e1",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -2222,15 +2222,15 @@
         }
       ],
       "expect": "completed",
-      "ms": 18.4,
+      "ms": 4.6,
       "note": "A database made by native_create_database has its own receipt key, so resolve issues a signed retrieval receipt (redacted in stamped evidence).",
       "result": {
         "data": {
           "database": "kp-write.lbdb",
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "91bb2627935dd08e4ee09840d218b589",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "e939d226b74431f66f174f68829b9170",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source": {
@@ -2244,7 +2244,7 @@
             "locator": {
               "authority": "kp-write",
               "key": "tool.py",
-              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals/tool.py",
+              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals/tool.py",
               "version": "sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb"
             },
             "retrieval_id": "<signed receipt redacted>",
@@ -2288,7 +2288,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 78.5,
+      "ms": 37.1,
       "result": {
         "data": {
           "coverage": {
@@ -2329,7 +2329,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 42.8,
+      "ms": 20.2,
       "result": {
         "data": {
           "coverage": {
@@ -2359,7 +2359,7 @@
               "missing": 0,
               "unsupported": 0
             },
-            "checked_at_unix": 1796837113,
+            "checked_at_unix": 1796852310,
             "checks": {
               "edge_endpoint_inactive": 0,
               "edge_version_stale": 0,
@@ -2378,7 +2378,7 @@
               "semantic_space_missing": 0,
               "touch_record_missing": 0
             },
-            "elapsed_ms": 36,
+            "elapsed_ms": 16,
             "mode": "live audit; no writes; no touches consumed",
             "scope": {
               "project": "kp-write"
@@ -2417,7 +2417,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 95.3,
+      "ms": 33.7,
       "note": "authorized (workspace-mode owner) apply on a healthy store repairs nothing: no_op (mcp-operations.md:49; lifecycle.md:128)",
       "result": {
         "data": {
@@ -2448,7 +2448,7 @@
               "missing": 0,
               "unsupported": 0
             },
-            "checked_at_unix": 1796837113,
+            "checked_at_unix": 1796852310,
             "checks": {
               "edge_endpoint_inactive": 0,
               "edge_version_stale": 0,
@@ -2467,7 +2467,7 @@
               "semantic_space_missing": 0,
               "touch_record_missing": 0
             },
-            "elapsed_ms": 55,
+            "elapsed_ms": 15,
             "mode": "live audit; no writes; no touches consumed",
             "scope": {
               "project": "kp-write"
@@ -2483,7 +2483,7 @@
                 "missing": 0,
                 "unsupported": 0
               },
-              "checked_at_unix": 1796837113,
+              "checked_at_unix": 1796852310,
               "checks": {
                 "edge_endpoint_inactive": 0,
                 "edge_version_stale": 0,
@@ -2502,7 +2502,7 @@
                 "semantic_space_missing": 0,
                 "touch_record_missing": 0
               },
-              "elapsed_ms": 55,
+              "elapsed_ms": 15,
               "mode": "live audit; no writes; no touches consumed",
               "scope": {
                 "project": "kp-write"
@@ -2542,7 +2542,7 @@
         }
       },
       "expect": "completed",
-      "ms": 23.3,
+      "ms": 5.9,
       "result": {
         "data": {
           "context": {
@@ -2620,8 +2620,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "e7e877171efa746de72210691f4faac1",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "7d673f89655fdb35dc6b7d4759ed9d5f",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2656,7 +2656,7 @@
         }
       ],
       "expect": "failed:invalid_identity",
-      "ms": 2.5,
+      "ms": 1.1,
       "note": "project isolation: an id from jitk-a2a is unknown in kp-write; the error does not disclose the other project",
       "result": {
         "data": {
@@ -2693,7 +2693,7 @@
         }
       ],
       "expect": "failed:invalid_identity",
-      "ms": 2.5,
+      "ms": 1.1,
       "note": "project isolation, reverse direction",
       "result": {
         "data": {
@@ -2727,7 +2727,7 @@
         }
       },
       "expect": "completed",
-      "ms": 127.8,
+      "ms": 24.8,
       "result": {
         "data": {
           "context": {
@@ -3127,8 +3127,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "ccc09fef8a15103b54cf8512501a0771",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "d36ce500d0dd2c870d7facb84a5c65c5",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -3163,7 +3163,7 @@
         }
       ],
       "expect": "failed:invalid_scope",
-      "ms": 1.9,
+      "ms": 0.5,
       "result": {
         "data": {},
         "destination": "ladybug",
@@ -3192,22 +3192,22 @@
         }
       },
       "expect": "completed",
-      "ms": 23.0,
+      "ms": 11.3,
       "result": {
         "data": {
           "assets": [
             {
               "concept": "concepts/d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823.md",
-              "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/ace714ff4258b1bf8ce3a254fcf062469d7060c18b11a2dc83db77491b65963d.json\",\"title\":\"Recorded native observation of tool.py\"}],\"status\":\"stable\",\"title\":\"temporal_window\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\",\"span_sha256\":\"d4ff10711d7ad1ff82f60e65a298221b28970755c8d2a512594478b99bbe254b\"},\"evolution\":{\"author_sha256\":\"48a4e73ffc8e79af6e114f64f693c282e5077f822ac445be80f270e986030dff\",\"logical_sha256\":\"57a9a378f026a9d854c2621d8721af6c24e105f2277535d77b4e1c3baab56836\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"kind\":\"function_definition\",\"lifecycle\":{\"touch\":1},\"location\":{\"span\":[0,73],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:be4de7eac9558d5dc9e182b09f69e79211ba3c67054cae2113d7ea527d0b25e7\",\"parser\":null,\"payload_asset\":\"/references/native/ace714ff4258b1bf8ce3a254fcf062469d7060c18b11a2dc83db77491b65963d.json\",\"payload_sha256\":\"ace714ff4258b1bf8ce3a254fcf062469d7060c18b11a2dc83db77491b65963d\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"dimensions\":512,\"encoder\":\"sha256 signed counts; Unicode casefold word runs; L2; float32 storage\",\"input_sha256\":\"cc956dc7eb37d717a1c03ee29703d9a9b651e642e66dfd27a93b5c8839c9d5ca\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"known\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/node/2\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":3,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:9e2946932bbb1f5489c9c406bed1b1eee26d249382cff1aa6e1840d5b88ec47e\"},{\"evidence\":{\"child_key\":\"0/node/3\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":4,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:86696d15e0c3b10782ae8069ab06f4433fa684f47233e6c3d1d8836077f803b1\"},{\"evidence\":{\"child_key\":\"0/node/4\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":5,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:28dd59af484b5582e0d5a58c59c5d52138ec7a9e2f3c97ef5b998ff4bcca5dc5\"},{\"evidence\":{\"child_key\":\"0/node/8\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:30d3f800afffae4bb89727556741bbd70e52e320ee6e4d847706e15e89db687f\"},{\"evidence\":{\"child_key\":\"0/node/9\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":10,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:9ab7d6034c649eb6af2cf2c0e1febb236729853a8fe48ef90cde4cf1f74634f7\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/node/1\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":2,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:4c0df7223b8b9a51bb458cc12c678859f941eaa0718549f94d29ddf63efb62f7\",\"target\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-write\",\"key\":\"tool.py\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"unit_key\":\"0/node/1\",\"values\":{\"lexical\":\"def temporal_window(days):\\n    \\\"\\\"\\\"Return a window.\\\"\\\"\\\"\\n    return days * 2\",\"name\":\"temporal_window\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:57a9a378f026a9d854c2621d8721af6c24e105f2277535d77b4e1c3baab56836\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":512,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"recorded\",\"values\":[0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.4714045226573944,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.4714045226573944,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.4714045226573944,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],\"values_sha256\":\"4b083571a52640a62f02da05c8cb3d4af3bf61588f689d5445ba5b086d17ecda\"},{\"dimensions\":512,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"recorded\",\"values\":[0.0,0.0,0.0,0.0,0.0,-0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.09724333137273788,0.0,0.0,-0.19448666274547577,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.38897332549095154,0.0,0.0,-0.09724333137273788,0.0,0.09724333137273788,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.38897332549095154,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.19448666274547577,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.14586499333381653,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,0.19448666274547577,0.0,0.0,0.0,0.0,-0.04862166568636894,0.0,0.09724333137273788,0.0,-0.38897332549095154,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.14586499333381653,0.14586499333381653,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.14586499333381653,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,-0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,0.19448666274547577,0.14586499333381653,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0],\"values_sha256\":\"8bf39277a1d72e718d61db6e8233ee201452ae4f535e7ec6be375802db80c682\"},{\"dimensions\":256,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"recorded\",\"values\":[-0.09422702342271805,-0.0011470175813883543,-0.11432546377182007,-0.07677063345909119,-0.0018756489735096693,0.06611353904008865,0.10255229473114014,-0.029971878975629807,-0.11052185297012329,0.16103529930114746,-0.09810233116149902,-0.041756752878427505,-0.2077416628599167,0.047272562980651855,-0.05020289495587349,0.028329001739621162,-0.04777085781097412,-0.09636104851961136,0.06449998170137405,-0.056198008358478546,0.056490372866392136,0.09443521499633789,-0.08425815403461456,0.030615108087658882,-0.10784078389406204,0.04451732337474823,-0.0313621386885643,0.019110042601823807,-0.02026083506643772,0.1376202404499054,-0.04490917548537254,-0.0796516016125679,0.0471469946205616,0.026304684579372406,0.04777003824710846,0.08107056468725204,0.05453759804368019,-0.05613035336136818,0.03679458796977997,0.07363136857748032,-0.04283381626009941,-0.14520049095153809,-0.06103018298745155,-0.10181332379579544,0.09308744221925735,0.024068409577012062,-0.04641633480787277,-0.010474398732185364,-0.10313691943883896,-0.03467823192477226,0.1012013629078865,0.018439631909132004,0.005542164668440819,-0.05189639329910278,0.02225181646645069,-0.0599878691136837,-0.06049967557191849,0.026772545650601387,-0.06152796000242233,0.08666086196899414,0.08897615969181061,0.049891434609889984,0.07564184814691544,-0.07142373919487,-0.18791233003139496,-0.09826581180095673,-0.09974929690361023,-0.04073072969913483,-0.031075937673449516,0.05647648498415947,0.14089524745941162,-0.06004472076892853,0.02340913563966751,0.08930686861276627,-0.024711761623620987,-0.058322615921497345,-0.06089707463979721,-0.02960963360965252,0.044751085340976715,0.039859119802713394,-0.09926847368478775,-0.009878256358206272,-0.09985032677650452,-0.05705304816365242,-0.10319416224956512,-0.032875075936317444,0.1065002903342247,0.07725191116333008,0.021716389805078506,0.09045324474573135,0.020033972337841988,-0.01898440346121788,-0.05077620595693588,0.04042251035571098,0.005368834361433983,0.01670992188155651,-0.028214333578944206,0.06299878656864166,0.09218086302280426,0.15889094769954681,0.026674387976527214,-0.037049002945423126,0.05173245072364807,0.1195296049118042,-0.06580440700054169,-0.14192423224449158,-0.014527427963912487,-0.059669848531484604,-0.05210072174668312,0.07647550851106644,-0.035616278648376465,-0.008375387638807297,0.08211212605237961,-0.016653867438435555,-0.1068800613284111,-0.020479153841733932,-0.05231109634041786,-0.03168726712465286,0.03286031633615494,-0.12723477184772491,-0.007150109391659498,-0.05143256112933159,0.10525310784578323,0.02521808072924614,0.06415591388940811,-0.03570520132780075,0.032979484647512436,0.04317694902420044,-0.007818362675607204,-0.028264258056879044,0.049116265028715134,0.046866901218891144,-0.04215211048722267,-0.01664978265762329,-0.13259883224964142,-0.08124855905771255,-0.04937403276562691,-0.12271244823932648,0.01993117853999138,0.037040457129478455,0.04666158929467201,-0.08269376307725906,-0.030989499762654305,0.04151909798383713,-0.017870448529720306,-0.05138000473380089,-0.06233987957239151,0.08784662187099457,-0.029693441465497017,0.03329254314303398,-0.005604803562164307,0.017539281398057938,0.06943570822477341,0.01317550241947174,-0.037657689303159714,0.044592175632715225,-0.050104837864637375,-0.05232558026909828,0.04311170428991318,-0.10661353915929794,0.08715415745973587,-0.04539170116186142,0.0715831071138382,-0.0473196879029274,-0.0773848220705986,0.05351325869560242,-0.07086169719696045,0.044941555708646774,-0.042752791196107864,-0.013801704160869122,-0.016491016373038292,-0.03518722951412201,-0.035559434443712234,0.08983149379491806,-0.0717146173119545,-0.034822046756744385,0.01554528996348381,-0.0005057096132077277,-0.021043838933110237,-0.043024927377700806,-0.016203908249735832,-0.06736095994710922,-0.020423000678420067,0.056200671941041946,0.04069574177265167,0.016643496230244637,-0.013991727493703365,-0.011382498778402805,0.038744401186704636,0.02276926301419735,-0.02694021910429001,-0.0033443020656704903,-0.04805517569184303,0.05206959694623947,0.008172565139830112,-0.07682579010725021,-0.05954869091510773,0.04090112820267677,0.0023634296376258135,-0.013458235189318657,0.013291548006236553,-0.03250092640519142,0.04915628582239151,0.10537488013505936,0.09435731172561646,0.049710627645254135,0.013153363019227982,-0.04396304488182068,0.03689967095851898,-0.04219569265842438,-0.01569991372525692,0.033964596688747406,-0.08520921319723129,0.0017688967054709792,-0.018917080014944077,0.010791555978357792,-0.03810921683907509,-0.08473952114582062,0.04555699974298477,0.05150766670703888,-0.02927631139755249,-0.015682006254792213,-0.01479931641370058,-0.01625988818705082,0.014743168838322163,-0.032275740057229996,-0.03424758464097977,0.04112650454044342,0.0074166967533528805,-0.015835581347346306,0.022860225290060043,0.08587205410003662,-0.008531258441507816,0.0579088032245636,-0.003756860503926873,-0.006772483233362436,-0.06319296360015869,-0.018841980025172234,0.03598188981413841,-0.07980673760175705,0.024088893085718155,-0.07795535027980804,0.03431639447808266,0.0031133024021983147,-0.024275530129671097,0.025514133274555206,0.02080754190683365,-0.0021052348893135786,-0.033859733492136,0.0677354484796524,0.0035293216351419687,-0.13044233620166779,-0.003423280781134963,-0.028146028518676758,-0.008393101394176483,-0.019749199971556664],\"values_sha256\":\"a1daf83c19ba2fa5167368dca71747560bf20d32d11a7c7bd809478f5f4cc67e\"}]}}}\n---\n\n# function_definition `ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823`\n\n# Relations\n\n* contains [ukc:v1:9e2946932bbb1f5489c9c406bed1b1eee26d249382cff1aa6e1840d5b88ec47e](9e2946932bbb1f5489c9c406bed1b1eee26d249382cff1aa6e1840d5b88ec47e.md)\n* contains [ukc:v1:86696d15e0c3b10782ae8069ab06f4433fa684f47233e6c3d1d8836077f803b1](86696d15e0c3b10782ae8069ab06f4433fa684f47233e6c3d1d8836077f803b1.md)\n* contains [ukc:v1:28dd59af484b5582e0d5a58c59c5d52138ec7a9e2f3c97ef5b998ff4bcca5dc5](28dd59af484b5582e0d5a58c59c5d52138ec7a9e2f3c97ef5b998ff4bcca5dc5.md)\n* contains [ukc:v1:30d3f800afffae4bb89727556741bbd70e52e320ee6e4d847706e15e89db687f](30d3f800afffae4bb89727556741bbd70e52e320ee6e4d847706e15e89db687f.md)\n* contains [ukc:v1:9ab7d6034c649eb6af2cf2c0e1febb236729853a8fe48ef90cde4cf1f74634f7](9ab7d6034c649eb6af2cf2c0e1febb236729853a8fe48ef90cde4cf1f74634f7.md)\n",
+              "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/9b0a72853c0a0fa3f8324327509376e34346940e86247f1430fb06cd072bdb42.json\",\"title\":\"Recorded native observation of tool.py\"}],\"status\":\"stable\",\"title\":\"temporal_window\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\",\"span_sha256\":\"d4ff10711d7ad1ff82f60e65a298221b28970755c8d2a512594478b99bbe254b\"},\"evolution\":{\"author_sha256\":\"48a4e73ffc8e79af6e114f64f693c282e5077f822ac445be80f270e986030dff\",\"logical_sha256\":\"57a9a378f026a9d854c2621d8721af6c24e105f2277535d77b4e1c3baab56836\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"kind\":\"function_definition\",\"lifecycle\":{\"touch\":1},\"location\":{\"span\":[0,73],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:be4de7eac9558d5dc9e182b09f69e79211ba3c67054cae2113d7ea527d0b25e7\",\"parser\":null,\"payload_asset\":\"/references/native/9b0a72853c0a0fa3f8324327509376e34346940e86247f1430fb06cd072bdb42.json\",\"payload_sha256\":\"9b0a72853c0a0fa3f8324327509376e34346940e86247f1430fb06cd072bdb42\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"dimensions\":512,\"encoder\":\"sha256 signed counts; Unicode casefold word runs; L2; float32 storage\",\"input_sha256\":\"cc956dc7eb37d717a1c03ee29703d9a9b651e642e66dfd27a93b5c8839c9d5ca\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"known\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/node/2\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":3,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:9e2946932bbb1f5489c9c406bed1b1eee26d249382cff1aa6e1840d5b88ec47e\"},{\"evidence\":{\"child_key\":\"0/node/3\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":4,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:86696d15e0c3b10782ae8069ab06f4433fa684f47233e6c3d1d8836077f803b1\"},{\"evidence\":{\"child_key\":\"0/node/4\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":5,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:28dd59af484b5582e0d5a58c59c5d52138ec7a9e2f3c97ef5b998ff4bcca5dc5\"},{\"evidence\":{\"child_key\":\"0/node/8\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:30d3f800afffae4bb89727556741bbd70e52e320ee6e4d847706e15e89db687f\"},{\"evidence\":{\"child_key\":\"0/node/9\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":10,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:9ab7d6034c649eb6af2cf2c0e1febb236729853a8fe48ef90cde4cf1f74634f7\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/node/1\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":2,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:4c0df7223b8b9a51bb458cc12c678859f941eaa0718549f94d29ddf63efb62f7\",\"target\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-write\",\"key\":\"tool.py\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"unit_key\":\"0/node/1\",\"values\":{\"lexical\":\"def temporal_window(days):\\n    \\\"\\\"\\\"Return a window.\\\"\\\"\\\"\\n    return days * 2\",\"name\":\"temporal_window\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:57a9a378f026a9d854c2621d8721af6c24e105f2277535d77b4e1c3baab56836\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":512,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"recorded\",\"values\":[0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.4714045226573944,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.4714045226573944,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.4714045226573944,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],\"values_sha256\":\"4b083571a52640a62f02da05c8cb3d4af3bf61588f689d5445ba5b086d17ecda\"},{\"dimensions\":512,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"recorded\",\"values\":[0.0,0.0,0.0,0.0,0.0,-0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.09724333137273788,0.0,0.0,-0.19448666274547577,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.38897332549095154,0.0,0.0,-0.09724333137273788,0.0,0.09724333137273788,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.38897332549095154,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.19448666274547577,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.14586499333381653,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,0.19448666274547577,0.0,0.0,0.0,0.0,-0.04862166568636894,0.0,0.09724333137273788,0.0,-0.38897332549095154,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.14586499333381653,0.14586499333381653,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.14586499333381653,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,-0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,0.19448666274547577,0.14586499333381653,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0],\"values_sha256\":\"8bf39277a1d72e718d61db6e8233ee201452ae4f535e7ec6be375802db80c682\"},{\"dimensions\":256,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"recorded\",\"values\":[-0.09422702342271805,-0.0011470175813883543,-0.11432546377182007,-0.07677063345909119,-0.0018756489735096693,0.06611353904008865,0.10255229473114014,-0.029971878975629807,-0.11052185297012329,0.16103529930114746,-0.09810233116149902,-0.041756752878427505,-0.2077416628599167,0.047272562980651855,-0.05020289495587349,0.028329001739621162,-0.04777085781097412,-0.09636104851961136,0.06449998170137405,-0.056198008358478546,0.056490372866392136,0.09443521499633789,-0.08425815403461456,0.030615108087658882,-0.10784078389406204,0.04451732337474823,-0.0313621386885643,0.019110042601823807,-0.02026083506643772,0.1376202404499054,-0.04490917548537254,-0.0796516016125679,0.0471469946205616,0.026304684579372406,0.04777003824710846,0.08107056468725204,0.05453759804368019,-0.05613035336136818,0.03679458796977997,0.07363136857748032,-0.04283381626009941,-0.14520049095153809,-0.06103018298745155,-0.10181332379579544,0.09308744221925735,0.024068409577012062,-0.04641633480787277,-0.010474398732185364,-0.10313691943883896,-0.03467823192477226,0.1012013629078865,0.018439631909132004,0.005542164668440819,-0.05189639329910278,0.02225181646645069,-0.0599878691136837,-0.06049967557191849,0.026772545650601387,-0.06152796000242233,0.08666086196899414,0.08897615969181061,0.049891434609889984,0.07564184814691544,-0.07142373919487,-0.18791233003139496,-0.09826581180095673,-0.09974929690361023,-0.04073072969913483,-0.031075937673449516,0.05647648498415947,0.14089524745941162,-0.06004472076892853,0.02340913563966751,0.08930686861276627,-0.024711761623620987,-0.058322615921497345,-0.06089707463979721,-0.02960963360965252,0.044751085340976715,0.039859119802713394,-0.09926847368478775,-0.009878256358206272,-0.09985032677650452,-0.05705304816365242,-0.10319416224956512,-0.032875075936317444,0.1065002903342247,0.07725191116333008,0.021716389805078506,0.09045324474573135,0.020033972337841988,-0.01898440346121788,-0.05077620595693588,0.04042251035571098,0.005368834361433983,0.01670992188155651,-0.028214333578944206,0.06299878656864166,0.09218086302280426,0.15889094769954681,0.026674387976527214,-0.037049002945423126,0.05173245072364807,0.1195296049118042,-0.06580440700054169,-0.14192423224449158,-0.014527427963912487,-0.059669848531484604,-0.05210072174668312,0.07647550851106644,-0.035616278648376465,-0.008375387638807297,0.08211212605237961,-0.016653867438435555,-0.1068800613284111,-0.020479153841733932,-0.05231109634041786,-0.03168726712465286,0.03286031633615494,-0.12723477184772491,-0.007150109391659498,-0.05143256112933159,0.10525310784578323,0.02521808072924614,0.06415591388940811,-0.03570520132780075,0.032979484647512436,0.04317694902420044,-0.007818362675607204,-0.028264258056879044,0.049116265028715134,0.046866901218891144,-0.04215211048722267,-0.01664978265762329,-0.13259883224964142,-0.08124855905771255,-0.04937403276562691,-0.12271244823932648,0.01993117853999138,0.037040457129478455,0.04666158929467201,-0.08269376307725906,-0.030989499762654305,0.04151909798383713,-0.017870448529720306,-0.05138000473380089,-0.06233987957239151,0.08784662187099457,-0.029693441465497017,0.03329254314303398,-0.005604803562164307,0.017539281398057938,0.06943570822477341,0.01317550241947174,-0.037657689303159714,0.044592175632715225,-0.050104837864637375,-0.05232558026909828,0.04311170428991318,-0.10661353915929794,0.08715415745973587,-0.04539170116186142,0.0715831071138382,-0.0473196879029274,-0.0773848220705986,0.05351325869560242,-0.07086169719696045,0.044941555708646774,-0.042752791196107864,-0.013801704160869122,-0.016491016373038292,-0.03518722951412201,-0.035559434443712234,0.08983149379491806,-0.0717146173119545,-0.034822046756744385,0.01554528996348381,-0.0005057096132077277,-0.021043838933110237,-0.043024927377700806,-0.016203908249735832,-0.06736095994710922,-0.020423000678420067,0.056200671941041946,0.04069574177265167,0.016643496230244637,-0.013991727493703365,-0.011382498778402805,0.038744401186704636,0.02276926301419735,-0.02694021910429001,-0.0033443020656704903,-0.04805517569184303,0.05206959694623947,0.008172565139830112,-0.07682579010725021,-0.05954869091510773,0.04090112820267677,0.0023634296376258135,-0.013458235189318657,0.013291548006236553,-0.03250092640519142,0.04915628582239151,0.10537488013505936,0.09435731172561646,0.049710627645254135,0.013153363019227982,-0.04396304488182068,0.03689967095851898,-0.04219569265842438,-0.01569991372525692,0.033964596688747406,-0.08520921319723129,0.0017688967054709792,-0.018917080014944077,0.010791555978357792,-0.03810921683907509,-0.08473952114582062,0.04555699974298477,0.05150766670703888,-0.02927631139755249,-0.015682006254792213,-0.01479931641370058,-0.01625988818705082,0.014743168838322163,-0.032275740057229996,-0.03424758464097977,0.04112650454044342,0.0074166967533528805,-0.015835581347346306,0.022860225290060043,0.08587205410003662,-0.008531258441507816,0.0579088032245636,-0.003756860503926873,-0.006772483233362436,-0.06319296360015869,-0.018841980025172234,0.03598188981413841,-0.07980673760175705,0.024088893085718155,-0.07795535027980804,0.03431639447808266,0.0031133024021983147,-0.024275530129671097,0.025514133274555206,0.02080754190683365,-0.0021052348893135786,-0.033859733492136,0.0677354484796524,0.0035293216351419687,-0.13044233620166779,-0.003423280781134963,-0.028146028518676758,-0.008393101394176483,-0.019749199971556664],\"values_sha256\":\"a1daf83c19ba2fa5167368dca71747560bf20d32d11a7c7bd809478f5f4cc67e\"}]}}}\n---\n\n# function_definition `ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823`\n\n# Relations\n\n* contains [ukc:v1:9e2946932bbb1f5489c9c406bed1b1eee26d249382cff1aa6e1840d5b88ec47e](9e2946932bbb1f5489c9c406bed1b1eee26d249382cff1aa6e1840d5b88ec47e.md)\n* contains [ukc:v1:86696d15e0c3b10782ae8069ab06f4433fa684f47233e6c3d1d8836077f803b1](86696d15e0c3b10782ae8069ab06f4433fa684f47233e6c3d1d8836077f803b1.md)\n* contains [ukc:v1:28dd59af484b5582e0d5a58c59c5d52138ec7a9e2f3c97ef5b998ff4bcca5dc5](28dd59af484b5582e0d5a58c59c5d52138ec7a9e2f3c97ef5b998ff4bcca5dc5.md)\n* contains [ukc:v1:30d3f800afffae4bb89727556741bbd70e52e320ee6e4d847706e15e89db687f](30d3f800afffae4bb89727556741bbd70e52e320ee6e4d847706e15e89db687f.md)\n* contains [ukc:v1:9ab7d6034c649eb6af2cf2c0e1febb236729853a8fe48ef90cde4cf1f74634f7](9ab7d6034c649eb6af2cf2c0e1febb236729853a8fe48ef90cde4cf1f74634f7.md)\n",
               "format": "OKF 0.3",
               "id": "ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823",
               "integrity": {
-                "native_sha256": "ace714ff4258b1bf8ce3a254fcf062469d7060c18b11a2dc83db77491b65963d",
+                "native_sha256": "9b0a72853c0a0fa3f8324327509376e34346940e86247f1430fb06cd072bdb42",
                 "source_sha256": "47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb",
                 "span_sha256": "d4ff10711d7ad1ff82f60e65a298221b28970755c8d2a512594478b99bbe254b"
               },
               "native_payload": {
-                "asset": "references/native/ace714ff4258b1bf8ce3a254fcf062469d7060c18b11a2dc83db77491b65963d.json",
+                "asset": "references/native/9b0a72853c0a0fa3f8324327509376e34346940e86247f1430fb06cd072bdb42.json",
                 "observation": {
                   "completion": "complete",
                   "diagnostic": null,
@@ -3238,7 +3238,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 2,
-                            "native_id": 44577220960,
+                            "native_id": 32360522720,
                             "next_parse_state": 0,
                             "ordinal": 0,
                             "parent": null,
@@ -3269,7 +3269,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 3,
-                            "native_id": 44608566400,
+                            "native_id": 32205261344,
                             "next_parse_state": 69,
                             "ordinal": 0,
                             "parent": 0,
@@ -3300,7 +3300,7 @@
                             "missing": false,
                             "named": false,
                             "named_child_count": 0,
-                            "native_id": 44723177856,
+                            "native_id": 32316204416,
                             "next_parse_state": 2593,
                             "ordinal": 0,
                             "parent": 1,
@@ -3331,7 +3331,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 0,
-                            "native_id": 44723177864,
+                            "native_id": 32316204424,
                             "next_parse_state": 2191,
                             "ordinal": 1,
                             "parent": 1,
@@ -3362,7 +3362,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 1,
-                            "native_id": 44723177872,
+                            "native_id": 32316204432,
                             "next_parse_state": 2571,
                             "ordinal": 2,
                             "parent": 1,
@@ -3393,7 +3393,7 @@
                             "missing": false,
                             "named": false,
                             "named_child_count": 0,
-                            "native_id": 44584189024,
+                            "native_id": 32204697184,
                             "next_parse_state": 1648,
                             "ordinal": 0,
                             "parent": 4,
@@ -3424,7 +3424,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 0,
-                            "native_id": 44608566112,
+                            "native_id": 32205264224,
                             "next_parse_state": 2184,
                             "ordinal": 1,
                             "parent": 4,
@@ -3455,7 +3455,7 @@
                             "missing": false,
                             "named": false,
                             "named_child_count": 0,
-                            "native_id": 44584189040,
+                            "native_id": 32204697200,
                             "next_parse_state": 0,
                             "ordinal": 2,
                             "parent": 4,
@@ -3486,7 +3486,7 @@
                             "missing": false,
                             "named": false,
                             "named_child_count": 0,
-                            "native_id": 44723177880,
+                            "native_id": 32316204440,
                             "next_parse_state": 0,
                             "ordinal": 3,
                             "parent": 1,
@@ -3517,7 +3517,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 2,
-                            "native_id": 44723177896,
+                            "native_id": 32316204456,
                             "next_parse_state": 724,
                             "ordinal": 4,
                             "parent": 1,
@@ -3548,7 +3548,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 1,
-                            "native_id": 44608563232,
+                            "native_id": 32205265760,
                             "next_parse_state": 2439,
                             "ordinal": 0,
                             "parent": 9,
@@ -3579,7 +3579,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 3,
-                            "native_id": 44608563808,
+                            "native_id": 32205266528,
                             "next_parse_state": 960,
                             "ordinal": 0,
                             "parent": 10,
@@ -3610,7 +3610,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 0,
-                            "native_id": 44584187456,
+                            "native_id": 32204696848,
                             "next_parse_state": 1682,
                             "ordinal": 0,
                             "parent": 11,
@@ -3641,7 +3641,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 0,
-                            "native_id": 44584187464,
+                            "native_id": 32204696856,
                             "next_parse_state": 1716,
                             "ordinal": 1,
                             "parent": 11,
@@ -3672,7 +3672,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 0,
-                            "native_id": 44584187472,
+                            "native_id": 32204696864,
                             "next_parse_state": 0,
                             "ordinal": 2,
                             "parent": 11,
@@ -3703,7 +3703,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 1,
-                            "native_id": 44608563424,
+                            "native_id": 32205259136,
                             "next_parse_state": 2439,
                             "ordinal": 1,
                             "parent": 9,
@@ -3734,7 +3734,7 @@
                             "missing": false,
                             "named": false,
                             "named_child_count": 0,
-                            "native_id": 44608564000,
+                            "native_id": 32205270080,
                             "next_parse_state": 0,
                             "ordinal": 0,
                             "parent": 15,
@@ -3765,7 +3765,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 2,
-                            "native_id": 44608554208,
+                            "native_id": 32205272768,
                             "next_parse_state": 1091,
                             "ordinal": 1,
                             "parent": 15,
@@ -3796,7 +3796,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 0,
-                            "native_id": 44608558720,
+                            "native_id": 32205269696,
                             "next_parse_state": 1032,
                             "ordinal": 0,
                             "parent": 17,
@@ -3827,7 +3827,7 @@
                             "missing": false,
                             "named": false,
                             "named_child_count": 0,
-                            "native_id": 44584184776,
+                            "native_id": 32204696968,
                             "next_parse_state": 0,
                             "ordinal": 1,
                             "parent": 17,
@@ -3858,7 +3858,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 0,
-                            "native_id": 44608562464,
+                            "native_id": 32205270656,
                             "next_parse_state": 1091,
                             "ordinal": 2,
                             "parent": 17,
@@ -3889,7 +3889,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 2,
-                            "native_id": 44608566408,
+                            "native_id": 32205261352,
                             "next_parse_state": 68,
                             "ordinal": 1,
                             "parent": 0,
@@ -3920,7 +3920,7 @@
                             "missing": false,
                             "named": false,
                             "named_child_count": 0,
-                            "native_id": 44723177984,
+                            "native_id": 32316202880,
                             "next_parse_state": 0,
                             "ordinal": 0,
                             "parent": 21,
@@ -3951,7 +3951,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 0,
-                            "native_id": 44723177992,
+                            "native_id": 32316202888,
                             "next_parse_state": 2098,
                             "ordinal": 1,
                             "parent": 21,
@@ -3982,7 +3982,7 @@
                             "missing": false,
                             "named": false,
                             "named_child_count": 0,
-                            "native_id": 44723178000,
+                            "native_id": 32316202896,
                             "next_parse_state": 119,
                             "ordinal": 2,
                             "parent": 21,
@@ -4013,7 +4013,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 1,
-                            "native_id": 44723178016,
+                            "native_id": 32316202912,
                             "next_parse_state": 792,
                             "ordinal": 3,
                             "parent": 21,
@@ -4044,7 +4044,7 @@
                             "missing": false,
                             "named": true,
                             "named_child_count": 0,
-                            "native_id": 44608561408,
+                            "native_id": 32205261056,
                             "next_parse_state": 2439,
                             "ordinal": 0,
                             "parent": 25,
@@ -4075,7 +4075,7 @@
                             "missing": false,
                             "named": false,
                             "named_child_count": 0,
-                            "native_id": 44608563616,
+                            "native_id": 32205260576,
                             "next_parse_state": 2557,
                             "ordinal": 0,
                             "parent": 26,
@@ -4106,7 +4106,7 @@
                   ]
                 },
                 "observation_id": "ukc:v1:be4de7eac9558d5dc9e182b09f69e79211ba3c67054cae2113d7ea527d0b25e7",
-                "sha256": "ace714ff4258b1bf8ce3a254fcf062469d7060c18b11a2dc83db77491b65963d",
+                "sha256": "9b0a72853c0a0fa3f8324327509376e34346940e86247f1430fb06cd072bdb42",
                 "stable_sha256": null,
                 "storage": "native-typed-v1"
               },
@@ -4123,9 +4123,9 @@
           ],
           "bundle": {
             "files": {
-              "concepts/d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823.md": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/ace714ff4258b1bf8ce3a254fcf062469d7060c18b11a2dc83db77491b65963d.json\",\"title\":\"Recorded native observation of tool.py\"}],\"status\":\"stable\",\"title\":\"temporal_window\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\",\"span_sha256\":\"d4ff10711d7ad1ff82f60e65a298221b28970755c8d2a512594478b99bbe254b\"},\"evolution\":{\"author_sha256\":\"48a4e73ffc8e79af6e114f64f693c282e5077f822ac445be80f270e986030dff\",\"logical_sha256\":\"57a9a378f026a9d854c2621d8721af6c24e105f2277535d77b4e1c3baab56836\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"kind\":\"function_definition\",\"lifecycle\":{\"touch\":1},\"location\":{\"span\":[0,73],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:be4de7eac9558d5dc9e182b09f69e79211ba3c67054cae2113d7ea527d0b25e7\",\"parser\":null,\"payload_asset\":\"/references/native/ace714ff4258b1bf8ce3a254fcf062469d7060c18b11a2dc83db77491b65963d.json\",\"payload_sha256\":\"ace714ff4258b1bf8ce3a254fcf062469d7060c18b11a2dc83db77491b65963d\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"dimensions\":512,\"encoder\":\"sha256 signed counts; Unicode casefold word runs; L2; float32 storage\",\"input_sha256\":\"cc956dc7eb37d717a1c03ee29703d9a9b651e642e66dfd27a93b5c8839c9d5ca\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"known\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/node/2\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":3,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:9e2946932bbb1f5489c9c406bed1b1eee26d249382cff1aa6e1840d5b88ec47e\"},{\"evidence\":{\"child_key\":\"0/node/3\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":4,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:86696d15e0c3b10782ae8069ab06f4433fa684f47233e6c3d1d8836077f803b1\"},{\"evidence\":{\"child_key\":\"0/node/4\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":5,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:28dd59af484b5582e0d5a58c59c5d52138ec7a9e2f3c97ef5b998ff4bcca5dc5\"},{\"evidence\":{\"child_key\":\"0/node/8\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:30d3f800afffae4bb89727556741bbd70e52e320ee6e4d847706e15e89db687f\"},{\"evidence\":{\"child_key\":\"0/node/9\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":10,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:9ab7d6034c649eb6af2cf2c0e1febb236729853a8fe48ef90cde4cf1f74634f7\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/node/1\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":2,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:4c0df7223b8b9a51bb458cc12c678859f941eaa0718549f94d29ddf63efb62f7\",\"target\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-write\",\"key\":\"tool.py\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"unit_key\":\"0/node/1\",\"values\":{\"lexical\":\"def temporal_window(days):\\n    \\\"\\\"\\\"Return a window.\\\"\\\"\\\"\\n    return days * 2\",\"name\":\"temporal_window\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:57a9a378f026a9d854c2621d8721af6c24e105f2277535d77b4e1c3baab56836\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":512,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"recorded\",\"values\":[0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.4714045226573944,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.4714045226573944,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.4714045226573944,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],\"values_sha256\":\"4b083571a52640a62f02da05c8cb3d4af3bf61588f689d5445ba5b086d17ecda\"},{\"dimensions\":512,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"recorded\",\"values\":[0.0,0.0,0.0,0.0,0.0,-0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.09724333137273788,0.0,0.0,-0.19448666274547577,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.38897332549095154,0.0,0.0,-0.09724333137273788,0.0,0.09724333137273788,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.38897332549095154,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.19448666274547577,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.14586499333381653,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,0.19448666274547577,0.0,0.0,0.0,0.0,-0.04862166568636894,0.0,0.09724333137273788,0.0,-0.38897332549095154,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.14586499333381653,0.14586499333381653,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.14586499333381653,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,-0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,0.19448666274547577,0.14586499333381653,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0],\"values_sha256\":\"8bf39277a1d72e718d61db6e8233ee201452ae4f535e7ec6be375802db80c682\"},{\"dimensions\":256,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"recorded\",\"values\":[-0.09422702342271805,-0.0011470175813883543,-0.11432546377182007,-0.07677063345909119,-0.0018756489735096693,0.06611353904008865,0.10255229473114014,-0.029971878975629807,-0.11052185297012329,0.16103529930114746,-0.09810233116149902,-0.041756752878427505,-0.2077416628599167,0.047272562980651855,-0.05020289495587349,0.028329001739621162,-0.04777085781097412,-0.09636104851961136,0.06449998170137405,-0.056198008358478546,0.056490372866392136,0.09443521499633789,-0.08425815403461456,0.030615108087658882,-0.10784078389406204,0.04451732337474823,-0.0313621386885643,0.019110042601823807,-0.02026083506643772,0.1376202404499054,-0.04490917548537254,-0.0796516016125679,0.0471469946205616,0.026304684579372406,0.04777003824710846,0.08107056468725204,0.05453759804368019,-0.05613035336136818,0.03679458796977997,0.07363136857748032,-0.04283381626009941,-0.14520049095153809,-0.06103018298745155,-0.10181332379579544,0.09308744221925735,0.024068409577012062,-0.04641633480787277,-0.010474398732185364,-0.10313691943883896,-0.03467823192477226,0.1012013629078865,0.018439631909132004,0.005542164668440819,-0.05189639329910278,0.02225181646645069,-0.0599878691136837,-0.06049967557191849,0.026772545650601387,-0.06152796000242233,0.08666086196899414,0.08897615969181061,0.049891434609889984,0.07564184814691544,-0.07142373919487,-0.18791233003139496,-0.09826581180095673,-0.09974929690361023,-0.04073072969913483,-0.031075937673449516,0.05647648498415947,0.14089524745941162,-0.06004472076892853,0.02340913563966751,0.08930686861276627,-0.024711761623620987,-0.058322615921497345,-0.06089707463979721,-0.02960963360965252,0.044751085340976715,0.039859119802713394,-0.09926847368478775,-0.009878256358206272,-0.09985032677650452,-0.05705304816365242,-0.10319416224956512,-0.032875075936317444,0.1065002903342247,0.07725191116333008,0.021716389805078506,0.09045324474573135,0.020033972337841988,-0.01898440346121788,-0.05077620595693588,0.04042251035571098,0.005368834361433983,0.01670992188155651,-0.028214333578944206,0.06299878656864166,0.09218086302280426,0.15889094769954681,0.026674387976527214,-0.037049002945423126,0.05173245072364807,0.1195296049118042,-0.06580440700054169,-0.14192423224449158,-0.014527427963912487,-0.059669848531484604,-0.05210072174668312,0.07647550851106644,-0.035616278648376465,-0.008375387638807297,0.08211212605237961,-0.016653867438435555,-0.1068800613284111,-0.020479153841733932,-0.05231109634041786,-0.03168726712465286,0.03286031633615494,-0.12723477184772491,-0.007150109391659498,-0.05143256112933159,0.10525310784578323,0.02521808072924614,0.06415591388940811,-0.03570520132780075,0.032979484647512436,0.04317694902420044,-0.007818362675607204,-0.028264258056879044,0.049116265028715134,0.046866901218891144,-0.04215211048722267,-0.01664978265762329,-0.13259883224964142,-0.08124855905771255,-0.04937403276562691,-0.12271244823932648,0.01993117853999138,0.037040457129478455,0.04666158929467201,-0.08269376307725906,-0.030989499762654305,0.04151909798383713,-0.017870448529720306,-0.05138000473380089,-0.06233987957239151,0.08784662187099457,-0.029693441465497017,0.03329254314303398,-0.005604803562164307,0.017539281398057938,0.06943570822477341,0.01317550241947174,-0.037657689303159714,0.044592175632715225,-0.050104837864637375,-0.05232558026909828,0.04311170428991318,-0.10661353915929794,0.08715415745973587,-0.04539170116186142,0.0715831071138382,-0.0473196879029274,-0.0773848220705986,0.05351325869560242,-0.07086169719696045,0.044941555708646774,-0.042752791196107864,-0.013801704160869122,-0.016491016373038292,-0.03518722951412201,-0.035559434443712234,0.08983149379491806,-0.0717146173119545,-0.034822046756744385,0.01554528996348381,-0.0005057096132077277,-0.021043838933110237,-0.043024927377700806,-0.016203908249735832,-0.06736095994710922,-0.020423000678420067,0.056200671941041946,0.04069574177265167,0.016643496230244637,-0.013991727493703365,-0.011382498778402805,0.038744401186704636,0.02276926301419735,-0.02694021910429001,-0.0033443020656704903,-0.04805517569184303,0.05206959694623947,0.008172565139830112,-0.07682579010725021,-0.05954869091510773,0.04090112820267677,0.0023634296376258135,-0.013458235189318657,0.013291548006236553,-0.03250092640519142,0.04915628582239151,0.10537488013505936,0.09435731172561646,0.049710627645254135,0.013153363019227982,-0.04396304488182068,0.03689967095851898,-0.04219569265842438,-0.01569991372525692,0.033964596688747406,-0.08520921319723129,0.0017688967054709792,-0.018917080014944077,0.010791555978357792,-0.03810921683907509,-0.08473952114582062,0.04555699974298477,0.05150766670703888,-0.02927631139755249,-0.015682006254792213,-0.01479931641370058,-0.01625988818705082,0.014743168838322163,-0.032275740057229996,-0.03424758464097977,0.04112650454044342,0.0074166967533528805,-0.015835581347346306,0.022860225290060043,0.08587205410003662,-0.008531258441507816,0.0579088032245636,-0.003756860503926873,-0.006772483233362436,-0.06319296360015869,-0.018841980025172234,0.03598188981413841,-0.07980673760175705,0.024088893085718155,-0.07795535027980804,0.03431639447808266,0.0031133024021983147,-0.024275530129671097,0.025514133274555206,0.02080754190683365,-0.0021052348893135786,-0.033859733492136,0.0677354484796524,0.0035293216351419687,-0.13044233620166779,-0.003423280781134963,-0.028146028518676758,-0.008393101394176483,-0.019749199971556664],\"values_sha256\":\"a1daf83c19ba2fa5167368dca71747560bf20d32d11a7c7bd809478f5f4cc67e\"}]}}}\n---\n\n# function_definition `ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823`\n\n# Relations\n\n* contains [ukc:v1:9e2946932bbb1f5489c9c406bed1b1eee26d249382cff1aa6e1840d5b88ec47e](9e2946932bbb1f5489c9c406bed1b1eee26d249382cff1aa6e1840d5b88ec47e.md)\n* contains [ukc:v1:86696d15e0c3b10782ae8069ab06f4433fa684f47233e6c3d1d8836077f803b1](86696d15e0c3b10782ae8069ab06f4433fa684f47233e6c3d1d8836077f803b1.md)\n* contains [ukc:v1:28dd59af484b5582e0d5a58c59c5d52138ec7a9e2f3c97ef5b998ff4bcca5dc5](28dd59af484b5582e0d5a58c59c5d52138ec7a9e2f3c97ef5b998ff4bcca5dc5.md)\n* contains [ukc:v1:30d3f800afffae4bb89727556741bbd70e52e320ee6e4d847706e15e89db687f](30d3f800afffae4bb89727556741bbd70e52e320ee6e4d847706e15e89db687f.md)\n* contains [ukc:v1:9ab7d6034c649eb6af2cf2c0e1febb236729853a8fe48ef90cde4cf1f74634f7](9ab7d6034c649eb6af2cf2c0e1febb236729853a8fe48ef90cde4cf1f74634f7.md)\n",
+              "concepts/d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823.md": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/9b0a72853c0a0fa3f8324327509376e34346940e86247f1430fb06cd072bdb42.json\",\"title\":\"Recorded native observation of tool.py\"}],\"status\":\"stable\",\"title\":\"temporal_window\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\",\"span_sha256\":\"d4ff10711d7ad1ff82f60e65a298221b28970755c8d2a512594478b99bbe254b\"},\"evolution\":{\"author_sha256\":\"48a4e73ffc8e79af6e114f64f693c282e5077f822ac445be80f270e986030dff\",\"logical_sha256\":\"57a9a378f026a9d854c2621d8721af6c24e105f2277535d77b4e1c3baab56836\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"kind\":\"function_definition\",\"lifecycle\":{\"touch\":1},\"location\":{\"span\":[0,73],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:be4de7eac9558d5dc9e182b09f69e79211ba3c67054cae2113d7ea527d0b25e7\",\"parser\":null,\"payload_asset\":\"/references/native/9b0a72853c0a0fa3f8324327509376e34346940e86247f1430fb06cd072bdb42.json\",\"payload_sha256\":\"9b0a72853c0a0fa3f8324327509376e34346940e86247f1430fb06cd072bdb42\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"dimensions\":512,\"encoder\":\"sha256 signed counts; Unicode casefold word runs; L2; float32 storage\",\"input_sha256\":\"cc956dc7eb37d717a1c03ee29703d9a9b651e642e66dfd27a93b5c8839c9d5ca\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"known\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/node/2\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":3,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:9e2946932bbb1f5489c9c406bed1b1eee26d249382cff1aa6e1840d5b88ec47e\"},{\"evidence\":{\"child_key\":\"0/node/3\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":4,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:86696d15e0c3b10782ae8069ab06f4433fa684f47233e6c3d1d8836077f803b1\"},{\"evidence\":{\"child_key\":\"0/node/4\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":5,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:28dd59af484b5582e0d5a58c59c5d52138ec7a9e2f3c97ef5b998ff4bcca5dc5\"},{\"evidence\":{\"child_key\":\"0/node/8\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:30d3f800afffae4bb89727556741bbd70e52e320ee6e4d847706e15e89db687f\"},{\"evidence\":{\"child_key\":\"0/node/9\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":10,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\",\"target\":\"ukc:v1:9ab7d6034c649eb6af2cf2c0e1febb236729853a8fe48ef90cde4cf1f74634f7\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/node/1\",\"source_version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"order\":2,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:4c0df7223b8b9a51bb458cc12c678859f941eaa0718549f94d29ddf63efb62f7\",\"target\":\"ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-write\",\"key\":\"tool.py\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb\"},\"unit_key\":\"0/node/1\",\"values\":{\"lexical\":\"def temporal_window(days):\\n    \\\"\\\"\\\"Return a window.\\\"\\\"\\\"\\n    return days * 2\",\"name\":\"temporal_window\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:57a9a378f026a9d854c2621d8721af6c24e105f2277535d77b4e1c3baab56836\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":512,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"recorded\",\"values\":[0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.4714045226573944,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.4714045226573944,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.4714045226573944,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.2357022613286972,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],\"values_sha256\":\"4b083571a52640a62f02da05c8cb3d4af3bf61588f689d5445ba5b086d17ecda\"},{\"dimensions\":512,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"recorded\",\"values\":[0.0,0.0,0.0,0.0,0.0,-0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.09724333137273788,0.0,0.0,-0.19448666274547577,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.38897332549095154,0.0,0.0,-0.09724333137273788,0.0,0.09724333137273788,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.38897332549095154,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.19448666274547577,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.14586499333381653,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,0.19448666274547577,0.0,0.0,0.0,0.0,-0.04862166568636894,0.0,0.09724333137273788,0.0,-0.38897332549095154,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.14586499333381653,0.14586499333381653,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.14586499333381653,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,-0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.04862166568636894,0.0,0.0,0.0,0.0,0.0,0.0,0.19448666274547577,0.14586499333381653,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.09724333137273788,0.0,0.0,0.0],\"values_sha256\":\"8bf39277a1d72e718d61db6e8233ee201452ae4f535e7ec6be375802db80c682\"},{\"dimensions\":256,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"recorded\",\"values\":[-0.09422702342271805,-0.0011470175813883543,-0.11432546377182007,-0.07677063345909119,-0.0018756489735096693,0.06611353904008865,0.10255229473114014,-0.029971878975629807,-0.11052185297012329,0.16103529930114746,-0.09810233116149902,-0.041756752878427505,-0.2077416628599167,0.047272562980651855,-0.05020289495587349,0.028329001739621162,-0.04777085781097412,-0.09636104851961136,0.06449998170137405,-0.056198008358478546,0.056490372866392136,0.09443521499633789,-0.08425815403461456,0.030615108087658882,-0.10784078389406204,0.04451732337474823,-0.0313621386885643,0.019110042601823807,-0.02026083506643772,0.1376202404499054,-0.04490917548537254,-0.0796516016125679,0.0471469946205616,0.026304684579372406,0.04777003824710846,0.08107056468725204,0.05453759804368019,-0.05613035336136818,0.03679458796977997,0.07363136857748032,-0.04283381626009941,-0.14520049095153809,-0.06103018298745155,-0.10181332379579544,0.09308744221925735,0.024068409577012062,-0.04641633480787277,-0.010474398732185364,-0.10313691943883896,-0.03467823192477226,0.1012013629078865,0.018439631909132004,0.005542164668440819,-0.05189639329910278,0.02225181646645069,-0.0599878691136837,-0.06049967557191849,0.026772545650601387,-0.06152796000242233,0.08666086196899414,0.08897615969181061,0.049891434609889984,0.07564184814691544,-0.07142373919487,-0.18791233003139496,-0.09826581180095673,-0.09974929690361023,-0.04073072969913483,-0.031075937673449516,0.05647648498415947,0.14089524745941162,-0.06004472076892853,0.02340913563966751,0.08930686861276627,-0.024711761623620987,-0.058322615921497345,-0.06089707463979721,-0.02960963360965252,0.044751085340976715,0.039859119802713394,-0.09926847368478775,-0.009878256358206272,-0.09985032677650452,-0.05705304816365242,-0.10319416224956512,-0.032875075936317444,0.1065002903342247,0.07725191116333008,0.021716389805078506,0.09045324474573135,0.020033972337841988,-0.01898440346121788,-0.05077620595693588,0.04042251035571098,0.005368834361433983,0.01670992188155651,-0.028214333578944206,0.06299878656864166,0.09218086302280426,0.15889094769954681,0.026674387976527214,-0.037049002945423126,0.05173245072364807,0.1195296049118042,-0.06580440700054169,-0.14192423224449158,-0.014527427963912487,-0.059669848531484604,-0.05210072174668312,0.07647550851106644,-0.035616278648376465,-0.008375387638807297,0.08211212605237961,-0.016653867438435555,-0.1068800613284111,-0.020479153841733932,-0.05231109634041786,-0.03168726712465286,0.03286031633615494,-0.12723477184772491,-0.007150109391659498,-0.05143256112933159,0.10525310784578323,0.02521808072924614,0.06415591388940811,-0.03570520132780075,0.032979484647512436,0.04317694902420044,-0.007818362675607204,-0.028264258056879044,0.049116265028715134,0.046866901218891144,-0.04215211048722267,-0.01664978265762329,-0.13259883224964142,-0.08124855905771255,-0.04937403276562691,-0.12271244823932648,0.01993117853999138,0.037040457129478455,0.04666158929467201,-0.08269376307725906,-0.030989499762654305,0.04151909798383713,-0.017870448529720306,-0.05138000473380089,-0.06233987957239151,0.08784662187099457,-0.029693441465497017,0.03329254314303398,-0.005604803562164307,0.017539281398057938,0.06943570822477341,0.01317550241947174,-0.037657689303159714,0.044592175632715225,-0.050104837864637375,-0.05232558026909828,0.04311170428991318,-0.10661353915929794,0.08715415745973587,-0.04539170116186142,0.0715831071138382,-0.0473196879029274,-0.0773848220705986,0.05351325869560242,-0.07086169719696045,0.044941555708646774,-0.042752791196107864,-0.013801704160869122,-0.016491016373038292,-0.03518722951412201,-0.035559434443712234,0.08983149379491806,-0.0717146173119545,-0.034822046756744385,0.01554528996348381,-0.0005057096132077277,-0.021043838933110237,-0.043024927377700806,-0.016203908249735832,-0.06736095994710922,-0.020423000678420067,0.056200671941041946,0.04069574177265167,0.016643496230244637,-0.013991727493703365,-0.011382498778402805,0.038744401186704636,0.02276926301419735,-0.02694021910429001,-0.0033443020656704903,-0.04805517569184303,0.05206959694623947,0.008172565139830112,-0.07682579010725021,-0.05954869091510773,0.04090112820267677,0.0023634296376258135,-0.013458235189318657,0.013291548006236553,-0.03250092640519142,0.04915628582239151,0.10537488013505936,0.09435731172561646,0.049710627645254135,0.013153363019227982,-0.04396304488182068,0.03689967095851898,-0.04219569265842438,-0.01569991372525692,0.033964596688747406,-0.08520921319723129,0.0017688967054709792,-0.018917080014944077,0.010791555978357792,-0.03810921683907509,-0.08473952114582062,0.04555699974298477,0.05150766670703888,-0.02927631139755249,-0.015682006254792213,-0.01479931641370058,-0.01625988818705082,0.014743168838322163,-0.032275740057229996,-0.03424758464097977,0.04112650454044342,0.0074166967533528805,-0.015835581347346306,0.022860225290060043,0.08587205410003662,-0.008531258441507816,0.0579088032245636,-0.003756860503926873,-0.006772483233362436,-0.06319296360015869,-0.018841980025172234,0.03598188981413841,-0.07980673760175705,0.024088893085718155,-0.07795535027980804,0.03431639447808266,0.0031133024021983147,-0.024275530129671097,0.025514133274555206,0.02080754190683365,-0.0021052348893135786,-0.033859733492136,0.0677354484796524,0.0035293216351419687,-0.13044233620166779,-0.003423280781134963,-0.028146028518676758,-0.008393101394176483,-0.019749199971556664],\"values_sha256\":\"a1daf83c19ba2fa5167368dca71747560bf20d32d11a7c7bd809478f5f4cc67e\"}]}}}\n---\n\n# function_definition `ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823`\n\n# Relations\n\n* contains [ukc:v1:9e2946932bbb1f5489c9c406bed1b1eee26d249382cff1aa6e1840d5b88ec47e](9e2946932bbb1f5489c9c406bed1b1eee26d249382cff1aa6e1840d5b88ec47e.md)\n* contains [ukc:v1:86696d15e0c3b10782ae8069ab06f4433fa684f47233e6c3d1d8836077f803b1](86696d15e0c3b10782ae8069ab06f4433fa684f47233e6c3d1d8836077f803b1.md)\n* contains [ukc:v1:28dd59af484b5582e0d5a58c59c5d52138ec7a9e2f3c97ef5b998ff4bcca5dc5](28dd59af484b5582e0d5a58c59c5d52138ec7a9e2f3c97ef5b998ff4bcca5dc5.md)\n* contains [ukc:v1:30d3f800afffae4bb89727556741bbd70e52e320ee6e4d847706e15e89db687f](30d3f800afffae4bb89727556741bbd70e52e320ee6e4d847706e15e89db687f.md)\n* contains [ukc:v1:9ab7d6034c649eb6af2cf2c0e1febb236729853a8fe48ef90cde4cf1f74634f7](9ab7d6034c649eb6af2cf2c0e1febb236729853a8fe48ef90cde4cf1f74634f7.md)\n",
               "index.md": "---\n{\"okf_version\":\"0.3\",\"title\":\"kp-write knowledge positions\"}\n---\n\n# Knowledge positions\n\n* [ukc:v1:d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823](concepts/d13e4bb031538b52a23450ac19d1a7781175cce3fc948260d4887f273bd18823.md) - function_definition in tool.py\n",
-              "references/native/ace714ff4258b1bf8ce3a254fcf062469d7060c18b11a2dc83db77491b65963d.json": "{\"completion\":\"complete\",\"diagnostic\":null,\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload\":[{\"kind\":\"tree_sitter\",\"ordinal\":0,\"payload\":{\"nodes\":[{\"child_count\":2,\"descendant_count\":28,\"end_byte\":99,\"end_point\":[7,0],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":108,\"grammar_name\":\"module\",\"has_changes\":false,\"has_error\":false,\"kind\":\"module\",\"kind_id\":108,\"missing\":false,\"named\":true,\"named_child_count\":2,\"native_id\":44577220960,\"next_parse_state\":0,\"ordinal\":0,\"parent\":null,\"parse_state\":0,\"start_byte\":0,\"start_point\":[0,0]},{\"child_count\":5,\"descendant_count\":20,\"end_byte\":73,\"end_point\":[2,19],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":145,\"grammar_name\":\"function_definition\",\"has_changes\":false,\"has_error\":false,\"kind\":\"function_definition\",\"kind_id\":145,\"missing\":false,\"named\":true,\"named_child_count\":3,\"native_id\":44608566400,\"next_parse_state\":69,\"ordinal\":0,\"parent\":0,\"parse_state\":1,\"start_byte\":0,\"start_point\":[0,0]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":3,\"end_point\":[0,3],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":37,\"grammar_name\":\"def\",\"has_changes\":false,\"has_error\":false,\"kind\":\"def\",\"kind_id\":37,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":44723177856,\"next_parse_state\":2593,\"ordinal\":0,\"parent\":1,\"parse_state\":1,\"start_byte\":0,\"start_point\":[0,0]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":19,\"end_point\":[0,19],\"error\":false,\"extra\":false,\"field\":\"name\",\"grammar_id\":1,\"grammar_name\":\"identifier\",\"has_changes\":false,\"has_error\":false,\"kind\":\"identifier\",\"kind_id\":1,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":44723177864,\"next_parse_state\":2191,\"ordinal\":1,\"parent\":1,\"parse_state\":2593,\"start_byte\":4,\"start_point\":[0,4]},{\"child_count\":3,\"descendant_count\":4,\"end_byte\":25,\"end_point\":[0,25],\"error\":false,\"extra\":false,\"field\":\"parameters\",\"grammar_id\":146,\"grammar_name\":\"parameters\",\"has_changes\":false,\"has_error\":false,\"kind\":\"parameters\",\"kind_id\":146,\"missing\":false,\"named\":true,\"named_child_count\":1,\"native_id\":44723177872,\"next_parse_state\":2571,\"ordinal\":2,\"parent\":1,\"parse_state\":2191,\"start_byte\":19,\"start_point\":[0,19]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":20,\"end_point\":[0,20],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":7,\"grammar_name\":\"(\",\"has_changes\":false,\"has_error\":false,\"kind\":\"(\",\"kind_id\":7,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":44584189024,\"next_parse_state\":1648,\"ordinal\":0,\"parent\":4,\"parse_state\":2191,\"start_byte\":19,\"start_point\":[0,19]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":24,\"end_point\":[0,24],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":1,\"grammar_name\":\"identifier\",\"has_changes\":false,\"has_error\":false,\"kind\":\"identifier\",\"kind_id\":1,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":44608566112,\"next_parse_state\":2184,\"ordinal\":1,\"parent\":4,\"parse_state\":1648,\"start_byte\":20,\"start_point\":[0,20]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":25,\"end_point\":[0,25],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":8,\"grammar_name\":\")\",\"has_changes\":false,\"has_error\":false,\"kind\":\")\",\"kind_id\":8,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":44584189040,\"next_parse_state\":0,\"ordinal\":2,\"parent\":4,\"parse_state\":2184,\"start_byte\":24,\"start_point\":[0,24]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":26,\"end_point\":[0,26],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":23,\"grammar_name\":\":\",\"has_changes\":false,\"has_error\":false,\"kind\":\":\",\"kind_id\":23,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":44723177880,\"next_parse_state\":0,\"ordinal\":3,\"parent\":1,\"parse_state\":2536,\"start_byte\":25,\"start_point\":[0,25]},{\"child_count\":2,\"descendant_count\":12,\"end_byte\":73,\"end_point\":[2,19],\"error\":false,\"extra\":false,\"field\":\"body\",\"grammar_id\":160,\"grammar_name\":\"block\",\"has_changes\":false,\"has_error\":false,\"kind\":\"block\",\"kind_id\":160,\"missing\":false,\"named\":true,\"named_child_count\":2,\"native_id\":44723177896,\"next_parse_state\":724,\"ordinal\":4,\"parent\":1,\"parse_state\":9,\"start_byte\":31,\"start_point\":[1,4]},{\"child_count\":1,\"descendant_count\":5,\"end_byte\":53,\"end_point\":[1,26],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":122,\"grammar_name\":\"expression_statement\",\"has_changes\":false,\"has_error\":false,\"kind\":\"expression_statement\",\"kind_id\":122,\"missing\":false,\"named\":true,\"named_child_count\":1,\"native_id\":44608563232,\"next_parse_state\":2439,\"ordinal\":0,\"parent\":9,\"parse_state\":9,\"start_byte\":31,\"start_point\":[1,4]},{\"child_count\":3,\"descendant_count\":4,\"end_byte\":53,\"end_point\":[1,26],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":231,\"grammar_name\":\"string\",\"has_changes\":false,\"has_error\":false,\"kind\":\"string\",\"kind_id\":231,\"missing\":false,\"named\":true,\"named_child_count\":3,\"native_id\":44608563808,\"next_parse_state\":960,\"ordinal\":0,\"parent\":10,\"parse_state\":9,\"start_byte\":31,\"start_point\":[1,4]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":34,\"end_point\":[1,7],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":104,\"grammar_name\":\"string_start\",\"has_changes\":false,\"has_error\":false,\"kind\":\"string_start\",\"kind_id\":104,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":44584187456,\"next_parse_state\":1682,\"ordinal\":0,\"parent\":11,\"parse_state\":9,\"start_byte\":31,\"start_point\":[1,4]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":50,\"end_point\":[1,23],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":232,\"grammar_name\":\"string_content\",\"has_changes\":false,\"has_error\":false,\"kind\":\"string_content\",\"kind_id\":232,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":44584187464,\"next_parse_state\":1716,\"ordinal\":1,\"parent\":11,\"parse_state\":1682,\"start_byte\":34,\"start_point\":[1,7]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":53,\"end_point\":[1,26],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":107,\"grammar_name\":\"string_end\",\"has_changes\":false,\"has_error\":false,\"kind\":\"string_end\",\"kind_id\":107,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":44584187472,\"next_parse_state\":0,\"ordinal\":2,\"parent\":11,\"parse_state\":1809,\"start_byte\":50,\"start_point\":[1,23]},{\"child_count\":2,\"descendant_count\":6,\"end_byte\":73,\"end_point\":[2,19],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":125,\"grammar_name\":\"return_statement\",\"has_changes\":false,\"has_error\":false,\"kind\":\"return_statement\",\"kind_id\":125,\"missing\":false,\"named\":true,\"named_child_count\":1,\"native_id\":44608563424,\"next_parse_state\":2439,\"ordinal\":1,\"parent\":9,\"parse_state\":71,\"start_byte\":58,\"start_point\":[2,4]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":64,\"end_point\":[2,10],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":16,\"grammar_name\":\"return\",\"has_changes\":false,\"has_error\":false,\"kind\":\"return\",\"kind_id\":16,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":44608564000,\"next_parse_state\":0,\"ordinal\":0,\"parent\":15,\"parse_state\":632,\"start_byte\":58,\"start_point\":[2,4]},{\"child_count\":3,\"descendant_count\":4,\"end_byte\":73,\"end_point\":[2,19],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":191,\"grammar_name\":\"binary_operator\",\"has_changes\":false,\"has_error\":false,\"kind\":\"binary_operator\",\"kind_id\":191,\"missing\":false,\"named\":true,\"named_child_count\":2,\"native_id\":44608554208,\"next_parse_state\":1091,\"ordinal\":1,\"parent\":15,\"parse_state\":397,\"start_byte\":65,\"start_point\":[2,11]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":69,\"end_point\":[2,15],\"error\":false,\"extra\":false,\"field\":\"left\",\"grammar_id\":1,\"grammar_name\":\"identifier\",\"has_changes\":false,\"has_error\":false,\"kind\":\"identifier\",\"kind_id\":1,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":44608558720,\"next_parse_state\":1032,\"ordinal\":0,\"parent\":17,\"parse_state\":397,\"start_byte\":65,\"start_point\":[2,11]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":71,\"end_point\":[2,17],\"error\":false,\"extra\":false,\"field\":\"operator\",\"grammar_id\":11,\"grammar_name\":\"*\",\"has_changes\":false,\"has_error\":false,\"kind\":\"*\",\"kind_id\":11,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":44584184776,\"next_parse_state\":0,\"ordinal\":1,\"parent\":17,\"parse_state\":1032,\"start_byte\":70,\"start_point\":[2,16]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":73,\"end_point\":[2,19],\"error\":false,\"extra\":false,\"field\":\"right\",\"grammar_id\":93,\"grammar_name\":\"integer\",\"has_changes\":false,\"has_error\":false,\"kind\":\"integer\",\"kind_id\":93,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":44608562464,\"next_parse_state\":1091,\"ordinal\":2,\"parent\":17,\"parse_state\":884,\"start_byte\":72,\"start_point\":[2,18]},{\"child_count\":4,\"descendant_count\":7,\"end_byte\":98,\"end_point\":[6,8],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":154,\"grammar_name\":\"class_definition\",\"has_changes\":false,\"has_error\":false,\"kind\":\"class_definition\",\"kind_id\":154,\"missing\":false,\"named\":true,\"named_child_count\":2,\"native_id\":44608566408,\"next_parse_state\":68,\"ordinal\":1,\"parent\":0,\"parse_state\":69,\"start_byte\":76,\"start_point\":[5,0]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":81,\"end_point\":[5,5],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":45,\"grammar_name\":\"class\",\"has_changes\":false,\"has_error\":false,\"kind\":\"class\",\"kind_id\":45,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":44723177984,\"next_parse_state\":0,\"ordinal\":0,\"parent\":21,\"parse_state\":636,\"start_byte\":76,\"start_point\":[5,0]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":88,\"end_point\":[5,12],\"error\":false,\"extra\":false,\"field\":\"name\",\"grammar_id\":1,\"grammar_name\":\"identifier\",\"has_changes\":false,\"has_error\":false,\"kind\":\"identifier\",\"kind_id\":1,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":44723177992,\"next_parse_state\":2098,\"ordinal\":1,\"parent\":21,\"parse_state\":2705,\"start_byte\":82,\"start_point\":[5,6]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":89,\"end_point\":[5,13],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":23,\"grammar_name\":\":\",\"has_changes\":false,\"has_error\":false,\"kind\":\":\",\"kind_id\":23,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":44723178000,\"next_parse_state\":119,\"ordinal\":2,\"parent\":21,\"parse_state\":2098,\"start_byte\":88,\"start_point\":[5,12]},{\"child_count\":1,\"descendant_count\":3,\"end_byte\":98,\"end_point\":[6,8],\"error\":false,\"extra\":false,\"field\":\"body\",\"grammar_id\":160,\"grammar_name\":\"block\",\"has_changes\":false,\"has_error\":false,\"kind\":\"block\",\"kind_id\":160,\"missing\":false,\"named\":true,\"named_child_count\":1,\"native_id\":44723178016,\"next_parse_state\":792,\"ordinal\":3,\"parent\":21,\"parse_state\":7,\"start_byte\":94,\"start_point\":[6,4]},{\"child_count\":1,\"descendant_count\":2,\"end_byte\":98,\"end_point\":[6,8],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":128,\"grammar_name\":\"pass_statement\",\"has_changes\":false,\"has_error\":false,\"kind\":\"pass_statement\",\"kind_id\":128,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":44608561408,\"next_parse_state\":2439,\"ordinal\":0,\"parent\":25,\"parse_state\":7,\"start_byte\":94,\"start_point\":[6,4]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":98,\"end_point\":[6,8],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":19,\"grammar_name\":\"pass\",\"has_changes\":false,\"has_error\":false,\"kind\":\"pass\",\"kind_id\":19,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":44608563616,\"next_parse_state\":2557,\"ordinal\":0,\"parent\":26,\"parse_state\":7,\"start_byte\":94,\"start_point\":[6,4]}],\"ranges\":[{\"end_byte\":4294967295,\"end_point\":[4294967295,4294967295],\"start_byte\":0,\"start_point\":[0,0]}]}}]}"
+              "references/native/9b0a72853c0a0fa3f8324327509376e34346940e86247f1430fb06cd072bdb42.json": "{\"completion\":\"complete\",\"diagnostic\":null,\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload\":[{\"kind\":\"tree_sitter\",\"ordinal\":0,\"payload\":{\"nodes\":[{\"child_count\":2,\"descendant_count\":28,\"end_byte\":99,\"end_point\":[7,0],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":108,\"grammar_name\":\"module\",\"has_changes\":false,\"has_error\":false,\"kind\":\"module\",\"kind_id\":108,\"missing\":false,\"named\":true,\"named_child_count\":2,\"native_id\":32360522720,\"next_parse_state\":0,\"ordinal\":0,\"parent\":null,\"parse_state\":0,\"start_byte\":0,\"start_point\":[0,0]},{\"child_count\":5,\"descendant_count\":20,\"end_byte\":73,\"end_point\":[2,19],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":145,\"grammar_name\":\"function_definition\",\"has_changes\":false,\"has_error\":false,\"kind\":\"function_definition\",\"kind_id\":145,\"missing\":false,\"named\":true,\"named_child_count\":3,\"native_id\":32205261344,\"next_parse_state\":69,\"ordinal\":0,\"parent\":0,\"parse_state\":1,\"start_byte\":0,\"start_point\":[0,0]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":3,\"end_point\":[0,3],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":37,\"grammar_name\":\"def\",\"has_changes\":false,\"has_error\":false,\"kind\":\"def\",\"kind_id\":37,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":32316204416,\"next_parse_state\":2593,\"ordinal\":0,\"parent\":1,\"parse_state\":1,\"start_byte\":0,\"start_point\":[0,0]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":19,\"end_point\":[0,19],\"error\":false,\"extra\":false,\"field\":\"name\",\"grammar_id\":1,\"grammar_name\":\"identifier\",\"has_changes\":false,\"has_error\":false,\"kind\":\"identifier\",\"kind_id\":1,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":32316204424,\"next_parse_state\":2191,\"ordinal\":1,\"parent\":1,\"parse_state\":2593,\"start_byte\":4,\"start_point\":[0,4]},{\"child_count\":3,\"descendant_count\":4,\"end_byte\":25,\"end_point\":[0,25],\"error\":false,\"extra\":false,\"field\":\"parameters\",\"grammar_id\":146,\"grammar_name\":\"parameters\",\"has_changes\":false,\"has_error\":false,\"kind\":\"parameters\",\"kind_id\":146,\"missing\":false,\"named\":true,\"named_child_count\":1,\"native_id\":32316204432,\"next_parse_state\":2571,\"ordinal\":2,\"parent\":1,\"parse_state\":2191,\"start_byte\":19,\"start_point\":[0,19]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":20,\"end_point\":[0,20],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":7,\"grammar_name\":\"(\",\"has_changes\":false,\"has_error\":false,\"kind\":\"(\",\"kind_id\":7,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":32204697184,\"next_parse_state\":1648,\"ordinal\":0,\"parent\":4,\"parse_state\":2191,\"start_byte\":19,\"start_point\":[0,19]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":24,\"end_point\":[0,24],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":1,\"grammar_name\":\"identifier\",\"has_changes\":false,\"has_error\":false,\"kind\":\"identifier\",\"kind_id\":1,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":32205264224,\"next_parse_state\":2184,\"ordinal\":1,\"parent\":4,\"parse_state\":1648,\"start_byte\":20,\"start_point\":[0,20]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":25,\"end_point\":[0,25],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":8,\"grammar_name\":\")\",\"has_changes\":false,\"has_error\":false,\"kind\":\")\",\"kind_id\":8,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":32204697200,\"next_parse_state\":0,\"ordinal\":2,\"parent\":4,\"parse_state\":2184,\"start_byte\":24,\"start_point\":[0,24]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":26,\"end_point\":[0,26],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":23,\"grammar_name\":\":\",\"has_changes\":false,\"has_error\":false,\"kind\":\":\",\"kind_id\":23,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":32316204440,\"next_parse_state\":0,\"ordinal\":3,\"parent\":1,\"parse_state\":2536,\"start_byte\":25,\"start_point\":[0,25]},{\"child_count\":2,\"descendant_count\":12,\"end_byte\":73,\"end_point\":[2,19],\"error\":false,\"extra\":false,\"field\":\"body\",\"grammar_id\":160,\"grammar_name\":\"block\",\"has_changes\":false,\"has_error\":false,\"kind\":\"block\",\"kind_id\":160,\"missing\":false,\"named\":true,\"named_child_count\":2,\"native_id\":32316204456,\"next_parse_state\":724,\"ordinal\":4,\"parent\":1,\"parse_state\":9,\"start_byte\":31,\"start_point\":[1,4]},{\"child_count\":1,\"descendant_count\":5,\"end_byte\":53,\"end_point\":[1,26],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":122,\"grammar_name\":\"expression_statement\",\"has_changes\":false,\"has_error\":false,\"kind\":\"expression_statement\",\"kind_id\":122,\"missing\":false,\"named\":true,\"named_child_count\":1,\"native_id\":32205265760,\"next_parse_state\":2439,\"ordinal\":0,\"parent\":9,\"parse_state\":9,\"start_byte\":31,\"start_point\":[1,4]},{\"child_count\":3,\"descendant_count\":4,\"end_byte\":53,\"end_point\":[1,26],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":231,\"grammar_name\":\"string\",\"has_changes\":false,\"has_error\":false,\"kind\":\"string\",\"kind_id\":231,\"missing\":false,\"named\":true,\"named_child_count\":3,\"native_id\":32205266528,\"next_parse_state\":960,\"ordinal\":0,\"parent\":10,\"parse_state\":9,\"start_byte\":31,\"start_point\":[1,4]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":34,\"end_point\":[1,7],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":104,\"grammar_name\":\"string_start\",\"has_changes\":false,\"has_error\":false,\"kind\":\"string_start\",\"kind_id\":104,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":32204696848,\"next_parse_state\":1682,\"ordinal\":0,\"parent\":11,\"parse_state\":9,\"start_byte\":31,\"start_point\":[1,4]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":50,\"end_point\":[1,23],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":232,\"grammar_name\":\"string_content\",\"has_changes\":false,\"has_error\":false,\"kind\":\"string_content\",\"kind_id\":232,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":32204696856,\"next_parse_state\":1716,\"ordinal\":1,\"parent\":11,\"parse_state\":1682,\"start_byte\":34,\"start_point\":[1,7]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":53,\"end_point\":[1,26],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":107,\"grammar_name\":\"string_end\",\"has_changes\":false,\"has_error\":false,\"kind\":\"string_end\",\"kind_id\":107,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":32204696864,\"next_parse_state\":0,\"ordinal\":2,\"parent\":11,\"parse_state\":1809,\"start_byte\":50,\"start_point\":[1,23]},{\"child_count\":2,\"descendant_count\":6,\"end_byte\":73,\"end_point\":[2,19],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":125,\"grammar_name\":\"return_statement\",\"has_changes\":false,\"has_error\":false,\"kind\":\"return_statement\",\"kind_id\":125,\"missing\":false,\"named\":true,\"named_child_count\":1,\"native_id\":32205259136,\"next_parse_state\":2439,\"ordinal\":1,\"parent\":9,\"parse_state\":71,\"start_byte\":58,\"start_point\":[2,4]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":64,\"end_point\":[2,10],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":16,\"grammar_name\":\"return\",\"has_changes\":false,\"has_error\":false,\"kind\":\"return\",\"kind_id\":16,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":32205270080,\"next_parse_state\":0,\"ordinal\":0,\"parent\":15,\"parse_state\":632,\"start_byte\":58,\"start_point\":[2,4]},{\"child_count\":3,\"descendant_count\":4,\"end_byte\":73,\"end_point\":[2,19],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":191,\"grammar_name\":\"binary_operator\",\"has_changes\":false,\"has_error\":false,\"kind\":\"binary_operator\",\"kind_id\":191,\"missing\":false,\"named\":true,\"named_child_count\":2,\"native_id\":32205272768,\"next_parse_state\":1091,\"ordinal\":1,\"parent\":15,\"parse_state\":397,\"start_byte\":65,\"start_point\":[2,11]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":69,\"end_point\":[2,15],\"error\":false,\"extra\":false,\"field\":\"left\",\"grammar_id\":1,\"grammar_name\":\"identifier\",\"has_changes\":false,\"has_error\":false,\"kind\":\"identifier\",\"kind_id\":1,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":32205269696,\"next_parse_state\":1032,\"ordinal\":0,\"parent\":17,\"parse_state\":397,\"start_byte\":65,\"start_point\":[2,11]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":71,\"end_point\":[2,17],\"error\":false,\"extra\":false,\"field\":\"operator\",\"grammar_id\":11,\"grammar_name\":\"*\",\"has_changes\":false,\"has_error\":false,\"kind\":\"*\",\"kind_id\":11,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":32204696968,\"next_parse_state\":0,\"ordinal\":1,\"parent\":17,\"parse_state\":1032,\"start_byte\":70,\"start_point\":[2,16]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":73,\"end_point\":[2,19],\"error\":false,\"extra\":false,\"field\":\"right\",\"grammar_id\":93,\"grammar_name\":\"integer\",\"has_changes\":false,\"has_error\":false,\"kind\":\"integer\",\"kind_id\":93,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":32205270656,\"next_parse_state\":1091,\"ordinal\":2,\"parent\":17,\"parse_state\":884,\"start_byte\":72,\"start_point\":[2,18]},{\"child_count\":4,\"descendant_count\":7,\"end_byte\":98,\"end_point\":[6,8],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":154,\"grammar_name\":\"class_definition\",\"has_changes\":false,\"has_error\":false,\"kind\":\"class_definition\",\"kind_id\":154,\"missing\":false,\"named\":true,\"named_child_count\":2,\"native_id\":32205261352,\"next_parse_state\":68,\"ordinal\":1,\"parent\":0,\"parse_state\":69,\"start_byte\":76,\"start_point\":[5,0]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":81,\"end_point\":[5,5],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":45,\"grammar_name\":\"class\",\"has_changes\":false,\"has_error\":false,\"kind\":\"class\",\"kind_id\":45,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":32316202880,\"next_parse_state\":0,\"ordinal\":0,\"parent\":21,\"parse_state\":636,\"start_byte\":76,\"start_point\":[5,0]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":88,\"end_point\":[5,12],\"error\":false,\"extra\":false,\"field\":\"name\",\"grammar_id\":1,\"grammar_name\":\"identifier\",\"has_changes\":false,\"has_error\":false,\"kind\":\"identifier\",\"kind_id\":1,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":32316202888,\"next_parse_state\":2098,\"ordinal\":1,\"parent\":21,\"parse_state\":2705,\"start_byte\":82,\"start_point\":[5,6]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":89,\"end_point\":[5,13],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":23,\"grammar_name\":\":\",\"has_changes\":false,\"has_error\":false,\"kind\":\":\",\"kind_id\":23,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":32316202896,\"next_parse_state\":119,\"ordinal\":2,\"parent\":21,\"parse_state\":2098,\"start_byte\":88,\"start_point\":[5,12]},{\"child_count\":1,\"descendant_count\":3,\"end_byte\":98,\"end_point\":[6,8],\"error\":false,\"extra\":false,\"field\":\"body\",\"grammar_id\":160,\"grammar_name\":\"block\",\"has_changes\":false,\"has_error\":false,\"kind\":\"block\",\"kind_id\":160,\"missing\":false,\"named\":true,\"named_child_count\":1,\"native_id\":32316202912,\"next_parse_state\":792,\"ordinal\":3,\"parent\":21,\"parse_state\":7,\"start_byte\":94,\"start_point\":[6,4]},{\"child_count\":1,\"descendant_count\":2,\"end_byte\":98,\"end_point\":[6,8],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":128,\"grammar_name\":\"pass_statement\",\"has_changes\":false,\"has_error\":false,\"kind\":\"pass_statement\",\"kind_id\":128,\"missing\":false,\"named\":true,\"named_child_count\":0,\"native_id\":32205261056,\"next_parse_state\":2439,\"ordinal\":0,\"parent\":25,\"parse_state\":7,\"start_byte\":94,\"start_point\":[6,4]},{\"child_count\":0,\"descendant_count\":1,\"end_byte\":98,\"end_point\":[6,8],\"error\":false,\"extra\":false,\"field\":null,\"grammar_id\":19,\"grammar_name\":\"pass\",\"has_changes\":false,\"has_error\":false,\"kind\":\"pass\",\"kind_id\":19,\"missing\":false,\"named\":false,\"named_child_count\":0,\"native_id\":32205260576,\"next_parse_state\":2557,\"ordinal\":0,\"parent\":26,\"parse_state\":7,\"start_byte\":94,\"start_point\":[6,4]}],\"ranges\":[{\"end_byte\":4294967295,\"end_point\":[4294967295,4294967295],\"start_byte\":0,\"start_point\":[0,0]}]}}]}"
             },
             "okf_version": "0.3",
             "root": "index.md",
@@ -4159,7 +4159,7 @@
         }
       },
       "expect": "failed:invalid_identity",
-      "ms": 3.0,
+      "ms": 1.1,
       "result": {
         "data": {
           "database": "kp-write.lbdb"
@@ -4209,7 +4209,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 18.3,
+      "ms": 5.3,
       "note": "page truncation is reported in pagination, not as incomplete coverage (mcp-operations.md:105)",
       "result": {
         "data": {
@@ -4412,8 +4412,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "4d763c1f5af5052c2e4aad2c0da79fe4",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "5a4da4a70d892fd0ef0944bbc9f84210",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -4441,7 +4441,7 @@
         }
       },
       "expect": "completed",
-      "ms": 26.7,
+      "ms": 3.1,
       "result": {
         "data": {
           "active": true,
@@ -4512,8 +4512,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "61db42da24ef92fef07ece7bc455b312",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "3a74bb3be29cd761a2b2cb68bb3a2df1",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -4542,7 +4542,7 @@
         }
       },
       "expect": "completed",
-      "ms": 10.3,
+      "ms": 3.0,
       "result": {
         "data": {
           "active": true,
@@ -4604,8 +4604,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "e47ff661153f8f536f040b9485f2c37a",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "86653ac772e1b745934e1aa59e6a336f",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -4634,7 +4634,7 @@
         }
       },
       "expect": "completed",
-      "ms": 10.1,
+      "ms": 3.1,
       "result": {
         "data": {
           "active": true,
@@ -4705,8 +4705,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "450dc2c7dfa33e9285ff77c8a580529c",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "c13e1742df57f74b0156102ef0c48908",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -4735,7 +4735,7 @@
         }
       },
       "expect": "completed",
-      "ms": 13.4,
+      "ms": 3.1,
       "result": {
         "data": {
           "active": true,
@@ -4821,8 +4821,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "758c1cfad0263b543601ceef6ff163e1",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "13947a6b6cd337e9fd8aaa971632b13d",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -4851,7 +4851,7 @@
         }
       },
       "expect": "completed",
-      "ms": 8.1,
+      "ms": 3.0,
       "result": {
         "data": {
           "active": true,
@@ -4922,8 +4922,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "a79ae31feccf23a54657ea9b3aad348a",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "8e0b6134c3972ddbb7a49160ef8907cd",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -4971,7 +4971,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.7,
+      "ms": 1.9,
       "note": "33: reads and a healthy maintain left records, touches and relations unchanged",
       "result": {
         "data": {
@@ -5013,7 +5013,7 @@
               "lead_only": 11,
               "verified_source": 1
             },
-            "started_at": "2026-12-09T17:25:13Z",
+            "started_at": "2026-12-09T21:38:30Z",
             "unreported": 12
           },
           "status": {
@@ -5068,7 +5068,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 10.5,
+      "ms": 3.1,
       "note": "34: §3.1 names and lexical values recorded at admission are served by get",
       "result": {
         "data": {
@@ -5192,8 +5192,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "3ef8c5989dee9d983c8a67fac30343e8",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "d51123daddc28b94bc5367d22fe70746",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -5221,7 +5221,7 @@
         "root": "relative/dir"
       },
       "expect": "failed:invalid_input",
-      "ms": 1.9,
+      "ms": 0.4,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -5247,7 +5247,7 @@
         "root": "/nonexistent-jitk-evidence-root"
       },
       "expect": "failed:invalid_input",
-      "ms": 1.4,
+      "ms": 0.4,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -5270,10 +5270,10 @@
       "args": {
         "confirm": true,
         "name": "kp-esc",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/databases"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/databases"
       },
       "expect": "failed:invalid_input",
-      "ms": 1.3,
+      "ms": 0.4,
       "note": "37: a root inside the managed-database area is refused",
       "result": {
         "data": {
@@ -5298,10 +5298,10 @@
         "confirm": true,
         "name": "kp-write",
         "request_id": "evidence-create-1",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5"
       },
       "expect": "failed:operation_conflict",
-      "ms": 3.0,
+      "ms": 0.6,
       "note": "38: same request_id, different payload is rejected (mcp-test-personas.md:51)",
       "result": {
         "data": {
@@ -5445,7 +5445,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 1.9,
+      "ms": 0.4,
       "note": "39: refused creates left no database behind",
       "result": {
         "data": {
@@ -5490,7 +5490,7 @@
         }
       },
       "expect": "failed:unsupported_method",
-      "ms": 1.1,
+      "ms": 0.3,
       "result": {
         "data": {},
         "destination": "ladybug",
@@ -5518,7 +5518,7 @@
         }
       },
       "expect": "unsupported:unsupported_operation",
-      "ms": 1.1,
+      "ms": 0.3,
       "note": "41: scope.partition named and refused as unsupported (mcp-operations.md:11)",
       "result": {
         "data": {},
@@ -5563,7 +5563,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 20.8,
+      "ms": 6.6,
       "result": {
         "data": {
           "answer": {
@@ -5590,8 +5590,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "verified_answer",
-            "event_id": "c084cbb411a704ca06124269d46513a3",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "9fdb85b7fa7442f57a0e12ac0212c923",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -5630,7 +5630,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.3,
+      "ms": 2.3,
       "result": {
         "data": {
           "answer": {
@@ -5657,8 +5657,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "verified_answer",
-            "event_id": "baabcddd3927ffcff3cf19d7a7028a7c",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "a66b41fd5ba31f483b29f7efffc6f1c0",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -5695,7 +5695,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 9.7,
+      "ms": 3.3,
       "note": "44: the exact count equals the full listed population",
       "result": {
         "data": {
@@ -6618,8 +6618,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "ae20be4ded84032d23cda270ac53dfef",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "3c11a98b3dc794d7b0af574dc30b0816",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -6661,7 +6661,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 12.9,
+      "ms": 2.5,
       "note": "45: a truncated list is not the population",
       "result": {
         "data": {
@@ -6719,8 +6719,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "ec1d0e85c01024c75242e44b8c5cbea0",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "46ecedb1da567e71409d7f770ddc7f6c",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -6758,7 +6758,7 @@
         }
       ],
       "expect": "failed:invalid_input",
-      "ms": 1.8,
+      "ms": 0.3,
       "note": "R2: an unknown kind is refused naming the requested kind and the supported kinds",
       "result": {
         "data": {},
@@ -6790,7 +6790,7 @@
         }
       },
       "expect": "failed:invalid_scope",
-      "ms": 2.8,
+      "ms": 0.4,
       "result": {
         "data": {},
         "destination": "ladybug",
@@ -6818,7 +6818,7 @@
         }
       },
       "expect": "completed",
-      "ms": 6.7,
+      "ms": 2.4,
       "note": "48: a lib.rs position",
       "result": {
         "data": {
@@ -6897,8 +6897,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "a5c061b73dc872475e8427e0539445b6",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "59f65952886976ad2b7cc635f0406ff0",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -6921,7 +6921,7 @@
     {
       "args": {
         "fs": "append",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals/lib.rs",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals/lib.rs",
         "text": "\n// changed after admission\n"
       },
       "expect": "completed",
@@ -6930,7 +6930,7 @@
         "data": {
           "fs": {
             "fs": "append",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals/lib.rs",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals/lib.rs",
             "text": "\n// changed after admission\n"
           }
         },
@@ -6946,7 +6946,7 @@
         }
       },
       "expect": "completed",
-      "ms": 7.8,
+      "ms": 3.2,
       "note": "50: §4 changed original: the record is still served",
       "result": {
         "data": {
@@ -7094,8 +7094,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "3bcd194bf875d99eca06acd01664ba45",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "ec98a249f57356e9138302b9e318b5a9",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -7124,7 +7124,7 @@
         }
       },
       "expect": "failed:source_changed",
-      "ms": 3.2,
+      "ms": 1.3,
       "result": {
         "data": {
           "database": "kp-write.lbdb"
@@ -7162,7 +7162,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 23.5,
+      "ms": 11.6,
       "result": {
         "data": {
           "coverage": {
@@ -7201,18 +7201,18 @@
     },
     {
       "args": {
-        "from": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals/tool.py",
+        "from": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals/tool.py",
         "fs": "move",
-        "to": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals/moved-tool.py"
+        "to": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals/moved-tool.py"
       },
       "expect": "completed",
       "ms": 0.0,
       "result": {
         "data": {
           "fs": {
-            "from": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals/tool.py",
+            "from": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals/tool.py",
             "fs": "move",
-            "to": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals/moved-tool.py"
+            "to": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals/moved-tool.py"
           }
         },
         "outcome": "completed"
@@ -7227,7 +7227,7 @@
         }
       },
       "expect": "completed",
-      "ms": 10.7,
+      "ms": 3.3,
       "note": "54: §4 moved original: the record is still served",
       "result": {
         "data": {
@@ -7351,8 +7351,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "790733cd47adf842cc2ba7f553b10d40",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "d4b67c1b75e7671fff1f9705cd6d04d1",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -7381,7 +7381,7 @@
         }
       },
       "expect": "failed:source_inaccessible",
-      "ms": 4.5,
+      "ms": 1.3,
       "result": {
         "data": {
           "database": "kp-write.lbdb"
@@ -7431,7 +7431,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 23.8,
+      "ms": 11.4,
       "note": "56: a moved original is unchecked coverage, not proof of a defect (lifecycle.md:116): partial, valid:false, limitation names the source",
       "result": {
         "data": {
@@ -7469,7 +7469,7 @@
         }
       },
       "expect": "completed",
-      "ms": 6.1,
+      "ms": 2.0,
       "result": {
         "data": {
           "context": {
@@ -8043,8 +8043,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "4d201bde24b67315333c733ab57baf2e",
-            "observed_at": "2026-12-09T17:25:13Z",
+            "event_id": "91414cf6ce0e99a835a1437b3c5c18a6",
+            "observed_at": "2026-12-09T21:38:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -8067,7 +8067,7 @@
     {
       "args": {
         "fs": "delete",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals/guide.md"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals/guide.md"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -8075,7 +8075,7 @@
         "data": {
           "fs": {
             "fs": "delete",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals/guide.md"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals/guide.md"
           }
         },
         "outcome": "completed"
@@ -8090,7 +8090,7 @@
         }
       },
       "expect": "failed:source_inaccessible",
-      "ms": 6.6,
+      "ms": 1.3,
       "note": "59: §4 missing original",
       "result": {
         "data": {
@@ -8120,7 +8120,7 @@
         }
       },
       "expect": "completed",
-      "ms": 30.4,
+      "ms": 2.0,
       "note": "60: status before a real change",
       "result": {
         "data": {
@@ -8164,7 +8164,7 @@
               "verified_answer": 2,
               "verified_source": 1
             },
-            "started_at": "2026-12-09T17:25:13Z",
+            "started_at": "2026-12-09T21:38:30Z",
             "unreported": 21
           },
           "status": {
@@ -8213,7 +8213,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 61.7,
+      "ms": 37.3,
       "result": {
         "data": {
           "database": "kp-write.lbdb",
@@ -8283,7 +8283,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.5,
+      "ms": 1.9,
       "note": "62: fresh status reflects the change, not a cached receipt (requirements.md:83)",
       "result": {
         "data": {
@@ -8327,7 +8327,7 @@
               "verified_answer": 2,
               "verified_source": 1
             },
-            "started_at": "2026-12-09T17:25:13Z",
+            "started_at": "2026-12-09T21:38:30Z",
             "unreported": 21
           },
           "status": {
@@ -8369,7 +8369,7 @@
         }
       },
       "expect": "completed",
-      "ms": 34.3,
+      "ms": 17.3,
       "note": "63: default fresh audit after the change",
       "result": {
         "data": {
@@ -8421,7 +8421,7 @@
                 "missing": 0,
                 "unsupported": 0
               },
-              "checked_at_unix": 1796837113,
+              "checked_at_unix": 1796852310,
               "checks": {
                 "edge_endpoint_inactive": 0,
                 "edge_version_stale": 0,
@@ -8440,7 +8440,7 @@
                 "semantic_space_missing": 0,
                 "touch_record_missing": 0
               },
-              "elapsed_ms": 31,
+              "elapsed_ms": 16,
               "mode": "live audit; no writes; no touches consumed",
               "scope": {
                 "project": "kp-write"
@@ -8473,7 +8473,7 @@
         }
       },
       "expect": "failed:invalid_identity",
-      "ms": 22.9,
+      "ms": 8.6,
       "note": "64: a mixed valid+unknown list fails as a whole",
       "result": {
         "data": {
@@ -8510,7 +8510,7 @@
         }
       ],
       "expect": "failed:invalid_input",
-      "ms": 1.5,
+      "ms": 0.3,
       "note": "A1: an unknown key never widens a scan to the whole root",
       "result": {
         "data": {},
@@ -8535,7 +8535,7 @@
         "confirm": true,
         "name": "kp-write-b",
         "request_id": "evidence-create-1",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals"
       },
       "asserts": [
         {
@@ -8545,7 +8545,7 @@
         }
       ],
       "expect": "failed:operation_conflict",
-      "ms": 2.5,
+      "ms": 0.7,
       "note": "M1: the same request_id with another name is refused; no second database",
       "result": {
         "data": {
@@ -8596,7 +8596,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 1.9,
+      "ms": 0.5,
       "note": "M1: nothing was created",
       "result": {
         "data": {
@@ -8640,7 +8640,7 @@
         }
       },
       "expect": "no_op",
-      "ms": 18.2,
+      "ms": 9.3,
       "note": "M2: first use of a scan request_id",
       "result": {
         "data": {
@@ -8700,7 +8700,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 3.0,
+      "ms": 0.7,
       "note": "M2: replay returns the recorded result",
       "result": {
         "data": {
@@ -8761,7 +8761,7 @@
         ]
       },
       "expect": "failed:operation_conflict",
-      "ms": 2.5,
+      "ms": 0.6,
       "note": "M2: same request_id, different payload",
       "result": {
         "data": {
@@ -8795,7 +8795,7 @@
         }
       },
       "expect": "failed:operation_conflict",
-      "ms": 2.5,
+      "ms": 0.6,
       "note": "M2: same request_id, different operation",
       "result": {
         "data": {
@@ -8833,12 +8833,12 @@
       "asserts": [
         {
           "assert": "errors.0.message ~ \"native_create_database_ladybug\"",
-          "got": "Source escapes bound project: / is outside this database's source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals. Place the file under that root, or create a database for its folder with native_create_database_ladybug {name, root: <folder>, confirm: true}",
+          "got": "Source escapes bound project: / is outside this database's source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals. Place the file under that root, or create a database for its folder with native_create_database_ladybug {name, root: <folder>, confirm: true}",
           "ok": true
         }
       ],
       "expect": "failed:invalid_scope",
-      "ms": 2.0,
+      "ms": 0.5,
       "note": "M5: names the root and the safe next step",
       "result": {
         "data": {
@@ -8848,7 +8848,7 @@
         "errors": [
           {
             "code": "invalid_scope",
-            "message": "Source escapes bound project: / is outside this database's source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp312v1vpr/originals. Place the file under that root, or create a database for its folder with native_create_database_ladybug {name, root: <folder>, confirm: true}"
+            "message": "Source escapes bound project: / is outside this database's source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmprwd10kl5/originals. Place the file under that root, or create a database for its folder with native_create_database_ladybug {name, root: <folder>, confirm: true}"
           }
         ],
         "operation": "scan",
@@ -8873,7 +8873,7 @@
         }
       ],
       "expect": "failed:duplicate_conflict",
-      "ms": 1.0,
+      "ms": 0.3,
       "note": "A8: names the database the name matched",
       "result": {
         "data": {
@@ -8901,7 +8901,7 @@
         }
       },
       "expect": "completed",
-      "ms": 8.3,
+      "ms": 2.8,
       "note": "#17: the second database before",
       "result": {
         "data": {
@@ -8945,7 +8945,7 @@
               "verified_answer": 2,
               "verified_source": 1
             },
-            "started_at": "2026-12-09T17:25:13Z",
+            "started_at": "2026-12-09T21:38:30Z",
             "unreported": 21
           },
           "status": {
@@ -8988,7 +8988,7 @@
         }
       },
       "expect": "completed",
-      "ms": 130.8,
+      "ms": 63.3,
       "note": "#17: first use of a request_id, against kp-write",
       "result": {
         "data": {
@@ -9356,7 +9356,7 @@
         }
       ],
       "expect": "failed:operation_conflict",
-      "ms": 5.2,
+      "ms": 1.5,
       "note": "#17: the same request_id against another project is a different request; nothing runs there (mcp-operations.md:13)",
       "result": {
         "data": {
@@ -9414,7 +9414,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.9,
+      "ms": 2.2,
       "note": "#17: the second database's knowledge is unchanged (record, touch and relation counts); its storage grows only by the owner's request registry, which lives in this anchor database",
       "result": {
         "data": {
@@ -9458,7 +9458,7 @@
               "verified_answer": 2,
               "verified_source": 1
             },
-            "started_at": "2026-12-09T17:25:13Z",
+            "started_at": "2026-12-09T21:38:30Z",
             "unreported": 21
           },
           "status": {
@@ -9496,7 +9496,8 @@
   ],
   "client": {
     "elicitation_capability": true,
-    "owner": "stdio"
+    "owner": "stdio",
+    "protocol_version": "2025-11-25"
   },
   "tools": [
     "answer_ladybug",
@@ -9532,8 +9533,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "e9c613e07ade7286f362ec062a5296e519344898",
-    "binary_sha256": "7cbe61406e9b8e8bb5342b91e165a499fe625652c2143ca4fb9333d416e23a29",
+    "commit": "c5dee0c9fc145d04695d6a3fa5fe1e430a6c4963",
+    "binary_sha256": "fd2b55651b25c6d0c2699429f831f80d264d7a71b1fb5bbe988599d2335b3d13",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-write/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
