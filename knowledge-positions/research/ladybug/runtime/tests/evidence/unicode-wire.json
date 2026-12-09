@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-uni",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl81tq7p9/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpj3uo9f5e/originals"
       },
       "expect": "completed",
-      "ms": 200.7,
+      "ms": 161.3,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl81tq7p9/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpj3uo9f5e/originals"
           }
         },
         "destination": "ladybug",
@@ -44,7 +44,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 92.1,
+      "ms": 101.3,
       "result": {
         "data": {
           "database": "kp-uni.lbdb",
@@ -106,7 +106,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 41.9,
+      "ms": 41.3,
       "note": "Combining sits after ZWJ emoji and flags on the same paragraph: all 4 holders found (the grapheme-cut build found 3)",
       "result": {
         "data": {
@@ -278,8 +278,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "d152bb9182d960fe3cd3c94a615c04ac",
-            "observed_at": "2026-12-09T22:00:51Z",
+            "event_id": "c7baa2357c4aee8c72bf82b57aabd97c",
+            "observed_at": "2026-12-09T22:15:39Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -322,7 +322,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.5,
+      "ms": 6.9,
       "note": "Recorded value equals the original bytes 130..364 of unicode.md, cut by code point",
       "result": {
         "data": {
@@ -381,8 +381,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "d0b9b5f6950b200035765e631ba158f0",
-            "observed_at": "2026-12-09T22:00:51Z",
+            "event_id": "f608aa14791283bf578efbfebe430782",
+            "observed_at": "2026-12-09T22:15:39Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -422,7 +422,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.5,
+      "ms": 6.1,
       "result": {
         "data": {
           "context": {
@@ -593,8 +593,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "0a621e8388643095492718d530786b8e",
-            "observed_at": "2026-12-09T22:00:51Z",
+            "event_id": "c19706ed6e369667c642caa7ece014de",
+            "observed_at": "2026-12-09T22:15:39Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -633,7 +633,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 15.1,
+      "ms": 13.7,
       "result": {
         "data": {
           "answer": {
@@ -660,8 +660,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "verified_answer",
-            "event_id": "cec78817e5fc08745c55aa2369da794f",
-            "observed_at": "2026-12-09T22:00:51Z",
+            "event_id": "35a19510aeecfede7a4a04f73991afad",
+            "observed_at": "2026-12-09T22:15:39Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -695,7 +695,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 278.4,
+      "ms": 263.8,
       "result": {
         "data": {
           "database": "kp-uni.lbdb",
@@ -1266,7 +1266,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.4,
+      "ms": 3.5,
       "result": {
         "data": {
           "context": {
@@ -2770,8 +2770,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "1e7806f71dfa8fb249fbef71ade24a49",
-            "observed_at": "2026-12-09T22:00:51Z",
+            "event_id": "9c8443190d01dfc72b7ad0b8721d8a5a",
+            "observed_at": "2026-12-09T22:15:40Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2810,7 +2810,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.5,
+      "ms": 5.0,
       "note": "similarity candidates read code-point spans; the paragraph after ZWJ emoji and flags is a candidate",
       "result": {
         "data": {
@@ -2889,8 +2889,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "f8b5b3ffb1a015bc18c266182b62f2bf",
-            "observed_at": "2026-12-09T22:00:51Z",
+            "event_id": "5b628fddc2c7ba04f05c17133f68d21c",
+            "observed_at": "2026-12-09T22:15:40Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2950,8 +2950,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "5569659e623308729db5d1ec130b21d8f3a3a48c",
-    "binary_sha256": "07a8931fafbcc5375f8d7294f5e596925b15bfae00d706cd906d7db9b20661d6",
+    "commit": "355f80fde05dd96313e42fdd827bc375544c8bb0",
+    "binary_sha256": "06ba958865960e83aadef85ffc7396f8154989e143e51950706cfd3eb859559e",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-unicode/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

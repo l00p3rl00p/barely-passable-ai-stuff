@@ -8,14 +8,14 @@
         }
       },
       "expect": "completed",
-      "ms": 154.4,
+      "ms": 148.2,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "726835ff57957f44b1e84e8dca9a373d",
-            "observed_at": "2026-12-09T22:00:44Z",
+            "event_id": "a4ff1fc2ef4945196d8fd22a6f333016",
+            "observed_at": "2026-12-09T22:15:32Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source": {
@@ -64,7 +64,7 @@
         }
       },
       "expect": "failed:invalid_identity",
-      "ms": 1.6,
+      "ms": 1.2,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -93,7 +93,7 @@
         }
       },
       "expect": "completed",
-      "ms": 10.3,
+      "ms": 9.7,
       "result": {
         "data": {
           "active": true,
@@ -164,8 +164,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "f2321033b8e2d06b5a538060bc4feb02",
-            "observed_at": "2026-12-09T22:00:44Z",
+            "event_id": "f79e5ba957f650e75a47a8c4109a45c0",
+            "observed_at": "2026-12-09T22:15:32Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -218,8 +218,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "5569659e623308729db5d1ec130b21d8f3a3a48c",
-    "binary_sha256": "07a8931fafbcc5375f8d7294f5e596925b15bfae00d706cd906d7db9b20661d6",
+    "commit": "355f80fde05dd96313e42fdd827bc375544c8bb0",
+    "binary_sha256": "06ba958865960e83aadef85ffc7396f8154989e143e51950706cfd3eb859559e",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-resolve/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
