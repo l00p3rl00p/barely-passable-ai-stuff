@@ -374,6 +374,9 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
                 let _g = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
                 // Another call may have used this request_id while the human was asked.
                 if let Some(rq) = rq { if let Some(answer) = self.registry_check(op, &anchor, a, rq) { return answer } }
+                // The deletion waits for any running native write (including the touch-1 worker)
+                // and holds the same writer lock while the database is removed.
+                let _w = crate::touch1::writer();
                 let env = match self.ws.delete_execute(plan) {
                     Ok((outcome, data)) => self.envelope(Some(&anchor), op, J::Null, outcome, data, json!([])),
                     Err(f) if f.code == "approval_declined" => blocked(f.code, f.message, json!("ask again; the new file needs its own approval")),
