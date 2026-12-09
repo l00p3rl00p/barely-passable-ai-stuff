@@ -160,6 +160,8 @@ pub(crate) fn observation(db: &Db, id: &str, key: &str, version: &str, raw: Opti
 /// Per-source derived context: unit native values and names (admission units), Markdown
 /// groups, text-output flag and, for reference storage, the verified original.
 struct Ctx { units: HashMap<String, J>, names: HashMap<String, String>, groups: HashMap<String, String>,
+    /// Office block grouping (crate::native_text::office_groups): member unit -> (block unit, evidence).
+    office: HashMap<String, (String, J)>,
     text_output: bool, raw: Option<Vec<u8>> }
 
 fn context(obs: &J, raw: Option<Vec<u8>>) -> Ctx {
@@ -202,7 +204,7 @@ fn context(obs: &J, raw: Option<Vec<u8>>) -> Ctx {
         }
     }
     let groups = groups.into_iter().filter(|(_, p)| matched.contains(p)).map(|(m, p)| (format!("{m}/event"), format!("{p}/event"))).collect();
-    Ctx { units, names, groups, text_output: has_text && parser != "opaque", raw }
+    Ctx { units, names, groups, office: crate::native_text::office_groups(obs), text_output: has_text && parser != "opaque", raw }
 }
 
 /// deterministic_enrichment.vector_candidate over recorded values.
@@ -316,7 +318,9 @@ fn record(known: bool, input_sha: &str, prior: &[String], edge_key: Option<&str>
 
 /// Derived per-item delta (computed values only; all writes are native statements).
 struct Delta { id: String, digest: String, prior: Vec<String>, touch: i64, group: Option<(String, i64, i64)>, vec: Option<Vec<f64>>, ki_sha: String,
-    ngram: Option<Vec<f64>>, sem: Option<Vec<f64>> }
+    ngram: Option<Vec<f64>>, sem: Option<Vec<f64>>,
+    /// Office block part_of: (target id, edge key = sha256 of the canonical edge JSON, evidence).
+    office: Option<(String, String, J)> }
 
 /// Native writes for one batch, all in one transaction: commit or roll back together.
 fn write(db: &Db, deltas: &[Delta], model_space: &Option<String>) -> Result<HashMap<String, String>, Fault> {
@@ -343,6 +347,24 @@ fn write(db: &Db, deltas: &[Delta], model_space: &Option<String>) -> Result<Hash
             RETURN a.id, k"), vec![("rows", Value::List(ty, edges.clone()))]).map_err(|e| native(format!("edges: {e}")))?;
         edged = rows.iter().filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string()))).collect();
         if edged.len() != edges.len() { return Err(fault("unresolved_group_target", "a recorded group target is not an active position of the same source version")) }
+    }
+    // Office block groups (native_text::office_groups): target id and edge key computed in Rust
+    // from the canonical edge JSON (the part name is free text); one set-based MERGE per batch.
+    let office: Vec<Value> = deltas.iter().filter_map(|d| d.office.as_ref().map(|(t, k, ev)| Value::Struct(vec![
+        ("subject".into(), s(&d.id)), ("target".into(), s(t)), ("k".into(), s(k)),
+        ("d".into(), crate::admit::value_list(crate::admit::encode(&json!({"evidence": ev}), None)))]))).collect();
+    if !office.is_empty() {
+        checkpoint("office_edges")?;
+        let ty = LogicalType::Struct { fields: vec![("subject".into(), LogicalType::String), ("target".into(), LogicalType::String), ("k".into(), LogicalType::String), ("d".into(), record_type())] };
+        let rows = tx.q("UNWIND $rows AS row
+            MATCH (a:JItem {id:row.subject}), (b:JItem {id:row.target})
+            WHERE a.active=true AND b.active=true AND b.sourceKey=a.sourceKey AND b.version=a.version AND b.kind='office_xml_node' AND b.id<>a.id
+            MERGE (a)-[e:JEdge {edgeKey:row.k}]->(b)
+            SET e.predicate='part_of', e.origin='deterministic-enrichment', e.qualification='derived', e.ordinal=CAST(NULL AS INT64),
+                e.childKey=CAST(NULL AS STRING), e.sourceVersion=a.version, e.data=row.d
+            RETURN a.id, row.k", vec![("rows", Value::List(ty, office.clone()))]).map_err(|e| native(format!("office_edges: {e}")))?;
+        if rows.len() != office.len() { return Err(fault("unresolved_group_target", "a recorded Office block target is not an active position of the same source version")) }
+        edged.extend(rows.iter().filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string()))));
     }
     // Vectors (legacy lexical, n-gram, semantic): one UNWIND each for rows that have one.
     for (col, dim, pick) in [("vec", 512, 0usize), ("ngramVec", 512, 1), ("semanticVec", 256, 2)] {
@@ -406,7 +428,7 @@ fn source_keys(a: &J) -> Result<Option<Vec<String>>, Fault> {
 
 /// Derive one source's deltas, validating every item against the verified observation
 /// (Worker.step): span digest, recorded author evidence, integrity. Err = whole source withheld.
-fn derive(c: &Ctx, items: &[&Item], model_space: &Option<String>, statuses: &mut Vec<(String, &'static str, &'static str)>) -> Result<Vec<Delta>, &'static str> {
+fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String>, statuses: &mut Vec<(String, &'static str, &'static str)>) -> Result<Vec<Delta>, &'static str> {
     let mut out = vec![];
     for it in items {
         if !it.intact || (it.touch == 0 && !it.fresh) { return Err("corrupt_record") }
@@ -440,11 +462,21 @@ fn derive(c: &Ctx, items: &[&Item], model_space: &Option<String>, statuses: &mut
         let group = if it.touch == 0 && it.kind == "markdown_event" {
             c.groups.get(&it.unit).map(|p| (p.clone(), p.split('/').next().unwrap_or("0").parse().unwrap_or(0), it.unit.split('/').next().unwrap_or("0").parse().unwrap_or(0)))
         } else { None };
+        // Office block grouping (lifecycle.md Block grouping): the nearest enclosing native block.
+        let office = if it.touch == 0 && it.kind == "office_xml_node" {
+            c.office.get(&it.unit).map(|(block, ev)| {
+                let target = text::identity(authority, &it.key, &it.version, "office_xml_node", block);
+                let mut ev = ev.clone();
+                ev["source_version"] = json!(it.version);
+                let edge = json!({"evidence": ev, "origin": "deterministic-enrichment", "predicate": "part_of", "qualification": "derived", "subject": it.id, "target": target});
+                (target, text::sha_hex(dump(&edge).as_bytes()), ev)
+            })
+        } else { None };
         let vec = if it.touch == 0 && cand { text::lexical_vector(&ki) } else { None };
         let (ngram, sem) = if cand && profile_input.len() <= MAX_PROFILE_BYTES {
             (text::ngram_vector(profile_input), if model_space.is_some() { crate::similarity::semantic_query(profile_input).ok().flatten().map(|x| x.1.iter().map(|v| *v as f64).collect()) } else { None })
         } else { (None, None) };
-        out.push(Delta { id: it.id.clone(), digest: it.digest.clone(), prior: it.prior_keys.clone(), touch: it.touch, group, vec, ki_sha: text::sha_hex(ki.as_bytes()), ngram, sem });
+        out.push(Delta { id: it.id.clone(), digest: it.digest.clone(), prior: it.prior_keys.clone(), touch: it.touch, group, vec, ki_sha: text::sha_hex(ki.as_bytes()), ngram, sem, office });
     }
     Ok(out)
 }
@@ -510,7 +542,7 @@ pub fn enrich_deterministic(db: &Db, a: &J) -> Done {
                 Err(code) => Err(*code),
                 Ok(c) => if !complete(db, items[0], c.units.len())? { Err("incomplete_admission") } else {
                     office |= items.iter().any(|i| i.kind == "office_xml_node");
-                    derive(c, &items, &model_space, &mut statuses)
+                    derive(&db.authority, c, &items, &model_space, &mut statuses)
                 },
             };
             match derived {
@@ -544,7 +576,7 @@ pub fn enrich_deterministic(db: &Db, a: &J) -> Done {
     let failed_positions: usize = failures.iter().map(|f| f["positions"].as_u64().unwrap_or(0) as usize).sum();
     if deferred > 0 { limitations.push(format!("original acquisition bound ({MAX_FETCHES} per call) reached; {deferred} selected positions of further reference sources deferred, call again")) }
     if more && deferred == 0 { limitations.push(format!("bounded call: {MAX_BATCHES} batches of {BATCH}; pending positions remain, call again")) }
-    if office { limitations.push("office XML: admitted native hierarchy (observed contains edges) reused; no additional text-container shortcut grouping (optional per SDF lifecycle Block grouping)".into()) }
+    if office { limitations.push("office XML: native contains edges reused; part_of shortcuts to the nearest paragraph/string, cell, row, table, sheet or slide block (rule office-block-v1); other parts are not grouped".into()) }
     if model_space.is_none() { limitations.push("semantic model unavailable; semantic profiles not derived (configure pinned local artifact)".into()) }
     if affected + no_op > results.len() { limitations.push(format!("results listed for the first {RESULT_CAP} positions only")) }
     let outcome = if !failures.is_empty() || more { "partial" } else if affected > 0 { "completed" } else { "no_op" };

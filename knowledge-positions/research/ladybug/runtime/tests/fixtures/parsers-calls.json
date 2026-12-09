@@ -155,6 +155,86 @@
     "data.source.text ~ \"PDF page about retrieval\"",
     "data.source.span.page == 1"
    ]
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "sources": [
+     "report.docx",
+     "deck.pptx",
+     "sheet.xlsx"
+    ]
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.affected == 9",
+    "data.receipt.failures == []",
+    "data.receipt.limitations ~ \"office-block-v1\""
+   ],
+   "note": "item 4: touch-1 Office block grouping (lifecycle.md:100-102): 3 docx + 4 pptx + 2 xlsx members get part_of to their nearest native block, in one set-based MERGE per batch"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "sources": [
+     "report.docx",
+     "deck.pptx",
+     "sheet.xlsx"
+    ]
+   },
+   "expect": "no_op",
+   "assert": [
+    "data.receipt.affected == 0"
+   ],
+   "note": "rerun changes nothing (no duplicate edges)"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${3:data.results.0.id}",
+    "filters": {
+     "direction": "incoming",
+     "relation_types": [
+      "part_of"
+     ]
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data ~ \"office-block-v1\"",
+    "len(data.edges) == 3"
+   ],
+   "note": "the docx w:p paragraph has its run, text run and text node as part_of members"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${4:data.results.0.id}",
+    "filters": {
+     "direction": "outgoing",
+     "relation_types": [
+      "part_of"
+     ]
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.edges.0.evidence.block == \"slide\"",
+    "len(data.edges) == 1"
+   ],
+   "note": "the pptx a:p paragraph is part_of its p:sld slide"
   }
  ]
 }
