@@ -1,0 +1,272 @@
+{
+  "calls": [
+    {
+      "args": {},
+      "expect": "completed",
+      "ms": 207.3,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "databases": [
+              {
+                "authority": "jitk-a2a",
+                "availability": "available",
+                "database": "jitk-a2a.lbdb",
+                "default": false,
+                "name": "jitk-a2a",
+                "role": "anchor"
+              }
+            ],
+            "routing": "scope.project selects one database explicitly; no implicit cross-project search"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_list_databases",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_list_databases_ladybug"
+    },
+    {
+      "args": {
+        "confirm": true,
+        "name": "kp-del",
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpj0pgaxyn/originals"
+      },
+      "expect": "completed",
+      "ms": 193.4,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "authority": "kp-del",
+            "created": true,
+            "database": "kp-del.lbdb",
+            "default_changed": false,
+            "name": "kp-del",
+            "next": "select it with scope.project; admit sources with scan",
+            "request_id": null,
+            "reused_retained_sources": false,
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpj0pgaxyn/originals"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_create_database",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_create_database_ladybug"
+    },
+    {
+      "args": {
+        "name": "kp-del",
+        "request_id": "del-http"
+      },
+      "asserts": [
+        {
+          "assert": "errors.0.message ~ \"stateless HTTP\"",
+          "got": "Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); this owner serves stateless HTTP, which cannot send the approval prompt to the client. Nothing was deleted.",
+          "ok": true
+        },
+        {
+          "assert": "errors.0.message ~ \"direct stdio connection\"",
+          "got": "Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); this owner serves stateless HTTP, which cannot send the approval prompt to the client. Nothing was deleted.",
+          "ok": true
+        },
+        {
+          "assert": "elicitation == null",
+          "got": null,
+          "ok": true
+        }
+      ],
+      "elicit": {
+        "action": "accept",
+        "content": {
+          "choice": "delete",
+          "confirm_name": "kp-del"
+        }
+      },
+      "elicitation": null,
+      "expect": "blocked:approval_unavailable",
+      "ms": 69.5,
+      "note": "the client declares elicitation, but the stateless HTTP owner cannot send it a prompt: fail closed, no bypass",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "approval_unavailable",
+            "message": "Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); this owner serves stateless HTTP, which cannot send the approval prompt to the client. Nothing was deleted."
+          }
+        ],
+        "operation": "native_delete_database",
+        "operation_id": null,
+        "outcome": "blocked",
+        "scope": null
+      },
+      "tool": "native_delete_database_ladybug"
+    },
+    {
+      "args": {},
+      "asserts": [
+        {
+          "assert": "data.receipt.databases ~ \"kp-del\"",
+          "got": [
+            {
+              "authority": "jitk-a2a",
+              "availability": "available",
+              "database": "jitk-a2a.lbdb",
+              "default": false,
+              "name": "jitk-a2a",
+              "role": "anchor"
+            },
+            {
+              "authority": "kp-del",
+              "availability": "available",
+              "database": "kp-del.lbdb",
+              "default": false,
+              "name": "kp-del"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 50.6,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "databases": [
+              {
+                "authority": "jitk-a2a",
+                "availability": "available",
+                "database": "jitk-a2a.lbdb",
+                "default": false,
+                "name": "jitk-a2a",
+                "role": "anchor"
+              },
+              {
+                "authority": "kp-del",
+                "availability": "available",
+                "database": "kp-del.lbdb",
+                "default": false,
+                "name": "kp-del"
+              }
+            ],
+            "routing": "scope.project selects one database explicitly; no implicit cross-project search"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_list_databases",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_list_databases_ladybug"
+    },
+    {
+      "args": {
+        "name": "kp-del",
+        "request_id": "del-http"
+      },
+      "expect": "blocked:approval_unavailable",
+      "ms": 59.1,
+      "note": "a blocked result is never recorded: the same request_id is refused again, not replayed as no_op",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "approval_unavailable",
+            "message": "Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); this owner serves stateless HTTP, which cannot send the approval prompt to the client. Nothing was deleted."
+          }
+        ],
+        "operation": "native_delete_database",
+        "operation_id": null,
+        "outcome": "blocked",
+        "scope": null
+      },
+      "tool": "native_delete_database_ladybug"
+    },
+    {
+      "args": {
+        "name": "jitk-a2a"
+      },
+      "expect": "failed:invalid_scope",
+      "ms": 2.6,
+      "note": "anchor refused on the HTTP owner too",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_scope",
+            "message": "jitk-a2a is this owner's own (anchor) or the default database; it cannot be deleted while it serves. Nothing changed"
+          }
+        ],
+        "operation": "native_delete_database",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": null
+      },
+      "tool": "native_delete_database_ladybug"
+    }
+  ],
+  "client": {
+    "elicitation_capability": true,
+    "owner": "shared-service"
+  },
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_deterministic_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "import_okf_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_delete_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "rescan_ladybug",
+    "reset_all_ladybug",
+    "reset_enrichment_ladybug",
+    "reset_knowledge_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "scan_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "31d8f9ec6e3282fc789a6f1e9f7c42fac5877371",
+    "binary_sha256": "e10805bc6e79a75e2c1a34a2b41f65ecfb5332dea3ec9a888d7b4fcb66220c51",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-delete-http/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

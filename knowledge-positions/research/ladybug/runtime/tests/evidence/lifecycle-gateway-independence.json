@@ -1,5 +1,5 @@
 {
-  "port": 49859,
+  "port": 52309,
   "source_database": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-lifecycle/jitk-a2a.lbdb",
   "binary": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-target/release/jitk-ladybug",
   "steps": [
@@ -10,47 +10,47 @@
         "version": "0.7.0-alpha.1"
       },
       "step": "initialize",
-      "t": 1909965.055
+      "t": 1912075.047
     },
     {
       "ok": true,
       "reply": "{'jsonrpc': '2.0', 'id': 2, 'result': {'content': [{'type': 'text', 'text': '{\"operation\":\"status\",\"destination\":\"ladybug\",\"scope\":{\"project\":\"jitk-a2a\"},\"outcome\":\"completed\",\"data\":{\"status\":{\"mode\":\"summary\",\"health\":\"not_audited\",\"service\":\"available\",\"records\":{\"total\":23222,\"active\":23222,\"by_",
       "step": "status_before",
-      "t": 1909965.115
+      "t": 1912075.161
     },
     {
       "refused": true,
-      "seconds": 0.001,
+      "seconds": 0.0,
       "prompt": true,
       "error": {
         "code": -32000,
-        "message": "JITK owner temporarily unavailable on 127.0.0.1:49859 (HTTP 503); retry shortly"
+        "message": "JITK owner temporarily unavailable on 127.0.0.1:52309 (HTTP 503); retry shortly"
       },
       "step": "new_request_during_drain",
-      "t": 1909966.116
+      "t": 1912076.165
     },
     {
       "exit_code": 0,
-      "exit_seconds": 10.051,
+      "exit_seconds": 10.095,
       "within_drain": true,
       "step": "sigterm_with_open_connection",
-      "t": 1909975.166
+      "t": 1912085.257
     },
     {
       "proxy_alive": true,
       "error": {
         "code": -32000,
-        "message": "JITK owner temporarily unavailable on 127.0.0.1:49859 (not listening); retry shortly"
+        "message": "JITK owner temporarily unavailable on 127.0.0.1:52309 (not listening); retry shortly"
       },
       "step": "call_while_owner_down",
-      "t": 1909975.194
+      "t": 1912085.266
     },
     {
-      "same_proxy_pid": 94376,
+      "same_proxy_pid": 72942,
       "ok": true,
       "reply": "{'jsonrpc': '2.0', 'id': 5, 'result': {'content': [{'type': 'text', 'text': '{\"operation\":\"status\",\"destination\":\"ladybug\",\"scope\":{\"project\":\"jitk-a2a\"},\"outcome\":\"completed\",\"data\":{\"status\":{\"mode\":\"summary\",\"health\":\"not_audited\",\"service\":\"available\",\"records\":{\"total\":23222,\"active\":23222,\"by_",
       "step": "call_after_restart",
-      "t": 1909975.395
+      "t": 1912085.488
     },
     {
       "cases": {
@@ -64,18 +64,18 @@
         },
         "exact_binding": {
           "http": 200,
-          "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"operation\\\":\\\"status\\\",\\\"destination\\\":\\\"ladybug\\\",\\\"scope\\\":{\\\"project\\\":\\\"jitk-a2a\\\"},\\\"outcome\\\":\\\"completed\\\",\\\"data\\\":{\\\"status\\\":{\\\"mode\\\":\\\"summary\\\",\\\"health\\\":\\\"not_audited\\\",\\\"service\\\":\\\"available\\\",\\\"records\\\":{\\\"total\\\":23222,\\\"active\\\":23222,\\\"by_touch\\\":{\\\"1\\\":1083,\\\"0\\\":22139}},\\\"relations\\\":24012,\\\"sources\\\":14"
+          "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"operation\\\":\\\"status\\\",\\\"destination\\\":\\\"ladybug\\\",\\\"scope\\\":{\\\"project\\\":\\\"jitk-a2a\\\"},\\\"outcome\\\":\\\"completed\\\",\\\"data\\\":{\\\"status\\\":{\\\"mode\\\":\\\"summary\\\",\\\"health\\\":\\\"not_audited\\\",\\\"service\\\":\\\"available\\\",\\\"records\\\":{\\\"total\\\":23222,\\\"active\\\":23222,\\\"by_touch\\\":{\\\"0\\\":22139,\\\"1\\\":1083}},\\\"relations\\\":24012,\\\"sources\\\":14"
         }
       },
       "ok": true,
       "step": "binding_gate",
-      "t": 1909975.489
+      "t": 1912085.548
     }
   ],
   "passed": true,
   "provenance": {
-    "commit": "a9c677b16a662169316149ac11f7778e18dcb81f",
-    "binary_sha256": "e235c004643e2935243c553a527e51a6065c1f992a8917fdddeb5d0ca2ed4705",
+    "commit": "31d8f9ec6e3282fc789a6f1e9f7c42fac5877371",
+    "binary_sha256": "e10805bc6e79a75e2c1a34a2b41f65ecfb5332dea3ec9a888d7b4fcb66220c51",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-lifecycle/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

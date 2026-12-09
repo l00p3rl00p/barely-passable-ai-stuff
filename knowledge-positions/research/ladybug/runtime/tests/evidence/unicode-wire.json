@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-uni",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpv8gpqad3/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp3j5gi2y4/originals"
       },
       "expect": "completed",
-      "ms": 178.2,
+      "ms": 265.6,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -19,7 +19,8 @@
             "name": "kp-uni",
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpv8gpqad3/originals"
+            "reused_retained_sources": false,
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp3j5gi2y4/originals"
           }
         },
         "destination": "ladybug",
@@ -43,7 +44,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 88.6,
+      "ms": 254.5,
       "result": {
         "data": {
           "database": "kp-uni.lbdb",
@@ -101,7 +102,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 40.1,
+      "ms": 166.7,
       "note": "Combining sits after ZWJ emoji and flags on the same paragraph: all 4 holders found (the grapheme-cut build found 3)",
       "result": {
         "data": {
@@ -273,8 +274,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "95e8175462e17e06bd5cb54b8f05b7a6",
-            "observed_at": "2026-12-09T16:43:34Z",
+            "event_id": "28a027840c8d39f21ffb4bd4e4360db3",
+            "observed_at": "2026-12-09T17:18:55Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -317,7 +318,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.5,
+      "ms": 17.1,
       "note": "Recorded value equals the original bytes 130..364 of unicode.md, cut by code point",
       "result": {
         "data": {
@@ -376,8 +377,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "88216729f8131015ef5e6c5ef8841dca",
-            "observed_at": "2026-12-09T16:43:34Z",
+            "event_id": "b1694303dbcf97732873b0b0fca89496",
+            "observed_at": "2026-12-09T17:18:55Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -417,7 +418,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 5.8,
+      "ms": 15.7,
       "result": {
         "data": {
           "context": {
@@ -588,8 +589,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "c512fad12187a98c920b0da64b7305ef",
-            "observed_at": "2026-12-09T16:43:34Z",
+            "event_id": "3646a11bb61f26d64fb4985dc4b102c2",
+            "observed_at": "2026-12-09T17:18:55Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -628,7 +629,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 14.0,
+      "ms": 37.5,
       "result": {
         "data": {
           "answer": {
@@ -655,8 +656,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "verified_answer",
-            "event_id": "ff7b8678b68cf82927171941eaa0d51c",
-            "observed_at": "2026-12-09T16:43:34Z",
+            "event_id": "2366e41771a001f14935205caf6af49b",
+            "observed_at": "2026-12-09T17:18:55Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -690,7 +691,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 266.7,
+      "ms": 742.4,
       "result": {
         "data": {
           "database": "kp-uni.lbdb",
@@ -1261,7 +1262,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.4,
+      "ms": 12.1,
       "result": {
         "data": {
           "context": {
@@ -2765,8 +2766,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "2aa04b3d4caf2dec7e331098573ada48",
-            "observed_at": "2026-12-09T16:43:34Z",
+            "event_id": "ddf6fa97ca0bcc9223489614718a98cf",
+            "observed_at": "2026-12-09T17:18:56Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2805,7 +2806,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.0,
+      "ms": 19.1,
       "note": "similarity candidates read code-point spans; the paragraph after ZWJ emoji and flags is a candidate",
       "result": {
         "data": {
@@ -2884,8 +2885,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "3c91997766e001751576f7eb26b7ee86",
-            "observed_at": "2026-12-09T16:43:34Z",
+            "event_id": "5d6eba18be072a2ad3cb001d7cc581ff",
+            "observed_at": "2026-12-09T17:18:56Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2906,6 +2907,10 @@
       "tool": "search_ladybug"
     }
   ],
+  "client": {
+    "elicitation_capability": true,
+    "owner": "stdio"
+  },
   "tools": [
     "answer_ladybug",
     "capabilities_ladybug",
@@ -2917,6 +2922,7 @@
     "list_projects_ladybug",
     "maintain_ladybug",
     "native_create_database_ladybug",
+    "native_delete_database_ladybug",
     "native_guide_ladybug",
     "native_list_databases_ladybug",
     "native_list_sources_ladybug",
@@ -2939,8 +2945,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "a9c677b16a662169316149ac11f7778e18dcb81f",
-    "binary_sha256": "e235c004643e2935243c553a527e51a6065c1f992a8917fdddeb5d0ca2ed4705",
+    "commit": "31d8f9ec6e3282fc789a6f1e9f7c42fac5877371",
+    "binary_sha256": "e10805bc6e79a75e2c1a34a2b41f65ecfb5332dea3ec9a888d7b4fcb66220c51",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-unicode/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
