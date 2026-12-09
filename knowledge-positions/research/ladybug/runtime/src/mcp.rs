@@ -520,8 +520,10 @@ impl ServerHandler for Mcp {
 
 impl Mcp {
     /// native_delete_database on a direct stdio connection. The approval reaches the server only as
-    /// the human's answer in the client's own approval prompt (MCP elicitation/create, protocol
-    /// 2025-06-18); nothing the caller receives or sends as a tool argument can complete a delete.
+    /// the answer to the client's own approval prompt (MCP elicitation/create; rmcp allows it on
+    /// protocols before 2026-07-28); nothing the caller receives or sends as a tool argument can
+    /// complete a delete. The server cannot tell whether a human or a program answered the prompt:
+    /// that is the client's elicitation handler's responsibility.
     /// Fails closed: no declared elicitation capability, a protocol that forbids server-to-client
     /// requests, a transport error or no answer within APPROVAL_SECONDS all delete nothing.
     async fn delete_with_approval(&self, name: String, args: J, c: RequestContext<RoleServer>) -> Result<J, ErrorData> {

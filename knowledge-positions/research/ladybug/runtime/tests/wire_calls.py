@@ -21,15 +21,20 @@ A fixture entry may instead be a filesystem step between calls (to exercise move
 changed originals; SDF review §3.2/§4):
   {"fs": "move", "from": P, "to": P} | {"fs": "delete", "path": P} | {"fs": "append", "path": P, "text": T}
   | {"fs": "write", "path": P, "text": T} | {"fs": "write", "path": P, "hex": H (raw bytes)} | {"fs": "mkdir", "path": P} | {"fs": "link", "path": P}
-  | {"fs": "hash", "path": P} (sha256 of a file, or of every file under a directory: data.sha)
+  | {"fs": "hash", "path": P} (sha256 over every file under a directory, or of one file: data.sha,
+    data.exists, data.files)
   | {"fs": "replace", "path": P} (copy a file over itself: same bytes, new inode)
-move/delete/append/write paths must lie inside ${ORIGINALS}; mkdir, link, hash and replace (a client config
-folder, a link to the runtime binary under test, a managed database file) may lie anywhere inside ${TMP}.
+  | {"fs": "lock", "path": P} / {"fs": "unlock", "path": P} (hold / release an exclusive flock, as
+    another owner process would hold a database's .lock file)
+move/delete/append paths must lie inside ${ORIGINALS}; write, mkdir, link, hash, replace, lock and unlock
+(a managed database's sources/ folder, a client config folder, a link to the runtime binary under test,
+a managed database file) may lie anywhere inside ${TMP}.
 A step occupies an index like a call, so ${N:...} stays aligned.
 
 Human approval prompts (MCP elicitation/create, server -> client): the client declares the
 elicitation capability unless the fixture sets "elicitation": false. A call may carry
-`elicit`: the scripted human answer {"action": "accept"|"decline"|"cancel", "content": {...}},
+`elicit`: the scripted human answer {"action": "accept"|"decline"|"cancel", "content": {...}}
+or {"error": MESSAGE} (the client answers the prompt with a JSON-RPC error),
 optionally with "before": an fs step applied while the prompt is open. The prompt the server
 sent (message and requestedSchema) is recorded in the call's "elicitation" (null when none was
 sent), and asserts may read it as elicitation.message / elicitation.schema. A prompt that
@@ -43,6 +48,8 @@ from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 import mcp.types as mt
+import fcntl
+HELD = {}  # path -> open file holding an exclusive flock
 
 REF = re.compile(r"\$\{(TMP|ORIGINALS|(\d+):([^}]+))\}")
 WHOLE = re.compile(r"^\$\{(\d+):([^}]+)\}$")
@@ -80,7 +87,7 @@ def check_assert(expr, result, results):
 
 def fs_step(c, td, originals, binary):
     """Apply one filesystem step inside the disposable run directory (never outside it)."""
-    root = td if c['fs'] in ('mkdir', 'link', 'hash', 'replace') else originals
+    root = td if c['fs'] in ('write', 'mkdir', 'link', 'hash', 'replace', 'lock', 'unlock') else originals
     inside = lambda p: os.path.realpath(p).startswith(os.path.realpath(root) + os.sep)
     paths = [c[k] for k in ('from', 'to', 'path') if k in c]
     if not all(inside(p) for p in paths): raise SystemExit(f"fs step outside {root}: {c}")
@@ -93,9 +100,14 @@ def fs_step(c, td, originals, binary):
     elif c['fs'] == 'delete': os.remove(c['path'])
     elif c['fs'] == 'hash':
         p = Path(c['path']); h = hashlib.sha256()
-        for f in sorted([p] if p.is_file() else [x for x in p.rglob('*') if x.is_file()]):
+        files = sorted([p] if p.is_file() else [x for x in p.rglob('*') if x.is_file()])
+        for f in files:
             h.update(str(f.relative_to(p.parent if p.is_file() else p)).encode() + b'\0' + f.read_bytes())
-        return {'sha': h.hexdigest()}
+        return {'sha': h.hexdigest(), 'exists': p.exists(), 'files': len(files)}
+    elif c['fs'] == 'lock':
+        f = open(c['path'], 'a'); fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); HELD[c['path']] = f
+    elif c['fs'] == 'unlock':
+        f = HELD.pop(c['path']); fcntl.flock(f, fcntl.LOCK_UN); f.close()
     elif c['fs'] == 'replace':
         shutil.copy2(c['path'], c['path'] + '.replacing'); os.replace(c['path'] + '.replacing', c['path'])
     elif c['fs'] == 'append':
@@ -148,12 +160,14 @@ async def run(calls, db_copy, command, env_extra, originals_src=None, elicitatio
                 return mt.ElicitResult(action='cancel')
             if ans.get('before'):
                 fs_step(current['step'](ans['before']), td, originals, command[0])
+            if 'error' in ans: return mt.ErrorData(code=-32603, message=ans['error'])
             return mt.ElicitResult(action=ans['action'], content=ans.get('content'))
         opts = {'elicitation_callback': human} if elicitation else {}
         try:
           async with stdio_client(StdioServerParameters(command=command[0], args=command[1:], env=env)) as (r, w):
             async with ClientSession(r, w, **opts) as s:
-                await s.initialize()
+                init = await s.initialize()
+                out['client']['protocol_version'] = init.protocol_version
                 out['tools'] = sorted(t.name for t in (await s.list_tools()).tools)
                 results = []
                 for c in calls:

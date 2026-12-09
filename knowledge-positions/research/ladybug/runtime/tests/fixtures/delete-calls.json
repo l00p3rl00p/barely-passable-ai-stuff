@@ -255,9 +255,11 @@
   {
    "fs": "hash",
    "path": "${ORIGINALS}",
-   "note": "originals after the delete",
+   "note": "originals (the source root) after the approved delete: sha256 over every file, equal to the capture before any delete (call 3)",
    "assert": [
-    "data.sha == ${3:data.sha}"
+    "data.sha == ${3:data.sha}",
+    "data.files == ${3:data.files}",
+    "data.files > 0"
    ],
    "expect": "completed"
   },
@@ -292,6 +294,151 @@
    "note": "a new delete of the deleted name is refused as unknown",
    "assert": [
     "elicitation == null"
+   ]
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-src",
+    "confirm": true
+   },
+   "expect": "completed",
+   "note": "no root: originals live in the database's own sources/ folder",
+   "assert": [
+    "data.receipt.root ~ \"kp-src/sources\""
+   ]
+  },
+  {
+   "fs": "write",
+   "path": "${TMP}/databases/kp-src/sources/note.md",
+   "text": "# Kept note\n\nAn original inside the database's sources/ folder.\n"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-src"
+    },
+    "sources": [
+     "."
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "fs": "hash",
+   "path": "${TMP}/databases/kp-src/sources",
+   "note": "sources/ before the approved delete",
+   "assert": [
+    "data.exists == true",
+    "data.files == 1"
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-src"
+   },
+   "elicit": {
+    "error": "this client cannot show approval prompts"
+   },
+   "expect": "blocked:approval_unavailable",
+   "note": "the client answers the prompt with an error: fail closed",
+   "assert": [
+    "data.deleted == false"
+   ]
+  },
+  {
+   "fs": "lock",
+   "path": "${TMP}/databases/kp-src/kp-src.lbdb.lock",
+   "note": "another process holds the database"
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-src"
+   },
+   "expect": "failed:database_busy",
+   "note": "in use: refused before any prompt",
+   "assert": [
+    "elicitation == null"
+   ]
+  },
+  {
+   "fs": "unlock",
+   "path": "${TMP}/databases/kp-src/kp-src.lbdb.lock"
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-src"
+   },
+   "elicit": {
+    "action": "accept",
+    "content": {
+     "choice": "delete",
+     "confirm_name": "kp-src"
+    },
+    "before": {
+     "fs": "lock",
+     "path": "${TMP}/databases/kp-src/kp-src.lbdb.lock"
+    }
+   },
+   "expect": "failed:database_busy",
+   "note": "another process takes the database while the prompt is open: approved, but nothing is deleted"
+  },
+  {
+   "fs": "unlock",
+   "path": "${TMP}/databases/kp-src/kp-src.lbdb.lock"
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-src"
+   },
+   "elicit": {
+    "action": "accept",
+    "content": {
+     "choice": "delete",
+     "confirm_name": "kp-src"
+    }
+   },
+   "expect": "completed",
+   "note": "approved delete of a database whose originals are in its own sources/ folder",
+   "assert": [
+    "data.receipt.deleted == true",
+    "data.receipt.directory_removed == false",
+    "data.receipt.kept ~ \"sources/\""
+   ]
+  },
+  {
+   "fs": "hash",
+   "path": "${TMP}/databases/kp-src/sources",
+   "note": "sources/ after the approved delete: still there, byte-identical",
+   "assert": [
+    "data.exists == true",
+    "data.sha == ${25:data.sha}",
+    "data.files == 1"
+   ]
+  },
+  {
+   "fs": "hash",
+   "path": "${ORIGINALS}",
+   "note": "the other originals tree is still byte-identical too",
+   "assert": [
+    "data.sha == ${3:data.sha}"
+   ]
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-src",
+    "confirm": true
+   },
+   "expect": "completed",
+   "note": "the same name is created again over the kept sources/",
+   "assert": [
+    "data.receipt.reused_retained_sources == true"
    ]
   }
  ]

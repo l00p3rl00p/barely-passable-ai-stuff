@@ -159,21 +159,30 @@ that file's top-level `changes` list.
     or path traversal (`invalid_input`), unknown name (`invalid_input`, listing the available
     databases), the owner's own/default database (`invalid_scope`), a database in use
     (`database_busy`). A replayed `request_id` of a completed delete answers `no_op` without asking.
-  - Then the server sends `elicitation/create` to the client (form mode, protocol 2025-06-18). The
+  - Then the server sends `elicitation/create` to the client (form mode; rmcp allows server→client
+    requests only on protocols before 2026-07-28; proven at 2025-11-25, the version the test client negotiated). The
     message says: no backup is made and the delete cannot be undone; do you want the sources exported
     first (with the exact `export_okf_ladybug` call); per JITK this is the normal mode, the database
     is replaceable and can be rebuilt from its sources; original source files are kept. Schema:
-    required `choice` (`delete` | `export first` | `cancel`) and `confirm_name`.
+    required `choice` (`delete` | `export first` | `cancel`); `confirm_name` is optional in the schema but
+    the server requires it, matching exactly, for a delete.
   - Only `accept` + `delete` + `confirm_name` equal to the name deletes, and only if the file is still
-    the one approved (device and inode; a database replaced or re-created while the prompt was open is
-    refused). It removes `<name>.lbdb` and its wal/lock/token files; originals and `sources/` are never
+    the one approved: same device and inode, and the same digest of the database's own random signing
+    key (the key itself is never kept or returned), so a database replaced or re-created while the
+    prompt was open is refused even where a filesystem reuses a freed inode number. A database another
+    process takes while the prompt is open answers `database_busy`. It removes `<name>.lbdb` and its wal/lock/token files; originals and `sources/` are never
     deleted. `export first` answers `blocked`/`export_requested` with the export calls; decline,
     cancel, a mismatch answer `blocked`/`approval_declined`; no answer within 300 s or a prompt that
     cannot be shown answer `blocked`/`approval_unavailable`. Nothing is deleted in any of these, and a
     blocked result is never recorded under its `request_id`.
   - Fails closed: a client that did not declare elicitation, and every call through the stateless
     HTTP owner (and so the shared proxy), get `approval_unavailable`. There is no bypass.
-  - `native_create_database` may create the same name again over a retained `sources/` folder.
+  - Changed existing tool: `native_create_database` without `root` may now create the same name again
+    over a retained `sources/` folder (it answered `duplicate_conflict` before); the receipt says
+    `reused_retained_sources`.
+  - Trust boundary: the server cannot tell whether a human or a program answered the prompt. The
+    guarantee is that nothing in a tool argument or tool result can complete a delete; approval
+    arrives only through the client's elicitation handler.
   - Proof: `tests/fixtures/delete-calls.json` (stdio, scripted human), `delete-nocap-calls.json`,
     `delete-http-calls.json`, stamped by `tests/evidence.sh`.
 

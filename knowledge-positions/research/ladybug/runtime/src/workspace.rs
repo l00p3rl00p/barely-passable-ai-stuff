@@ -39,7 +39,15 @@ pub struct Workspace {
 }
 
 /// A delete prepared for human approval: which file (by device and inode), and what to tell the human.
-pub struct DeletePlan { pub name: String, pub path: PathBuf, id: (u64, u64), pub warning: J, pub export: J }
+/// `key` is a digest of the database's own random signing key (JConfig mcp_receipt_key; the key itself
+/// is never kept or returned): a re-created database has a new key even where a filesystem reuses a
+/// freed inode number.
+pub struct DeletePlan { pub name: String, pub path: PathBuf, id: (u64, u64), key: Option<String>, pub warning: J, pub export: J }
+
+/// Digest of a database's own signing key, the second half of the approved file's identity.
+fn key_digest(d: &Db) -> Option<String> {
+    d.config("mcp_receipt_key").ok().flatten().map(|v| crate::text::sha_hex(v.to_string().as_bytes()))
+}
 
 fn same_file(a: &Path, b: &Path) -> bool {
     match (a.canonicalize(), b.canonicalize()) { (Ok(x), Ok(y)) => x == y, _ => false }
@@ -157,6 +165,7 @@ impl Workspace {
             .into_iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect();
         let root = d.config("scope").ok().flatten().and_then(|s| s["root"].as_str().map(str::to_string));
         let authority = d.authority.clone();
+        let key = key_digest(&d);
         drop(d);
         let id = Self::file_id(&path).ok_or_else(|| fault("native_failure", format!("{name} could not be identified on disk; nothing changed")))?;
         let calls: Vec<J> = ids.chunks(50).map(|c| json!({"tool": "export_okf_ladybug", "arguments": {"scope": {"project": authority}, "ids": c}})).collect();
@@ -170,7 +179,7 @@ impl Workspace {
             },
             "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
             "kept": format!("Original source files are kept: they are never deleted{}.", root.as_ref().map(|r| format!(" (source root {r})")).unwrap_or_default())});
-        Ok(DeletePlan { name: name.to_string(), path, id, warning, export: json!({"calls": calls, "records": ids.len()}) })
+        Ok(DeletePlan { name: name.to_string(), path, id, key, warning, export: json!({"calls": calls, "records": ids.len()}) })
     }
 
     /// native_delete_database, step 2 of 2: only after the human approved `plan` in the client's
@@ -185,6 +194,9 @@ impl Workspace {
         if slot.as_ref().is_some_and(|d| d.path == plan.path) { *slot = None }
         // Prove again that nobody holds it; the probe's lock is released before files go.
         let probe = Db::open(&plan.path, true, true).map_err(|e| if e.starts_with("database_locked") { fault("database_busy", format!("{name} is open in another process or still in use; nothing was deleted")) } else { fault("native_failure", e) })?;
+        if key_digest(&probe) != plan.key {
+            return Err(fault("approval_declined", format!("{name} changed on disk after the approval was asked (it is a different database now); the approval does not apply to it and nothing was deleted")));
+        }
         drop(probe);
         let base = plan.path.display().to_string();
         let mut removed = vec![];
