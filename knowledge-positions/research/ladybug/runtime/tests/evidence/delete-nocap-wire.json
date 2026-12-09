@@ -3,7 +3,7 @@
     {
       "args": {},
       "expect": "completed",
-      "ms": 71.6,
+      "ms": 76.0,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -34,10 +34,10 @@
       "args": {
         "confirm": true,
         "name": "kp-del",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpv3h8vz7t/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmphj_c9md4/originals"
       },
       "expect": "completed",
-      "ms": 102.0,
+      "ms": 113.6,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -50,7 +50,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpv3h8vz7t/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmphj_c9md4/originals"
           }
         },
         "destination": "ladybug",
@@ -98,7 +98,7 @@
       },
       "elicitation": null,
       "expect": "blocked:approval_unavailable",
-      "ms": 44.4,
+      "ms": 48.0,
       "note": "this client did not declare elicitation: fail closed, nothing deleted (the scripted answer is never asked for)",
       "result": {
         "data": {
@@ -112,7 +112,7 @@
           "next": "nothing to do; the database is unchanged",
           "warning": {
             "export_first": "kp-del has no source records or accepted discoveries, so there is nothing to export.",
-            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpv3h8vz7t/originals).",
+            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmphj_c9md4/originals).",
             "no_backup": "No backup of kp-del is made, and the deletion cannot be undone.",
             "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug)."
           }
@@ -157,7 +157,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 35.9,
+      "ms": 37.7,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -196,7 +196,7 @@
         "name": "jitk-a2a"
       },
       "expect": "failed:invalid_scope",
-      "ms": 0.6,
+      "ms": 0.5,
       "note": "refusals come before the capability check",
       "result": {
         "data": {
@@ -256,8 +256,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "355f80fde05dd96313e42fdd827bc375544c8bb0",
-    "binary_sha256": "06ba958865960e83aadef85ffc7396f8154989e143e51950706cfd3eb859559e",
+    "commit": "b7eea847569ecb50784d161d095a3fcf9d5762f4",
+    "binary_sha256": "5aa0fa8c81b6c3d3c6ad8a8a7b9e1e39222e07d71555105c646e3c0191728a8b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-delete-nocap/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

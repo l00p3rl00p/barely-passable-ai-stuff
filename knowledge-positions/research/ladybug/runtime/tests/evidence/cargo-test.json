@@ -1,0 +1,159 @@
+{
+  "tests": [
+    {
+      "name": "admit::tests::admit_local_fixtures",
+      "result": "ok"
+    },
+    {
+      "name": "admit::tests::dump_matches_python_canonical_json",
+      "result": "ok"
+    },
+    {
+      "name": "admit::tests::extractor_change_readmits_unchanged_source",
+      "result": "ok"
+    },
+    {
+      "name": "enrich::tests::enrich_on_copy",
+      "result": "ignored, needs a disposable database copy in JITK_ENRICH_DB"
+    },
+    {
+      "name": "enrich::tests::markdown_groups_match_enclosing_start",
+      "result": "ok"
+    },
+    {
+      "name": "enrich::tests::read_only_refused",
+      "result": "ignored, needs a disposable database copy in JITK_ENRICH_DB"
+    },
+    {
+      "name": "enrich::tests::rollback_on_copy",
+      "result": "ignored, needs a disposable database copy in JITK_ENRICH_DB"
+    },
+    {
+      "name": "enrich::tests::tampered_machine_hash_refused",
+      "result": "ignored, needs a disposable database copy in JITK_ENRICH_DB"
+    },
+    {
+      "name": "export::tests::export_on_copy",
+      "result": "ignored"
+    },
+    {
+      "name": "graph::tests::networkx_parity",
+      "result": "ok"
+    },
+    {
+      "name": "maintain::tests::audit_writes_nothing",
+      "result": "ignored"
+    },
+    {
+      "name": "maintain::tests::defects_detected_repaired_and_reaudited",
+      "result": "ignored"
+    },
+    {
+      "name": "maintain::tests::identity_expression_shape",
+      "result": "ok"
+    },
+    {
+      "name": "native_text::tests::groups_point_to_nearest_block",
+      "result": "ok"
+    },
+    {
+      "name": "native_text::tests::paragraph_runs_join_and_field_text_is_excluded",
+      "result": "ok"
+    },
+    {
+      "name": "native_text::tests::resolve_one_unit_or_text_node",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::canonical_sorts_keys",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::live_ranked_on_copy",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::long_passage_windows_slice_characters",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::passage_offsets_and_scoring",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::splitlines_matches_python",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::stem_rules",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::tokens_rules",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::utc_format",
+      "result": "ok"
+    },
+    {
+      "name": "reset::tests::rebuild_rolls_back_in_full",
+      "result": "ok"
+    },
+    {
+      "name": "resolve::tests::address_policy",
+      "result": "ok"
+    },
+    {
+      "name": "resolve::tests::local_paths_stay_inside_root",
+      "result": "ok"
+    },
+    {
+      "name": "resolve::tests::locator_rules",
+      "result": "ok"
+    },
+    {
+      "name": "resonance::tests::dates_round_trip",
+      "result": "ok"
+    },
+    {
+      "name": "resonance::tests::portable_reference_checks",
+      "result": "ok"
+    },
+    {
+      "name": "schema::tests::matches_reference_store",
+      "result": "ok"
+    },
+    {
+      "name": "similarity::tests::db_dump_for_python_parity",
+      "result": "ok"
+    },
+    {
+      "name": "similarity::tests::ratio_matches_python_difflib_exactly",
+      "result": "ok"
+    },
+    {
+      "name": "similarity::tests::semantic_query_matches_python_float32",
+      "result": "ok"
+    },
+    {
+      "name": "similarity::tests::similarity_matches_python_exactly",
+      "result": "ok"
+    },
+    {
+      "name": "tools::tests::read_only_refusals",
+      "result": "ok"
+    },
+    {
+      "name": "tools::tests::skill_digest_chains_prerequisite",
+      "result": "ok"
+    }
+  ],
+  "summary": "test result: ok. 30 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 1.10s",
+  "exit_code": 0,
+  "provenance": {
+    "commit": "b7eea847569ecb50784d161d095a3fcf9d5762f4",
+    "binary_sha256": "5aa0fa8c81b6c3d3c6ad8a8a7b9e1e39222e07d71555105c646e3c0191728a8b",
+    "command": "cargo test --release -- --test-threads=1 (JITK_ADMIT_TEST_DIR set, model env from caller)"
+  }
+}
