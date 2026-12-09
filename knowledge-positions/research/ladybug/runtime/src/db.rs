@@ -61,6 +61,13 @@ impl Db {
         rows.map(|r| r.map(|r| r.iter().map(to_json).collect::<Vec<J>>()).map_err(|e| e.to_string())).collect()
     }
 
+    /// One native connection, for a multi-statement write transaction (admission).
+    pub fn connection(&self) -> Result<Connection<'_>, String> {
+        let conn = Connection::new(&self.db).map_err(|e| e.to_string())?;
+        conn.set_query_timeout(std::env::var("JITK_LADYBUG_QUERY_TIMEOUT_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(60_000));
+        Ok(conn)
+    }
+
     /// Decoded JConfig value by id.
     pub fn config(&self, id: &str) -> Result<Option<J>, String> {
         let rows = self.q("MATCH (c:JConfig {id:$id}) RETURN c.value", vec![("id", Value::String(id.into()))])?;

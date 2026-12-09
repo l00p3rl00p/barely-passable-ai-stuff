@@ -14,7 +14,7 @@ use crate::db::Db;
 use crate::ops::{fault, unsupported, Done, Fault};
 use crate::text;
 
-pub const METHODS: &[&str] = &["exact", "structural", "vector", "ngram_vector", "semantic_vector", "fuzzy", "token_overlap", "resonance", "graph", "hybrid", "lexical"];
+pub const METHODS: &[&str] = &["exact", "structural", "vector", "ngram_vector", "semantic_vector", "fuzzy", "token_overlap", "resonance", "graph", "hybrid", "lexical", "ranked"];
 const VECTOR_METHODS: &[&str] = &["vector", "ngram_vector", "semantic_vector"];
 /// Hybrid default: the established default minus ranked, which reads originals (spec §3.3).
 pub const DEFAULT_HYBRID: &[&str] = &["structural", "ngram_vector", "semantic_vector", "resonance"];
@@ -175,7 +175,8 @@ impl Fuse {
     }
 }
 
-/// retrieval.search for every method except ranked; no original is read.
+/// retrieval.search. Ranked reads and verifies originals (crate::ranked) and pages with
+/// options.cursor; every other method answers from admitted knowledge without reading originals.
 pub fn search(db: &Db, a: &J) -> Done {
     let query = a["query"].as_str().unwrap_or("");
     let method = a["method"].as_str().unwrap_or("");
@@ -183,7 +184,13 @@ pub fn search(db: &Db, a: &J) -> Done {
     let oj = J::Object(o.clone());
     let limit = oj["limit"].as_i64().unwrap_or(50);
     if !(1..=200).contains(&limit) { return Err(fault("invalid_input", "invalid limit")) }
-    if method == "ranked" { return Err(unsupported("ranked original-content search is not yet available in the Rust runtime; other methods answer from admitted knowledge")) }
+    // Ranked alone: verified original passages, paged from a bounded snapshot.
+    if method == "ranked" {
+        if oj["verification"] == "candidate" { return Err(fault("invalid_input", "candidate verification excludes ranked, which reads originals")) }
+        let d = crate::ranked::ranked_page(db, query, &oj)?;
+        let complete = d["coverage"]["complete"].as_bool().unwrap_or(false);
+        return Ok((if complete { "completed" } else { "partial" }, d));
+    }
     if !METHODS.contains(&method) { return Err(fault("unsupported_method", "Unsupported retrieval method")) }
     if oj.get("cursor").is_some() { return Err(fault("invalid_input", "cursor applies to ranked search only")) }
     let sc = Scope { prefix: oj["source_prefix"].as_str().unwrap_or("").into(), kind: oj["kind"].as_str().map(str::to_string) };
@@ -192,10 +199,13 @@ pub fn search(db: &Db, a: &J) -> Done {
     let mut methods: Vec<String> = if method == "hybrid" {
         oj["methods"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_else(|| DEFAULT_HYBRID.iter().map(|x| x.to_string()).collect())
     } else { vec![method.to_string()] };
-    if methods.iter().any(|m| m == "ranked") {
+    // Ranked joins hybrid only when chosen explicitly (never in the default, §3.3) and not in candidate mode.
+    if methods.iter().any(|m| m == "ranked") && oj["verification"] == "candidate" {
         methods.retain(|m| m != "ranked");
-        limitations.push("ranked excluded: not yet available in the Rust runtime; results come from admitted knowledge".into());
+        limitations.push("ranked excluded: candidate verification reads no originals".into());
     }
+    let mut ranked_rows: HashMap<String, J> = HashMap::new();
+    let mut ranked_cov = J::Null;
     if oj.get("vector_metric").is_some() && !methods.iter().any(|m| VECTOR_METHODS.contains(&m.as_str())) { return Err(fault("invalid_input", "vector_metric requires a vector retrieval method")) }
     let mut fuse = Fuse { candidates: vec![], index: HashMap::new(), method: method.to_string() };
     let mut method_hits = Map::new();
@@ -216,6 +226,14 @@ pub fn search(db: &Db, a: &J) -> Done {
             let cap = oj["candidate_limit"].as_i64().unwrap_or((limit * 3).max(10)).min(200);
             let attempt: Result<Vec<(String, f64, Option<J>)>, Fault> = (|| Ok(match m.as_str() {
                 "exact" | "structural" | "lexical" => basic(db, query, m, cap, &sc)?.into_iter().map(|(i, x)| (i, x, None)).collect(),
+                "ranked" => {
+                    let d = crate::ranked::ranked(db, query, &oj, None)?;
+                    for l in d["coverage"]["limitations"].as_array().into_iter().flatten() { limitations.push(l.as_str().unwrap_or("").into()) }
+                    ranked_cov = d["coverage"].clone();
+                    d["results"].as_array().into_iter().flatten().filter_map(|r| {
+                        let i = r["id"].as_str()?.to_string(); let x = r["score"].as_f64()?;
+                        ranked_rows.insert(i.clone(), r.clone()); Some((i, x, None)) }).collect()
+                }
                 "fuzzy" | "token_overlap" => { let (h, l) = crate::similarity::similarity_hits(db, query, m, &oj, limit as usize)?; limitations.extend(l); h.into_iter().map(|(i, x)| (i, x, None)).collect() }
                 "resonance" => { let (h, l) = crate::similarity::resonance_hits(db, query, oj["candidate_limit"].as_i64().unwrap_or(limit) as usize)?; limitations.extend(l); h.into_iter().map(|(i, x)| (i, x, None)).collect() }
                 v if VECTOR_METHODS.contains(&v) => {
@@ -282,6 +300,11 @@ pub fn search(db: &Db, a: &J) -> Done {
         if !p["source"]["key"].as_str().unwrap_or("").starts_with(&sc.prefix) { return None }
         if let Some(k) = &sc.kind { if p["kind"].as_str() != Some(k) { return None } }
         c["source"] = p["source"].clone(); c["kind"] = p["kind"].clone(); c["location"] = p["location"].clone();
+        // A ranked hit carries verified original evidence: copy it and mark the currency exact.
+        if let Some(r) = ranked_rows.get(&i) {
+            for k in ["evidence", "matched_terms", "positions"] { if let Some(v) = r.get(k) { c[k] = v.clone() } }
+            c["currency"] = json!("exact");
+        }
         Some(c)
     }).collect();
     results.sort_by(|a, b| b["score"].as_f64().partial_cmp(&a["score"].as_f64()).unwrap().then(a["id"].as_str().cmp(&b["id"].as_str())));
@@ -301,10 +324,11 @@ pub fn search(db: &Db, a: &J) -> Done {
     }
     limitations.sort(); limitations.dedup();
     let complete = limitations.is_empty();
+    let read = !ranked_cov.is_null();
     Ok((if complete { "completed" } else { "partial" }, json!({"results": results,
-        "coverage": {"complete": complete, "limitations": limitations, "basis": "admitted native knowledge; originals not read"},
+        "coverage": {"complete": complete, "limitations": limitations, "basis": if read { "admitted native knowledge; ranked hits verified against originals" } else { "admitted native knowledge; originals not read" }},
         "graph": graph_view,
-        "context": {"ranked_coverage": null, "method_hits": method_hits, "profile_coverage": profile_cov, "vector_diagnostics": vector_diag, "source_groups": groups,
+        "context": {"ranked_coverage": ranked_cov, "method_hits": method_hits, "profile_coverage": profile_cov, "vector_diagnostics": vector_diag, "source_groups": groups,
                     "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations."},
-        "verification": {"mode": "candidate", "originals_read": false, "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"}})))
+        "verification": if read { json!({"mode": "mixed", "originals_read": true, "meaning": "ranked hits carry verified original evidence (currency exact); other hits are candidate leads; resolve an ID to verify its original"}) } else { json!({"mode": "candidate", "originals_read": false, "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"}) }})))
 }

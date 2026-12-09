@@ -10,6 +10,8 @@ mod similarity;
 mod mcp;
 mod ops;
 mod pyuni;
+mod ranked;
+mod maintain;
 mod resolve;
 mod search;
 mod service;

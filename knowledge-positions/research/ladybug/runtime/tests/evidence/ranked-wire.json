@@ -1,0 +1,1104 @@
+{
+  "calls": [
+    {
+      "args": {},
+      "ms": 108.9,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "extensions": [],
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            }
+          },
+          "method_guidance": {
+            "exact": "Identity, exact source key or recorded name; admitted values only.",
+            "hybrid": "Reciprocal-rank fusion of selected admitted-value methods (default exact, structural, lexical, ngram_vector). Ranked original reads only when explicitly selected.",
+            "lexical": "Literal recorded values (names, lexical text, ingest-mode native text); reference-only text not indexed.",
+            "ngram_vector": "Signed n-gram proximity over current-binding recorded profiles; a lead, not evidence.",
+            "structural": "Recorded source/unit location structure; admitted values only.",
+            "vector": "Legacy lexical-hash proximity over recorded profiles; a lead, not evidence."
+          },
+          "methods": [
+            "exact",
+            "structural",
+            "vector",
+            "ngram_vector",
+            "semantic_vector",
+            "fuzzy",
+            "token_overlap",
+            "resonance",
+            "graph",
+            "hybrid",
+            "lexical",
+            "ranked"
+          ],
+          "operations": {
+            "answer": {
+              "availability": "supported"
+            },
+            "capabilities": {
+              "availability": "supported"
+            },
+            "create_database": {
+              "availability": "unsupported",
+              "reason": "not yet implemented in the Rust runtime"
+            },
+            "enrich": {
+              "availability": "unsupported",
+              "reason": "not yet implemented in the Rust runtime"
+            },
+            "export_okf": {
+              "availability": "unsupported",
+              "reason": "not yet implemented in the Rust runtime"
+            },
+            "get": {
+              "availability": "supported"
+            },
+            "guide": {
+              "availability": "unsupported",
+              "reason": "not yet implemented in the Rust runtime"
+            },
+            "list_databases": {
+              "availability": "unsupported",
+              "reason": "not yet implemented in the Rust runtime"
+            },
+            "list_projects": {
+              "availability": "supported"
+            },
+            "list_sources": {
+              "availability": "supported"
+            },
+            "maintain": {
+              "availability": "unsupported",
+              "reason": "not yet implemented in the Rust runtime"
+            },
+            "native_observation": {
+              "availability": "unsupported",
+              "reason": "not yet implemented in the Rust runtime"
+            },
+            "native_retrieval_feedback": {
+              "availability": "unsupported",
+              "reason": "not yet implemented in the Rust runtime"
+            },
+            "native_skill": {
+              "availability": "unsupported",
+              "reason": "not yet implemented in the Rust runtime"
+            },
+            "native_working_set": {
+              "availability": "supported"
+            },
+            "neighbors": {
+              "availability": "supported"
+            },
+            "register_database": {
+              "availability": "unsupported",
+              "reason": "not yet implemented in the Rust runtime"
+            },
+            "resolve": {
+              "availability": "supported"
+            },
+            "resonance_activate": {
+              "availability": "unsupported",
+              "reason": "not yet implemented in the Rust runtime"
+            },
+            "resonance_reinforce": {
+              "availability": "unsupported",
+              "reason": "not yet implemented in the Rust runtime"
+            },
+            "search": {
+              "availability": "supported"
+            },
+            "status": {
+              "availability": "supported"
+            },
+            "verify": {
+              "availability": "unsupported",
+              "reason": "not yet implemented in the Rust runtime"
+            }
+          },
+          "profiles": [
+            {
+              "available": true,
+              "dimensions": 512,
+              "method": "vector",
+              "space": "ladybug-lexical-sha256-512-v1"
+            },
+            {
+              "available": true,
+              "dimensions": 512,
+              "method": "ngram_vector",
+              "space": "ladybug-lexical-ngram-blake2b-512-v1"
+            }
+          ],
+          "retrieval_boundary": "search, get, neighbors and answer read admitted knowledge only; resolve is the explicit original-evidence operation",
+          "vector_metrics": [
+            "cosine",
+            "distance",
+            "dot_product",
+            "inner_product"
+          ]
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "capabilities",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "capabilities_ladybug"
+    },
+    {
+      "args": {
+        "method": "ranked",
+        "options": {
+          "limit": 3
+        },
+        "query": "temporal computation",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "ms": 437.8,
+      "result": {
+        "data": {
+          "coverage": {
+            "batch_size": 20,
+            "complete": true,
+            "limitations": [],
+            "matching_positions": 8,
+            "matching_sources": 8,
+            "rejected_positions": 0,
+            "remote_attempted": 14,
+            "results_truncated": true,
+            "returned_results": 3,
+            "sources_considered": 14,
+            "sources_searched": 14
+          },
+          "database": "jitk-a2a.lbdb",
+          "graph": null,
+          "pagination": {
+            "available_positions": 8,
+            "currency_basis": "original verified at snapshot creation; continuation checks admitted source versions and identities, not renewed provider access",
+            "cursor_ttl_seconds": 900,
+            "has_more": true,
+            "matching_positions": 8,
+            "next_cursor": "1662edf8e06a527e9921ffeed4f374f9",
+            "offset": 0,
+            "page_limit": 3,
+            "page_result_bytes": 7495,
+            "remaining_positions": 5,
+            "requested_limit": 3,
+            "snapshot_truncated": false,
+            "snapshot_verified_at": "2026-12-09T01:39:33.380232+00:00",
+            "state": "ready"
+          },
+          "rejected_leads": [],
+          "results": [
+            {
+              "currency": "exact",
+              "evidence": {
+                "byte_span": [
+                  2505,
+                  2837
+                ],
+                "extent": "source_span",
+                "span_sha256": "8181d9dcbbde05cc36a8a67f28f820225fe0dfbdf24843dd5238d7121f515a8b",
+                "text": "\n## 2. Architectural decision to investigate first\n\nTreat temporal computation as an optional **read-time capability over existing descriptions and source history**, not a new universal storage type, event capture service, ingestion stage, permanent historical graph, compulsory time index or new touch.\n\nUse the current contracts:\n"
+              },
+              "excerpt_matches": [
+                "comput",
+                "temporal"
+              ],
+              "expanded_terms": [],
+              "id": "ukc:v1:5a7a11235860729d67e9d8eee1c9da8c37a3e868179738f1be0c4c39175cf377",
+              "kind": "source",
+              "matched_methods": [
+                "ranked"
+              ],
+              "matched_terms": [
+                "comput",
+                "temporal"
+              ],
+              "method": "ranked",
+              "positions": [
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:152268d9b442312ee1149d058423c441f9aa1ed72c0dc6a7bb8189eb1367f754",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:c418c442ecdf9208a25a4be10006f1587d1d1f4ca10660b6c852c0e9dd3ec6bf",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2509,
+                    2555
+                  ],
+                  "id": "ukc:v1:450762830fb729f0c40f1fdf6a43958a08871c3ddc1832a332a2c290eda14d11",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2599
+                  ],
+                  "id": "ukc:v1:98c2fcf2d62f0091b045df21085bd33bcbf8bbec51d316624637fae5d48abd7a",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:40d8ebf389dc93c0ba2e8a688026efb7b8361fcce7c4ced56e74d7f220e51466",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:ab56c2a134f7845577959e7eac88e13cdbe864b8ab0652750a4ca55ca663ae73",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:522328ba3a2c6c01077bcdd6a126b270fd7b3488d437b13c0f8e577b5a6ae5c4",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:8074ce75af8f403acd1c5955814a9b84389227b646c243e5ef9c0375a3ca1b71",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                }
+              ],
+              "score": 4.003015447691096,
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/19b6144ec244dde2aeb19cdc8ec30d346ebc720f531412b3107f98a9392414cf/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "mode": "reference",
+                "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/7267ab442c5e0186c0f56e7542cdaaa35480bc0c/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:029dbc402459d28718c7c3eb295762d1074b2958ddb38fafbff5d256f082d1ed"
+              },
+              "title_matches": [
+                "temporal"
+              ]
+            },
+            {
+              "currency": "exact",
+              "evidence": {
+                "byte_span": [
+                  2505,
+                  2837
+                ],
+                "extent": "source_span",
+                "span_sha256": "8181d9dcbbde05cc36a8a67f28f820225fe0dfbdf24843dd5238d7121f515a8b",
+                "text": "\n## 2. Architectural decision to investigate first\n\nTreat temporal computation as an optional **read-time capability over existing descriptions and source history**, not a new universal storage type, event capture service, ingestion stage, permanent historical graph, compulsory time index or new touch.\n\nUse the current contracts:\n"
+              },
+              "excerpt_matches": [
+                "comput",
+                "temporal"
+              ],
+              "expanded_terms": [],
+              "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+              "kind": "source",
+              "matched_methods": [
+                "ranked"
+              ],
+              "matched_terms": [
+                "comput",
+                "temporal"
+              ],
+              "method": "ranked",
+              "positions": [
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:6a4d3f773efef001bdd96438d2c5ac4164d022bd70f029c4c1427927800fd999",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:e8b7ff499f4756edca322315e2605db7c2874f236cbfd8bd4cedae3a45352f63",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2509,
+                    2555
+                  ],
+                  "id": "ukc:v1:54c07fbbe854f99de103ce7eba667558e98a9e94e623a59ee7d3601861d9b6ff",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2599
+                  ],
+                  "id": "ukc:v1:4be9a0c299c98bbc94ec479d80f69a6b686a73e12e92f164eb68e7f77b607fee",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:3ac92fd7b7f68ba1efb1b6a16875bcbd8cda3dd068e5bf7b1dcdf7edf803ce1f",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:f6b94a7db4b970f52c3e039037d6551c1bdb62347005be402f0b6a91fcd5b499",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:0aabbc73fda6a5bf606c1b2817bd978d8fdd4d1f9def8414f08246ae494177f8",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:2c8855c20b71d2c8eb386ed2e615fe706d90f8e7b83af53136bf2464a6e009b8",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                }
+              ],
+              "score": 4.003015447691096,
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "mode": "reference",
+                "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+              },
+              "title_matches": [
+                "temporal"
+              ]
+            },
+            {
+              "currency": "exact",
+              "evidence": {
+                "byte_span": [
+                  541,
+                  846
+                ],
+                "extent": "source_span",
+                "span_sha256": "eda4f5162ad4d64fa447b31be662ab7dfd83cbfe371eb1904d8df6fe40c22cc0",
+                "text": "    \"source_sha256\": \"a572a454d56ea697d013bddd8d4acefebe70aa7e37a9e8a2f2828c4ca535635b\"\n  },\n  \"use\": \"Keep member identity distinct from duplicate-text grouping; record selected evidence and reuse identities across retrieval and temporal computation. Provisional rendered line IDs are not native KPs.\"\n}\n"
+              },
+              "excerpt_matches": [
+                "comput",
+                "temporal"
+              ],
+              "expanded_terms": [],
+              "id": "ukc:v1:0f27b7d33baafcad5af4e9ffed776e00057f2cdfe74a3bfa4866b11dcab20e98",
+              "kind": "source",
+              "matched_methods": [
+                "ranked"
+              ],
+              "matched_terms": [
+                "comput",
+                "temporal"
+              ],
+              "method": "ranked",
+              "positions": [
+                {
+                  "byte_span": [
+                    0,
+                    846
+                  ],
+                  "id": "ukc:v1:1cf335dc868c31a5d0c794ee53558cacd2d229a5c8391e502db8cf6b8a96f4ba",
+                  "kind": "document",
+                  "relation": "contains_evidence"
+                },
+                {
+                  "byte_span": [
+                    0,
+                    845
+                  ],
+                  "id": "ukc:v1:f59dc215bf375f71861e858dca1c5625038b44e239b47185ded3fa7a9654be68",
+                  "kind": "object",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    439,
+                    632
+                  ],
+                  "id": "ukc:v1:3dd8eb3ed583a114d1c19f51dcfb39f1c70b5f2fc4a7fce9d0e1f49a409d4b76",
+                  "kind": "pair",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    452,
+                    632
+                  ],
+                  "id": "ukc:v1:9c55369befd7edbc33eb235bb29386ff6f19103e8a8c571ac00926f0d3c61d1f",
+                  "kind": "object",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    545,
+                    546
+                  ],
+                  "id": "ukc:v1:dc08f6904a31fdff4cdb16f40a7e23de51b22dd0686a068eefcfbd24d31faba2",
+                  "kind": "\"",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    545,
+                    560
+                  ],
+                  "id": "ukc:v1:4a0ddd1f1537ee2f2477b62cba3d1d262a89c3529e6d5c09290ba6f6bbb42194",
+                  "kind": "string",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    545,
+                    628
+                  ],
+                  "id": "ukc:v1:80b1df17c8fc96d6c71391065a57ce8936d1d372f33d2ef17e7352fe90f4759e",
+                  "kind": "pair",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    546,
+                    559
+                  ],
+                  "id": "ukc:v1:dd959df174dac70859d93a64694176532d70de5235a1abc2b066dbdd903f3764",
+                  "kind": "string_content",
+                  "relation": "overlaps_evidence"
+                }
+              ],
+              "score": 2.9713423923626197,
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/5f38a7299e69c5d12fdf6639138734d6160244668c87777dd6e4a13512e2b8ff/paper1_evidence.json",
+                "mode": "reference",
+                "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/paper1_evidence.json",
+                "version": "sha256:6612d0589cf228fd499877889481dd6fdf35f0e3252c6dee0f54045e8fb0247e"
+              },
+              "title_matches": []
+            }
+          ],
+          "timings": {
+            "evidence_seconds": 0.000423,
+            "position_map_seconds": 0.04057,
+            "projection_seconds": 0.019539,
+            "rank_seconds": 0.003361,
+            "source_query_seconds": 0.025352,
+            "source_read_seconds": 0.281482,
+            "total_seconds": 0.392275
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "search_ladybug"
+    },
+    {
+      "args": {
+        "method": "hybrid",
+        "options": {
+          "limit": 5,
+          "methods": [
+            "ranked",
+            "ngram_vector",
+            "structural"
+          ]
+        },
+        "query": "temporal computation",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "ms": 349.8,
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "ngram_vector": 15,
+              "ranked": 5,
+              "structural": 0
+            },
+            "profile_coverage": {
+              "ngram_vector": {
+                "assessed_no_vector": 5261,
+                "available": 278,
+                "deferred": 0,
+                "legacy_available": 165,
+                "limitations": [
+                  "17683 active scoped positions stale_profiles for ngram_vector",
+                  "17683 active scoped positions bound to a previous profile input for ngram_vector; 165 have usable previous-version vectors, ranked separately until backfill re-derives them as ladybug-profile-input-v2-without-source-key"
+                ],
+                "pending": 0,
+                "profile_input": "ladybug-profile-input-v2-without-source-key",
+                "stale_input_version": 17683,
+                "stale_profiles": 17683,
+                "unavailable": 0
+              }
+            },
+            "ranked_coverage": {
+              "batch_size": 20,
+              "complete": true,
+              "limitations": [],
+              "matching_positions": 8,
+              "matching_sources": 8,
+              "remote_attempted": 14,
+              "results_truncated": true,
+              "returned_results": 5,
+              "sources_considered": 14,
+              "sources_searched": 14
+            },
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:a71f09c57e920264c4bb989e199e98cbd75c42f8ddd1befad4b535ed6d51c871"
+                ],
+                "methods": [
+                  "ngram_vector"
+                ],
+                "source": {
+                  "authority": "jitk-a2a",
+                  "key": "remote/755f8da622d4634e3505cb831e4938f40c9380aa17aa649b729b2c38417205f2/run_replay.py",
+                  "version": "sha256:9349a162cb2879f4aa34fcee63a7e3a33ad1f4f57fab76e74dd4bd0f9bd813c4"
+                }
+              },
+              {
+                "ids": [
+                  "ukc:v1:5a7a11235860729d67e9d8eee1c9da8c37a3e868179738f1be0c4c39175cf377",
+                  "ukc:v1:a8363ca5ee64228c64d1179068b0bf33cf1b7c36c12a811cf10f3e84d9380356"
+                ],
+                "methods": [
+                  "ngram_vector",
+                  "ranked"
+                ],
+                "source": {
+                  "authority": "jitk-a2a",
+                  "key": "remote/19b6144ec244dde2aeb19cdc8ec30d346ebc720f531412b3107f98a9392414cf/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                  "version": "sha256:029dbc402459d28718c7c3eb295762d1074b2958ddb38fafbff5d256f082d1ed"
+                }
+              },
+              {
+                "ids": [
+                  "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+                  "ukc:v1:df60833bfcda6b7a16160211a0b33bd241c4e67723f98243177f448b03415508"
+                ],
+                "methods": [
+                  "ngram_vector",
+                  "ranked"
+                ],
+                "source": {
+                  "authority": "jitk-a2a",
+                  "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                  "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+                }
+              }
+            ],
+            "vector_diagnostics": {
+              "ngram_vector": {
+                "candidate_bound_reached": true,
+                "invalid_excluded": 0,
+                "metric": "cosine",
+                "migration_rank_fusion": true
+              }
+            }
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; ranked hits verified against originals",
+            "complete": false,
+            "limitations": [
+              "17683 active scoped positions bound to a previous profile input for ngram_vector; 165 have usable previous-version vectors, ranked separately until backfill re-derives them as ladybug-profile-input-v2-without-source-key",
+              "17683 active scoped positions stale_profiles for ngram_vector",
+              "ngram_vector candidate result bound reached",
+              "ngram_vector native candidate verification bound reached",
+              "result limit reached"
+            ]
+          },
+          "database": "jitk-a2a.lbdb",
+          "graph": null,
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:a71f09c57e920264c4bb989e199e98cbd75c42f8ddd1befad4b535ed6d51c871",
+              "kind": "keyword_argument",
+              "location": {
+                "span": [
+                  2491,
+                  2501
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ngram_vector"
+              ],
+              "method": "hybrid",
+              "score": 1.0,
+              "signals": {
+                "ngram_vector": {
+                  "fusion_contribution": 1.0,
+                  "migration_rank_score": 1.0,
+                  "native_normalized_score": 0.38216644525527954,
+                  "native_raw_score": 0.38216644525527954,
+                  "profile_input": "ladybug-profile-input-v1-with-source-key",
+                  "score": 1.0,
+                  "vector_metric": "cosine"
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/755f8da622d4634e3505cb831e4938f40c9380aa17aa649b729b2c38417205f2/run_replay.py",
+                "version": "sha256:9349a162cb2879f4aa34fcee63a7e3a33ad1f4f57fab76e74dd4bd0f9bd813c4"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "exact",
+              "evidence": {
+                "byte_span": [
+                  2505,
+                  2837
+                ],
+                "extent": "source_span",
+                "span_sha256": "8181d9dcbbde05cc36a8a67f28f820225fe0dfbdf24843dd5238d7121f515a8b",
+                "text": "\n## 2. Architectural decision to investigate first\n\nTreat temporal computation as an optional **read-time capability over existing descriptions and source history**, not a new universal storage type, event capture service, ingestion stage, permanent historical graph, compulsory time index or new touch.\n\nUse the current contracts:\n"
+              },
+              "id": "ukc:v1:5a7a11235860729d67e9d8eee1c9da8c37a3e868179738f1be0c4c39175cf377",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  27834
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ranked"
+              ],
+              "matched_terms": [
+                "comput",
+                "temporal"
+              ],
+              "method": "hybrid",
+              "positions": [
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:152268d9b442312ee1149d058423c441f9aa1ed72c0dc6a7bb8189eb1367f754",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:c418c442ecdf9208a25a4be10006f1587d1d1f4ca10660b6c852c0e9dd3ec6bf",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2509,
+                    2555
+                  ],
+                  "id": "ukc:v1:450762830fb729f0c40f1fdf6a43958a08871c3ddc1832a332a2c290eda14d11",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2599
+                  ],
+                  "id": "ukc:v1:98c2fcf2d62f0091b045df21085bd33bcbf8bbec51d316624637fae5d48abd7a",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:40d8ebf389dc93c0ba2e8a688026efb7b8361fcce7c4ced56e74d7f220e51466",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:ab56c2a134f7845577959e7eac88e13cdbe864b8ab0652750a4ca55ca663ae73",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:522328ba3a2c6c01077bcdd6a126b270fd7b3488d437b13c0f8e577b5a6ae5c4",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:8074ce75af8f403acd1c5955814a9b84389227b646c243e5ef9c0375a3ca1b71",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                }
+              ],
+              "score": 0.75,
+              "signals": {
+                "ranked": {
+                  "fusion_contribution": 0.75,
+                  "score": 4.003015447691096
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/19b6144ec244dde2aeb19cdc8ec30d346ebc720f531412b3107f98a9392414cf/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:029dbc402459d28718c7c3eb295762d1074b2958ddb38fafbff5d256f082d1ed"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "exact",
+              "evidence": {
+                "byte_span": [
+                  2505,
+                  2837
+                ],
+                "extent": "source_span",
+                "span_sha256": "8181d9dcbbde05cc36a8a67f28f820225fe0dfbdf24843dd5238d7121f515a8b",
+                "text": "\n## 2. Architectural decision to investigate first\n\nTreat temporal computation as an optional **read-time capability over existing descriptions and source history**, not a new universal storage type, event capture service, ingestion stage, permanent historical graph, compulsory time index or new touch.\n\nUse the current contracts:\n"
+              },
+              "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  16200
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ranked"
+              ],
+              "matched_terms": [
+                "comput",
+                "temporal"
+              ],
+              "method": "hybrid",
+              "positions": [
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:6a4d3f773efef001bdd96438d2c5ac4164d022bd70f029c4c1427927800fd999",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:e8b7ff499f4756edca322315e2605db7c2874f236cbfd8bd4cedae3a45352f63",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2509,
+                    2555
+                  ],
+                  "id": "ukc:v1:54c07fbbe854f99de103ce7eba667558e98a9e94e623a59ee7d3601861d9b6ff",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2599
+                  ],
+                  "id": "ukc:v1:4be9a0c299c98bbc94ec479d80f69a6b686a73e12e92f164eb68e7f77b607fee",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:3ac92fd7b7f68ba1efb1b6a16875bcbd8cda3dd068e5bf7b1dcdf7edf803ce1f",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:f6b94a7db4b970f52c3e039037d6551c1bdb62347005be402f0b6a91fcd5b499",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:0aabbc73fda6a5bf606c1b2817bd978d8fdd4d1f9def8414f08246ae494177f8",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:2c8855c20b71d2c8eb386ed2e615fe706d90f8e7b83af53136bf2464a6e009b8",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                }
+              ],
+              "score": 0.75,
+              "signals": {
+                "ranked": {
+                  "fusion_contribution": 0.75,
+                  "score": 4.003015447691096
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:a8363ca5ee64228c64d1179068b0bf33cf1b7c36c12a811cf10f3e84d9380356",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  5921,
+                  5934
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ngram_vector"
+              ],
+              "method": "hybrid",
+              "score": 0.41666666666666663,
+              "signals": {
+                "ngram_vector": {
+                  "fusion_contribution": 0.41666666666666663,
+                  "migration_rank_score": 0.75,
+                  "native_normalized_score": 0.6456497311592102,
+                  "native_raw_score": 0.6456497311592102,
+                  "profile_input": "ladybug-profile-input-v2-without-source-key",
+                  "score": 0.75,
+                  "vector_metric": "cosine"
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/19b6144ec244dde2aeb19cdc8ec30d346ebc720f531412b3107f98a9392414cf/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:029dbc402459d28718c7c3eb295762d1074b2958ddb38fafbff5d256f082d1ed"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:df60833bfcda6b7a16160211a0b33bd241c4e67723f98243177f448b03415508",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  5921,
+                  5934
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ngram_vector"
+              ],
+              "method": "hybrid",
+              "score": 0.41666666666666663,
+              "signals": {
+                "ngram_vector": {
+                  "fusion_contribution": 0.41666666666666663,
+                  "migration_rank_score": 0.75,
+                  "native_normalized_score": 0.6456497311592102,
+                  "native_raw_score": 0.6456497311592102,
+                  "profile_input": "ladybug-profile-input-v2-without-source-key",
+                  "score": 0.75,
+                  "vector_metric": "cosine"
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "verification": {
+            "meaning": "ranked hits carry verified original evidence (currency exact); other hits are candidate leads; resolve an ID to verify its original",
+            "mode": "mixed",
+            "originals_read": true
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "partial",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "search_ladybug"
+    },
+    {
+      "args": {
+        "method": "ranked",
+        "options": {
+          "verification": "candidate"
+        },
+        "query": "temporal computation",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "ms": 0.9,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_input",
+            "message": "candidate verification excludes ranked, which reads originals"
+          }
+        ],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "search_ladybug"
+    }
+  ],
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "create_database_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "guide_ladybug",
+    "list_databases_ladybug",
+    "list_projects_ladybug",
+    "list_sources_ladybug",
+    "maintain_ladybug",
+    "native_observation_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "register_database_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ]
+}
