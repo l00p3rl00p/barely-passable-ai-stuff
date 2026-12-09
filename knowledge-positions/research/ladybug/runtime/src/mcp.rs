@@ -261,15 +261,22 @@ impl Server {
     /// creates does not exist yet. The digest binds the operation and its full arguments (canonical
     /// JSON), so the same id with any other operation, name or payload is refused.
     fn call_once(&self, name: &str, op: &str, a: &J, rq: &str) -> J {
-        let registry = if UNSCOPED.contains(&op) { Ok(self.ws.anchor().clone()) } else { self.validate(name, a).and_then(|_| self.route(op, a)) };
-        let Ok(db) = registry else { return self.dispatch(name, a) }; // invalid call: the normal path reports it
-        let digest = crate::text::sha_hex(crate::admit::dump(&json!([op, a])).as_bytes());
+        // The registry is server-wide: one table in the owner's anchor database for every mutation,
+        // whichever database it targets, so one request_id can never produce effects in two
+        // databases (mcp-operations.md:13). The target database still has to resolve first; an
+        // invalid call goes the normal path, which reports it and records nothing.
+        let target = if UNSCOPED.contains(&op) { Ok(self.ws.anchor().clone()) } else { self.validate(name, a).and_then(|_| self.route(op, a)) };
+        let Ok(target) = target else { return self.dispatch(name, a) };
+        let db = self.ws.anchor().clone();
+        // The digest names the target database explicitly (as well as the full arguments): the same
+        // request_id against another project is a different request.
+        let digest = crate::text::sha_hex(crate::admit::dump(&json!([op, target.name(), a])).as_bytes());
         let key = format!("mcp_request:{rq}");
         match db.config(&key) {
             Ok(Some(prev)) if prev["digest"].as_str() != Some(digest.as_str()) => {
                 let scope = if UNSCOPED.contains(&op) { J::Null } else { a.get("scope").cloned().unwrap_or(J::Null) };
-                return self.envelope(Some(&db), op, scope, "failed", json!({"recovery": {"action": "choose_distinct_request_id", "automatic_retry": false}}),
-                    json!([{"code": "operation_conflict", "message": format!("request_id {rq:?} was already used for a different request ({}); nothing changed. Use a new request_id for a new request.", prev["operation"].as_str().unwrap_or("?"))}]));
+                return self.envelope(Some(&target), op, scope, "failed", json!({"recovery": {"action": "choose_distinct_request_id", "automatic_retry": false}}),
+                    json!([{"code": "operation_conflict", "message": format!("request_id {rq:?} was already used for a different request ({} on {}); nothing changed. Use a new request_id for a new request.", prev["operation"].as_str().unwrap_or("?"), prev["database"].as_str().unwrap_or("this owner"))}]));
             }
             Ok(Some(prev)) => {
                 // Same request again: report the recorded result; nothing is applied twice.
@@ -281,13 +288,13 @@ impl Server {
                 return env;
             }
             Ok(None) => {}
-            Err(e) => return self.envelope(Some(&db), op, a.get("scope").cloned().unwrap_or(J::Null), "unknown", json!({}),
+            Err(e) => return self.envelope(Some(&target), op, a.get("scope").cloned().unwrap_or(J::Null), "unknown", json!({}),
                 json!([{"code": "unknown_outcome", "message": format!("request registry unreadable ({e}); nothing was executed; inspect status before retry")}])),
         }
         let env = self.dispatch(name, a);
         // Only acknowledged effects are recorded; a refused call can be corrected and retried with the same id.
         if matches!(env["outcome"].as_str(), Some("completed" | "no_op" | "partial")) {
-            let rec = json!({"digest": digest, "operation": op, "result": env});
+            let rec = json!({"digest": digest, "operation": op, "database": target.name(), "result": env});
             let w = (|| -> Result<(), String> {
                 let c = db.connection()?;
                 let mut p = c.prepare("MERGE (n:JConfig {id:$id}) SET n.value=$v").map_err(|e| e.to_string())?;

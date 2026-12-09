@@ -889,6 +889,58 @@
     "errors.0.message ~ \"kp-write\""
    ],
    "note": "A8: names the database the name matched"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "note": "#17: the second database before"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "request_id": "evidence-ed-1"
+   },
+   "expect": "completed",
+   "note": "#17: first use of a request_id, against kp-write"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "request_id": "evidence-ed-1"
+   },
+   "expect": "failed:operation_conflict",
+   "assert": [
+    "errors.0.message ~ \"kp-write\""
+   ],
+   "note": "#17: the same request_id against another project is a different request; nothing runs there (mcp-operations.md:13)"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.status.records == ${74:data.status.records}",
+    "data.status.relations == ${74:data.status.relations}",
+    "data.status.sources == ${74:data.status.sources}"
+   ],
+   "note": "#17: the second database's knowledge is unchanged (record, touch and relation counts); its storage grows only by the owner's request registry, which lives in this anchor database"
   }
  ]
 }

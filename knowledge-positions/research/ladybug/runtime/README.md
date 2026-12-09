@@ -139,7 +139,10 @@ that file's top-level `changes` list.
 - **`request_id` is a stable retry key on every mutation that takes one** (`mcp-operations.md:13`).
   The same id with the same operation and arguments returns the recorded result as `no_op` with
   `data.replay`; with any other operation or argument it is `operation_conflict` and nothing runs. The
-  record is `JConfig mcp_request:<id>` in the database acted on (create_database: the owner's anchor).
+  record is `JConfig mcp_request:<id>` in the owner's anchor database for every mutation, whichever
+  database it targets, and its digest includes the target database: the same id against a second
+  project is `operation_conflict` and nothing is written there (watchdog #17; earlier the record
+  lived in each target database, so a second project executed again).
 - **The HTTP owner requires `X-JITK-Database-Binding`.** A token without the binding is refused (409)
   like a wrong binding; `tests/lifecycle.py` checks all three cases.
 - **`maintain` with `apply:true` is authorized by the operator's grant, not a per-call flag.** The
