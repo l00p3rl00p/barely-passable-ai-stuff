@@ -1,0 +1,249 @@
+{
+ "originals": "write-originals",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-u1",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed",
+   "note": "UKC-01 SAME ITEM: one admitted corpus; the unit is the guide.md heading '## Temporal retrieval' (bytes 60-82)"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-u1"
+    },
+    "sources": [
+     "."
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-u1"
+    }
+   },
+   "expect": "completed",
+   "note": "touch 1 computes the vectors the vector entry paths use"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-u1"
+    },
+    "query": "Temporal retrieval",
+    "method": "semantic_vector",
+    "options": {
+     "limit": 5
+    }
+   },
+   "expect": "completed",
+   "note": "entry 1: available vector result (pinned Model2Vec)",
+   "assert": [
+    "data.results.0.source.key == \"guide.md\"",
+    "data.results.0.location.span == [60, 82]",
+    "data.results.0.kind == \"markdown_event\""
+   ]
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-u1"
+    },
+    "id": "${3:data.results.0.id}"
+   },
+   "expect": "completed",
+   "note": "exact identity: the record every path must agree with",
+   "assert": [
+    "data.record.id == ${3:data.results.0.id}",
+    "data.record.location == ${3:data.results.0.location}",
+    "data.record.source == ${3:data.results.0.source}",
+    "data.record.kind == ${3:data.results.0.kind}",
+    "data.record.values.lexical == \"## Temporal retrieval\\n\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-u1"
+    },
+    "query": "Temporal retrieval",
+    "method": "ngram_vector",
+    "options": {
+     "limit": 5
+    }
+   },
+   "expect": "completed",
+   "note": "entry 2: character n-gram vector",
+   "assert": [
+    "data.results.0.id == ${3:data.results.0.id}",
+    "data.results.0.location == ${4:data.record.location}",
+    "data.results.0.source == ${4:data.record.source}",
+    "data.results.0.kind == ${4:data.record.kind}"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-u1"
+    },
+    "query": "Temporal retrieval",
+    "method": "lexical",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed",
+   "note": "entry 3: title/literal words",
+   "assert": [
+    "data.results ~ ${3:data.results.0.id}"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-u1"
+    },
+    "query": "guide.md",
+    "method": "structural",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed",
+   "note": "entry 4: native structural selector (source key)",
+   "assert": [
+    "data.results ~ ${3:data.results.0.id}"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-u1"
+    },
+    "query": "Temporal retrieval keeps recorded names",
+    "method": "ranked",
+    "options": {
+     "limit": 5
+    }
+   },
+   "expect": "completed",
+   "note": "entry 5: ranked passage, positions overlapping the verified excerpt",
+   "assert": [
+    "data.results.0.positions ~ ${3:data.results.0.id}"
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-u1"
+    },
+    "id": "${3:data.results.0.id}",
+    "filters": {
+     "direction": "incoming",
+     "relation_types": [
+      "contains"
+     ]
+    }
+   },
+   "expect": "completed",
+   "note": "the observed parent (native contains edge)",
+   "assert": [
+    "len(data.edges) == 1",
+    "data.edges.0.target == ${3:data.results.0.id}",
+    "data.edges.0.origin == \"native-parser\""
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-u1"
+    },
+    "id": "${9:data.edges.0.subject}",
+    "filters": {
+     "direction": "outgoing",
+     "relation_types": [
+      "contains"
+     ],
+     "limit": 100
+    }
+   },
+   "expect": "completed",
+   "note": "entry 6: observed graph link from the parent",
+   "assert": [
+    "data.ids ~ ${3:data.results.0.id}"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-u1"
+    },
+    "query": "${9:data.edges.0.subject}",
+    "method": "graph",
+    "options": {
+     "hops": 1,
+     "limit": 50
+    }
+   },
+   "expect": "completed",
+   "note": "entry 7: graph method from the parent",
+   "assert": [
+    "data.results ~ ${3:data.results.0.id}"
+   ]
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-u1"
+    },
+    "id": "${3:data.results.0.id}"
+   },
+   "expect": "completed",
+   "note": "original verification returns the same unit and the bytes get recorded",
+   "assert": [
+    "data.source.id == ${3:data.results.0.id}",
+    "data.source.bytes_base64 == \"IyMgVGVtcG9yYWwgcmV0cmlldmFsCg==\""
+   ]
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-u1"
+    },
+    "question": {
+     "kind": "get",
+     "id": "${3:data.results.0.id}"
+    }
+   },
+   "expect": "completed",
+   "note": "entry 8: deterministic answer lookup",
+   "assert": [
+    "data.answer.value.id == ${3:data.results.0.id}",
+    "data.answer.value.location == ${4:data.record.location}",
+    "data.answer.value.values == ${4:data.record.values}"
+   ]
+  }
+ ]
+}
