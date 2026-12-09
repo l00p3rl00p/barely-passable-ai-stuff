@@ -122,13 +122,16 @@ fn counts(db: &Db, keys: Option<&[String]>) -> Result<J, Fault> {
 
 const EDGE_COLS: &str = "b.id, e.edgeKey, e.predicate, e.origin, e.qualification, e.ordinal, e.childKey, e.sourceVersion, e.data";
 
+/// One query function for every staged step, so they can all run inside one native transaction.
+use crate::admit::TxQuery as Q;
+
 fn edge_json(e: &[J]) -> J {
     json!({"target": e[0], "edgeKey": e[1], "predicate": e[2], "origin": e[3], "qualification": e[4], "ordinal": e[5], "childKey": e[6], "sourceVersion": e[7],
         "data": if e[8].is_null() { J::Null } else { crate::values::decode(&e[8], None).unwrap_or(J::Null) }})
 }
 
 /// MERGE recorded relations (subject id + edge JSON) back, set-based. Callers check endpoints.
-fn write_edges(tx: &crate::db::Tx, edges: &[(String, J)]) -> Result<(), Fault> {
+fn write_edges(q: Q, edges: &[(String, J)]) -> Result<(), String> {
     if edges.is_empty() { return Ok(()) }
     let ety = T::Struct { fields: vec![("a".into(), T::String), ("t".into(), T::String), ("k".into(), T::String), ("p".into(), T::String), ("o".into(), T::String), ("q".into(), T::String),
         ("n".into(), T::Int64), ("c".into(), T::String), ("v".into(), T::String), ("d".into(), value_list_type())] };
@@ -138,28 +141,27 @@ fn write_edges(tx: &crate::db::Tx, edges: &[(String, J)]) -> Result<(), Fault> {
         ("c".into(), opt(&e["childKey"])), ("v".into(), opt(&e["sourceVersion"])),
         ("d".into(), if e["data"].is_null() { Value::Null(value_list_type()) } else { value_list(encode(&e["data"], None)) })])).collect();
     for part in rows.chunks(256) {
-        tx.q("UNWIND $rows AS r MATCH (a:JItem {id:r.a}),(b:JItem {id:r.t}) MERGE (a)-[e:JEdge {edgeKey:r.k}]->(b) SET e.predicate=r.p, e.origin=r.o, e.qualification=r.q, e.ordinal=r.n, e.childKey=r.c, e.sourceVersion=r.v, e.data=r.d",
-            vec![("rows", Value::List(ety.clone(), part.to_vec()))]).map_err(native)?;
+        q("UNWIND $rows AS r MATCH (a:JItem {id:r.a}),(b:JItem {id:r.t}) MERGE (a)-[e:JEdge {edgeKey:r.k}]->(b) SET e.predicate=r.p, e.origin=r.o, e.qualification=r.q, e.ordinal=r.n, e.childKey=r.c, e.sourceVersion=r.v, e.data=r.d",
+            vec![("rows", Value::List(ety.clone(), part.to_vec()))])?;
     }
     Ok(())
 }
 
+fn ids_of(rows: Vec<Vec<J>>) -> BTreeSet<String> { rows.into_iter().filter_map(|x| x[0].as_str().map(str::to_string)).collect() }
+
 /// Relations from positions outside the selection into it (another source's accepted discovery,
-/// links_to, part_of). Removing the selection would detach them; they are captured first and
-/// restored to identical re-admitted IDs afterwards.
-fn boundary(db: &Db, keys: &[String]) -> Result<Vec<(String, J)>, Fault> {
-    Ok(db.q(&format!("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE NOT a.sourceKey IN $k AND b.sourceKey IN $k RETURN a.id, {EDGE_COLS}"), vec![("k", str_list(keys))]).map_err(native)?
+/// links_to, part_of). Removing the selection would detach them; they are captured first (one
+/// read) and restored to identical re-admitted IDs afterwards.
+fn boundary(q: Q, keys: &[String]) -> Result<Vec<(String, J)>, String> {
+    Ok(q(&format!("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE NOT a.sourceKey IN $k AND b.sourceKey IN $k RETURN a.id, {EDGE_COLS}"), vec![("k", str_list(keys))])?
         .into_iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), edge_json(&r[1..]))).collect())
 }
 
-fn restore_boundary(db: &Db, edges: Vec<(String, J)>) -> Result<J, Fault> {
+fn restore_boundary(q: Q, edges: Vec<(String, J)>) -> Result<J, String> {
     let targets: Vec<String> = edges.iter().filter_map(|(_, e)| e["target"].as_str().map(str::to_string)).collect();
-    let present: BTreeSet<String> = db.q("MATCH (b:JItem) WHERE b.id IN $t RETURN b.id", vec![("t", str_list(&targets))]).map_err(native)?
-        .into_iter().filter_map(|x| x[0].as_str().map(str::to_string)).collect();
+    let present = ids_of(q("MATCH (b:JItem) WHERE b.id IN $t RETURN b.id", vec![("t", str_list(&targets))])?);
     let (ok, lost): (Vec<_>, Vec<_>) = edges.into_iter().partition(|(_, e)| e["target"].as_str().is_some_and(|t| present.contains(t)));
-    let tx = db.begin().map_err(native)?;
-    write_edges(&tx, &ok)?;
-    tx.commit().map_err(native)?;
+    write_edges(q, &ok)?;
     Ok(json!({"captured": ok.len() + lost.len(), "restored": ok.len(),
         "unresolved": lost.iter().map(|(a, e)| json!({"subject": a, "target": e["target"], "predicate": e["predicate"], "origin": e["origin"],
             "reason": "the target position was not re-admitted with the same ID (its original changed); the relation is not reattached"})).collect::<Vec<_>>()}))
@@ -167,72 +169,80 @@ fn restore_boundary(db: &Db, edges: Vec<(String, J)>) -> Result<J, Fault> {
 
 /// Copy every accepted discovery of the selection (touch >= 2) into JRetainedFinding with
 /// exactly what reattachment needs: record, touch, hashes and its own outgoing relations.
-fn retain(db: &Db, keys: &[String]) -> Result<usize, Fault> {
-    let items = db.q("MATCH (n:JItem) WHERE n.sourceKey IN $k AND n.touch >= 2 RETURN n.id, n.version, n.touch, n.record, n.machineHash, n.logicalHash, n.authorHash, n.deterministicAssessment",
-        vec![("k", str_list(keys))]).map_err(native)?;
+/// Set-based: one read of the items, one read of all their relations, one UNWIND write.
+fn retain(q: Q, keys: &[String]) -> Result<usize, String> {
+    let items = q("MATCH (n:JItem) WHERE n.sourceKey IN $k AND n.touch >= 2 RETURN n.id, n.version, n.touch, n.record, n.machineHash, n.logicalHash, n.authorHash, n.deterministicAssessment",
+        vec![("k", str_list(keys))])?;
     if items.is_empty() { return Ok(0) }
+    let ids: Vec<String> = items.iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect();
+    let mut rels: std::collections::HashMap<String, Vec<J>> = std::collections::HashMap::new();
+    for e in q(&format!("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.id IN $ids RETURN a.id, {EDGE_COLS}"), vec![("ids", str_list(&ids))])? {
+        rels.entry(e[0].as_str().unwrap_or("").to_string()).or_default().push(edge_json(&e[1..]));
+    }
     let mut rows = vec![];
     for r in &items {
         let id = r[0].as_str().unwrap_or("");
-        let record = if r[3].is_null() { J::Null } else { crate::values::decode(&r[3], None).map_err(|e| fault("corrupt_record", format!("{id}: {e}")))? };
-        let edges: Vec<J> = db.q(&format!("MATCH (a:JItem {{id:$id}})-[e:JEdge]->(b:JItem) RETURN {EDGE_COLS}"), vec![("id", s(id))]).map_err(native)?
-            .iter().map(|e| edge_json(e)).collect();
+        let record = if r[3].is_null() { J::Null } else { crate::values::decode(&r[3], None).map_err(|e| format!("corrupt_record {id}: {e}"))? };
         let finding = json!({"kind": "retained_accepted_discovery", "id": id, "version": r[1], "touch": r[2], "record": record, "machineHash": r[4],
-            "logicalHash": r[5], "authorHash": r[6], "deterministicAssessment": r[7], "relations": edges});
+            "logicalHash": r[5], "authorHash": r[6], "deterministicAssessment": r[7], "relations": rels.remove(id).unwrap_or_default()});
         rows.push(Value::Struct(vec![("op".into(), s(&format!("{RETAINED}{id}"))), ("item".into(), s(id)), ("v".into(), s(r[1].as_str().unwrap_or(""))),
             ("f".into(), value_list(encode(&finding, None)))]));
     }
     let ty = T::Struct { fields: vec![("op".into(), T::String), ("item".into(), T::String), ("v".into(), T::String), ("f".into(), value_list_type())] };
-    let tx = db.begin().map_err(native)?;
     for part in rows.chunks(64) {
-        tx.q("UNWIND $rows AS r MERGE (f:JRetainedFinding {operationId:r.op}) SET f.item=r.item, f.version=r.v, f.finding=r.f", vec![("rows", Value::List(ty.clone(), part.to_vec()))]).map_err(native)?;
+        q("UNWIND $rows AS r MERGE (f:JRetainedFinding {operationId:r.op}) SET f.item=r.item, f.version=r.v, f.finding=r.f", vec![("rows", Value::List(ty.clone(), part.to_vec()))])?;
     }
-    tx.commit().map_err(native)?;
     Ok(rows.len())
 }
 
-/// Remove the projection of the selected sources in one native transaction. Originals, JConfig
-/// (scope, keys, request registry), JUse and JRetainedFinding are outside the destruction scope.
-fn clear(db: &Db, keys: &[String]) -> Result<(), Fault> {
-    let tx = db.begin().map_err(native)?;
+/// Remove the projection of the selected sources. Originals, JConfig (scope, keys, request
+/// registry), JUse and JRetainedFinding are outside the destruction scope.
+fn clear(q: Q, keys: &[String]) -> Result<(), String> {
     let k = || vec![("k", str_list(keys))];
-    tx.q("MATCH (n:JItem) WHERE n.sourceKey IN $k DETACH DELETE n", k()).map_err(native)?;
-    tx.q("MATCH (o:JNative),(c:JNativeChunk) WHERE o.sourceKey IN $k AND c.observationId = o.id DELETE c", k()).map_err(native)?;
-    tx.q("MATCH (o:JNative) WHERE o.sourceKey IN $k DELETE o", k()).map_err(native)?;
-    tx.q("MATCH (r:JReceipt) WHERE r.sourceKey IN $k DELETE r", k()).map_err(native)?;
-    tx.commit().map_err(native)
+    q("MATCH (n:JItem) WHERE n.sourceKey IN $k DETACH DELETE n", k())?;
+    q("MATCH (o:JNative),(c:JNativeChunk) WHERE o.sourceKey IN $k AND c.observationId = o.id DELETE c", k())?;
+    q("MATCH (o:JNative) WHERE o.sourceKey IN $k DELETE o", k())?;
+    q("MATCH (r:JReceipt) WHERE r.sourceKey IN $k DELETE r", k())?;
+    Ok(())
 }
 
-/// Reattach retained discoveries whose identical canonical ID (same source version and unit) is
-/// active again with the same author hash: record, touch and hashes are restored exactly, and
-/// the discovery's own relations are restored where both endpoints exist. Anything else stays
-/// retained and is reported unresolved; nothing is inferred.
-fn relink(db: &Db) -> Result<(Vec<J>, Vec<J>), Fault> {
-    let rows = db.q("MATCH (f:JRetainedFinding) WHERE f.operationId STARTS WITH $p RETURN f.operationId, f.item, f.finding", vec![("p", s(RETAINED))]).map_err(native)?;
-    let (mut relinked, mut unresolved) = (vec![], vec![]);
-    for r in rows {
-        let (op, id) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""));
-        let f = crate::values::decode(&r[2], None).map_err(|e| fault("corrupt_record", format!("{op}: {e}")))?;
-        let cur = db.q("MATCH (n:JItem {id:$id}) RETURN n.authorHash, n.touch", vec![("id", s(id))]).map_err(native)?;
-        let Some(c) = cur.first() else { unresolved.push(json!({"id": id, "reason": "the identical canonical ID was not re-admitted (source changed or not rebuilt); the discovery stays retained"})); continue };
-        if c[0] != f["authorHash"] { unresolved.push(json!({"id": id, "reason": "re-admitted position has a different author hash; not reattached"})); continue }
-        let edges: Vec<&J> = f["relations"].as_array().into_iter().flatten().collect();
-        let targets: Vec<String> = edges.iter().filter_map(|e| e["target"].as_str().map(str::to_string)).collect();
-        let present: BTreeSet<String> = db.q("MATCH (b:JItem) WHERE b.id IN $t AND b.active=true RETURN b.id", vec![("t", str_list(&targets))]).map_err(native)?
-            .into_iter().filter_map(|x| x[0].as_str().map(str::to_string)).collect();
-        let missing: Vec<&str> = targets.iter().filter(|t| !present.contains(*t)).map(String::as_str).collect();
+/// Reattach retained discoveries whose identical canonical ID is present again with the same
+/// author hash: record, touch and hashes restored exactly, and the discovery's own relations
+/// where every target exists. Anything else stays retained and is reported unresolved; nothing is
+/// inferred. Set-based: three reads, one UNWIND SET, one edge batch, one DELETE.
+fn relink(q: Q) -> Result<(Vec<J>, Vec<J>), String> {
+    let rows = q("MATCH (f:JRetainedFinding) WHERE f.operationId STARTS WITH $p RETURN f.operationId, f.item, f.finding", vec![("p", s(RETAINED))])?;
+    let found: Vec<(String, String, J)> = rows.into_iter().map(|r| {
+        let op = r[0].as_str().unwrap_or("").to_string();
+        crate::values::decode(&r[2], None).map(|f| (op.clone(), r[1].as_str().unwrap_or("").to_string(), f)).map_err(|e| format!("corrupt_record {op}: {e}"))
+    }).collect::<Result<_, _>>()?;
+    if found.is_empty() { return Ok((vec![], vec![])) }
+    let ids: Vec<String> = found.iter().map(|x| x.1.clone()).collect();
+    let authors: std::collections::HashMap<String, J> = q("MATCH (n:JItem) WHERE n.id IN $i RETURN n.id, n.authorHash", vec![("i", str_list(&ids))])?
+        .into_iter().filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].clone()))).collect();
+    let targets: Vec<String> = found.iter().flat_map(|x| x.2["relations"].as_array().into_iter().flatten().filter_map(|e| e["target"].as_str().map(str::to_string))).collect();
+    let present = ids_of(q("MATCH (b:JItem) WHERE b.id IN $t AND b.active=true RETURN b.id", vec![("t", str_list(&targets))])?);
+    let (mut relinked, mut unresolved, mut sets, mut edges, mut done) = (vec![], vec![], vec![], vec![], vec![]);
+    for (op, id, f) in &found {
+        let Some(author) = authors.get(id) else { unresolved.push(json!({"id": id, "reason": "the identical canonical ID was not re-admitted (source changed or not rebuilt); the discovery stays retained"})); continue };
+        if *author != f["authorHash"] { unresolved.push(json!({"id": id, "reason": "re-admitted position has a different author hash; not reattached"})); continue }
+        let rel: Vec<&J> = f["relations"].as_array().into_iter().flatten().collect();
+        let missing: Vec<&str> = rel.iter().filter_map(|e| e["target"].as_str()).filter(|t| !present.contains(*t)).collect();
         if !missing.is_empty() { unresolved.push(json!({"id": id, "reason": "relation target(s) not re-admitted; not reattached", "targets": missing})); continue }
-        let tx = db.begin().map_err(native)?;
-        let rec = if f["record"].is_null() { Value::Null(value_list_type()) } else { value_list(encode(&f["record"], None)) };
-        let det = f["deterministicAssessment"].as_str().map(s).unwrap_or(Value::Null(T::String));
-        tx.q("MATCH (n:JItem {id:$id}) SET n.record=$r, n.touch=$t, n.machineHash=$m, n.logicalHash=$l, n.deterministicAssessment=$d",
-            vec![("id", s(id)), ("r", rec), ("t", Value::Int32(f["touch"].as_i64().unwrap_or(0) as i32)), ("m", s(f["machineHash"].as_str().unwrap_or(""))),
-                 ("l", s(f["logicalHash"].as_str().unwrap_or(""))), ("d", det)]).map_err(native)?;
-        write_edges(&tx, &edges.iter().map(|e| (id.to_string(), (*e).clone())).collect::<Vec<_>>())?;
-        tx.q("MATCH (f:JRetainedFinding {operationId:$op}) DELETE f", vec![("op", s(op))]).map_err(native)?;
-        tx.commit().map_err(native)?;
-        relinked.push(json!({"id": id, "touch": f["touch"], "relations": edges.len()}));
+        sets.push(Value::Struct(vec![("id".into(), s(id)),
+            ("r".into(), if f["record"].is_null() { Value::Null(value_list_type()) } else { value_list(encode(&f["record"], None)) }),
+            ("t".into(), Value::Int32(f["touch"].as_i64().unwrap_or(0) as i32)), ("m".into(), s(f["machineHash"].as_str().unwrap_or(""))),
+            ("l".into(), s(f["logicalHash"].as_str().unwrap_or(""))), ("d".into(), f["deterministicAssessment"].as_str().map(s).unwrap_or(Value::Null(T::String)))]));
+        edges.extend(rel.iter().map(|e| (id.clone(), (*e).clone())));
+        done.push(op.clone());
+        relinked.push(json!({"id": id, "touch": f["touch"], "relations": rel.len()}));
     }
+    let st = T::Struct { fields: vec![("id".into(), T::String), ("r".into(), value_list_type()), ("t".into(), T::Int32), ("m".into(), T::String), ("l".into(), T::String), ("d".into(), T::String)] };
+    for part in sets.chunks(256) {
+        q("UNWIND $rows AS x MATCH (n:JItem {id:x.id}) SET n.record=x.r, n.touch=x.t, n.machineHash=x.m, n.logicalHash=x.l, n.deterministicAssessment=x.d", vec![("rows", Value::List(st.clone(), part.to_vec()))])?;
+    }
+    write_edges(q, &edges)?;
+    if !done.is_empty() { q("MATCH (f:JRetainedFinding) WHERE f.operationId IN $o DELETE f", vec![("o", str_list(&done))])?; }
     Ok((relinked, unresolved))
 }
 
@@ -247,24 +257,47 @@ pub fn reset_knowledge(db: &Db, a: &J) -> Done {
     }
     originals_present(db, &keys)?;
     writable(db, "reset_knowledge")?;
+    // Stage the rebuild first: parse and extract every selected original in memory through the
+    // admission path, with no writes. If any would fail, nothing is cleared (watchdog #18: a
+    // failure after the clear would publish a destructive partial rebuild).
+    let root = root(db).ok_or_else(|| fault("invalid_scope", "database has no source root; nothing changed"))?;
+    let mut failing = vec![];
+    for k in &keys {
+        let r = std::fs::read(root.join(k)).map_err(|e| e.to_string()).and_then(|raw| crate::admit::preflight(db, k, &raw));
+        if let Err(e) = r { failing.push(json!({"source": k, "error": e})) }
+    }
+    if !failing.is_empty() {
+        return Err(fault("invalid_input", format!("{} selected source(s) would not re-admit, so nothing was cleared: {}. Fix or exclude them with sources",
+            failing.len(), failing.iter().map(|f| format!("{} ({})", f["source"].as_str().unwrap_or(""), f["error"].as_str().unwrap_or(""))).collect::<Vec<_>>().join("; "))));
+    }
     let before = counts(db, Some(&keys))?;
-    let retained = retain(db, &keys)?;
-    let edges_in = boundary(db, &keys)?;
-    clear(db, &keys)?;
-    // Rebuild at touch 0 through the one admission path.
-    let (scan_outcome, scan) = if keys.is_empty() { ("no_op", json!({})) } else { crate::admit::scan(db, &json!({"sources": keys}))? };
+    // One native transaction: capture accepted discoveries and inbound relations, clear,
+    // re-admit, link and reattach. Any failure rolls all of it back (watchdog #19).
+    let edges_in = std::cell::RefCell::new(vec![]);
+    let out = std::cell::RefCell::new(None);
+    let mut pre = |q: Q| -> Result<J, String> { let n = retain(q, &keys)?; *edges_in.borrow_mut() = boundary(q, &keys)?; clear(q, &keys)?; Ok(json!(n)) };
+    let mut post = |q: Q| -> Result<J, String> {
+        let r = relink(q)?;
+        let b = restore_boundary(q, std::mem::take(&mut *edges_in.borrow_mut()))?;
+        *out.borrow_mut() = Some((r, b));
+        Ok(J::Null)
+    };
+    let (retained, scan, _) = if keys.is_empty() { (json!(0), json!({"sources_completed": 0, "admitted": 0, "failures": []}), J::Null) } else {
+        crate::admit::rebuild(db, &root, &keys, &mut pre, &mut post).map_err(|e| fault("native_failure", format!("reset_knowledge rolled back in full; nothing changed: {e}")))?
+    };
+    let ((relinked, unresolved), inbound) = out.into_inner().unwrap_or(((vec![], vec![]), json!({"captured": 0, "restored": 0, "unresolved": []})));
     // Sources rebuilt here are no longer pending from a reset_all.
     let pending: Vec<String> = cleared(db)?.into_iter().filter(|k| !keys.contains(k)).collect();
     set_cleared(db, &pending)?;
-    let (relinked, unresolved) = relink(db)?;
-    let inbound = restore_boundary(db, edges_in)?;
+    let scan = json!({"receipt": scan});
     let after = counts(db, Some(&keys))?;
     let failures = scan["receipt"]["failures"].as_array().cloned().unwrap_or_default();
     let lost_inbound = inbound["unresolved"].as_array().is_some_and(|x| !x.is_empty());
-    let outcome = if !failures.is_empty() || !unresolved.is_empty() || lost_inbound || scan_outcome == "partial" { "partial" } else { "completed" };
+    let outcome = if !failures.is_empty() || !unresolved.is_empty() || lost_inbound { "partial" } else { "completed" };
     Ok((outcome, json!({"receipt": {"scope": a["scope"], "sources": keys, "before": before, "after": after,
         "removed": {"records": before["records"], "relations": before["relations"], "native_observations": before["native_observations"], "receipts": before["receipts"]},
-        "rebuilt": {"sources": scan["receipt"]["sources_completed"], "records": scan["receipt"]["admitted"], "failures": failures, "touch": 0},
+        "rebuilt": {"sources": scan["receipt"]["sources_completed"], "records": scan["receipt"]["admitted"], "observed_links": scan["receipt"]["observed_links"], "failures": failures, "touch": 0,
+            "transaction": scan["receipt"]["transaction"]},
         "retained": {"originals": "unchanged (never written)", "accepted_discoveries": retained, "learned_use": "unchanged (resonance is a separate domain; resonance_reset selects it)",
             "remote_sources_not_reset": remote, "other_databases": "unchanged"},
         "relinked_findings": relinked, "unresolved_findings": unresolved, "inbound_relations": inbound,
@@ -328,6 +361,7 @@ pub fn reset_enrichment(db: &Db, a: &J) -> Done {
 /// registrations (scope, root, JConfig), accepted discoveries (retained) and learned use.
 pub fn reset_all(db: &Db, a: &J) -> Done {
     confirmed(a, "reset_all")?;
+    writable(db, "reset_all")?;
     let (local, remote) = admitted(db)?;
     let projected = db.q("MATCH (r:JReceipt) WHERE NOT r.sourceKey STARTS WITH 'remote/' RETURN count(r)", vec![]).map_err(native)?
         .first().and_then(|r| r[0].as_i64()).unwrap_or(0);
@@ -335,11 +369,14 @@ pub fn reset_all(db: &Db, a: &J) -> Done {
         return Ok(("no_op", json!({"receipt": {"scope": a["scope"], "cleared": {"records": 0}, "remote_sources_not_reset": remote, "reason": "no local projection to clear"}})))
     }
     originals_present(db, &local)?;
-    writable(db, "reset_all")?;
     let before = counts(db, None)?;
-    let retained = retain(db, &local)?;
-    set_cleared(db, &local)?;
-    clear(db, &local)?;
+    // One native transaction: retain accepted discoveries, register the cleared sources, clear.
+    let tx = db.begin().map_err(native)?;
+    let q = |query: &str, p: Vec<(&str, Value)>| tx.q(query, p);
+    let retained = retain(&q, &local).map_err(native)?;
+    q("MERGE (n:JConfig {id:$id}) SET n.value=$v", vec![("id", s(CLEARED)), ("v", value_list(encode(&json!(local), None)))]).map_err(native)?;
+    clear(&q, &local).map_err(native)?;
+    tx.commit().map_err(native)?;
     let after = counts(db, None)?;
     Ok(("completed", json!({"receipt": {"scope": a["scope"], "before": before, "after": after,
         "cleared": {"sources": local.len(), "records": before["records"].as_i64().unwrap_or(0) - after["records"].as_i64().unwrap_or(0),
@@ -349,4 +386,46 @@ pub fn reset_all(db: &Db, a: &J) -> Done {
         "retained": {"originals": "unchanged (never written)", "source_root": root(db).map(|r| r.display().to_string()), "durable_findings": retained,
             "learned_use": "unchanged (resonance_reset selects it)", "configuration": "unchanged", "remote_sources_not_reset": remote, "other_databases": "unchanged"},
         "next": "reset_knowledge_ladybug {confirm:true} rebuilds from the originals and reattaches retained discoveries; scan_ladybug admits without reattaching"}})))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Watchdog #19: a failure anywhere after the clear (here: an original that vanished after
+    /// the preflight, and a failure injected after re-admission and links) rolls the whole
+    /// transaction back in the real engine; the projection is exactly as before.
+    #[test]
+    fn rebuild_rolls_back_in_full() {
+        let dir = std::env::temp_dir().join(format!("jitk-reset-tx-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let root = dir.join("originals"); std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("tool.py"), "def temporal_window(days):\n    return days * 2\n\nclass Ranker:\n    pass\n").unwrap();
+        std::fs::write(root.join("guide.md"), "# Guide\n\nSee [the tool](tool.py).\n").unwrap();
+        let path = dir.join("db.lbdb");
+        {
+            let d = lbug::Database::new(&path, lbug::SystemConfig::default()).unwrap();
+            crate::schema::create(&lbug::Connection::new(&d).unwrap(), "reset-tx", root.canonicalize().unwrap().to_str().unwrap()).unwrap();
+        }
+        let db = Db::open(&path, false, false).unwrap();
+        crate::admit::scan(&db, &json!({})).unwrap();
+        let keys = vec!["guide.md".to_string(), "tool.py".to_string()];
+        let before = counts(&db, None).unwrap();
+        assert!(before["records"].as_i64().unwrap() > 0);
+        let root = root.canonicalize().unwrap();
+        // 1. Injected failure after clear, re-admission and links.
+        let r = crate::admit::rebuild(&db, &root, &keys, &mut |q: Q| { clear(q, &keys)?; Ok(J::Null) }, &mut |_q: Q| Err("injected failure".into()));
+        assert!(r.is_err());
+        assert_eq!(counts(&db, None).unwrap(), before, "injected failure must roll back the clear");
+        // 2. An original vanishes after the preflight: the read fails after the clear.
+        let gone = vec!["guide.md".to_string(), "tool.py".to_string(), "vanished.py".to_string()];
+        let r = crate::admit::rebuild(&db, &root, &gone, &mut |q: Q| { clear(q, &gone)?; Ok(J::Null) }, &mut |_q: Q| Ok(J::Null));
+        assert!(r.unwrap_err().contains("vanished.py"));
+        assert_eq!(counts(&db, None).unwrap(), before, "a read failure after the clear must roll back");
+        // 3. Success path for contrast: same counts after a full rebuild.
+        crate::admit::rebuild(&db, &root, &keys, &mut |q: Q| { clear(q, &keys)?; Ok(J::Null) }, &mut |_q: Q| Ok(J::Null)).unwrap();
+        assert_eq!(counts(&db, None).unwrap()["records"], before["records"]);
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -313,6 +313,11 @@ impl<'a> Tx<'a> {
 }
 impl Drop for Tx<'_> { fn drop(&mut self) { let _ = self.c.query("ROLLBACK"); } }
 
+/// Reads through either the database or an open transaction (which sees its own uncommitted writes).
+trait Reader { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String>; }
+impl Reader for Db { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> { self.q(query, params) } }
+impl Reader for Tx<'_> { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> { self.q(query, params) } }
+
 /// Kit.store_observations for one source (ingest: native-typed-v1; reference: external-reference-v1).
 fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>) -> Result<(), String> {
     tx.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c", vec![("id", s(id))])?;
@@ -405,6 +410,17 @@ fn write_edges(tx: &Tx, edges: &[J]) -> Result<(), String> {
     Ok(())
 }
 
+/// Admission without writes: parse and extract one local original exactly as admit_one would
+/// (same parser, same record builder) and report whether it would admit. Used by reset_knowledge
+/// to refuse before clearing anything when a selected source would fail (watchdog #18).
+pub(crate) fn preflight(db: &Db, key: &str, raw: &[u8]) -> Result<usize, String> {
+    let version = format!("sha256:{}", sha_hex(raw));
+    let obs = parse(key, raw)?;
+    if let Err(e) = &obs.complete { return Err(format!("universal extraction incomplete: {e}")) }
+    let (items, _) = records(&db.authority, key, &version, raw, &obs, false);
+    Ok(items.len())
+}
+
 /// One source: emit its observation and write its touch-0 KPs in one native transaction.
 fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>) -> Result<J, String> {
     let version = format!("sha256:{}", sha_hex(raw));
@@ -423,13 +439,22 @@ fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>) -> Result<
         tx.commit()?;
         return Ok(json!({"key": key, "status": "failed", "error": format!("universal extraction incomplete: {e}")}));
     }
-    let (items, edges) = records(&db.authority, key, &version, raw, &obs, reference.is_some());
+    let n = admit_items(&tx, &db.authority, key, &version, raw, &obs, reference, &native_id)?;
+    tx.commit()?;
+    Ok(json!({"key": key, "status": "admitted", "count": n}))
+}
+
+/// The touch-0 KP writes of one parsed source, inside the caller's transaction.
+#[allow(clippy::too_many_arguments)]
+fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>, native_id: &str) -> Result<usize, String> {
+    let version = version.to_string();
+    let (items, edges) = records(authority, key, &version, raw, obs, reference.is_some());
     let existing: HashMap<String, bool> = tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k RETURN n.id,n.touch IS NOT NULL", vec![("k", s(key))])?
         .into_iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), r[1].as_bool() == Some(true))).collect();
     tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k SET n.active=false", vec![("k", s(key))])?;
     let fresh: Vec<&Item> = items.iter().filter(|r| !existing.get(&r.id).copied().unwrap_or(false)).collect();
-    let new_rows: Vec<Value> = fresh.iter().filter(|r| !existing.contains_key(&r.id)).map(|r| item_value(r, key, &version, &native_id)).collect();
-    let legacy_rows: Vec<Value> = fresh.iter().filter(|r| existing.contains_key(&r.id)).map(|r| item_value(r, key, &version, &native_id)).collect();
+    let new_rows: Vec<Value> = fresh.iter().filter(|r| !existing.contains_key(&r.id)).map(|r| item_value(r, key, &version, native_id)).collect();
+    let legacy_rows: Vec<Value> = fresh.iter().filter(|r| existing.contains_key(&r.id)).map(|r| item_value(r, key, &version, native_id)).collect();
     let create = format!("UNWIND $rows AS r CREATE (n:JItem {{{}}})", ITEM_FIELDS.split(',').map(|f| format!("{f}:r.{f}")).collect::<Vec<_>>().join(","));
     for part in new_rows.chunks(BATCH) { tx.q(&create, vec![("rows", Value::List(item_type(), part.to_vec()))])?; }
     // Interrupted skeletons (no touch) are completed in place; enriched records are kept.
@@ -437,12 +462,16 @@ fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>) -> Result<
     for part in legacy_rows.chunks(BATCH) { tx.q(&update, vec![("rows", Value::List(item_type(), part.to_vec()))])?; }
     let fresh_ids: HashSet<&str> = fresh.iter().map(|r| r.id.as_str()).collect();
     let new_edges: Vec<J> = edges.into_iter().filter(|e| fresh_ids.contains(e["subject"].as_str().unwrap()) || fresh_ids.contains(e["target"].as_str().unwrap())).collect();
-    write_edges(&tx, &new_edges)?;
+    write_edges(tx, &new_edges)?;
     let reactivate: Vec<Value> = items.iter().filter(|r| existing.contains_key(&r.id)).map(|r| s(&r.id)).collect();
     if !reactivate.is_empty() { tx.q("MATCH (n:JItem) WHERE n.id IN $ids SET n.active=true", vec![("ids", Value::List(T::String, reactivate))])?; }
+    // GA1: derived and observed relations that now join an active position to one this
+    // re-admission deactivated are retired in the same transaction (lifecycle.md:124-130).
+    // Accepted discoveries are history and are never removed here.
+    tx.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE (a.sourceKey=$k OR b.sourceKey=$k) AND a.active <> b.active AND e.origin IN ['native-parser','deterministic-enrichment'] DELETE e",
+        vec![("k", s(key))])?;
     tx.q("MERGE (r:JReceipt {sourceKey:$k}) SET r.version=$v,r.count=$n", vec![("k", s(key)), ("v", s(&version)), ("n", Value::Int64(items.len() as i64))])?;
-    tx.commit()?;
-    Ok(json!({"key": key, "status": "admitted", "count": items.len()}))
+    Ok(items.len())
 }
 
 // ---------------------------------------------------------------- observed cross-source links
@@ -464,19 +493,32 @@ fn normalize(p: &Path) -> PathBuf {
 /// Kit.link_sources restricted to the sources admitted by this request; targets are resolved
 /// against recorded receipts (no re-reading or hashing of unrelated originals, spec §3.5).
 fn link_admitted(db: &Db, root: &Path, keys: &[String]) -> Result<usize, String> {
-    if keys.is_empty() { return Ok(0) }
-    let roots: HashMap<String, String> = db.q("MATCH (r:JReceipt) RETURN r.sourceKey,r.version", vec![])?.into_iter()
+    let (updates, edges) = link_plan(db, &db.authority, root, keys)?;
+    if edges.is_empty() { return Ok(0) }
+    let tx = Tx::begin(db)?;
+    link_write(&tx, &updates, &edges)?;
+    tx.commit()?;
+    Ok(edges.len())
+}
+
+type LinkPlan = (Vec<(String, J)>, Vec<J>);
+
+/// Observed links of the given sources, read through `r` (the database or an open transaction).
+fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String]) -> Result<LinkPlan, String> {
+    if keys.is_empty() { return Ok((vec![], vec![])) }
+    let db = r;
+    let roots: HashMap<String, String> = db.rq("MATCH (r:JReceipt) RETURN r.sourceKey,r.version", vec![])?.into_iter()
         .filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string())))
         .filter(|(k, _)| !k.starts_with("remote/"))
-        .map(|(k, v)| { let id = identity(&db.authority, &k, &v, "source", "source"); (k, id) }).collect();
-    let rows = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.hasLink=true AND n.sourceKey IN $keys RETURN n.id,n.sourceKey,n.version,n.unitKey,s.sourceText",
+        .map(|(k, v)| { let id = identity(authority, &k, &v, "source", "source"); (k, id) }).collect();
+    let rows = db.rq("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.hasLink=true AND n.sourceKey IN $keys RETURN n.id,n.sourceKey,n.version,n.unitKey,s.sourceText",
         vec![("keys", Value::List(T::String, keys.iter().map(|k| s(k)).collect()))])?;
     let mut edges = vec![]; let mut updates = vec![];
     for r in rows {
         let (id, key, version, unit) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""), r[2].as_str().unwrap_or(""), r[3].as_str().unwrap_or(""));
         // The event's native dest_url, read from the recorded observation chunk rows.
         let seq: usize = match unit.split('/').next().and_then(|x| x.parse().ok()) { Some(x) => x, None => continue };
-        let Some(href) = recorded_link(db, key, version, seq, r[4].as_str())? else { continue };
+        let Some(href) = recorded_link(db, authority, key, version, seq, r[4].as_str())? else { continue };
         let Some(target_key) = link_target(root, key, &href) else { continue };
         let Some(target) = roots.get(&target_key) else { continue };
         let e = json!({"subject": id, "target": target, "predicate": "links_to", "origin": "native-parser", "qualification": "observed",
@@ -486,8 +528,11 @@ fn link_admitted(db: &Db, root: &Path, keys: &[String]) -> Result<usize, String>
         updates.push((id.to_string(), ext));
         edges.push(e);
     }
-    if edges.is_empty() { return Ok(0) }
-    let tx = Tx::begin(db)?;
+    Ok((updates, edges))
+}
+
+fn link_write(tx: &Tx, updates: &[(String, J)], edges: &[J]) -> Result<(), String> {
+    if edges.is_empty() { return Ok(()) }
     let ut = T::Struct { fields: vec![("id".into(), T::String), ("r".into(), T::List { child_type: Box::new(value_type()) })] };
     let urows: Vec<Value> = updates.iter().map(|(id, ext)| Value::Struct(vec![("id".into(), s(id)), ("r".into(), value_list(encode(ext, None)))])).collect();
     for part in urows.chunks(BATCH) { tx.q("UNWIND $rows AS x MATCH (n:JItem {id:x.id}) SET n.record=x.r", vec![("rows", Value::List(ut.clone(), part.to_vec()))])?; }
@@ -499,17 +544,50 @@ fn link_admitted(db: &Db, root: &Path, keys: &[String]) -> Result<usize, String>
         tx.q("UNWIND $rows AS x MATCH (a:JItem {id:x.s}),(b:JItem {id:x.t}) MERGE (a)-[e:JEdge {edgeKey:x.k}]->(b) SET e.predicate='links_to',e.origin='native-parser',e.qualification='observed',e.sourceVersion=x.v,e.data=x.d",
             vec![("rows", Value::List(et.clone(), part.to_vec()))])?;
     }
-    tx.commit()?;
-    Ok(edges.len())
+    Ok(())
 }
 
 /// dest_url of the Markdown Link Start event at payload ordinal `seq`, from the stored observation.
-fn recorded_link(db: &Db, key: &str, version: &str, seq: usize, text: Option<&str>) -> Result<Option<String>, String> {
-    let oid = identity(&db.authority, key, version, "native", "source");
-    let parts = db.q("MATCH (c:JNativeChunk) WHERE c.observationId=$o AND c.payload IS NOT NULL RETURN c.payload ORDER BY c.ordinal", vec![("o", s(&oid))])?;
+fn recorded_link(db: &impl Reader, authority: &str, key: &str, version: &str, seq: usize, text: Option<&str>) -> Result<Option<String>, String> {
+    let oid = identity(authority, key, version, "native", "source");
+    let parts = db.rq("MATCH (c:JNativeChunk) WHERE c.observationId=$o AND c.payload IS NOT NULL RETURN c.payload ORDER BY c.ordinal", vec![("o", s(&oid))])?;
     let rows: Vec<J> = parts.into_iter().flat_map(|r| r[0].as_array().cloned().unwrap_or_default()).collect();
     let obs = crate::values::decode(&J::Array(rows), text).map_err(str::to_string)?;
     Ok(obs["payload"][seq]["payload"]["event"]["Start"]["Link"]["dest_url"].as_str().map(str::to_string))
+}
+
+/// Query function bound to one open transaction (lets a caller's own staged reads and writes join it).
+pub(crate) type TxQuery<'a> = &'a dyn Fn(&str, Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String>;
+
+/// reset_knowledge's destructive part in ONE native transaction (watchdog #19): `pre` (the
+/// caller's capture and clear), re-admission of every selected local original (ingest mode,
+/// exactly as scan admits local sources: `admit_one(.., None)`), the observed links, then `post`
+/// (the caller's reattachment). Any failure (read, parse, extraction, write, link, reattach)
+/// returns Err and the dropped transaction rolls everything back, the clear included: no
+/// destructive partial rebuild is ever published.
+pub(crate) fn rebuild(db: &Db, root: &Path, keys: &[String], pre: &mut dyn FnMut(TxQuery) -> Result<J, String>,
+                      post: &mut dyn FnMut(TxQuery) -> Result<J, String>) -> Result<(J, J, J), String> {
+    let tx = Tx::begin(db)?;
+    let q = |query: &str, params: Vec<(&str, Value)>| tx.q(query, params);
+    let before = pre(&q)?;
+    let mut sources = vec![]; let mut admitted = 0usize;
+    for key in keys {
+        let raw = std::fs::read(root.join(key)).map_err(|e| format!("{key}: {e}"))?;
+        let version = format!("sha256:{}", sha_hex(&raw));
+        let obs = parse(key, &raw).map_err(|e| format!("{key}: {e}"))?;
+        if let Err(e) = &obs.complete { return Err(format!("{key}: universal extraction incomplete: {e}")) }
+        let native_id = identity(&db.authority, key, &version, "native", "source");
+        store_observation(&tx, &native_id, key, &version, &raw, &obs, None)?;
+        let n = admit_items(&tx, &db.authority, key, &version, &raw, &obs, None, &native_id)?;
+        admitted += n;
+        sources.push(json!({"key": key, "status": "admitted", "count": n}));
+    }
+    let (updates, edges) = link_plan(&tx, &db.authority, root, keys)?;
+    link_write(&tx, &updates, &edges)?;
+    let after = post(&q)?;
+    tx.commit()?;
+    Ok((before, json!({"sources": sources, "sources_completed": keys.len(), "admitted": admitted, "observed_links": edges.len(), "failures": [],
+        "transaction": "one native transaction: capture, clear, re-admission, links and reattachment"}), after))
 }
 
 // ---------------------------------------------------------------- public operation

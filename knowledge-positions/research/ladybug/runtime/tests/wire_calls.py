@@ -20,7 +20,7 @@ whole ${N:path} reference (compared as the raw value). Results land in each call
 A fixture entry may instead be a filesystem step between calls (to exercise moved, missing or
 changed originals; SDF review §3.2/§4):
   {"fs": "move", "from": P, "to": P} | {"fs": "delete", "path": P} | {"fs": "append", "path": P, "text": T}
-  | {"fs": "write", "path": P, "text": T} | {"fs": "mkdir", "path": P} | {"fs": "link", "path": P}
+  | {"fs": "write", "path": P, "text": T} | {"fs": "write", "path": P, "hex": H (raw bytes)} | {"fs": "mkdir", "path": P} | {"fs": "link", "path": P}
 move/delete/append/write paths must lie inside ${ORIGINALS}; mkdir and link (a client config folder,
 a link to the runtime binary under test) may lie anywhere inside ${TMP}. A step occupies an index like a call, so ${N:...} stays aligned.
 """
@@ -71,6 +71,7 @@ def fs_step(c, td, originals, binary):
     if not all(inside(p) for p in paths): raise SystemExit(f"fs step outside {root}: {c}")
     if c['fs'] in ('write', 'link'): Path(c['path']).parent.mkdir(parents=True, exist_ok=True)
     if c['fs'] == 'move': shutil.move(c['from'], c['to'])
+    elif c['fs'] == 'write' and 'hex' in c: Path(c['path']).write_bytes(bytes.fromhex(c['hex']))  # raw bytes (e.g. invalid UTF-8)
     elif c['fs'] == 'write': Path(c['path']).write_text(c['text'], encoding='utf-8')
     elif c['fs'] == 'mkdir': os.makedirs(c['path'], exist_ok=True)
     elif c['fs'] == 'link': os.symlink(shutil.which(binary) or binary, c['path'])  # the runtime under test

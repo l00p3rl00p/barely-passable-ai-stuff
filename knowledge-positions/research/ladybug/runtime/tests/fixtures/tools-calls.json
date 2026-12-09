@@ -1009,6 +1009,172 @@
     "data.status.sources == ${51:data.status.sources}"
    ],
    "note": "M6: the other database's knowledge is unchanged"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "note": "watchdog #18: kp-tools before a reset that cannot re-admit"
+  },
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/guide.md",
+   "hex": "ff0a",
+   "note": "local step: an admitted original becomes unparseable (invalid UTF-8 Markdown)"
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "failed:invalid_input",
+   "assert": [
+    "errors.0.message ~ \"guide.md\"",
+    "errors.0.message ~ \"nothing was cleared\""
+   ],
+   "note": "watchdog #18: every selected source is parsed in memory first; one failure refuses the whole reset"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.status.records == ${72:data.status.records}",
+    "data.status.relations == ${72:data.status.relations}",
+    "data.status.sources == ${72:data.status.sources}"
+   ],
+   "note": "watchdog #18: projection unchanged"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.record ~ \"temporal_window and Ranker\"",
+    "data.record.evolution.machine_sha256 == ${57:data.record.evolution.machine_sha256}"
+   ],
+   "note": "watchdog #18: the accepted discovery is unchanged"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "data.receipt.failures ~ \"guide.md\"",
+    "data.receipt.failures ~ \"invalid utf-8\""
+   ],
+   "note": "GA5: a partial scan names the failing source and its parse error"
+  },
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/guide.md",
+   "text": "# Retrieval guide\n\nSee [the tool](tool.py) and [the library](lib.rs).\n\n## Temporal retrieval\n\nTemporal retrieval keeps recorded names, dates and places.\n",
+   "note": "local step: the original is repaired with new content"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    }
+   },
+   "expect": "completed",
+   "note": "GA1: re-admission of a changed source"
+  },
+  {
+   "tool": "maintain_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "apply": false
+   },
+   "expect": "completed",
+   "assert": [
+    "data.health.checks.edge_endpoint_inactive == 0",
+    "data.health.status == \"healthy\""
+   ],
+   "note": "GA1: no relation joins an active position to one the re-admission deactivated"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-ga1",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed",
+   "note": "GA1 repro (Grape Ape): a fresh database, scanned and deterministically enriched"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ga1"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ga1"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "fs": "append",
+   "path": "${ORIGINALS}/guide.md",
+   "text": "\nMore notes.\n",
+   "note": "local step: the source changes"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ga1"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "maintain_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ga1"
+    },
+    "apply": false
+   },
+   "expect": "completed",
+   "assert": [
+    "data.health.checks.edge_endpoint_inactive == 0",
+    "data.health.status == \"healthy\""
+   ],
+   "note": "GA1: before the fix this audit found edge_endpoint_inactive 1 (an observed links_to from a deactivated position); re-admission now retires derived/observed relations crossing into deactivated positions in the same transaction"
   }
  ]
 }

@@ -135,6 +135,14 @@ that file's top-level `changes` list.
   - Superseded positions (history of an earlier version of a changed source) are projection: a
     reset removes them; accepted discoveries on them stay retained and are reported unresolved.
   - Additive; existing tools are unchanged.
+  - Staged and atomic (watchdogs #18, #19): `reset_knowledge` first parses and extracts every
+    selected original in memory through the admission parser, with no writes; if any would fail it
+    refuses (`invalid_input`, naming the sources) and nothing is cleared. Then capture, clear,
+    re-admission (ingest mode, as scan admits local sources), observed links and reattachment run
+    in ONE native transaction (`admit::rebuild`); any later failure rolls all of it back
+    (`reset::tests::rebuild_rolls_back_in_full` proves it on the engine). Retain and relink are
+    set-based (UNWIND batches, one relation read). `reset_all` checks writability first and clears
+    in one transaction.
 
 ## Integration notes (2026-12-09)
 
@@ -180,9 +188,9 @@ that file's top-level `changes` list.
 - **`native_create_database` accepts any existing absolute directory as `root`** under
   `confirm:true`, outside the managed-databases area. The root is the operator's grant; there is no
   guard against system folders (`/`, `$HOME`) — a scan of such a root reads everything below it.
-- **Deleting a database is not an operation.** It is not an SDF operation and is not built. Remove a
-  managed database by hand (stop the owner, delete `databases/<name>/`); reset clears knowledge
-  inside a database (`reset_*`), not the database.
+- **Deleting a database is not an operation yet.** A draft with explicit human approval is held
+  until the approval path is decided. Remove a managed database by hand (stop the owner, delete
+  `databases/<name>/<name>.lbdb*`, keep `sources/`); `reset_*` clears knowledge inside a database.
 - **Rescan reports vanished originals.** A previously admitted local source that is gone is listed in
   `missing_sources` and `unresolved_findings` (outcome `partial`); its records are retained, not
   erased (spec §4).
