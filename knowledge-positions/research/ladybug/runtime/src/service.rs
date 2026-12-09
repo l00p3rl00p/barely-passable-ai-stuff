@@ -84,8 +84,8 @@ async fn gate(State(g): State<Arc<Gate>>, req: axum::extract::Request, next: axu
 /// Loopback HTTP owner: rmcp Streamable HTTP at /mcp, stateless, JSON responses, with bounded drain.
 pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String> {
     use rmcp::transport::streamable_http_server::{session::never::NeverSessionManager, StreamableHttpServerConfig, StreamableHttpService};
-    let name = server.db.name();
-    let g = Arc::new(Gate { token, binding: server.db.binding.clone(), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
+    let name = server.ws.anchor().name();
+    let g = Arc::new(Gate { token, binding: server.ws.anchor().binding.clone(), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
     let handler = Mcp(Arc::new(server));
     let mut cfg = StreamableHttpServerConfig::default();
     cfg.legacy_session_mode = false; // stateless: every POST is independent, no session survives an owner restart to go stale

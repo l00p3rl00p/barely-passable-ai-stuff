@@ -196,27 +196,40 @@ fn candidate(kind: &str, span: Option<i64>, native: &J, name: Option<&str>, lexi
 
 /// Selected item as returned by the native batch query.
 struct Item { id: String, kind: String, unit: String, key: String, version: String, native_id: String, touch: i64,
-    span: Option<i64>, name: Option<String>, lexical: String, intact: bool, fresh: bool, digest: String,
-    start: Option<u64>, end: Option<u64>, span_hash: Option<String>, author_hash: String }
+    span: Option<i64>, name: Option<String>, lexical: Option<String>, intact: bool, fresh: bool, digest: String,
+    start: Option<u64>, end: Option<u64>, span_hash: Option<String>, author_hash: String,
+    /// Observed relation keys admission recorded at touch 0 (e.g. a Markdown links_to); kept at touch 1.
+    prior_keys: Vec<String> }
 
 fn select(db: &Db, sel: &str, extra: Vec<(&'static str, Value)>) -> Result<Vec<Item>, Fault> {
     // Native selection, integrity and recorded text in one statement; ordered by source so a
     // batch touches few sources (and few original acquisitions).
     let q = format!("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND {sel}
         WITH n, s, coalesce(n.name, CASE WHEN n.nameFromSpan=true AND s.sourceText IS NOT NULL THEN substring(s.sourceText,n.startChar+1,n.endChar-n.startChar) END) AS nm,
-             CASE WHEN s.sourceText IS NOT NULL AND n.startChar IS NOT NULL THEN substring(s.sourceText,n.startChar+1,n.endChar-n.startChar) ELSE coalesce(n.lexical,'') END AS lex
+             CASE WHEN s.sourceText IS NOT NULL AND n.startChar IS NOT NULL THEN substring(s.sourceText,n.startChar+1,n.endChar-n.startChar) ELSE n.lexical END AS lex
         RETURN n.id, n.kind, n.unitKey, n.sourceKey, n.version, n.nativeId, n.touch, n.endByte-n.startByte, nm, lex,
                n.machineHash=sha256('[]') AND n.logicalHash=sha256(concat('[\"',n.authorHash,'\",\"',n.machineHash,'\"]')),
-               n.record IS NULL AND n.vec IS NULL, n.logicalHash, n.startByte, n.endByte, n.spanHash, n.authorHash
+               n.vec IS NULL, n.logicalHash, n.startByte, n.endByte, n.spanHash, n.authorHash, n.record
         ORDER BY n.sourceKey, n.id LIMIT $batch");
     let mut p = extra; p.push(("batch", Value::Int64(BATCH)));
     let rows = db.q(&q, p).map_err(|e| native(format!("select: {e}")))?;
     let st = |v: &J| v.as_str().unwrap_or("").to_string();
-    Ok(rows.into_iter().map(|r| Item {
+    Ok(rows.into_iter().map(|r| { let (fresh_record, prior_keys) = admitted_record(&r[17]); Item {
         id: st(&r[0]), kind: st(&r[1]), unit: st(&r[2]), key: st(&r[3]), version: st(&r[4]), native_id: st(&r[5]),
-        touch: r[6].as_i64().unwrap_or(-1), span: r[7].as_i64(), name: r[8].as_str().map(str::to_string), lexical: st(&r[9]),
-        intact: r[10].as_bool() == Some(true), fresh: r[11].as_bool() == Some(true), digest: st(&r[12]),
-        start: r[13].as_u64(), end: r[14].as_u64(), span_hash: r[15].as_str().map(str::to_string), author_hash: st(&r[16]) }).collect())
+        touch: r[6].as_i64().unwrap_or(-1), span: r[7].as_i64(), name: r[8].as_str().map(str::to_string), lexical: r[9].as_str().map(str::to_string),
+        intact: r[10].as_bool() == Some(true), fresh: r[11].as_bool() == Some(true) && fresh_record, digest: st(&r[12]),
+        start: r[13].as_u64(), end: r[14].as_u64(), span_hash: r[15].as_str().map(str::to_string), author_hash: st(&r[16]), prior_keys } }).collect())
+}
+
+/// A touch-0 record is fresh when it is absent, or holds exactly what admission records for an
+/// observed relation: {proximity:{status:unknown}, findings:[], relation_keys:[...]}. Anything
+/// else (known proximity, findings) means enrichment state already exists: not fresh.
+fn admitted_record(v: &J) -> (bool, Vec<String>) {
+    if v.is_null() { return (true, vec![]) }
+    let Ok(d) = crate::values::decode(v, None) else { return (false, vec![]) };
+    let keys: Option<Vec<String>> = d["relation_keys"].as_array().map(|a| a.iter().filter_map(|k| k.as_str().map(str::to_string)).collect());
+    let shape = d.as_object().is_some_and(|o| o.len() == 3) && d["proximity"] == json!({"status": "unknown"}) && d["findings"] == json!([]);
+    match keys { Some(k) if shape && k.len() == d["relation_keys"].as_array().map_or(0, |a| a.len()) => (true, k), _ => (false, vec![]) }
 }
 
 /// Admission completeness for one native observation (Worker.prepare): receipt and active
@@ -239,7 +252,7 @@ fn record_type() -> LogicalType { LogicalType::List { child_type: Box::new(row_t
 /// (native_values.encode of {proximity, findings:[], relation_keys}). Ladybug rejects
 /// struct-list literals whose fields reference UNWIND row values (engine `std::exception`,
 /// reproduced on a disposable copy), so the typed list is built here and written by UNWIND SET.
-fn record(known: bool, input_sha: &str, edge_key: Option<&str>) -> Value {
+fn record(known: bool, input_sha: &str, prior: &[String], edge_key: Option<&str>) -> Value {
     let r = |parent: i64, field: &str, tag: &str, text: &str, integer: i64| Value::Struct(vec![
         ("parent".into(), Value::Int64(parent)), ("field".into(), s(field)), ("tag".into(), s(tag)), ("owner".into(), Value::Int64(-1)),
         ("text".into(), s(text)), ("integer".into(), Value::Int64(integer)), ("real".into(), Value::Double(0.0)), ("flag".into(), Value::Bool(false))]);
@@ -250,12 +263,12 @@ fn record(known: bool, input_sha: &str, edge_key: Option<&str>) -> Value {
     } else { rows.push(r(1, "status", "string", "unknown", 0)) }
     let keys = rows.len() as i64 + 1;
     rows.extend([r(0, "findings", "list", "", 0), r(0, "relation_keys", "list", "", 0)]);
-    if let Some(k) = edge_key { rows.push(r(keys, "", "string", k, 0)) }
+    for k in prior.iter().map(String::as_str).chain(edge_key) { rows.push(r(keys, "", "string", k, 0)) }
     Value::List(row_type(), rows)
 }
 
 /// Derived per-item delta (computed values only; all writes are native statements).
-struct Delta { id: String, digest: String, touch: i64, group: Option<(String, i64, i64)>, vec: Option<Vec<f64>>, ki_sha: String,
+struct Delta { id: String, digest: String, prior: Vec<String>, touch: i64, group: Option<(String, i64, i64)>, vec: Option<Vec<f64>>, ki_sha: String,
     ngram: Option<Vec<f64>>, sem: Option<Vec<f64>> }
 
 /// Native writes for one batch, all in one transaction: commit or roll back together.
@@ -299,7 +312,7 @@ fn write(db: &Db, deltas: &[Delta], model_space: &Option<String>) -> Result<Hash
     let ty = LogicalType::Struct { fields: vec![("id".into(), LogicalType::String), ("digest".into(), LogicalType::String), ("rec".into(), record_type())] };
     let rows_of = |pick: &dyn Fn(&Delta) -> bool| -> Vec<Value> { deltas.iter().filter(|d| pick(d)).map(|d| {
         let edge = edged.get(&d.id).map(String::as_str);
-        Value::Struct(vec![("id".into(), s(&d.id)), ("digest".into(), s(&d.digest)), ("rec".into(), record(d.vec.is_some(), &d.ki_sha, edge))]) }).collect() };
+        Value::Struct(vec![("id".into(), s(&d.id)), ("digest".into(), s(&d.digest)), ("rec".into(), record(d.vec.is_some(), &d.ki_sha, &d.prior, edge))]) }).collect() };
     let run = |label: &str, rows: Vec<Value>, set: &str, extra: Vec<(&'static str, Value)>| -> Result<(), Fault> {
         if rows.is_empty() { return Ok(()) }
         checkpoint(label)?;
@@ -361,13 +374,17 @@ fn derive(c: &Ctx, items: &[&Item], model_space: &Option<String>, statuses: &mut
                     _ => return Err("corrupt_record"),
                 };
                 if it.span_hash.as_deref() != body.map(text::sha_hex).as_deref() { return Err("corrupt_record") }
-                (c.names.get(&it.unit).cloned(), if c.text_output { body.map(lossy).unwrap_or_default() } else { String::new() })
+                (c.names.get(&it.unit).cloned(), Some(if c.text_output { body.map(lossy).unwrap_or_default() } else { String::new() }))
             }
-            None => (c.names.get(&it.unit).cloned().or_else(|| it.name.clone()), if c.text_output { it.lexical.clone() } else { String::new() }),
+            // Ingested storage: the lexical value exactly as recorded. An absent value (NULL, e.g. a
+            // unit with no text span) is hashed as absent, the way admission recorded it; never as "".
+            None => (c.names.get(&it.unit).cloned().or_else(|| it.name.clone()), it.lexical.clone()),
         };
         // RUST-ONLY (1): recorded author evidence over the canonical JSON of the derived values.
         let stable = match nat { J::Object(m) if m.contains_key("native_id") => { let mut m = m.clone(); m.remove("native_id"); J::Object(m) } x => x.clone() };
         if text::sha_hex(dump(&json!({"kind": it.kind, "values": {"name": name, "lexical": lexical}, "native": stable})).as_bytes()) != it.author_hash { return Err("corrupt_record") }
+        // Candidate text for profiles: recorded text when the source produces text, else none.
+        let lexical = if c.text_output { lexical.unwrap_or_default() } else { String::new() };
         if it.touch >= 3 { statuses.push((it.id.clone(), "unchanged", "frozen")); continue }
         let cand = candidate(&it.kind, it.span, nat, name.as_deref(), &lexical, c.text_output);
         // RUST-ONLY (4): hashed vectors and the static encoder.
@@ -380,7 +397,7 @@ fn derive(c: &Ctx, items: &[&Item], model_space: &Option<String>, statuses: &mut
         let (ngram, sem) = if cand && profile_input.len() <= MAX_PROFILE_BYTES {
             (text::ngram_vector(profile_input), if model_space.is_some() { crate::similarity::semantic_query(profile_input).ok().flatten().map(|x| x.1.iter().map(|v| *v as f64).collect()) } else { None })
         } else { (None, None) };
-        out.push(Delta { id: it.id.clone(), digest: it.digest.clone(), touch: it.touch, group, vec, ki_sha: text::sha_hex(ki.as_bytes()), ngram, sem });
+        out.push(Delta { id: it.id.clone(), digest: it.digest.clone(), prior: it.prior_keys.clone(), touch: it.touch, group, vec, ki_sha: text::sha_hex(ki.as_bytes()), ngram, sem });
     }
     Ok(out)
 }

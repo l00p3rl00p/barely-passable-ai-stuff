@@ -346,10 +346,8 @@ pub fn verify(db: &Db, a: &J) -> Done {
     let (mut checked, mut spans_checked) = (0usize, 0usize);
     for (i, (key, version, spans)) in originals.iter().enumerate() {
         if i >= MAX_ORIGINALS { limitations.push(format!("{} source(s) beyond the {MAX_ORIGINALS}-original bound not checked against originals", originals.len() - MAX_ORIGINALS)); break }
-        let meta = db.config(&format!("remote:{key}")).map_err(native)?;
-        let Some(url) = meta.as_ref().and_then(|m| m["url"].as_str()).filter(|u| u.starts_with("https://")) else {
-            limitations.push(format!("{key}: original not accessible to this runtime (local root or non-https locator); not checked")); continue };
-        let raw = match crate::resolve::fetch(url) { Ok(b) => b, Err(d) => { limitations.push(format!("{key}: original inaccessible ({}); not checked", d["reason"].as_str().unwrap_or("unknown"))); continue } };
+        // Same reader as resolve: remote over hardened HTTPS, local from the admitted root.
+        let raw = match crate::resolve::read_original(db, key) { Ok((b, _)) => b, Err(d) => { limitations.push(format!("{key}: original inaccessible ({}); not checked", d["reason"].as_str().unwrap_or("unknown"))); continue } };
         checked += 1;
         if format!("sha256:{}", sha(&raw)) != *version {
             for (id, ..) in spans { add(id, "source_changed", "conflict", "original sha256 vs recorded version", "the original still has the admitted version", json!({"source": key})) }

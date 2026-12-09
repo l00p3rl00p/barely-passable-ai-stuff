@@ -52,7 +52,7 @@ fn value_type() -> T {
 }
 
 /// Source text index for `source_span` references (Python `str.find`, code-point offsets).
-struct SourceText { text: String, ascii: bool, char_at: Vec<u32> }
+pub(crate) struct SourceText { text: String, ascii: bool, char_at: Vec<u32> }
 impl SourceText {
     fn new(text: String) -> Self {
         let ascii = text.is_ascii();
@@ -71,7 +71,7 @@ impl SourceText {
 }
 
 /// native_values.encode: preorder typed rows.
-fn encode(v: &J, src: Option<&SourceText>) -> Vec<Value> {
+pub(crate) fn encode(v: &J, src: Option<&SourceText>) -> Vec<Value> {
     let mut rows: Vec<[Value; 8]> = vec![];
     fn visit(v: &J, parent: i64, field: &str, path: &[String], owner: i64, src: Option<&SourceText>, rows: &mut Vec<[Value; 8]>) {
         let i = rows.len() as i64;
@@ -115,7 +115,7 @@ fn encode(v: &J, src: Option<&SourceText>) -> Vec<Value> {
     let names = ["parent", "field", "tag", "owner", "text", "integer", "real", "flag"];
     rows.into_iter().map(|r| Value::Struct(names.iter().map(|n| n.to_string()).zip(r).collect())).collect()
 }
-fn value_list(rows: Vec<Value>) -> Value { Value::List(value_type(), rows) }
+pub(crate) fn value_list(rows: Vec<Value>) -> Value { Value::List(value_type(), rows) }
 
 // ---------------------------------------------------------------- Tree-sitter node columns
 
@@ -606,27 +606,8 @@ mod tests {
         assert_eq!(dump(&json!({"b": 1, "a": ["é", "\n"]})), "{\"a\":[\"é\",\"\\n\"],\"b\":1}");
     }
 
-    const VALUE_DDL: &str = "STRUCT(parent INT64, field STRING, tag STRING, owner INT64, text STRING, integer INT64, real DOUBLE, flag BOOL)[]";
-    /// Exact Kit.__init__ DDL (compact_record.DDL/EDGE_DDL, native_bulk NATIVE/CHUNK DDL, Kit tables + ALTERs).
-    fn create_schema(c: &Connection, authority: &str, root: &str) {
-        let tree = format!("STRUCT({})[]", TREE_STR.iter().map(|n| format!("{n} STRING")).chain(TREE_U64.iter().map(|n| format!("{n} UINT64")))
-            .chain(TREE_BOOL.iter().map(|n| format!("{n} BOOL"))).chain(TREE_PTS.iter().map(|n| format!("{n} UINT64[]"))).collect::<Vec<_>>().join(","));
-        let item = "id STRING PRIMARY KEY,sourceKey STRING,version STRING,active BOOL,kind STRING,unitKey STRING,startByte INT64,endByte INT64,startChar INT64,endChar INT64,nameFromSpan BOOL,locationUnit STRING,name STRING,lexical STRING,nativeId STRING,spanHash STRING,authorHash STRING,machineHash STRING,logicalHash STRING,touch INT32,hasLink BOOL";
-        for q in [
-            format!("CREATE NODE TABLE IF NOT EXISTS JNative(id STRING PRIMARY KEY, sourceKey STRING, version STRING, payload {VALUE_DDL}, sourceText STRING)"),
-            format!("CREATE NODE TABLE IF NOT EXISTS JNativeChunk(id STRING PRIMARY KEY, observationId STRING, ordinal INT64, payload {VALUE_DDL}, treeOrdinal INT64, treeNodes {tree})"),
-            format!("CREATE NODE TABLE IF NOT EXISTS JItem({item},record {VALUE_DDL},searchable STRING, vec FLOAT[512])"),
-            format!("CREATE REL TABLE IF NOT EXISTS JEdge(FROM JItem TO JItem,edgeKey STRING,predicate STRING,origin STRING,qualification STRING,ordinal INT64,childKey STRING,sourceVersion STRING,data {VALUE_DDL})"),
-            "CREATE NODE TABLE IF NOT EXISTS JReceipt(sourceKey STRING PRIMARY KEY, version STRING, count INT64)".into(),
-            format!("CREATE NODE TABLE IF NOT EXISTS JUse(id STRING PRIMARY KEY, item STRING, cue STRING, day STRING, anchor {VALUE_DDL})"),
-            format!("CREATE NODE TABLE IF NOT EXISTS JRetainedFinding(operationId STRING PRIMARY KEY, item STRING, version STRING, finding {VALUE_DDL})"),
-            format!("CREATE NODE TABLE IF NOT EXISTS JConfig(id STRING PRIMARY KEY, value {VALUE_DDL})"),
-            "ALTER TABLE JItem ADD deterministicAssessment STRING".into(), "ALTER TABLE JItem ADD ngramVec FLOAT[512]".into(),
-            "ALTER TABLE JItem ADD semanticVec FLOAT[256]".into(), "ALTER TABLE JItem ADD candidateInput STRING".into(), "ALTER TABLE JItem ADD semanticSpace STRING".into(),
-        ] { c.query(&q).unwrap(); }
-        let mut p = c.prepare("CREATE (n:JConfig {id:'scope', value:$v})").unwrap();
-        c.execute(&mut p, vec![("v", value_list(encode(&json!({"authority": authority, "root": root, "native_layout": "universal-0.23.1-typed-v3"}), None)))]).unwrap();
-    }
+    /// Test databases use the one store schema (crate::schema).
+    fn create_schema(c: &Connection, authority: &str, root: &str) { crate::schema::create(c, authority, root).unwrap() }
 
     /// Real admission into a fresh disposable database. Run with JITK_ADMIT_TEST_DIR=<empty dir>;
     /// the database is left at <dir>/db/admit.lbdb for the MCP wire check.

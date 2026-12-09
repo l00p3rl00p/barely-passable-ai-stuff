@@ -2,7 +2,9 @@
 # Produce wire evidence tied to one exact build.
 # Builds COMMIT in a clean detached worktree (no uncommitted files can leak in), runs every
 # wire check against a fresh disposable copy of DB, and stamps each evidence file with the
-# commit, the binary's sha256 and the database copy it ran against.
+# commit, the binary's sha256 and the database copy it ran against. Every fixture call carries an
+# `expect` ("completed", "no_op", "partial", "failed:<code>", ...); any call whose outcome differs
+# fails the run (exit 1) after all evidence is written.
 #   usage: tests/evidence.sh COMMIT DB_SOURCE PYTHON_WITH_MCP SCRATCH_DIR
 # PYTHON_WITH_MCP drives tests/wire_calls.py (an MCP client); the runtime itself is pure Rust.
 set -euo pipefail
@@ -21,12 +23,24 @@ fresh() { local d="$scratch/evidence-db-$1"; rm -rf "$d"; mkdir -p "$d"; cp "$db
 stamp() { # file db
   jq --arg c "$sha" --arg b "$bin_sha" --arg d "$2" --arg s "$db_src" \
     'del(.. | .database_binding?) | (.. | objects | select(has("retrieval_id")) | .retrieval_id) |= (if . then "<signed receipt redacted>" else . end)
-     | .provenance = {commit: $c, binary_sha256: $b, database_copy: $d, database_source: $s}' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+     | .provenance = {commit: $c, binary_sha256: $b, database_copy: $d, database_source: $s,
+                      redactions: "database_binding removed from every result; signed retrieval receipts (retrieval_id) redacted"}' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+mismatches=0
+check() { # evidence file: compare every call's outcome (plus error code when failed/unsupported) with its expect
+  local bad
+  bad=$(jq -r '.calls | to_entries[] | (.value.result) as $r
+      | ($r.outcome + (if ($r.outcome == "failed" or $r.outcome == "unsupported") and (($r.errors // []) | length > 0) then ":" + $r.errors[0].code else "" end)) as $got
+      | select(.value.expect == null or $got != .value.expect)
+      | "\(.key) \(.value.tool): expected \(.value.expect // "(missing expect)"), got \($got)"' "$1")
+  if [ -n "$bad" ]; then echo "EXPECTATION MISMATCH in $(basename "$1"):" >&2; echo "$bad" >&2; mismatches=$((mismatches + 1)); fi
 }
 db=$(fresh lifecycle); python3 "$wt/$rel/tests/lifecycle.py" "$bin" "$db" "$out/lifecycle-gateway-independence.json"; stamp "$out/lifecycle-gateway-independence.json" "$db"
-for name in read resolve ranked; do
+for name in read resolve ranked write; do
   db=$(fresh "$name"); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/$name-calls.json" "$db" "$out/$name-wire.json" -- "$bin" mcp || true  # expected refusals (e.g. unknown id) count as failed calls; content is the evidence
   stamp "$out/$name-wire.json" "$db"
+  check "$out/$name-wire.json"
 done
 if grep -l -E '[0-9a-f]{32}\.[0-9a-f]{64}' "$out"/*.json; then echo "receipt-shaped value left in evidence" >&2; exit 1; fi
 echo "evidence for $sha (binary $bin_sha)"
+if [ "$mismatches" -gt 0 ]; then echo "$mismatches evidence file(s) with expectation mismatches" >&2; exit 1; fi

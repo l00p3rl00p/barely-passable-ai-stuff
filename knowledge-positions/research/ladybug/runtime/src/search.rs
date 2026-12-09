@@ -11,7 +11,7 @@ use serde_json::{json, Map, Value as J};
 use std::collections::HashMap;
 
 use crate::db::Db;
-use crate::ops::{fault, unsupported, Done, Fault};
+use crate::ops::{fault, Done, Fault};
 use crate::text;
 
 pub const METHODS: &[&str] = &["exact", "structural", "vector", "ngram_vector", "semantic_vector", "fuzzy", "token_overlap", "resonance", "graph", "hybrid", "lexical", "ranked"];

@@ -1,0 +1,168 @@
+//! Managed databases: discovery, explicit creation and explicit per-call routing.
+//!
+//! Layout (the established installer/runtime layout; read here, never rewritten):
+//!   $JITK_HOME (default ~/jitk/jit-ladybug)
+//!     default-database              path of the operator's default database (never changed here)
+//!     databases/<name>/<name>.lbdb  one managed database per directory; `<name>.lbdb.lock` is its owner lock
+//!     databases/<name>/sources/     default originals root for a database created without `root`
+//! The native authority (the project name in every KP ID) is recorded inside each database
+//! (JConfig `scope`), so routing checks the recorded authority, never just the file name.
+//!
+//! Routing: the owner's own database (the anchor) is always open. In workspace mode
+//! `scope.project` may name another managed database; it is opened with the same exclusive owner
+//! lock, at most one besides the anchor at a time. A database owned by another process answers
+//! `database_busy`; nothing is ever searched across projects implicitly.
+use serde_json::{json, Value as J};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use crate::db::Db;
+use crate::ops::{fault, Done, Fault};
+
+pub fn home() -> PathBuf {
+    std::env::var("JITK_HOME").map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(std::env::var("HOME").unwrap_or_default()).join("jitk/jit-ladybug"))
+}
+
+/// A managed database name: a single plain path segment (letters, digits, '-' and '_'), so it can
+/// never traverse, hide, or collide with the `.lbdb`/`.lock` suffixes.
+pub fn valid_name(n: &str) -> bool {
+    let b = n.as_bytes();
+    !b.is_empty() && b.len() <= 64 && b[0].is_ascii_alphanumeric() && b.iter().all(|c| c.is_ascii_alphanumeric() || *c == b'-' || *c == b'_')
+}
+
+pub struct Workspace {
+    dir: PathBuf,
+    anchor: Arc<Db>,
+    /// The one non-anchor database currently open (routing replaces it; calls in flight keep theirs alive).
+    other: Mutex<Option<Arc<Db>>>,
+}
+
+fn same_file(a: &Path, b: &Path) -> bool {
+    match (a.canonicalize(), b.canonicalize()) { (Ok(x), Ok(y)) => x == y, _ => false }
+}
+
+impl Workspace {
+    pub fn new(anchor: Arc<Db>) -> Workspace { Workspace { dir: home().join("databases"), anchor, other: Mutex::new(None) } }
+
+    pub fn anchor(&self) -> &Arc<Db> { &self.anchor }
+
+    fn path(&self, name: &str) -> PathBuf { self.dir.join(name).join(format!("{name}.lbdb")) }
+
+    /// The database for an explicit project. `workspace` false: only the anchor's project.
+    pub fn route(&self, project: &str, workspace: bool) -> Result<Arc<Db>, Fault> {
+        let bad = || fault("invalid_scope", "Project is absent, unavailable or ambiguous; select an exact managed database");
+        if project == self.anchor.authority { return Ok(self.anchor.clone()) }
+        if !workspace || !valid_name(project) { return Err(bad()) }
+        let p = self.path(project);
+        if !p.is_file() || same_file(&p, &self.anchor.path) { return Err(bad()) }
+        let mut slot = self.other.lock().unwrap();
+        if let Some(d) = slot.as_ref() { if d.path == p { return Ok(d.clone()) } }
+        *slot = None; // release our handle on the previous database before opening another
+        let d = Db::open(&p, true, false).map_err(|e| if e.starts_with("database_locked") {
+            fault("database_busy", format!("{project} is owned by another process or still in use; retry shortly"))
+        } else { fault("native_failure", e) })?;
+        if d.authority != project {
+            return Err(fault("invalid_scope", format!("database file {project} records authority {}; select that project", d.authority)));
+        }
+        let d = Arc::new(d);
+        *slot = Some(d.clone());
+        Ok(d)
+    }
+
+    /// One inventory row, read without disturbing any other owner: a database whose owner lock is
+    /// held elsewhere is reported busy and its authority is not read.
+    fn entry(&self, name: &str, p: &Path, default: Option<&PathBuf>) -> J {
+        let mut e = json!({"name": name, "database": format!("{name}.lbdb"), "default": default.is_some_and(|d| same_file(d, p))});
+        let open = if same_file(p, &self.anchor.path) { Some((self.anchor.clone(), "anchor")) }
+            else { self.other.lock().unwrap().as_ref().filter(|d| d.path == p).map(|d| (d.clone(), "open")) };
+        match open {
+            Some((d, role)) => { e["authority"] = json!(d.authority); e["availability"] = json!("available"); e["role"] = json!(role); }
+            None => match Db::open(p, true, true) {
+                Ok(d) => { e["authority"] = json!(d.authority); e["availability"] = json!("available"); }
+                Err(x) if x.starts_with("database_locked") => { e["authority"] = J::Null; e["availability"] = json!("busy"); e["reason"] = json!("owned by another process; authority not read"); }
+                Err(x) => { e["authority"] = J::Null; e["availability"] = json!("unavailable"); e["reason"] = json!(x); }
+            },
+        }
+        e
+    }
+
+    /// list_databases: every managed database, its recorded authority and availability.
+    pub fn list(&self) -> Done {
+        let default = std::fs::read_to_string(home().join("default-database")).ok().map(|s| PathBuf::from(s.trim()));
+        let mut names: Vec<String> = std::fs::read_dir(&self.dir).map(|rd| rd.filter_map(|e| e.ok())
+            .filter_map(|e| e.file_name().to_str().map(str::to_string)).filter(|n| valid_name(n)).collect()).unwrap_or_default();
+        names.sort();
+        let mut rows: Vec<J> = names.iter().filter(|n| self.path(n).is_file()).map(|n| self.entry(n, &self.path(n), default.as_ref())).collect();
+        // The anchor may live outside the managed directory (explicit JITK_DB binding).
+        if !rows.iter().any(|r| r["role"] == "anchor") {
+            let n = self.anchor.path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+            rows.push(self.entry(&n, &self.anchor.path.clone(), default.as_ref()));
+        }
+        // Two files claiming one authority: the file named after the authority keeps routing; copies are ambiguous.
+        let auths: Vec<J> = rows.iter().map(|r| r["authority"].clone()).collect();
+        for r in rows.iter_mut() {
+            if !r["authority"].is_null() && auths.iter().filter(|a| **a == r["authority"]).count() > 1 && r["authority"] != r["name"] {
+                r["availability"] = json!("ambiguous_project");
+            }
+        }
+        Ok(("completed", json!({"receipt": {"databases": rows, "routing": "scope.project selects one database explicitly; no implicit cross-project search"}})))
+    }
+
+    /// create_database: one new, empty, independently named database. Never overwrites, never
+    /// changes the default or any active binding.
+    pub fn create(&self, a: &J) -> Done {
+        if a["confirm"] != json!(true) { return Err(fault("confirmation_required", "create_database requires confirm:true")) }
+        let name = a["name"].as_str().unwrap_or("");
+        if !valid_name(name) { return Err(fault("invalid_input", "name must be 1-64 letters, digits, '-' or '_', starting with a letter or digit")) }
+        let request = a["request_id"].as_str();
+        let dir = self.dir.join(name);
+        let path = self.path(name);
+        if dir.exists() {
+            // Idempotent retry: the same request_id that created this database gets its receipt back.
+            if let (Some(rq), true) = (request, path.is_file()) {
+                if let Ok(d) = Db::open(&path, true, true) {
+                    if d.config("create_request").ok().flatten().and_then(|v| v["request_id"].as_str().map(str::to_string)).as_deref() == Some(rq) {
+                        return Ok(("no_op", json!({"receipt": {"created": false, "name": name, "authority": d.authority, "request_id": rq, "reason": "already created by this request"}})));
+                    }
+                }
+            }
+            return Err(fault("name_in_use", "Same name blocked"));
+        }
+        if let Ok((_, l)) = self.list() {
+            if l["receipt"]["databases"].as_array().into_iter().flatten().any(|r| r["authority"] == name) { return Err(fault("name_in_use", "Same name blocked: another database already records this authority")) }
+        }
+        let root = match a["root"].as_str() {
+            Some(r) => {
+                let p = PathBuf::from(r);
+                if !p.is_absolute() { return Err(fault("invalid_input", "root must be an absolute path to an existing directory")) }
+                let p = p.canonicalize().map_err(|e| fault("invalid_input", format!("root unavailable: {e}")))?;
+                if !p.is_dir() { return Err(fault("invalid_input", "root must be an existing directory")) }
+                p
+            }
+            None => dir.join("sources"),
+        };
+        std::fs::create_dir_all(&self.dir).map_err(|e| fault("native_failure", e.to_string()))?;
+        // create_dir (not _all) is the atomic claim on the name: it fails if anyone created it first.
+        std::fs::create_dir(&dir).map_err(|e| if e.kind() == std::io::ErrorKind::AlreadyExists { fault("name_in_use", "Same name blocked") } else { fault("native_failure", e.to_string()) })?;
+        let made = (|| -> Result<(), String> {
+            if a["root"].is_null() { std::fs::create_dir(&root).map_err(|e| e.to_string())?; }
+            let db = lbug::Database::new(&path, lbug::SystemConfig::default()).map_err(|e| e.to_string())?;
+            let c = lbug::Connection::new(&db).map_err(|e| e.to_string())?;
+            crate::schema::create(&c, name, &root.to_string_lossy())?;
+            if let Some(rq) = request {
+                let mut p = c.prepare("CREATE (n:JConfig {id:'create_request', value:$v})").map_err(|e| e.to_string())?;
+                c.execute(&mut p, vec![("v", crate::admit::value_list(crate::admit::encode(&json!({"request_id": rq}), None)))]).map_err(|e| e.to_string())?;
+            }
+            Ok(())
+        })();
+        if let Err(e) = made {
+            // Only the directory this call just claimed is removed; nothing pre-existing is touched.
+            let _ = std::fs::remove_dir_all(&dir);
+            return Err(fault("native_failure", format!("database not created: {e}")));
+        }
+        Ok(("completed", json!({"receipt": {"created": true, "name": name, "authority": name, "database": format!("{name}.lbdb"),
+            "root": root.to_string_lossy(), "request_id": request, "default_changed": false,
+            "next": "select it with scope.project; admit sources with scan"}})))
+    }
+}

@@ -147,6 +147,25 @@ fn read_local(p: &std::path::Path) -> Result<Vec<u8>, J> {
     Ok(raw)
 }
 
+/// The original bytes of one admitted source and its locator: remote originals over hardened
+/// HTTPS, local originals from the admitted root (shared by resolve and verify). Err = the reason
+/// it could not be read; the caller decides whether that is a failure or unchecked coverage.
+pub fn read_original(db: &Db, key: &str) -> Result<(Vec<u8>, String), J> {
+    match db.config(&format!("remote:{key}")).map_err(|e| json!({"reason": e}))? {
+        Some(meta) => {
+            let url = meta["url"].as_str().unwrap_or("").to_string();
+            if url.starts_with("dropbox://") { return Err(json!({"reason": "dropbox access not yet available in the Rust runtime"})) }
+            Ok((fetch(&url)?, url))
+        }
+        None => {
+            let root = db.config("scope").map_err(|e| json!({"reason": e}))?.and_then(|s| s["root"].as_str().map(str::to_string));
+            let Some(root) = root else { return Err(json!({"reason": "no originals root recorded for this database"})) };
+            let p = local_path(&root, key)?;
+            Ok((read_local(&p)?, format!("file://{}", p.display())))
+        }
+    }
+}
+
 /// resolve_ladybug: verified original span for a recorded byte-addressable position.
 pub fn resolve(db: &Db, a: &J) -> Done {
     let id = a["id"].as_str().unwrap_or("");
@@ -156,21 +175,7 @@ pub fn resolve(db: &Db, a: &J) -> Done {
     let (key, version, kind) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""), r[6].as_str().unwrap_or(""));
     if crate::text::identity(&db.authority, key, version, kind, r[7].as_str().unwrap_or("")) != id { return Err(fault("corrupt_record", "identity does not match recorded position")) }
     let failed = |code: &'static str, access: Option<J>| { let mut f = fault(code, "Original span could not be resolved"); if let Some(x) = access { f.message = format!("Original span could not be resolved: {x}") } f };
-    let meta = db.config(&format!("remote:{key}")).map_err(|e| fault("native_error", e))?;
-    // Remote originals come over hardened HTTPS; local originals from the admitted root.
-    let (raw, url) = match meta {
-        Some(meta) => {
-            let url = meta["url"].as_str().unwrap_or("").to_string();
-            if url.starts_with("dropbox://") { return Err(failed("source_inaccessible", Some(json!({"reason": "dropbox access not yet available in the Rust runtime"})))) }
-            (fetch(&url).map_err(|d| failed("source_inaccessible", Some(d)))?, url)
-        }
-        None => {
-            let root = db.config("scope").map_err(|e| fault("native_error", e))?.and_then(|s| s["root"].as_str().map(str::to_string));
-            let Some(root) = root else { return Err(failed("source_inaccessible", Some(json!({"reason": "no originals root recorded for this database"})))) };
-            let p = local_path(&root, key).map_err(|d| failed("source_inaccessible", Some(d)))?;
-            (read_local(&p).map_err(|d| failed("source_inaccessible", Some(d)))?, format!("file://{}", p.display()))
-        }
-    };
+    let (raw, url) = read_original(db, key).map_err(|d| failed("source_inaccessible", Some(d)))?;
     let url = url.as_str();
     if format!("sha256:{}", sha(&raw)) != version { return Err(failed("source_changed", None)) }
     let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) else { return Err(failed("unresolved_location", Some(json!({"reason": "non-byte-addressable position; native text units not yet available in the Rust runtime"})))) };

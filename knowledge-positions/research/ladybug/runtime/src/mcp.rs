@@ -24,13 +24,14 @@ fn surface() -> &'static J {
 /// Operations implemented in this runtime. Anything else in the surface answers
 /// `unsupported` and is advertised as unsupported — never as available.
 pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve",
-    "verify", "maintain", "scan", "enrich_deterministic"];
+    "verify", "maintain", "scan", "enrich_deterministic", "list_databases", "create_database", "export_okf"];
 /// Search methods implemented over admitted values.
 pub const METHODS: &[&str] = crate::search::METHODS;
 
 const UNSCOPED: &[&str] = &["capabilities", "list_projects", "native_skill", "guide", "list_databases", "create_database", "register_database"];
 
-pub struct Server { pub db: Db, pub workspace: bool }
+/// One owner: its anchor database plus, in workspace mode, explicit routing to other managed databases.
+pub struct Server { pub ws: crate::workspace::Workspace, pub workspace: bool }
 
 /// Implementation identity, reported by capabilities and status.
 pub fn identity() -> J {
@@ -78,12 +79,13 @@ impl Server {
         }).collect())
     }
 
-    fn envelope(&self, op: &str, scope: J, outcome: &str, mut data: J, errors: J, operation_id: J) -> J {
+    /// Operations complete synchronously here, so operation_id is always null.
+    fn envelope(&self, db: &Db, op: &str, scope: J, outcome: &str, mut data: J, errors: J) -> J {
         if let Some(d) = data.as_object_mut() {
-            d.insert("database".into(), json!(self.db.name()));
-            d.insert("database_binding".into(), json!(self.db.binding));
+            d.insert("database".into(), json!(db.name()));
+            d.insert("database_binding".into(), json!(db.binding));
         }
-        json!({"operation": op, "destination": DEST, "scope": scope, "outcome": outcome, "data": data, "errors": errors, "operation_id": operation_id})
+        json!({"operation": op, "destination": DEST, "scope": scope, "outcome": outcome, "data": data, "errors": errors, "operation_id": J::Null})
     }
 
     fn capabilities(&self) -> Done {
@@ -117,13 +119,15 @@ impl Server {
         })))
     }
 
-    fn check_scope(&self, op: &str, a: &J) -> Result<J, Fault> {
-        if UNSCOPED.contains(&op) { return Ok(J::Null) }
+    /// The database a call acts on: the anchor for unscoped operations, otherwise exactly the one
+    /// named by scope.project (other managed databases only in workspace mode).
+    fn route(&self, op: &str, a: &J) -> Result<std::sync::Arc<Db>, Fault> {
+        if UNSCOPED.contains(&op) { return Ok(self.ws.anchor().clone()) }
         let sc = &a["scope"];
-        if sc["project"].as_str() != Some(self.db.authority.as_str()) || sc.get("partition").is_some() {
+        let Some(project) = sc["project"].as_str().filter(|_| sc.get("partition").is_none()) else {
             return Err(ops::fault("invalid_scope", "Project is absent, unavailable or ambiguous; select an exact managed database"));
-        }
-        Ok(sc.clone())
+        };
+        self.ws.route(project, self.workspace)
     }
 
     /// tools/call -> structured envelope.
@@ -131,38 +135,45 @@ impl Server {
         let op = name.strip_suffix("_ladybug").unwrap_or(name);
         let known = self.tool_names().iter().any(|n| n == name);
         let scope = a.get("scope").cloned().unwrap_or(J::Null);
+        let mut used = self.ws.anchor().clone();
         let result: Done = (|| {
             if !known { return Err(ops::fault("unsupported_operation", format!("unknown tool {name}"))) }
-            self.check_scope(op, a)?;
+            let db = self.route(op, a)?;
+            used = db.clone();
+            let db = &*db;
             match op {
+                "list_databases" => self.ws.list(),
+                "create_database" => self.ws.create(a),
                 "capabilities" => self.capabilities(),
-                "list_projects" => ops::list_projects(&self.db),
-                "list_sources" => ops::list_sources(&self.db),
+                "list_projects" => ops::list_projects(db),
+                "list_sources" => ops::list_sources(db),
                 // Contract default is the fresh audit (surface.json status_ladybug); mode:summary gives
                 // native counts. Operations here finish synchronously, so there are no operation IDs to poll.
                 "status" if a.get("operation_id").is_some_and(|x| !x.is_null()) => Err(crate::ops::unsupported("operation-ID status: Rust runtime operations complete synchronously and issue no operation IDs")),
-                "status" if a["mode"] != "summary" => crate::maintain::audit(&self.db, &a["scope"]).map(|r| ("completed", json!({
+                "status" if a["mode"] != "summary" => crate::maintain::audit(db, &a["scope"]).map(|r| ("completed", json!({
                     "identity": identity(),
                     "status": {"mode": "audit", "service": "available", "health": r["health"], "findings": r["findings"], "coverage": r["coverage"]}}))),
-                "status" => ops::status(&self.db, a).map(|(o, mut d)| { d["identity"] = identity(); (o, d) }),
-                "verify" => crate::maintain::verify(&self.db, a),
+                "status" => ops::status(db, a).map(|(o, mut d)| { d["identity"] = identity(); (o, d) }),
+                "verify" => crate::maintain::verify(db, a),
                 // apply:true writes through the owner's writable Db (opened read-write by mcp/shared-service).
-                "maintain" => crate::maintain::maintain(&self.db, a),
-                "scan" => crate::admit::scan(&self.db, a),
-                "enrich_deterministic" => crate::enrich::enrich_deterministic(&self.db, a),
-                "get" => ops::get(&self.db, a),
-                "neighbors" => ops::neighbors(&self.db, a),
-                "search" => crate::search::search(&self.db, a),
-                "native_working_set" => crate::graph::working_set(&self.db, a),
-                "resolve" => crate::resolve::resolve(&self.db, a),
-                "answer" => ops::answer(&self.db, a),
+                "maintain" => crate::maintain::maintain(db, a),
+                "scan" => crate::admit::scan(db, a),
+                "enrich_deterministic" => crate::enrich::enrich_deterministic(db, a),
+                "get" => ops::get(db, a),
+                "neighbors" => ops::neighbors(db, a),
+                "search" => crate::search::search(db, a),
+                "native_working_set" => crate::graph::working_set(db, a),
+                "resolve" => crate::resolve::resolve(db, a),
+                "answer" => ops::answer(db, a),
+                // Read-only interchange of recorded knowledge (crate::export).
+                "export_okf" => crate::export::export_okf(db, a),
                 _ => Err(ops::unsupported(format!("{op} is not yet implemented in the Rust runtime"))),
             }
         })();
         let scope = if UNSCOPED.contains(&op) { J::Null } else { scope };
         match result {
-            Ok((outcome, data)) => self.envelope(op, scope, outcome, data, json!([]), J::Null),
-            Err(f) => self.envelope(op, scope, f.outcome, json!({}), json!([{"code": f.code, "message": f.message}]), J::Null),
+            Ok((outcome, data)) => self.envelope(&used, op, scope, outcome, data, json!([])),
+            Err(f) => self.envelope(&used, op, scope, f.outcome, json!({}), json!([{"code": f.code, "message": f.message}])),
         }
     }
 }

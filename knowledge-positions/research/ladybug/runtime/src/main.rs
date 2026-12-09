@@ -7,6 +7,7 @@
 mod admit;
 mod db;
 mod enrich;
+mod export;
 mod graph;
 mod similarity;
 mod mcp;
@@ -15,17 +16,18 @@ mod pyuni;
 mod ranked;
 mod maintain;
 mod resolve;
+mod schema;
 mod search;
 mod service;
 mod text;
 mod values;
+mod workspace;
 
 use std::path::PathBuf;
 
 fn database() -> Result<PathBuf, String> {
     if let Ok(p) = std::env::var("JITK_DB") { return Ok(PathBuf::from(p)) }
-    let home = std::env::var("JITK_HOME").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(std::env::var("HOME").unwrap_or_default()).join("jitk/jit-ladybug"));
-    let d = home.join("default-database");
+    let d = workspace::home().join("default-database");
     std::fs::read_link(&d).or_else(|_| std::fs::read_to_string(&d).map(|s| PathBuf::from(s.trim()))).map_err(|_| "No database selected: set JITK_DB".to_string())
 }
 
@@ -39,15 +41,15 @@ fn run() -> Result<(), String> {
     let workspace = std::env::var("JITK_MCP_WORKSPACE").map(|v| v == "1").unwrap_or(false);
     match cmd {
         "mcp" => {
-            let db = db::Db::open(&database()?, true, false)?;
-            service::serve_stdio(mcp::Server { db, workspace })
+            let db = std::sync::Arc::new(db::Db::open(&database()?, true, false)?);
+            service::serve_stdio(mcp::Server { ws: workspace::Workspace::new(db), workspace })
         }
         "shared-service" => {
             let p = port(args.get(1))?;
             let path = database()?;
-            let db = db::Db::open(&path, true, false)?;
+            let db = std::sync::Arc::new(db::Db::open(&path, true, false)?);
             let t = service::token(&path, true)?;
-            service::serve_http(mcp::Server { db, workspace }, p, t)
+            service::serve_http(mcp::Server { ws: workspace::Workspace::new(db), workspace }, p, t)
         }
         "shared-proxy" => {
             let p = port(args.get(1))?;
