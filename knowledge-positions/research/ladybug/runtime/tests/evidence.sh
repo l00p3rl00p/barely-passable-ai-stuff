@@ -48,6 +48,16 @@ for name in read resolve ranked write tools tools-a2a unicode delete delete-noca
   stamp "$out/$name-wire.json" "$db"
   check "$out/$name-wire.json"
 done
+# Unit tests of the same commit, built into the same target, as a stamped receipt (names and results).
+# The model env (JITK_LADYBUG_MODEL_PATH/_DIGEST) comes from the caller; admit_local_fixtures runs
+# into a fresh disposable dir.
+tdir="$scratch/evidence-cargo-test"; rm -rf "$tdir"; mkdir -p "$tdir"
+tlog=$(cd "$wt/$rel" && JITK_ADMIT_TEST_DIR="$tdir" CARGO_TARGET_DIR="$tgt" cargo test --release -- --test-threads=1 2>&1) && trc=0 || trc=$?
+printf '%s\n' "$tlog" | grep -E '^test .* \.\.\. ' | sed -E 's/^test (.*) \.\.\. (.*)$/\1\t\2/' \
+  | jq -R -s --arg c "$sha" --arg b "$bin_sha" --argjson rc "$trc" --arg summary "$(printf '%s\n' "$tlog" | grep -E '^test result:' | tail -1)" \
+    '{tests: [split("\n")[] | select(length > 0) | split("\t") | {name: .[0], result: .[1]}], summary: $summary, exit_code: $rc,
+      provenance: {commit: $c, binary_sha256: $b, command: "cargo test --release -- --test-threads=1 (JITK_ADMIT_TEST_DIR set, model env from caller)"}}' > "$out/cargo-test.json"
+if [ "$trc" -ne 0 ]; then echo "cargo test failed (exit $trc)" >&2; mismatches=$((mismatches + 1)); fi
 if grep -l -E '[0-9a-f]{32}\.[0-9a-f]{64}' "$out"/*.json; then echo "receipt-shaped value left in evidence" >&2; exit 1; fi
 echo "evidence for $sha (binary $bin_sha)"
 if [ "$mismatches" -gt 0 ]; then echo "$mismatches evidence file(s) with expectation mismatches" >&2; exit 1; fi

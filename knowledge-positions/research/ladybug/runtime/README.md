@@ -14,7 +14,7 @@ that old behaviour was preserved; they are never SDF evidence.
 
 | Component | Phase 1 | What exists now | What is missing |
 |---|---|---|---|
-| Universal scanner | NO | `jitk-extractor` (Rust, reused); `scan` admits local sources and explicit HTTPS sources in ingest or reference mode (`admit.rs`, `remote.rs`); `rescan` re-admits local sources (`tools.rs`); a format the pinned extractor has no parser for is admitted as one opaque source (UKC-17); a per-source work bound refuses pathological nesting (`source_limit_exceeded`); a new extractor pin re-admits unchanged originals | remote `rescan` answers `unsupported_operation`; Dropbox sources; Latin-1 text keeps its typed refusal; no Phase 1 assessment run |
+| Universal scanner | NO | `jitk-extractor` (Rust, reused); `scan` admits local sources and explicit HTTPS sources in ingest or reference mode (`admit.rs`, `remote.rs`); `rescan` re-admits local sources (`tools.rs`); a format the pinned extractor has no parser for is admitted as one opaque source (UKC-17); a per-source work bound refuses pathological nesting (`source_limit_exceeded`); a new extractor pin re-admits an unchanged original only when its stable native output differs (equal output: only the recorded extractor is updated, `extractor_updated`) | remote `rescan` answers `unsupported_operation`; Dropbox sources; Latin-1 text keeps its typed refusal; no Phase 1 assessment run |
 | Target emitter | NO | `admit.rs` (set-based Cypher, one transaction per source) | no Phase 1 assessment run |
 | Target KP writer | NO | `admit.rs` (touch 0), `enrich.rs` (touch 1), `tools.rs` enrich (touch 2/3, frozen at 3), `import.rs` | no Phase 1 assessment run |
 | Target KP enricher | NO | `enrich_deterministic` (touch 1, Cypher writes; record integrity checked in Rust against recorded findings), run automatically in the background after intake on the hosted owner; Markdown Start/End grouping and Office block grouping (rule `office-block-v1`, over the native contains hierarchy) recorded as `part_of`; `enrich` (qualified, evidence-backed) | semantic model is optional and reported when absent; Office grouping recognizes OOXML (WordprocessingML, DrawingML, SpreadsheetML, PresentationML): ODF nodes stay ungrouped and touch 1 reports them as not grouped; no Phase 1 assessment run |
@@ -238,3 +238,12 @@ that file's top-level `changes` list.
 - **Rescan reports vanished originals.** A previously admitted local source that is gone is listed in
   `missing_sources` and `unresolved_findings` (outcome `partial`); its records are retained, not
   erased (spec §4).
+- **Accepted relations whose endpoint a re-admission retired are kept as history and reported,
+  never reattached.** When a changed original no longer has the unit an accepted relation (origin
+  `accepted-discovery`) points at, scan and rescan list it once in `unresolved_findings`
+  (`status: endpoint_inactive`, `source_key` = the finding's own source, the changed source named in
+  `reason`); the relation and the finding record stay, and only native-parser and
+  deterministic-enrichment edges are retired. Reattaching it to a new position automatically would
+  manufacture an edge (`core/lifecycle.md:65`: "Do not manufacture an edge or rewrite an accepted
+  relationship"); re-submit it through `enrich_ladybug` after checking it still holds. (Policy as of
+  2026-12-09; a change goes to the user.)
