@@ -1,0 +1,44 @@
+{
+ "port": 64490,
+ "steps": [
+  {
+   "ok": true,
+   "server": {
+    "name": "just-in-time-knowledge-ladybug",
+    "version": "0.7.0-alpha.1"
+   },
+   "step": "initialize",
+   "t": 1853374.054
+  },
+  {
+   "ok": true,
+   "reply": "{'jsonrpc': '2.0', 'id': 2, 'result': {'content': [{'type': 'text', 'text': '{\"operation\":\"status\",\"destination\":\"ladybug\",\"scope\":{\"project\":\"jitk-a2a\"},\"outcome\":\"completed\",\"data\":{\"status\":{\"mode\":\"summary\",\"health\":\"not_audited\",\"service\":\"available\",\"records\":{\"total\":23222,\"active\":23222,\"by_",
+   "step": "status_before",
+   "t": 1853374.075
+  },
+  {
+   "exit_code": 0,
+   "exit_seconds": 10.289,
+   "within_drain": true,
+   "step": "sigterm_with_open_connection",
+   "t": 1853384.365
+  },
+  {
+   "proxy_alive": true,
+   "error": {
+    "code": -32000,
+    "message": "JITK owner temporarily unavailable on 127.0.0.1:64490 (not listening); retry shortly"
+   },
+   "step": "call_while_owner_down",
+   "t": 1853384.366
+  },
+  {
+   "same_proxy_pid": 6755,
+   "ok": true,
+   "reply": "{'jsonrpc': '2.0', 'id': 4, 'result': {'content': [{'type': 'text', 'text': '{\"operation\":\"status\",\"destination\":\"ladybug\",\"scope\":{\"project\":\"jitk-a2a\"},\"outcome\":\"completed\",\"data\":{\"status\":{\"mode\":\"summary\",\"health\":\"not_audited\",\"service\":\"available\",\"records\":{\"total\":23222,\"active\":23222,\"by_",
+   "step": "call_after_restart",
+   "t": 1853384.594
+  }
+ ],
+ "passed": true
+}

@@ -10,6 +10,7 @@ mod similarity;
 mod mcp;
 mod ops;
 mod pyuni;
+mod search;
 mod service;
 mod text;
 mod values;
@@ -46,7 +47,7 @@ fn run() -> Result<(), String> {
         "shared-proxy" => {
             let p = port(args.get(1))?;
             let path = database()?;
-            service::proxy(p, service::token(&path, false)?, db::database_binding(&path)).map_err(|e| e.to_string())
+            service::proxy(p, &path, db::database_binding(&path)).map_err(|e| e.to_string())
         }
         "--version" | "version" => { println!("{} {}", mcp::SERVER_NAME, mcp::VERSION); Ok(()) }
         other => Err(format!("'{other}' is not yet available in the Rust runtime; see runtime/README.md")),

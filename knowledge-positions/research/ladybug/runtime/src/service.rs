@@ -81,7 +81,7 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
     let left = inflight.load(Ordering::SeqCst);
     drop(http);
     if left > 0 { eprintln!("JITK shutdown: {left} request(s) did not finish within the drain window; exiting (read-only work is safe to abandon)") }
-    eprintln!("JITK shutdown: database closed");
+    eprintln!("JITK shutdown: listener closed; process exit releases the database and its lock");
     // Exit explicitly: worker threads still blocked on client sockets must not hold the process.
     std::process::exit(0);
 }
@@ -106,7 +106,9 @@ fn respond(server: &Server, token: &str, req: &mut tiny_http::Request) -> tiny_h
 /// stdio -> loopback owner, one independent POST per message; never opens the database.
 /// While the owner is down (upgrade/restart) requests get a JSON-RPC "temporarily
 /// unavailable" error and the proxy keeps serving; it reconnects implicitly.
-pub fn proxy(port: u16, token: String, binding: String) -> std::io::Result<()> {
+/// The owner's token is read per request, not at start: the proxy (the gateway's view of Ladybug)
+/// must start, survive and recover regardless of whether the owner exists yet or has restarted.
+pub fn proxy(port: u16, db: &std::path::Path, binding: String) -> std::io::Result<()> {
     let agent = ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(2)).timeout(Duration::from_secs(300)).build();
     let url = format!("http://127.0.0.1:{port}/mcp");
     let mut out = std::io::stdout().lock();
@@ -115,13 +117,16 @@ pub fn proxy(port: u16, token: String, binding: String) -> std::io::Result<()> {
         if line.trim().is_empty() { continue }
         let msg: J = serde_json::from_str(&line).unwrap_or(J::Null);
         let id = msg.get("id").cloned();
-        let sent = agent.post(&url).set("Authorization", &format!("Bearer {token}")).set("X-JITK-Database-Binding", &binding)
-            .set("Content-Type", "application/json").set("Accept", "application/json").send_string(&line);
+        // Any failure to reach the owner (no token yet, not listening, refused) is "temporarily unavailable".
+        let sent: Result<ureq::Response, String> = token(db, false).and_then(|token| agent.post(&url)
+            .set("Authorization", &format!("Bearer {token}")).set("X-JITK-Database-Binding", &binding)
+            .set("Content-Type", "application/json").set("Accept", "application/json").send_string(&line)
+            .map_err(|e| match e { ureq::Error::Status(c, _) => format!("HTTP {c}"), ureq::Error::Transport(_) => "not listening".into() }));
         let reply = match sent {
             Ok(r) if r.status() == 202 => None,
             Ok(r) => r.into_string().ok(),
-            Err(e) => id.map(|id| json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32000,
-                "message": format!("JITK owner temporarily unavailable on 127.0.0.1:{port} ({}); retry shortly", match e { ureq::Error::Status(c, _) => format!("HTTP {c}"), ureq::Error::Transport(_) => "not listening".into() })}}).to_string()),
+            Err(why) => id.map(|id| json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32000,
+                "message": format!("JITK owner temporarily unavailable on 127.0.0.1:{port} ({why}); retry shortly")}}).to_string()),
         };
         if let Some(r) = reply { out.write_all(r.trim_end().as_bytes())?; out.write_all(b"\n")?; out.flush()?; }
     }

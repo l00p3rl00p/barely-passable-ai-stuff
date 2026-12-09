@@ -128,7 +128,7 @@ impl Server {
                 "status" => ops::status(&self.db, a).map(|(o, mut d)| { d["identity"] = identity(); (o, d) }),
                 "get" => ops::get(&self.db, a),
                 "neighbors" => ops::neighbors(&self.db, a),
-                "search" => ops::search(&self.db, a),
+                "search" => crate::search::search(&self.db, a),
                 "answer" => ops::answer(&self.db, a),
                 _ => Err(ops::unsupported(format!("{op} is not yet implemented in the Rust runtime"))),
             }

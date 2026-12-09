@@ -6,7 +6,6 @@ use lbug::{LogicalType, Value};
 use serde_json::{json, Map, Value as J};
 
 use crate::db::Db;
-use crate::text;
 use crate::values::decode;
 
 pub const DEST: &str = "ladybug";
@@ -212,109 +211,6 @@ pub fn status(db: &Db, a: &J) -> Done {
         "meaning": "service availability and native counts; integrity is a separate audit, source accessibility is not checked"}})))
 }
 
-fn hit(db: &Db, id: &J, method: &str, score: Option<f64>) -> J {
-    let mut h = json!({"id": id, "method": method, "currency": "admitted", "verification": "recorded"});
-    if let Some(x) = score { h["score"] = json!(x); }
-    let _ = db;
-    h
-}
-
-/// Search over admitted values only (spec §3.3). Ranked (original-content) search is an
-/// explicit independent capability and is never implied by another method.
-pub fn search(db: &Db, a: &J) -> Done {
-    let query = a["query"].as_str().unwrap_or("");
-    let method = a["method"].as_str().unwrap_or("");
-    let o = &a["options"];
-    let limit = o["limit"].as_i64().unwrap_or(50);
-    if !(1..=200).contains(&limit) { return Err(fault("invalid_input", "limit must be 1..200")) }
-    let prefix = o["source_prefix"].as_str().unwrap_or("").to_string();
-    let kind = o["kind"].as_str().map(str::to_string);
-    let filters = format!(" AND n.sourceKey STARTS WITH $prefix{}", if kind.is_some() { " AND n.kind=$kind" } else { "" });
-    let base = |extra: Vec<(&'static str, Value)>| { let mut p = vec![("prefix", s(&prefix)), ("l", i(limit))]; if let Some(k) = &kind { p.push(("kind", s(k))) } p.extend(extra); p };
-    let mut limitations: Vec<String> = vec![];
-    let results: Vec<J> = match method {
-        "exact" => db.q(&format!("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.sourceText,n.startChar+1,n.endChar-n.startChar)=$q)){filters} RETURN n.id ORDER BY n.sourceKey,CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l"), base(vec![("q", s(query))])).map_err(native)?
-            .iter().map(|r| hit(db, &r[0], method, None)).collect(),
-        "structural" => db.q(&format!("MATCH (n:JItem) WHERE n.active=true AND (n.sourceKey=$q OR lower(n.sourceKey) CONTAINS lower($q) OR lower(coalesce(n.unitKey,'')) CONTAINS lower($q)){filters} RETURN n.id ORDER BY CASE WHEN n.sourceKey=$q THEN 0 ELSE 1 END,CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l"), base(vec![("q", s(query))])).map_err(native)?
-            .iter().map(|r| hit(db, &r[0], method, None)).collect(),
-        "lexical" => {
-            // Literal indexed values: stored names/lexical, recorded native text (ingest), accepted findings.
-            let rows = db.q(&format!("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (lower(n.sourceKey) CONTAINS lower($q) OR lower(coalesce(n.name,'')) CONTAINS lower($q) OR lower(coalesce(n.lexical,substring(s.sourceText,n.startChar+1,n.endChar-n.startChar),'')) CONTAINS lower($q)){filters} RETURN n.id ORDER BY CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l"), base(vec![("q", s(query))])).map_err(native)?;
-            let unindexed = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND s.sourceText IS NULL AND n.lexical IS NULL RETURN count(n)", vec![]).map_err(native)?;
-            if unindexed.first().and_then(|r| r[0].as_i64()).unwrap_or(0) > 0 { limitations.push("reference-only sources without recorded text are not lexically indexed; zero hits are not proof of absence".into()) }
-            rows.iter().map(|r| hit(db, &r[0], method, None)).collect()
-        }
-        "vector" | "ngram_vector" => {
-            let (col, v) = if method == "vector" { ("vec", text::lexical_vector(query)) } else { ("ngramVec", text::ngram_vector(query)) };
-            let Some(v) = v else { return Ok(("completed", json!({"results": [], "coverage": {"complete": true, "limitations": ["query has no indexable tokens"]}}))) };
-            let metric = o["vector_metric"].as_str().unwrap_or("cosine");
-            let f = match metric { "cosine" => "array_cosine_similarity", "distance" => "array_distance", "dot_product" => "array_dot_product", "inner_product" => "array_inner_product", _ => return Err(fault("invalid_input", "unsupported_vector_metric")) };
-            let order = if metric == "distance" { "ASC" } else { "DESC" };
-            // n-gram profiles are valid only for the current profile-input binding (pi2:).
-            let bound = if method == "ngram_vector" { " AND n.candidateInput=concat($marker,n.logicalHash)" } else { "" };
-            let vec = Value::Array(LogicalType::Float, v.iter().map(|x| Value::Float(*x as f32)).collect());
-            let mut p = base(vec![("v", vec)]);
-            if method == "ngram_vector" { p.push(("marker", s(text::PROFILE_MARKER))) }
-            let rows = db.q(&format!("MATCH (n:JItem) WHERE n.active=true AND n.{col} IS NOT NULL{bound}{filters} RETURN n.id,{f}(n.{col},$v) AS raw ORDER BY raw {order},n.id LIMIT $l"), p).map_err(native)?;
-            let covered = db.q(&format!("MATCH (n:JItem) WHERE n.active=true RETURN count(n), count(n.{col})"), vec![]).map_err(native)?;
-            if let Some(c) = covered.first() { if c[0] != c[1] { limitations.push(format!("{} of {} active positions have a {} profile; unprofiled positions cannot match", c[1], c[0], method)) } }
-            rows.iter().filter_map(|r| {
-                let raw = r[1].as_f64()?;
-                let score = (if metric == "distance" { 1.0 - raw / 2.0 } else { raw }).clamp(0.0, 1.0);
-                (score > 0.0).then(|| { let mut h = hit(db, &r[0], method, Some(score)); h["raw_score"] = json!(raw); h["vector_metric"] = json!(metric); h })
-            }).collect()
-        }
-        "ranked" => return Err(unsupported("ranked original-content search is not yet available in the Rust runtime")),
-        "hybrid" => return hybrid(db, a),
-        "semantic_vector" | "fuzzy" | "token_overlap" | "resonance" | "graph" => return Err(unsupported(format!("{method} is not yet available in the Rust runtime"))),
-        _ => return Err(fault("unsupported_method", format!("unknown method {method}"))),
-    };
-    let complete = limitations.is_empty() && (results.len() as i64) < limit;
-    let mut lim = limitations.clone();
-    if results.len() as i64 >= limit { lim.push(format!("returned count is bounded by limit {limit}; not a total")) }
-    Ok(("completed", json!({"results": results, "coverage": {"complete": complete, "limitations": lim, "basis": "admitted native knowledge; originals not read"},
-        "verification": {"mode": "recorded", "originals_read": false, "meaning": "recorded identities and values; resolve an ID to verify its original"}})))
-}
-
-/// Hybrid: union of explicitly selected (or default non-ranked) admitted-value methods with
-/// reciprocal-rank fusion. Ranked is included only when explicitly selected.
-fn hybrid(db: &Db, a: &J) -> Done {
-    let default = ["exact", "structural", "lexical", "ngram_vector"];
-    let methods: Vec<String> = a["options"]["methods"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_else(|| default.iter().map(|x| x.to_string()).collect());
-    let mut fused: Map<String, J> = Map::new();
-    let mut hits_by = Map::new();
-    let mut limitations: Vec<J> = vec![];
-    for m in &methods {
-        let mut sub = a.clone();
-        sub["method"] = json!(m);
-        if let Some(o) = sub["options"].as_object_mut() { o.remove("methods"); o.remove("verification"); }
-        match search(db, &sub) {
-            Ok((_, d)) => {
-                let rs = d["results"].as_array().cloned().unwrap_or_default();
-                hits_by.insert(m.clone(), json!(rs.len()));
-                for l in d["coverage"]["limitations"].as_array().into_iter().flatten() { limitations.push(json!(format!("{m}: {}", l.as_str().unwrap_or("")))) }
-                for (rank, h) in rs.iter().enumerate() {
-                    let id = h["id"].as_str().unwrap_or("").to_string();
-                    let e = fused.entry(id.clone()).or_insert_with(|| json!({"id": id, "method": "hybrid", "currency": "admitted", "verification": "recorded", "score": 0.0, "matched_methods": [], "signals": {}}));
-                    let c = 1.0 / (60.0 + rank as f64 + 1.0);
-                    e["score"] = json!(e["score"].as_f64().unwrap_or(0.0) + c);
-                    e["matched_methods"].as_array_mut().unwrap().push(json!(m));
-                    e["signals"][m] = json!({"score": h.get("score"), "rank": rank + 1, "fusion_contribution": c});
-                }
-            }
-            Err(f) => { hits_by.insert(m.clone(), J::Null); limitations.push(json!(format!("{m}: {} ({})", f.message, f.code))) }
-        }
-    }
-    let mut res: Vec<J> = fused.into_iter().map(|(_, v)| v).collect();
-    res.sort_by(|x, y| y["score"].as_f64().partial_cmp(&x["score"].as_f64()).unwrap().then(x["id"].as_str().cmp(&y["id"].as_str())));
-    let limit = a["options"]["limit"].as_i64().unwrap_or(50) as usize;
-    res.truncate(limit);
-    let outcome = if limitations.is_empty() { "completed" } else { "partial" };
-    Ok((outcome, json!({"results": res, "coverage": {"complete": limitations.is_empty(), "limitations": limitations, "basis": "admitted native knowledge; originals not read"},
-        "context": {"methods": methods, "method_hits": hits_by, "interpretation": "Matching signals are investigation leads, not independent factual corroboration"},
-        "verification": {"mode": "recorded", "originals_read": false}})))
-}
-
 /// Answer count/list from recorded values for the selector actually asked (spec §3.5):
 /// no admission audit, no source reads; returned-count never presented as total.
 pub fn answer(db: &Db, a: &J) -> Done {
@@ -325,7 +221,7 @@ pub fn answer(db: &Db, a: &J) -> Done {
     match kind {
         "count" => {
             let pred = match method {
-                "structural" => "(n.sourceKey=$q OR lower(n.sourceKey) CONTAINS lower($q) OR lower(coalesce(n.unitKey,'')) CONTAINS lower($q))",
+                "structural" => "n.sourceKey=$q",
                 "exact" => "(n.id=$q OR n.sourceKey=$q OR n.name=$q)",
                 "lexical" => "(lower(n.sourceKey) CONTAINS lower($q) OR lower(coalesce(n.name,'')) CONTAINS lower($q) OR lower(coalesce(n.lexical,substring(s.sourceText,n.startChar+1,n.endChar-n.startChar),'')) CONTAINS lower($q))",
                 _ => return Err(unsupported(format!("count by {method} is not yet available in the Rust runtime"))),
@@ -344,7 +240,7 @@ pub fn answer(db: &Db, a: &J) -> Done {
         }
         "list" => {
             let limit = q["options"]["limit"].as_i64().unwrap_or(50);
-            let (_, d) = search(db, &json!({"query": query, "method": method, "options": {"limit": limit}}))?;
+            let (_, d) = crate::search::search(db, &json!({"query": query, "method": method, "options": {"limit": limit}}))?;
             let ids: Vec<J> = d["results"].as_array().unwrap().iter().map(|h| h["id"].clone()).collect();
             let complete = d["coverage"]["complete"].as_bool().unwrap_or(false);
             Ok((if complete { "completed" } else { "partial" }, json!({"answer": {"kind": kind, "value": ids}, "evidence": d["results"], "leads": [],

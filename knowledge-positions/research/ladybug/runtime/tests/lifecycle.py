@@ -1,0 +1,76 @@
+"""Gateway-independence lifecycle check, run against the real binary on a disposable DB copy.
+
+Proves, by execution, the upgrade contract:
+  1. the owner (shared-service) serves while a client (shared-proxy, as Agent Gateway uses it) is attached;
+  2. SIGTERM with a client connection held open exits within the bounded drain window;
+  3. while the owner is down, the proxy stays alive and answers "temporarily unavailable";
+  4. after the owner restarts, the same proxy process serves again with no client restart.
+
+Usage: python lifecycle.py BINARY DB_COPY OUT.json
+Never point DB_COPY at a live database: the script copies it to a temp dir first.
+"""
+import json, os, shutil, signal, socket, subprocess, sys, tempfile, time
+
+BIN, SRC, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+tmp = tempfile.mkdtemp(prefix="jitk-lifecycle-")
+db = os.path.join(tmp, os.path.basename(SRC))
+shutil.copytree(SRC, db) if os.path.isdir(SRC) else shutil.copy2(SRC, db)
+for ext in (".wal",):
+    if os.path.exists(SRC + ext): shutil.copy2(SRC + ext, db + ext)
+
+def free_port():
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
+
+port = free_port()
+env = {**os.environ, "JITK_DB": db}
+evidence = {"port": port, "steps": []}
+
+def step(name, **kw):
+    kw["step"] = name; kw["t"] = round(time.monotonic(), 3); evidence["steps"].append(kw); print(json.dumps(kw))
+
+def start_owner():
+    p = subprocess.Popen([BIN, "shared-service", str(port)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        try: socket.create_connection(("127.0.0.1", port), 0.2).close(); return p
+        except OSError: time.sleep(0.1)
+    raise SystemExit("owner did not listen")
+
+# One long-lived proxy process: this is the gateway's view of Ladybug.
+proxy = subprocess.Popen([BIN, "shared-proxy", str(port)], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+mid = 0
+def call(method, params=None):
+    global mid; mid += 1
+    proxy.stdin.write(json.dumps({"jsonrpc": "2.0", "id": mid, "method": method, "params": params or {}}) + "\n"); proxy.stdin.flush()
+    return json.loads(proxy.stdout.readline())
+
+owner = start_owner()
+r = call("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "lifecycle", "version": "0"}})
+step("initialize", ok="result" in r, server=r.get("result", {}).get("serverInfo"))
+r = call("tools/call", {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}}})
+step("status_before", ok="result" in r and not r["result"].get("isError"), reply=str(r)[:300])
+
+# Hold an idle client connection open on the owner (the gateway-style keepalive that blocked the old owner).
+held = socket.create_connection(("127.0.0.1", port))
+held.sendall(b"POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 100000\r\n\r\n{")  # incomplete request body
+t0 = time.monotonic(); owner.send_signal(signal.SIGTERM)
+try: rc = owner.wait(timeout=30); exit_s = round(time.monotonic() - t0, 3)
+except subprocess.TimeoutExpired: owner.kill(); rc, exit_s = None, None
+step("sigterm_with_open_connection", exit_code=rc, exit_seconds=exit_s, within_drain=exit_s is not None and exit_s <= 12)
+held.close()
+
+r = call("tools/call", {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}}})
+step("call_while_owner_down", proxy_alive=proxy.poll() is None, error=r.get("error"))
+
+owner = start_owner()
+r = call("tools/call", {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}}})
+step("call_after_restart", same_proxy_pid=proxy.pid, ok="result" in r and not r["result"].get("isError"), reply=str(r)[:300])
+
+owner.send_signal(signal.SIGTERM); owner.wait(timeout=30)
+proxy.stdin.close(); proxy.wait(timeout=10)
+s = evidence["steps"]
+evidence["passed"] = bool(s[0]["ok"] and s[1]["ok"] and s[2]["within_drain"] and s[3]["proxy_alive"] and s[3]["error"] and s[4]["ok"])
+json.dump(evidence, open(OUT, "w"), indent=1)
+shutil.rmtree(tmp)
+print("PASSED" if evidence["passed"] else "FAILED")
+sys.exit(0 if evidence["passed"] else 1)
