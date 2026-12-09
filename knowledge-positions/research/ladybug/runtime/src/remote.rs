@@ -1,0 +1,59 @@
+//! Remote source admission for scan_ladybug (explicit HTTPS sources, ingest or reference mode).
+//!
+//! The original is acquired once through `crate::resolve::fetch` (https only, public addresses
+//! unless owner-approved, no redirects, exact framing, JITK_LADYBUG_REMOTE_MAX_BYTES cap), the
+//! source is registered as JConfig `remote:<key>` = {url, mode} (the registration resolve,
+//! ranked, verify, enrich and list_sources already read), and admitted by the same writer as
+//! local sources (`admit::admit_one`): ingest mode stores the native observation and text,
+//! reference mode stores only the external reference and stable observation digest.
+//! An existing source never silently changes mode (capabilities remote_sources.mode_change).
+use lbug::Value;
+use serde_json::{json, Map, Value as J};
+
+use crate::db::Db;
+use crate::ops::{fault, unsupported, Done};
+
+pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
+    if selections.iter().any(|x| !x.starts_with("https://")) {
+        return Err(if selections.iter().all(|x| x.contains("://") && !x.starts_with("file:")) { unsupported("only HTTPS remote locators are admitted") }
+            else { fault("invalid_input", "mixed local and remote selections; scan remote sources in their own call") });
+    }
+    let mode = a["source_mode"].as_str().unwrap_or("ingest");
+    let mut rows = vec![];
+    for url in selections {
+        let Some(key) = crate::text::remote_key(url) else { return Err(fault("invalid_input", format!("source_locator_invalid: {url}"))) };
+        let prior = db.config(&format!("remote:{key}")).map_err(|e| fault("native_error", e))?;
+        if let Some(p) = &prior {
+            if p["url"].as_str() != Some(url.as_str()) || p["mode"].as_str() != Some(mode) {
+                rows.push(json!({"key": key, "url": url, "status": "failed", "error": format!("source already registered in {} mode; an existing source never silently changes mode (explicit reset and re-admission required)", p["mode"].as_str().unwrap_or("?"))}));
+                continue;
+            }
+        }
+        let raw = match crate::resolve::fetch(url) {
+            Ok(raw) => raw,
+            Err(d) => { rows.push(json!({"key": key, "url": url, "status": "failed", "error": format!("source_inaccessible: {}", d["reason"].as_str().unwrap_or("unknown"))})); continue }
+        };
+        if prior.is_none() {
+            let meta = json!({"url": url, "mode": mode});
+            db.q("MERGE (c:JConfig {id:$id}) SET c.value=$v", vec![("id", Value::String(format!("remote:{key}"))), ("v", crate::admit::value_list(crate::admit::encode(&meta, None)))])
+                .map_err(|e| fault("native_error", e))?;
+        }
+        let reference = if mode == "reference" { Some(url.as_str()) } else { None };
+        let mut r = crate::admit::admit_one(db, &key, &raw, reference).unwrap_or_else(|e| json!({"key": key, "status": "failed", "error": e}));
+        r["url"] = json!(url); r["mode"] = json!(mode);
+        rows.push(r);
+    }
+    let failures: Vec<J> = rows.iter().filter(|r| r["status"] == "failed").cloned().collect();
+    let admitted: i64 = rows.iter().filter(|r| r["status"] == "admitted").map(|r| r["count"].as_i64().unwrap_or(0)).sum();
+    let emitted = rows.iter().filter(|r| r["status"] == "admitted").count();
+    let mut receipt = Map::new();
+    for (k, v) in [("emitted", json!(emitted)), ("admitted", json!(admitted)), ("sources_completed", json!(rows.len() - failures.len())),
+        ("failures", json!(failures)), ("sources", json!(rows)), ("changed", json!(emitted)),
+        ("unchanged", json!(rows.iter().filter(|r| r["status"] == "unchanged").count())), ("removed", json!(0)),
+        ("completion", json!(failures.is_empty())), ("observed_links", json!(0)),
+        ("limitations", json!(["remote cross-document URL links are not materialized"]))] { receipt.insert(k.into(), v); }
+    let outcome = if !failures.is_empty() { if emitted > 0 { "partial" } else { "failed" } } else if admitted == 0 { "no_op" } else { "completed" };
+    let code = if failures.iter().all(|f| f["error"].as_str().is_some_and(|e| e.contains("changes mode"))) { "duplicate_conflict" } else { "source_inaccessible" };
+    if outcome == "failed" { return Err(fault(code, failures.iter().filter_map(|f| f["error"].as_str()).collect::<Vec<_>>().join("; "))) }
+    Ok((outcome, json!({"receipt": receipt})))
+}

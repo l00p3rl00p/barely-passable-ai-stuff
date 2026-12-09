@@ -412,12 +412,8 @@ fn source_keys(a: &J) -> Result<Option<Vec<String>>, Fault> {
     let mut out = vec![];
     for x in list {
         let v = x.as_str().unwrap_or("");
-        let key = if let Some(rest) = v.strip_prefix("https://") {
-            if v.contains(['?', '#', '\\']) || rest.is_empty() { return Err(fault("invalid_scope", "invalid source locator")) }
-            let path = rest.split_once('/').map(|x| x.1).unwrap_or("");
-            let mut name: String = path.rsplit('/').next().unwrap_or("").chars().map(|c| if c.is_ascii_alphanumeric() || "._-".contains(c) { c } else { '_' }).collect();
-            if name.is_empty() || name == "." || name == ".." { name = "index.html".into() }
-            format!("remote/{}/{}", text::sha_hex(v.as_bytes()), name)
+        let key = if v.starts_with("https://") {
+            text::remote_key(v).ok_or_else(|| fault("invalid_scope", "invalid source locator"))?
         } else if v.contains("://") { return Err(fault("unsupported_adapter", "Only recorded source keys and HTTPS locators are selectable")) }
         else { v.trim_start_matches("./").to_string() };
         if out.contains(&key) { return Err(fault("invalid_input", "Duplicate source locator")) }

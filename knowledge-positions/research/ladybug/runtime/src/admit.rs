@@ -422,7 +422,7 @@ pub(crate) fn preflight(db: &Db, key: &str, raw: &[u8]) -> Result<usize, String>
 }
 
 /// One source: emit its observation and write its touch-0 KPs in one native transaction.
-fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>) -> Result<J, String> {
+pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>) -> Result<J, String> {
     let version = format!("sha256:{}", sha_hex(raw));
     let receipt = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count", vec![("k", s(key))])?;
     let count = db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v AND n.active=true RETURN count(n)", vec![("k", s(key)), ("v", s(&version))])?;
@@ -626,9 +626,11 @@ fn active_count(db: &Db, keys: &[String], dirs: &[String]) -> Result<HashSet<Str
 /// scan_ladybug for local sources (Touch 0 admission).
 pub fn scan(db: &Db, a: &J) -> Done {
     let selections: Vec<String> = a["sources"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_else(|| vec![".".into()]);
-    if selections.iter().any(|x| x.contains("://") && !x.starts_with("file:")) || selections.iter().any(|x| x.starts_with("dropbox:")) {
-        return Err(unsupported("remote source admission is not yet available in the Rust runtime; local sources only"));
+    if selections.iter().any(|x| x.starts_with("dropbox:")) {
+        return Err(unsupported("Dropbox source admission is not yet available in the Rust runtime; HTTPS and local sources only"));
     }
+    // Explicit remote sources (ingest or reference mode): crate::remote, same admission writer.
+    if selections.iter().any(|x| x.contains("://") && !x.starts_with("file:")) { return crate::remote::scan(db, a, &selections) }
     if a["source_mode"] == "reference" { return Err(fault("invalid_input", "Reference mode requires explicit remote sources")) }
     let root = bound_root(db)?;
     let (mut keys, mut dirs) = (vec![], vec![]);

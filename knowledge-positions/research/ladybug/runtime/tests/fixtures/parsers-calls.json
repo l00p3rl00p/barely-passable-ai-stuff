@@ -235,6 +235,127 @@
     "len(data.edges) == 1"
    ],
    "note": "the pptx a:p paragraph is part_of its p:sld slide"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "sources": [
+     "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
+    ],
+    "source_mode": "reference"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.sources.0.status == \"admitted\"",
+    "data.receipt.sources.0.mode == \"reference\"",
+    "data.receipt.admitted > 0"
+   ],
+   "note": "item 5: explicit HTTPS source admitted in reference mode (resolve::fetch safety rules, JConfig remote:<key> registration, same admission writer); before: unsupported_operation"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "sources": [
+     "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/temporal.py"
+    ]
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.sources.0.mode == \"ingest\""
+   ],
+   "note": "default mode ingest (capabilities remote_sources.default)"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "sources": [
+     "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
+    ],
+    "source_mode": "reference"
+   },
+   "expect": "no_op",
+   "note": "re-scan of the same pinned locator changes nothing"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "sources": [
+     "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/temporal.py"
+    ],
+    "source_mode": "reference"
+   },
+   "expect": "failed:duplicate_conflict",
+   "note": "an existing source never silently changes mode"
+  },
+  {
+   "tool": "native_list_sources_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.sources ~ \"reference\"",
+    "data.sources ~ \"A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "temporal implementation",
+    "method": "ranked",
+    "options": {
+     "limit": 3,
+     "source_prefix": "remote/"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.source.url ~ \"raw.githubusercontent.com\"",
+    "data.coverage.sources_searched == 2"
+   ]
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${18:data.results.0.positions.0.id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.source.locator.url ~ \"raw.githubusercontent.com\""
+   ],
+   "note": "resolve verifies the remote original against the recorded version"
+  },
+  {
+   "tool": "verify_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "ids": [
+     "${18:data.results.0.positions.0.id}"
+    ]
+   },
+   "expect": "completed"
   }
  ]
 }
