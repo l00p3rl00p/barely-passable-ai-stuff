@@ -82,7 +82,8 @@ fn record(db: &Db, row: &[J]) -> Result<J, Fault> {
 }
 
 /// Recorded JEdge row -> SDF relation (compact_record.unpack_edge, without re-derivation).
-fn edge(r: &[J]) -> Result<J, Fault> {
+/// JEdge row -> SDF relation (shared with graph.rs).
+pub(crate) fn edge(r: &[J]) -> Result<J, Fault> {
     let mut e = Map::new();
     e.insert("subject".into(), r[0].clone());
     e.insert("target".into(), r[1].clone());
@@ -103,7 +104,6 @@ fn edge(r: &[J]) -> Result<J, Fault> {
         if let Some(x) = d["extra"].as_object() { for (k, v) in x { e.insert(k.clone(), v.clone()); } }
         if !r[6].is_null() { e.insert("order".into(), r[6].clone()); }
     }
-    e.insert("edge_key".into(), r[2].clone());
     Ok(J::Object(e))
 }
 

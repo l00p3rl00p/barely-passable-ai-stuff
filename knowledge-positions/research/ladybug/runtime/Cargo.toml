@@ -21,6 +21,8 @@ tiny_http = "0.12"
 ureq = { version = "2", default-features = false, features = ["json"] }
 signal-hook = "0.3"
 libc = "0.2"
+# Same Rust encoder the pinned Python model2vec 0.11.0 uses internally (float32-exact, verified).
+model2vec-rs = { version = "=0.5.1", default-features = false, features = ["onig"] } # default minus hf-hub: local files only, never downloads
 
 [profile.release]
 lto = "thin"

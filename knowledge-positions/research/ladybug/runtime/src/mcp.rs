@@ -20,9 +20,9 @@ fn surface() -> &'static J {
 
 /// Operations implemented in this runtime. Anything else in the surface answers
 /// `unsupported` and is advertised as unsupported — never as available.
-pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "list_sources", "status", "get", "neighbors", "search", "answer"];
+pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set"];
 /// Search methods implemented over admitted values.
-pub const METHODS: &[&str] = &["exact", "structural", "lexical", "vector", "ngram_vector", "hybrid"];
+pub const METHODS: &[&str] = crate::search::METHODS;
 
 const UNSCOPED: &[&str] = &["capabilities", "list_projects", "native_skill", "guide", "list_databases", "create_database", "register_database"];
 
@@ -55,7 +55,7 @@ impl Server {
                 // Callable schema offers exactly the implemented methods (agrees with capabilities).
                 input["properties"]["method"]["enum"] = json!(METHODS);
                 input["properties"]["options"]["properties"]["methods"]["items"]["enum"] = json!(METHODS.iter().filter(|m| **m != "hybrid").collect::<Vec<_>>());
-                description = format!("Discover canonical KPs from admitted knowledge without reading originals. Methods: {}. Hybrid fuses selected methods (default exact, structural, lexical, ngram_vector). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "));
+                description = format!("Discover canonical KPs from admitted knowledge without reading originals. Methods: {}. Hybrid fuses selected methods (default {}). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
             } else if !IMPLEMENTED.contains(&op) {
                 description = format!("[Unsupported in this Rust runtime release; capabilities_ladybug reports availability] {description}");
             }
@@ -129,6 +129,7 @@ impl Server {
                 "get" => ops::get(&self.db, a),
                 "neighbors" => ops::neighbors(&self.db, a),
                 "search" => crate::search::search(&self.db, a),
+            "native_working_set" => crate::graph::working_set(&self.db, a),
                 "answer" => ops::answer(&self.db, a),
                 _ => Err(ops::unsupported(format!("{op} is not yet implemented in the Rust runtime"))),
             }

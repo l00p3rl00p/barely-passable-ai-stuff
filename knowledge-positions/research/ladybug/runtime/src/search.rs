@@ -217,7 +217,7 @@ pub fn search(db: &Db, a: &J) -> Done {
             let attempt: Result<Vec<(String, f64, Option<J>)>, Fault> = (|| Ok(match m.as_str() {
                 "exact" | "structural" | "lexical" => basic(db, query, m, cap, &sc)?.into_iter().map(|(i, x)| (i, x, None)).collect(),
                 "fuzzy" | "token_overlap" => { let (h, l) = crate::similarity::similarity_hits(db, query, m, &oj, limit as usize)?; limitations.extend(l); h.into_iter().map(|(i, x)| (i, x, None)).collect() }
-                "resonance" => { let (h, l) = crate::similarity::resonance_hits(db, query, oj["candidate_limit"].as_i64().unwrap_or(limit).min(100) as usize)?; limitations.extend(l); h.into_iter().map(|(i, x)| (i, x, None)).collect() }
+                "resonance" => { let (h, l) = crate::similarity::resonance_hits(db, query, oj["candidate_limit"].as_i64().unwrap_or(limit) as usize)?; limitations.extend(l); h.into_iter().map(|(i, x)| (i, x, None)).collect() }
                 v if VECTOR_METHODS.contains(&v) => {
                     let mut d = Map::new();
                     let rows = vector(db, query, v, cap, metric, &sc, &mut d)?;
