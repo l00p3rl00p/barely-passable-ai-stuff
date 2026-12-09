@@ -192,21 +192,39 @@ impl Workspace {
         }
         let mut slot = self.other.lock().unwrap();
         if slot.as_ref().is_some_and(|d| d.path == plan.path) { *slot = None }
-        // Prove again that nobody holds it; the probe's lock is released before files go.
-        let probe = Db::open(&plan.path, true, true).map_err(|e| if e.starts_with("database_locked") { fault("database_busy", format!("{name} is open in another process or still in use; nothing was deleted")) } else { fault("native_failure", e) })?;
+        let busy = || fault("database_busy", format!("{name} is open in another process or still in use; nothing was deleted"));
+        let base = plan.path.display().to_string();
+        // Hold the JITK owner lock (flock on <name>.lbdb.lock, the one every owner takes) from the
+        // checks through the last removal: no owner can open the database in between.
+        let owner_lock = std::fs::OpenOptions::new().create(true).append(true).open(format!("{base}.lock")).map_err(|e| fault("native_failure", e.to_string()))?;
+        {
+            use std::os::fd::AsRawFd;
+            if unsafe { libc::flock(owner_lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 { return Err(busy()) }
+        }
+        // Prove again that the engine can open it and that it is the approved database (the
+        // owner flock is already ours, so the probe does not take it again).
+        let probe = Db::open(&plan.path, false, true).map_err(|e| if e.starts_with("database_locked") { busy() } else { fault("native_failure", e) })?;
         if key_digest(&probe) != plan.key {
             return Err(fault("approval_declined", format!("{name} changed on disk after the approval was asked (it is a different database now); the approval does not apply to it and nothing was deleted")));
         }
+        // The engine's own file handles must close before its files are removed.
         drop(probe);
-        let base = plan.path.display().to_string();
         let mut removed = vec![];
         for f in [base.clone(), format!("{base}.wal"), format!("{base}.mcp-token"), format!("{base}.lock")] {
             let fp = PathBuf::from(&f);
+            // Re-check immediately before every removal: the database file must still be the
+            // approved one (dev, ino) before it is removed, and must stay gone while its side
+            // files go. A swap before the first removal removes nothing.
+            let main_ok = if removed.is_empty() { Self::file_id(&plan.path) == Some(plan.id) } else { !plan.path.exists() };
+            if !main_ok {
+                return Err(fault("approval_declined", format!("{name} changed on disk during the deletion; the approval does not apply to the new file; stopped, removed so far: {removed:?}")));
+            }
             if fp.exists() {
                 std::fs::remove_file(&fp).map_err(|e| fault("native_failure", format!("could not remove {f}: {e}; removed so far: {removed:?}")))?;
                 removed.push(fp.file_name().unwrap_or_default().to_string_lossy().into_owned());
             }
         }
+        drop(owner_lock);
         drop(slot);
         // The directory goes only if nothing else (for example a sources/ folder) is in it.
         let dir = self.dir.join(name);
