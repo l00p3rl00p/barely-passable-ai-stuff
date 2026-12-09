@@ -144,6 +144,39 @@ that file's top-level `changes` list.
     set-based (UNWIND batches, one relation read). `reset_all` checks writability first and clears
     in one transaction.
 
+- **2026-12-09: `native_delete_database_ladybug` added.** Native extension (`mcp-operations.md:77`),
+  `workspace_tools` only, `destructive_hint: true`. Code: `Workspace::delete_plan`/`delete_execute`
+  (`src/workspace.rs`), `Server::delete_prepare`/`delete_finish` and `Mcp::delete_with_approval`
+  (`src/mcp.rs`).
+  - User decision 1 (verbatim): "Delete database can be built but it requires explicit human
+    approval to execute. It should warn that there is no database backup to be made and ask if they
+    want the sources exported. It should explain that per jitk it's the regular normal mode .. the
+    database is replaceable."
+  - User decision 2: approval = "Client approval prompt", i.e. MCP elicitation. The earlier
+    confirmation-token draft was withdrawn and never committed: the agent never receives anything
+    that lets it complete a delete.
+  - Arguments: `name`, optional `request_id`. Refusals first, before any human is asked: invalid name
+    or path traversal (`invalid_input`), unknown name (`invalid_input`, listing the available
+    databases), the owner's own/default database (`invalid_scope`), a database in use
+    (`database_busy`). A replayed `request_id` of a completed delete answers `no_op` without asking.
+  - Then the server sends `elicitation/create` to the client (form mode, protocol 2025-06-18). The
+    message says: no backup is made and the delete cannot be undone; do you want the sources exported
+    first (with the exact `export_okf_ladybug` call); per JITK this is the normal mode, the database
+    is replaceable and can be rebuilt from its sources; original source files are kept. Schema:
+    required `choice` (`delete` | `export first` | `cancel`) and `confirm_name`.
+  - Only `accept` + `delete` + `confirm_name` equal to the name deletes, and only if the file is still
+    the one approved (device and inode; a database replaced or re-created while the prompt was open is
+    refused). It removes `<name>.lbdb` and its wal/lock/token files; originals and `sources/` are never
+    deleted. `export first` answers `blocked`/`export_requested` with the export calls; decline,
+    cancel, a mismatch answer `blocked`/`approval_declined`; no answer within 300 s or a prompt that
+    cannot be shown answer `blocked`/`approval_unavailable`. Nothing is deleted in any of these, and a
+    blocked result is never recorded under its `request_id`.
+  - Fails closed: a client that did not declare elicitation, and every call through the stateless
+    HTTP owner (and so the shared proxy), get `approval_unavailable`. There is no bypass.
+  - `native_create_database` may create the same name again over a retained `sources/` folder.
+  - Proof: `tests/fixtures/delete-calls.json` (stdio, scripted human), `delete-nocap-calls.json`,
+    `delete-http-calls.json`, stamped by `tests/evidence.sh`.
+
 ## Integration notes (2026-12-09)
 
 - `native_create_database` now creates the database's own receipt-signing key
@@ -188,9 +221,11 @@ that file's top-level `changes` list.
 - **`native_create_database` accepts any existing absolute directory as `root`** under
   `confirm:true`, outside the managed-databases area. The root is the operator's grant; there is no
   guard against system folders (`/`, `$HOME`) — a scan of such a root reads everything below it.
-- **Deleting a database is not an operation yet.** A draft with explicit human approval is held
-  until the approval path is decided. Remove a managed database by hand (stop the owner, delete
-  `databases/<name>/<name>.lbdb*`, keep `sources/`); `reset_*` clears knowledge inside a database.
+- **Deleting a database needs a direct stdio client that can show a human approval prompt**
+  (`native_delete_database_ladybug`, see Surface changes). Through the HTTP owner or a client without
+  elicitation it is refused (`approval_unavailable`); there, remove a managed database by hand (stop
+  the owner, delete `databases/<name>/<name>.lbdb*`, keep `sources/`). `reset_*` clears knowledge
+  inside a database. (Until 2026-12-09 this note said delete was not an operation yet.)
 - **Rescan reports vanished originals.** A previously admitted local source that is gone is listed in
   `missing_sources` and `unresolved_findings` (outcome `partial`); its records are retained, not
   erased (spec §4).

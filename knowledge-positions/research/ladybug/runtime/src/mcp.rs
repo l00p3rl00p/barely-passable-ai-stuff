@@ -26,7 +26,7 @@ fn surface() -> &'static J {
 pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "native_list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve",
     "verify", "maintain", "scan", "enrich_deterministic", "native_list_databases", "native_create_database", "export_okf",
     "import_okf", "native_guide", "native_skill", "native_observation", "native_retrieval_feedback", "resonance_activate", "resonance_reinforce",
-    "rescan", "enrich", "native_register_database", "reset_knowledge", "reset_enrichment", "reset_all"];
+    "rescan", "enrich", "native_register_database", "reset_knowledge", "reset_enrichment", "reset_all", "native_delete_database"];
 /// Search methods implemented over admitted values.
 pub const METHODS: &[&str] = crate::search::METHODS;
 
@@ -42,10 +42,21 @@ pub const CANONICAL: &[(&str, &str)] = &[("capabilities", "R"), ("list_projects"
 /// Operations with effects; a `request_id` on these is a stable retry key (mcp-operations.md:13).
 /// maintain is a mutation only with apply:true.
 const MUTATIONS: &[&str] = &["scan", "rescan", "enrich_deterministic", "enrich", "maintain", "import_okf", "resonance_reinforce",
-    "native_create_database",
+    "native_create_database", "native_delete_database",
     "reset_knowledge", "reset_enrichment", "reset_all"];
 
-const UNSCOPED: &[&str] = &["capabilities", "list_projects", "native_skill", "native_guide", "native_list_databases", "native_create_database", "native_register_database"];
+const UNSCOPED: &[&str] = &["capabilities", "list_projects", "native_skill", "native_guide", "native_list_databases", "native_create_database", "native_delete_database", "native_register_database"];
+
+/// One request at a time through the request registry: a concurrent replay of the same request_id
+/// waits for the first, then sees its recorded result (finding A9). Never held while a human is asked.
+static REGISTRY: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// native_delete_database refuses, deleting nothing, when no human approval prompt can be shown.
+pub const APPROVAL_UNAVAILABLE: &str = "Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). \
+That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); ";
+
+/// What the human answered in the client's approval prompt, as the server checked it.
+pub enum Decision { Approved, ExportFirst, Refused(&'static str, String) }
 
 /// One owner: its anchor database plus, in workspace mode, explicit routing to other managed databases.
 pub struct Server { pub ws: crate::workspace::Workspace, pub workspace: bool }
@@ -246,10 +257,7 @@ impl Server {
         let mutation = MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
         match (mutation, a.get("request_id").and_then(J::as_str)) {
             (true, Some(rq)) => {
-                // One request at a time through the registry: a concurrent replay of the same
-                // request_id waits for the first, then sees its recorded result (finding A9).
-                static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-                let _g = ONE.lock().unwrap_or_else(|e| e.into_inner());
+                let _g = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
                 self.call_once(name, op, a, rq)
             }
             _ => self.dispatch(name, a),
@@ -267,16 +275,26 @@ impl Server {
         // invalid call goes the normal path, which reports it and records nothing.
         let target = if UNSCOPED.contains(&op) { Ok(self.ws.anchor().clone()) } else { self.validate(name, a).and_then(|_| self.route(op, a)) };
         let Ok(target) = target else { return self.dispatch(name, a) };
-        let db = self.ws.anchor().clone();
-        // The digest names the target database explicitly (as well as the full arguments): the same
-        // request_id against another project is a different request.
-        let digest = crate::text::sha_hex(crate::admit::dump(&json!([op, target.name(), a])).as_bytes());
-        let key = format!("mcp_request:{rq}");
-        match db.config(&key) {
+        if let Some(answer) = self.registry_check(op, &target, a, rq) { return answer }
+        let env = self.dispatch(name, a);
+        self.registry_record(op, &target, a, rq, env)
+    }
+
+    /// The digest names the target database explicitly (as well as the full arguments): the same
+    /// request_id against another project is a different request.
+    fn registry_digest(op: &str, target: &Db, a: &J) -> String {
+        crate::text::sha_hex(crate::admit::dump(&json!([op, target.name(), a])).as_bytes())
+    }
+
+    /// The registry's answer for a request_id already seen (replay no_op, conflict, or unreadable);
+    /// None for a new request. Callers hold REGISTRY.
+    fn registry_check(&self, op: &str, target: &Db, a: &J, rq: &str) -> Option<J> {
+        let digest = Self::registry_digest(op, target, a);
+        match self.ws.anchor().config(&format!("mcp_request:{rq}")) {
             Ok(Some(prev)) if prev["digest"].as_str() != Some(digest.as_str()) => {
                 let scope = if UNSCOPED.contains(&op) { J::Null } else { a.get("scope").cloned().unwrap_or(J::Null) };
-                return self.envelope(Some(&target), op, scope, "failed", json!({"recovery": {"action": "choose_distinct_request_id", "automatic_retry": false}}),
-                    json!([{"code": "operation_conflict", "message": format!("request_id {rq:?} was already used for a different request ({} on {}); nothing changed. Use a new request_id for a new request.", prev["operation"].as_str().unwrap_or("?"), prev["database"].as_str().unwrap_or("this owner"))}]));
+                Some(self.envelope(Some(target), op, scope, "failed", json!({"recovery": {"action": "choose_distinct_request_id", "automatic_retry": false}}),
+                    json!([{"code": "operation_conflict", "message": format!("request_id {rq:?} was already used for a different request ({} on {}); nothing changed. Use a new request_id for a new request.", prev["operation"].as_str().unwrap_or("?"), prev["database"].as_str().unwrap_or("this owner"))}])))
             }
             Ok(Some(prev)) => {
                 // Same request again: report the recorded result; nothing is applied twice.
@@ -285,20 +303,24 @@ impl Server {
                 if let Some(d) = env["data"].as_object_mut() {
                     d.insert("replay".into(), json!({"request_id": rq, "original_outcome": prev["result"]["outcome"], "meaning": "this request_id was already applied; the recorded result is returned and nothing changed"}));
                 }
-                return env;
+                Some(env)
             }
-            Ok(None) => {}
-            Err(e) => return self.envelope(Some(&target), op, a.get("scope").cloned().unwrap_or(J::Null), "unknown", json!({}),
-                json!([{"code": "unknown_outcome", "message": format!("request registry unreadable ({e}); nothing was executed; inspect status before retry")}])),
+            Ok(None) => None,
+            Err(e) => Some(self.envelope(Some(target), op, a.get("scope").cloned().unwrap_or(J::Null), "unknown", json!({}),
+                json!([{"code": "unknown_outcome", "message": format!("request registry unreadable ({e}); nothing was executed; inspect status before retry")}]))),
         }
-        let env = self.dispatch(name, a);
+    }
+
+    /// Record an acknowledged result under its request_id (in the anchor). Callers hold REGISTRY.
+    fn registry_record(&self, op: &str, target: &Db, a: &J, rq: &str, env: J) -> J {
         // Only acknowledged effects are recorded; a refused call can be corrected and retried with the same id.
         if matches!(env["outcome"].as_str(), Some("completed" | "no_op" | "partial")) {
-            let rec = json!({"digest": digest, "operation": op, "database": target.name(), "result": env});
+            let db = self.ws.anchor().clone();
+            let rec = json!({"digest": Self::registry_digest(op, target, a), "operation": op, "database": target.name(), "result": env});
             let w = (|| -> Result<(), String> {
                 let c = db.connection()?;
                 let mut p = c.prepare("MERGE (n:JConfig {id:$id}) SET n.value=$v").map_err(|e| e.to_string())?;
-                c.execute(&mut p, vec![("id", lbug::Value::String(key.clone())), ("v", crate::admit::value_list(crate::admit::encode(&rec, None)))]).map(|_| ()).map_err(|e| e.to_string())
+                c.execute(&mut p, vec![("id", lbug::Value::String(format!("mcp_request:{rq}"))), ("v", crate::admit::value_list(crate::admit::encode(&rec, None)))]).map(|_| ()).map_err(|e| e.to_string())
             })();
             if let Err(e) = w {
                 let mut env = env;
@@ -307,6 +329,59 @@ impl Server {
             }
         }
         env
+    }
+
+    /// native_delete_database, before the human is asked (no effect, REGISTRY held only inside):
+    /// the tool must exist on this owner (workspace mode), the arguments must validate, a replayed
+    /// or conflicting request_id is answered by the registry without asking again, and every
+    /// refusal (invalid or unknown name, anchor/default, in use) happens first.
+    /// Err is the finished envelope to return; Ok is the plan to put to the human.
+    pub fn delete_prepare(&self, name: &str, a: &J) -> Result<crate::workspace::DeletePlan, J> {
+        let op = "native_delete_database";
+        if !self.tool_names().iter().any(|n| n == name) || self.validate(name, a).is_err() { return Err(self.dispatch(name, a)) }
+        let anchor = self.ws.anchor().clone();
+        if let Some(rq) = a.get("request_id").and_then(J::as_str) {
+            let _g = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(answer) = self.registry_check(op, &anchor, a, rq) { return Err(answer) }
+        }
+        self.ws.delete_plan(a).map_err(|f| self.envelope(Some(&anchor), op, J::Null, f.outcome, json!({}), json!([{"code": f.code, "message": f.message}])))
+    }
+
+    /// The human approval prompt's text (user decisions 2026-12-09), carried in the elicitation.
+    pub fn delete_prompt(plan: &crate::workspace::DeletePlan) -> String {
+        let w = &plan.warning;
+        let n = &plan.name;
+        format!("Delete the JITK Ladybug database {n:?}?\n\n1. {}\n2. {}\n3. {}\n4. {}\n\nChoose \"delete\" and type the database name {n} exactly to delete it. \
+Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+            w["no_backup"].as_str().unwrap_or(""), w["export_first"].as_str().unwrap_or(""), w["normal_mode"].as_str().unwrap_or(""), w["kept"].as_str().unwrap_or(""))
+    }
+
+    /// native_delete_database, after the human answered (or could not be asked). Only
+    /// Decision::Approved deletes; every other answer returns `blocked` with nothing deleted, and a
+    /// blocked result is never recorded under its request_id, so the same id may ask again.
+    pub fn delete_finish(&self, a: &J, plan: &crate::workspace::DeletePlan, decision: Decision) -> J {
+        let op = "native_delete_database";
+        let anchor = self.ws.anchor().clone();
+        let blocked = |code: &str, message: String, next: J| self.envelope(Some(&anchor), op, J::Null, "blocked",
+            json!({"deleted": false, "database_name": plan.name, "warning": plan.warning, "export": plan.export, "next": next}),
+            json!([{"code": code, "message": message}]));
+        match decision {
+            Decision::ExportFirst => blocked("export_requested", format!("The human chose to export first; nothing was deleted. Run the export calls in data.export.calls, then ask again to delete {}.", plan.name),
+                json!("run data.export.calls; deleting later needs a new approval")),
+            Decision::Refused(code, why) => blocked(code, format!("{why}; nothing was deleted"), json!("nothing to do; the database is unchanged")),
+            Decision::Approved => {
+                let rq = a.get("request_id").and_then(J::as_str);
+                let _g = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
+                // Another call may have used this request_id while the human was asked.
+                if let Some(rq) = rq { if let Some(answer) = self.registry_check(op, &anchor, a, rq) { return answer } }
+                let env = match self.ws.delete_execute(plan) {
+                    Ok((outcome, data)) => self.envelope(Some(&anchor), op, J::Null, outcome, data, json!([])),
+                    Err(f) if f.code == "approval_declined" => blocked(f.code, f.message, json!("ask again; the new file needs its own approval")),
+                    Err(f) => self.envelope(Some(&anchor), op, J::Null, f.outcome, json!({}), json!([{"code": f.code, "message": f.message}])),
+                };
+                match rq { Some(rq) => self.registry_record(op, &anchor, a, rq, env), None => env }
+            }
+        }
     }
 
     /// One tools/call without the request registry.
@@ -324,6 +399,11 @@ impl Server {
             match op {
                 "native_list_databases" => self.ws.list(),
                 "native_create_database" => self.ws.create(a),
+                // Reached only where no human approval prompt can be shown (the HTTP owner and its
+                // proxies); stdio goes through delete_prepare/delete_finish. Every refusal still
+                // comes first; then it fails closed. There is no bypass.
+                "native_delete_database" => self.ws.delete_plan(a).and_then(|_| Err(Fault { code: "approval_unavailable", outcome: "blocked",
+                    message: format!("{APPROVAL_UNAVAILABLE}this owner serves stateless HTTP, which cannot send the approval prompt to the client. Nothing was deleted.") })),
                 "capabilities" => self.capabilities(),
                 "list_projects" => ops::list_projects(db),
                 "native_list_sources" => ops::list_sources(db),
@@ -396,8 +476,14 @@ impl Server {
 /// ping, notifications and method routing are the official SDK's; this layer only supplies
 /// serverInfo/instructions, the tools/list surface and tools/call envelopes.
 /// lbug calls are synchronous, so each tools/call runs on tokio's blocking pool.
+/// `stdio` is true only for a direct stdio connection: the one transport on which this owner can
+/// send a request to the client (the human approval prompt). The stateless HTTP owner cannot,
+/// whatever its client declared, so it never tries.
 #[derive(Clone)]
-pub struct Mcp(pub std::sync::Arc<Server>);
+pub struct Mcp { pub server: std::sync::Arc<Server>, pub stdio: bool }
+
+/// How long the owner waits for the human to answer the approval prompt.
+const APPROVAL_SECONDS: u64 = 300;
 
 /// Deserialize a JSON value into an rmcp model type (rmcp types are #[non_exhaustive]; the
 /// wire JSON we already emit is the single source, so the SDK type is built from it).
@@ -414,18 +500,73 @@ impl ServerHandler for Mcp {
     }
 
     async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
-        model(json!({"tools": self.0.tools()}))
+        model(json!({"tools": self.server.tools()}))
     }
 
-    async fn call_tool(&self, r: CallToolRequestParams, _c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
-        let server = self.0.clone();
+    async fn call_tool(&self, r: CallToolRequestParams, c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
+        let server = self.server.clone();
         let name = r.name.to_string();
         let args = r.arguments.map(J::Object).unwrap_or(J::Null);
-        let env = tokio::task::spawn_blocking(move || server.call(&name, &args)).await
-            .map_err(|e| ErrorData::internal_error(format!("tool task failed: {e}"), None))?;
+        let env = if name == "native_delete_database_ladybug" && self.stdio { self.delete_with_approval(name, args, c).await? } else {
+            tokio::task::spawn_blocking(move || server.call(&name, &args)).await
+                .map_err(|e| ErrorData::internal_error(format!("tool task failed: {e}"), None))?
+        };
         let text = serde_json::to_string(&env).unwrap();
         let is_error = !matches!(env["outcome"].as_str(), Some("completed" | "no_op" | "partial" | "accepted" | "running"));
         let result: CallToolResult = model(json!({"content": [{"type": "text", "text": text}], "structuredContent": env, "isError": is_error}))?;
         Ok(result.into())
+    }
+}
+
+impl Mcp {
+    /// native_delete_database on a direct stdio connection. The approval reaches the server only as
+    /// the human's answer in the client's own approval prompt (MCP elicitation/create, protocol
+    /// 2025-06-18); nothing the caller receives or sends as a tool argument can complete a delete.
+    /// Fails closed: no declared elicitation capability, a protocol that forbids server-to-client
+    /// requests, a transport error or no answer within APPROVAL_SECONDS all delete nothing.
+    async fn delete_with_approval(&self, name: String, args: J, c: RequestContext<RoleServer>) -> Result<J, ErrorData> {
+        use rmcp::model::{ElicitRequestParams, ElicitationAction};
+        use rmcp::service::ElicitationMode;
+        let join = |e: tokio::task::JoinError| ErrorData::internal_error(format!("tool task failed: {e}"), None);
+        let (server, a) = (self.server.clone(), args.clone());
+        // Phase 1 (blocking pool, no effect): checks, registry replay, refusals, approval text.
+        let plan = match tokio::task::spawn_blocking(move || server.delete_prepare(&name, &a)).await.map_err(join)? {
+            Ok(plan) => plan,
+            Err(env) => return Ok(env),
+        };
+        let decision = if !c.peer.supported_elicitation_modes().contains(&ElicitationMode::Form) {
+            Decision::Refused("approval_unavailable", format!("{APPROVAL_UNAVAILABLE}this client did not declare the elicitation capability when it connected, so no approval prompt can be shown"))
+        } else {
+            let n = plan.name.clone();
+            let params: ElicitRequestParams = model(json!({"mode": "form", "message": Server::delete_prompt(&plan), "requestedSchema": {
+                "type": "object",
+                "properties": {
+                    "choice": {"type": "string", "title": "Your decision", "enum": ["delete", "export first", "cancel"],
+                        "description": "delete: remove the database now (no backup, cannot be undone). export first: delete nothing; export the sources first. cancel: keep it."},
+                    "confirm_name": {"type": "string", "title": format!("Type the database name ({n}) to confirm a delete"),
+                        "description": "Required for delete; must match the database name exactly."}},
+                "required": ["choice"]}}))?;
+            // Phase 2 (async, no lock held): ask the human through the client.
+            match c.peer.create_elicitation_with_timeout(params, Some(std::time::Duration::from_secs(APPROVAL_SECONDS))).await {
+                Ok(r) => {
+                    let choice = r.content.as_ref().and_then(|v| v["choice"].as_str());
+                    let typed = r.content.as_ref().and_then(|v| v["confirm_name"].as_str());
+                    match (r.action, choice) {
+                        (ElicitationAction::Accept, Some("delete")) if typed == Some(n.as_str()) => Decision::Approved,
+                        (ElicitationAction::Accept, Some("delete")) => Decision::Refused("approval_declined", format!("the typed name {:?} does not match the database name {n:?}", typed.unwrap_or(""))),
+                        (ElicitationAction::Accept, Some("export first")) => Decision::ExportFirst,
+                        (ElicitationAction::Accept, Some("cancel")) => Decision::Refused("approval_declined", "the human chose cancel".into()),
+                        (ElicitationAction::Accept, other) => Decision::Refused("approval_declined", format!("the approval answer had no recognised choice ({other:?})")),
+                        (ElicitationAction::Decline, _) => Decision::Refused("approval_declined", "the human declined the approval prompt".into()),
+                        (_, _) => Decision::Refused("approval_declined", "the human cancelled the approval prompt".into()),
+                    }
+                }
+                Err(rmcp::ServiceError::Timeout { timeout }) => Decision::Refused("approval_unavailable", format!("no answer to the approval prompt within {}s", timeout.as_secs())),
+                Err(e) => Decision::Refused("approval_unavailable", format!("{APPROVAL_UNAVAILABLE}the approval prompt could not be shown ({e})")),
+            }
+        };
+        // Phase 3 (blocking pool): delete only on Decision::Approved, re-checking the file and registry.
+        let server = self.server.clone();
+        tokio::task::spawn_blocking(move || server.delete_finish(&args, &plan, decision)).await.map_err(join)
     }
 }

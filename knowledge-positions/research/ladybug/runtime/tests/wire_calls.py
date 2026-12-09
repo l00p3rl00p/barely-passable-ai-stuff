@@ -21,13 +21,28 @@ A fixture entry may instead be a filesystem step between calls (to exercise move
 changed originals; SDF review §3.2/§4):
   {"fs": "move", "from": P, "to": P} | {"fs": "delete", "path": P} | {"fs": "append", "path": P, "text": T}
   | {"fs": "write", "path": P, "text": T} | {"fs": "write", "path": P, "hex": H (raw bytes)} | {"fs": "mkdir", "path": P} | {"fs": "link", "path": P}
-move/delete/append/write paths must lie inside ${ORIGINALS}; mkdir and link (a client config folder,
-a link to the runtime binary under test) may lie anywhere inside ${TMP}. A step occupies an index like a call, so ${N:...} stays aligned.
+  | {"fs": "hash", "path": P} (sha256 of a file, or of every file under a directory: data.sha)
+  | {"fs": "replace", "path": P} (copy a file over itself: same bytes, new inode)
+move/delete/append/write paths must lie inside ${ORIGINALS}; mkdir, link, hash and replace (a client config
+folder, a link to the runtime binary under test, a managed database file) may lie anywhere inside ${TMP}.
+A step occupies an index like a call, so ${N:...} stays aligned.
+
+Human approval prompts (MCP elicitation/create, server -> client): the client declares the
+elicitation capability unless the fixture sets "elicitation": false. A call may carry
+`elicit`: the scripted human answer {"action": "accept"|"decline"|"cancel", "content": {...}},
+optionally with "before": an fs step applied while the prompt is open. The prompt the server
+sent (message and requestedSchema) is recorded in the call's "elicitation" (null when none was
+sent), and asserts may read it as elicitation.message / elicitation.schema. A prompt that
+arrives for a call without `elicit` is answered cancel and recorded.
+
+"owner": "shared-service" in the fixture runs the calls through the HTTP owner instead: the
+harness starts COMMAND[0] shared-service PORT and connects over COMMAND[0] shared-proxy PORT.
 """
-import asyncio, json, os, re, shutil, sys, tempfile, time
+import asyncio, hashlib, json, os, re, shutil, socket, subprocess, sys, tempfile, time
 from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+import mcp.types as mt
 
 REF = re.compile(r"\$\{(TMP|ORIGINALS|(\d+):([^}]+))\}")
 WHOLE = re.compile(r"^\$\{(\d+):([^}]+)\}$")
@@ -65,7 +80,7 @@ def check_assert(expr, result, results):
 
 def fs_step(c, td, originals, binary):
     """Apply one filesystem step inside the disposable run directory (never outside it)."""
-    root = td if c['fs'] in ('mkdir', 'link') else originals
+    root = td if c['fs'] in ('mkdir', 'link', 'hash', 'replace') else originals
     inside = lambda p: os.path.realpath(p).startswith(os.path.realpath(root) + os.sep)
     paths = [c[k] for k in ('from', 'to', 'path') if k in c]
     if not all(inside(p) for p in paths): raise SystemExit(f"fs step outside {root}: {c}")
@@ -76,9 +91,17 @@ def fs_step(c, td, originals, binary):
     elif c['fs'] == 'mkdir': os.makedirs(c['path'], exist_ok=True)
     elif c['fs'] == 'link': os.symlink(shutil.which(binary) or binary, c['path'])  # the runtime under test
     elif c['fs'] == 'delete': os.remove(c['path'])
+    elif c['fs'] == 'hash':
+        p = Path(c['path']); h = hashlib.sha256()
+        for f in sorted([p] if p.is_file() else [x for x in p.rglob('*') if x.is_file()]):
+            h.update(str(f.relative_to(p.parent if p.is_file() else p)).encode() + b'\0' + f.read_bytes())
+        return {'sha': h.hexdigest()}
+    elif c['fs'] == 'replace':
+        shutil.copy2(c['path'], c['path'] + '.replacing'); os.replace(c['path'] + '.replacing', c['path'])
     elif c['fs'] == 'append':
         with open(c['path'], 'a', encoding='utf-8') as f: f.write(c['text'])
     else: raise SystemExit(f"unknown fs step: {c}")
+    return {}
 
 def resolve(v, results, td, originals):
     """Substitute ${...} references in every string of a call's arguments."""
@@ -93,7 +116,10 @@ def resolve(v, results, td, originals):
         return str(cur)
     return REF.sub(one, v)
 
-async def run(calls, db_copy, command, env_extra, originals_src=None):
+def free_port():
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
+
+async def run(calls, db_copy, command, env_extra, originals_src=None, elicitation=True, owner=None):
     with tempfile.TemporaryDirectory() as td:
         originals = os.path.join(td, 'originals')
         if originals_src: shutil.copytree(originals_src, originals)
@@ -103,20 +129,48 @@ async def run(calls, db_copy, command, env_extra, originals_src=None):
         shutil.copy2(db_copy, db)  # disposable copy; the given file is never opened for write
         env = dict(os.environ, HOME=td, JITK_HOME=td, JITK_DB=str(db), JITK_LADYBUG_BUFFER_MB='256',
                    JITK_LADYBUG_EXTRACTOR='/missing-test-extractor', **env_extra)
-        out = {'tools': None, 'calls': []}
-        async with stdio_client(StdioServerParameters(command=command[0], args=command[1:], env=env)) as (r, w):
-            async with ClientSession(r, w) as s:
+        out = {'tools': None, 'calls': [], 'client': {'elicitation_capability': elicitation, 'owner': owner or 'stdio'}}
+        served = None
+        if owner == 'shared-service':
+            port = free_port()
+            served = subprocess.Popen([command[0], 'shared-service', str(port)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            for _ in range(200):
+                try: socket.create_connection(("127.0.0.1", port), 0.2).close(); break
+                except OSError: time.sleep(0.1)
+            command = [command[0], 'shared-proxy', str(port)]
+        # The scripted human: answers the server's approval prompt for the current call.
+        current = {'elicit': None, 'seen': None, 'step': None}
+        async def human(ctx, params):
+            current['seen'] = {'message': params.message, 'schema': params.requested_schema}
+            ans = current['elicit']
+            if ans is None:
+                current['seen']['unexpected'] = True
+                return mt.ElicitResult(action='cancel')
+            if ans.get('before'):
+                fs_step(current['step'](ans['before']), td, originals, command[0])
+            return mt.ElicitResult(action=ans['action'], content=ans.get('content'))
+        opts = {'elicitation_callback': human} if elicitation else {}
+        try:
+          async with stdio_client(StdioServerParameters(command=command[0], args=command[1:], env=env)) as (r, w):
+            async with ClientSession(r, w, **opts) as s:
                 await s.initialize()
                 out['tools'] = sorted(t.name for t in (await s.list_tools()).tools)
                 results = []
                 for c in calls:
                     if 'fs' in c:
-                        step = resolve(c, results, td, originals); fs_step(step, td, originals, command[0])
-                        done = {'outcome': 'completed', 'data': {'fs': step}}
+                        step = resolve({k: v for k, v in c.items() if k not in ('assert', 'note')}, results, td, originals)
+                        got = fs_step(step, td, originals, command[0])
+                        done = {'outcome': 'completed', 'data': dict({'fs': step}, **(got or {}))}
                         results.append(done)
-                        out['calls'].append({'tool': 'fs:' + c['fs'], 'args': step, 'expect': 'completed', 'ms': 0.0, 'result': done})
+                        entry = {'tool': 'fs:' + c['fs'], 'args': step, 'expect': 'completed', 'ms': 0.0, 'result': done}
+                        if c.get('note'): entry['note'] = c['note']
+                        if c.get('assert'):  # e.g. an originals hash equal to an earlier one
+                            entry['asserts'] = [dict(zip(('ok', 'got'), check_assert(x, done, results)), assert_=x) for x in c['assert']]
+                            for e in entry['asserts']: e['assert'] = e.pop('assert_')
+                        out['calls'].append(entry)
                         continue
                     args = resolve(c.get('args', {}), results, td, originals)
+                    current.update(elicit=c.get('elicit'), seen=None, step=lambda st: resolve(st, results, td, originals))
                     t = time.monotonic()
                     res = await s.call_tool(c['tool'], args)
                     ms = round((time.monotonic() - t) * 1000, 1)
@@ -124,12 +178,16 @@ async def run(calls, db_copy, command, env_extra, originals_src=None):
                     entry = {'tool': c['tool'], 'args': args, 'expect': c.get('expect'), 'ms': ms,
                              'result': res.structured_content if res.structured_content is not None else [x.model_dump(mode='json') for x in res.content]}
                     if c.get('note'): entry['note'] = c['note']
+                    if c.get('elicit') or current['seen']: entry['elicit'] = c.get('elicit'); entry['elicitation'] = current['seen']
                     if c.get('assert'):
                         entry['asserts'] = []
+                        seen = dict(res.structured_content or {}, elicitation=current['seen'])
                         for a in c['assert']:
-                            ok, got = check_assert(a, res.structured_content or {}, results)
+                            ok, got = check_assert(a, seen, results)
                             entry['asserts'].append({'assert': a, 'ok': ok, 'got': got})
                     out['calls'].append(entry)
+        finally:
+            if served: served.terminate(); served.wait(timeout=30)
         return out
 
 if __name__ == '__main__':
@@ -137,7 +195,8 @@ if __name__ == '__main__':
     assert sep == '--' and command
     calls = json.loads(Path(calls_path).read_text())
     src = str(Path(calls_path).parent / calls['originals']) if calls.get('originals') else None
-    result = asyncio.run(run(calls['calls'], db_copy, command, calls.get('env', {}), src))
+    result = asyncio.run(run(calls['calls'], db_copy, command, calls.get('env', {}), src,
+                             calls.get('elicitation', True), calls.get('owner')))
     Path(out_path).write_text(json.dumps(result, indent=1, ensure_ascii=False, sort_keys=True))
     for c in result['calls']:
         r = c['result']; o = r.get('outcome') if isinstance(r, dict) else 'content'

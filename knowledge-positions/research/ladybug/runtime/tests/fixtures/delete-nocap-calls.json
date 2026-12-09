@@ -1,0 +1,62 @@
+{
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "originals": "write-originals",
+ "elicitation": false,
+ "note": "native_delete_database over direct stdio from a client that did NOT declare the elicitation capability.",
+ "calls": [
+  {
+   "tool": "native_list_databases_ladybug",
+   "args": {},
+   "expect": "completed"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-del",
+    "root": "${ORIGINALS}",
+    "confirm": true
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-del",
+    "request_id": "del-nc"
+   },
+   "elicit": {
+    "action": "accept",
+    "content": {
+     "choice": "delete",
+     "confirm_name": "kp-del"
+    }
+   },
+   "expect": "blocked:approval_unavailable",
+   "note": "this client did not declare elicitation: fail closed, nothing deleted (the scripted answer is never asked for)",
+   "assert": [
+    "errors.0.message ~ \"did not declare the elicitation capability\"",
+    "errors.0.message ~ \"direct stdio connection\"",
+    "data.deleted == false",
+    "elicitation == null"
+   ]
+  },
+  {
+   "tool": "native_list_databases_ladybug",
+   "args": {},
+   "expect": "completed",
+   "assert": [
+    "data.receipt.databases ~ \"kp-del\""
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "${0:data.receipt.databases.0.name}"
+   },
+   "expect": "failed:invalid_scope",
+   "note": "refusals come before the capability check"
+  }
+ ]
+}

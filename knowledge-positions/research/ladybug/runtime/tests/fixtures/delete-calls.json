@@ -1,0 +1,298 @@
+{
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "originals": "write-originals",
+ "note": "native_delete_database over a direct stdio connection whose client declares elicitation: the scripted human answers the server's approval prompt (MCP elicitation/create). User decisions 2026-12-09: build it with explicit human approval; approval by client prompt.",
+ "calls": [
+  {
+   "tool": "native_list_databases_ladybug",
+   "args": {},
+   "expect": "completed",
+   "assert": [
+    "data.receipt.databases !~ \"kp-del\"",
+    "data.receipt.databases.0.role == \"anchor\""
+   ]
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-del",
+    "root": "${ORIGINALS}",
+    "confirm": true
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-del"
+    },
+    "sources": [
+     "."
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "fs": "hash",
+   "path": "${ORIGINALS}",
+   "note": "originals before any delete"
+  },
+  {
+   "fs": "hash",
+   "path": "${TMP}/databases/kp-del/kp-del.lbdb",
+   "note": "database file present before any delete (bytes may change when a closed database checkpoints; presence is checked by listing)"
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "${0:data.receipt.databases.0.name}"
+   },
+   "expect": "failed:invalid_scope",
+   "note": "the owner's own (anchor) database is refused before any prompt",
+   "assert": [
+    "elicitation == null"
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "../kp-del"
+   },
+   "expect": "failed:invalid_input",
+   "note": "path traversal refused",
+   "assert": [
+    "elicitation == null"
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "no-such-db"
+   },
+   "expect": "failed:invalid_input",
+   "note": "unknown name lists the available databases",
+   "assert": [
+    "errors.0.message ~ \"available:\"",
+    "errors.0.message ~ \"kp-del\"",
+    "elicitation == null"
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-del",
+    "confirm": true,
+    "confirmation_token": "x"
+   },
+   "expect": "failed:invalid_input",
+   "note": "no token flow: confirm/confirmation_token are not arguments",
+   "assert": [
+    "elicitation == null"
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-del",
+    "request_id": "del-1"
+   },
+   "elicit": {
+    "action": "decline"
+   },
+   "expect": "blocked:approval_declined",
+   "note": "human declines in the client prompt",
+   "assert": [
+    "elicitation.message ~ \"No backup of kp-del is made\"",
+    "elicitation.message ~ \"cannot be undone\"",
+    "elicitation.message ~ \"export_okf_ladybug\"",
+    "elicitation.message ~ \"Do you want the sources exported first\"",
+    "elicitation.message ~ \"the database is derived and replaceable\"",
+    "elicitation.message ~ \"Original source files are kept\"",
+    "elicitation.schema.properties.choice.enum == [\"delete\", \"export first\", \"cancel\"]",
+    "elicitation.schema.required == [\"choice\"]",
+    "data !~ \"confirmation_token\"",
+    "data !~ \"approval_token\"",
+    "data.deleted == false"
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-del"
+   },
+   "elicit": {
+    "action": "cancel"
+   },
+   "expect": "blocked:approval_declined",
+   "note": "human cancels the prompt",
+   "assert": [
+    "data.deleted == false"
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-del"
+   },
+   "elicit": {
+    "action": "accept",
+    "content": {
+     "choice": "delete",
+     "confirm_name": "kp-dle"
+    }
+   },
+   "expect": "blocked:approval_declined",
+   "note": "typed name does not match",
+   "assert": [
+    "errors.0.message ~ \"does not match\"",
+    "data.deleted == false"
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-del"
+   },
+   "elicit": {
+    "action": "accept",
+    "content": {
+     "choice": "export first"
+    }
+   },
+   "expect": "blocked:export_requested",
+   "note": "export first deletes nothing and returns the export calls",
+   "assert": [
+    "data.export.calls.0.tool == \"export_okf_ladybug\"",
+    "data.export.calls.0.arguments.scope.project == \"kp-del\"",
+    "data.export.records > 0",
+    "data.deleted == false",
+    "data !~ \"confirmation_token\"",
+    "data !~ \"approval_token\""
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-del"
+   },
+   "elicit": {
+    "action": "accept",
+    "content": {
+     "choice": "cancel",
+     "confirm_name": "kp-del"
+    }
+   },
+   "expect": "blocked:approval_declined",
+   "note": "cancel chosen in the form",
+   "assert": [
+    "data.deleted == false"
+   ]
+  },
+  {
+   "tool": "native_list_databases_ladybug",
+   "args": {},
+   "expect": "completed",
+   "note": "every refusal and every declined answer left the database in place",
+   "assert": [
+    "data.receipt.databases ~ \"kp-del\""
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-del"
+   },
+   "elicit": {
+    "action": "accept",
+    "content": {
+     "choice": "delete",
+     "confirm_name": "kp-del"
+    },
+    "before": {
+     "fs": "replace",
+     "path": "${TMP}/databases/kp-del/kp-del.lbdb"
+    }
+   },
+   "expect": "blocked:approval_declined",
+   "note": "the file is replaced (new inode) while the prompt is open: the approval was for the old file, so nothing is deleted",
+   "assert": [
+    "errors.0.message ~ \"changed on disk\""
+   ]
+  },
+  {
+   "tool": "native_list_databases_ladybug",
+   "args": {},
+   "expect": "completed",
+   "note": "still in place after the replaced-file refusal",
+   "assert": [
+    "data.receipt.databases ~ \"kp-del\""
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-del",
+    "request_id": "del-1"
+   },
+   "elicit": {
+    "action": "accept",
+    "content": {
+     "choice": "delete",
+     "confirm_name": "kp-del"
+    }
+   },
+   "expect": "completed",
+   "note": "accept + matching typed name deletes the store files only; the earlier declined attempt with del-1 was never recorded",
+   "assert": [
+    "data.receipt.deleted == true",
+    "data.receipt.removed_files ~ \"kp-del.lbdb\"",
+    "data.receipt.backup == \"none was made\""
+   ]
+  },
+  {
+   "fs": "hash",
+   "path": "${ORIGINALS}",
+   "note": "originals after the delete",
+   "assert": [
+    "data.sha == ${3:data.sha}"
+   ],
+   "expect": "completed"
+  },
+  {
+   "tool": "native_list_databases_ladybug",
+   "args": {},
+   "expect": "completed",
+   "assert": [
+    "data.receipt.databases !~ \"kp-del\""
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-del",
+    "request_id": "del-1"
+   },
+   "expect": "no_op",
+   "note": "replay of the completed delete: recorded result, no prompt, nothing deleted twice",
+   "assert": [
+    "data.replay.request_id == \"del-1\"",
+    "data.replay.original_outcome == \"completed\"",
+    "elicitation == null"
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-del"
+   },
+   "expect": "failed:invalid_input",
+   "note": "a new delete of the deleted name is refused as unknown",
+   "assert": [
+    "elicitation == null"
+   ]
+  }
+ ]
+}

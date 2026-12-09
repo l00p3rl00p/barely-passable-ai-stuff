@@ -50,7 +50,7 @@ fn runtime() -> std::io::Result<tokio::runtime::Runtime> {
 pub fn serve_stdio(server: Server) -> Result<(), String> {
     use rmcp::ServiceExt;
     runtime().map_err(|e| e.to_string())?.block_on(async move {
-        let running = Mcp(Arc::new(server)).serve(rmcp::transport::stdio()).await.map_err(|e| e.to_string())?;
+        let running = Mcp { server: Arc::new(server), stdio: true }.serve(rmcp::transport::stdio()).await.map_err(|e| e.to_string())?;
         running.waiting().await.map(|_| ()).map_err(|e| e.to_string())
     })
 }
@@ -89,7 +89,7 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
     use rmcp::transport::streamable_http_server::{session::never::NeverSessionManager, StreamableHttpServerConfig, StreamableHttpService};
     let name = server.ws.anchor().name();
     let g = Arc::new(Gate { token, binding: server.ws.anchor().binding.clone(), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
-    let handler = Mcp(Arc::new(server));
+    let handler = Mcp { server: Arc::new(server), stdio: false };
     let mut cfg = StreamableHttpServerConfig::default();
     cfg.legacy_session_mode = false; // stateless: every POST is independent, no session survives an owner restart to go stale
     cfg.json_response = true;        // plain application/json for request/response tools

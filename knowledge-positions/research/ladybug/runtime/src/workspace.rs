@@ -38,6 +38,9 @@ pub struct Workspace {
     other: Mutex<Option<Arc<Db>>>,
 }
 
+/// A delete prepared for human approval: which file (by device and inode), and what to tell the human.
+pub struct DeletePlan { pub name: String, pub path: PathBuf, id: (u64, u64), pub warning: J, pub export: J }
+
 fn same_file(a: &Path, b: &Path) -> bool {
     match (a.canonicalize(), b.canonicalize()) { (Ok(x), Ok(y)) => x == y, _ => false }
 }
@@ -117,6 +120,91 @@ impl Workspace {
             .find(|n| n.eq_ignore_ascii_case(name))).unwrap_or_else(|| name.to_string())
     }
 
+    /// File identity of a database store: device and inode. A database deleted and created again
+    /// at the same path gets a new inode, so an approval given for one file never deletes another.
+    fn file_id(path: &Path) -> Option<(u64, u64)> {
+        use std::os::unix::fs::MetadataExt;
+        std::fs::symlink_metadata(path).ok().filter(|m| m.is_file()).map(|m| (m.dev(), m.ino()))
+    }
+
+    /// native_delete_database, step 1 of 2 (no effect): validate the name, refuse what may never be
+    /// deleted, prove nobody holds the database, and prepare the human approval text.
+    /// User decisions (2026-12-09): "Delete database can be built but it requires explicit human
+    /// approval to execute. It should warn that there is no database backup to be made and ask if
+    /// they want the sources exported. It should explain that per jitk it's the regular normal mode
+    /// .. the database is replaceable." Approval reaches the server only as the client's own human
+    /// approval prompt (MCP elicitation); nothing returned to the caller can complete a delete.
+    pub fn delete_plan(&self, a: &J) -> Result<DeletePlan, Fault> {
+        let name = a["name"].as_str().unwrap_or("");
+        // valid_name is a single plain path segment: '..', '/', '.' and hidden names are refused here.
+        if !valid_name(name) { return Err(fault("invalid_input", "name must be 1-64 letters, digits, '-' or '_', starting with a letter or digit; nothing changed")) }
+        let path = self.path(name);
+        if !path.is_file() {
+            let names: Vec<String> = self.list().ok().map(|(_, d)| d["receipt"]["databases"].as_array().into_iter().flatten()
+                .filter_map(|r| r["name"].as_str().map(str::to_string)).collect()).unwrap_or_default();
+            return Err(fault("invalid_input", format!("no managed database named {name:?}; available: {}; nothing changed", names.join(", "))));
+        }
+        let default = std::fs::read_to_string(home().join("default-database")).ok().map(|s| PathBuf::from(s.trim()));
+        if same_file(&path, &self.anchor.path) || default.as_ref().is_some_and(|d| same_file(d, &path)) {
+            return Err(fault("invalid_scope", format!("{name} is this owner's own (anchor) or the default database; it cannot be deleted while it serves. Nothing changed")));
+        }
+        // Release our own routed handle, then open with the owner lock: a database another process
+        // holds answers database_busy before any human is asked.
+        { let mut slot = self.other.lock().unwrap(); if slot.as_ref().is_some_and(|d| d.path == path) { *slot = None } }
+        let d = Db::open(&path, true, true).map_err(|e| if e.starts_with("database_locked") { fault("database_busy", format!("{name} is open in another process or still in use; nothing changed; retry when it is closed")) } else { fault("native_failure", e) })?;
+        // What an export would preserve: every source record and every accepted discovery (touch 2+).
+        let ids: Vec<String> = d.q("MATCH (n:JItem) WHERE n.active=true AND (n.kind='source' OR n.touch >= 2) RETURN n.id ORDER BY n.id", vec![]).map_err(|e| fault("native_failure", e))?
+            .into_iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect();
+        let root = d.config("scope").ok().flatten().and_then(|s| s["root"].as_str().map(str::to_string));
+        let authority = d.authority.clone();
+        drop(d);
+        let id = Self::file_id(&path).ok_or_else(|| fault("native_failure", format!("{name} could not be identified on disk; nothing changed")))?;
+        let calls: Vec<J> = ids.chunks(50).map(|c| json!({"tool": "export_okf_ladybug", "arguments": {"scope": {"project": authority}, "ids": c}})).collect();
+        let first = calls.first().map(|c| format!("export_okf_ladybug {}", c["arguments"]));
+        let warning = json!({
+            "no_backup": format!("No backup of {name} is made, and the deletion cannot be undone."),
+            "export_first": match &first {
+                Some(f) => format!("Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs {f}{}. Together the export calls cover every source record and every accepted discovery (touch 2+) in {name}: {} record(s).",
+                    if calls.len() > 1 { format!(" and {} more export call(s) for the remaining records", calls.len() - 1) } else { String::new() }, ids.len()),
+                None => format!("{name} has no source records or accepted discoveries, so there is nothing to export."),
+            },
+            "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
+            "kept": format!("Original source files are kept: they are never deleted{}.", root.as_ref().map(|r| format!(" (source root {r})")).unwrap_or_default())});
+        Ok(DeletePlan { name: name.to_string(), path, id, warning, export: json!({"calls": calls, "records": ids.len()}) })
+    }
+
+    /// native_delete_database, step 2 of 2: only after the human approved `plan` in the client's
+    /// approval prompt. Deletes `<name>.lbdb` and its wal/lock/token files only; originals and the
+    /// sources folder are never deleted. Refuses if the file is no longer the one that was approved.
+    pub fn delete_execute(&self, plan: &DeletePlan) -> Done {
+        let name = plan.name.as_str();
+        if Self::file_id(&plan.path) != Some(plan.id) {
+            return Err(fault("approval_declined", format!("{name} changed on disk after the approval was asked (deleted, replaced or re-created); the approval does not apply to the new file and nothing was deleted")));
+        }
+        let mut slot = self.other.lock().unwrap();
+        if slot.as_ref().is_some_and(|d| d.path == plan.path) { *slot = None }
+        // Prove again that nobody holds it; the probe's lock is released before files go.
+        let probe = Db::open(&plan.path, true, true).map_err(|e| if e.starts_with("database_locked") { fault("database_busy", format!("{name} is open in another process or still in use; nothing was deleted")) } else { fault("native_failure", e) })?;
+        drop(probe);
+        let base = plan.path.display().to_string();
+        let mut removed = vec![];
+        for f in [base.clone(), format!("{base}.wal"), format!("{base}.mcp-token"), format!("{base}.lock")] {
+            let fp = PathBuf::from(&f);
+            if fp.exists() {
+                std::fs::remove_file(&fp).map_err(|e| fault("native_failure", format!("could not remove {f}: {e}; removed so far: {removed:?}")))?;
+                removed.push(fp.file_name().unwrap_or_default().to_string_lossy().into_owned());
+            }
+        }
+        drop(slot);
+        // The directory goes only if nothing else (for example a sources/ folder) is in it.
+        let dir = self.dir.join(name);
+        let dir_removed = std::fs::read_dir(&dir).map(|mut r| r.next().is_none()).unwrap_or(false) && std::fs::remove_dir(&dir).is_ok();
+        Ok(("completed", json!({"receipt": {"deleted": true, "database": name, "removed_files": removed, "directory_removed": dir_removed,
+            "kept": if dir_removed { "originals (never deleted)" } else { "originals (never deleted) and the database directory, which still holds other files such as sources/" },
+            "backup": "none was made", "approval": "human approved in the client's approval prompt",
+            "rebuild": "create a database and scan the original sources"}})))
+    }
+
     pub fn create(&self, a: &J) -> Done {
         if a["confirm"] != json!(true) { return Err(fault("confirmation_required", "create_database requires confirm:true")) }
         let name = a["name"].as_str().unwrap_or("");
@@ -127,7 +215,11 @@ impl Workspace {
         let payload = json!({"name": name, "root": a["root"]});
         let dir = self.dir.join(name);
         let path = self.path(name);
-        if dir.exists() {
+        // A deleted database leaves its default sources/ folder (originals are never deleted); the
+        // same name may then be created again over those retained originals, with no root given.
+        let reuse = !path.exists() && a["root"].is_null() && dir.join("sources").is_dir()
+            && std::fs::read_dir(&dir).map(|r| r.filter_map(|e| e.ok()).all(|e| e.file_name() == "sources")).unwrap_or(false);
+        if dir.exists() && !reuse {
             // Idempotent retry: the same request_id that created this database gets its receipt back.
             if let (Some(rq), true) = (request, path.is_file()) {
                 // Use the handle this owner already holds (anchor or routed database); reopening a
@@ -164,9 +256,11 @@ impl Workspace {
         };
         std::fs::create_dir_all(&self.dir).map_err(|e| fault("native_failure", e.to_string()))?;
         // create_dir (not _all) is the atomic claim on the name: it fails if anyone created it first.
-        std::fs::create_dir(&dir).map_err(|e| if e.kind() == std::io::ErrorKind::AlreadyExists { fault("duplicate_conflict", "a managed database with this name already exists; nothing changed") } else { fault("native_failure", e.to_string()) })?;
+        if !reuse {
+            std::fs::create_dir(&dir).map_err(|e| if e.kind() == std::io::ErrorKind::AlreadyExists { fault("duplicate_conflict", "a managed database with this name already exists; nothing changed") } else { fault("native_failure", e.to_string()) })?;
+        }
         let made = (|| -> Result<(), String> {
-            if a["root"].is_null() { std::fs::create_dir(&root).map_err(|e| e.to_string())?; }
+            if a["root"].is_null() && !reuse { std::fs::create_dir(&root).map_err(|e| e.to_string())?; }
             let db = lbug::Database::new(&path, lbug::SystemConfig::default()).map_err(|e| e.to_string())?;
             let c = lbug::Connection::new(&db).map_err(|e| e.to_string())?;
             crate::schema::create(&c, name, &root.to_string_lossy())?;
@@ -185,11 +279,12 @@ impl Workspace {
         })();
         if let Err(e) = made {
             // Only the directory this call just claimed is removed; nothing pre-existing is touched.
-            let _ = std::fs::remove_dir_all(&dir);
+            // When reusing retained originals, only the store files this call made are removed.
+            if reuse { for f in ["", ".wal", ".lock"] { let _ = std::fs::remove_file(format!("{}{f}", path.display())); } } else { let _ = std::fs::remove_dir_all(&dir); }
             return Err(fault("native_failure", format!("database not created: {e}")));
         }
         Ok(("completed", json!({"receipt": {"created": true, "name": name, "authority": name, "database": format!("{name}.lbdb"),
-            "root": root.to_string_lossy(), "request_id": request, "default_changed": false,
+            "root": root.to_string_lossy(), "request_id": request, "default_changed": false, "reused_retained_sources": reuse,
             "next": "select it with scope.project; admit sources with scan"}})))
     }
 }

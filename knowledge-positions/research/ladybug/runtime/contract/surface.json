@@ -42,6 +42,14 @@
     "reset_all_ladybug"
    ],
    "reason": "Chaos finding M6: the required destructive resets (mcp-operations.md:29-31, class R) were advertised unsupported. They are now offered in workspace mode only (the operator's write grant, like scan), require confirm:true (:49), act only on the routed database, never write originals, retain separately durable accepted discoveries and learned use, and refuse before any change when a selected original is missing. Additive; existing tools are unchanged."
+  },
+  {
+   "date": "2026-12-09",
+   "tool": "native_delete_database_ladybug",
+   "added_tools": [
+    "native_delete_database_ladybug"
+   ],
+   "reason": "User decision 1 (2026-12-09, verbatim): \"Delete database can be built but it requires explicit human approval to execute. It should warn that there is no database backup to be made and ask if they want the sources exported. It should explain that per jitk it's the regular normal mode .. the database is replaceable.\" User decision 2 (2026-12-09): approval = \"Client approval prompt\", i.e. MCP elicitation; the confirmation-token draft was withdrawn so that the agent never receives anything that lets it complete the delete. Native extension (mcp-operations.md:77), workspace mode only, destructive_hint true. Arguments: name and optional request_id only. The server sends elicitation/create (form: choice delete | export first | cancel, plus the typed database name) and deletes only on accept + delete + exact name, bound to the approved file (device and inode). Fails closed with approval_unavailable when the client did not declare elicitation or the owner is the stateless HTTP service. Originals and sources/ are never deleted; native_create_database may reuse the same name over a retained sources/ folder. Additive; existing tools are unchanged."
   }
  ],
  "instructions": "For ambiguous human operational intents (reset, replace, find or connect), call native_guide_ladybug and present its numbered choices and consequences before asking for explicit selection. Never infer consent from an ambiguous intent. Discover capabilities and the bound project first. When workspace access is enabled, list managed databases, create only upon explicit request and select each named project explicitly in scope; never search across projects implicitly. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Reuse skill content already loaded; fetch only a relevant missing or changed skill when guidance is needed. Short guidance is conditional, not a full skill. If available, report actual retrieval receipt use through native_retrieval_feedback_ladybug; never infer external verification or fallback. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Choose any supported retrieval method or hybrid combination as the investigation evolves; there is no prescribed sequence. Preserve uncertain original human wording as a query candidate. Consider semantic_vector for paraphrases and ngram_vector for fragments or spelling when available; explicitly select these methods in hybrid options.methods. Inspect profiles, coverage and native vector_metric guidance; similarity is a lead, not fact. Default search 50 KPs, maximum 200. Ranked search, and hybrid search that includes ranked, may be running; poll or page using pagination.next_cursor as options.cursor with the same query, scope and options. options.verification:candidate returns recorded leads without reading originals (not with ranked). Treat retrieval as expansive working knowledge: pursue clusters or outliers when useful, reuse previously returned KPs in later inquiries, and practice exaptation through structural isomorphism by testing transferred governing relationships. Use accumulated canonical IDs and deterministic computation for the next inquiry; commit only qualified enrichment, never inferred links from retrieval alone. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily.",
@@ -5708,6 +5716,154 @@
     ],
     "type": "object"
    }
+  },
+  "native_delete_database_ladybug": {
+   "annotations": {
+    "destructive_hint": true,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Delete one managed database's store files (<name>.lbdb and its wal/lock/token files). Requires explicit human approval through the client's own approval prompt (MCP elicitation): the server asks the human directly, warning that no backup is made and the deletion cannot be undone, offering to export the sources first (export_okf_ladybug), explaining that per JITK the database is replaceable and can be rebuilt from its sources, and that original source files are kept. Only the human's answer \"delete\" with the database name typed exactly deletes; \"export first\", decline, cancel, a mismatch or no answer delete nothing (outcome blocked). Nothing returned to the caller can complete a delete. Needs a client that declares elicitation on a direct stdio connection; otherwise approval_unavailable. The owner's own/default database and a database in use are refused; unknown names list the available databases. A request_id makes a completed delete replay as no_op.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "native_delete_database"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
   }
  },
  "workspace_tools": [
@@ -5740,6 +5896,7 @@
   "import_okf_ladybug",
   "reset_knowledge_ladybug",
   "reset_enrichment_ladybug",
-  "reset_all_ladybug"
+  "reset_all_ladybug",
+  "native_delete_database_ladybug"
  ]
 }
