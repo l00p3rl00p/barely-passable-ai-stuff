@@ -112,10 +112,42 @@ touch1 = (st.get("status", {}).get("records", {}).get("by_touch") or {}).get("1"
 step("automatic_touch1_after_hosted_scan", scan_outcome=scan.get("outcome"), receipt_state=queued, worker=de, touch1_positions=touch1,
      ok=queued in ("pending", "running") and de.get("state") in ("completed", "partial") and de.get("affected", 0) > 0 and touch1 > 0)
 
+# N2: a JSON original nested 200000 arrays deep once held the owner near 190% CPU for minutes.
+# Admission bounds the work per source (positioned bytes of the native tree); the scan reports a
+# typed source_limit_exceeded for that source and continues, and a second client attached to the
+# same owner is answered during and after the scan.
+import threading
+deep = os.path.join(tmp, "deep-originals"); os.makedirs(deep)
+open(os.path.join(deep, "deep.json"), "w").write("[" * 200000 + "]" * 200000)
+open(os.path.join(deep, "note.md"), "w").write("# Note\n\nA normal source next to the hostile one.\n")
+tool("native_create_database_ladybug", {"name": "kp-deep", "root": deep, "confirm": True})
+other = subprocess.Popen([BIN, "shared-proxy", str(port)], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+answers, stop = [], threading.Event()
+def poll():
+    i = 0
+    while not stop.is_set():
+        i += 1; t0 = time.monotonic()
+        other.stdin.write(json.dumps({"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": "status_ladybug", "arguments": {"scope": {"project": "kp-touch1"}, "mode": "summary"}}}) + "\n"); other.stdin.flush()
+        r = json.loads(other.stdout.readline()); answers.append((t0, time.monotonic() - t0, "result" in r and not r["result"].get("isError")))
+th = threading.Thread(target=poll); th.start()
+time.sleep(0.5); t_scan = time.monotonic()
+dscan = tool("scan_ladybug", {"scope": {"project": "kp-deep"}})
+t_done = time.monotonic(); time.sleep(0.5); stop.set(); th.join(timeout=30)
+after = tool("status_ladybug", {"scope": {"project": "kp-deep"}, "mode": "summary"})
+srcs = {r.get("key"): r for r in dscan.get("data", {}).get("receipt", {}).get("sources", [])}
+during = [a for a in answers if t_scan <= a[0] <= t_done]
+step("bounded_deep_json_owner_responsive", scan_outcome=dscan.get("outcome"), scan_seconds=round(t_done - t_scan, 3),
+     deep=srcs.get("deep.json"), note_status=(srcs.get("note.md") or {}).get("status"), other_client_answers=len(answers),
+     answers_during_scan=len(during), max_answer_seconds=round(max((a[1] for a in answers), default=0), 3),
+     all_answers_ok=all(a[2] for a in answers), after_ok=after.get("outcome") == "completed",
+     ok=dscan.get("outcome") == "partial" and str((srcs.get("deep.json") or {}).get("error", "")).startswith("source_limit_exceeded")
+        and (srcs.get("note.md") or {}).get("status") == "admitted" and len(answers) > 0 and all(a[2] for a in answers) and after.get("outcome") == "completed")
+other.stdin.close(); other.wait(timeout=10)
+
 owner.send_signal(signal.SIGTERM); owner.wait(timeout=30)
 proxy.stdin.close(); proxy.wait(timeout=10)
 s = evidence["steps"]
-evidence["passed"] = bool(s[0]["ok"] and s[1]["ok"] and s[2]["refused"] and s[2]["prompt"] and s[3]["within_drain"] and s[4]["proxy_alive"] and s[4]["error"] and s[5]["ok"] and s[6]["ok"] and s[7]["ok"])
+evidence["passed"] = bool(s[0]["ok"] and s[1]["ok"] and s[2]["refused"] and s[2]["prompt"] and s[3]["within_drain"] and s[4]["proxy_alive"] and s[4]["error"] and s[5]["ok"] and s[6]["ok"] and s[7]["ok"] and s[8]["ok"])
 json.dump(evidence, open(OUT, "w"), indent=1)
 shutil.rmtree(tmp)
 print("PASSED" if evidence["passed"] else "FAILED")

@@ -157,9 +157,49 @@ pub const OPAQUE: &str = "opaque";
 /// The extractor's own refusal of a format it has no parser for (not a decode or parse failure).
 pub(crate) fn is_unsupported_format(e: &str) -> bool { e.contains("unsupported source format") || e.contains("unsupported extensionless source") }
 
+/// N2: per-source work bound, so one hostile original (JSON nested 200000 arrays deep) cannot
+/// hold the owner. Measured (scratch probe, depth 200000): Tree-sitter's own parse takes ~81 ms
+/// and extraction+serialization ~1.5 s, so the parser's native bounds (Tree-sitter progress
+/// callback / timeout, owned by the pinned extractor) would never fire. The cost is ours:
+/// every node's lexical value is its own byte span, so nested spans make the text recorded and
+/// hashed grow with depth x size (quadratic). This bound caps the summed span bytes of one
+/// source before any record is built. Default 256 MiB; JITK_LADYBUG_MAX_POSITIONED_BYTES overrides.
+fn max_positioned_bytes() -> u64 {
+    std::env::var("JITK_LADYBUG_MAX_POSITIONED_BYTES").ok().and_then(|v| v.parse().ok()).unwrap_or(256 << 20)
+}
+
+/// The typed refusal prefix for a bounded source (scan reports it per source and continues).
+pub const LIMIT: &str = "source_limit_exceeded";
+
+/// Summed byte length of every positioned unit (Tree-sitter nodes, Markdown event ranges): the
+/// amount of lexical text one admission would record and hash.
+fn positioned_bytes(rows: &[(String, J)]) -> u64 {
+    let len = |a: &J, b: &J| b.as_u64().unwrap_or(0).saturating_sub(a.as_u64().unwrap_or(0));
+    rows.iter().map(|(k, v)| match k.as_str() {
+        "tree_sitter" => v["nodes"].as_array().into_iter().flatten().map(|n| len(&n["start_byte"], &n["end_byte"])).sum(),
+        "markdown" => v["range"].as_array().filter(|r| r.len() == 2).map_or(0, |r| len(&r[0], &r[1])),
+        _ => 0,
+    }).sum()
+}
+
 fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
+    let max_bytes = max_positioned_bytes();
     let mut rows = vec![];
     let done = match jitk_extractor::extract(Path::new(key), raw, |out| {
+        // Bound the native Tree-sitter tree itself (its own node byte ranges, walked with its own
+        // cursor) before it is serialized and materialized: stops at the first byte over the bound.
+        if let jitk_extractor::NativeOutput::TreeSitter(tree) = &out {
+            let (mut c, mut work) = (tree.walk(), 0u64);
+            'walk: loop {
+                let n = c.node();
+                work += (n.end_byte() - n.start_byte()) as u64;
+                if work > max_bytes {
+                    return Err(std::io::Error::other(format!("{LIMIT}: more than {max_bytes} positioned bytes in the native Tree-sitter tree (deeply nested structure: every nested node records its own span); nothing admitted for this source")).into());
+                }
+                if c.goto_first_child() || c.goto_next_sibling() { continue }
+                loop { if !c.goto_parent() { break 'walk } if c.goto_next_sibling() { break } }
+            }
+        }
         let text = jitk_native_serialization::serialized(&out)?;
         rows.push((jitk_native_serialization::kind(&out).to_string(), sorted(&serde_json::from_str::<J>(&text)?)));
         Ok(())
@@ -171,8 +211,14 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
         Err(e) if is_unsupported_format(&format!("{e:#}")) => {
             return Ok(Observation { rows: vec![("unsupported".into(), J::Null)], complete: Ok(()), parser: OPAQUE })
         }
+        Err(e) if format!("{e:#}").starts_with(LIMIT) => return Err(format!("{e:#}")),
         Err(e) => return Err(format!("universal extraction failed: {e:#}")),
     };
+    // Markdown event ranges nest too (lists, block quotes): the same bound over their native ranges.
+    let work = positioned_bytes(&rows);
+    if work > max_bytes {
+        return Err(format!("{LIMIT}: {work} positioned bytes exceed the per-source work bound of {max_bytes} (deeply nested structure: every nested unit records its own span); nothing admitted for this source"));
+    }
     let complete = match done { jitk_extractor::Completion::Complete => Ok(()), jitk_extractor::Completion::Partial(r) => Err(format!("partial extraction: Partial({r:?})")) };
     Ok(Observation { rows, complete, parser: PARSER })
 }
