@@ -27,7 +27,7 @@ that old behaviour was preserved; they are never SDF evidence.
 
 - **§3.2:** `get` returns the recorded record only. `resolve` alone fetches and verifies the
   original: whole-source digest against the version, then span digest against the evidence. Verified
-  over MCP stdio on a disposable copy (`tests/fixtures/resolve-calls.json`).
+  over MCP stdio on a disposable copy: inputs `tests/fixtures/resolve-calls.json`, output `tests/evidence/resolve-wire.json` (receipt redacted).
 - **§3.3:** search answers every non-ranked method from admitted knowledge. Results are candidate
   leads (`originals_read: false`), and the hybrid default excludes ranked.
 - **§3.4:** neighbors and the 14 traversal algorithms use recorded `JEdge` relations only.

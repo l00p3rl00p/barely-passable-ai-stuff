@@ -1,0 +1,200 @@
+{
+  "calls": [
+    {
+      "args": {
+        "id": "ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "ms": 151.5,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "source": {
+            "bytes_base64": "QTJBIHdvcmtpbmcgbm90ZSDigJQgUGFwZXIgSUkgdGVtcG9yYWwgY29tcHV0YXRpb24gYW5kIGZ1dHVyZSBTREYgaW1wbGVtZW50YXRpb24=",
+            "id": "ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b",
+            "integrity": {
+              "source_sha256": "80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08",
+              "span_sha256": "b9f5a018a52c7a0e121ac44a4877775d4d67a25cf4043d606b1e4792fb17dfc5"
+            },
+            "kind": "markdown_event",
+            "locator": {
+              "authority": "jitk-a2a",
+              "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+              "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+              "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+            },
+            "retrieval_id": "<signed receipt redacted>",
+            "span": {
+              "span": [
+                2,
+                82
+              ],
+              "status": "known",
+              "unit": "utf8-byte"
+            },
+            "text": "A2A working note — Paper II temporal computation and future SDF implementation",
+            "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "resolve",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "resolve_ladybug"
+    },
+    {
+      "args": {
+        "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "ms": 1.6,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_identity",
+            "message": "unknown_id"
+          }
+        ],
+        "operation": "resolve",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "resolve_ladybug"
+    },
+    {
+      "args": {
+        "id": "ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "ms": 14.0,
+      "result": {
+        "data": {
+          "active": true,
+          "database": "jitk-a2a.lbdb",
+          "record": {
+            "evidence": {
+              "source_sha256": "80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08",
+              "span_sha256": "b9f5a018a52c7a0e121ac44a4877775d4d67a25cf4043d606b1e4792fb17dfc5"
+            },
+            "evolution": {
+              "author_sha256": "0ae0c27874753cdd5d4335049c336a98367eada3b27c58a5dfe453fdb073a61f",
+              "logical_sha256": "ff0bd0c7d35bf79f7f1cec81bce36e0f471bad627f55c94f25ae61c42923d216",
+              "machine_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+              "profile": "ladybug-logical-v1"
+            },
+            "findings": [],
+            "id": "ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b",
+            "kind": "markdown_event",
+            "lifecycle": {
+              "touch": 1
+            },
+            "location": {
+              "span": [
+                2,
+                82
+              ],
+              "status": "known",
+              "unit": "utf8-byte"
+            },
+            "native": {
+              "observation_id": "ukc:v1:67cc8e00a49eb907c8519d6c29544c96a636673bc674121a1ea05d9f80d84748",
+              "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+              "storage": "external-reference-v1",
+              "value": null,
+              "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+            },
+            "normalization": "ladybug-universal-v1",
+            "proximity": {
+              "status": "unknown"
+            },
+            "relations": [
+              {
+                "evidence": {
+                  "member_event": 1,
+                  "source_version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08",
+                  "start_event": 0
+                },
+                "origin": "deterministic-enrichment",
+                "predicate": "part_of",
+                "qualification": "derived",
+                "subject": "ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b",
+                "target": "ukc:v1:58b9842bb5538b79d6d1cca545c33ebb7242d29e41859f3ecc226e44bb1f6cf2"
+              }
+            ],
+            "relations_truncated": false,
+            "schema": "ukc/1",
+            "source": {
+              "authority": "jitk-a2a",
+              "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+              "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+            },
+            "unit_key": "1/event",
+            "values": {
+              "lexical": null,
+              "name": null
+            },
+            "values_status": "not_recorded"
+          },
+          "source_access": {
+            "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original",
+            "mode": "reference",
+            "read": false
+          },
+          "source_status": "not_checked"
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "get",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "get_ladybug"
+    }
+  ],
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "create_database_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "guide_ladybug",
+    "list_databases_ladybug",
+    "list_projects_ladybug",
+    "list_sources_ladybug",
+    "maintain_ladybug",
+    "native_observation_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "register_database_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ]
+}
