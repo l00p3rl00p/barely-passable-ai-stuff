@@ -10,7 +10,7 @@ use crate::db::Db;
 use crate::ops::{self, Done, Fault, DEST};
 
 pub const SERVER_NAME: &str = "just-in-time-knowledge-ladybug";
-pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const VERSION: &str = env!("JITK_RELEASE");
 const PROTOCOL: &str = "2025-06-18";
 
 fn surface() -> &'static J {
