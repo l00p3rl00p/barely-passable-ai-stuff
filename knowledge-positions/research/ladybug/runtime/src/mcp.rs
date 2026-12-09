@@ -119,7 +119,7 @@ impl Server {
         json!({"operation": op, "destination": DEST, "scope": scope, "outcome": outcome, "data": data, "errors": errors, "operation_id": J::Null})
     }
 
-    fn capabilities(&self) -> Done {
+    fn capabilities(&self, db: &Db) -> Done {
         let names = self.tool_names();
         let exposed = |op: &str| names.iter().any(|n| n == &format!("{op}_ladybug"));
         let workspace_only = |op: &str| surface()["workspace_tools"].as_array().into_iter().flatten().any(|n| n == &json!(format!("{op}_ladybug")));
@@ -148,8 +148,13 @@ impl Server {
                 "effects": {"read_only": h("read_only_hint"), "destructive": h("destructive_hint"), "idempotent": h("idempotent_hint"), "open_world": h("open_world_hint")},
                 "availability": if IMPLEMENTED.contains(&op) { "supported" } else { "unsupported" }}))
         }).collect();
+        // SDF-NATIVE-01 / MCP-06: discovered from the running engine (native_inventory.rs).
+        let algos = &surface()["tools"]["neighbors_ladybug"]["input_schema"]["properties"]["filters"]["properties"]["algorithm"]["enum"];
+        let (native_inventory, algorithms) = crate::native_inventory::inventory(db, &json!(METHODS), algos);
         Ok(("completed", json!({
             "identity": identity(),
+            "native_inventory": native_inventory,
+            "algorithms": algorithms,
             "operations": operations,
             "extensions": extensions,
             "methods": METHODS,
@@ -410,7 +415,7 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
                 // comes first; then it fails closed. There is no bypass.
                 "native_delete_database" => self.ws.delete_plan(a).and_then(|_| Err(Fault { code: "approval_unavailable", outcome: "blocked",
                     message: format!("{APPROVAL_UNAVAILABLE}this owner serves stateless HTTP, which cannot send the approval prompt to the client. Nothing was deleted.") })),
-                "capabilities" => self.capabilities(),
+                "capabilities" => self.capabilities(db),
                 "list_projects" => ops::list_projects(db),
                 "native_list_sources" => ops::list_sources(db),
                 // Contract default is the fresh audit (surface.json status_ladybug); mode:summary gives

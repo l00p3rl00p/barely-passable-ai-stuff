@@ -1,0 +1,147 @@
+{
+ "originals": "write-originals",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-nat",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-nat"
+    },
+    "sources": [
+     "."
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "capabilities_ladybug",
+   "args": {},
+   "expect": "completed",
+   "note": "SDF-NATIVE-01 inventory discovered from the running engine; MCP-06 algorithm inventory",
+   "assert": [
+    "data.native_inventory.engine.db_version == \"0.23.1\"",
+    "data.native_inventory.functions.offered > 100",
+    "data.native_inventory.functions.error == null",
+    "data.native_inventory.kit_use.used_count > 10",
+    "data.native_inventory.kit_use.called_but_not_offered == []",
+    "data.native_inventory.kit_use.native_functions_used ~ \"array_cosine_similarity\"",
+    "data.native_inventory.extensions.official ~ \"ALGO\"",
+    "data.native_inventory.extensions.loaded == []",
+    "len(data.native_inventory.restrictions) >= 8",
+    "data.native_inventory.indexes ~ \"JItem\"",
+    "data.algorithms.graph_algorithms.names ~ \"shortest_path\"",
+    "data.algorithms.search_methods ~ \"semantic_vector\"",
+    "data.algorithms.native_graph_algorithms.algo_extension_loaded == false"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-nat"
+    },
+    "query": "guide.md",
+    "method": "structural",
+    "options": {
+     "limit": 5
+    }
+   },
+   "expect": "partial",
+   "note": "a position to traverse from"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-nat"
+    },
+    "id": "${3:data.results.0.id}",
+    "filters": {
+     "hops": 3,
+     "node_limit": 100,
+     "limit": 100
+    }
+   },
+   "expect": "completed",
+   "note": "restriction boundary: 3 hops permitted",
+   "assert": [
+    "data.coverage.hops == 3"
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-nat"
+    },
+    "id": "${3:data.results.0.id}",
+    "filters": {
+     "hops": 4
+    }
+   },
+   "expect": "failed:invalid_input",
+   "note": "restriction boundary: 4 hops refused by the schema, nothing read"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-nat"
+    },
+    "id": "${3:data.results.0.id}",
+    "filters": {
+     "node_limit": 101
+    }
+   },
+   "expect": "failed:invalid_input",
+   "note": "restriction boundary: node_limit above 100 refused"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-nat"
+    },
+    "query": "guide.md",
+    "method": "structural",
+    "options": {
+     "limit": 201
+    }
+   },
+   "expect": "failed:invalid_input",
+   "note": "restriction boundary: page above 200 refused"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-nat"
+    },
+    "query": "guide.md",
+    "method": "structural",
+    "options": {
+     "limit": 2
+    }
+   },
+   "expect": "partial",
+   "note": "permitted bounded page: partial, names what remains and how to continue",
+   "assert": [
+    "data.pagination.has_more == true",
+    "data.pagination.remaining > 0",
+    "data.pagination.continuation ~ \"options.limit\""
+   ]
+  }
+ ]
+}
