@@ -1,0 +1,160 @@
+{
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "originals": "parsers-originals",
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-parsers",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    }
+   },
+   "expect": "partial",
+   "note": "blob.bin and latin1.txt are refused today (items 6 changes blob.bin)"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "Second paragraph about temporal retrieval",
+    "method": "ranked",
+    "options": {
+     "limit": 10
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "data.results ~ \"notes.txt\"",
+    "data.coverage.limitations !~ \"source_inaccessible\"",
+    "data.coverage.sources_searched == 8"
+   ],
+   "note": "item 1: ranked reads local originals through resolve::read_original (ranked.rs); before: 0 of N searched, source_inaccessible. 8 = the 9 admitted sources minus pixel.png, which has no native text (native_output_has_no_searchable_text, the partial)"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "Docx paragraph",
+    "method": "ranked",
+    "options": {
+     "limit": 10,
+     "source_prefix": "report.docx"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.kind == \"office_xml_node\"",
+    "data.results.0.evidence.text == \"Docx paragraph about temporal retrieval.\"",
+    "data.results.0.evidence.location.part == \"word/document.xml\"",
+    "data.results.0.evidence.byte_span == null"
+   ],
+   "note": "item 2: a w:p paragraph's runs joined from the stored native observation (LESSONS-LEARNED-AND-APPLIED.md:139); parser coordinates, no source byte span"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "Slide text",
+    "method": "ranked",
+    "options": {
+     "limit": 10,
+     "source_prefix": "deck.pptx"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.kind == \"office_xml_node\"",
+    "data.results.0.evidence.text == \"Slide text\"",
+    "data.results.0.evidence.location.part == \"ppt/slides/slide1.xml\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "Cell text",
+    "method": "ranked",
+    "options": {
+     "limit": 10,
+     "source_prefix": "sheet.xlsx"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.kind == \"office_xml_node\"",
+    "data.results.0.evidence.text == \"Cell text\"",
+    "data.results.0.evidence.location.part == \"xl/sharedStrings.xml\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "PDF page about retrieval",
+    "method": "ranked",
+    "options": {
+     "limit": 10,
+     "source_prefix": "paper.pdf"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.kind == \"pdf_page_text\"",
+    "data.results.0.evidence.text ~ \"PDF page about retrieval\"",
+    "data.results.0.evidence.location.page == 1"
+   ],
+   "note": "needs JITK_PDFIUM_LIB (evidence.sh defaults it to the installed PDFium)"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${3:data.results.0.id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.source.text == \"Docx paragraph about temporal retrieval.\"",
+    "data.source.span.unit == \"office_xml_part_utf8_byte\"",
+    "data.source.integrity.text_sha256 != null"
+   ],
+   "note": "resolve answers an Office position against the verified original and its stable parser observation"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${6:data.results.0.id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.source.text ~ \"PDF page about retrieval\"",
+    "data.source.span.page == 1"
+   ]
+  }
+ ]
+}

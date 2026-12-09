@@ -7,9 +7,11 @@
 //! limitation and is never scored. No persistent index or second store: a verified result
 //! snapshot lives in owner memory for at most TTL_SECONDS and pages are cursors into it.
 //!
-//! Scope of this port: UTF-8 byte-addressable source roots. Originals that need native text
-//! units (Office XML, PDF pages, transcoded/rendered text) answer with the explicit limitation
-//! `native_text_retrieval_unavailable` rather than being silently omitted.
+//! Local originals are read from the admitted root through `crate::resolve::read_original` (the
+//! same root containment and byte cap resolve uses). UTF-8 originals are scored as exact byte
+//! spans. Originals that are not UTF-8 text (Office XML, PDF, transcoded UTF-16, rendered DOM)
+//! are scored over their admitted native text positions (`crate::native_text`), read from the
+//! verified stored observation after the original itself is verified (LESSONS-LEARNED-AND-APPLIED.md:139).
 use lbug::{LogicalType, Value};
 use serde_json::{json, Map, Value as J};
 use sha2::{Digest, Sha256};
@@ -175,7 +177,8 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
     let mut limitations: Vec<String> = vec![];
     let (mut considered, mut searched, mut remote_attempts) = (0usize, 0usize, 0usize);
     let mut df: BTreeMap<String, f64> = BTreeMap::new();
-    struct Doc { root: String, path: String, version: String, title: BTreeMap<String, f64>, scored: Vec<Passage>, size: usize }
+    /// `unit`: a native text position (id, kind, location, evidence digests); None = a byte-addressable original.
+    struct Doc { root: String, path: String, version: String, title: BTreeMap<String, f64>, scored: Vec<Passage>, size: usize, unit: Option<(String, &'static str, J, J)> }
     let mut docs: Vec<Doc> = vec![];
     let mut metadata: HashMap<String, J> = HashMap::new();
     // Source roots in stable order, batch by batch, within the candidate budget.
@@ -183,7 +186,7 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
     'batches: loop {
         let batch = match cap { None => batch_size, Some(c) => batch_size.min(c + 1 - skip) };
         let t = Instant::now();
-        let rows = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,n.version ORDER BY n.sourceKey,n.id SKIP $skip LIMIT $batch",
+        let rows = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,n.version,s.id ORDER BY n.sourceKey,n.id SKIP $skip LIMIT $batch",
             vec![("p", s(prefix)), ("skip", Value::Int64(skip as i64)), ("batch", Value::Int64(batch as i64))]).map_err(native)?;
         *timings.entry("source_query_seconds").or_default() += t.elapsed().as_secs_f64();
         let n_rows = rows.len();
@@ -196,9 +199,10 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
         // Read up to REMOTE_READERS originals at once; native queries and budgets stay here.
         for chunk in selected.chunks(REMOTE_READERS) {
             let mut jobs: Vec<(usize, String)> = vec![];
-            let mut plan: Vec<(String, String, String, Option<J>, Option<usize>)> = vec![];
+            let mut plan: Vec<(String, String, String, String, Option<J>, Option<usize>)> = vec![];
             for r in chunk {
                 let (root, path, version) = (r[0].as_str().unwrap_or("").to_string(), r[1].as_str().unwrap_or("").to_string(), r[2].as_str().unwrap_or("").to_string());
+                let native_id = r[3].as_str().unwrap_or("").to_string();
                 let meta = if path.starts_with("remote/") { db.config(&format!("remote:{path}")).map_err(native)? } else { None };
                 let mut job = None;
                 if let Some(m) = &meta {
@@ -207,7 +211,7 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
                         job = Some(jobs.len()); jobs.push((plan.len(), url.to_string()));
                     }
                 }
-                plan.push((root, path, version, meta, job));
+                plan.push((root, path, version, native_id, meta, job));
             }
             let t = Instant::now();
             let fetched: Vec<Result<Vec<u8>, J>> = std::thread::scope(|sc| {
@@ -215,31 +219,71 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
                 hs.into_iter().map(|h| h.join().unwrap_or_else(|_| Err(json!({"reason": "source_network_error"})))).collect()
             });
             *timings.entry("source_read_seconds").or_default() += t.elapsed().as_secs_f64();
-            for (root, path, version, meta, job) in plan {
+            for (root, path, version, native_id, meta, job) in plan {
                 considered += 1;
-                let Some(m) = meta else { limitations.push("source_inaccessible".into()); continue };
-                metadata.insert(path.clone(), m.clone());
-                if remote_budget.is_some_and(|b| remote_attempts >= b) { limitations.push("Remote candidate fetch budget reached".into()); continue }
-                remote_attempts += 1;
-                let raw = match job.map(|j| &fetched[j]) {
-                    Some(Ok(raw)) => raw,
-                    _ => { limitations.push("source_inaccessible".into()); continue }
+                let local: Vec<u8>;
+                let raw: &Vec<u8> = match &meta {
+                    Some(m) => {
+                        metadata.insert(path.clone(), m.clone());
+                        if remote_budget.is_some_and(|b| remote_attempts >= b) { limitations.push("Remote candidate fetch budget reached".into()); continue }
+                        remote_attempts += 1;
+                        match job.map(|j| &fetched[j]) { Some(Ok(raw)) => raw, _ => { limitations.push("source_inaccessible".into()); continue } }
+                    }
+                    // Local original: the admitted root, with resolve's containment and byte cap.
+                    None => {
+                        let t = Instant::now();
+                        let read = crate::resolve::read_original(db, &path);
+                        *timings.entry("source_read_seconds").or_default() += t.elapsed().as_secs_f64();
+                        match read { Ok((raw, _)) => { local = raw; &local } Err(_) => { limitations.push("source_inaccessible".into()); continue } }
+                    }
                 };
                 // Never score stale text: the original must be exactly the recorded version.
                 if format!("sha256:{}", sha(raw)) != version { limitations.push("source_changed".into()); continue }
                 let title = counter(tokens(&path));
-                let body = if BINARY_SUFFIXES.contains(&extractor_suffix(&path, Some(&m)).as_str()) { None } else { std::str::from_utf8(raw).ok() };
-                let Some(body) = body else { limitations.push("native_text_retrieval_unavailable".into()); continue };
+                let body = if BINARY_SUFFIXES.contains(&extractor_suffix(&path, meta.as_ref()).as_str()) { None } else { std::str::from_utf8(raw).ok() };
+                let t = Instant::now();
+                let Some(body) = body else {
+                    // Native text positions from the verified observation (never the compressed bytes).
+                    let units = match crate::enrich::observation(db, &native_id, &path, &version, Some(raw)).and_then(|o| crate::native_text::units(&o, None)) {
+                        Ok(u) => u,
+                        Err(code) => { limitations.push(code.to_string()); continue }
+                    };
+                    if units.is_empty() { limitations.push("native_output_has_no_searchable_text".into()); continue }
+                    searched += 1;
+                    let mut seen_all: BTreeSet<String> = BTreeSet::new();
+                    let mut eligible = false;
+                    for u in units {
+                        if kind.is_some_and(|k| k != u.kind) { continue }
+                        eligible = true;
+                        let (scored, seen) = passages(&u.text, &BTreeMap::new(), &q);
+                        seen_all.extend(seen);
+                        if scored.is_empty() { continue }
+                        let id = crate::text::identity(&db.authority, &path, &version, u.kind, &u.unit_key);
+                        let ev = crate::native_text::evidence(&u, &version);
+                        docs.push(Doc { root: id.clone(), path: path.clone(), version: version.clone(), title: BTreeMap::new(), scored, size: u.text.len(), unit: Some((id, u.kind, u.location, ev)) });
+                    }
+                    if !eligible && kind == Some("source") { limitations.push("native_text_positions_excluded_by_kind".into()) }
+                    for w in seen_all.iter().filter(|w| q.contains_key(*w)) { *df.entry(w.clone()).or_default() += 1.0 }
+                    *timings.entry("projection_seconds").or_default() += t.elapsed().as_secs_f64();
+                    continue;
+                };
                 searched += 1;
                 if kind.is_some_and(|k| k != "source") { continue }
-                let t = Instant::now();
                 let (scored, seen) = passages(body, &title, &q);
                 *timings.entry("projection_seconds").or_default() += t.elapsed().as_secs_f64();
                 for w in seen.iter().filter(|w| q.contains_key(*w)) { *df.entry(w.clone()).or_default() += 1.0 }
-                if !scored.is_empty() { docs.push(Doc { root, path, version, title, scored, size: raw.len() }) }
+                if !scored.is_empty() { docs.push(Doc { root, path, version, title, scored, size: raw.len(), unit: None }) }
             }
         }
         if n_rows < batch || limitations.iter().any(|l| l == "Source candidate budget reached") { break 'batches }
+    }
+    // A native text hit names an admitted position: unit ids are checked against active records.
+    let unit_ids: Vec<String> = docs.iter().filter_map(|d| d.unit.as_ref().map(|u| u.0.clone())).collect();
+    if !unit_ids.is_empty() {
+        let found = admitted(db, &unit_ids)?;
+        let before = docs.len();
+        docs.retain(|d| d.unit.as_ref().is_none_or(|u| found.get(&u.0).is_some_and(|(k, sk, v)| k == u.1 && sk == d.path.as_str() && v == d.version.as_str())));
+        if docs.len() < before { limitations.push("native_position_not_admitted".into()) }
     }
     let t = Instant::now();
     let idf: BTreeMap<String, f64> = q.keys().map(|w| { let d = df.get(w).copied().unwrap_or(0.0); (w.clone(), (1.0 + (searched as f64 - d + 0.5) / (d + 0.5)).ln()) }).collect();
@@ -263,12 +307,23 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
         let excerpt: BTreeSet<String> = tokens(&p.text).into_iter().filter(|w| q.contains_key(w)).collect();
         let mut src = json!({"authority": db.authority, "key": d.path, "version": d.version});
         if let Some(m) = metadata.get(&d.path) { src["url"] = m["url"].clone(); src["mode"] = m["mode"].clone() }
-        let hit = json!({"id": d.root, "source": src, "kind": "source", "method": "ranked", "matched_methods": ["ranked"], "score": sc, "currency": "exact",
+        // Byte-addressable originals carry a source byte span; native text units carry the
+        // parser's own coordinates (XML part range or native output text) and no source byte span.
+        let evidence = match &d.unit {
+            None => json!({"text": p.text, "byte_span": [p.offset, p.offset + b.len()],
+                "extent": if p.offset == 0 && b.len() == d.size { "whole_original" } else { "source_span" }, "span_sha256": sha(b)}),
+            Some((_, _, location, digests)) => {
+                let mut e = json!({"text": p.text, "extent": if p.offset == 0 && b.len() == d.size { "native_text_unit" } else { "native_text_passage" },
+                    "unit_text_byte_span": [p.offset, p.offset + b.len()], "location": location});
+                for (k, v) in digests.as_object().into_iter().flatten() { e[k] = v.clone() }
+                e
+            }
+        };
+        let hit = json!({"id": d.root, "source": src, "kind": d.unit.as_ref().map(|u| u.1).unwrap_or("source"), "method": "ranked", "matched_methods": ["ranked"], "score": sc, "currency": "exact",
             "matched_terms": p.matched, "excerpt_matches": excerpt,
             "title_matches": d.title.keys().filter(|w| q.contains_key(*w)).collect::<Vec<_>>(),
             "expanded_terms": q.keys().filter(|w| !original.contains(*w)).collect::<Vec<_>>(),
-            "evidence": {"text": p.text, "byte_span": [p.offset, p.offset + b.len()],
-                "extent": if p.offset == 0 && b.len() == d.size { "whole_original" } else { "source_span" }, "span_sha256": sha(b)}});
+            "evidence": evidence});
         if let Some((_, max_bytes)) = collect {
             let n = size(&hit);
             if result_bytes + n > max_bytes { snapshot_bound = true; break }

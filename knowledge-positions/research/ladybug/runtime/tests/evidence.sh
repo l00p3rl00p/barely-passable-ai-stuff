@@ -29,6 +29,8 @@ stamp() { # file db
                       redactions: "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"}' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
 }
 mismatches=0
+# PDF text extraction needs the PDFium library (extractor JITK_PDFIUM_LIB); default to the installed one.
+export JITK_PDFIUM_LIB="${JITK_PDFIUM_LIB:-$HOME/jitk/jit-ladybug/pdfium/8125/lib/libpdfium.dylib}"
 check() { # evidence file: compare every call's outcome (plus error code when failed/unsupported/blocked) with its expect
   local bad
   bad=$(jq -r '.calls | to_entries[] | (.value.result) as $r
@@ -41,7 +43,7 @@ check() { # evidence file: compare every call's outcome (plus error code when fa
   if [ -n "$bad" ]; then echo "EXPECTATION MISMATCH in $(basename "$1"):" >&2; echo "$bad" >&2; mismatches=$((mismatches + 1)); fi
 }
 db=$(fresh lifecycle); python3 "$wt/$rel/tests/lifecycle.py" "$bin" "$db" "$out/lifecycle-gateway-independence.json"; stamp "$out/lifecycle-gateway-independence.json" "$db"
-for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http; do
+for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers; do
   db=$(fresh "$name"); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/$name-calls.json" "$db" "$out/$name-wire.json" -- "$bin" mcp || true  # expected refusals (e.g. unknown id) count as failed calls; content is the evidence
   stamp "$out/$name-wire.json" "$db"
   check "$out/$name-wire.json"

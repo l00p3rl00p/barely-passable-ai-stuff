@@ -12,6 +12,7 @@ mod graph;
 mod import;
 mod similarity;
 mod mcp;
+mod native_text;
 mod ops;
 mod pyuni;
 mod ranked;

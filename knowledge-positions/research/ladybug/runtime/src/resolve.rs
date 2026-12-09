@@ -178,7 +178,21 @@ pub fn resolve(db: &Db, a: &J) -> Done {
     let (raw, url) = read_original(db, key).map_err(|d| failed("source_inaccessible", Some(d)))?;
     let url = url.as_str();
     if format!("sha256:{}", sha(&raw)) != version { return Err(failed("source_changed", None)) }
-    let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) else { return Err(failed("unresolved_location", Some(json!({"reason": "non-byte-addressable position; native text units not yet available in the Rust runtime"})))) };
+    let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) else {
+        // Non-byte-addressable position (Office XML node, PDF page, transcoded text): resolve against
+        // the verified original and its stable parser observation (LESSONS-LEARNED-AND-APPLIED.md:139),
+        // in the parser's own coordinates. A position without native text stays unresolved.
+        let native_id = crate::text::identity(&db.authority, key, version, "native", "source");
+        let obs = crate::enrich::observation(db, &native_id, key, version, Some(&raw)).map_err(|code| failed(if code == "source_changed" { "source_changed" } else { "corrupt_record" }, Some(json!({"reason": code}))))?;
+        let unit = crate::native_text::units(&obs, r[7].as_str()).map_err(|code| failed("corrupt_record", Some(json!({"reason": code}))))?.into_iter().next();
+        let Some(u) = unit else { return Err(failed("unresolved_location", Some(json!({"reason": "this position carries no native text unit (no byte span and no parser text)"})))) };
+        let ev = crate::native_text::evidence(&u, version);
+        let retrieval_id = if r[8].as_bool() == Some(true) { receipt(db, id, version)? } else { None };
+        return Ok(("completed", json!({"source": {"id": id, "kind": kind,
+            "locator": {"authority": db.authority, "key": key, "version": version, "url": url}, "version": version,
+            "integrity": {"source_sha256": ev["source_sha256"], "span_sha256": ev["span_sha256"], "text_sha256": ev["text_sha256"]},
+            "span": u.location, "bytes_base64": base64::engine::general_purpose::STANDARD.encode(&u.bytes), "text": u.text, "retrieval_id": retrieval_id}})));
+    };
     let (s, e) = (s as usize, e as usize);
     if !(s <= e && e <= raw.len()) { return Err(failed("corrupt_record", None)) }
     let b = &raw[s..e];

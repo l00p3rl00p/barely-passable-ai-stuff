@@ -90,10 +90,36 @@ struct Loaded { obs: J, raw: Option<Vec<u8>> }
 
 /// RUST-ONLY (1): Kit.read_observation. Ok(None) = reference source deferred by the fetch bound.
 fn load(db: &Db, id: &str, key: &str, version: &str, fetches: &mut usize) -> Result<Option<Loaded>, &'static str> {
+    let meta = db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(id))]).map_err(|_| "incomplete_native_payload")?;
+    let Some(row) = meta.first() else { return Err("incomplete_native_payload") };
+    let m = crate::values::decode(&row[0], None).map_err(|_| "corrupt_record")?;
+    let raw = match m["storage"].as_str() {
+        Some("external-reference-v1") => {
+            if *fetches >= MAX_FETCHES { return Ok(None) }
+            *fetches += 1;
+            let cfg = db.config(&format!("remote:{key}")).map_err(|_| "corrupt_record")?.ok_or("source_inaccessible")?;
+            let url = cfg["url"].as_str().unwrap_or("");
+            if url.starts_with("dropbox://") { return Err("source_inaccessible") }
+            let raw = crate::resolve::fetch(url).map_err(|_| "source_inaccessible")?;
+            if format!("sha256:{}", text::sha_hex(&raw)) != version { return Err("source_changed") }
+            Some(raw)
+        }
+        _ => None,
+    };
+    let obs = observation(db, id, key, version, raw.as_deref())?;
+    Ok(Some(Loaded { obs, raw }))
+}
+
+/// One verified, complete native observation (Kit.read_observation), shared by touch 1, ranked
+/// and resolve. Ingested storage (`native-typed-v1`) decodes the stored chunks and checks the
+/// recorded digest; reference storage (`external-reference-v1`) re-parses `raw` (the caller has
+/// already verified it against the recorded version) with the admission extractor and checks the
+/// recorded locator and stable observation digest. Any mismatch fails closed.
+pub(crate) fn observation(db: &Db, id: &str, key: &str, version: &str, raw: Option<&[u8]>) -> Result<J, &'static str> {
     let meta = db.q("MATCH (n:JNative {id:$id}) RETURN n.payload, n.sourceText", vec![("id", s(id))]).map_err(|_| "incomplete_native_payload")?;
     let Some(row) = meta.first() else { return Err("incomplete_native_payload") };
     let m = crate::values::decode(&row[0], None).map_err(|_| "corrupt_record")?;
-    let loaded = match m["storage"].as_str() {
+    let obs = match m["storage"].as_str() {
         Some("native-typed-v1") => {
             let parts = db.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id RETURN c.ordinal, c.payload, c.treeOrdinal, c.treeNodes ORDER BY c.ordinal", vec![("id", s(id))]).map_err(|_| "incomplete_native_payload")?;
             let count = m["count"].as_i64().ok_or("corrupt_record")?;
@@ -106,32 +132,29 @@ fn load(db: &Db, id: &str, key: &str, version: &str, fetches: &mut usize) -> Res
                 }
             }
             if text::sha_hex(dump(&obs).as_bytes()) != m["sha256"].as_str().unwrap_or("") { return Err("corrupt_record") }
-            Loaded { obs, raw: None }
+            obs
         }
         Some("external-reference-v1") => {
-            if *fetches >= MAX_FETCHES { return Ok(None) }
-            *fetches += 1;
+            let raw = raw.ok_or("source_inaccessible")?;
             // The registered locator (as resolve uses it) must be the one the observation recorded.
             let cfg = db.config(&format!("remote:{key}")).map_err(|_| "corrupt_record")?.ok_or("source_inaccessible")?;
             let url = cfg["url"].as_str().unwrap_or("");
             if url.is_empty() || Some(url) != m["url"].as_str() { return Err("corrupt_record") }
-            if url.starts_with("dropbox://") { return Err("source_inaccessible") }
             // remote_sources.extractor_key: a missing hint is the original parser selection.
             let ekey = match cfg["parser_hint"].as_str() {
                 None => key.to_string(),
                 Some("html") if Path::new(key).extension().is_none() => format!("{key}.html"),
                 Some(_) => return Err("corrupt_record"),
             };
-            let raw = crate::resolve::fetch(url).map_err(|_| "source_inaccessible")?;
-            if format!("sha256:{}", text::sha_hex(&raw)) != version { return Err("source_changed") }
-            let obs = reparse(&ekey, &raw)?;
+            if format!("sha256:{}", text::sha_hex(raw)) != version { return Err("source_changed") }
+            let obs = reparse(&ekey, raw)?;
             if Some(stable_digest(&obs).as_str()) != m["stable_sha256"].as_str() { return Err("corrupt_record") }
-            Loaded { obs, raw: Some(raw) }
+            obs
         }
         _ => return Err("corrupt_record"),
     };
-    if loaded.obs["completion"] != "complete" { return Err("incomplete_native_payload") }
-    Ok(Some(loaded))
+    if obs["completion"] != "complete" { return Err("incomplete_native_payload") }
+    Ok(obs)
 }
 
 /// Per-source derived context: unit native values and names (admission units), Markdown
