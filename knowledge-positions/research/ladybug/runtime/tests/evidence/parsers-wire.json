@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-parsers",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppg5v9cv5/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppln_im39/originals"
       },
       "expect": "completed",
-      "ms": 179.4,
+      "ms": 202.6,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppg5v9cv5/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppln_im39/originals"
           }
         },
         "destination": "ladybug",
@@ -112,7 +112,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 253.9,
+      "ms": 323.5,
       "note": "latin1.txt stays refused (no SDF rule to guess an 8-bit encoding; native-ingestion.md:32 forbids interpreting); blob.bin is admitted as an opaque source (item 6)",
       "result": {
         "data": {
@@ -590,7 +590,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 25.5,
+      "ms": 29.6,
       "note": "item 1: ranked reads local originals through resolve::read_original (ranked.rs); before: 0 of N searched, source_inaccessible. 8 = the 10 admitted sources minus pixel.png and the opaque blob.bin, which have no native text (native_output_has_no_searchable_text, the partial)",
       "result": {
         "data": {
@@ -624,7 +624,7 @@
             "remaining_positions": 0,
             "requested_limit": 10,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-09T21:38:40.539802+00:00",
+            "snapshot_verified_at": "2026-12-09T22:00:57.458102+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -983,18 +983,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "473e5b494a0f08215675542aa01fcdc5",
-            "observed_at": "2026-12-09T21:38:40Z",
+            "event_id": "5cc31cc889bc8bf80800413f91e1ebad",
+            "observed_at": "2026-12-09T22:00:57Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.000047,
-            "position_map_seconds": 0.002331,
-            "projection_seconds": 0.007614,
-            "rank_seconds": 0.000012,
-            "source_query_seconds": 0.003032,
-            "source_read_seconds": 0.004699,
-            "total_seconds": 0.020269
+            "evidence_seconds": 0.000046,
+            "position_map_seconds": 0.002377,
+            "projection_seconds": 0.009238,
+            "rank_seconds": 0.000014,
+            "source_query_seconds": 0.003244,
+            "source_read_seconds": 0.005033,
+            "total_seconds": 0.023831
           }
         },
         "destination": "ladybug",
@@ -1043,7 +1043,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 5.2,
+      "ms": 6.3,
       "note": "item 2: a w:p paragraph's runs joined from the stored native observation (LESSONS-LEARNED-AND-APPLIED.md:139); parser coordinates, no source byte span",
       "result": {
         "data": {
@@ -1075,7 +1075,7 @@
             "remaining_positions": 0,
             "requested_limit": 10,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-09T21:38:40.548448+00:00",
+            "snapshot_verified_at": "2026-12-09T22:00:57.467983+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -1133,18 +1133,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "99149f7690dc4d32329f170dfe069eb5",
-            "observed_at": "2026-12-09T21:38:40Z",
+            "event_id": "8c8116cc6e92bf516c298f65410b5941",
+            "observed_at": "2026-12-09T22:00:57Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
             "evidence_seconds": 0.000014,
             "position_map_seconds": 0.000001,
-            "projection_seconds": 0.002076,
-            "rank_seconds": 0.000003,
-            "source_query_seconds": 0.001071,
-            "source_read_seconds": 0.000476,
-            "total_seconds": 0.00407
+            "projection_seconds": 0.002415,
+            "rank_seconds": 0.000004,
+            "source_query_seconds": 0.001165,
+            "source_read_seconds": 0.000523,
+            "total_seconds": 0.004697
           }
         },
         "destination": "ladybug",
@@ -1188,7 +1188,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.9,
+      "ms": 5.6,
       "result": {
         "data": {
           "coverage": {
@@ -1219,7 +1219,7 @@
             "remaining_positions": 0,
             "requested_limit": 10,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-09T21:38:40.553374+00:00",
+            "snapshot_verified_at": "2026-12-09T22:00:57.473731+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -1277,18 +1277,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "3aab696d4f51d8eb736046abe0dc4d65",
-            "observed_at": "2026-12-09T21:38:40Z",
+            "event_id": "187e16a838cd02aea6d06da8cd3b49b8",
+            "observed_at": "2026-12-09T22:00:57Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.000013,
+            "evidence_seconds": 0.000011,
             "position_map_seconds": 0.000001,
-            "projection_seconds": 0.001845,
-            "rank_seconds": 0.000002,
-            "source_query_seconds": 0.001019,
-            "source_read_seconds": 0.000442,
-            "total_seconds": 0.003756
+            "projection_seconds": 0.002288,
+            "rank_seconds": 0.000003,
+            "source_query_seconds": 0.001119,
+            "source_read_seconds": 0.000512,
+            "total_seconds": 0.004379
           }
         },
         "destination": "ladybug",
@@ -1332,7 +1332,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.6,
+      "ms": 5.2,
       "result": {
         "data": {
           "coverage": {
@@ -1363,7 +1363,7 @@
             "remaining_positions": 0,
             "requested_limit": 10,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-09T21:38:40.558059+00:00",
+            "snapshot_verified_at": "2026-12-09T22:00:57.479070+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -1421,18 +1421,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "f7312004e24b32a1ff1b7b9952f7a540",
-            "observed_at": "2026-12-09T21:38:40Z",
+            "event_id": "1aeda84b3dc1380c9d9c95a674cfa260",
+            "observed_at": "2026-12-09T22:00:57Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.000012,
-            "position_map_seconds": 0.0,
-            "projection_seconds": 0.001736,
+            "evidence_seconds": 0.000011,
+            "position_map_seconds": 0.000001,
+            "projection_seconds": 0.002135,
             "rank_seconds": 0.000002,
-            "source_query_seconds": 0.00098,
-            "source_read_seconds": 0.000456,
-            "total_seconds": 0.003601
+            "source_query_seconds": 0.001073,
+            "source_read_seconds": 0.000481,
+            "total_seconds": 0.004141
           }
         },
         "destination": "ladybug",
@@ -1476,7 +1476,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.9,
+      "ms": 4.5,
       "note": "needs JITK_PDFIUM_LIB (evidence.sh defaults it to the installed PDFium)",
       "result": {
         "data": {
@@ -1508,7 +1508,7 @@
             "remaining_positions": 0,
             "requested_limit": 10,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-09T21:38:40.561958+00:00",
+            "snapshot_verified_at": "2026-12-09T22:00:57.483598+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -1567,18 +1567,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "240597647103638fe386da3e0ebd0676",
-            "observed_at": "2026-12-09T21:38:40Z",
+            "event_id": "30404bc0d66be3e2d06c65beb9e6aa3e",
+            "observed_at": "2026-12-09T22:00:57Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.000013,
-            "position_map_seconds": 0.0,
-            "projection_seconds": 0.000927,
+            "evidence_seconds": 0.000012,
+            "position_map_seconds": 0.000001,
+            "projection_seconds": 0.001359,
             "rank_seconds": 0.000003,
-            "source_query_seconds": 0.001062,
-            "source_read_seconds": 0.000461,
-            "total_seconds": 0.002851
+            "source_query_seconds": 0.001089,
+            "source_read_seconds": 0.000503,
+            "total_seconds": 0.003392
           }
         },
         "destination": "ladybug",
@@ -1617,15 +1617,15 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.0,
+      "ms": 7.4,
       "note": "resolve answers an Office position against the verified original and its stable parser observation",
       "result": {
         "data": {
           "database": "kp-parsers.lbdb",
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "0da0b086785e8fc14321e4425253d36c",
-            "observed_at": "2026-12-09T21:38:40Z",
+            "event_id": "972e963d06e8a740597ecaf22c47aecb",
+            "observed_at": "2026-12-09T22:00:57Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source": {
@@ -1640,7 +1640,7 @@
             "locator": {
               "authority": "kp-parsers",
               "key": "report.docx",
-              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppg5v9cv5/originals/report.docx",
+              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppln_im39/originals/report.docx",
               "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
             },
             "retrieval_id": "<signed receipt redacted>",
@@ -1692,14 +1692,14 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.1,
+      "ms": 3.2,
       "result": {
         "data": {
           "database": "kp-parsers.lbdb",
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "fd8bccbe36fd81f6a58a4afa40ae3bf9",
-            "observed_at": "2026-12-09T21:38:40Z",
+            "event_id": "99c658d5d8eabbf5d269af39e8be4d25",
+            "observed_at": "2026-12-09T22:00:57Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source": {
@@ -1714,7 +1714,7 @@
             "locator": {
               "authority": "kp-parsers",
               "key": "paper.pdf",
-              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppg5v9cv5/originals/paper.pdf",
+              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppln_im39/originals/paper.pdf",
               "version": "sha256:e19312f9545910c1b32c0987b709f9568e0bcf527ca4c8806a7c121c16a65a68"
             },
             "retrieval_id": "<signed receipt redacted>",
@@ -1776,7 +1776,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 195.8,
+      "ms": 203.7,
       "note": "item 4: touch-1 Office block grouping (lifecycle.md:100-102): 3 docx + 4 pptx + 2 xlsx members get part_of to their nearest native block, in one set-based MERGE per batch",
       "result": {
         "data": {
@@ -1985,7 +1985,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 4.8,
+      "ms": 4.9,
       "note": "rerun changes nothing (no duplicate edges)",
       "result": {
         "data": {
@@ -2107,8 +2107,8 @@
             },
             "retrieval_receipt": {
               "classification": "lead_only",
-              "event_id": "cf0504ea6eaadf2e110932e616cfea92",
-              "observed_at": "2026-12-09T21:38:40Z",
+              "event_id": "a05267a7dfb01db822963a3ff05c6415",
+              "observed_at": "2026-12-09T22:00:57Z",
               "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
             }
           },
@@ -2198,8 +2198,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "cf0504ea6eaadf2e110932e616cfea92",
-            "observed_at": "2026-12-09T21:38:40Z",
+            "event_id": "a05267a7dfb01db822963a3ff05c6415",
+            "observed_at": "2026-12-09T22:00:57Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -2240,7 +2240,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.0,
+      "ms": 3.2,
       "note": "the pptx a:p paragraph is part_of its p:sld slide",
       "result": {
         "data": {
@@ -2285,8 +2285,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "f6dc45c2650cd5b2a4abdaa38f7687e5",
-            "observed_at": "2026-12-09T21:38:40Z",
+            "event_id": "133848bf79f8767a3505cd278697e31a",
+            "observed_at": "2026-12-09T22:00:57Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -2329,7 +2329,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 90.1,
+      "ms": 106.6,
       "note": "item 5: explicit HTTPS source admitted in reference mode (resolve::fetch safety rules, JConfig remote:<key> registration, same admission writer); before: unsupported_operation",
       "result": {
         "data": {
@@ -2390,7 +2390,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 764.2,
+      "ms": 797.7,
       "note": "default mode ingest (capabilities remote_sources.default)",
       "result": {
         "data": {
@@ -2445,7 +2445,7 @@
         ]
       },
       "expect": "no_op",
-      "ms": 60.5,
+      "ms": 59.6,
       "note": "re-scan of the same pinned locator changes nothing",
       "result": {
         "data": {
@@ -2496,7 +2496,7 @@
         ]
       },
       "expect": "failed:duplicate_conflict",
-      "ms": 0.8,
+      "ms": 0.7,
       "note": "an existing source never silently changes mode",
       "result": {
         "data": {
@@ -2755,7 +2755,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.4,
+      "ms": 4.8,
       "result": {
         "data": {
           "database": "kp-parsers.lbdb",
@@ -2906,7 +2906,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 64.1,
+      "ms": 78.6,
       "result": {
         "data": {
           "coverage": {
@@ -2937,7 +2937,7 @@
             "remaining_positions": 0,
             "requested_limit": 3,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-09T21:38:41.766950+00:00",
+            "snapshot_verified_at": "2026-12-09T22:00:58.761288+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -3168,18 +3168,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "439d5b74c49c7b95db98ef5d0057d92b",
-            "observed_at": "2026-12-09T21:38:41Z",
+            "event_id": "960f3ec7cbf509bb7d5235dd2a384901",
+            "observed_at": "2026-12-09T22:00:58Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.00005,
-            "position_map_seconds": 0.00428,
-            "projection_seconds": 0.002017,
-            "rank_seconds": 0.000517,
-            "source_query_seconds": 0.001516,
-            "source_read_seconds": 0.053377,
-            "total_seconds": 0.062369
+            "evidence_seconds": 0.000075,
+            "position_map_seconds": 0.00412,
+            "projection_seconds": 0.001728,
+            "rank_seconds": 0.000453,
+            "source_query_seconds": 0.001705,
+            "source_read_seconds": 0.068122,
+            "total_seconds": 0.076858
           }
         },
         "destination": "ladybug",
@@ -3208,15 +3208,15 @@
         }
       ],
       "expect": "completed",
-      "ms": 60.1,
+      "ms": 58.8,
       "note": "resolve verifies the remote original against the recorded version",
       "result": {
         "data": {
           "database": "kp-parsers.lbdb",
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "1164c848acceb976f27a554023dad978",
-            "observed_at": "2026-12-09T21:38:41Z",
+            "event_id": "4269f2d5554d811b1d404015ba4927f7",
+            "observed_at": "2026-12-09T22:00:58Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source": {
@@ -3267,7 +3267,7 @@
         }
       },
       "expect": "completed",
-      "ms": 141.8,
+      "ms": 140.5,
       "result": {
         "data": {
           "coverage": {
@@ -3319,7 +3319,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.1,
+      "ms": 7.8,
       "note": "item 6, UKC-17 (requirements.md:30): an opaque binary keeps one source identity (source record + the extractor's own unsupported output); before: refused, 0 records. Order is by deterministic id.",
       "result": {
         "data": {
@@ -3426,8 +3426,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "7a9ec988657fd7b972107d568402b1c8",
-            "observed_at": "2026-12-09T21:38:41Z",
+            "event_id": "6126245abae9ad09b53b3943f9125aae",
+            "observed_at": "2026-12-09T22:00:58Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -3472,7 +3472,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.6,
+      "ms": 6.7,
       "note": "source record keeps exact byte span and digest, no lexical",
       "result": {
         "data": {
@@ -3505,7 +3505,7 @@
             },
             "native": {
               "observation_id": "ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1",
-              "parser": null,
+              "parser": "opaque",
               "storage": "native-typed-v1",
               "value": null,
               "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
@@ -3544,8 +3544,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "3536cbba34edea7e391a48f174a5727e",
-            "observed_at": "2026-12-09T21:38:41Z",
+            "event_id": "4542c8435038098c5bc247aade3025a9",
+            "observed_at": "2026-12-09T22:00:58Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -3610,8 +3610,8 @@
             },
             "retrieval_receipt": {
               "classification": "native_observation",
-              "event_id": "5b31544ae2c7cf3b7b50ef912314528a",
-              "observed_at": "2026-12-09T21:38:41Z",
+              "event_id": "6e420b3be27998008681bb08777a49d6",
+              "observed_at": "2026-12-09T22:00:58Z",
               "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
             },
             "use": "Compare the recorded position with the original through resolve_ladybug.",
@@ -3627,7 +3627,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 5.3,
+      "ms": 5.8,
       "note": "the recorded observation names parser opaque (no content parser applies)",
       "result": {
         "data": {
@@ -3664,8 +3664,8 @@
           },
           "retrieval_receipt": {
             "classification": "native_observation",
-            "event_id": "5b31544ae2c7cf3b7b50ef912314528a",
-            "observed_at": "2026-12-09T21:38:41Z",
+            "event_id": "6e420b3be27998008681bb08777a49d6",
+            "observed_at": "2026-12-09T22:00:58Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "use": "Compare the recorded position with the original through resolve_ladybug.",
@@ -3735,7 +3735,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 41.4,
+      "ms": 45.4,
       "note": "item 6: UTF-16 lexical is the transcoded text (before: replacement-decoded bytes, 0 hits); partial = Office/PDF body text is not in lexical columns",
       "result": {
         "data": {
@@ -3816,8 +3816,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "0a1ea1efad09a3583a0e6c7a03b36fb3",
-            "observed_at": "2026-12-09T21:38:42Z",
+            "event_id": "bc505879ee6cdf9091d97a6c73f223d2",
+            "observed_at": "2026-12-09T22:00:59Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -3849,7 +3849,7 @@
         }
       },
       "expect": "completed",
-      "ms": 27.5,
+      "ms": 27.3,
       "note": "item 7: export a remote reference position, a docx paragraph and the opaque source for the batched import checks",
       "result": {
         "data": {
@@ -3886,7 +3886,7 @@
             },
             {
               "concept": "concepts/9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d.md",
-              "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":null,\"payload_asset\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"payload_sha256\":\"7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
+              "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload_asset\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"payload_sha256\":\"7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
               "format": "OKF 0.3",
               "id": "ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d",
               "integrity": {
@@ -4254,7 +4254,7 @@
             },
             {
               "concept": "concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md",
-              "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":null,\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
+              "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":\"opaque\",\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
               "format": "OKF 0.3",
               "id": "ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85",
               "integrity": {
@@ -4295,8 +4295,8 @@
           "bundle": {
             "files": {
               "concepts/8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4.md": "---\n{\"sources\":[{\"id\":\"original\",\"resource\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"title\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\",\"span_sha256\":\"52e8517dc579fc07265c0cee9a328be22411913408002b8dd517c2e4c553b3ed\"},\"evolution\":{\"author_sha256\":\"89cfc6b33d1e0c9e576d333c69fb248164455ee57cfa94cd7e7ab07353f4b8a1\",\"logical_sha256\":\"fab4468fe824ce6d5419e4f2825f7f87fa8c3e7fe326af473cad2d9f322e745a\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\",\"kind\":\"markdown_event\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,83],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:75d8bd893f144f5a9b599acff2108d96c49f943e716567826282cf0b0e535d0b\",\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload_asset\":null,\"storage\":\"external-reference-v1\",\"value\":null,\"value_status\":\"not_stored_reference_only\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/event\",\"source_version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:8cb63bc8207ed8cc871ac0176f6ac3bfe84e740c1b2322733fbdbf54ff469619\",\"target\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"locator\":{\"mode\":\"reference\",\"url\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"},\"version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"unit_key\":\"0/event\",\"values\":{\"lexical\":\"# A2A working note — Paper II temporal computation and future SDF implementation\\n\",\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# markdown_event `ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4`\n",
-              "concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":null,\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
-              "concepts/9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d.md": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":null,\"payload_asset\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"payload_sha256\":\"7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
+              "concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":\"opaque\",\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
+              "concepts/9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d.md": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload_asset\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"payload_sha256\":\"7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
               "index.md": "---\n{\"okf_version\":\"0.3\",\"title\":\"kp-parsers knowledge positions\"}\n---\n\n# Knowledge positions\n\n* [ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4](concepts/8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4.md) - markdown_event in remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\n* [ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d](concepts/9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d.md) - office_xml_node in report.docx\n* [ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85](concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md) - source in blob.bin\n",
               "references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json": "{\"completion\":\"complete\",\"diagnostic\":null,\"parser\":\"opaque\",\"payload\":[{\"kind\":\"unsupported\",\"ordinal\":0,\"payload\":null}]}",
               "references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json": "{\"completion\":\"complete\",\"diagnostic\":null,\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload\":[{\"kind\":\"office_archive\",\"ordinal\":0,\"payload\":{\"central_directory_start\":377,\"comment_base64\":\"\",\"duplicate_names\":false,\"entries\":[{\"central_header_start\":377,\"comment\":\"\",\"comment_base64\":\"\",\"compressed_size\":130,\"compression\":8,\"crc32\":3499749894,\"encrypted\":false,\"external_attributes\":25165824,\"flags\":0,\"header_start\":0,\"index\":0,\"is_dir\":false,\"is_file\":true,\"is_read_only\":false,\"is_symlink\":false,\"last_modified\":{\"day\":9,\"hour\":7,\"minute\":37,\"month\":12,\"second\":20,\"year\":2026},\"name\":\"[Content_Types].xml\",\"name_base64\":\"W0NvbnRlbnRfVHlwZXNdLnhtbA==\",\"size\":161,\"system\":3,\"unix_mode\":384,\"version_made_by\":[2,0],\"version_needed\":20},{\"central_header_start\":442,\"comment\":\"\",\"comment_base64\":\"\",\"compressed_size\":151,\"compression\":8,\"crc32\":534133054,\"encrypted\":false,\"external_attributes\":25165824,\"flags\":0,\"header_start\":179,\"index\":1,\"is_dir\":false,\"is_file\":true,\"is_read_only\":false,\"is_symlink\":false,\"last_modified\":{\"day\":9,\"hour\":7,\"minute\":37,\"month\":12,\"second\":20,\"year\":2026},\"name\":\"word/document.xml\",\"name_base64\":\"d29yZC9kb2N1bWVudC54bWw=\",\"size\":207,\"system\":3,\"unix_mode\":384,\"version_made_by\":[2,0],\"version_needed\":20}],\"len\":2,\"offset\":0,\"zip64_extensible_base64\":null}},{\"kind\":\"office_xml\",\"ordinal\":1,\"payload\":{\"input\":\"<?xml version=\\\"1.0\\\"?><Types xmlns=\\\"http://schemas.openxmlformats.org/package/2006/content-types\\\"><Default Extension=\\\"xml\\\" ContentType=\\\"application/xml\\\"/></Types>\",\"nodes\":[{\"attributes\":[],\"id\":0,\"namespace\":null,\"namespaces\":[],\"node_type\":\"Root\",\"parent\":null,\"pi\":null,\"range\":[0,161],\"tag\":\"\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":1,\"namespace\":\"http://schemas.openxmlformats.org/package/2006/content-types\",\"namespaces\":[{\"name\":null,\"uri\":\"http://schemas.openxmlformats.org/package/2006/content-types\"}],\"node_type\":\"Element\",\"parent\":0,\"pi\":null,\"range\":[21,161],\"tag\":\"Types\",\"tail\":null,\"text\":null},{\"attributes\":[{\"name\":\"Extension\",\"namespace\":null,\"range\":[106,121],\"range_qname\":[106,115],\"range_value\":[117,120],\"value\":\"xml\"},{\"name\":\"ContentType\",\"namespace\":null,\"range\":[122,151],\"range_qname\":[122,133],\"range_value\":[135,150],\"value\":\"application/xml\"}],\"id\":2,\"namespace\":\"http://schemas.openxmlformats.org/package/2006/content-types\",\"namespaces\":[{\"name\":null,\"uri\":\"http://schemas.openxmlformats.org/package/2006/content-types\"}],\"node_type\":\"Element\",\"parent\":1,\"pi\":null,\"range\":[97,153],\"tag\":\"Default\",\"tail\":null,\"text\":null}],\"part\":\"[Content_Types].xml\"}},{\"kind\":\"office_xml\",\"ordinal\":2,\"payload\":{\"input\":\"<?xml version=\\\"1.0\\\"?><w:document xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\"><w:body><w:p><w:r><w:t>Docx paragraph about temporal retrieval.</w:t></w:r></w:p></w:body></w:document>\",\"nodes\":[{\"attributes\":[],\"id\":0,\"namespace\":null,\"namespaces\":[],\"node_type\":\"Root\",\"parent\":null,\"pi\":null,\"range\":[0,207],\"tag\":\"\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":1,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":0,\"pi\":null,\"range\":[21,207],\"tag\":\"document\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":2,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":1,\"pi\":null,\"range\":[104,194],\"tag\":\"body\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":3,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":2,\"pi\":null,\"range\":[112,185],\"tag\":\"p\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":4,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":3,\"pi\":null,\"range\":[117,179],\"tag\":\"r\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":5,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":4,\"pi\":null,\"range\":[122,173],\"tag\":\"t\",\"tail\":null,\"text\":\"Docx paragraph about temporal retrieval.\"},{\"attributes\":[],\"id\":6,\"namespace\":null,\"namespaces\":[],\"node_type\":\"Text\",\"parent\":5,\"pi\":null,\"range\":[127,167],\"tag\":\"\",\"tail\":null,\"text\":\"Docx paragraph about temporal retrieval.\"}],\"part\":\"word/document.xml\"}}]}"
@@ -4358,7 +4358,7 @@
           },
           {
             "concept": "concepts/9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d.md",
-            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":null,\"payload_asset\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"payload_sha256\":\"7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
+            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload_asset\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"payload_sha256\":\"7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
             "format": "OKF 0.3",
             "id": "ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d",
             "integrity": {
@@ -4726,7 +4726,7 @@
           },
           {
             "concept": "concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md",
-            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":null,\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
+            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":\"opaque\",\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
             "format": "OKF 0.3",
             "id": "ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85",
             "integrity": {
@@ -4790,7 +4790,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 28.2,
+      "ms": 27.8,
       "note": "import into the same database: observations and source registrations are compared through the batched IN reads (before: one query per observation and per registration), all preserved",
       "result": {
         "data": {
@@ -4852,14 +4852,14 @@
         }
       },
       "expect": "completed",
-      "ms": 14.6,
+      "ms": 14.2,
       "note": "a closed set: the opaque source record and its unsupported child (one observation)",
       "result": {
         "data": {
           "assets": [
             {
               "concept": "concepts/6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md",
-              "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"f476a6ba3294111e203d2212209ebd231c1ae2680a351de046538c15f25a3f66\",\"logical_sha256\":\"b077dbe1768d5187074e9fbbd6d46531d1d461b41c254a1c4819bfa47d74e8d6\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\",\"kind\":\"unsupported\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":null,\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"0/output\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# unsupported `ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1`\n",
+              "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"f476a6ba3294111e203d2212209ebd231c1ae2680a351de046538c15f25a3f66\",\"logical_sha256\":\"b077dbe1768d5187074e9fbbd6d46531d1d461b41c254a1c4819bfa47d74e8d6\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\",\"kind\":\"unsupported\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":\"opaque\",\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"0/output\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# unsupported `ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1`\n",
               "format": "OKF 0.3",
               "id": "ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1",
               "integrity": {
@@ -4898,7 +4898,7 @@
             },
             {
               "concept": "concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md",
-              "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":null,\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
+              "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":\"opaque\",\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
               "format": "OKF 0.3",
               "id": "ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85",
               "integrity": {
@@ -4938,8 +4938,8 @@
           ],
           "bundle": {
             "files": {
-              "concepts/6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"f476a6ba3294111e203d2212209ebd231c1ae2680a351de046538c15f25a3f66\",\"logical_sha256\":\"b077dbe1768d5187074e9fbbd6d46531d1d461b41c254a1c4819bfa47d74e8d6\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\",\"kind\":\"unsupported\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":null,\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"0/output\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# unsupported `ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1`\n",
-              "concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":null,\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
+              "concepts/6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"f476a6ba3294111e203d2212209ebd231c1ae2680a351de046538c15f25a3f66\",\"logical_sha256\":\"b077dbe1768d5187074e9fbbd6d46531d1d461b41c254a1c4819bfa47d74e8d6\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\",\"kind\":\"unsupported\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":\"opaque\",\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"0/output\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# unsupported `ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1`\n",
+              "concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":\"opaque\",\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
               "index.md": "---\n{\"okf_version\":\"0.3\",\"title\":\"kp-parsers knowledge positions\"}\n---\n\n# Knowledge positions\n\n* [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](concepts/6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md) - unsupported in blob.bin\n* [ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85](concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md) - source in blob.bin\n",
               "references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json": "{\"completion\":\"complete\",\"diagnostic\":null,\"parser\":\"opaque\",\"payload\":[{\"kind\":\"unsupported\",\"ordinal\":0,\"payload\":null}]}"
             },
@@ -4973,7 +4973,7 @@
         }
       },
       "expect": "completed",
-      "ms": 19.9,
+      "ms": 17.6,
       "note": "clears the local sources' projections; the remote registration stays",
       "result": {
         "data": {
@@ -5017,7 +5017,7 @@
                 "remote/364643a4590fbfc6c67350335644b8f526ef066e1a6894afbf52ddea155ec128/temporal.py",
                 "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
               ],
-              "source_root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppg5v9cv5/originals"
+              "source_root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppln_im39/originals"
             },
             "scope": {
               "project": "kp-parsers"
@@ -5070,7 +5070,7 @@
           },
           {
             "concept": "concepts/9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d.md",
-            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":null,\"payload_asset\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"payload_sha256\":\"7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
+            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload_asset\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"payload_sha256\":\"7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
             "format": "OKF 0.3",
             "id": "ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d",
             "integrity": {
@@ -5438,7 +5438,7 @@
           },
           {
             "concept": "concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md",
-            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":null,\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
+            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":\"opaque\",\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
             "format": "OKF 0.3",
             "id": "ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85",
             "integrity": {
@@ -5481,7 +5481,7 @@
         }
       },
       "expect": "failed:unqualified_relation",
-      "ms": 8.3,
+      "ms": 8.0,
       "note": "relation endpoints cleared by reset_all are refused before any write (batched endpoint lookup)",
       "result": {
         "data": {
@@ -5508,7 +5508,7 @@
         "assets": [
           {
             "concept": "concepts/6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md",
-            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"f476a6ba3294111e203d2212209ebd231c1ae2680a351de046538c15f25a3f66\",\"logical_sha256\":\"b077dbe1768d5187074e9fbbd6d46531d1d461b41c254a1c4819bfa47d74e8d6\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\",\"kind\":\"unsupported\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":null,\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"0/output\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# unsupported `ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1`\n",
+            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"f476a6ba3294111e203d2212209ebd231c1ae2680a351de046538c15f25a3f66\",\"logical_sha256\":\"b077dbe1768d5187074e9fbbd6d46531d1d461b41c254a1c4819bfa47d74e8d6\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\",\"kind\":\"unsupported\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":\"opaque\",\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"0/output\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# unsupported `ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1`\n",
             "format": "OKF 0.3",
             "id": "ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1",
             "integrity": {
@@ -5547,7 +5547,7 @@
           },
           {
             "concept": "concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md",
-            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":null,\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
+            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":\"opaque\",\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
             "format": "OKF 0.3",
             "id": "ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85",
             "integrity": {
@@ -5602,7 +5602,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 11.8,
+      "ms": 13.0,
       "note": "the cleared observation is not found by the batched IN read and is written once",
       "result": {
         "data": {
@@ -5660,7 +5660,7 @@
         "assets": [
           {
             "concept": "concepts/6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md",
-            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"f476a6ba3294111e203d2212209ebd231c1ae2680a351de046538c15f25a3f66\",\"logical_sha256\":\"b077dbe1768d5187074e9fbbd6d46531d1d461b41c254a1c4819bfa47d74e8d6\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\",\"kind\":\"unsupported\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":null,\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"0/output\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# unsupported `ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1`\n",
+            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"f476a6ba3294111e203d2212209ebd231c1ae2680a351de046538c15f25a3f66\",\"logical_sha256\":\"b077dbe1768d5187074e9fbbd6d46531d1d461b41c254a1c4819bfa47d74e8d6\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\",\"kind\":\"unsupported\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":\"opaque\",\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"0/output\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# unsupported `ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1`\n",
             "format": "OKF 0.3",
             "id": "ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1",
             "integrity": {
@@ -5699,7 +5699,7 @@
           },
           {
             "concept": "concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md",
-            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":null,\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
+            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":\"opaque\",\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
             "format": "OKF 0.3",
             "id": "ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85",
             "integrity": {
@@ -5749,7 +5749,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 16.4,
+      "ms": 16.3,
       "note": "repeat import changes nothing",
       "result": {
         "data": {
@@ -5838,8 +5838,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "c5dee0c9fc145d04695d6a3fa5fe1e430a6c4963",
-    "binary_sha256": "fd2b55651b25c6d0c2699429f831f80d264d7a71b1fb5bbe988599d2335b3d13",
+    "commit": "5569659e623308729db5d1ec130b21d8f3a3a48c",
+    "binary_sha256": "07a8931fafbcc5375f8d7294f5e596925b15bfae00d706cd906d7db9b20661d6",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-parsers/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
