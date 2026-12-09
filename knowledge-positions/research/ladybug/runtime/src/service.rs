@@ -1,18 +1,22 @@
-//! Transports and lifecycle.
+//! Transports and lifecycle, on the official Rust MCP SDK (rmcp) transports.
 //!
 //! Lifecycle independence (user requirement, SDF lifecycle/maintenance): the owner never
 //! depends on its clients. On SIGTERM/SIGINT it stops accepting requests, lets in-flight
 //! requests finish for at most DRAIN_SECONDS, then closes the database and exits —
 //! whether or not a gateway or proxy still holds a connection open.
+//! The owner serves rmcp's Streamable HTTP in stateless JSON mode; the bearer/binding check and
+//! the drain refusal are an axum middleware in front of it.
 //! The stdio proxy holds no session: each JSON-RPC message is an independent loopback
 //! POST, so an owner restart is a temporary `unavailable` answer, not a dead client.
+use axum::extract::State;
+use axum::response::IntoResponse;
 use serde_json::{json, Value as J};
 use std::io::{BufRead, Read, Write};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use crate::mcp::Server;
+use crate::mcp::{Mcp, Server};
 
 pub const DRAIN_SECONDS: u64 = 10;
 
@@ -37,76 +41,77 @@ pub fn token(db: &std::path::Path, create: bool) -> Result<String, String> {
     Ok(t)
 }
 
-/// MCP over stdio (newline-delimited JSON-RPC).
-pub fn serve_stdio(server: &Server) -> std::io::Result<()> {
-    let stdin = std::io::stdin();
-    let mut out = std::io::stdout().lock();
-    for line in stdin.lock().lines() {
-        let line = line?;
-        if line.trim().is_empty() { continue }
-        let reply = match serde_json::from_str::<J>(&line) {
-            Ok(J::Array(batch)) => { let r: Vec<J> = batch.iter().filter_map(|m| server.handle(m)).collect(); if r.is_empty() { None } else { Some(J::Array(r)) } }
-            Ok(m) => server.handle(&m),
-            Err(_) => Some(json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "Parse error"}})),
-        };
-        if let Some(r) = reply { serde_json::to_writer(&mut out, &r)?; out.write_all(b"\n")?; out.flush()?; }
-    }
-    Ok(())
+/// One tokio runtime per process: rmcp is async; lbug work goes to the blocking pool.
+fn runtime() -> std::io::Result<tokio::runtime::Runtime> {
+    tokio::runtime::Builder::new_multi_thread().enable_all().build()
 }
 
-/// Loopback HTTP owner (stateless JSON responses at /mcp) with bounded drain.
+/// MCP over stdio via rmcp's stdio transport (newline-delimited JSON-RPC).
+pub fn serve_stdio(server: Server) -> Result<(), String> {
+    use rmcp::ServiceExt;
+    runtime().map_err(|e| e.to_string())?.block_on(async move {
+        let running = Mcp(Arc::new(server)).serve(rmcp::transport::stdio()).await.map_err(|e| e.to_string())?;
+        running.waiting().await.map(|_| ()).map_err(|e| e.to_string())
+    })
+}
+
+/// Admission gate in front of rmcp's Streamable HTTP service: drain refusal, bearer token,
+/// database binding, and the in-flight count the bounded drain waits on.
+struct Gate { token: String, binding: String, draining: AtomicBool, inflight: AtomicUsize }
+
+/// Decrements the in-flight count even if the request future is dropped (client went away).
+struct Inflight(Arc<Gate>);
+impl Drop for Inflight { fn drop(&mut self) { self.0.inflight.fetch_sub(1, Ordering::SeqCst); } }
+
+async fn gate(State(g): State<Arc<Gate>>, req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+    let reply = |code: u16, body: J| (axum::http::StatusCode::from_u16(code).unwrap(), axum::Json(body)).into_response();
+    // Stopped accepting work: refuse at once (503), which the stdio proxy reports as
+    // "temporarily unavailable"; a request never waits for the owner's exit.
+    if g.draining.load(Ordering::SeqCst) { return reply(503, json!({"error": "JITK owner shutting down; retry shortly"})) }
+    // Header checks in their own scope: no borrow of the request may live across the await.
+    let refused = {
+        let header = |n: &str| req.headers().get(n).and_then(|v| v.to_str().ok()).map(str::to_string);
+        if header("authorization").as_deref() != Some(&format!("Bearer {}", g.token)) { Some((401, "unauthorized")) }
+        else if header("x-jitk-database-binding").is_some_and(|b| b != g.binding) { Some((409, "database binding mismatch")) }
+        else { None }
+    };
+    if let Some((code, why)) = refused { return reply(code, json!({"error": why})) }
+    g.inflight.fetch_add(1, Ordering::SeqCst);
+    let _guard = Inflight(g.clone());
+    next.run(req).await
+}
+
+/// Loopback HTTP owner: rmcp Streamable HTTP at /mcp, stateless, JSON responses, with bounded drain.
 pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String> {
-    let http = Arc::new(tiny_http::Server::http(("127.0.0.1", port)).map_err(|e| e.to_string())?);
-    let stop = Arc::new(AtomicBool::new(false));
-    for sig in [signal_hook::consts::SIGTERM, signal_hook::consts::SIGINT] {
-        signal_hook::flag::register(sig, stop.clone()).map_err(|e| e.to_string())?;
-    }
-    let server = Arc::new(server);
-    let inflight = Arc::new(AtomicUsize::new(0));
-    eprintln!("JITK owner ready: {} on 127.0.0.1:{port}", server.db.name());
-    while !stop.load(Ordering::SeqCst) {
-        let Ok(Some(mut req)) = http.recv_timeout(Duration::from_millis(200)) else { continue };
-        let (server, token, inflight) = (server.clone(), token.clone(), inflight.clone());
-        inflight.fetch_add(1, Ordering::SeqCst);
-        std::thread::spawn(move || {
-            let reply = respond(&server, &token, &mut req);
-            let _ = req.respond(reply);
-            inflight.fetch_sub(1, Ordering::SeqCst);
-        });
-    }
-    // Stop accepting (listener drops below), then bounded drain; never wait on clients.
-    eprintln!("JITK shutdown: draining {} in-flight request(s), at most {DRAIN_SECONDS}s", inflight.load(Ordering::SeqCst));
-    let deadline = Instant::now() + Duration::from_secs(DRAIN_SECONDS);
-    while inflight.load(Ordering::SeqCst) > 0 && Instant::now() < deadline {
-        // Stopped accepting work: any new request during the drain is refused at once (503),
-        // which the stdio proxy reports as "temporarily unavailable"; it never waits for exit.
-        if let Ok(Some(req)) = http.recv_timeout(Duration::from_millis(50)) {
-            let _ = req.respond(tiny_http::Response::from_string("{\"error\":\"JITK owner shutting down; retry shortly\"}").with_status_code(503));
-        }
-    }
-    let left = inflight.load(Ordering::SeqCst);
-    drop(http);
-    if left > 0 { eprintln!("JITK shutdown: {left} request(s) did not finish within the drain window; exiting (read-only work is safe to abandon)") }
-    eprintln!("JITK shutdown: listener closed; process exit releases the database and its lock");
-    // Exit explicitly: worker threads still blocked on client sockets must not hold the process.
-    std::process::exit(0);
-}
-
-fn respond(server: &Server, token: &str, req: &mut tiny_http::Request) -> tiny_http::Response<std::io::Cursor<Vec<u8>>> {
-    let header = |name: &str| req.headers().iter().find(|h| h.field.as_str().as_str().eq_ignore_ascii_case(name)).map(|h| h.value.as_str().to_string());
-    let json_ct = tiny_http::Header::from_bytes("Content-Type", "application/json").unwrap();
-    let reply = |code: u16, body: J| tiny_http::Response::from_data(serde_json::to_vec(&body).unwrap()).with_status_code(code).with_header(json_ct.clone());
-    if req.url() != "/mcp" { return reply(404, json!({"error": "not found"})) }
-    if header("Authorization").as_deref() != Some(&format!("Bearer {token}")) { return reply(401, json!({"error": "unauthorized"})) }
-    if let Some(b) = header("X-JITK-Database-Binding") { if b != server.db.binding { return reply(409, json!({"error": "database binding mismatch"})) } }
-    if req.method() != &tiny_http::Method::Post { return reply(405, json!({"error": "POST JSON-RPC only (stateless)"})) }
-    let mut body = String::new();
-    if req.as_reader().take(8 * 1024 * 1024).read_to_string(&mut body).is_err() { return reply(400, json!({"error": "bad body"})) }
-    match serde_json::from_str::<J>(&body) {
-        Ok(J::Array(b)) => reply(200, J::Array(b.iter().filter_map(|m| server.handle(m)).collect())),
-        Ok(m) => match server.handle(&m) { Some(r) => reply(200, r), None => tiny_http::Response::from_data(vec![]).with_status_code(202) },
-        Err(_) => reply(400, json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "Parse error"}})),
-    }
+    use rmcp::transport::streamable_http_server::{session::never::NeverSessionManager, StreamableHttpServerConfig, StreamableHttpService};
+    let name = server.db.name();
+    let g = Arc::new(Gate { token, binding: server.db.binding.clone(), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
+    let handler = Mcp(Arc::new(server));
+    let mut cfg = StreamableHttpServerConfig::default();
+    cfg.legacy_session_mode = false; // stateless: every POST is independent, no session survives an owner restart to go stale
+    cfg.json_response = true;        // plain application/json for request/response tools
+    cfg.sse_keep_alive = None;
+    cfg.max_request_body_bytes = 8 * 1024 * 1024;
+    let mcp = StreamableHttpService::new(move || Ok(handler.clone()), Arc::new(NeverSessionManager::default()), cfg);
+    let app = axum::Router::new().route_service("/mcp", mcp).route_layer(axum::middleware::from_fn_with_state(g.clone(), gate));
+    runtime().map_err(|e| e.to_string())?.block_on(async move {
+        use tokio::signal::unix::{signal, SignalKind};
+        let (mut term, mut int) = (signal(SignalKind::terminate()).map_err(|e| e.to_string())?, signal(SignalKind::interrupt()).map_err(|e| e.to_string())?);
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.map_err(|e| e.to_string())?;
+        // The listener keeps running through the drain so new requests get an immediate 503.
+        tokio::spawn(async move { let _ = axum::serve(listener, app).await; });
+        eprintln!("JITK owner ready: {name} on 127.0.0.1:{port}");
+        tokio::select! { _ = term.recv() => {}, _ = int.recv() => {} }
+        g.draining.store(true, Ordering::SeqCst);
+        eprintln!("JITK shutdown: draining {} in-flight request(s), at most {DRAIN_SECONDS}s", g.inflight.load(Ordering::SeqCst));
+        let deadline = Instant::now() + Duration::from_secs(DRAIN_SECONDS);
+        while g.inflight.load(Ordering::SeqCst) > 0 && Instant::now() < deadline { tokio::time::sleep(Duration::from_millis(50)).await }
+        let left = g.inflight.load(Ordering::SeqCst);
+        if left > 0 { eprintln!("JITK shutdown: {left} request(s) did not finish within the drain window; exiting; work still in flight is abandoned and an uncommitted native transaction is not applied") }
+        eprintln!("JITK shutdown: listener closed; process exit releases the database and its lock");
+        // Exit explicitly: open client connections and blocking-pool threads must not hold the process.
+        std::process::exit(0)
+    })
 }
 
 /// stdio -> loopback owner, one independent POST per message; never opens the database.
@@ -118,22 +123,37 @@ pub fn proxy(port: u16, db: &std::path::Path, binding: String) -> std::io::Resul
     let agent = ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(2)).timeout(Duration::from_secs(300)).build();
     let url = format!("http://127.0.0.1:{port}/mcp");
     let mut out = std::io::stdout().lock();
+    // Streamable HTTP clients send the negotiated version on every request after initialize.
+    let mut version: Option<String> = None;
     for line in std::io::stdin().lock().lines() {
         let line = line?;
         if line.trim().is_empty() { continue }
         let msg: J = serde_json::from_str(&line).unwrap_or(J::Null);
         let id = msg.get("id").cloned();
         // Any failure to reach the owner (no token yet, not listening, refused) is "temporarily unavailable".
-        let sent: Result<ureq::Response, String> = token(db, false).and_then(|token| agent.post(&url)
-            .set("Authorization", &format!("Bearer {token}")).set("X-JITK-Database-Binding", &binding)
-            .set("Content-Type", "application/json").set("Accept", "application/json").send_string(&line)
-            .map_err(|e| match e { ureq::Error::Status(c, _) => format!("HTTP {c}"), ureq::Error::Transport(_) => "not listening".into() }));
+        let sent: Result<ureq::Response, String> = token(db, false).and_then(|token| {
+            let mut req = agent.post(&url)
+                .set("Authorization", &format!("Bearer {token}")).set("X-JITK-Database-Binding", &binding)
+                .set("Content-Type", "application/json").set("Accept", "application/json, text/event-stream");
+            if let Some(v) = &version { req = req.set("MCP-Protocol-Version", v) }
+            req.send_string(&line)
+            .map_err(|e| match e { ureq::Error::Status(c, _) => format!("HTTP {c}"), ureq::Error::Transport(_) => "not listening".into() })
+        });
         let reply = match sent {
             Ok(r) if r.status() == 202 => None,
-            Ok(r) => r.into_string().ok(),
+            Ok(r) => {
+                let sse = r.content_type() == "text/event-stream";
+                r.into_string().ok().map(|b| if sse {
+                    // rmcp falls back to SSE only if a handler emits mid-call messages; forward each event's data.
+                    b.lines().filter_map(|l| l.strip_prefix("data:")).map(str::trim).filter(|d| !d.is_empty()).collect::<Vec<_>>().join("\n")
+                } else { b })
+            }
             Err(why) => id.map(|id| json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32000,
                 "message": format!("JITK owner temporarily unavailable on 127.0.0.1:{port} ({why}); retry shortly")}}).to_string()),
         };
+        if msg["method"] == "initialize" {
+            if let Some(v) = reply.as_deref().and_then(|r| serde_json::from_str::<J>(r).ok()).and_then(|r| r["result"]["protocolVersion"].as_str().map(str::to_string)) { version = Some(v) }
+        }
         if let Some(r) = reply { out.write_all(r.trim_end().as_bytes())?; out.write_all(b"\n")?; out.flush()?; }
     }
     Ok(())

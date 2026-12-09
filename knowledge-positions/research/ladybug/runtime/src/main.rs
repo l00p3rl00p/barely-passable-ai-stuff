@@ -4,7 +4,9 @@
 //!   jitk-ladybug shared-service PORT   loopback HTTP owner (bounded drain on SIGTERM)
 //!   jitk-ladybug shared-proxy PORT     stateless stdio proxy to the owner
 //! Other administrative commands are not yet ported and say so.
+mod admit;
 mod db;
+mod enrich;
 mod graph;
 mod similarity;
 mod mcp;
@@ -38,7 +40,7 @@ fn run() -> Result<(), String> {
     match cmd {
         "mcp" => {
             let db = db::Db::open(&database()?, true, false)?;
-            service::serve_stdio(&mcp::Server { db, workspace }).map_err(|e| e.to_string())
+            service::serve_stdio(mcp::Server { db, workspace })
         }
         "shared-service" => {
             let p = port(args.get(1))?;

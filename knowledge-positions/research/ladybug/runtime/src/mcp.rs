@@ -1,4 +1,4 @@
-//! MCP JSON-RPC: one handler shared by stdio and the loopback HTTP owner.
+//! MCP surface on the official Rust MCP SDK (rmcp): one handler shared by stdio and the loopback HTTP owner.
 //! Tool names, descriptions and schemas are the established public surface
 //! (contract/surface.json, captured from the previous runtime). Availability is decided
 //! by one table (`IMPLEMENTED`) that drives both tools/call and capabilities, so the
@@ -6,12 +6,15 @@
 use serde_json::{json, Map, Value as J};
 use std::sync::OnceLock;
 
+use rmcp::model::{CallToolRequestParams, CallToolResponse, CallToolResult, Implementation, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig};
+use rmcp::service::RequestContext;
+use rmcp::{ErrorData, RoleServer, ServerHandler};
+
 use crate::db::Db;
 use crate::ops::{self, Done, Fault, DEST};
 
 pub const SERVER_NAME: &str = "just-in-time-knowledge-ladybug";
 pub const VERSION: &str = env!("JITK_RELEASE");
-const PROTOCOL: &str = "2025-06-18";
 
 fn surface() -> &'static J {
     static S: OnceLock<J> = OnceLock::new();
@@ -20,7 +23,8 @@ fn surface() -> &'static J {
 
 /// Operations implemented in this runtime. Anything else in the surface answers
 /// `unsupported` and is advertised as unsupported — never as available.
-pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve"];
+pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve",
+    "verify", "maintain", "scan", "enrich_deterministic"];
 /// Search methods implemented over admitted values.
 pub const METHODS: &[&str] = crate::search::METHODS;
 
@@ -55,7 +59,7 @@ impl Server {
                 // Callable schema offers exactly the implemented methods (agrees with capabilities).
                 input["properties"]["method"]["enum"] = json!(METHODS);
                 input["properties"]["options"]["properties"]["methods"]["items"]["enum"] = json!(METHODS.iter().filter(|m| **m != "hybrid").collect::<Vec<_>>());
-                description = format!("Discover canonical KPs from admitted knowledge without reading originals. Methods: {}. Hybrid fuses selected methods (default {}). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
+                description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid fuses selected methods (default {}). ranked is the one method that reads and verifies originals at query time; it pages with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
             } else if !IMPLEMENTED.contains(&op) {
                 description = format!("[Unsupported in this Rust runtime release; capabilities_ladybug reports availability] {description}");
             }
@@ -63,7 +67,13 @@ impl Server {
             o.insert("description".into(), json!(description));
             o.insert("inputSchema".into(), input);
             if !t["output_schema"].is_null() { o.insert("outputSchema".into(), t["output_schema"].clone()); }
-            if !t["annotations"].is_null() { o.insert("annotations".into(), t["annotations"].clone()); }
+            if let Some(a) = t["annotations"].as_object() {
+                // The captured surface records annotations with snake_case keys (read_only_hint ...).
+                // MCP's ToolAnnotations are camelCase (readOnlyHint ...); rmcp's typed model keeps only
+                // those, and clients only read those. Same values, spec key names.
+                let camel = |k: &str| k.split('_').enumerate().map(|(i, w)| if i == 0 { w.to_string() } else { w[..1].to_uppercase() + &w[1..] }).collect::<String>();
+                o.insert("annotations".into(), J::Object(a.iter().map(|(k, v)| (camel(k), v.clone())).collect()));
+            }
             J::Object(o)
         }).collect())
     }
@@ -96,8 +106,11 @@ impl Server {
                 "lexical": "Literal recorded values (names, lexical text, ingest-mode native text); reference-only text not indexed.",
                 "vector": "Legacy lexical-hash proximity over recorded profiles; a lead, not evidence.",
                 "ngram_vector": "Signed n-gram proximity over current-binding recorded profiles; a lead, not evidence.",
-                "hybrid": "Reciprocal-rank fusion of selected admitted-value methods (default exact, structural, lexical, ngram_vector). Ranked original reads only when explicitly selected."},
-            "retrieval_boundary": "search, get, neighbors and answer read admitted knowledge only; resolve is the explicit original-evidence operation",
+                "hybrid": format!("Reciprocal-rank fusion of selected methods (default {}). Ranked original reads only when explicitly selected.", crate::search::DEFAULT_HYBRID.join(", ")),
+                "ranked": "Reads and verifies originals at query time; pages with options.cursor."},
+            "ranked_continuation": {"cursor": "pagination.next_cursor, passed back as options.cursor with the same query, scope and options",
+                "default_rows": crate::ranked::DEFAULT_ROWS, "page_rows": crate::ranked::PAGE_ROWS, "ttl_seconds": crate::ranked::TTL_SECONDS},
+            "retrieval_boundary": "get, neighbors, answer and every search method except ranked read admitted knowledge only; ranked search and resolve read and verify originals",
             "profiles": [{"space": crate::text::LEXICAL_SPACE, "dimensions": 512, "method": "vector", "available": true},
                          {"space": crate::text::NGRAM_SPACE, "dimensions": 512, "method": "ngram_vector", "available": true}],
             "vector_metrics": ["cosine", "distance", "dot_product", "inner_product"],
@@ -125,12 +138,23 @@ impl Server {
                 "capabilities" => self.capabilities(),
                 "list_projects" => ops::list_projects(&self.db),
                 "list_sources" => ops::list_sources(&self.db),
+                // Contract default is the fresh audit (surface.json status_ladybug); mode:summary gives
+                // native counts. Operations here finish synchronously, so there are no operation IDs to poll.
+                "status" if a.get("operation_id").is_some_and(|x| !x.is_null()) => Err(crate::ops::unsupported("operation-ID status: Rust runtime operations complete synchronously and issue no operation IDs")),
+                "status" if a["mode"] != "summary" => crate::maintain::audit(&self.db, &a["scope"]).map(|r| ("completed", json!({
+                    "identity": identity(),
+                    "status": {"mode": "audit", "service": "available", "health": r["health"], "findings": r["findings"], "coverage": r["coverage"]}}))),
                 "status" => ops::status(&self.db, a).map(|(o, mut d)| { d["identity"] = identity(); (o, d) }),
+                "verify" => crate::maintain::verify(&self.db, a),
+                // apply:true writes through the owner's writable Db (opened read-write by mcp/shared-service).
+                "maintain" => crate::maintain::maintain(&self.db, a),
+                "scan" => crate::admit::scan(&self.db, a),
+                "enrich_deterministic" => crate::enrich::enrich_deterministic(&self.db, a),
                 "get" => ops::get(&self.db, a),
                 "neighbors" => ops::neighbors(&self.db, a),
                 "search" => crate::search::search(&self.db, a),
-            "native_working_set" => crate::graph::working_set(&self.db, a),
-            "resolve" => crate::resolve::resolve(&self.db, a),
+                "native_working_set" => crate::graph::working_set(&self.db, a),
+                "resolve" => crate::resolve::resolve(&self.db, a),
                 "answer" => ops::answer(&self.db, a),
                 _ => Err(ops::unsupported(format!("{op} is not yet implemented in the Rust runtime"))),
             }
@@ -141,32 +165,42 @@ impl Server {
             Err(f) => self.envelope(op, scope, f.outcome, json!({}), json!([{"code": f.code, "message": f.message}]), J::Null),
         }
     }
+}
 
-    /// One JSON-RPC message -> optional response (notifications get none).
-    pub fn handle(&self, msg: &J) -> Option<J> {
-        let id = msg.get("id").cloned();
-        let method = msg["method"].as_str().unwrap_or("");
-        let result = match method {
-            "initialize" => Ok(json!({"protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or(PROTOCOL),
-                "capabilities": {"tools": {"listChanged": false}},
-                "serverInfo": {"name": SERVER_NAME, "version": VERSION},
-                "instructions": surface()["instructions"]})),
-            "ping" => Ok(json!({})),
-            "tools/list" => Ok(json!({"tools": self.tools()})),
-            "tools/call" => {
-                let p = &msg["params"];
-                let env = self.call(p["name"].as_str().unwrap_or(""), &p["arguments"]);
-                let text = serde_json::to_string(&env).unwrap();
-                let is_error = !matches!(env["outcome"].as_str(), Some("completed" | "no_op" | "partial" | "accepted" | "running"));
-                Ok(json!({"content": [{"type": "text", "text": text}], "structuredContent": env, "isError": is_error}))
-            }
-            m if m.starts_with("notifications/") => return None,
-            _ => Err(json!({"code": -32601, "message": format!("Method not found: {method}")})),
-        };
-        id.as_ref()?;
-        Some(match result {
-            Ok(r) => json!({"jsonrpc": "2.0", "id": id, "result": r}),
-            Err(e) => json!({"jsonrpc": "2.0", "id": id, "error": e}),
-        })
+/// rmcp `ServerHandler` over the shared `Server`. JSON-RPC framing, initialize negotiation,
+/// ping, notifications and method routing are the official SDK's; this layer only supplies
+/// serverInfo/instructions, the tools/list surface and tools/call envelopes.
+/// lbug calls are synchronous, so each tools/call runs on tokio's blocking pool.
+#[derive(Clone)]
+pub struct Mcp(pub std::sync::Arc<Server>);
+
+/// Deserialize a JSON value into an rmcp model type (rmcp types are #[non_exhaustive]; the
+/// wire JSON we already emit is the single source, so the SDK type is built from it).
+fn model<T: serde::de::DeserializeOwned>(v: J) -> Result<T, ErrorData> {
+    serde_json::from_value(v).map_err(|e| ErrorData::internal_error(format!("model: {e}"), None))
+}
+
+impl ServerHandler for Mcp {
+    fn get_info(&self) -> ServerConfig {
+        let caps: ServerCapabilities = serde_json::from_value(json!({"tools": {"listChanged": false}})).expect("capabilities");
+        let mut info = ServerConfig::new(caps).with_server_info(Implementation::new(SERVER_NAME, VERSION));
+        if let Some(i) = surface()["instructions"].as_str() { info = info.with_instructions(i) }
+        info
+    }
+
+    async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
+        model(json!({"tools": self.0.tools()}))
+    }
+
+    async fn call_tool(&self, r: CallToolRequestParams, _c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
+        let server = self.0.clone();
+        let name = r.name.to_string();
+        let args = r.arguments.map(J::Object).unwrap_or(J::Null);
+        let env = tokio::task::spawn_blocking(move || server.call(&name, &args)).await
+            .map_err(|e| ErrorData::internal_error(format!("tool task failed: {e}"), None))?;
+        let text = serde_json::to_string(&env).unwrap();
+        let is_error = !matches!(env["outcome"].as_str(), Some("completed" | "no_op" | "partial" | "accepted" | "running"));
+        let result: CallToolResult = model(json!({"content": [{"type": "text", "text": text}], "structuredContent": env, "isError": is_error}))?;
+        Ok(result.into())
     }
 }

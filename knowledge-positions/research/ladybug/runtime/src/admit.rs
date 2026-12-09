@@ -1,0 +1,680 @@
+//! Admission: universal parser -> native emitter -> touch-0 KP writer, in-process.
+//!
+//! The existing `jitk-extractor` crate parses and the existing `jitk-native-serialization`
+//! crate serializes, linked directly (no adapter subprocess). This module only *emits*
+//! the native observation and *writes* touch-0 Knowledge Positions into the established
+//! native layout (`universal-0.23.1-typed-v3`): JNative / JNativeChunk / JItem / JEdge /
+//! JReceipt. Touch-1 deterministic enrichment (assessment, profiles, vectors, derived
+//! edges) is a separate step and is not written here.
+//!
+//! Spec §3.1: the writer records every available lexical value and name once. Unlike the
+//! previous runtime it never blanks `lexical` or Markdown `name` for reference storage.
+use lbug::{Connection, LogicalType as T, Value};
+#[cfg(test)]
+use lbug::Database;
+use serde_json::{json, Map, Value as J};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::{Path, PathBuf};
+
+use crate::db::Db;
+use crate::ops::{fault, unsupported, Done, Fault};
+use crate::text::{identity, sha_hex};
+
+/// Parser identity recorded in every observation (unchanged extractor source pin).
+pub const PARSER: &str = "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0";
+const TEXT_OUTPUT_KINDS: &[&str] = &["tree_sitter", "markdown", "text", "rendered_dom"];
+const CHUNK_ROWS: usize = 2048;
+const BATCH: usize = 2048;
+
+// ---------------------------------------------------------------- canonical JSON
+
+/// Recursively sort object keys (code-point order, as Python `sort_keys` and the
+/// standalone adapter's BTreeMap serialization produce).
+fn sorted(v: &J) -> J {
+    match v {
+        J::Object(m) => {
+            let b: BTreeMap<&String, J> = m.iter().map(|(k, x)| (k, sorted(x))).collect();
+            J::Object(b.into_iter().map(|(k, x)| (k.clone(), x)).collect())
+        }
+        J::Array(a) => J::Array(a.iter().map(sorted).collect()),
+        x => x.clone(),
+    }
+}
+/// `json.dumps(x, ensure_ascii=False, sort_keys=True, separators=(',',':'))`.
+pub fn dump(v: &J) -> String { serde_json::to_string(&sorted(v)).expect("json") }
+fn sha(s: &str) -> String { sha_hex(s.as_bytes()) }
+
+// ---------------------------------------------------------------- native value crosswalk
+
+fn value_type() -> T {
+    T::Struct { fields: vec![("parent".into(), T::Int64), ("field".into(), T::String), ("tag".into(), T::String), ("owner".into(), T::Int64),
+        ("text".into(), T::String), ("integer".into(), T::Int64), ("real".into(), T::Double), ("flag".into(), T::Bool)] }
+}
+
+/// Source text index for `source_span` references (Python `str.find`, code-point offsets).
+struct SourceText { text: String, ascii: bool, char_at: Vec<u32> }
+impl SourceText {
+    fn new(text: String) -> Self {
+        let ascii = text.is_ascii();
+        let char_at = if ascii { vec![] } else {
+            let mut m = vec![0u32; text.len() + 1];
+            let mut c = 0u32;
+            for (b, ch) in text.char_indices() { for k in b..b + ch.len_utf8() { m[k] = c } c += 1 }
+            m[text.len()] = c; m
+        };
+        SourceText { text, ascii, char_at }
+    }
+    /// First occurrence, as a character offset.
+    fn find(&self, v: &str) -> Option<usize> {
+        self.text.find(v).map(|b| if self.ascii { b } else { self.char_at[b] as usize })
+    }
+}
+
+/// native_values.encode: preorder typed rows.
+fn encode(v: &J, src: Option<&SourceText>) -> Vec<Value> {
+    let mut rows: Vec<[Value; 8]> = vec![];
+    fn visit(v: &J, parent: i64, field: &str, path: &[String], owner: i64, src: Option<&SourceText>, rows: &mut Vec<[Value; 8]>) {
+        let i = rows.len() as i64;
+        let (tag, mut text, mut integer, mut real, mut flag);
+        text = String::new(); integer = 0i64; real = 0f64; flag = false;
+        match v {
+            J::Null => tag = "null",
+            J::Bool(b) => { tag = "bool"; flag = *b }
+            J::Number(n) => {
+                if let Some(x) = n.as_i64() { tag = "int"; integer = x }
+                else if let Some(x) = n.as_u64() { tag = "bigint"; text = x.to_string() }
+                else { tag = "real"; real = n.as_f64().unwrap_or(0.0) }
+            }
+            J::String(s) => {
+                let literal_field = matches!(field, "Text" | "text" | "Code" | "Html" | "InlineHtml" | "payload" | "dest_url" | "title");
+                let offset = match src { Some(t) if !s.is_empty() && (s.chars().count() >= 16 || literal_field) => t.find(s), _ => None };
+                match offset {
+                    Some(o) => { tag = "source_span"; integer = o as i64; real = s.chars().count() as f64 }
+                    None => { tag = "string"; text = s.clone() }
+                }
+            }
+            J::Object(_) => tag = "object",
+            J::Array(_) => tag = "list",
+        }
+        rows.push([Value::Int64(parent), Value::String(field.into()), Value::String(tag.into()), Value::Int64(owner),
+            Value::String(text), Value::Int64(integer), Value::Double(real), Value::Bool(flag)]);
+        match v {
+            J::Object(m) => for (k, x) in m {
+                let mut p = path.to_vec(); p.push(k.clone());
+                let o = if path.len() == 2 && path[0] == "findings" && (k == "explanation" || k == "structured_delta") { i } else { owner };
+                visit(x, i, k, &p, o, src, rows)
+            },
+            J::Array(a) => for (j, x) in a.iter().enumerate() {
+                let mut p = path.to_vec(); p.push(j.to_string());
+                visit(x, i, "", &p, owner, src, rows)
+            },
+            _ => {}
+        }
+    }
+    visit(v, -1, "", &[], -1, src, &mut rows);
+    let names = ["parent", "field", "tag", "owner", "text", "integer", "real", "flag"];
+    rows.into_iter().map(|r| Value::Struct(names.iter().map(|n| n.to_string()).zip(r).collect())).collect()
+}
+fn value_list(rows: Vec<Value>) -> Value { Value::List(value_type(), rows) }
+
+// ---------------------------------------------------------------- Tree-sitter node columns
+
+const TREE_STR: &[&str] = &["kind", "grammar_name", "field"];
+const TREE_U64: &[&str] = &["kind_id", "grammar_id", "native_id", "parse_state", "next_parse_state", "start_byte", "end_byte", "parent", "ordinal", "child_count", "named_child_count", "descendant_count"];
+const TREE_BOOL: &[&str] = &["named", "extra", "missing", "error", "has_error", "has_changes"];
+const TREE_PTS: &[&str] = &["start_point", "end_point"];
+fn tree_fields() -> Vec<(String, T)> {
+    TREE_STR.iter().map(|n| (n.to_string(), T::String))
+        .chain(TREE_U64.iter().map(|n| (n.to_string(), T::UInt64)))
+        .chain(TREE_BOOL.iter().map(|n| (n.to_string(), T::Bool)))
+        .chain(TREE_PTS.iter().map(|n| (n.to_string(), T::List { child_type: Box::new(T::UInt64) })))
+        .collect()
+}
+fn tree_keys() -> HashSet<&'static str> { TREE_STR.iter().chain(TREE_U64).chain(TREE_BOOL).chain(TREE_PTS).copied().collect() }
+/// One node as the typed TREE struct (field order of native_bulk.TREE_FIELDS).
+fn tree_struct(n: &J) -> Result<Value, String> {
+    let mut f = vec![];
+    for k in TREE_STR { f.push((k.to_string(), n[*k].as_str().map(|s| Value::String(s.into())).unwrap_or(Value::Null(T::String)))) }
+    for k in TREE_U64 { f.push((k.to_string(), match &n[*k] { J::Null => Value::Null(T::UInt64), x => Value::UInt64(x.as_u64().ok_or("tree field not u64")?) })) }
+    for k in TREE_BOOL { f.push((k.to_string(), match &n[*k] { J::Null => Value::Null(T::Bool), x => Value::Bool(x.as_bool().ok_or("tree field not bool")?) })) }
+    for k in TREE_PTS {
+        let pts = n[*k].as_array().ok_or("tree point")?.iter().map(|x| x.as_u64().map(Value::UInt64).ok_or("tree point u64")).collect::<Result<Vec<_>, _>>()?;
+        f.push((k.to_string(), Value::List(T::UInt64, pts)));
+    }
+    Ok(Value::Struct(f))
+}
+
+// ---------------------------------------------------------------- parse (in-process extractor)
+
+/// One complete native observation: {parser, payload:[{ordinal,kind,payload}], completion, diagnostic},
+/// payload values parsed from the serializer's exact wire text with alphabetical keys.
+pub struct Observation { rows: Vec<(String, J)>, complete: Result<(), String> }
+
+fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
+    let mut rows = vec![];
+    let done = jitk_extractor::extract(Path::new(key), raw, |out| {
+        let text = jitk_native_serialization::serialized(&out)?;
+        rows.push((jitk_native_serialization::kind(&out).to_string(), sorted(&serde_json::from_str::<J>(&text)?)));
+        Ok(())
+    }).map_err(|e| format!("universal extraction failed: {e:#}"))?;
+    let complete = match done { jitk_extractor::Completion::Complete => Ok(()), jitk_extractor::Completion::Partial(r) => Err(format!("partial extraction: Partial({r:?})")) };
+    Ok(Observation { rows, complete })
+}
+
+impl Observation {
+    /// The supplied observation exactly as the previous emitter persisted it (decoded payloads).
+    /// Row keys keep the adapter transport order (kind, ordinal, payload).
+    fn supplied(&self) -> J {
+        json!({"parser": PARSER, "payload": self.rows.iter().enumerate().map(|(i, (k, p))| json!({"kind": k, "ordinal": i, "payload": p})).collect::<Vec<_>>(),
+            "completion": if self.complete.is_ok() { "complete" } else { "partial_or_failed" }, "diagnostic": self.complete.as_ref().err()})
+    }
+    fn has_text(&self) -> bool { self.rows.iter().any(|(k, _)| TEXT_OUTPUT_KINDS.contains(&k.as_str())) }
+    /// native_observations.stable_observation_digest (reference storage).
+    fn stable_digest(&self) -> String {
+        let mut s = self.supplied();
+        for r in s["payload"].as_array_mut().unwrap() {
+            if r["kind"] == "tree_sitter" { for n in r["payload"]["nodes"].as_array_mut().into_iter().flatten() { n.as_object_mut().map(|o| o.remove("native_id")); } }
+        }
+        sha(&dump(&s))
+    }
+}
+
+// ---------------------------------------------------------------- writer units and records
+
+struct Unit { key: String, kind: String, name: Option<String>, span: Option<(usize, usize)>, parent: Option<usize>, native: J }
+
+/// native_observations.writer_units + Kit.admission_units (source unit first).
+fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
+    let mut out = vec![Unit { key: "source".into(), kind: "source".into(), name: None, span: Some((0, raw.len())), parent: None, native: json!({"parser": PARSER}) }];
+    let mut seen_text = false;
+    for (seq, (kind, value)) in obs.rows.iter().enumerate() {
+        let base = out.len() - 1; // index within writer units (source excluded)
+        match kind.as_str() {
+            "tree_sitter" => for (i, node) in value["nodes"].as_array().into_iter().flatten().enumerate() {
+                out.push(Unit { key: format!("{seq}/node/{i}"), kind: node["kind"].as_str().unwrap_or("").into(), name: None,
+                    span: Some((node["start_byte"].as_u64().unwrap_or(0) as usize, node["end_byte"].as_u64().unwrap_or(0) as usize)),
+                    parent: node["parent"].as_u64().map(|p| base + p as usize), native: node.clone() });
+            },
+            "office_xml" => {
+                let idx: HashMap<String, usize> = value["nodes"].as_array().into_iter().flatten().enumerate().map(|(i, n)| (n["id"].to_string(), base + i)).collect();
+                for node in value["nodes"].as_array().into_iter().flatten() {
+                    out.push(Unit { key: format!("{seq}/xml/{}", node["id"]), kind: "office_xml_node".into(),
+                        name: node["tag"].as_str().filter(|s| !s.is_empty()).map(str::to_string), span: None,
+                        parent: idx.get(&node["parent"].to_string()).copied(), native: node.clone() });
+                }
+            }
+            "markdown" => {
+                // Byte coordinates only while no transcoded text output precedes this event.
+                let span = if seen_text { None } else { value["range"].as_array().map(|r| (r[0].as_u64().unwrap_or(0) as usize, r[1].as_u64().unwrap_or(0) as usize)) };
+                let name = value["event"].as_object().and_then(|e| e.get("Text")).and_then(|t| t.as_str()).map(str::to_string);
+                out.push(Unit { key: format!("{seq}/event"), kind: "markdown_event".into(), name, span, parent: None, native: value.clone() });
+            }
+            _ => out.push(Unit { key: format!("{seq}/output"), kind: kind.clone(), name: None, span: None, parent: None, native: value.clone() }),
+        }
+        if kind == "text" { seen_text = true }
+    }
+    // Native Tree-sitter field 'name' identifies the named node: read its source bytes.
+    for i in 1..out.len() {
+        if out[i].native.get("field").and_then(|f| f.as_str()) == Some("name") {
+            if let (Some(p), Some((a, b))) = (out[i].parent, out[i].span) {
+                if b <= raw.len() && a <= b { out[p + 1].name = Some(String::from_utf8_lossy(&raw[a..b]).into_owned()) }
+            }
+        }
+    }
+    out
+}
+
+/// Byte -> character offsets for span boundaries (only safe boundaries are mapped).
+fn char_map(raw: &[u8], boundaries: &HashSet<usize>) -> HashMap<usize, usize> {
+    if raw.is_ascii() { return boundaries.iter().map(|b| (*b, *b)).collect() }
+    let mut out = HashMap::new();
+    if let Ok(s) = std::str::from_utf8(raw) {
+        let mut sorted_b: Vec<usize> = boundaries.iter().copied().filter(|b| *b <= raw.len()).collect();
+        sorted_b.sort();
+        let (mut pos, mut chars) = (0usize, 0usize);
+        for b in sorted_b {
+            if !s.is_char_boundary(b) { continue }
+            chars += s[pos..b].chars().count(); pos = b;
+            out.insert(b, chars);
+        }
+    } else {
+        // Malformed bytes: replacement-decoded prefix length; verified against the text below.
+        for b in boundaries.iter().filter(|b| **b <= raw.len()) { out.insert(*b, String::from_utf8_lossy(&raw[..*b]).chars().count()); }
+    }
+    out
+}
+
+struct Item { id: String, kind: String, unit: String, span: Option<(usize, usize)>, chars: Option<(usize, usize)>, name: Option<String>, name_ref: bool,
+    lexical: Option<String>, span_hash: Option<String>, author: String, machine: String, logical: String, has_link: bool, native: J }
+
+fn stable_unit(v: &J) -> J { match v { J::Object(m) if m.contains_key("native_id") => { let mut m = m.clone(); m.remove("native_id"); J::Object(m) } x => x.clone() } }
+
+/// Kit.make_records + the touch-0 evolution hashes + pack() column mapping.
+fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: bool) -> (Vec<Item>, Vec<J>) {
+    let us = units(obs, raw);
+    let text_bytes = obs.has_text();
+    let ids: Vec<String> = us.iter().map(|u| identity(authority, key, version, &u.kind, &u.key)).collect();
+    let bounds: HashSet<usize> = us.iter().filter_map(|u| u.span).flat_map(|(a, b)| [a, b]).collect();
+    let cmap = char_map(raw, &bounds);
+    let full: Vec<char> = if text_bytes { String::from_utf8_lossy(raw).chars().collect() } else { vec![] };
+    let machine = sha("[]");
+    let mut items = vec![];
+    for (i, u) in us.iter().enumerate() {
+        let body = u.span.and_then(|(a, b)| raw.get(a..b));
+        // SDF common-record: unknown values are never invented. No text output or no byte span
+        // means lexical is absent (NULL); an empty span of text is genuinely empty text ("").
+        let lex: Option<String> = match body { Some(b) if text_bytes => Some(String::from_utf8_lossy(b).into_owned()), _ => None };
+        let author = sha(&dump(&json!({"kind": u.kind, "values": {"name": u.name, "lexical": lex}, "native": stable_unit(&u.native)})));
+        let logical = sha(&dump(&json!([author, machine])));
+        // Character span into the stored source text: only for ingest storage (sourceText kept once).
+        let chars = if reference || lex.as_deref().map_or(true, str::is_empty) { None } else {
+            u.span.and_then(|(a, b)| Some((*cmap.get(&a)?, *cmap.get(&b)?)))
+                .filter(|(a, b)| a <= b && *b <= full.len() && Some(full[*a..*b].iter().collect::<String>()) == lex)
+        };
+        let name_ref = chars.is_some() && u.name.is_some() && u.name == lex;
+        let start = u.native.get("event").and_then(|e| e.get("Start"));
+        items.push(Item { id: ids[i].clone(), kind: u.kind.clone(), unit: u.key.clone(), span: u.span, chars,
+            name: if name_ref { None } else { u.name.clone() }, name_ref,
+            // §3.1: the value is recorded once — as a span into stored text, or literally.
+            lexical: if chars.is_some() { None } else { lex },
+            span_hash: body.map(sha_hex), author, machine: machine.clone(), logical,
+            has_link: start.map_or(false, |s| s.get("Link").is_some()), native: u.native.clone() });
+    }
+    let mut edges = vec![];
+    for (i, u) in us.iter().enumerate().skip(1) {
+        let p = u.parent.map_or(0, |x| x + 1);
+        edges.push(json!({"subject": ids[p], "target": ids[i], "predicate": "contains", "origin": "native-parser", "qualification": "observed",
+            "evidence": {"source_version": version, "child_key": u.key}, "order": i}));
+    }
+    (items, edges)
+}
+
+// ---------------------------------------------------------------- native writes
+
+fn s(v: &str) -> Value { Value::String(v.into()) }
+fn opt_s(v: Option<&str>) -> Value { v.map(s).unwrap_or(Value::Null(T::String)) }
+fn opt_i(v: Option<usize>) -> Value { v.map(|x| Value::Int64(x as i64)).unwrap_or(Value::Null(T::Int64)) }
+
+struct Tx<'a> { c: Connection<'a> }
+impl<'a> Tx<'a> {
+    fn begin(db: &'a Db) -> Result<Self, String> {
+        let c = db.connection()?;
+        c.query("BEGIN TRANSACTION").map_err(|e| e.to_string())?;
+        Ok(Tx { c })
+    }
+    fn q(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> {
+        let rows = if params.is_empty() { self.c.query(query).map_err(|e| e.to_string())? } else {
+            let mut p = self.c.prepare(query).map_err(|e| e.to_string())?;
+            self.c.execute(&mut p, params).map_err(|e| e.to_string())?
+        };
+        rows.map(|r| r.map(|r| r.iter().map(crate::values::to_json).collect()).map_err(|e| e.to_string())).collect()
+    }
+    fn commit(self) -> Result<(), String> { self.c.query("COMMIT").map(|_| ()).map_err(|e| e.to_string()) }
+}
+impl Drop for Tx<'_> { fn drop(&mut self) { let _ = self.c.query("ROLLBACK"); } }
+
+/// Kit.store_observations for one source (ingest: native-typed-v1; reference: external-reference-v1).
+fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>) -> Result<(), String> {
+    tx.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c", vec![("id", s(id))])?;
+    tx.q("MATCH (n:JNative) WHERE n.id=$id DELETE n", vec![("id", s(id))])?;
+    let (meta, text) = if let Some(url) = reference {
+        (json!({"storage": "external-reference-v1", "url": url, "parser": PARSER, "stable_sha256": obs.stable_digest()}), None)
+    } else {
+        let text = if obs.has_text() { Some(String::from_utf8_lossy(raw).into_owned()) } else { None };
+        let mut supplied = obs.supplied();
+        let digest = sha(&dump(&supplied));
+        // Tree-sitter nodes with the exact pinned field set move to typed chunk columns.
+        let keys = tree_keys();
+        let mut trees: Vec<(usize, Vec<J>)> = vec![];
+        for r in supplied["payload"].as_array_mut().unwrap() {
+            let ordinal = r["ordinal"].as_u64().unwrap() as usize;
+            let is_tree = r["kind"] == "tree_sitter";
+            let v = &mut r["payload"];
+            let movable = is_tree && v.as_object().map_or(false, |o| o.len() == 2 && o.contains_key("nodes") && o.contains_key("ranges"))
+                && v["nodes"].as_array().map_or(false, |ns| ns.iter().all(|n| n.as_object().map_or(false, |o| o.len() == keys.len() && o.keys().all(|k| keys.contains(k.as_str())))));
+            if movable { trees.push((ordinal, std::mem::take(v["nodes"].as_array_mut().unwrap()))) }
+        }
+        let src = text.clone().map(SourceText::new);
+        let values = encode(&supplied, src.as_ref());
+        // Set-based native writes: one UNWIND per batch of chunk rows.
+        let payload_chunks: Vec<Value> = values.chunks(CHUNK_ROWS).enumerate().map(|(n, part)| Value::Struct(vec![
+            ("id".into(), s(&format!("{id}:{n}"))), ("n".into(), Value::Int64(n as i64)), ("p".into(), value_list(part.to_vec()))])).collect();
+        let mut n = payload_chunks.len();
+        let pt = T::Struct { fields: vec![("id".into(), T::String), ("n".into(), T::Int64), ("p".into(), T::List { child_type: Box::new(value_type()) })] };
+        for part in payload_chunks.chunks(64) {
+            tx.q("UNWIND $rows AS r CREATE (c:JNativeChunk {id:r.id, observationId:$o, ordinal:r.n, payload:r.p})", vec![("rows", Value::List(pt.clone(), part.to_vec())), ("o", s(id))])?;
+        }
+        let payload_parts = n;
+        let mut tree_chunks = vec![];
+        for (ordinal, nodes) in &trees {
+            for part in nodes.chunks(CHUNK_ROWS) {
+                let structs = part.iter().map(tree_struct).collect::<Result<Vec<_>, _>>()?;
+                tree_chunks.push(Value::Struct(vec![("id".into(), s(&format!("{id}:{n}"))), ("n".into(), Value::Int64(n as i64)), ("t".into(), Value::Int64(*ordinal as i64)),
+                    ("tn".into(), Value::List(T::Struct { fields: tree_fields() }, structs))]));
+                n += 1;
+            }
+        }
+        let tt = T::Struct { fields: vec![("id".into(), T::String), ("n".into(), T::Int64), ("t".into(), T::Int64), ("tn".into(), T::List { child_type: Box::new(T::Struct { fields: tree_fields() }) })] };
+        for part in tree_chunks.chunks(8) {
+            tx.q("UNWIND $rows AS r CREATE (c:JNativeChunk {id:r.id, observationId:$o, ordinal:r.n, treeOrdinal:r.t, treeNodes:r.tn})", vec![("rows", Value::List(tt.clone(), part.to_vec())), ("o", s(id))])?;
+        }
+        let _ = payload_parts;
+        (json!({"storage": "native-typed-v1", "sha256": digest, "count": n}), text)
+    };
+    tx.q("CREATE (n:JNative {id:$id, sourceKey:$k, version:$v, payload:$p, sourceText:$t})",
+        vec![("id", s(id)), ("k", s(key)), ("v", s(version)), ("p", value_list(encode(&meta, None))), ("t", opt_s(text.as_deref()))])?;
+    Ok(())
+}
+
+fn item_type() -> T {
+    let st = |n: &str| (n.to_string(), T::String);
+    let i64t = |n: &str| (n.to_string(), T::Int64);
+    let bt = |n: &str| (n.to_string(), T::Bool);
+    T::Struct { fields: vec![st("id"), st("sourceKey"), st("version"), bt("active"), st("kind"), st("unitKey"), i64t("startByte"), i64t("endByte"),
+        i64t("startChar"), i64t("endChar"), bt("nameFromSpan"), st("locationUnit"), st("name"), st("lexical"), st("nativeId"), st("spanHash"),
+        st("authorHash"), st("machineHash"), st("logicalHash"), ("touch".into(), T::Int32), bt("hasLink")] }
+}
+fn item_value(r: &Item, key: &str, version: &str, native_id: &str) -> Value {
+    let f = |n: &str, v: Value| (n.to_string(), v);
+    Value::Struct(vec![f("id", s(&r.id)), f("sourceKey", s(key)), f("version", s(version)), f("active", Value::Bool(true)), f("kind", s(&r.kind)),
+        f("unitKey", s(&r.unit)), f("startByte", opt_i(r.span.map(|x| x.0))), f("endByte", opt_i(r.span.map(|x| x.1))),
+        f("startChar", opt_i(r.chars.map(|x| x.0))), f("endChar", opt_i(r.chars.map(|x| x.1))), f("nameFromSpan", Value::Bool(r.name_ref)),
+        f("locationUnit", s("utf8-byte")), f("name", opt_s(r.name.as_deref())), f("lexical", opt_s(r.lexical.as_deref())), f("nativeId", s(native_id)),
+        f("spanHash", opt_s(r.span_hash.as_deref())), f("authorHash", s(&r.author)), f("machineHash", s(&r.machine)), f("logicalHash", s(&r.logical)),
+        f("touch", Value::Int32(0)), f("hasLink", Value::Bool(r.has_link))])
+}
+const ITEM_FIELDS: &str = "id,sourceKey,version,active,kind,unitKey,startByte,endByte,startChar,endChar,nameFromSpan,locationUnit,name,lexical,nativeId,spanHash,authorHash,machineHash,logicalHash,touch,hasLink";
+
+/// compact_record.pack_edge column values for a native-parser edge.
+fn edge_value(e: &J) -> Value {
+    let f = |n: &str, v: Value| (n.to_string(), v);
+    Value::Struct(vec![f("s", s(e["subject"].as_str().unwrap())), f("t", s(e["target"].as_str().unwrap())), f("k", s(&sha(&dump(e)))),
+        f("p", s(e["predicate"].as_str().unwrap())), f("o", s(e["origin"].as_str().unwrap())), f("q", s(e["qualification"].as_str().unwrap())),
+        f("n", e["order"].as_i64().map(Value::Int64).unwrap_or(Value::Null(T::Int64))),
+        f("c", opt_s(e["evidence"]["child_key"].as_str())), f("v", opt_s(e["evidence"]["source_version"].as_str()))])
+}
+fn edge_type() -> T {
+    T::Struct { fields: ["s", "t", "k", "p", "o", "q"].iter().map(|n| (n.to_string(), T::String))
+        .chain([("n".to_string(), T::Int64), ("c".to_string(), T::String), ("v".to_string(), T::String)]).collect() }
+}
+fn write_edges(tx: &Tx, edges: &[J]) -> Result<(), String> {
+    for part in edges.chunks(BATCH) {
+        tx.q("UNWIND $rows AS r MATCH (a:JItem {id:r.s}),(b:JItem {id:r.t}) CREATE (a)-[:JEdge {edgeKey:r.k,predicate:r.p,origin:r.o,qualification:r.q,ordinal:r.n,childKey:r.c,sourceVersion:r.v}]->(b)",
+            vec![("rows", Value::List(edge_type(), part.iter().map(edge_value).collect()))])?;
+    }
+    Ok(())
+}
+
+/// One source: emit its observation and write its touch-0 KPs in one native transaction.
+fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>) -> Result<J, String> {
+    let version = format!("sha256:{}", sha_hex(raw));
+    let receipt = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count", vec![("k", s(key))])?;
+    let count = db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v AND n.active=true RETURN count(n)", vec![("k", s(key)), ("v", s(&version))])?;
+    let count = count.first().and_then(|r| r[0].as_i64()).unwrap_or(0);
+    if receipt.first().map_or(false, |r| r[0].as_str() == Some(version.as_str()) && r[1].as_i64() == Some(count)) && count > 0 {
+        return Ok(json!({"key": key, "status": "unchanged", "count": count}));
+    }
+    let obs = parse(key, raw)?;
+    let native_id = identity(&db.authority, key, &version, "native", "source");
+    let tx = Tx::begin(db)?;
+    store_observation(&tx, &native_id, key, &version, raw, &obs, reference)?;
+    if let Err(e) = &obs.complete {
+        // The observation prefix stays recorded; no KP is admitted from an incomplete parse.
+        tx.commit()?;
+        return Ok(json!({"key": key, "status": "failed", "error": format!("universal extraction incomplete: {e}")}));
+    }
+    let (items, edges) = records(&db.authority, key, &version, raw, &obs, reference.is_some());
+    let existing: HashMap<String, bool> = tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k RETURN n.id,n.touch IS NOT NULL", vec![("k", s(key))])?
+        .into_iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), r[1].as_bool() == Some(true))).collect();
+    tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k SET n.active=false", vec![("k", s(key))])?;
+    let fresh: Vec<&Item> = items.iter().filter(|r| !existing.get(&r.id).copied().unwrap_or(false)).collect();
+    let new_rows: Vec<Value> = fresh.iter().filter(|r| !existing.contains_key(&r.id)).map(|r| item_value(r, key, &version, &native_id)).collect();
+    let legacy_rows: Vec<Value> = fresh.iter().filter(|r| existing.contains_key(&r.id)).map(|r| item_value(r, key, &version, &native_id)).collect();
+    let create = format!("UNWIND $rows AS r CREATE (n:JItem {{{}}})", ITEM_FIELDS.split(',').map(|f| format!("{f}:r.{f}")).collect::<Vec<_>>().join(","));
+    for part in new_rows.chunks(BATCH) { tx.q(&create, vec![("rows", Value::List(item_type(), part.to_vec()))])?; }
+    // Interrupted skeletons (no touch) are completed in place; enriched records are kept.
+    let update = format!("UNWIND $rows AS r MATCH (n:JItem {{id:r.id}}) SET {}", ITEM_FIELDS.split(',').skip(1).map(|f| format!("n.{f}=r.{f}")).collect::<Vec<_>>().join(","));
+    for part in legacy_rows.chunks(BATCH) { tx.q(&update, vec![("rows", Value::List(item_type(), part.to_vec()))])?; }
+    let fresh_ids: HashSet<&str> = fresh.iter().map(|r| r.id.as_str()).collect();
+    let new_edges: Vec<J> = edges.into_iter().filter(|e| fresh_ids.contains(e["subject"].as_str().unwrap()) || fresh_ids.contains(e["target"].as_str().unwrap())).collect();
+    write_edges(&tx, &new_edges)?;
+    let reactivate: Vec<Value> = items.iter().filter(|r| existing.contains_key(&r.id)).map(|r| s(&r.id)).collect();
+    if !reactivate.is_empty() { tx.q("MATCH (n:JItem) WHERE n.id IN $ids SET n.active=true", vec![("ids", Value::List(T::String, reactivate))])?; }
+    tx.q("MERGE (r:JReceipt {sourceKey:$k}) SET r.version=$v,r.count=$n", vec![("k", s(key)), ("v", s(&version)), ("n", Value::Int64(items.len() as i64))])?;
+    tx.commit()?;
+    Ok(json!({"key": key, "status": "admitted", "count": items.len()}))
+}
+
+// ---------------------------------------------------------------- observed cross-source links
+
+/// Kit.observed_link: a relative Markdown link to an admitted local source.
+fn link_target(root: &Path, key: &str, href: &str) -> Option<String> {
+    if href.is_empty() || href.contains("://") || href.starts_with('#') { return None }
+    let rel = Path::new(key).parent().unwrap_or(Path::new("")).join(href.split('#').next().unwrap_or(""));
+    let p = normalize(&root.join(rel));
+    p.strip_prefix(root).ok().map(|x| x.to_string_lossy().replace('\\', "/"))
+}
+fn normalize(p: &Path) -> PathBuf {
+    let p = p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+    let mut out = PathBuf::new();
+    for c in p.components() { match c { std::path::Component::ParentDir => { out.pop(); } std::path::Component::CurDir => {} x => out.push(x) } }
+    out
+}
+
+/// Kit.link_sources restricted to the sources admitted by this request; targets are resolved
+/// against recorded receipts (no re-reading or hashing of unrelated originals, spec §3.5).
+fn link_admitted(db: &Db, root: &Path, keys: &[String]) -> Result<usize, String> {
+    if keys.is_empty() { return Ok(0) }
+    let roots: HashMap<String, String> = db.q("MATCH (r:JReceipt) RETURN r.sourceKey,r.version", vec![])?.into_iter()
+        .filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string())))
+        .filter(|(k, _)| !k.starts_with("remote/"))
+        .map(|(k, v)| { let id = identity(&db.authority, &k, &v, "source", "source"); (k, id) }).collect();
+    let rows = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.hasLink=true AND n.sourceKey IN $keys RETURN n.id,n.sourceKey,n.version,n.unitKey,s.sourceText",
+        vec![("keys", Value::List(T::String, keys.iter().map(|k| s(k)).collect()))])?;
+    let mut edges = vec![]; let mut updates = vec![];
+    for r in rows {
+        let (id, key, version, unit) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""), r[2].as_str().unwrap_or(""), r[3].as_str().unwrap_or(""));
+        // The event's native dest_url, read from the recorded observation chunk rows.
+        let seq: usize = match unit.split('/').next().and_then(|x| x.parse().ok()) { Some(x) => x, None => continue };
+        let Some(href) = recorded_link(db, key, version, seq, r[4].as_str())? else { continue };
+        let Some(target_key) = link_target(root, key, &href) else { continue };
+        let Some(target) = roots.get(&target_key) else { continue };
+        let e = json!({"subject": id, "target": target, "predicate": "links_to", "origin": "native-parser", "qualification": "observed",
+            "evidence": {"href": href, "source_version": version}});
+        let k = sha(&dump(&e));
+        let ext = json!({"proximity": {"status": "unknown"}, "findings": [], "relation_keys": [k]});
+        updates.push((id.to_string(), ext));
+        edges.push(e);
+    }
+    if edges.is_empty() { return Ok(0) }
+    let tx = Tx::begin(db)?;
+    let ut = T::Struct { fields: vec![("id".into(), T::String), ("r".into(), T::List { child_type: Box::new(value_type()) })] };
+    let urows: Vec<Value> = updates.iter().map(|(id, ext)| Value::Struct(vec![("id".into(), s(id)), ("r".into(), value_list(encode(ext, None)))])).collect();
+    for part in urows.chunks(BATCH) { tx.q("UNWIND $rows AS x MATCH (n:JItem {id:x.id}) SET n.record=x.r", vec![("rows", Value::List(ut.clone(), part.to_vec()))])?; }
+    let et = T::Struct { fields: vec![("s".into(), T::String), ("t".into(), T::String), ("k".into(), T::String), ("v".into(), T::String), ("d".into(), T::List { child_type: Box::new(value_type()) })] };
+    let erows: Vec<Value> = edges.iter().map(|e| Value::Struct(vec![("s".into(), s(e["subject"].as_str().unwrap())), ("t".into(), s(e["target"].as_str().unwrap())),
+        ("k".into(), s(&sha(&dump(e)))), ("v".into(), s(e["evidence"]["source_version"].as_str().unwrap())),
+        ("d".into(), value_list(encode(&json!({"evidence": {"href": e["evidence"]["href"]}}), None)))])).collect();
+    for part in erows.chunks(BATCH) {
+        tx.q("UNWIND $rows AS x MATCH (a:JItem {id:x.s}),(b:JItem {id:x.t}) MERGE (a)-[e:JEdge {edgeKey:x.k}]->(b) SET e.predicate='links_to',e.origin='native-parser',e.qualification='observed',e.sourceVersion=x.v,e.data=x.d",
+            vec![("rows", Value::List(et.clone(), part.to_vec()))])?;
+    }
+    tx.commit()?;
+    Ok(edges.len())
+}
+
+/// dest_url of the Markdown Link Start event at payload ordinal `seq`, from the stored observation.
+fn recorded_link(db: &Db, key: &str, version: &str, seq: usize, text: Option<&str>) -> Result<Option<String>, String> {
+    let oid = identity(&db.authority, key, version, "native", "source");
+    let parts = db.q("MATCH (c:JNativeChunk) WHERE c.observationId=$o AND c.payload IS NOT NULL RETURN c.payload ORDER BY c.ordinal", vec![("o", s(&oid))])?;
+    let rows: Vec<J> = parts.into_iter().flat_map(|r| r[0].as_array().cloned().unwrap_or_default()).collect();
+    let obs = crate::values::decode(&J::Array(rows), text).map_err(str::to_string)?;
+    Ok(obs["payload"][seq]["payload"]["event"]["Start"]["Link"]["dest_url"].as_str().map(str::to_string))
+}
+
+// ---------------------------------------------------------------- public operation
+
+fn bound_root(db: &Db) -> Result<PathBuf, Fault> {
+    let scope = db.config("scope").map_err(|e| fault("native_error", e))?.ok_or_else(|| fault("invalid_scope", "Database has no native scope binding"))?;
+    PathBuf::from(scope["root"].as_str().ok_or_else(|| fault("invalid_scope", "Scope binding lacks a root"))?).canonicalize().map_err(|_| fault("source_inaccessible", "Bound source root is unavailable"))
+}
+
+/// Kit.files: regular files below a selection, sorted, no symlinks, no .git.
+fn files(root: &Path, p: &Path) -> Vec<PathBuf> {
+    if p.is_file() { return vec![p.to_path_buf()] }
+    let mut out = vec![];
+    let mut stack = vec![p.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+            let path = e.path();
+            let Ok(ft) = e.file_type() else { continue };
+            if ft.is_symlink() { continue }
+            if path.strip_prefix(root).map_or(true, |r| r.components().any(|c| c.as_os_str() == ".git")) { continue }
+            if ft.is_dir() { stack.push(path) } else if ft.is_file() { out.push(path) }
+        }
+    }
+    out.sort();
+    out
+}
+
+fn active_count(db: &Db, keys: &[String], dirs: &[String]) -> Result<HashSet<String>, String> {
+    if keys.iter().any(|k| k == ".") { return Ok(db.q("MATCH (n:JItem) WHERE n.active=true RETURN n.id", vec![])?.into_iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect()) }
+    let mut out = HashSet::new();
+    for r in db.q("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey IN $k RETURN n.id", vec![("k", Value::List(T::String, keys.iter().map(|k| s(k)).collect()))])? { out.extend(r[0].as_str().map(str::to_string)) }
+    for d in dirs { for r in db.q("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey STARTS WITH $p RETURN n.id", vec![("p", s(&format!("{d}/")))])? { out.extend(r[0].as_str().map(str::to_string)) } }
+    Ok(out)
+}
+
+/// scan_ladybug for local sources (Touch 0 admission).
+pub fn scan(db: &Db, a: &J) -> Done {
+    let selections: Vec<String> = a["sources"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_else(|| vec![".".into()]);
+    if selections.iter().any(|x| x.contains("://") && !x.starts_with("file:")) || selections.iter().any(|x| x.starts_with("dropbox:")) {
+        return Err(unsupported("remote source admission is not yet available in the Rust runtime; local sources only"));
+    }
+    if a["source_mode"] == "reference" { return Err(fault("invalid_input", "Reference mode requires explicit remote sources")) }
+    let root = bound_root(db)?;
+    let (mut keys, mut dirs) = (vec![], vec![]);
+    for sel in &selections {
+        let sel = sel.strip_prefix("file://").unwrap_or(sel);
+        let p = if Path::new(sel).is_absolute() { PathBuf::from(sel) } else { root.join(sel) };
+        let p = p.canonicalize().map_err(|_| fault("source_inaccessible", "Selected source is absent"))?;
+        let rel = p.strip_prefix(&root).map_err(|_| fault("invalid_scope", "Source escapes bound project"))?;
+        let key = if rel.as_os_str().is_empty() { ".".to_string() } else { rel.to_string_lossy().replace('\\', "/") };
+        if keys.contains(&key) { return Err(fault("invalid_input", "Duplicate source locator")) }
+        if p.is_dir() && key != "." { dirs.push(key.clone()) }
+        keys.push(key);
+    }
+    if keys.iter().any(|k| dirs.iter().any(|d| d != k && (k.starts_with(&format!("{d}/")) || d == "."))) || (keys.len() > 1 && keys.iter().any(|k| k == ".")) {
+        return Err(fault("invalid_input", "Overlapping source selections"));
+    }
+    let before = active_count(db, &keys, &dirs).map_err(|e| fault("native_error", e))?;
+    let mut rows = vec![];
+    let mut admitted_keys = vec![];
+    for key in &keys {
+        let sel = if key == "." { root.clone() } else { root.join(key) };
+        for p in files(&root, &sel) {
+            let k = p.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
+            let r = match std::fs::read(&p) {
+                Ok(raw) => admit_one(db, &k, &raw, None).unwrap_or_else(|e| json!({"key": k, "status": "failed", "error": e})),
+                Err(e) => json!({"key": k, "status": "failed", "error": e.to_string()}),
+            };
+            if r["status"] == "admitted" { admitted_keys.push(k.clone()) }
+            rows.push(r);
+        }
+    }
+    let links = link_admitted(db, &root, &admitted_keys).map_err(|e| fault("native_error", e))?;
+    let after = active_count(db, &keys, &dirs).map_err(|e| fault("native_error", e))?;
+    let failures: Vec<J> = rows.iter().filter(|r| r["status"] == "failed").cloned().collect();
+    let admitted: i64 = rows.iter().filter(|r| r["status"] == "admitted").map(|r| r["count"].as_i64().unwrap_or(0)).sum();
+    let emitted = rows.iter().filter(|r| r["status"] == "admitted").count();
+    let removed = before.difference(&after).count();
+    let mut receipt = Map::new();
+    for (k, v) in [("emitted", json!(emitted)), ("admitted", json!(admitted)), ("sources_completed", json!(rows.len() - failures.len())),
+        ("failures", json!(failures)), ("sources", json!(rows)), ("changed", json!(emitted)),
+        ("unchanged", json!(rows.iter().filter(|r| r["status"] == "unchanged").count())), ("removed", json!(removed)),
+        ("completion", json!(failures.is_empty())), ("observed_links", json!(links))] { receipt.insert(k.into(), v); }
+    let outcome = if !failures.is_empty() { "partial" } else if admitted == 0 && removed == 0 { "no_op" } else { "completed" };
+    Ok((outcome, json!({"receipt": receipt})))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn dump_matches_python_canonical_json() {
+        // json.dumps({"b":1,"a":["é","\n"]}, ensure_ascii=False, sort_keys=True, separators=(',',':'))
+        assert_eq!(dump(&json!({"b": 1, "a": ["é", "\n"]})), "{\"a\":[\"é\",\"\\n\"],\"b\":1}");
+    }
+
+    const VALUE_DDL: &str = "STRUCT(parent INT64, field STRING, tag STRING, owner INT64, text STRING, integer INT64, real DOUBLE, flag BOOL)[]";
+    /// Exact Kit.__init__ DDL (compact_record.DDL/EDGE_DDL, native_bulk NATIVE/CHUNK DDL, Kit tables + ALTERs).
+    fn create_schema(c: &Connection, authority: &str, root: &str) {
+        let tree = format!("STRUCT({})[]", TREE_STR.iter().map(|n| format!("{n} STRING")).chain(TREE_U64.iter().map(|n| format!("{n} UINT64")))
+            .chain(TREE_BOOL.iter().map(|n| format!("{n} BOOL"))).chain(TREE_PTS.iter().map(|n| format!("{n} UINT64[]"))).collect::<Vec<_>>().join(","));
+        let item = "id STRING PRIMARY KEY,sourceKey STRING,version STRING,active BOOL,kind STRING,unitKey STRING,startByte INT64,endByte INT64,startChar INT64,endChar INT64,nameFromSpan BOOL,locationUnit STRING,name STRING,lexical STRING,nativeId STRING,spanHash STRING,authorHash STRING,machineHash STRING,logicalHash STRING,touch INT32,hasLink BOOL";
+        for q in [
+            format!("CREATE NODE TABLE IF NOT EXISTS JNative(id STRING PRIMARY KEY, sourceKey STRING, version STRING, payload {VALUE_DDL}, sourceText STRING)"),
+            format!("CREATE NODE TABLE IF NOT EXISTS JNativeChunk(id STRING PRIMARY KEY, observationId STRING, ordinal INT64, payload {VALUE_DDL}, treeOrdinal INT64, treeNodes {tree})"),
+            format!("CREATE NODE TABLE IF NOT EXISTS JItem({item},record {VALUE_DDL},searchable STRING, vec FLOAT[512])"),
+            format!("CREATE REL TABLE IF NOT EXISTS JEdge(FROM JItem TO JItem,edgeKey STRING,predicate STRING,origin STRING,qualification STRING,ordinal INT64,childKey STRING,sourceVersion STRING,data {VALUE_DDL})"),
+            "CREATE NODE TABLE IF NOT EXISTS JReceipt(sourceKey STRING PRIMARY KEY, version STRING, count INT64)".into(),
+            format!("CREATE NODE TABLE IF NOT EXISTS JUse(id STRING PRIMARY KEY, item STRING, cue STRING, day STRING, anchor {VALUE_DDL})"),
+            format!("CREATE NODE TABLE IF NOT EXISTS JRetainedFinding(operationId STRING PRIMARY KEY, item STRING, version STRING, finding {VALUE_DDL})"),
+            format!("CREATE NODE TABLE IF NOT EXISTS JConfig(id STRING PRIMARY KEY, value {VALUE_DDL})"),
+            "ALTER TABLE JItem ADD deterministicAssessment STRING".into(), "ALTER TABLE JItem ADD ngramVec FLOAT[512]".into(),
+            "ALTER TABLE JItem ADD semanticVec FLOAT[256]".into(), "ALTER TABLE JItem ADD candidateInput STRING".into(), "ALTER TABLE JItem ADD semanticSpace STRING".into(),
+        ] { c.query(&q).unwrap(); }
+        let mut p = c.prepare("CREATE (n:JConfig {id:'scope', value:$v})").unwrap();
+        c.execute(&mut p, vec![("v", value_list(encode(&json!({"authority": authority, "root": root, "native_layout": "universal-0.23.1-typed-v3"}), None)))]).unwrap();
+    }
+
+    /// Real admission into a fresh disposable database. Run with JITK_ADMIT_TEST_DIR=<empty dir>;
+    /// the database is left at <dir>/db/admit.lbdb for the MCP wire check.
+    #[test]
+    fn admit_local_fixtures() {
+        let Ok(dir) = std::env::var("JITK_ADMIT_TEST_DIR") else { eprintln!("JITK_ADMIT_TEST_DIR unset: admission run not requested"); return };
+        let dir = PathBuf::from(dir);
+        let root = dir.join("originals"); std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir_all(dir.join("db")).unwrap();
+        std::fs::write(root.join("guide.md"), "# Résumé guide\n\nSee [the tool](tool.py) and `code`.\n\n## Retrieval\n\nTemporal retrieval keeps names.\n").unwrap();
+        std::fs::write(root.join("tool.py"), "def temporal_window(days):\n    \"\"\"Return a window.\"\"\"\n    return days * 2\n\nclass Ranker:\n    pass\n").unwrap();
+        std::fs::write(root.join("lib.rs"), "/// Adds.\npub fn add_numbers(a: i32, b: i32) -> i32 { a + b }\n").unwrap();
+        std::fs::write(root.join("config.json"), "{\"name\": \"jitk\", \"limits\": [1, 2, 3]}\n").unwrap();
+        let path = dir.join("db/admit.lbdb");
+        {
+            let d = Database::new(&path, lbug::SystemConfig::default()).unwrap();
+            let c = Connection::new(&d).unwrap();
+            create_schema(&c, "admit-test", root.canonicalize().unwrap().to_str().unwrap());
+        }
+        let db = Db::open(&path, false, false).unwrap();
+        let t = std::time::Instant::now();
+        let (outcome, data) = scan(&db, &json!({"scope": {"project": "admit-test"}})).unwrap();
+        println!("SCAN {outcome} in {:?}: {}", t.elapsed(), serde_json::to_string(&data["receipt"]).unwrap());
+        assert_eq!(outcome, "completed");
+        let (again, d2) = scan(&db, &json!({"scope": {"project": "admit-test"}})).unwrap();
+        println!("RESCAN {again}: unchanged={}", d2["receipt"]["unchanged"]);
+        assert_eq!(again, "no_op");
+        for q in ["MATCH (n:JItem) RETURN n.sourceKey, count(n), sum(CASE WHEN n.name IS NOT NULL OR n.nameFromSpan THEN 1 ELSE 0 END), sum(CASE WHEN n.lexical IS NOT NULL OR n.startChar IS NOT NULL THEN 1 ELSE 0 END) ORDER BY n.sourceKey",
+                  "MATCH (n:JItem) WHERE NOT n.id =~ 'ukc:v1:[0-9a-f]{64}' RETURN count(n)",
+                  "MATCH (r:JReceipt) RETURN r.sourceKey, r.version, r.count ORDER BY r.sourceKey",
+                  "MATCH (n:JNative) RETURN n.sourceKey, size(n.sourceText) ORDER BY n.sourceKey",
+                  "MATCH ()-[e:JEdge]->() RETURN e.predicate, count(e)",
+                  "MATCH (a:JItem)-[e:JEdge {predicate:'links_to'}]->(b:JItem) RETURN a.sourceKey, b.sourceKey, b.kind",
+                  "MATCH (n:JItem) WHERE n.name IS NOT NULL OR n.nameFromSpan RETURN n.sourceKey, n.kind, coalesce(n.name, '<span>') LIMIT 12"] {
+            println!("Q {q}\n  {:?}", db.q(q, vec![]).unwrap());
+        }
+        // Integrity: stored observation decodes to the supplied digest (Kit.read_observation check).
+        for r in db.q("MATCH (n:JNative) RETURN n.id, n.payload, n.sourceText, n.sourceKey", vec![]).unwrap() {
+            let meta = crate::values::decode(&r[1], None).unwrap();
+            let parts = db.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id RETURN c.ordinal,c.payload,c.treeOrdinal,c.treeNodes ORDER BY c.ordinal", vec![("id", s(r[0].as_str().unwrap()))]).unwrap();
+            assert_eq!(parts.len() as u64, meta["count"].as_u64().unwrap());
+            let rows: Vec<J> = parts.iter().filter(|p| !p[1].is_null()).flat_map(|p| p[1].as_array().unwrap().clone()).collect();
+            let mut sup = crate::values::decode(&J::Array(rows), r[2].as_str()).unwrap();
+            for p in parts.iter().filter(|p| !p[2].is_null()) {
+                sup["payload"][p[2].as_u64().unwrap() as usize]["payload"]["nodes"].as_array_mut().unwrap().extend(p[3].as_array().unwrap().iter().cloned());
+            }
+            assert_eq!(sha(&dump(&sup)), meta["sha256"].as_str().unwrap(), "observation roundtrip {}", r[3]);
+        }
+        println!("ROUNDTRIP ok: every stored observation decodes to its recorded sha256");
+    }
+}

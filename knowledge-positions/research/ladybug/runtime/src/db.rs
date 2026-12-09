@@ -68,6 +68,14 @@ impl Db {
         Ok(conn)
     }
 
+    /// One native write transaction on a single connection (BEGIN TRANSACTION ... COMMIT).
+    /// A transaction dropped without a successful commit is rolled back.
+    pub fn begin(&self) -> Result<Tx<'_>, String> {
+        let c = self.connection()?;
+        c.query("BEGIN TRANSACTION").map_err(|e| e.to_string())?;
+        Ok(Tx { c, open: true })
+    }
+
     /// Decoded JConfig value by id.
     pub fn config(&self, id: &str) -> Result<Option<J>, String> {
         let rows = self.q("MATCH (c:JConfig {id:$id}) RETURN c.value", vec![("id", Value::String(id.into()))])?;
@@ -77,3 +85,25 @@ impl Db {
         }
     }
 }
+
+/// Single-connection write transaction from `Db::begin` (statements share one native transaction).
+pub struct Tx<'a> { c: Connection<'a>, open: bool }
+
+impl Tx<'_> {
+    /// Same contract as `Db::q`, inside this transaction.
+    pub fn q(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> {
+        let rows = if params.is_empty() { self.c.query(query).map_err(|e| e.to_string())? } else {
+            let mut p = self.c.prepare(query).map_err(|e| e.to_string())?;
+            self.c.execute(&mut p, params).map_err(|e| e.to_string())?
+        };
+        rows.map(|r| r.map(|r| r.iter().map(to_json).collect::<Vec<J>>()).map_err(|e| e.to_string())).collect()
+    }
+    /// Commit; only a successful commit stops the rollback on drop.
+    pub fn commit(mut self) -> Result<(), String> {
+        let r = self.c.query("COMMIT").map(|_| ()).map_err(|e| e.to_string());
+        if r.is_ok() { self.open = false }
+        r
+    }
+}
+
+impl Drop for Tx<'_> { fn drop(&mut self) { if self.open { let _ = self.c.query("ROLLBACK"); } } }

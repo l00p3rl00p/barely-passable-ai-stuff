@@ -47,16 +47,21 @@ def call(method, params=None):
 owner = start_owner()
 r = call("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "lifecycle", "version": "0"}})
 step("initialize", ok="result" in r, server=r.get("result", {}).get("serverInfo"))
-r = call("tools/call", {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}}})
+r = call("tools/call", {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}, "mode": "summary"}})
 step("status_before", ok="result" in r and not r["result"].get("isError"), reply=str(r)[:300])
 
 # Hold an idle client connection open on the owner (the gateway-style keepalive that blocked the old owner).
+# Authorized (token + database binding), so the owner admits it as in-flight work and the drain must
+# bound it; an unauthorized one is rejected at once and would not exercise the drain.
+token = open(db + ".mcp-token").read().strip()
+binding = r["result"]["structuredContent"]["data"]["database_binding"]
 held = socket.create_connection(("127.0.0.1", port))
-held.sendall(b"POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 100000\r\n\r\n{")  # incomplete request body
+held.sendall(("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer %s\r\nX-JITK-Database-Binding: %s\r\n"
+              "Accept: application/json, text/event-stream\r\nContent-Type: application/json\r\nContent-Length: 100000\r\n\r\n{" % (token, binding)).encode())  # incomplete body: held in flight
 t0 = time.monotonic(); owner.send_signal(signal.SIGTERM)
 # A new request arriving during the drain must be refused promptly, not left hanging until exit.
 time.sleep(1.0); t1 = time.monotonic()
-r = call("tools/call", {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}}})
+r = call("tools/call", {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}, "mode": "summary"}})
 mid_s = round(time.monotonic() - t1, 3)
 step("new_request_during_drain", refused=bool(r.get("error")), seconds=mid_s, prompt=mid_s < 2, error=r.get("error"))
 try: rc = owner.wait(timeout=30); exit_s = round(time.monotonic() - t0, 3)
@@ -64,11 +69,11 @@ except subprocess.TimeoutExpired: owner.kill(); rc, exit_s = None, None
 step("sigterm_with_open_connection", exit_code=rc, exit_seconds=exit_s, within_drain=exit_s is not None and exit_s <= 12)
 held.close()
 
-r = call("tools/call", {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}}})
+r = call("tools/call", {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}, "mode": "summary"}})
 step("call_while_owner_down", proxy_alive=proxy.poll() is None, error=r.get("error"))
 
 owner = start_owner()
-r = call("tools/call", {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}}})
+r = call("tools/call", {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}, "mode": "summary"}})
 step("call_after_restart", same_proxy_pid=proxy.pid, ok="result" in r and not r["result"].get("isError"), reply=str(r)[:300])
 
 owner.send_signal(signal.SIGTERM); owner.wait(timeout=30)
