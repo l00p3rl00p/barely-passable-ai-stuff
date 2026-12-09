@@ -366,7 +366,7 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     for sel in &selections {
         if sel.starts_with("remote/") || sel.contains("://") { return Err(crate::ops::unsupported("remote source rescan is not yet available in the Rust runtime; local sources only")) }
         let rel = match (&root, Path::new(sel).is_absolute()) {
-            (Some(r), true) => Path::new(sel).strip_prefix(r).map(|p| p.to_string_lossy().replace('\\', "/")).map_err(|_| fault("invalid_scope", "Source escapes bound project"))?,
+            (Some(r), true) => Path::new(sel).strip_prefix(r).map(|p| p.to_string_lossy().replace('\\', "/")).map_err(|_| fault("invalid_scope", format!("Source escapes bound project: {sel} is outside this database's source root {}; rescan selects admitted sources under that root", r.display())))?,
             _ => sel.trim_end_matches('/').to_string(),
         };
         let hit: Vec<&String> = receipts.iter().map(|x| &x.0).filter(|k| rel == "." || rel.is_empty() || **k == rel || k.starts_with(&format!("{rel}/"))).collect();
@@ -391,10 +391,22 @@ pub fn rescan(db: &Db, a: &J) -> Done {
             }
         }
     }
+    // A previously admitted local source that is no longer readable is reported, never silently
+    // skipped or erased: its recorded knowledge is retained (spec §4: a missing source is not missing
+    // knowledge; lifecycle.md:130: read failures remain visible) for maintenance or an explicit reset.
+    let seen: std::collections::HashSet<&str> = data["receipt"]["sources"].as_array().into_iter().flatten().filter_map(|r| r["key"].as_str()).collect();
+    let mut missing: Vec<String> = selected.iter().filter(|k| !k.starts_with("remote/") && !seen.contains(k.as_str()))
+        .filter(|k| root.as_ref().is_none_or(|r| !r.join(k.as_str()).is_file())).map(|k| k.to_string()).collect();
+    missing.sort(); missing.dedup();
+    for k in &missing {
+        unresolved.push(json!({"source_key": k, "status": "source_inaccessible", "records": "retained (not removed)",
+            "action": "Restore the file to re-verify it, or remove its knowledge deliberately with an explicit reset; search hits for it stay marked unverified and resolve reports source_inaccessible."}));
+    }
     let rc = data["receipt"].as_object_mut().ok_or_else(|| fault("native_error", "scan receipt missing"))?;
+    rc.insert("missing_sources".into(), json!(missing));
     rc.insert("unresolved_findings".into(), json!(unresolved));
     rc.insert("previously_admitted".into(), json!(before.len()));
-    let outcome = if !unresolved.is_empty() && outcome == "completed" { "partial" } else { outcome };
+    let outcome = if !unresolved.is_empty() && matches!(outcome, "completed" | "no_op") { "partial" } else { outcome };
     Ok((outcome, data))
 }
 

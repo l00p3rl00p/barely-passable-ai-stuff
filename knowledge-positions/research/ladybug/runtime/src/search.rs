@@ -338,7 +338,7 @@ pub fn search(db: &Db, a: &J) -> Done {
     let pagination = json!({"limit": limit, "returned": results.len(), "matching": matching,
         "matching_basis": "fused candidates within the stated candidate bounds", "has_more": matching > results.len(),
         "remaining": matching - results.len(), "next_cursor": null,
-        "continuation": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor"});
+        "continuation": if matching > results.len() { "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor" } else { "exhausted" }});
     let mut groups: Vec<J> = vec![];
     for r in &results {
         let key = r["source"]["key"].clone();

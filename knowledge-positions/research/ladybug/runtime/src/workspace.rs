@@ -111,6 +111,12 @@ impl Workspace {
 
     /// create_database: one new, empty, independently named database. Never overwrites, never
     /// changes the default or any active binding.
+    /// The existing managed directory a requested name collides with, as it is spelled on disk.
+    fn existing_name(&self, name: &str) -> String {
+        std::fs::read_dir(&self.dir).ok().and_then(|rd| rd.filter_map(|e| e.ok()).filter_map(|e| e.file_name().to_str().map(str::to_string))
+            .find(|n| n.eq_ignore_ascii_case(name))).unwrap_or_else(|| name.to_string())
+    }
+
     pub fn create(&self, a: &J) -> Done {
         if a["confirm"] != json!(true) { return Err(fault("confirmation_required", "create_database requires confirm:true")) }
         let name = a["name"].as_str().unwrap_or("");
@@ -138,7 +144,7 @@ impl Workspace {
                     }
                 }
             }
-            return Err(fault("duplicate_conflict", "a managed database with this name already exists; nothing changed"));
+            return Err(fault("duplicate_conflict", format!("a managed database named {} already exists (names match case-insensitively on this filesystem); nothing changed. Select it with scope.project, or choose another name", self.existing_name(name))));
         }
         if let Ok((_, l)) = self.list() {
             if l["receipt"]["databases"].as_array().into_iter().flatten().any(|r| r["authority"] == name) { return Err(fault("duplicate_conflict", "another managed database already records this authority; nothing changed")) }

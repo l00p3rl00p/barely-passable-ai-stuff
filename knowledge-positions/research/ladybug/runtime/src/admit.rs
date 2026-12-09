@@ -558,7 +558,7 @@ pub fn scan(db: &Db, a: &J) -> Done {
         let sel = sel.strip_prefix("file://").unwrap_or(sel);
         let p = if Path::new(sel).is_absolute() { PathBuf::from(sel) } else { root.join(sel) };
         let p = p.canonicalize().map_err(|_| fault("source_inaccessible", "Selected source is absent"))?;
-        let rel = p.strip_prefix(&root).map_err(|_| fault("invalid_scope", "Source escapes bound project"))?;
+        let rel = p.strip_prefix(&root).map_err(|_| fault("invalid_scope", format!("Source escapes bound project: {} is outside this database's source root {}. Place the file under that root, or create a database for its folder with native_create_database_ladybug {{name, root: <folder>, confirm: true}}", p.display(), root.display())))?;
         let key = if rel.as_os_str().is_empty() { ".".to_string() } else { rel.to_string_lossy().replace('\\', "/") };
         if keys.contains(&key) { return Err(fault("invalid_input", "Duplicate source locator")) }
         if p.is_dir() && key != "." { dirs.push(key.clone()) }
