@@ -330,7 +330,8 @@
     ],
     "request_id": "tools-enrich-1"
    },
-   "expect": "failed:duplicate_conflict"
+   "expect": "failed:operation_conflict",
+   "note": "the same request_id with a different payload is an operation_conflict (mcp-operations.md:13/:75), refused before enrich runs"
   },
   {
    "tool": "enrich_ladybug",
@@ -662,6 +663,40 @@
    },
    "expect": "failed:invalid_input",
    "note": "a genuine receipt for a different KP does not authorize reinforcing this one; nothing recorded"
+  },
+  {
+   "fs": "delete",
+   "path": "${ORIGINALS}/config.json",
+   "note": "local step: an admitted original disappears"
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "data.receipt.missing_sources == [\"config.json\"]",
+    "data.receipt.unresolved_findings ~ \"source_inaccessible\""
+   ],
+   "note": "N1: rescan reports a previously admitted source that is gone; its records are retained, not erased (spec §4; lifecycle.md:130)"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "query": "config.json",
+    "method": "structural"
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) >= 1"
+   ],
+   "note": "N1: the recorded knowledge of the missing source is still retrievable"
   }
  ]
 }

@@ -275,7 +275,10 @@
     },
     "id": "${13:data.results.0.id}"
    },
-   "expect": "failed:invalid_scope"
+   "expect": "failed:invalid_scope",
+   "assert": [
+    "data.database == null"
+   ]
   },
   {
    "tool": "export_okf_ladybug",
@@ -567,7 +570,12 @@
      "query": "tool.py"
     }
    },
-   "expect": "unsupported:unsupported_operation"
+   "expect": "failed:invalid_input",
+   "assert": [
+    "errors.0.message ~ \"summarize\"",
+    "errors.0.message ~ \"neighbors\""
+   ],
+   "note": "R2: an unknown kind is refused naming the requested kind and the supported kinds"
   },
   {
    "tool": "answer_ladybug",
@@ -766,6 +774,121 @@
    },
    "expect": "failed:invalid_identity",
    "note": "64: a mixed valid+unknown list fails as a whole"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "path": "tool.py"
+   },
+   "expect": "failed:invalid_input",
+   "assert": [
+    "errors.0.message ~ \"path\""
+   ],
+   "note": "A1: an unknown key never widens a scan to the whole root"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-write-b",
+    "confirm": true,
+    "root": "${ORIGINALS}",
+    "request_id": "evidence-create-1"
+   },
+   "expect": "failed:operation_conflict",
+   "assert": [
+    "errors.0.message ~ \"evidence-create-1\""
+   ],
+   "note": "M1: the same request_id with another name is refused; no second database"
+  },
+  {
+   "tool": "native_list_databases_ladybug",
+   "args": {},
+   "expect": "completed",
+   "assert": [
+    "data.receipt.databases !~ \"kp-write-b\""
+   ],
+   "note": "M1: nothing was created"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "request_id": "evidence-scan-1"
+   },
+   "expect": "no_op",
+   "note": "M2: first use of a scan request_id"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "request_id": "evidence-scan-1"
+   },
+   "expect": "no_op",
+   "assert": [
+    "data.replay.request_id == \"evidence-scan-1\""
+   ],
+   "note": "M2: replay returns the recorded result"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "request_id": "evidence-scan-1",
+    "sources": [
+     "tool.py"
+    ]
+   },
+   "expect": "failed:operation_conflict",
+   "note": "M2: same request_id, different payload"
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "request_id": "evidence-scan-1"
+   },
+   "expect": "failed:operation_conflict",
+   "note": "M2: same request_id, different operation"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "sources": [
+     "/"
+    ]
+   },
+   "expect": "failed:invalid_scope",
+   "assert": [
+    "errors.0.message ~ \"native_create_database_ladybug\""
+   ],
+   "note": "M5: names the root and the safe next step"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "KP-WRITE",
+    "confirm": true
+   },
+   "expect": "failed:duplicate_conflict",
+   "assert": [
+    "errors.0.message ~ \"kp-write\""
+   ],
+   "note": "A8: names the database the name matched"
   }
  ]
 }

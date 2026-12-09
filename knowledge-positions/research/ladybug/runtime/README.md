@@ -128,3 +128,33 @@ that file's top-level `changes` list.
   One Python-written touch-2 record in `jitk-release-assurance` does not: its recorded findings hash
   differently from its stored `machineHash` (Python's own decode gives the same result as Rust's),
   so it is reported `corrupt_record`. The earlier check refused it too; the live database was not changed.
+
+## Operations notes (chaos red-team, 2026-12-09)
+
+- **Every call is validated against its advertised `inputSchema`** (the schema `tools/list` returns;
+  MCP-02, MCP-05). Unknown keys, wrong types and out-of-range limits are refused as `invalid_input`
+  naming the key and the range; a malformed canonical ID is `invalid_identity`; an unadvertised search
+  method is `unsupported_method` listing the methods; a missing or unknown scope is `invalid_scope`
+  listing the selectable projects. An error envelope names a database only when one was resolved.
+- **`request_id` is a stable retry key on every mutation that takes one** (`mcp-operations.md:13`).
+  The same id with the same operation and arguments returns the recorded result as `no_op` with
+  `data.replay`; with any other operation or argument it is `operation_conflict` and nothing runs. The
+  record is `JConfig mcp_request:<id>` in the database acted on (create_database: the owner's anchor).
+- **The HTTP owner requires `X-JITK-Database-Binding`.** A token without the binding is refused (409)
+  like a wrong binding; `tests/lifecycle.py` checks all three cases.
+- **`maintain` with `apply:true` is authorized by the operator's grant, not a per-call flag.** The
+  owner started with `JITK_MCP_WORKSPACE=1` is the "explicitly authorized scope/policy"
+  (`lifecycle.md:120`); `mcp-operations.md:28` gives maintain no `confirm` field, and `:49` asks for
+  `confirm:true` on destructive calls (reset). Without the grant, apply is refused `unauthorized`.
+- **Workspace token = workspace authority.** In workspace mode a caller holding the owner's token can
+  read any managed database it names explicitly in `scope.project` (never implicitly); this is the
+  SDF routing rule (`mcp-operations.md:11`).
+- **`native_create_database` accepts any existing absolute directory as `root`** under
+  `confirm:true`, outside the managed-databases area. The root is the operator's grant; there is no
+  guard against system folders (`/`, `$HOME`) — a scan of such a root reads everything below it.
+- **Deleting a database is not an operation.** It is not an SDF operation and is not built. Remove a
+  managed database by hand (stop the owner, delete `databases/<name>/`); reset clears knowledge
+  inside a database, not the database.
+- **Rescan reports vanished originals.** A previously admitted local source that is gone is listed in
+  `missing_sources` and `unresolved_findings` (outcome `partial`); its records are retained, not
+  erased (spec §4).

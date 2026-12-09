@@ -83,10 +83,13 @@ def raw(bind):
     h = {"Authorization": "Bearer " + token, "Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
     if bind is not None: h["X-JITK-Database-Binding"] = bind
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "status_ladybug", "arguments": {"scope": {"project": "jitk-a2a"}, "mode": "summary"}}}).encode()
-    try: return urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d/mcp" % port, body, h), timeout=30).status
-    except urllib.error.HTTPError as e: return e.code
-codes = {"no_binding": raw(None), "wrong_binding": raw("0" * 64), "exact_binding": raw(binding)}
-step("binding_gate", codes=codes, ok=codes["no_binding"] == 409 and codes["wrong_binding"] == 409 and codes["exact_binding"] == 200)
+    try:
+        r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d/mcp" % port, body, h), timeout=30)
+        return {"http": r.status, "body": r.read().decode()[:160]}
+    except urllib.error.HTTPError as e: return {"http": e.code, "body": e.read().decode()[:160]}
+cases = {"no_binding": raw(None), "wrong_binding": raw("0" * 64), "exact_binding": raw(binding)}
+step("binding_gate", cases=cases, ok=cases["no_binding"]["http"] == 409 and "X-JITK-Database-Binding" in cases["no_binding"]["body"]
+     and cases["wrong_binding"]["http"] == 409 and cases["exact_binding"]["http"] == 200 and '"outcome' in cases["exact_binding"]["body"])
 
 owner.send_signal(signal.SIGTERM); owner.wait(timeout=30)
 proxy.stdin.close(); proxy.wait(timeout=10)

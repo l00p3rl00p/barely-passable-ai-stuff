@@ -39,6 +39,12 @@ pub const CANONICAL: &[(&str, &str)] = &[("capabilities", "R"), ("list_projects"
     ("import_okf", "C/A"), ("verify", "R"), ("rebuild", "R/A"), ("admit", "C/A"), ("put_vector", "C/A"), ("upsert_relation", "C/A"),
     ("resonance_activate", "C"), ("resonance_reinforce", "C"), ("resonance_reset", "C")];
 
+/// Operations with effects; a `request_id` on these is a stable retry key (mcp-operations.md:13).
+/// maintain is a mutation only with apply:true.
+const MUTATIONS: &[&str] = &["scan", "rescan", "enrich_deterministic", "enrich", "maintain", "import_okf", "resonance_reinforce",
+    "native_create_database",
+    "reset_knowledge", "reset_enrichment", "reset_all"];
+
 const UNSCOPED: &[&str] = &["capabilities", "list_projects", "native_skill", "native_guide", "native_list_databases", "native_create_database", "native_register_database"];
 
 /// One owner: its anchor database plus, in workspace mode, explicit routing to other managed databases.
@@ -91,8 +97,11 @@ impl Server {
     }
 
     /// Operations complete synchronously here, so operation_id is always null.
-    fn envelope(&self, db: &Db, op: &str, scope: J, outcome: &str, mut data: J, errors: J) -> J {
-        if let Some(d) = data.as_object_mut() {
+    /// `db` is the database the call actually acted on; None when no database was resolved (an
+    /// unknown tool, invalid arguments or an unresolved scope), so an error never names a database
+    /// the caller did not select (mcp-operations.md:11: never infer another target).
+    fn envelope(&self, db: Option<&Db>, op: &str, scope: J, outcome: &str, mut data: J, errors: J) -> J {
+        if let (Some(d), Some(db)) = (data.as_object_mut(), db) {
             d.insert("database".into(), json!(db.name()));
             d.insert("database_binding".into(), json!(db.binding));
         }
@@ -133,6 +142,11 @@ impl Server {
             "operations": operations,
             "extensions": extensions,
             "methods": METHODS,
+            // answer: every supported question kind, named (mcp-operations.md:55-63; spec §3.6).
+            "answer_kinds": {"supported": ops::ANSWER_KINDS,
+                "count_methods": ["exact", "lexical", "structural"],
+                "list_methods": "any advertised search method",
+                "neighbors": "same filters as neighbors_ladybug; a bounded page is partial and names its cursor"},
             "method_guidance": {
                 "exact": "Identity, exact source key or recorded name; admitted values only.",
                 "structural": "Recorded source/unit location structure; admitted values only.",
@@ -166,16 +180,139 @@ impl Server {
         self.ws.route(project, self.workspace)
     }
 
-    /// tools/call -> structured envelope.
+    /// Validate arguments against the tool's advertised inputSchema (the same schema tools/list
+    /// returns), so the advertised constraints are the enforced ones (MCP-02 checklist:7) and
+    /// malformed input is refused by name (MCP-05 checklist:10). Unknown keys are refused: every
+    /// advertised schema declares additionalProperties:false, and an ignored key can silently widen
+    /// a mutation (an unknown `path` on scan otherwise scans the whole root).
+    fn validate(&self, name: &str, a: &J) -> Result<(), Fault> {
+        use std::collections::HashMap;
+        static V: OnceLock<HashMap<String, jsonschema::Validator>> = OnceLock::new();
+        let validators = V.get_or_init(|| {
+            // Both tool lists, so the plain and workspace owners validate with the identical schema.
+            let all = Server { ws: crate::workspace::Workspace::new(self.ws.anchor().clone()), workspace: true };
+            let mut m = HashMap::new();
+            for t in all.tools().as_array().into_iter().flatten().chain(self.tools().as_array().into_iter().flatten()) {
+                if let (Some(n), Ok(v)) = (t["name"].as_str(), jsonschema::validator_for(&t["inputSchema"])) { m.insert(n.to_string(), v); }
+            }
+            m
+        });
+        let Some(v) = validators.get(name) else { return Ok(()) };
+        let a = if a.is_null() { json!({}) } else { a.clone() };
+        let errors: Vec<_> = v.iter_errors(&a).collect();
+        if errors.is_empty() { return Ok(()) }
+        let at = |e: &jsonschema::ValidationError| { let p = e.instance_path.to_string(); if p.is_empty() { "arguments".to_string() } else { p } };
+        // A missing or malformed scope is a scope problem (mcp-operations.md:75 invalid_scope).
+        if errors.iter().all(|e| e.instance_path.to_string().starts_with("/scope") || e.to_string().contains("\"scope\" is a required property")) {
+            return Err(self.scope_fault(errors.iter().map(|e| format!("{}: {e}", at(e))).collect::<Vec<_>>().join("; ")));
+        }
+        // An unadvertised search method keeps its typed code and names the advertised methods.
+        // A malformed canonical ID keeps the UKC typed failure (invalid_identity).
+        let is_id = |p: &str| p == "/id" || p.starts_with("/ids") || p == "/question/id" || p == "/target/id";
+        let code = if name == "search_ladybug" && errors.iter().any(|e| e.instance_path.to_string() == "/method") { "unsupported_method" }
+            else if errors.iter().all(|e| is_id(&e.instance_path.to_string())) { "invalid_identity" } else { "invalid_input" };
+        // Name the whole valid set where a bare enum/oneOf message would hide it (M7, R2).
+        let explain = |e: &jsonschema::ValidationError| -> String {
+            let p = e.instance_path.to_string();
+            if name == "search_ladybug" && p == "/method" { return format!("/method: {} is not an advertised method; use one of: {}", e.instance, METHODS.join(", ")) }
+            if name == "answer_ladybug" && p.starts_with("/question") {
+                return format!("{}: {e}. question is an object: {{kind:\"count\"|\"list\", query, method}} or {{kind:\"get\"|\"resolve\", id}} or {{kind:\"neighbors\", id, filters?}}", at(e))
+            }
+            format!("{}: {e}", at(e))
+        };
+        let detail: Vec<String> = errors.iter().take(3).map(explain).collect();
+        let more = if errors.len() > 3 { format!(" (+{} more)", errors.len() - 3) } else { String::new() };
+        Err(ops::fault(code, format!("invalid arguments for {name}: {}{more}; see this tool's inputSchema", detail.join("; "))))
+    }
+
+    /// invalid_scope that names the safe next step: the selectable projects (workspace mode lists
+    /// the managed databases, which native_list_databases already shows; otherwise the bound project).
+    fn scope_fault(&self, why: impl Into<String>) -> Fault {
+        let why = why.into();
+        let choices = if self.workspace {
+            self.ws.list().ok().map(|(_, d)| d["receipt"]["databases"].as_array().into_iter().flatten()
+                .filter(|r| r["availability"] == "available").filter_map(|r| r["authority"].as_str().map(str::to_string)).collect::<Vec<_>>())
+                .unwrap_or_default()
+        } else { vec![self.ws.anchor().authority.clone()] };
+        ops::fault("invalid_scope", format!("{why}. Select one project with scope:{{\"project\": NAME}}; available: {}{}",
+            choices.join(", "), if self.workspace { " (native_list_databases_ladybug lists them with availability)" } else { "" }))
+    }
+
+    /// tools/call -> structured envelope. A mutation carrying `request_id` goes through the request
+    /// registry first (mcp-operations.md:13 "repeated acknowledged requests must not duplicate
+    /// effects"; personas.md:51 "a conflicting operation ID is rejected").
     pub fn call(&self, name: &str, a: &J) -> J {
+        let op = name.strip_suffix("_ladybug").unwrap_or(name);
+        let mutation = MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
+        match (mutation, a.get("request_id").and_then(J::as_str)) {
+            (true, Some(rq)) => {
+                // One request at a time through the registry: a concurrent replay of the same
+                // request_id waits for the first, then sees its recorded result (finding A9).
+                static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+                let _g = ONE.lock().unwrap_or_else(|e| e.into_inner());
+                self.call_once(name, op, a, rq)
+            }
+            _ => self.dispatch(name, a),
+        }
+    }
+
+    /// The registry lives in the database the request acts on (JConfig `mcp_request:<id>`); an
+    /// unscoped create_database records it in the owner's anchor database, because the database it
+    /// creates does not exist yet. The digest binds the operation and its full arguments (canonical
+    /// JSON), so the same id with any other operation, name or payload is refused.
+    fn call_once(&self, name: &str, op: &str, a: &J, rq: &str) -> J {
+        let registry = if UNSCOPED.contains(&op) { Ok(self.ws.anchor().clone()) } else { self.validate(name, a).and_then(|_| self.route(op, a)) };
+        let Ok(db) = registry else { return self.dispatch(name, a) }; // invalid call: the normal path reports it
+        let digest = crate::text::sha_hex(crate::admit::dump(&json!([op, a])).as_bytes());
+        let key = format!("mcp_request:{rq}");
+        match db.config(&key) {
+            Ok(Some(prev)) if prev["digest"].as_str() != Some(digest.as_str()) => {
+                let scope = if UNSCOPED.contains(&op) { J::Null } else { a.get("scope").cloned().unwrap_or(J::Null) };
+                return self.envelope(Some(&db), op, scope, "failed", json!({"recovery": {"action": "choose_distinct_request_id", "automatic_retry": false}}),
+                    json!([{"code": "operation_conflict", "message": format!("request_id {rq:?} was already used for a different request ({}); nothing changed. Use a new request_id for a new request.", prev["operation"].as_str().unwrap_or("?"))}]));
+            }
+            Ok(Some(prev)) => {
+                // Same request again: report the recorded result; nothing is applied twice.
+                let mut env = prev["result"].clone();
+                env["outcome"] = json!("no_op");
+                if let Some(d) = env["data"].as_object_mut() {
+                    d.insert("replay".into(), json!({"request_id": rq, "original_outcome": prev["result"]["outcome"], "meaning": "this request_id was already applied; the recorded result is returned and nothing changed"}));
+                }
+                return env;
+            }
+            Ok(None) => {}
+            Err(e) => return self.envelope(Some(&db), op, a.get("scope").cloned().unwrap_or(J::Null), "unknown", json!({}),
+                json!([{"code": "unknown_outcome", "message": format!("request registry unreadable ({e}); nothing was executed; inspect status before retry")}])),
+        }
+        let env = self.dispatch(name, a);
+        // Only acknowledged effects are recorded; a refused call can be corrected and retried with the same id.
+        if matches!(env["outcome"].as_str(), Some("completed" | "no_op" | "partial")) {
+            let rec = json!({"digest": digest, "operation": op, "result": env});
+            let w = (|| -> Result<(), String> {
+                let c = db.connection()?;
+                let mut p = c.prepare("MERGE (n:JConfig {id:$id}) SET n.value=$v").map_err(|e| e.to_string())?;
+                c.execute(&mut p, vec![("id", lbug::Value::String(key.clone())), ("v", crate::admit::value_list(crate::admit::encode(&rec, None)))]).map(|_| ()).map_err(|e| e.to_string())
+            })();
+            if let Err(e) = w {
+                let mut env = env;
+                env["errors"] = json!([{"code": "unknown_outcome", "message": format!("the operation finished but its request_id could not be recorded ({e}); a replay may apply again; inspect status")}]);
+                return env;
+            }
+        }
+        env
+    }
+
+    /// One tools/call without the request registry.
+    fn dispatch(&self, name: &str, a: &J) -> J {
         let op = name.strip_suffix("_ladybug").unwrap_or(name);
         let known = self.tool_names().iter().any(|n| n == name);
         let scope = a.get("scope").cloned().unwrap_or(J::Null);
-        let mut used = self.ws.anchor().clone();
+        let mut used: Option<std::sync::Arc<Db>> = None;
         let result: Done = (|| {
-            if !known { return Err(ops::fault("unsupported_operation", format!("unknown tool {name}"))) }
-            let db = self.route(op, a)?;
-            used = db.clone();
+            if !known { return Err(ops::fault("unsupported_operation", format!("unknown tool {name}; tools/list and capabilities_ladybug name the available tools"))) }
+            self.validate(name, a)?;
+            let db = self.route(op, a).map_err(|f| if f.code == "invalid_scope" { self.scope_fault(f.message.trim_end_matches('.').to_string()) } else { f })?;
+            used = Some(db.clone());
             let db = &*db;
             match op {
                 "native_list_databases" => self.ws.list(),
@@ -228,14 +365,14 @@ impl Server {
         match result {
             Ok((outcome, mut data)) => {
                 // Owner-local retrieval receipt for retrieval operations (crate::tools::observe).
-                if let Some(r) = crate::tools::observe(&used.authority, op, outcome, &data) {
+                if let Some(r) = used.as_ref().and_then(|u| crate::tools::observe(&u.authority, op, outcome, &data)) {
                     if let Some(d) = data.as_object_mut() { d.insert("retrieval_receipt".into(), r); }
                 }
-                self.envelope(&used, op, scope, outcome, data, json!([]))
+                self.envelope(used.as_deref(), op, scope, outcome, data, json!([]))
             }
             // mcp-operations.md:75 names native failures `native_failure`; modules owned by other
             // workers still say native_error, so the wire code is normalized here, in one place.
-            Err(f) => self.envelope(&used, op, scope, f.outcome, json!({}),
+            Err(f) => self.envelope(used.as_deref(), op, scope, f.outcome, json!({}),
                 json!([{"code": if f.code == "native_error" { "native_failure" } else { f.code }, "message": f.message}])),
         }
     }

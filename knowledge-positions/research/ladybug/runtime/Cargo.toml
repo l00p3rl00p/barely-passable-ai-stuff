@@ -26,6 +26,8 @@ axum = { version = "0.8", default-features = false, features = ["http1", "tokio"
 # Synchronous client for the stateless stdio proxy and for resolve's https fetch.
 ureq = { version = "2", default-features = false, features = ["json", "tls"] } # tls (rustls): resolve fetches https originals
 libc = "0.2"
+# Tool-argument validation against the advertised inputSchema (MCP-02/MCP-05): one library, no hand-rolled validator.
+jsonschema = { version = "=0.33.0", default-features = false }
 # Same Rust encoder the pinned Python model2vec 0.11.0 uses internally (float32-exact, verified).
 model2vec-rs = { version = "=0.5.1", default-features = false, features = ["onig"] } # default minus hf-hub: local files only, never downloads
 # Resolve: base64 for verified span bytes, hmac for signed retrieval receipts.

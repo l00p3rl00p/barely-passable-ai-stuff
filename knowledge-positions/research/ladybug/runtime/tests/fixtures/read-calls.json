@@ -68,7 +68,12 @@
     },
     "id": "ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b"
    },
-   "expect": "failed:invalid_scope"
+   "expect": "failed:invalid_scope",
+   "assert": [
+    "data.database == null",
+    "errors.0.message ~ \"available: jitk-a2a\""
+   ],
+   "note": " M3/R4: an unresolved scope names no database and lists the selectable project"
   },
   {
    "tool": "neighbors_ladybug",
@@ -332,6 +337,196 @@
     "data.status.records == ${3:data.status.records}"
    ],
    "note": "read calls left records and touches unchanged"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+    "filters": {
+     "direction": "outgoing",
+     "limit": 3,
+     "cursor": "${9:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.pagination.offset == 3",
+    "data.coverage.complete == true",
+    "len(data.edges) >= 1"
+   ],
+   "note": "R1: next page through filters.cursor (stateless; coverage stays independent of page size, mcp-operations.md:105)"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+    "filters": {
+     "direction": "incoming",
+     "limit": 3,
+     "cursor": "${9:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "failed:retrieval_cursor_scope_mismatch",
+   "note": "R1: a cursor is bound to its request"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+    "filters": {
+     "limit": 500
+    }
+   },
+   "expect": "failed:invalid_input",
+   "assert": [
+    "errors.0.message ~ \"maximum of 100\""
+   ],
+   "note": "R1: above the documented maximum is refused with the range, never silently capped"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "x",
+    "method": "keyword"
+   },
+   "expect": "failed:unsupported_method",
+   "assert": [
+    "errors.0.message ~ \"lexical\"",
+    "errors.0.message ~ \"ranked\""
+   ],
+   "note": "M7: names every advertised method"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "x",
+    "method": "ranked",
+    "options": {
+     "limit": 500
+    }
+   },
+   "expect": "failed:invalid_input",
+   "assert": [
+    "errors.0.message ~ \"maximum of 200\""
+   ],
+   "note": "R5: states the range"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "x",
+    "method": "exact",
+    "methods": [
+     "exact"
+    ]
+   },
+   "expect": "failed:invalid_input",
+   "assert": [
+    "errors.0.message ~ \"methods\"",
+    "data.database == null"
+   ],
+   "note": "A1: an unknown argument is refused by name (MCP-02/05)"
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "question": {
+     "kind": "get",
+     "id": "ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.answer.kind == \"get\"",
+    "data.answer.value.id == \"ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b\"",
+    "data.coverage.complete == true"
+   ],
+   "note": "R2: get kind composes get (mcp-operations.md:63)"
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "question": {
+     "kind": "resolve",
+     "id": "ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.answer.kind == \"resolve\"",
+    "data.answer.value.id == \"ukc:v1:a0437f26525accad5a8fe06885175651f3759c220b9bf48e8abae7e620bff80b\""
+   ],
+   "note": "R2: resolve kind composes resolve"
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "question": {
+     "kind": "neighbors",
+     "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+     "filters": {
+      "direction": "outgoing",
+      "limit": 3
+     }
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "len(data.answer.value) == 3",
+    "data.coverage.complete == false",
+    "data.coverage.limitations.0 ~ \"filters.cursor\""
+   ],
+   "note": "R2: a bounded edge list declares its bound and names the cursor (:65)"
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "question": "what does the paper say?"
+   },
+   "expect": "failed:invalid_input",
+   "assert": [
+    "errors.0.message ~ \"kind\""
+   ],
+   "note": "R2: a non-object question names the kinds"
+  },
+  {
+   "tool": "capabilities_ladybug",
+   "args": {},
+   "expect": "completed",
+   "assert": [
+    "data.answer_kinds.supported == [\"count\", \"list\", \"get\", \"resolve\", \"neighbors\"]"
+   ],
+   "note": "R2: capabilities names each supported answer kind"
   }
  ]
 }
