@@ -28,6 +28,15 @@ pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "list_source
 /// Search methods implemented over admitted values.
 pub const METHODS: &[&str] = crate::search::METHODS;
 
+/// The 27 canonical operations and their class (contracts/mcp-operations.md "Canonical calls"):
+/// R required, C conditional on an advertised capability, A privileged adapter/administrative.
+/// capabilities accounts for every one (mcp-operations.md:7; requirements.md:122).
+pub const CANONICAL: &[(&str, &str)] = &[("capabilities", "R"), ("list_projects", "R"), ("status", "R"), ("scan", "R"), ("rescan", "R"),
+    ("enrich_deterministic", "R"), ("enrich", "R"), ("maintain", "R"), ("reset_knowledge", "R"), ("reset_enrichment", "R"), ("reset_all", "R"),
+    ("reset_schema", "C/A"), ("answer", "R"), ("get", "R"), ("resolve", "R"), ("neighbors", "R"), ("search", "R"), ("export_okf", "R"),
+    ("import_okf", "C/A"), ("verify", "R"), ("rebuild", "R/A"), ("admit", "C/A"), ("put_vector", "C/A"), ("upsert_relation", "C/A"),
+    ("resonance_activate", "C"), ("resonance_reinforce", "C"), ("resonance_reset", "C")];
+
 const UNSCOPED: &[&str] = &["capabilities", "list_projects", "native_skill", "guide", "list_databases", "create_database", "register_database"];
 
 /// One owner: its anchor database plus, in workspace mode, explicit routing to other managed databases.
@@ -90,17 +99,37 @@ impl Server {
 
     fn capabilities(&self) -> Done {
         let names = self.tool_names();
+        let exposed = |op: &str| names.iter().any(|n| n == &format!("{op}_ladybug"));
+        let workspace_only = |op: &str| surface()["workspace_tools"].as_array().into_iter().flatten().any(|n| n == &json!(format!("{op}_ladybug")));
+        // Canonical operations: every one is listed with availability and, when unavailable, why.
         let mut operations = Map::new();
-        for n in &names {
-            let op = n.trim_end_matches("_ladybug");
-            let a = if IMPLEMENTED.contains(&op) { json!({"availability": "supported"}) }
-                    else { json!({"availability": "unsupported", "reason": "not yet implemented in the Rust runtime"}) };
-            operations.insert(op.into(), a);
+        for (op, class) in CANONICAL {
+            let a = if exposed(op) && IMPLEMENTED.contains(op) { json!({"availability": "supported", "class": class, "tool": format!("{op}_ladybug")}) }
+                else {
+                    let reason = if exposed(op) { "not yet implemented in the Rust runtime; the tool answers unsupported_operation".to_string() }
+                        else if workspace_only(op) { "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)".to_string() }
+                        else if class.contains('A') { "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)".to_string() }
+                        else { "not implemented in the Rust runtime and not exposed as a tool".to_string() };
+                    json!({"availability": "unsupported", "class": class, "reason": reason})
+                };
+            operations.insert(op.to_string(), a);
         }
+        // Native extensions: exposed tools outside the canonical set, listed with schema, purpose
+        // and effects (mcp-operations.md:77). Their names are the established public tool names.
+        let tools = &surface()["tools"];
+        let extensions: Vec<J> = names.iter().filter_map(|n| {
+            let op = n.trim_end_matches("_ladybug");
+            if CANONICAL.iter().any(|(c, _)| *c == op) { return None }
+            let t = &tools[n];
+            let h = |k: &str| t["annotations"][k].as_bool();
+            Some(json!({"name": op, "tool": n, "purpose": t["description"], "input_schema": t["input_schema"],
+                "effects": {"read_only": h("read_only_hint"), "destructive": h("destructive_hint"), "idempotent": h("idempotent_hint"), "open_world": h("open_world_hint")},
+                "availability": if IMPLEMENTED.contains(&op) { "supported" } else { "unsupported" }}))
+        }).collect();
         Ok(("completed", json!({
             "identity": identity(),
             "operations": operations,
-            "extensions": [],
+            "extensions": extensions,
             "methods": METHODS,
             "method_guidance": {
                 "exact": "Identity, exact source key or recorded name; admitted values only.",
@@ -124,7 +153,12 @@ impl Server {
     fn route(&self, op: &str, a: &J) -> Result<std::sync::Arc<Db>, Fault> {
         if UNSCOPED.contains(&op) { return Ok(self.ws.anchor().clone()) }
         let sc = &a["scope"];
-        let Some(project) = sc["project"].as_str().filter(|_| sc.get("partition").is_none()) else {
+        // scope.partition is the optional native working-scope identifier (mcp-operations.md:11).
+        // Ladybug has no native partition below the database, so it is refused as unsupported, by name.
+        if sc.get("partition").is_some_and(|p| !p.is_null()) {
+            return Err(ops::unsupported("scope.partition is not supported: Ladybug has no native working-scope partition below a database; omit partition and select the database with scope.project"));
+        }
+        let Some(project) = sc["project"].as_str() else {
             return Err(ops::fault("invalid_scope", "Project is absent, unavailable or ambiguous; select an exact managed database"));
         };
         self.ws.route(project, self.workspace)
@@ -156,6 +190,12 @@ impl Server {
                 "status" => ops::status(db, a).map(|(o, mut d)| { d["identity"] = identity(); (o, d) }),
                 "verify" => crate::maintain::verify(db, a),
                 // apply:true writes through the owner's writable Db (opened read-write by mcp/shared-service).
+                // mcp-operations.md:49 "Maintenance apply requires explicit authorization." The grant is
+                // the operator's, not the caller's: an owner started in workspace mode (JITK_MCP_WORKSPACE=1,
+                // the same grant that exposes scan/rescan/enrich_deterministic) may apply repairs.
+                // Audit (apply false/absent) is read-only and always available.
+                "maintain" if a["apply"] == json!(true) && !self.workspace => Err(ops::fault("unauthorized",
+                    "maintain apply:true requires operator authorization (owner started with JITK_MCP_WORKSPACE=1); audit with apply:false is available")),
                 "maintain" => crate::maintain::maintain(db, a),
                 "scan" => crate::admit::scan(db, a),
                 "enrich_deterministic" => crate::enrich::enrich_deterministic(db, a),
@@ -173,7 +213,10 @@ impl Server {
         let scope = if UNSCOPED.contains(&op) { J::Null } else { scope };
         match result {
             Ok((outcome, data)) => self.envelope(&used, op, scope, outcome, data, json!([])),
-            Err(f) => self.envelope(&used, op, scope, f.outcome, json!({}), json!([{"code": f.code, "message": f.message}])),
+            // mcp-operations.md:75 names native failures `native_failure`; modules owned by other
+            // workers still say native_error, so the wire code is normalized here, in one place.
+            Err(f) => self.envelope(&used, op, scope, f.outcome, json!({}),
+                json!([{"code": if f.code == "native_error" { "native_failure" } else { f.code }, "message": f.message}])),
         }
     }
 }

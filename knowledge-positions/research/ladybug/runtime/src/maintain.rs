@@ -34,7 +34,7 @@ const UNIT_LO: f64 = 0.999;
 const UNIT_HI: f64 = 1.001;
 
 fn s(v: &str) -> Value { Value::String(v.to_string()) }
-fn native(e: String) -> Fault { fault("native_error", e) }
+fn native(e: String) -> Fault { fault("native_failure", e) }
 fn now_unix() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) }
 
 /// Parameters for the native identity expression (JSON string escaping as Python json.dumps,
@@ -279,7 +279,9 @@ pub fn maintain(db: &Db, a: &J) -> Done {
     let findings = if apply { verification["remaining_findings"].clone() } else { before["findings"].clone() };
     let mut out = json!({"health": health, "findings": findings, "repairs": repairs, "verification": verification, "coverage": before["coverage"]});
     if let Some(r) = a.get("request_id") { out["request_id"] = r.clone() }
-    Ok(("completed", out))
+    // An applied run that found nothing to repair changed nothing: no_op, as for scan and
+    // enrich re-runs (lifecycle.md:128). Audit-only runs complete with their findings.
+    Ok((if apply && repairs.is_empty() { "no_op" } else { "completed" }, out))
 }
 
 fn sha(b: &[u8]) -> String { crate::text::sha_hex(b) }

@@ -18,7 +18,7 @@ const MAX_SELECTED: usize = 2000;
 
 fn s(v: &str) -> Value { Value::String(v.to_string()) }
 fn str_list(xs: &[String]) -> Value { Value::List(LogicalType::String, xs.iter().map(|x| s(x)).collect()) }
-fn native(e: String) -> Fault { fault("native_error", e) }
+fn native(e: String) -> Fault { fault("native_failure", e) }
 
 
 // ---------------------------------------------------------------------------
@@ -386,14 +386,17 @@ pub fn traverse(db: &Db, root: &str, filters: &J) -> Result<J, Fault> {
         if !known(db, t)? { return Err(fault("invalid_identity", "unknown_id")) }
     }
     let (result, ids) = run_algorithm(&g, &directed, root, algorithm, target);
+    // Budget truncation is a page bound (mcp-operations.md:105), reported in pagination below;
+    // only genuine gaps (a cycle, unknown global reachability) are coverage limitations.
     let mut limitations: Vec<&str> = vec![];
-    if truncated { limitations.push("node or edge budget reached") }
     if algorithm == "topological_sort" && result.is_null() { limitations.push("cycle in selected directed graph; topological order not applicable") }
     if target.is_some() && (result.is_null() || result == J::Bool(false)) { limitations.push("no path in bounded returned graph; global reachability unknown") }
     Ok(json!({"edges": ordered, "ids": ids, "algorithm": algorithm, "result": result,
         "view": {"direction": direction, "native_edge_direction_preserved": true,
                  "cost": if matches!(algorithm, "shortest_path" | "minimum_spanning_forest") { json!("unit hops") } else { J::Null },
                  "scope": "bounded returned subgraph", "originals_read": false},
+        "pagination": {"node_limit": budget, "edge_limit": limit, "has_more": truncated, "next_cursor": null,
+                       "continuation": "not enumerable: raise the node/edge limits or traverse from returned ids"},
         "coverage": {"complete": limitations.is_empty(), "limitations": limitations, "hops": hops, "node_limit": budget, "edge_limit": limit}}))
 }
 
@@ -474,7 +477,9 @@ pub fn working_set(db: &Db, a: &J) -> Done {
         graph["edges"] = J::from(edges);
         graph["basis"] = json!("induced graph of already recorded native edges; no inferred links or original verification");
     }
-    let complete = unavailable.is_empty() && graph["complete"].as_bool().unwrap_or(false);
+    // The edge/result limits are page bounds (mcp-operations.md:105): graph.complete and the
+    // *_truncated flags report them; coverage is incomplete only when requested ids are unavailable.
+    let complete = unavailable.is_empty();
     let coverage = json!({"complete": complete, "selected": requested.len(), "active": found.len() - corrupt.len(), "matched": rows.len(),
         "returned_results": limit.min(rows.len()), "unavailable_count": unavailable.len(), "unavailable_ids": unavailable.iter().take(limit).collect::<Vec<_>>(),
         "results_truncated": rows.len() > limit, "groups_truncated": counts.len() > limit,

@@ -116,21 +116,32 @@ impl Workspace {
         let name = a["name"].as_str().unwrap_or("");
         if !valid_name(name) { return Err(fault("invalid_input", "name must be 1-64 letters, digits, '-' or '_', starting with a letter or digit")) }
         let request = a["request_id"].as_str();
+        // The request payload a request_id is bound to (mcp-test-personas.md:51: a replay may not
+        // apply twice, and a conflicting payload under the same operation ID is rejected).
+        let payload = json!({"name": name, "root": a["root"]});
         let dir = self.dir.join(name);
         let path = self.path(name);
         if dir.exists() {
             // Idempotent retry: the same request_id that created this database gets its receipt back.
             if let (Some(rq), true) = (request, path.is_file()) {
-                if let Ok(d) = Db::open(&path, true, true) {
-                    if d.config("create_request").ok().flatten().and_then(|v| v["request_id"].as_str().map(str::to_string)).as_deref() == Some(rq) {
+                // Use the handle this owner already holds (anchor or routed database); reopening a
+                // database we own would fail on our own lock and misreport the replay as a name clash.
+                let held = if same_file(&path, &self.anchor.path) { Some(self.anchor.clone()) }
+                    else { self.other.lock().unwrap().as_ref().filter(|d| d.path == path).cloned() };
+                if let Some(d) = held.or_else(|| Db::open(&path, true, true).ok().map(Arc::new)) {
+                    let rec = d.config("create_request").ok().flatten();
+                    if rec.as_ref().and_then(|v| v["request_id"].as_str()) == Some(rq) {
+                        if rec.as_ref().map(|v| &v["payload"]) != Some(&payload) {
+                            return Err(fault("operation_conflict", "request_id was already used for a different create_database payload; nothing changed"));
+                        }
                         return Ok(("no_op", json!({"receipt": {"created": false, "name": name, "authority": d.authority, "request_id": rq, "reason": "already created by this request"}})));
                     }
                 }
             }
-            return Err(fault("name_in_use", "Same name blocked"));
+            return Err(fault("duplicate_conflict", "a managed database with this name already exists; nothing changed"));
         }
         if let Ok((_, l)) = self.list() {
-            if l["receipt"]["databases"].as_array().into_iter().flatten().any(|r| r["authority"] == name) { return Err(fault("name_in_use", "Same name blocked: another database already records this authority")) }
+            if l["receipt"]["databases"].as_array().into_iter().flatten().any(|r| r["authority"] == name) { return Err(fault("duplicate_conflict", "another managed database already records this authority; nothing changed")) }
         }
         let root = match a["root"].as_str() {
             Some(r) => {
@@ -138,13 +149,16 @@ impl Workspace {
                 if !p.is_absolute() { return Err(fault("invalid_input", "root must be an absolute path to an existing directory")) }
                 let p = p.canonicalize().map_err(|e| fault("invalid_input", format!("root unavailable: {e}")))?;
                 if !p.is_dir() { return Err(fault("invalid_input", "root must be an existing directory")) }
+                // A root may not sit inside the managed-database area: it would bind another
+                // database's store files as originals.
+                if let Ok(area) = self.dir.canonicalize() { if p.starts_with(&area) { return Err(fault("invalid_input", "root must be outside the managed databases directory")) } }
                 p
             }
             None => dir.join("sources"),
         };
         std::fs::create_dir_all(&self.dir).map_err(|e| fault("native_failure", e.to_string()))?;
         // create_dir (not _all) is the atomic claim on the name: it fails if anyone created it first.
-        std::fs::create_dir(&dir).map_err(|e| if e.kind() == std::io::ErrorKind::AlreadyExists { fault("name_in_use", "Same name blocked") } else { fault("native_failure", e.to_string()) })?;
+        std::fs::create_dir(&dir).map_err(|e| if e.kind() == std::io::ErrorKind::AlreadyExists { fault("duplicate_conflict", "a managed database with this name already exists; nothing changed") } else { fault("native_failure", e.to_string()) })?;
         let made = (|| -> Result<(), String> {
             if a["root"].is_null() { std::fs::create_dir(&root).map_err(|e| e.to_string())?; }
             let db = lbug::Database::new(&path, lbug::SystemConfig::default()).map_err(|e| e.to_string())?;
@@ -152,7 +166,7 @@ impl Workspace {
             crate::schema::create(&c, name, &root.to_string_lossy())?;
             if let Some(rq) = request {
                 let mut p = c.prepare("CREATE (n:JConfig {id:'create_request', value:$v})").map_err(|e| e.to_string())?;
-                c.execute(&mut p, vec![("v", crate::admit::value_list(crate::admit::encode(&json!({"request_id": rq}), None)))]).map_err(|e| e.to_string())?;
+                c.execute(&mut p, vec![("v", crate::admit::value_list(crate::admit::encode(&json!({"request_id": rq, "payload": payload}), None)))]).map_err(|e| e.to_string())?;
             }
             Ok(())
         })();

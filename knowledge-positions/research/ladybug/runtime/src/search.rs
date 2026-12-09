@@ -23,7 +23,7 @@ const PREVIOUS_PROFILE_INPUT: &str = "ladybug-profile-input-v1-with-source-key";
 const DEFERRED: &str = "deferred";
 
 fn s(v: &str) -> Value { Value::String(v.to_string()) }
-fn native(e: String) -> Fault { fault("native_error", e) }
+fn native(e: String) -> Fault { fault("native_failure", e) }
 
 struct Scope { prefix: String, kind: Option<String> }
 impl Scope {
@@ -308,8 +308,16 @@ pub fn search(db: &Db, a: &J) -> Done {
         Some(c)
     }).collect();
     results.sort_by(|a, b| b["score"].as_f64().partial_cmp(&a["score"].as_f64()).unwrap().then(a["id"].as_str().cmp(&b["id"].as_str())));
-    if results.len() as i64 > limit { limitations.push("result limit reached".into()) }
+    // Page truncation is not incomplete coverage (mcp-operations.md:105): coverage describes the
+    // sources searched; the page limit is reported in pagination. Non-ranked search keeps no
+    // snapshot, so there is no cursor (public-operations.md:39 "where enumerable"): a caller
+    // raises options.limit (max 200) or uses ranked, which pages from a bound snapshot.
+    let matching = results.len();
     results.truncate(limit as usize);
+    let pagination = json!({"limit": limit, "returned": results.len(), "matching": matching,
+        "matching_basis": "fused candidates within the stated candidate bounds", "has_more": matching > results.len(),
+        "remaining": matching - results.len(), "next_cursor": null,
+        "continuation": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor"});
     let mut groups: Vec<J> = vec![];
     for r in &results {
         let key = r["source"]["key"].clone();
@@ -325,7 +333,7 @@ pub fn search(db: &Db, a: &J) -> Done {
     limitations.sort(); limitations.dedup();
     let complete = limitations.is_empty();
     let read = !ranked_cov.is_null();
-    Ok((if complete { "completed" } else { "partial" }, json!({"results": results,
+    Ok((if complete { "completed" } else { "partial" }, json!({"results": results, "pagination": pagination,
         "coverage": {"complete": complete, "limitations": limitations, "basis": if read { "admitted native knowledge; ranked hits verified against originals" } else { "admitted native knowledge; originals not read" }},
         "graph": graph_view,
         "context": {"ranked_coverage": ranked_cov, "method_hits": method_hits, "profile_coverage": profile_cov, "vector_diagnostics": vector_diag, "source_groups": groups,

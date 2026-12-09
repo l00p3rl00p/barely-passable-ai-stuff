@@ -15,7 +15,7 @@ pub const DEST: &str = "ladybug";
 pub struct Fault { pub code: &'static str, pub message: String, pub outcome: &'static str }
 pub fn fault(code: &'static str, message: impl Into<String>) -> Fault { Fault { code, message: message.into(), outcome: "failed" } }
 pub fn unsupported(message: impl Into<String>) -> Fault { Fault { code: "unsupported_operation", message: message.into(), outcome: "unsupported" } }
-fn native(e: String) -> Fault { fault("native_error", e) }
+fn native(e: String) -> Fault { fault("native_failure", e) }
 
 pub type Done = Result<(&'static str, J), Fault>;
 
@@ -165,9 +165,12 @@ pub fn neighbors(db: &Db, a: &J) -> Done {
         frontier = next;
         if frontier.is_empty() { break }
     }
-    let limitations: Vec<&str> = if truncated { vec!["node or edge budget reached"] } else { vec![] };
+    // The caller's edge/node limits are page bounds, not incomplete coverage (mcp-operations.md:105):
+    // truncation is reported in pagination; coverage stays about the relations searched.
     Ok(("completed", json!({"edges": edges, "ids": seen,
-        "coverage": {"complete": !truncated, "limitations": limitations, "hops": hops, "node_limit": node_limit, "edge_limit": limit,
+        "pagination": {"edge_limit": limit, "node_limit": node_limit, "returned_edges": edges.len(), "has_more": truncated, "next_cursor": null,
+                       "continuation": "not enumerable: raise filters.limit / filters.node_limit, or traverse from returned ids"},
+        "coverage": {"complete": true, "limitations": [], "hops": hops, "node_limit": node_limit, "edge_limit": limit,
                      "basis": "recorded native relations; originals not read"}})))
 }
 
@@ -260,6 +263,11 @@ pub fn answer(db: &Db, a: &J) -> Done {
             let ids: Vec<J> = d["results"].as_array().unwrap().iter().map(|h| h["id"].clone()).collect();
             let mut limitations: Vec<J> = d["coverage"]["limitations"].as_array().cloned().unwrap_or_default();
             limitations.extend(admission_state(db)?.into_iter().map(J::from));
+            // A list answer is the population, not a page: a truncated page cannot be complete
+            // (mcp-operations.md deterministic answer: never treat a top-k result as the population).
+            if d["pagination"]["has_more"] == json!(true) {
+                limitations.push(json!(format!("list bounded at {limit} of {} matching; raise options.limit (max 200)", d["pagination"]["matching"])));
+            }
             let complete = limitations.is_empty();
             Ok((if complete { "completed" } else { "partial" }, json!({"answer": {"kind": kind, "value": ids}, "evidence": d["results"], "leads": [],
                 "coverage": {"complete": complete, "limitations": limitations, "limit": limit,

@@ -7,7 +7,13 @@
   {
    "tool": "capabilities_ladybug",
    "args": {},
-   "expect": "completed"
+   "expect": "completed",
+   "assert": [
+    "len(data.operations) == 27",
+    "data.operations.import_okf.class == \"C/A\"",
+    "len(data.extensions) > 0"
+   ],
+   "note": "capabilities accounts for all 27 canonical operations and lists native extensions (mcp-operations.md:7,:77; requirements.md:122)"
   },
   {
    "tool": "create_database_ladybug",
@@ -35,7 +41,8 @@
     "name": "kp-write",
     "confirm": true
    },
-   "expect": "failed:name_in_use"
+   "expect": "failed:duplicate_conflict",
+   "note": "name collision -> duplicate_conflict (public-operations.md:48)"
   },
   {
    "tool": "create_database_ladybug",
@@ -83,7 +90,10 @@
      "project": "kp-write"
     }
    },
-   "expect": "completed"
+   "expect": "completed",
+   "assert": [
+    "data.receipt.affected > 0"
+   ]
   },
   {
    "tool": "enrich_deterministic_ladybug",
@@ -92,7 +102,11 @@
      "project": "kp-write"
     }
    },
-   "expect": "no_op"
+   "expect": "no_op",
+   "assert": [
+    "data.receipt.affected == 0"
+   ],
+   "note": "re-run is a no-op and advances no touch (lifecycle.md:68)"
   },
   {
    "tool": "status_ladybug",
@@ -164,7 +178,10 @@
      "${13:data.results.0.id}"
     ]
    },
-   "expect": "completed"
+   "expect": "completed",
+   "assert": [
+    "data.valid == true"
+   ]
   },
   {
    "tool": "maintain_ladybug",
@@ -174,7 +191,10 @@
     },
     "apply": false
    },
-   "expect": "completed"
+   "expect": "completed",
+   "assert": [
+    "len(data.repairs) == 0"
+   ]
   },
   {
    "tool": "maintain_ladybug",
@@ -184,7 +204,11 @@
     },
     "apply": true
    },
-   "expect": "completed"
+   "expect": "no_op",
+   "assert": [
+    "len(data.repairs) == 0"
+   ],
+   "note": "authorized (workspace-mode owner) apply on a healthy store repairs nothing: no_op (mcp-operations.md:49; lifecycle.md:128)"
   },
   {
    "tool": "search_ladybug",
@@ -205,7 +229,11 @@
     },
     "id": "${20:data.results.0.id}"
    },
-   "expect": "failed:invalid_identity"
+   "expect": "failed:invalid_identity",
+   "assert": [
+    "errors.0.message !~ \"jitk-a2a\""
+   ],
+   "note": "project isolation: an id from jitk-a2a is unknown in kp-write; the error does not disclose the other project"
   },
   {
    "tool": "get_ladybug",
@@ -215,7 +243,11 @@
     },
     "id": "${13:data.results.0.id}"
    },
-   "expect": "failed:invalid_identity"
+   "expect": "failed:invalid_identity",
+   "assert": [
+    "errors.0.message !~ \"kp-write\""
+   ],
+   "note": "project isolation, reverse direction"
   },
   {
    "tool": "search_ladybug",
@@ -277,7 +309,13 @@
      "limit": 5
     }
    },
-   "expect": "partial"
+   "expect": "completed",
+   "assert": [
+    "data.coverage.complete == true",
+    "data.pagination.has_more == true",
+    "len(data.results) == 5"
+   ],
+   "note": "page truncation is reported in pagination, not as incomplete coverage (mcp-operations.md:105)"
   },
   {
    "tool": "get_ladybug",
@@ -328,6 +366,402 @@
     "id": "${27:data.results.4.id}"
    },
    "expect": "completed"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.status.records == ${12:data.status.records}",
+    "data.status.relations == ${12:data.status.relations}"
+   ],
+   "note": "33: reads and a healthy maintain left records, touches and relations unchanged"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "id": "${13:data.results.0.id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.record.values.name == \"temporal_window\"",
+    "data.record.values.lexical ~ \"def temporal_window\""
+   ],
+   "note": "34: §3.1 names and lexical values recorded at admission are served by get"
+  },
+  {
+   "tool": "create_database_ladybug",
+   "args": {
+    "name": "kp-rel",
+    "confirm": true,
+    "root": "relative/dir"
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "create_database_ladybug",
+   "args": {
+    "name": "kp-none",
+    "confirm": true,
+    "root": "/nonexistent-jitk-evidence-root"
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "create_database_ladybug",
+   "args": {
+    "name": "kp-esc",
+    "confirm": true,
+    "root": "${TMP}/databases"
+   },
+   "expect": "failed:invalid_input",
+   "note": "37: a root inside the managed-database area is refused"
+  },
+  {
+   "tool": "create_database_ladybug",
+   "args": {
+    "name": "kp-write",
+    "confirm": true,
+    "root": "${TMP}",
+    "request_id": "evidence-create-1"
+   },
+   "expect": "failed:operation_conflict",
+   "note": "38: same request_id, different payload is rejected (mcp-test-personas.md:51)"
+  },
+  {
+   "tool": "list_databases_ladybug",
+   "args": {},
+   "expect": "completed",
+   "assert": [
+    "len(data.receipt.databases) == 2",
+    "data.receipt.databases !~ \"kp-other\"",
+    "data.receipt.databases !~ \"escape\"",
+    "data.receipt.databases !~ \"kp-esc\"",
+    "data.receipt.databases !~ \"kp-rel\"",
+    "data.receipt.databases !~ \"kp-none\""
+   ],
+   "note": "39: refused creates left no database behind"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "query": "x",
+    "method": "telepathy"
+   },
+   "expect": "failed:unsupported_method"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write",
+     "partition": "p1"
+    },
+    "id": "${13:data.results.0.id}"
+   },
+   "expect": "unsupported:unsupported_operation",
+   "note": "41: scope.partition named and refused as unsupported (mcp-operations.md:11)"
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "question": {
+     "kind": "count",
+     "query": "no-such-source.txt",
+     "method": "structural"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.answer.value == 0",
+    "data.coverage.complete == true"
+   ]
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "question": {
+     "kind": "count",
+     "query": "tool.py",
+     "method": "structural"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.answer.value > 0",
+    "data.coverage.complete == true"
+   ]
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "question": {
+     "kind": "list",
+     "query": "tool.py",
+     "method": "structural",
+     "options": {
+      "limit": 200
+     }
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.answer.value) == ${43:data.answer.value}"
+   ],
+   "note": "44: the exact count equals the full listed population"
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "question": {
+     "kind": "list",
+     "query": "tool.py",
+     "method": "structural",
+     "options": {
+      "limit": 1
+     }
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "len(data.answer.value) == 1",
+    "data.coverage.complete == false"
+   ],
+   "note": "45: a truncated list is not the population"
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "question": {
+     "kind": "summarize",
+     "query": "tool.py"
+    }
+   },
+   "expect": "unsupported:unsupported_operation"
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-missing"
+    },
+    "question": {
+     "kind": "count",
+     "query": "tool.py",
+     "method": "structural"
+    }
+   },
+   "expect": "failed:invalid_scope"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "query": "add_numbers",
+    "method": "exact"
+   },
+   "expect": "completed",
+   "note": "48: a lib.rs position"
+  },
+  {
+   "fs": "append",
+   "path": "${ORIGINALS}/lib.rs",
+   "text": "\n// changed after admission\n"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "id": "${48:data.results.0.id}"
+   },
+   "expect": "completed",
+   "note": "50: §4 changed original: the record is still served"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "id": "${48:data.results.0.id}"
+   },
+   "expect": "failed:source_changed"
+  },
+  {
+   "tool": "verify_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "ids": [
+     "${48:data.results.0.id}"
+    ]
+   },
+   "expect": "completed",
+   "assert": [
+    "data.valid == false"
+   ]
+  },
+  {
+   "fs": "move",
+   "from": "${ORIGINALS}/tool.py",
+   "to": "${ORIGINALS}/moved-tool.py"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "id": "${13:data.results.0.id}"
+   },
+   "expect": "completed",
+   "note": "54: §4 moved original: the record is still served"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "id": "${13:data.results.0.id}"
+   },
+   "expect": "failed:source_inaccessible"
+  },
+  {
+   "tool": "verify_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "ids": [
+     "${13:data.results.0.id}"
+    ]
+   },
+   "expect": "partial",
+   "assert": [
+    "data.valid == false",
+    "data.coverage.complete == false",
+    "data.coverage.limitations ~ \"tool.py\""
+   ],
+   "note": "56: a moved original is unchecked coverage, not proof of a defect (lifecycle.md:116): partial, valid:false, limitation names the source"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "query": "guide.md",
+    "method": "structural"
+   },
+   "expect": "completed"
+  },
+  {
+   "fs": "delete",
+   "path": "${ORIGINALS}/guide.md"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "id": "${57:data.results.0.id}"
+   },
+   "expect": "failed:source_inaccessible",
+   "note": "59: §4 missing original"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "note": "60: status before a real change"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.changed >= 1"
+   ]
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.status.records != ${60:data.status.records}"
+   ],
+   "note": "62: fresh status reflects the change, not a cached receipt (requirements.md:83)"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    }
+   },
+   "expect": "completed",
+   "note": "63: default fresh audit after the change"
+  },
+  {
+   "tool": "export_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-write"
+    },
+    "ids": [
+     "${13:data.results.0.id}",
+     "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"
+    ]
+   },
+   "expect": "failed:invalid_identity",
+   "note": "64: a mixed valid+unknown list fails as a whole"
   }
  ]
 }

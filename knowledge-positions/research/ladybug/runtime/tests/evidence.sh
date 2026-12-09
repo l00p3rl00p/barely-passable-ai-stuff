@@ -33,6 +33,9 @@ check() { # evidence file: compare every call's outcome (plus error code when fa
       | ($r.outcome + (if ($r.outcome == "failed" or $r.outcome == "unsupported") and (($r.errors // []) | length > 0) then ":" + $r.errors[0].code else "" end)) as $got
       | select(.value.expect == null or $got != .value.expect)
       | "\(.key) \(.value.tool): expected \(.value.expect // "(missing expect)"), got \($got)"' "$1")
+  # Data checks: every `assert` a fixture declared must hold (outcome alone is not conformance).
+  bad="$bad$(jq -r '.calls | to_entries[] | .key as $i | .value as $c | ($c.asserts // [])[] | select(.ok != true)
+      | "\n\($i) \($c.tool): assert failed: \(.assert) (got \(.got | tojson))"' "$1")"
   if [ -n "$bad" ]; then echo "EXPECTATION MISMATCH in $(basename "$1"):" >&2; echo "$bad" >&2; mismatches=$((mismatches + 1)); fi
 }
 db=$(fresh lifecycle); python3 "$wt/$rel/tests/lifecycle.py" "$bin" "$db" "$out/lifecycle-gateway-independence.json"; stamp "$out/lifecycle-gateway-independence.json" "$db"
