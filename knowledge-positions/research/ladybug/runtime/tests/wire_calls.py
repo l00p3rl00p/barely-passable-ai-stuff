@@ -146,8 +146,9 @@ async def run(calls, db_copy, command, env_extra, originals_src=None, elicitatio
         db = Path(td) / 'databases' / name / (name + '.lbdb')
         db.parent.mkdir(parents=True)
         shutil.copy2(db_copy, db)  # disposable copy; the given file is never opened for write
-        env = dict(os.environ, HOME=td, JITK_HOME=td, JITK_DB=str(db), JITK_LADYBUG_BUFFER_MB='256',
-                   JITK_LADYBUG_EXTRACTOR='/missing-test-extractor', **env_extra)
+        # A fixture's own env may override these defaults (e.g. a larger native buffer pool).
+        env = {**os.environ, 'HOME': td, 'JITK_HOME': td, 'JITK_DB': str(db), 'JITK_LADYBUG_BUFFER_MB': '256',
+               'JITK_LADYBUG_EXTRACTOR': '/missing-test-extractor', **env_extra}
         out = {'tools': None, 'calls': [], 'client': {'elicitation_capability': elicitation, 'owner': owner or 'stdio'}}
         served = None
         if owner == 'shared-service':
