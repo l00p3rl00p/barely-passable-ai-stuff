@@ -406,7 +406,7 @@ fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], ob
     tx.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c", vec![("id", s(id))])?;
     tx.q("MATCH (n:JNative) WHERE n.id=$id DELETE n", vec![("id", s(id))])?;
     let (meta, text) = if let Some(url) = reference {
-        (json!({"storage": "external-reference-v1", "url": url, "parser": obs.parser, "stable_sha256": obs.stable_digest()}), None)
+        (json!({"storage": "external-reference-v1", "url": url, "parser": obs.parser, "extractor": PARSER, "stable_sha256": obs.stable_digest()}), None)
     } else {
         let text = if obs.has_text() { Some(obs.text(raw)) } else { None };
         let mut supplied = obs.supplied();
@@ -447,7 +447,10 @@ fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], ob
             tx.q("UNWIND $rows AS r CREATE (c:JNativeChunk {id:r.id, observationId:$o, ordinal:r.n, treeOrdinal:r.t, treeNodes:r.tn})", vec![("rows", Value::List(tt.clone(), part.to_vec())), ("o", s(id))])?;
         }
         let _ = payload_parts;
-        (json!({"storage": "native-typed-v1", "sha256": digest, "count": n}), text)
+        // parser: this observation's parser identity (PARSER, or opaque when the extractor has no
+        // parser for the format); extractor: the pinned extractor that produced it. A later
+        // extractor pin re-admits the source (admit_one's unchanged check).
+        (json!({"storage": "native-typed-v1", "sha256": digest, "count": n, "parser": obs.parser, "extractor": PARSER}), text)
     };
     tx.q("CREATE (n:JNative {id:$id, sourceKey:$k, version:$v, payload:$p, sourceText:$t})",
         vec![("id", s(id)), ("k", s(key)), ("v", s(version)), ("p", value_list(encode(&meta, None))), ("t", opt_s(text.as_deref()))])?;
@@ -504,13 +507,25 @@ pub(crate) fn preflight(db: &Db, key: &str, raw: &[u8]) -> Result<usize, String>
     Ok(items.len())
 }
 
+/// The extractor identity recorded with a source version's observation (None when the record
+/// predates the field, was imported, or is absent): an unchanged original whose observation came
+/// from another extractor pin is re-admitted, so a parser change reaches every affected source.
+fn recorded_extractor(db: &Db, key: &str, version: &str) -> Result<Option<String>, String> {
+    let id = identity(&db.authority, key, version, "native", "source");
+    let rows = db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(&id))])?;
+    let Some(r) = rows.first() else { return Ok(None) };
+    let meta = crate::values::decode(&r[0], None).map_err(str::to_string)?;
+    Ok(meta["extractor"].as_str().map(str::to_string))
+}
+
 /// One source: emit its observation and write its touch-0 KPs in one native transaction.
 pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>) -> Result<J, String> {
     let version = format!("sha256:{}", sha_hex(raw));
     let receipt = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count", vec![("k", s(key))])?;
     let count = db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v AND n.active=true RETURN count(n)", vec![("k", s(key)), ("v", s(&version))])?;
     let count = count.first().and_then(|r| r[0].as_i64()).unwrap_or(0);
-    if receipt.first().map_or(false, |r| r[0].as_str() == Some(version.as_str()) && r[1].as_i64() == Some(count)) && count > 0 {
+    if receipt.first().map_or(false, |r| r[0].as_str() == Some(version.as_str()) && r[1].as_i64() == Some(count)) && count > 0
+        && recorded_extractor(db, key, &version)?.as_deref() == Some(PARSER) {
         return Ok(json!({"key": key, "status": "unchanged", "count": count}));
     }
     let obs = parse(key, raw)?;
@@ -775,6 +790,45 @@ mod tests {
 
     /// Test databases use the one store schema (crate::schema).
     fn create_schema(c: &Connection, authority: &str, root: &str) { crate::schema::create(c, authority, root).unwrap() }
+
+    /// A parser change reaches unchanged originals: when the observation recorded for a source
+    /// version names another extractor pin, the next scan re-admits it (it is not skipped as
+    /// unchanged), and records the current pin. Real lbug database in a fresh temp directory.
+    #[test]
+    fn extractor_change_readmits_unchanged_source() {
+        let dir = std::env::temp_dir().join(format!("jitk-extractor-change-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let root = dir.join("originals"); std::fs::create_dir_all(&root).unwrap(); std::fs::create_dir_all(dir.join("db")).unwrap();
+        std::fs::write(root.join("a.md"), "# A\n\nText a.\n").unwrap();
+        std::fs::write(root.join("b.md"), "# B\n\nText b.\n").unwrap();
+        let path = dir.join("db/x.lbdb");
+        {
+            let d = Database::new(&path, lbug::SystemConfig::default()).unwrap();
+            let c = Connection::new(&d).unwrap();
+            create_schema(&c, "x-test", root.canonicalize().unwrap().to_str().unwrap());
+        }
+        let db = Db::open(&path, false, false).unwrap();
+        let sc = json!({"scope": {"project": "x-test"}});
+        assert_eq!(scan(&db, &sc).unwrap().0, "completed");
+        assert_eq!(scan(&db, &sc).unwrap().0, "no_op");
+        let version = format!("sha256:{}", sha_hex(&std::fs::read(root.join("a.md")).unwrap()));
+        assert_eq!(recorded_extractor(&db, "a.md", &version).unwrap().as_deref(), Some(PARSER));
+        // Record an older extractor pin on a.md's observation, as a database admitted before a bump would hold.
+        let id = identity(&db.authority, "a.md", &version, "native", "source");
+        let mut meta = crate::values::decode(&db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(&id))]).unwrap()[0][0], None).unwrap();
+        meta["extractor"] = json!("jitk-extractor-0.0.9@older-pin");
+        db.q("MATCH (n:JNative {id:$id}) SET n.payload=$p", vec![("id", s(&id)), ("p", value_list(encode(&meta, None)))]).unwrap();
+        let (outcome, data) = scan(&db, &sc).unwrap();
+        let status: HashMap<String, String> = data["receipt"]["sources"].as_array().unwrap().iter()
+            .map(|r| (r["key"].as_str().unwrap().to_string(), r["status"].as_str().unwrap().to_string())).collect();
+        assert_eq!(outcome, "completed");
+        assert_eq!(status["a.md"], "admitted", "older extractor pin must re-admit");
+        assert_eq!(status["b.md"], "unchanged");
+        assert_eq!(recorded_extractor(&db, "a.md", &version).unwrap().as_deref(), Some(PARSER));
+        assert_eq!(scan(&db, &sc).unwrap().0, "no_op");
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     /// Real admission into a fresh disposable database. Run with JITK_ADMIT_TEST_DIR=<empty dir>;
     /// the database is left at <dir>/db/admit.lbdb for the MCP wire check.
