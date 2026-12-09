@@ -71,7 +71,14 @@ fn reparse(key: &str, raw: &[u8]) -> Result<J, &'static str> {
         let i = rows.len();
         rows.push(json!({"kind": jitk_native_serialization::kind(&out).to_string(), "ordinal": i, "payload": serde_json::from_str::<J>(&text)?}));
         Ok(())
-    }).map_err(|_| "incomplete_native_payload")?;
+    });
+    let done = match done {
+        Ok(d) => d,
+        // Same opaque observation admission records for a format without a parser (admit::parse).
+        Err(e) if crate::admit::is_unsupported_format(&format!("{e:#}")) =>
+            return Ok(json!({"parser": crate::admit::OPAQUE, "payload": [{"kind": "unsupported", "ordinal": 0, "payload": null}], "completion": "complete", "diagnostic": null})),
+        Err(_) => return Err("incomplete_native_payload"),
+    };
     if !matches!(done, jitk_extractor::Completion::Complete) { return Err("incomplete_native_payload") }
     Ok(json!({"parser": crate::admit::PARSER, "payload": rows, "completion": "complete", "diagnostic": null}))
 }
@@ -162,6 +169,8 @@ pub(crate) fn observation(db: &Db, id: &str, key: &str, version: &str, raw: Opti
 struct Ctx { units: HashMap<String, J>, names: HashMap<String, String>, groups: HashMap<String, String>,
     /// Office block grouping (crate::native_text::office_groups): member unit -> (block unit, evidence).
     office: HashMap<String, (String, J)>,
+    /// Transcoded text output (`text` row), for the whole-source lexical of a non-UTF-8 text source.
+    transcoded: Option<String>,
     text_output: bool, raw: Option<Vec<u8>> }
 
 fn context(obs: &J, raw: Option<Vec<u8>>) -> Ctx {
@@ -204,7 +213,9 @@ fn context(obs: &J, raw: Option<Vec<u8>>) -> Ctx {
         }
     }
     let groups = groups.into_iter().filter(|(_, p)| matched.contains(p)).map(|(m, p)| (format!("{m}/event"), format!("{p}/event"))).collect();
-    Ctx { units, names, groups, office: crate::native_text::office_groups(obs), text_output: has_text && parser != "opaque", raw }
+    Ctx { units, names, groups, office: crate::native_text::office_groups(obs),
+        transcoded: obs["payload"].as_array().into_iter().flatten().find(|r| r["kind"] == "text").and_then(|r| r["payload"].as_str()).map(str::to_string),
+        text_output: has_text && parser != "opaque", raw }
 }
 
 /// deterministic_enrichment.vector_candidate over recorded values.
@@ -439,7 +450,9 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
                     _ => return Err("corrupt_record"),
                 };
                 if it.span_hash.as_deref() != body.map(text::sha_hex).as_deref() { return Err("corrupt_record") }
-                (c.names.get(&it.unit).cloned(), Some(if c.text_output { body.map(lossy).unwrap_or_default() } else { String::new() }))
+                // The whole source of a transcoded text source records the transcoded text (admit::source_text).
+                let whole = it.kind == "source" && std::str::from_utf8(raw).is_err() && c.transcoded.is_some();
+                (c.names.get(&it.unit).cloned(), Some(if !c.text_output { String::new() } else if whole { crate::admit::source_text(raw, c.transcoded.as_deref()) } else { body.map(lossy).unwrap_or_default() }))
             }
             // Ingested storage: the lexical value exactly as recorded. An absent value (NULL, e.g. a
             // unit with no text span) is hashed as absent, the way admission recorded it; never as "".

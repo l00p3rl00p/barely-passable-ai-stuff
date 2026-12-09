@@ -21,7 +21,12 @@
     }
    },
    "expect": "partial",
-   "note": "blob.bin and latin1.txt are refused today (items 6 changes blob.bin)"
+   "note": "latin1.txt stays refused (no SDF rule to guess an 8-bit encoding; native-ingestion.md:32 forbids interpreting); blob.bin is admitted as an opaque source (item 6)",
+   "assert": [
+    "len(data.receipt.failures) == 1",
+    "data.receipt.failures.0.key == \"latin1.txt\"",
+    "data.receipt.sources ~ \"blob.bin\""
+   ]
   },
   {
    "tool": "search_ladybug",
@@ -41,7 +46,7 @@
     "data.coverage.limitations !~ \"source_inaccessible\"",
     "data.coverage.sources_searched == 8"
    ],
-   "note": "item 1: ranked reads local originals through resolve::read_original (ranked.rs); before: 0 of N searched, source_inaccessible. 8 = the 9 admitted sources minus pixel.png, which has no native text (native_output_has_no_searchable_text, the partial)"
+   "note": "item 1: ranked reads local originals through resolve::read_original (ranked.rs); before: 0 of N searched, source_inaccessible. 8 = the 10 admitted sources minus pixel.png and the opaque blob.bin, which have no native text (native_output_has_no_searchable_text, the partial)"
   },
   {
    "tool": "search_ladybug",
@@ -356,6 +361,68 @@
     ]
    },
    "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "blob.bin",
+    "method": "exact"
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 2",
+    "data.results.1.kind == \"source\"",
+    "data.results.0.kind == \"unsupported\""
+   ],
+   "note": "item 6, UKC-17 (requirements.md:30): an opaque binary keeps one source identity (source record + the extractor's own unsupported output); before: refused, 0 records. Order is by deterministic id."
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${21:data.results.1.id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.record.evidence.span_sha256 == \"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"",
+    "data.record.location.span.1 == 11",
+    "data.record.values.lexical == null"
+   ],
+   "note": "source record keeps exact byte span and digest, no lexical"
+  },
+  {
+   "tool": "native_observation_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${21:data.results.1.id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data ~ \"opaque\""
+   ],
+   "note": "the recorded observation names parser opaque (no content parser applies)"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "UTF-16 text sample",
+    "method": "lexical"
+   },
+   "expect": "partial",
+   "assert": [
+    "data.results ~ \"utf16.txt\""
+   ],
+   "note": "item 6: UTF-16 lexical is the transcoded text (before: replacement-decoded bytes, 0 hits); partial = Office/PDF body text is not in lexical columns"
   }
  ]
 }

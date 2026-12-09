@@ -148,27 +148,54 @@ fn tree_struct(n: &J) -> Result<Value, String> {
 
 /// One complete native observation: {parser, payload:[{ordinal,kind,payload}], completion, diagnostic},
 /// payload values parsed from the serializer's exact wire text with alphabetical keys.
-pub struct Observation { rows: Vec<(String, J)>, complete: Result<(), String> }
+pub struct Observation { rows: Vec<(String, J)>, complete: Result<(), String>, parser: &'static str }
+
+/// Parser identity of an opaque source: no content parser applies (UKC-19 "opaque binary needs
+/// no content parser"); the observation is the extractor's own `unsupported` output.
+pub const OPAQUE: &str = "opaque";
+
+/// The extractor's own refusal of a format it has no parser for (not a decode or parse failure).
+pub(crate) fn is_unsupported_format(e: &str) -> bool { e.contains("unsupported source format") || e.contains("unsupported extensionless source") }
 
 fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
     let mut rows = vec![];
-    let done = jitk_extractor::extract(Path::new(key), raw, |out| {
+    let done = match jitk_extractor::extract(Path::new(key), raw, |out| {
         let text = jitk_native_serialization::serialized(&out)?;
         rows.push((jitk_native_serialization::kind(&out).to_string(), sorted(&serde_json::from_str::<J>(&text)?)));
         Ok(())
-    }).map_err(|e| format!("universal extraction failed: {e:#}"))?;
+    }) {
+        Ok(d) => d,
+        // UKC-17 (requirements.md:30): an unsupported or opaque binary still keeps one source
+        // identity with exact position and digest. The extractor's `unsupported` output is the
+        // complete observation; no text, no invented structure.
+        Err(e) if is_unsupported_format(&format!("{e:#}")) => {
+            return Ok(Observation { rows: vec![("unsupported".into(), J::Null)], complete: Ok(()), parser: OPAQUE })
+        }
+        Err(e) => return Err(format!("universal extraction failed: {e:#}")),
+    };
     let complete = match done { jitk_extractor::Completion::Complete => Ok(()), jitk_extractor::Completion::Partial(r) => Err(format!("partial extraction: Partial({r:?})")) };
-    Ok(Observation { rows, complete })
+    Ok(Observation { rows, complete, parser: PARSER })
+}
+
+/// Lexical text of a whole text source: its exact UTF-8, else the extractor's transcoded text
+/// output (UTF-16 with BOM), else the lenient decode text sources always had. Shared by
+/// admission and touch 1 so both record the same value.
+pub(crate) fn source_text(raw: &[u8], transcoded: Option<&str>) -> String {
+    match std::str::from_utf8(raw) { Ok(t) => t.to_string(), Err(_) => transcoded.map(str::to_string).unwrap_or_else(|| String::from_utf8_lossy(raw).into_owned()) }
 }
 
 impl Observation {
     /// The supplied observation exactly as the previous emitter persisted it (decoded payloads).
     /// Row keys keep the adapter transport order (kind, ordinal, payload).
     fn supplied(&self) -> J {
-        json!({"parser": PARSER, "payload": self.rows.iter().enumerate().map(|(i, (k, p))| json!({"kind": k, "ordinal": i, "payload": p})).collect::<Vec<_>>(),
+        json!({"parser": self.parser, "payload": self.rows.iter().enumerate().map(|(i, (k, p))| json!({"kind": k, "ordinal": i, "payload": p})).collect::<Vec<_>>(),
             "completion": if self.complete.is_ok() { "complete" } else { "partial_or_failed" }, "diagnostic": self.complete.as_ref().err()})
     }
     fn has_text(&self) -> bool { self.rows.iter().any(|(k, _)| TEXT_OUTPUT_KINDS.contains(&k.as_str())) }
+    /// The extractor's transcoded text output, when the original was not UTF-8 (`text` row).
+    fn transcoded(&self) -> Option<&str> { self.rows.iter().find(|(k, _)| k == "text").and_then(|(_, v)| v.as_str()) }
+    /// Stored/lexical text of the whole source (see `source_text`).
+    fn text(&self, raw: &[u8]) -> String { source_text(raw, self.transcoded()) }
     /// native_observations.stable_observation_digest (reference storage).
     fn stable_digest(&self) -> String {
         let mut s = self.supplied();
@@ -185,7 +212,7 @@ struct Unit { key: String, kind: String, name: Option<String>, span: Option<(usi
 
 /// native_observations.writer_units + Kit.admission_units (source unit first).
 fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
-    let mut out = vec![Unit { key: "source".into(), kind: "source".into(), name: None, span: Some((0, raw.len())), parent: None, native: json!({"parser": PARSER}) }];
+    let mut out = vec![Unit { key: "source".into(), kind: "source".into(), name: None, span: Some((0, raw.len())), parent: None, native: json!({"parser": obs.parser}) }];
     let mut seen_text = false;
     for (seq, (kind, value)) in obs.rows.iter().enumerate() {
         let base = out.len() - 1; // index within writer units (source excluded)
@@ -256,18 +283,22 @@ fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observat
     let ids: Vec<String> = us.iter().map(|u| identity(authority, key, version, &u.kind, &u.key)).collect();
     let bounds: HashSet<usize> = us.iter().filter_map(|u| u.span).flat_map(|(a, b)| [a, b]).collect();
     let cmap = char_map(raw, &bounds);
-    let full: Vec<char> = if text_bytes { String::from_utf8_lossy(raw).chars().collect() } else { vec![] };
+    let full: Vec<char> = if text_bytes { obs.text(raw).chars().collect() } else { vec![] };
+    // A transcoded source (UTF-16): its whole-source lexical is the transcoded text, recorded
+    // once as the span (0, n) of the stored text rather than the replacement-decoded bytes.
+    let transcoded = text_bytes && std::str::from_utf8(raw).is_err() && obs.transcoded().is_some();
     let machine = sha("[]");
     let mut items = vec![];
     for (i, u) in us.iter().enumerate() {
         let body = u.span.and_then(|(a, b)| raw.get(a..b));
         // SDF common-record: unknown values are never invented. No text output or no byte span
         // means lexical is absent (NULL); an empty span of text is genuinely empty text ("").
-        let lex: Option<String> = match body { Some(b) if text_bytes => Some(String::from_utf8_lossy(b).into_owned()), _ => None };
+        let whole = transcoded && u.kind == "source";
+        let lex: Option<String> = match body { Some(_) if whole => Some(full.iter().collect()), Some(b) if text_bytes => Some(String::from_utf8_lossy(b).into_owned()), _ => None };
         let author = sha(&dump(&json!({"kind": u.kind, "values": {"name": u.name, "lexical": lex}, "native": stable_unit(&u.native)})));
         let logical = sha(&dump(&json!([author, machine])));
         // Character span into the stored source text: only for ingest storage (sourceText kept once).
-        let chars = if reference || lex.as_deref().map_or(true, str::is_empty) { None } else {
+        let chars = if reference || lex.as_deref().map_or(true, str::is_empty) { None } else if whole { Some((0, full.len())) } else {
             u.span.and_then(|(a, b)| Some((*cmap.get(&a)?, *cmap.get(&b)?)))
                 .filter(|(a, b)| a <= b && *b <= full.len() && Some(full[*a..*b].iter().collect::<String>()) == lex)
         };
@@ -323,9 +354,9 @@ fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], ob
     tx.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c", vec![("id", s(id))])?;
     tx.q("MATCH (n:JNative) WHERE n.id=$id DELETE n", vec![("id", s(id))])?;
     let (meta, text) = if let Some(url) = reference {
-        (json!({"storage": "external-reference-v1", "url": url, "parser": PARSER, "stable_sha256": obs.stable_digest()}), None)
+        (json!({"storage": "external-reference-v1", "url": url, "parser": obs.parser, "stable_sha256": obs.stable_digest()}), None)
     } else {
-        let text = if obs.has_text() { Some(String::from_utf8_lossy(raw).into_owned()) } else { None };
+        let text = if obs.has_text() { Some(obs.text(raw)) } else { None };
         let mut supplied = obs.supplied();
         let digest = sha(&dump(&supplied));
         // Tree-sitter nodes with the exact pinned field set move to typed chunk columns.
