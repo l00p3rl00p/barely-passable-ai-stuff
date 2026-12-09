@@ -15,7 +15,7 @@
 use lbug::{LogicalType, Value};
 use serde_json::{json, Map, Value as J};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::Read;
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -33,7 +33,6 @@ const SNAPSHOT_ROWS: usize = 4096;
 const SNAPSHOT_BYTES: usize = 8 * 1024 * 1024;
 const MAX_SNAPSHOTS: usize = 4;
 pub const TTL_SECONDS: u64 = 900;
-const BINARY_SUFFIXES: &[&str] = &[".docx", ".pptx", ".xlsx", ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tiff"];
 const NATIVE_KINDS: &[&str] = &["source", "office_xml_node", "pdf_page_text", "text", "rendered_dom"];
 const STOP: &[&str] = &["what", "why", "how", "when", "where", "does", "do", "did", "is", "are", "was", "were", "the", "a", "an", "to", "of", "in", "and", "or", "for", "from", "on", "with", "it", "its", "can", "could", "should", "we", "our", "you", "your", "this", "that", "be", "been", "have", "has", "had", "about", "which", "same", "never", "really", "thing", "learn"];
 /// Explicit, deterministic query expansion; expanded terms are leads, never assertions.
@@ -148,14 +147,6 @@ fn s(v: &str) -> Value { Value::String(v.to_string()) }
 fn native(e: String) -> Fault { fault("native_error", e) }
 fn size(row: &J) -> usize { serde_json::to_vec(row).map(|v| v.len()).unwrap_or(0) }
 
-/// remote_sources.extractor_key suffix: the parser selection recorded at admission.
-fn extractor_suffix(key: &str, meta: Option<&J>) -> String {
-    let name = key.rsplit('/').next().unwrap_or(key);
-    let hinted = meta.and_then(|m| m.get("parser_hint")).and_then(|h| h.as_str()) == Some("html") && !name.contains('.');
-    if hinted { return ".html".into() }
-    name.rfind('.').map(|i| name[i..].to_lowercase()).unwrap_or_default()
-}
-
 /// retrieval.ranked, verification against originals; `collect` bounds a snapshot.
 pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>) -> Result<J, Fault> {
     let started = Instant::now();
@@ -183,10 +174,11 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
     let mut metadata: HashMap<String, J> = HashMap::new();
     // Source roots in stable order, batch by batch, within the candidate budget.
     let mut skip = 0usize;
+    let mut text_roots: HashSet<String> = HashSet::new();
     'batches: loop {
         let batch = match cap { None => batch_size, Some(c) => batch_size.min(c + 1 - skip) };
         let t = Instant::now();
-        let rows = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,n.version,s.id ORDER BY n.sourceKey,n.id SKIP $skip LIMIT $batch",
+        let rows = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,n.version,s.id,(n.lexical IS NOT NULL OR n.startChar IS NOT NULL) ORDER BY n.sourceKey,n.id SKIP $skip LIMIT $batch",
             vec![("p", s(prefix)), ("skip", Value::Int64(skip as i64)), ("batch", Value::Int64(batch as i64))]).map_err(native)?;
         *timings.entry("source_query_seconds").or_default() += t.elapsed().as_secs_f64();
         let n_rows = rows.len();
@@ -203,6 +195,9 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
             for r in chunk {
                 let (root, path, version) = (r[0].as_str().unwrap_or("").to_string(), r[1].as_str().unwrap_or("").to_string(), r[2].as_str().unwrap_or("").to_string());
                 let native_id = r[3].as_str().unwrap_or("").to_string();
+                // Admission's own decision (the observation had a native text output kind:
+                // tree_sitter, markdown, text, rendered_dom) is recorded as the source unit's text.
+                if r[4].as_bool() == Some(true) { text_roots.insert(root.clone()); }
                 let meta = if path.starts_with("remote/") { db.config(&format!("remote:{path}")).map_err(native)? } else { None };
                 let mut job = None;
                 if let Some(m) = &meta {
@@ -240,7 +235,10 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
                 // Never score stale text: the original must be exactly the recorded version.
                 if format!("sha256:{}", sha(raw)) != version { limitations.push("source_changed".into()); continue }
                 let title = counter(tokens(&path));
-                let body = if BINARY_SUFFIXES.contains(&extractor_suffix(&path, meta.as_ref()).as_str()) { None } else { std::str::from_utf8(raw).ok() };
+                // Raw bytes are scored as text only for a source whose native observation was text
+                // and only when they are exact UTF-8; every other source (Office, PDF, images,
+                // opaque, transcoded UTF-16) is scored through its native text positions.
+                let body = if text_roots.contains(&root) { std::str::from_utf8(raw).ok() } else { None };
                 let t = Instant::now();
                 let Some(body) = body else {
                     // Native text positions from the verified observation (never the compressed bytes).
