@@ -557,18 +557,127 @@ impl ServerHandler for Mcp {
         let server = self.server.clone();
         let name = r.name.to_string();
         let args = r.arguments.map(J::Object).unwrap_or(J::Null);
+        // Protocol 2026-07-28 (SEP-2322 MRTR): the approval prompt travels as an input_required
+        // result and comes back with the client's retry; earlier protocols use elicitation/create.
+        let mrtr = c.protocol_version().is_some_and(|v| v.as_str() >= rmcp::model::ProtocolVersion::V_2026_07_28.as_str());
+        if name == "native_delete_database_ladybug" && self.stdio && mrtr {
+            return self.delete_with_mrtr(name, args, r.input_responses, r.request_state, c).await;
+        }
         let env = if name == "native_delete_database_ladybug" && self.stdio { self.delete_with_approval(name, args, c).await? } else {
             tokio::task::spawn_blocking(move || server.call(&name, &args)).await
                 .map_err(|e| ErrorData::internal_error(format!("tool task failed: {e}"), None))?
         };
+        Self::tool_result(env)
+    }
+}
+
+/// MRTR approval state (protocol 2026-07-28): a per-process signing key that never leaves memory,
+/// and the nonces this process issued and not yet redeemed (single use; SEP-2322 leaves replay
+/// prevention to the server). The sealed requestState is signed, not secret, and grants nothing
+/// alone: a delete needs it AND the client's accepted elicitation answer in inputResponses, for
+/// the same database and the same arguments, within APPROVAL_SECONDS, once.
+struct Mrtr { codec: rmcp::model::RequestStateCodec, issued: std::sync::Mutex<std::collections::HashMap<String, std::time::Instant>> }
+fn mrtr() -> &'static Mrtr {
+    static M: std::sync::OnceLock<Mrtr> = std::sync::OnceLock::new();
+    M.get_or_init(|| {
+        let mut key = [0u8; 32];
+        std::fs::File::open("/dev/urandom").and_then(|mut f| { use std::io::Read; f.read_exact(&mut key) }).expect("urandom");
+        Mrtr { codec: rmcp::model::RequestStateCodec::try_new(key.to_vec()).expect("32-byte key"), issued: std::sync::Mutex::new(std::collections::HashMap::new()) }
+    })
+}
+
+/// The human's answer (elicitation result content) mapped to a decision; shared by both protocols.
+fn decide(accepted: Option<bool>, content: Option<&J>, n: &str) -> Decision {
+    let choice = content.and_then(|v| v["choice"].as_str());
+    let typed = content.and_then(|v| v["confirm_name"].as_str());
+    match (accepted, choice) {
+        (Some(true), Some("delete")) if typed == Some(n) => Decision::Approved,
+        (Some(true), Some("delete")) => Decision::Refused("approval_declined", format!("the typed name {:?} does not match the database name {n:?}", typed.unwrap_or(""))),
+        (Some(true), Some("export first")) => Decision::ExportFirst,
+        (Some(true), Some("cancel")) => Decision::Refused("approval_declined", "the human chose cancel".into()),
+        (Some(true), other) => Decision::Refused("approval_declined", format!("the approval answer had no recognised choice ({other:?})")),
+        (Some(false), _) => Decision::Refused("approval_declined", "the human declined the approval prompt".into()),
+        (None, _) => Decision::Refused("approval_declined", "the human cancelled the approval prompt".into()),
+    }
+}
+
+/// The form the client shows the human (both protocols).
+fn approval_form(plan: &crate::workspace::DeletePlan) -> J {
+    let n = &plan.name;
+    json!({"mode": "form", "message": Server::delete_prompt(plan), "requestedSchema": {
+        "type": "object",
+        "properties": {
+            "choice": {"type": "string", "title": "Your decision", "enum": ["delete", "export first", "cancel"],
+                "description": "delete: remove the database now (no backup, cannot be undone). export first: delete nothing; export the sources first. cancel: keep it."},
+            "confirm_name": {"type": "string", "title": format!("Type the database name ({n}) to confirm a delete"),
+                "description": "Required for delete; must match the database name exactly."}},
+        "required": ["choice"]}})
+}
+
+impl Mcp {
+    /// native_delete_database on protocol 2026-07-28 over a direct stdio connection (SEP-2322
+    /// multi round-trip). Round 1 (no inputResponses): checks only, then input_required carrying
+    /// the approval form as an elicitation request and a sealed requestState. Round 2 (the
+    /// client's retry): the sealed state must open for this authority, database and argument
+    /// digest, within APPROVAL_SECONDS, with a nonce this process issued and has not redeemed;
+    /// then the client's elicitation answer decides exactly as on earlier protocols. Fails
+    /// closed: no form elicitation capability in the request _meta, a missing, forged, expired,
+    /// replayed or mismatched state, or a missing answer deletes nothing.
+    async fn delete_with_mrtr(&self, name: String, args: J, responses: Option<rmcp::model::InputResponses>, state: Option<String>, c: RequestContext<RoleServer>)
+        -> Result<CallToolResponse, ErrorData> {
+        let join = |e: tokio::task::JoinError| ErrorData::internal_error(format!("tool task failed: {e}"), None);
+        let (server, a) = (self.server.clone(), args.clone());
+        let plan = match tokio::task::spawn_blocking(move || server.delete_prepare(&name, &a)).await.map_err(join)? {
+            Ok(plan) => plan,
+            Err(env) => return Self::tool_result(env),
+        };
+        // Bound to the owner's authority, the database and the exact arguments of this call.
+        let bind = format!("{}\u{0}{}\u{0}{}", self.server.ws.anchor().authority, plan.name, crate::text::sha_hex(crate::admit::dump(&args).as_bytes()));
+        let form_ok = c.client_capabilities().and_then(|caps| caps.elicitation).is_some_and(|e| e.form.is_some() || e.url.is_none());
+        let decision = if !form_ok {
+            Decision::Refused("approval_unavailable", format!("{APPROVAL_UNAVAILABLE}this request's client capabilities do not declare form elicitation, so no approval prompt can be shown"))
+        } else if responses.is_none() {
+            // Round 1: ask. Nothing is deleted and no approval exists yet.
+            let mut nonce = [0u8; 16];
+            std::fs::File::open("/dev/urandom").and_then(|mut f| { use std::io::Read; f.read_exact(&mut nonce) }).map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
+            let nonce = hex::encode(nonce);
+            let m = mrtr();
+            {
+                let mut issued = m.issued.lock().unwrap_or_else(|e| e.into_inner());
+                issued.retain(|_, t| t.elapsed().as_secs() < APPROVAL_SECONDS);
+                issued.insert(nonce.clone(), std::time::Instant::now());
+            }
+            let sealed = m.codec.seal_with(nonce.as_bytes(), &rmcp::model::SealOptions::new().associated_data(bind.as_bytes()).ttl(std::time::Duration::from_secs(APPROVAL_SECONDS)));
+            let ask: rmcp::model::InputRequest = model(json!({"method": "elicitation/create", "params": approval_form(&plan)}))?;
+            let result = rmcp::model::InputRequiredResult::new(Some([("delete_approval".to_string(), ask)].into_iter().collect()), Some(sealed));
+            return Ok(result.into());
+        } else {
+            // Round 2: the state must be ours, for this call, unexpired and unused.
+            let opened = state.as_deref().ok_or("the retry carried no requestState").and_then(|s| mrtr().codec.open_with(s, bind.as_bytes()).map_err(|_| "the requestState is not valid for this database and these arguments, or it expired"));
+            match opened.and_then(|n| String::from_utf8(n).map_err(|_| "the requestState is not valid"))
+                .and_then(|n| if mrtr().issued.lock().unwrap_or_else(|e| e.into_inner()).remove(&n).is_some() { Ok(()) } else { Err("the approval prompt was already answered or was not issued by this owner") }) {
+                Err(why) => Decision::Refused("approval_unavailable", format!("{APPROVAL_UNAVAILABLE}{why}")),
+                Ok(()) => {
+                    let answer = responses.as_ref().and_then(|r| r.get("delete_approval"));
+                    match answer.map(|v| v["action"].as_str()) {
+                        None => Decision::Refused("approval_unavailable", format!("{APPROVAL_UNAVAILABLE}the retry carried no answer to the approval prompt")),
+                        Some(action) => decide(match action { Some("accept") => Some(true), Some("decline") => Some(false), _ => None }, answer.and_then(|v| v.get("content")), &plan.name),
+                    }
+                }
+            }
+        };
+        let server = self.server.clone();
+        Self::tool_result(tokio::task::spawn_blocking(move || server.delete_finish(&args, &plan, decision)).await.map_err(join)?)
+    }
+
+    /// A tools/call result from a JITK envelope (shared by both call paths).
+    fn tool_result(env: J) -> Result<CallToolResponse, ErrorData> {
         let text = serde_json::to_string(&env).unwrap();
         let is_error = !matches!(env["outcome"].as_str(), Some("completed" | "no_op" | "partial" | "accepted" | "running"));
         let result: CallToolResult = model(json!({"content": [{"type": "text", "text": text}], "structuredContent": env, "isError": is_error}))?;
         Ok(result.into())
     }
-}
 
-impl Mcp {
     /// native_delete_database on a direct stdio connection. The approval reaches the server only as
     /// the answer to the client's own approval prompt (MCP elicitation/create; rmcp allows it on
     /// protocols before 2026-07-28); nothing the caller receives or sends as a tool argument can
@@ -590,29 +699,10 @@ impl Mcp {
             Decision::Refused("approval_unavailable", format!("{APPROVAL_UNAVAILABLE}this client did not declare the elicitation capability when it connected, so no approval prompt can be shown"))
         } else {
             let n = plan.name.clone();
-            let params: ElicitRequestParams = model(json!({"mode": "form", "message": Server::delete_prompt(&plan), "requestedSchema": {
-                "type": "object",
-                "properties": {
-                    "choice": {"type": "string", "title": "Your decision", "enum": ["delete", "export first", "cancel"],
-                        "description": "delete: remove the database now (no backup, cannot be undone). export first: delete nothing; export the sources first. cancel: keep it."},
-                    "confirm_name": {"type": "string", "title": format!("Type the database name ({n}) to confirm a delete"),
-                        "description": "Required for delete; must match the database name exactly."}},
-                "required": ["choice"]}}))?;
+            let params: ElicitRequestParams = model(approval_form(&plan))?;
             // Phase 2 (async, no lock held): ask the human through the client.
             match c.peer.create_elicitation_with_timeout(params, Some(std::time::Duration::from_secs(APPROVAL_SECONDS))).await {
-                Ok(r) => {
-                    let choice = r.content.as_ref().and_then(|v| v["choice"].as_str());
-                    let typed = r.content.as_ref().and_then(|v| v["confirm_name"].as_str());
-                    match (r.action, choice) {
-                        (ElicitationAction::Accept, Some("delete")) if typed == Some(n.as_str()) => Decision::Approved,
-                        (ElicitationAction::Accept, Some("delete")) => Decision::Refused("approval_declined", format!("the typed name {:?} does not match the database name {n:?}", typed.unwrap_or(""))),
-                        (ElicitationAction::Accept, Some("export first")) => Decision::ExportFirst,
-                        (ElicitationAction::Accept, Some("cancel")) => Decision::Refused("approval_declined", "the human chose cancel".into()),
-                        (ElicitationAction::Accept, other) => Decision::Refused("approval_declined", format!("the approval answer had no recognised choice ({other:?})")),
-                        (ElicitationAction::Decline, _) => Decision::Refused("approval_declined", "the human declined the approval prompt".into()),
-                        (_, _) => Decision::Refused("approval_declined", "the human cancelled the approval prompt".into()),
-                    }
-                }
+                Ok(r) => decide(match r.action { ElicitationAction::Accept => Some(true), ElicitationAction::Decline => Some(false), _ => None }, r.content.as_ref(), &n),
                 Err(rmcp::ServiceError::Timeout { timeout }) => Decision::Refused("approval_unavailable", format!("no answer to the approval prompt within {}s", timeout.as_secs())),
                 Err(e) => Decision::Refused("approval_unavailable", format!("{APPROVAL_UNAVAILABLE}the approval prompt could not be shown ({e})")),
             }

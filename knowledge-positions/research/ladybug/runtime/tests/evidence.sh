@@ -43,6 +43,9 @@ check() { # evidence file: compare every call's outcome (plus error code when fa
   if [ -n "$bad" ]; then echo "EXPECTATION MISMATCH in $(basename "$1"):" >&2; echo "$bad" >&2; mismatches=$((mismatches + 1)); fi
 }
 db=$(fresh lifecycle); python3 "$wt/$rel/tests/lifecycle.py" "$bin" "$db" "$out/lifecycle-gateway-independence.json"; stamp "$out/lifecycle-gateway-independence.json" "$db"
+# MCP 2026-07-28 (no initialize; delete approval by SEP-2322 multi round-trip; gateway headers).
+db=$(fresh mrtr); if ! python3 "$wt/$rel/tests/mrtr_delete.py" "$bin" "$db" "$out/delete-mrtr-wire.json"; then echo "EXPECTATION MISMATCH in delete-mrtr-wire.json" >&2; mismatches=$((mismatches + 1)); fi
+stamp "$out/delete-mrtr-wire.json" "$db"
 for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count imported projects extractor faultenv; do
   db=$(fresh "$name"); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/$name-calls.json" "$db" "$out/$name-wire.json" -- "$bin" mcp || true  # expected refusals (e.g. unknown id) count as failed calls; content is the evidence
   stamp "$out/$name-wire.json" "$db"

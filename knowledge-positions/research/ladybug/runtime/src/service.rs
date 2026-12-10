@@ -143,7 +143,25 @@ pub fn proxy(port: u16, db: &std::path::Path, binding: String) -> std::io::Resul
             let mut req = agent.post(&url)
                 .header("Authorization", &format!("Bearer {token}")).header("X-JITK-Database-Binding", &binding)
                 .header("Content-Type", "application/json").header("Accept", "application/json, text/event-stream");
-            if let Some(v) = &version { req = req.header("MCP-Protocol-Version", v) }
+            // 2026-07-28 clients send no initialize: the version is in each request's _meta, and
+            // the owner requires the SEP-2243 standard headers (Mcp-Method, Mcp-Name), as rmcp's
+            // own HTTP client sends them (rmcp transport/common/mcp_headers.rs; its builder is
+            // crate-private, so the same rule is written here).
+            let per_request = msg["params"]["_meta"]["io.modelcontextprotocol/protocolVersion"].as_str().map(str::to_string);
+            if let Some(v) = per_request.as_ref().or(version.as_ref()) { req = req.header("MCP-Protocol-Version", v) }
+            if per_request.as_deref().is_some_and(|v| v >= "2026-07-28") {
+                if let Some(m) = msg["method"].as_str() {
+                    req = req.header("Mcp-Method", m);
+                    let key = match m { "tools/call" | "prompts/get" => "name", "resources/read" | "resources/subscribe" | "resources/unsubscribe" => "uri",
+                        "tasks/get" | "tasks/update" | "tasks/cancel" => "taskId", _ => "" };
+                    if let Some(n) = msg["params"].get(key).and_then(J::as_str) {
+                        // Plain when it is printable ASCII without edge whitespace, else the SEP-2243 base64 sentinel.
+                        let plain = !n.is_empty() && n.bytes().all(|b| (0x21..0x7f).contains(&b) || b == b' ') && !n.starts_with(' ') && !n.ends_with(' ');
+                        let value = if plain || n.is_empty() { n.to_string() } else { use base64::Engine; format!("=?base64?{}?=", base64::engine::general_purpose::STANDARD.encode(n)) };
+                        req = req.header("Mcp-Name", &value);
+                    }
+                }
+            }
             match req.send(&line) {
                 Ok(r) if r.status().is_success() => Ok(r),
                 Ok(r) => Err(format!("HTTP {}", r.status().as_u16())),
