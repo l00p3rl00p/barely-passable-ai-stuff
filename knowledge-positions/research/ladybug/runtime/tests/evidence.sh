@@ -34,7 +34,9 @@ export JITK_PDFIUM_LIB="${JITK_PDFIUM_LIB:-$HOME/jitk/jit-ladybug/pdfium/8125/li
 check_steps() { # probe evidence (.steps[] or .checks[]): the harness re-reads every recorded step/check
   local bad
   bad=$(jq -r '((.steps // []) | to_entries[] | select(.value.ok != true) | "step \(.key) \(.value.step): expected ok, got failed"),
-               ((.checks // []) | to_entries[] | select(.value.ok != true) | "check \(.key) \(.value.check): expected ok, got failed")' "$1")
+               ((.checks // []) | to_entries[] | select(.value.ok != true) | "check \(.key) \(.value.check): expected ok, got failed"),
+               ((.checks // []) | to_entries[] | select((.value | has("served") and has("truth")) and .value.served != .value.truth)
+                 | "check \(.key) \(.value.check): served \(.value.served | tojson) != truth \(.value.truth | tojson)")' "$1")
   if [ "$(jq '((.steps // []) + (.checks // [])) | length' "$1")" = 0 ]; then bad="no steps or checks recorded"; fi
   if [ -n "$bad" ]; then echo "EXPECTATION MISMATCH in $(basename "$1"):" >&2; echo "$bad" >&2; mismatches=$((mismatches + 1)); fi
 }
@@ -81,19 +83,29 @@ want_rev=$(git -C "$kp" log -1 --format=%H -- SDF contracts methods core ':(glob
 want_sdf=$(sed -n 's/^## Framework release: \(.*\)$/\1/p' "$kp/SDF/README.md" | head -1)
 want_impl=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$wt/$rel/Cargo.toml" | head -1)
 idf="$out/phase1-wire.json"
-got=$(jq -r '[.calls[] | .result.data.identity? | select(. != null)][0] | "\(.spec_revision) \(.sdf_version) \(.implementation_version)"' "$idf")
+# Each served value is compared with its repository or binary truth as its own check
+# (check_steps re-reads every one): spec_revision vs git, sdf_version vs SDF/README.md,
+# implementation_version and serverInfo.version vs Cargo.toml.
+ident=$(jq -c '[.calls[] | .result.data.identity? | select(. != null)][0]' "$idf")
 srv=$(jq -r '.sessions["2025-11-25"][0].reply.result.serverInfo.version' "$out/mcp01-protocol-wire.json")
-jq -n --arg wr "$want_rev" --arg ws "$want_sdf" --arg wi "$want_impl" --arg got "$got" --arg srv "$srv" --arg c "$sha" \
-  '{check: "SDF-ID-01 identity vs repository", commit: $c, expected: {spec_revision: $wr, sdf_version: $ws, implementation_version: $wi},
-    served: {capabilities: $got, serverInfo_version: $srv}, ok: ($got == ($wr + " " + $ws + " " + $wi) and $srv == $wi)}' > "$out/sdf-id-check.json"
-stamp "$out/sdf-id-check.json" "$(fresh sdfid)"
-if [ "$(jq -r .ok "$out/sdf-id-check.json")" != true ]; then echo "EXPECTATION MISMATCH in sdf-id-check.json" >&2; mismatches=$((mismatches + 1)); fi
-# R-1.14: the stamped binary links no Python library (otool on macOS, ldd elsewhere).
+jq -n --argjson id "$ident" --arg wr "$want_rev" --arg ws "$want_sdf" --arg wi "$want_impl" --arg srv "$srv" --arg c "$sha" \
+  'def cmp($name; $served; $truth; $basis): {check: $name, served: $served, truth: $truth, truth_basis: $basis, ok: ($served == $truth and $truth != "")};
+   {check: "SDF-ID-01 identity vs repository", commit: $c, checks: [
+     cmp("capabilities identity.spec_revision"; $id.spec_revision; $wr; "git log -1 --format=%H -- SDF contracts methods core conformance/*.md at the stamped commit"),
+     cmp("capabilities identity.sdf_version"; $id.sdf_version; $ws; "SDF/README.md \"## Framework release\" line at the stamped commit"),
+     cmp("capabilities identity.implementation_version"; $id.implementation_version; $wi; "runtime Cargo.toml version at the stamped commit"),
+     cmp("initialize serverInfo.version"; $srv; $wi; "runtime Cargo.toml version at the stamped commit")]}' > "$out/sdf-id-check.json"
+stamp "$out/sdf-id-check.json" "$(fresh sdfid)"; check_steps "$out/sdf-id-check.json"
+# R-1.14: the stamped binary links no Python library. Truth = the dynamic library table of the
+# exact stamped binary (otool -L on macOS, ldd elsewhere) and that binary's own sha256.
 libs=$( (otool -L "$bin" 2>/dev/null || ldd "$bin") | tail -n +2 | awk '{print $1}')
-jq -n --arg l "$libs" --arg b "$bin_sha" '{check: "R-1.14 linked libraries", binary_sha256: $b, libraries: ($l | split("\n") | map(select(length > 0))),
-  ok: ($l | test("python"; "i") | not)}' > "$out/linked-libraries.json"
-stamp "$out/linked-libraries.json" "$(fresh linked)"
-if [ "$(jq -r .ok "$out/linked-libraries.json")" != true ]; then echo "EXPECTATION MISMATCH in linked-libraries.json" >&2; mismatches=$((mismatches + 1)); fi
+jq -n --arg l "$libs" --arg b "$bin_sha" --arg rb "$(shasum -a 256 "$bin" | cut -d' ' -f1)" \
+  '($l | split("\n") | map(select(length > 0))) as $libs | ($libs | map(select(test("python"; "i")))) as $py
+   | {check: "R-1.14 linked libraries", binary_sha256: $b, libraries: $libs, checks: [
+     {check: "libraries read from the stamped binary", served: $rb, truth: $b, truth_basis: "sha256 of the binary every fixture in this stamp ran", ok: ($rb == $b)},
+     {check: "library table non-empty (the read worked)", served: (($libs | length) > 0), truth: true, ok: (($libs | length) > 0)},
+     {check: "no linked library matches python", served: $py, truth: [], truth_basis: "dynamic library table of the stamped binary", ok: ($py == [])}]}' > "$out/linked-libraries.json"
+stamp "$out/linked-libraries.json" "$(fresh linked)"; check_steps "$out/linked-libraries.json"
 # Fault-injection build of the same commit (cargo feature fault-injection; the release binary
 # above has no injection path). Its fixture forces later-step failures (scan observed links,
 # reset_knowledge after the clear) and asserts partial-with-receipt and full rollback.
