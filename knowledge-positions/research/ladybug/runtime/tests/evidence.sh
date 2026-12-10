@@ -31,6 +31,13 @@ stamp() { # file db
 mismatches=0
 # PDF text extraction needs the PDFium library (extractor JITK_PDFIUM_LIB); default to the installed one.
 export JITK_PDFIUM_LIB="${JITK_PDFIUM_LIB:-$HOME/jitk/jit-ladybug/pdfium/8125/lib/libpdfium.dylib}"
+check_steps() { # probe evidence (.steps[] or .checks[]): the harness re-reads every recorded step/check
+  local bad
+  bad=$(jq -r '((.steps // []) | to_entries[] | select(.value.ok != true) | "step \(.key) \(.value.step): expected ok, got failed"),
+               ((.checks // []) | to_entries[] | select(.value.ok != true) | "check \(.key) \(.value.check): expected ok, got failed")' "$1")
+  if [ "$(jq '((.steps // []) + (.checks // [])) | length' "$1")" = 0 ]; then bad="no steps or checks recorded"; fi
+  if [ -n "$bad" ]; then echo "EXPECTATION MISMATCH in $(basename "$1"):" >&2; echo "$bad" >&2; mismatches=$((mismatches + 1)); fi
+}
 check() { # evidence file: compare every call's outcome (plus error code when failed/unsupported/blocked) with its expect
   local bad
   bad=$(jq -r '.calls | to_entries[] | (.value.result) as $r
@@ -45,11 +52,10 @@ check() { # evidence file: compare every call's outcome (plus error code when fa
 db=$(fresh lifecycle); python3 "$wt/$rel/tests/lifecycle.py" "$bin" "$db" "$out/lifecycle-gateway-independence.json"; stamp "$out/lifecycle-gateway-independence.json" "$db"
 # MCP 2026-07-28 (no initialize; delete approval by SEP-2322 multi round-trip; gateway headers).
 db=$(fresh mrtr); if ! python3 "$wt/$rel/tests/mrtr_delete.py" "$bin" "$db" "$out/delete-mrtr-wire.json"; then echo "EXPECTATION MISMATCH in delete-mrtr-wire.json" >&2; mismatches=$((mismatches + 1)); fi
-stamp "$out/delete-mrtr-wire.json" "$db"
+stamp "$out/delete-mrtr-wire.json" "$db"; check_steps "$out/delete-mrtr-wire.json"
 # MCP-01 protocol sections (the conformance-runs probe, repeatable with asserts).
 db=$(fresh mcp01); if ! "$py" "$wt/$rel/tests/mcp01_protocol.py" "$bin" "$db" "$out/mcp01-protocol-wire.json"; then echo "EXPECTATION MISMATCH in mcp01-protocol-wire.json" >&2; mismatches=$((mismatches + 1)); fi
-stamp "$out/mcp01-protocol-wire.json" "$db"
-stamp "$out/delete-mrtr-wire.json" "$db"
+stamp "$out/mcp01-protocol-wire.json" "$db"; check_steps "$out/mcp01-protocol-wire.json"
 for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count imported projects extractor faultenv resources paging ukc09-investigation ukc15-roundtrip ukc16-woburn; do
   db=$(fresh "$name"); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/$name-calls.json" "$db" "$out/$name-wire.json" -- "$bin" mcp || true  # expected refusals (e.g. unknown id) count as failed calls; content is the evidence
   stamp "$out/$name-wire.json" "$db"

@@ -203,7 +203,9 @@ that file's top-level `changes` list.
   - **Trust boundary under MRTR, stated plainly.** Under MRTR the approval arrives in the client's
     retry. A conforming client gets it from its human prompt. The server cannot tell a human from a
     program that builds the retry itself. This is the same boundary as elicitation, where the server
-    cannot tell who answered the prompt either. What the server does enforce:
+    cannot tell who answered the prompt either. A raw JSON-RPC client can build the retry itself, so
+    the human gate holds only for clients that run their own elicitation handler. What the server
+    does enforce:
     - The `requestState` is sealed with a per-process key held only in memory (rmcp
       `RequestStateCodec`).
     - It is bound to the owner, the database name and the exact arguments.
