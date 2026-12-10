@@ -627,12 +627,14 @@ impl Mcp {
 mod identity_tests {
     use super::*;
     /// SPEC_REVISION is the last commit that changed the SDF documents, and SDF_VERSION is the
-    /// release that revision's SDF/README declares (SDF-ID-01).
+    /// release that revision's SDF/README declares (SDF-ID-01). Normative documents only: the
+    /// conformance/*.md requirement texts, not the shared runner's code, fixtures and reports
+    /// under conformance/ subfolders (those change with every recorded run).
     #[test]
     fn spec_revision_matches_repository() {
         let kp = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
         let out = std::process::Command::new("git").arg("-C").arg(&kp)
-            .args(["log", "-1", "--format=%H", "--", "SDF", "contracts", "methods", "core", "conformance"]).output().expect("git");
+            .args(["log", "-1", "--format=%H", "--", "SDF", "contracts", "methods", "core", ":(glob)conformance/*.md"]).output().expect("git");
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), SPEC_REVISION, "SDF changed since the pinned revision: re-verify and re-pin");
         let readme = std::fs::read_to_string(kp.join("SDF/README.md")).unwrap();
         assert!(readme.contains(&format!("## Framework release: {SDF_VERSION}")), "SDF/README release differs from SDF_VERSION");

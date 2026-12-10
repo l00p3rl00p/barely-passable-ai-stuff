@@ -277,6 +277,8 @@ pub fn reset_knowledge(db: &Db, a: &J) -> Done {
     let out = std::cell::RefCell::new(None);
     let mut pre = |q: Q| -> Result<J, String> { let n = retain(q, &keys)?; *edges_in.borrow_mut() = boundary(q, &keys)?; clear(q, &keys)?; Ok(json!(n)) };
     let mut post = |q: Q| -> Result<J, String> {
+        // After the clear and re-admission, inside the one transaction (R-6.1 evidence point).
+        crate::ops::injected("rebuild_after_clear")?;
         let r = relink(q)?;
         let b = restore_boundary(q, std::mem::take(&mut *edges_in.borrow_mut()))?;
         *out.borrow_mut() = Some((r, b));

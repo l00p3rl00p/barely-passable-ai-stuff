@@ -191,7 +191,7 @@
      "project": "jitk-a2a"
     }
    },
-   "expect": "failed:unsupported_operation",
+   "expect": "unsupported:unsupported_operation",
    "note": "rescan is a workspace tool (surface plain_tools omits it)"
   },
   {

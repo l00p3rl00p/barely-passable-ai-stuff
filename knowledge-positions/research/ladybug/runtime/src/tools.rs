@@ -210,7 +210,9 @@ fn stable_digest(obs: &J) -> String {
 }
 
 /// Re-parse an original with the admission extractor (same crates as admission).
-fn reparse(key: &str, raw: &[u8]) -> Result<J, Fault> {
+/// `recorded`: the parser identity the observation recorded (kept across an extractor upgrade
+/// that found the observation unchanged); the digest compare below is made under it.
+fn reparse(key: &str, raw: &[u8], recorded: Option<&str>) -> Result<J, Fault> {
     let mut rows: Vec<J> = vec![];
     let done = jitk_extractor::extract(Path::new(key), raw, |out| {
         let text = jitk_native_serialization::serialized(&out)?;
@@ -219,7 +221,7 @@ fn reparse(key: &str, raw: &[u8]) -> Result<J, Fault> {
         Ok(())
     }).map_err(|e| fault("incomplete_native_payload", format!("re-parse failed: {e}")))?;
     if !matches!(done, jitk_extractor::Completion::Complete) { return Err(fault("incomplete_native_payload", "re-parse incomplete")) }
-    Ok(json!({"parser": crate::admit::PARSER, "payload": rows, "completion": "complete", "diagnostic": null}))
+    Ok(json!({"parser": recorded.unwrap_or(crate::admit::PARSER), "payload": rows, "completion": "complete", "diagnostic": null}))
 }
 
 /// native_observation_ladybug: the stored parser observation behind a KP, verified against its
@@ -254,7 +256,7 @@ pub fn native_observation(db: &Db, a: &J) -> Done {
         Some("external-reference-v1") => {
             let (raw, url) = crate::resolve::read_original(db, key).map_err(|d| fault("source_inaccessible", format!("original unavailable: {d}")))?;
             if format!("sha256:{}", sha_hex(&raw)) != version { return Err(fault("source_changed", "original no longer matches the admitted version")) }
-            let obs = reparse(key, &raw)?;
+            let obs = reparse(key, &raw, md["parser"].as_str())?;
             let digest = stable_digest(&obs);
             if Some(digest.as_str()) != md["stable_sha256"].as_str() { return Err(fault("corrupt_record", "re-parsed observation does not match the recorded stable digest")) }
             (obs, json!({"storage": "external-reference-v1", "method": "original read, version verified, re-parsed with the admission extractor; stable digest excludes process-local native_id",

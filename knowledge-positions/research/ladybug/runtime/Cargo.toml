@@ -37,6 +37,10 @@ hmac = "0.13.0"
 jitk-extractor = { path = "../../../languages/rust/extractor" }
 jitk-native-serialization = { path = "../../../languages/rust/serialization" }
 
+[features]
+# Test-only: wire fault injection (src/ops.rs injected). Never part of the release binary.
+fault-injection = []
+
 [profile.release]
 lto = "thin"
 codegen-units = 4

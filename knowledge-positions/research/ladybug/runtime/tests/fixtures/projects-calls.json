@@ -1,0 +1,174 @@
+{
+ "note": "R-4.4: two projects; reset_knowledge on A, B unchanged, A's discovery retained.",
+ "originals": "write-originals",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-pa",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-pb",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-pa"
+    },
+    "sources": [
+     "."
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-pb"
+    },
+    "sources": [
+     "."
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-pa"
+    },
+    "target": {
+     "id": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+       "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85",
+       "predicate": "implemented_by",
+       "qualification": "the quoted definition is the named temporal window"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85",
+      "quote": "def temporal_window(days):",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "projects-enrich-1"
+   },
+   "expect": "completed",
+   "note": "IDs are UKC-ID-1 of write-originals under authority kp-pa (computed with conformance/runner ukc_id)"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-pb"
+    }
+   },
+   "expect": "completed",
+   "note": "project B before"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-pa"
+    },
+    "id": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.record.lifecycle.touch == 2"
+   ]
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-pa"
+    },
+    "confirm": true,
+    "sources": [
+     "guide.md"
+    ],
+    "request_id": "projects-reset-1"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.retained.accepted_discoveries == 1",
+    "data.receipt.retained.other_databases == \"unchanged\""
+   ]
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-pb"
+    }
+   },
+   "expect": "completed",
+   "note": "R-4.4: project B record and relation counts equal before and after A's rebuild",
+   "assert": [
+    "data.status.coverage.active_positions == ${5:data.status.coverage.active_positions}",
+    "data.status.coverage.relations == ${5:data.status.coverage.relations}",
+    "data.status.coverage.admitted_sources == ${5:data.status.coverage.admitted_sources}",
+    "data.status.coverage.touch == ${5:data.status.coverage.touch}",
+    "data.status.coverage.active_positions > 0"
+   ]
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-pa"
+    },
+    "id": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1"
+   },
+   "expect": "completed",
+   "note": "R-4.4: the accepted discovery is still on A after the rebuild",
+   "assert": [
+    "data.record.lifecycle.touch == 2",
+    "data.record.relations ~ \"implemented_by\"",
+    "data.record.relations ~ \"ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85\""
+   ]
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-pb"
+    },
+    "id": "ukc:v1:543ba193e923a6db82e21c7698336507d1cdd6c1b14c2a0f3ab1bf94eda016dd"
+   },
+   "expect": "completed",
+   "note": "B's same unit never received A's discovery",
+   "assert": [
+    "data.record.lifecycle.touch < 2",
+    "data.record.relations !~ \"implemented_by\""
+   ]
+  }
+ ]
+}

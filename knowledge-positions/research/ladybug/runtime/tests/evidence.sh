@@ -43,11 +43,20 @@ check() { # evidence file: compare every call's outcome (plus error code when fa
   if [ -n "$bad" ]; then echo "EXPECTATION MISMATCH in $(basename "$1"):" >&2; echo "$bad" >&2; mismatches=$((mismatches + 1)); fi
 }
 db=$(fresh lifecycle); python3 "$wt/$rel/tests/lifecycle.py" "$bin" "$db" "$out/lifecycle-gateway-independence.json"; stamp "$out/lifecycle-gateway-independence.json" "$db"
-for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count; do
+for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count imported projects; do
   db=$(fresh "$name"); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/$name-calls.json" "$db" "$out/$name-wire.json" -- "$bin" mcp || true  # expected refusals (e.g. unknown id) count as failed calls; content is the evidence
   stamp "$out/$name-wire.json" "$db"
   check "$out/$name-wire.json"
 done
+# Fault-injection build of the same commit (cargo feature fault-injection; the release binary
+# above has no injection path). Its fixture forces later-step failures (scan observed links,
+# reset_knowledge after the clear) and asserts partial-with-receipt and full rollback.
+(cd "$wt/$rel" && CARGO_TARGET_DIR="$tgt-faults" cargo build --release -q --features fault-injection)
+fbin="$tgt-faults/release/jitk-ladybug"
+db=$(fresh faults); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/faults-calls.json" "$db" "$out/faults-wire.json" -- "$fbin" mcp || true
+stamp "$out/faults-wire.json" "$db"
+jq --arg f "$(shasum -a 256 "$fbin" | cut -d' ' -f1)" '.provenance.fault_injection_binary_sha256 = $f | .provenance.build = "cargo build --release --features fault-injection"' "$out/faults-wire.json" > "$out/faults-wire.json.tmp" && mv "$out/faults-wire.json.tmp" "$out/faults-wire.json"
+check "$out/faults-wire.json"
 # Unit tests of the same commit, built into the same target, as a stamped receipt (names and results).
 # The model env (JITK_LADYBUG_MODEL_PATH/_DIGEST) comes from the caller; admit_local_fixtures runs
 # into a fresh disposable dir.

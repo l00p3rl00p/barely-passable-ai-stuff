@@ -48,7 +48,7 @@ pub(crate) fn rows(db: &Db, id: &str, key: &str, version: &str, raw: Option<&[u8
                 Some(_) => return Err("corrupt_record"),
             };
             if format!("sha256:{}", crate::text::sha_hex(raw)) != version { return Err("source_changed") }
-            reparsed(&ekey, raw, m["stable_sha256"].as_str().unwrap_or(""), visit)
+            reparsed(&ekey, raw, m["stable_sha256"].as_str().unwrap_or(""), m["parser"].as_str(), visit)
         }
         _ => Err("corrupt_record"),
     }
@@ -162,10 +162,15 @@ fn stored(db: &Db, id: &str, m: &J, text: Option<&str>, visit: &mut Visit) -> Re
 /// stable digest (native_observations.stable_observation_digest: process-local Tree-sitter
 /// native_id removed). The parser identity is the pin, or opaque when the extractor refuses the
 /// format after emitting its own `unsupported` output (admit::parse); both hashes run.
-fn reparsed(key: &str, raw: &[u8], stable: &str, visit: &mut Visit) -> Result<J, &'static str> {
+fn reparsed(key: &str, raw: &[u8], stable: &str, recorded: Option<&str>, visit: &mut Visit) -> Result<J, &'static str> {
     let header = |p: &str| json!({"completion": "complete", "diagnostic": null, "parser": p, "payload": []});
-    let (pin, opaque) = (json!(crate::admit::PARSER), json!(crate::admit::OPAQUE));
-    let (mut hp, mut ho) = (Hash::new(&header(crate::admit::PARSER))?, Hash::new(&header(crate::admit::OPAQUE))?);
+    // The digest is checked under the parser identity the observation RECORDED: an extractor
+    // upgrade that re-admitted the source as unchanged (equal stable digest under that identity,
+    // admit.rs extractor_updated) keeps the recorded identity; the same rows are re-derived by
+    // the current extractor. Any difference in the rows still fails the digest (corrupt_record).
+    let complete = recorded.filter(|p| *p != crate::admit::OPAQUE).unwrap_or(crate::admit::PARSER);
+    let (pin, opaque) = (json!(complete), json!(crate::admit::OPAQUE));
+    let (mut hp, mut ho) = (Hash::new(&header(complete))?, Hash::new(&header(crate::admit::OPAQUE))?);
     let (mut n, mut only_unsupported) = (0usize, true);
     let mut failed: Option<&'static str> = None;
     let done = jitk_extractor::extract(Path::new(key), raw, |out| {

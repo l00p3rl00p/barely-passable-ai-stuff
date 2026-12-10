@@ -229,10 +229,22 @@ fn admitted_record(v: &J) -> (bool, Vec<String>) {
 /// Admission completeness for one native observation (Worker.prepare): receipt and active
 /// position counts must equal the admission units (source unit included). Native counts.
 fn complete(db: &Db, item: &Item, units: usize) -> Result<bool, Fault> {
-    let r = db.q("MATCH (r:JReceipt {sourceKey:$k}) OPTIONAL MATCH (n:JItem) WHERE n.active=true AND n.nativeId=$ref RETURN r.version, r.count, count(n)",
-        vec![("k", s(&item.key)), ("ref", s(&item.native_id))]).map_err(|e| native(format!("complete: {e}")))?;
     let want = units as i64;
-    Ok(r.len() == 1 && r[0][0].as_str() == Some(&item.version) && r[0][1].as_i64() == Some(want) && r[0][2].as_i64() == Some(want))
+    // Every unit of the observation is an active position of this observation.
+    let n = db.q("MATCH (n:JItem) WHERE n.active=true AND n.nativeId=$ref RETURN count(n)", vec![("ref", s(&item.native_id))])
+        .map_err(|e| native(format!("complete: {e}")))?;
+    if n.first().and_then(|r| r[0].as_i64()) != Some(want) { return Ok(false) }
+    let r = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version, r.count", vec![("k", s(&item.key))]).map_err(|e| native(format!("complete: {e}")))?;
+    match r.len() {
+        // Scanned: the source receipt confirms this version was admitted completely.
+        1 => Ok(r[0][0].as_str() == Some(&item.version) && r[0][1].as_i64() == Some(want)),
+        // Imported (import_okf carries no source receipt by design): the import validated the
+        // observation's digest and recomputed every identity in one transaction; completeness
+        // is the recorded observation at this version with all its units present (checked above).
+        0 => Ok(db.q("MATCH (o:JNative {id:$ref}) RETURN o.version", vec![("ref", s(&item.native_id))]).map_err(|e| native(format!("complete: {e}")))?
+                .first().and_then(|r| r[0].as_str().map(str::to_string)).as_deref() == Some(item.version.as_str())),
+        _ => Ok(false),
+    }
 }
 
 /// Value-crosswalk row type (VALUE_DDL element) as an lbug logical type.

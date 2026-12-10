@@ -638,6 +638,7 @@ fn normalize(p: &Path) -> PathBuf {
 /// Kit.link_sources restricted to the sources admitted by this request; targets are resolved
 /// against recorded receipts (no re-reading or hashing of unrelated originals, spec §3.5).
 fn link_admitted(db: &Db, root: &Path, keys: &[String]) -> Result<usize, String> {
+    crate::ops::injected("observed_links")?;
     let (updates, edges) = link_plan(db, &db.authority, root, keys)?;
     if edges.is_empty() { return Ok(0) }
     let tx = Tx::begin(db)?;

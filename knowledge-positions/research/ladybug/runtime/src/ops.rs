@@ -355,3 +355,15 @@ pub fn answer(db: &Db, a: &J) -> Done {
 
 /// Deterministic answer kinds this runtime serves (mcp-operations.md:55-61), named in capabilities.
 pub const ANSWER_KINDS: &[&str] = &["count", "list", "get", "resolve", "neighbors"];
+
+/// Wire-level fault injection for conformance evidence (R-6.1 rollback, scan truthfulness).
+/// Compiled only with the cargo feature `fault-injection`; the release binary has no such path.
+/// In that build, JITK_LADYBUG_FAULT is a comma list of step names that fail when reached.
+#[cfg(feature = "fault-injection")]
+pub fn injected(step: &str) -> Result<(), String> {
+    let on = std::env::var("JITK_LADYBUG_FAULT").unwrap_or_default();
+    if on.split(',').any(|x| x.trim() == step) { Err(format!("injected fault at {step} (fault-injection build)")) } else { Ok(()) }
+}
+#[cfg(not(feature = "fault-injection"))]
+#[inline(always)]
+pub fn injected(_step: &str) -> Result<(), String> { Ok(()) }
