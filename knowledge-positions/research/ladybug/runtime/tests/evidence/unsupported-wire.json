@@ -8,7 +8,7 @@
         }
       },
       "expect": "completed",
-      "ms": 32.9,
+      "ms": 32.3,
       "note": "state before the unsupported calls",
       "result": {
         "data": {
@@ -44,7 +44,7 @@
             "reported": 0,
             "retrieval_operations": 0,
             "returned": {},
-            "started_at": "2026-12-10T23:24:53Z",
+            "started_at": "2026-12-10T23:40:39Z",
             "unreported": 0
           },
           "status": {
@@ -115,7 +115,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 11.0,
+      "ms": 11.1,
       "result": {
         "data": {
           "algorithms": {
@@ -1393,7 +1393,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.4,
+      "ms": 2.3,
       "note": "no effect: records and relations unchanged",
       "result": {
         "data": {
@@ -1429,7 +1429,7 @@
             "reported": 0,
             "retrieval_operations": 0,
             "returned": {},
-            "started_at": "2026-12-10T23:24:53Z",
+            "started_at": "2026-12-10T23:40:39Z",
             "unreported": 0
           },
           "status": {
@@ -1497,8 +1497,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
-    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-unsupported/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

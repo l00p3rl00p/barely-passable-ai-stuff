@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-fenv",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpm7j1p3w6/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmphbs0zit6/originals"
       },
       "expect": "completed",
-      "ms": 113.1,
+      "ms": 108.1,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpm7j1p3w6/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmphbs0zit6/originals"
           }
         },
         "destination": "ladybug",
@@ -60,7 +60,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 119.9,
+      "ms": 112.8,
       "result": {
         "data": {
           "database": "kp-fenv.lbdb",
@@ -142,7 +142,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 45.3,
+      "ms": 40.1,
       "result": {
         "data": {
           "database": "kp-fenv.lbdb",
@@ -248,8 +248,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
-    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-faultenv/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

@@ -3,7 +3,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp8tblhb9c/originals/links.md",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpo88obtve/originals/links.md",
         "text": "# Links\n\nSee [missing](absent.md) and [tool](tool.py).\n"
       },
       "expect": "completed",
@@ -12,7 +12,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp8tblhb9c/originals/links.md",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpo88obtve/originals/links.md",
             "text": "# Links\n\nSee [missing](absent.md) and [tool](tool.py).\n"
           }
         },
@@ -24,10 +24,10 @@
       "args": {
         "confirm": true,
         "name": "kp-honest",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp8tblhb9c/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpo88obtve/originals"
       },
       "expect": "completed",
-      "ms": 110.0,
+      "ms": 109.7,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -40,7 +40,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp8tblhb9c/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpo88obtve/originals"
           }
         },
         "destination": "ladybug",
@@ -65,7 +65,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 98.4,
+      "ms": 96.0,
       "result": {
         "data": {
           "database": "kp-honest.lbdb",
@@ -528,8 +528,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "31fb4cdad3f858d8f8cfcece35750ed3",
-            "observed_at": "2026-12-10T23:25:13Z",
+            "event_id": "26507b5089dbfca98fb15b35daa3d1b4",
+            "observed_at": "2026-12-10T23:40:59Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -638,8 +638,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "a2097921ab1b5bfc5083f8f33a3466f7",
-            "observed_at": "2026-12-10T23:25:13Z",
+            "event_id": "18317a2fac8ec96e80eae12ef99a348a",
+            "observed_at": "2026-12-10T23:40:59Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -1185,8 +1185,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "e3539a2914a859362dc13d7cf232e14c",
-            "observed_at": "2026-12-10T23:25:13Z",
+            "event_id": "0397d2184bbc6317e31cdff8be627142",
+            "observed_at": "2026-12-10T23:40:59Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1291,8 +1291,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "ac3a0fe369f18f8a9964569d41a30ecc",
-            "observed_at": "2026-12-10T23:25:13Z",
+            "event_id": "987fc85f7c9eb227e7fc91e9741f72f2",
+            "observed_at": "2026-12-10T23:40:59Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -1363,8 +1363,8 @@
           },
           "retrieval_receipt": {
             "classification": "no_evidence",
-            "event_id": "723645408514d030ac697ee8622e2f78",
-            "observed_at": "2026-12-10T23:25:13Z",
+            "event_id": "3f5975abe6646489c5e0c638a7a76fb7",
+            "observed_at": "2026-12-10T23:40:59Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -1392,7 +1392,7 @@
         }
       },
       "expect": "completed",
-      "ms": 2.9,
+      "ms": 2.7,
       "result": {
         "data": {
           "context": {
@@ -2338,8 +2338,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "ac3b5364f35409036faf028072765e17",
-            "observed_at": "2026-12-10T23:25:13Z",
+            "event_id": "2cb60023020cd181cbc1548f96407e6a",
+            "observed_at": "2026-12-10T23:40:59Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2428,8 +2428,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "e777fde0be92f1f94b0db0b87f50d3f2",
-            "observed_at": "2026-12-10T23:25:13Z",
+            "event_id": "1122f99be7e11b22a81af99852a6febe",
+            "observed_at": "2026-12-10T23:40:59Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -2485,8 +2485,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
-    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-honest/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

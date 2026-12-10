@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-rm",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpew0y9blt/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpq7_jh0gr/originals"
       },
       "expect": "completed",
-      "ms": 107.9,
+      "ms": 109.5,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpew0y9blt/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpq7_jh0gr/originals"
           }
         },
         "destination": "ladybug",
@@ -43,7 +43,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 54.2,
+      "ms": 58.5,
       "result": {
         "data": {
           "database": "kp-rm.lbdb",
@@ -94,7 +94,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 175.0,
+      "ms": 170.9,
       "result": {
         "data": {
           "database": "kp-rm.lbdb",
@@ -6398,8 +6398,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "9a02a87ca5e91bcbabd5c039c34c1968",
-            "observed_at": "2026-12-10T23:25:19Z",
+            "event_id": "908310399d880f2783e85bbaf9acd186",
+            "observed_at": "2026-12-10T23:41:05Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -6447,7 +6447,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 65.0,
+      "ms": 60.4,
       "note": "F2: a remote source rescans from its registered locator in its registered mode",
       "result": {
         "data": {
@@ -6570,7 +6570,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 122.7,
+      "ms": 98.4,
       "note": "whole-database rescan covers local and remote",
       "result": {
         "data": {
@@ -6661,7 +6661,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 74.6,
+      "ms": 67.4,
       "note": "F2: reset_all clears remote projections too, after proving the remote original is re-readable",
       "result": {
         "data": {
@@ -6696,7 +6696,7 @@
               "remote_sources": [
                 "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
               ],
-              "source_root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpew0y9blt/originals"
+              "source_root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpq7_jh0gr/originals"
             },
             "scope": {
               "project": "kp-rm"
@@ -6743,7 +6743,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 201.4,
+      "ms": 206.3,
       "note": "rebuilds local and remote; remote stays in reference mode",
       "result": {
         "data": {
@@ -12836,7 +12836,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.8,
+      "ms": 7.4,
       "note": "same identities after the remote rebuild",
       "result": {
         "data": {
@@ -19084,8 +19084,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "7c97ddb2168181a2ad030e6685454cb1",
-            "observed_at": "2026-12-10T23:25:20Z",
+            "event_id": "65805a16d6ee1ec451615cf776163244",
+            "observed_at": "2026-12-10T23:41:05Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -19126,7 +19126,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 15.0,
+      "ms": 13.6,
       "result": {
         "data": {
           "active": true,
@@ -22869,8 +22869,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "d60c164e8527ffe221b1ad6c110be669",
-            "observed_at": "2026-12-10T23:25:20Z",
+            "event_id": "62e6b7b86e74a5ecc137e1c4cbc54f45",
+            "observed_at": "2026-12-10T23:41:05Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -22912,7 +22912,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 148.4,
+      "ms": 155.3,
       "note": "a remote source selected by its locator",
       "result": {
         "data": {
@@ -23105,7 +23105,7 @@
         }
       ],
       "expect": "blocked",
-      "ms": 83.6,
+      "ms": 106.3,
       "note": "sources that need a login get a typed hand-off for the human; nothing blocks or retries",
       "result": {
         "data": {
@@ -23219,7 +23219,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 44.3,
+      "ms": 46.0,
       "note": "one source needs a login, the other continues",
       "result": {
         "data": {
@@ -23333,8 +23333,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
-    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-remote-maint/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

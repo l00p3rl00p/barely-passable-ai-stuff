@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-unk",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpsubdljg8/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwo19qhyh/originals"
       },
       "expect": "completed",
-      "ms": 114.0,
+      "ms": 118.5,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpsubdljg8/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwo19qhyh/originals"
           }
         },
         "destination": "ladybug",
@@ -86,7 +86,7 @@
         }
       ],
       "expect": "unknown",
-      "ms": 48.9,
+      "ms": 57.6,
       "note": "one attempt; the unacknowledged commit is reported as unknown_outcome, with no automatic retry",
       "result": {
         "data": {
@@ -193,7 +193,7 @@
             "reported": 0,
             "retrieval_operations": 0,
             "returned": {},
-            "started_at": "2026-12-10T23:25:59Z",
+            "started_at": "2026-12-10T23:41:45Z",
             "unreported": 0
           },
           "status": {
@@ -256,7 +256,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 9.9,
+      "ms": 9.2,
       "note": "the unknown result was not recorded under its request_id, so the repeat runs and finds the source unchanged: a safe retry",
       "result": {
         "data": {
@@ -317,7 +317,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.0,
+      "ms": 1.9,
       "note": "nothing duplicated by the repeat",
       "result": {
         "data": {
@@ -353,7 +353,7 @@
             "reported": 0,
             "retrieval_operations": 0,
             "returned": {},
-            "started_at": "2026-12-10T23:25:59Z",
+            "started_at": "2026-12-10T23:41:45Z",
             "unreported": 0
           },
           "status": {
@@ -428,12 +428,12 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
-    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-uncertain/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)",
-    "fault_injection_binary_sha256": "fdc38fcbac4ca99c4332a9ee91e2ed7b7bc725d80372c0a76fa7ad26ef764fb1",
+    "fault_injection_binary_sha256": "40e3e8dae4ca8b782b1ca966578a60a2c44da26d0bad8d9fdfff5ad52bce240f",
     "build": "cargo build --release --features fault-injection"
   }
 }

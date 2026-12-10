@@ -3,7 +3,7 @@
     {
       "args": {},
       "expect": "completed",
-      "ms": 34.1,
+      "ms": 33.7,
       "result": {
         "data": {
           "algorithms": {
@@ -1002,10 +1002,10 @@
       "args": {
         "confirm": true,
         "name": "kp-tools",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals"
       },
       "expect": "completed",
-      "ms": 83.4,
+      "ms": 87.0,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -1018,7 +1018,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals"
           }
         },
         "destination": "ladybug",
@@ -1041,7 +1041,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 113.1,
+      "ms": 113.9,
       "result": {
         "data": {
           "database": "kp-tools.lbdb",
@@ -1104,7 +1104,7 @@
         "intent": "help"
       },
       "expect": "completed",
-      "ms": 3.6,
+      "ms": 3.5,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -1160,7 +1160,7 @@
         "target": "kp-tols"
       },
       "expect": "completed",
-      "ms": 0.8,
+      "ms": 0.7,
       "note": "fuzzy match to the managed database kp-tools",
       "result": {
         "data": {
@@ -1556,7 +1556,7 @@
         }
       },
       "expect": "completed",
-      "ms": 5.7,
+      "ms": 5.5,
       "result": {
         "data": {
           "coverage": {
@@ -1594,7 +1594,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 2,
-                      "native_id": 45808710880,
+                      "native_id": 51120830752,
                       "next_parse_state": 0,
                       "ordinal": 0,
                       "parent": null,
@@ -1625,7 +1625,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 3,
-                      "native_id": 45783145408,
+                      "native_id": 51072447328,
                       "next_parse_state": 69,
                       "ordinal": 0,
                       "parent": 0,
@@ -1656,7 +1656,7 @@
                       "missing": false,
                       "named": false,
                       "named_child_count": 0,
-                      "native_id": 45814756992,
+                      "native_id": 51087683840,
                       "next_parse_state": 2593,
                       "ordinal": 0,
                       "parent": 1,
@@ -1687,7 +1687,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 0,
-                      "native_id": 45814757000,
+                      "native_id": 51087683848,
                       "next_parse_state": 2191,
                       "ordinal": 1,
                       "parent": 1,
@@ -1718,7 +1718,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 1,
-                      "native_id": 45814757008,
+                      "native_id": 51087683856,
                       "next_parse_state": 2571,
                       "ordinal": 2,
                       "parent": 1,
@@ -1749,7 +1749,7 @@
                       "missing": false,
                       "named": false,
                       "named_child_count": 0,
-                      "native_id": 45799107744,
+                      "native_id": 51071663536,
                       "next_parse_state": 1648,
                       "ordinal": 0,
                       "parent": 4,
@@ -1780,7 +1780,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 0,
-                      "native_id": 45783146656,
+                      "native_id": 51072444544,
                       "next_parse_state": 2184,
                       "ordinal": 1,
                       "parent": 4,
@@ -1811,7 +1811,7 @@
                       "missing": false,
                       "named": false,
                       "named_child_count": 0,
-                      "native_id": 45799107760,
+                      "native_id": 51071663552,
                       "next_parse_state": 0,
                       "ordinal": 2,
                       "parent": 4,
@@ -1842,7 +1842,7 @@
                       "missing": false,
                       "named": false,
                       "named_child_count": 0,
-                      "native_id": 45814757016,
+                      "native_id": 51087683864,
                       "next_parse_state": 0,
                       "ordinal": 3,
                       "parent": 1,
@@ -1873,7 +1873,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 2,
-                      "native_id": 45814757032,
+                      "native_id": 51087683880,
                       "next_parse_state": 724,
                       "ordinal": 4,
                       "parent": 1,
@@ -1904,7 +1904,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 1,
-                      "native_id": 45783148960,
+                      "native_id": 51072442048,
                       "next_parse_state": 2439,
                       "ordinal": 0,
                       "parent": 9,
@@ -1935,7 +1935,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 3,
-                      "native_id": 45783147808,
+                      "native_id": 51072446848,
                       "next_parse_state": 960,
                       "ordinal": 0,
                       "parent": 10,
@@ -1966,7 +1966,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 0,
-                      "native_id": 45799102592,
+                      "native_id": 51071662976,
                       "next_parse_state": 1682,
                       "ordinal": 0,
                       "parent": 11,
@@ -1997,7 +1997,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 0,
-                      "native_id": 45799102600,
+                      "native_id": 51071662984,
                       "next_parse_state": 1716,
                       "ordinal": 1,
                       "parent": 11,
@@ -2028,7 +2028,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 0,
-                      "native_id": 45799102608,
+                      "native_id": 51071662992,
                       "next_parse_state": 0,
                       "ordinal": 2,
                       "parent": 11,
@@ -2059,7 +2059,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 1,
-                      "native_id": 45783145216,
+                      "native_id": 51072445792,
                       "next_parse_state": 2439,
                       "ordinal": 1,
                       "parent": 9,
@@ -2090,7 +2090,7 @@
                       "missing": false,
                       "named": false,
                       "named_child_count": 0,
-                      "native_id": 45783149440,
+                      "native_id": 51072443488,
                       "next_parse_state": 0,
                       "ordinal": 0,
                       "parent": 15,
@@ -2121,7 +2121,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 2,
-                      "native_id": 45783138400,
+                      "native_id": 51072446080,
                       "next_parse_state": 1091,
                       "ordinal": 1,
                       "parent": 15,
@@ -2152,7 +2152,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 0,
-                      "native_id": 45783140128,
+                      "native_id": 51072448096,
                       "next_parse_state": 1032,
                       "ordinal": 0,
                       "parent": 17,
@@ -2183,7 +2183,7 @@
                       "missing": false,
                       "named": false,
                       "named_child_count": 0,
-                      "native_id": 45799107192,
+                      "native_id": 51071662872,
                       "next_parse_state": 0,
                       "ordinal": 1,
                       "parent": 17,
@@ -2214,7 +2214,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 0,
-                      "native_id": 45783139456,
+                      "native_id": 51072445120,
                       "next_parse_state": 1091,
                       "ordinal": 2,
                       "parent": 17,
@@ -2245,7 +2245,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 2,
-                      "native_id": 45783145416,
+                      "native_id": 51072447336,
                       "next_parse_state": 68,
                       "ordinal": 1,
                       "parent": 0,
@@ -2276,7 +2276,7 @@
                       "missing": false,
                       "named": false,
                       "named_child_count": 0,
-                      "native_id": 45814758144,
+                      "native_id": 51087682432,
                       "next_parse_state": 0,
                       "ordinal": 0,
                       "parent": 21,
@@ -2307,7 +2307,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 0,
-                      "native_id": 45814758152,
+                      "native_id": 51087682440,
                       "next_parse_state": 2098,
                       "ordinal": 1,
                       "parent": 21,
@@ -2338,7 +2338,7 @@
                       "missing": false,
                       "named": false,
                       "named_child_count": 0,
-                      "native_id": 45814758160,
+                      "native_id": 51087682448,
                       "next_parse_state": 119,
                       "ordinal": 2,
                       "parent": 21,
@@ -2369,7 +2369,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 1,
-                      "native_id": 45814758176,
+                      "native_id": 51087682464,
                       "next_parse_state": 792,
                       "ordinal": 3,
                       "parent": 21,
@@ -2400,7 +2400,7 @@
                       "missing": false,
                       "named": true,
                       "named_child_count": 0,
-                      "native_id": 45783146848,
+                      "native_id": 51072444640,
                       "next_parse_state": 2439,
                       "ordinal": 0,
                       "parent": 25,
@@ -2431,7 +2431,7 @@
                       "missing": false,
                       "named": false,
                       "named_child_count": 0,
-                      "native_id": 45783147232,
+                      "native_id": 51072436960,
                       "next_parse_state": 2557,
                       "ordinal": 0,
                       "parent": 26,
@@ -2477,8 +2477,8 @@
           },
           "retrieval_receipt": {
             "classification": "native_observation",
-            "event_id": "959aa4f4b778f5ae827b2c424244bbdc",
-            "observed_at": "2026-12-10T23:24:38Z",
+            "event_id": "1cbc31f26661b91118e1c5823352a1a4",
+            "observed_at": "2026-12-10T23:40:24Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "use": "Compare the recorded position with the original through resolve_ladybug.",
@@ -2486,7 +2486,7 @@
             "matches_recorded": true,
             "method": "rebuilt from stored native chunks; sha256 of canonical JSON",
             "original_read": false,
-            "sha256": "350614f8fe057c87749f92c67ca50ff2e021a2529e0955c6d1bc506bf33eb2ed",
+            "sha256": "97e4980393c93c75b1f838e3462c4ff3c06aebe900827cd17809d1788602469e",
             "storage": "native-typed-v1"
           }
         },
@@ -2538,7 +2538,7 @@
         }
       },
       "expect": "failed:invalid_identity",
-      "ms": 0.8,
+      "ms": 0.7,
       "result": {
         "data": {
           "database": "kp-tools.lbdb"
@@ -2568,7 +2568,7 @@
         }
       },
       "expect": "completed",
-      "ms": 8.9,
+      "ms": 9.1,
       "note": "state before enrich",
       "result": {
         "data": {
@@ -2627,8 +2627,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "7bc0dca19f9ce8a242bb81905fd27d11",
-            "observed_at": "2026-12-10T23:24:38Z",
+            "event_id": "a494f8b6bd9eec979b5b5c2924c7d6d2",
+            "observed_at": "2026-12-10T23:40:24Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -2658,15 +2658,15 @@
         }
       },
       "expect": "completed",
-      "ms": 4.8,
+      "ms": 4.6,
       "note": "issues retrieval_id and retrieval_receipt",
       "result": {
         "data": {
           "database": "kp-tools.lbdb",
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "cf329ccdf41875f621f92364ae8ca96c",
-            "observed_at": "2026-12-10T23:24:38Z",
+            "event_id": "4f8c9e0eb4904bd79dc22ec718fb2b6b",
+            "observed_at": "2026-12-10T23:40:24Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source": {
@@ -2680,7 +2680,7 @@
             "locator": {
               "authority": "kp-tools",
               "key": "guide.md",
-              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals/guide.md",
+              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals/guide.md",
               "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
             },
             "retrieval_id": "<signed receipt redacted>",
@@ -2710,21 +2710,21 @@
     },
     {
       "args": {
-        "event_id": "cf329ccdf41875f621f92364ae8ca96c",
+        "event_id": "4f8c9e0eb4904bd79dc22ec718fb2b6b",
         "outcome": "jitk_sufficient",
         "scope": {
           "project": "kp-tools"
         }
       },
       "expect": "completed",
-      "ms": 3.3,
+      "ms": 3.0,
       "result": {
         "data": {
           "database": "kp-tools.lbdb",
           "effect": "owner-local operational counter; no knowledge write",
           "receipt": {
             "classification": "verified_source",
-            "event_id": "cf329ccdf41875f621f92364ae8ca96c",
+            "event_id": "4f8c9e0eb4904bd79dc22ec718fb2b6b",
             "outcome": "jitk_sufficient",
             "recorded": true,
             "status": "recorded"
@@ -2744,7 +2744,7 @@
     },
     {
       "args": {
-        "event_id": "cf329ccdf41875f621f92364ae8ca96c",
+        "event_id": "4f8c9e0eb4904bd79dc22ec718fb2b6b",
         "outcome": "jitk_sufficient",
         "scope": {
           "project": "kp-tools"
@@ -2757,7 +2757,7 @@
           "database": "kp-tools.lbdb",
           "receipt": {
             "classification": "verified_source",
-            "event_id": "cf329ccdf41875f621f92364ae8ca96c",
+            "event_id": "4f8c9e0eb4904bd79dc22ec718fb2b6b",
             "outcome": "jitk_sufficient",
             "recorded": false,
             "status": "already_reported"
@@ -2777,14 +2777,14 @@
     },
     {
       "args": {
-        "event_id": "cf329ccdf41875f621f92364ae8ca96c",
+        "event_id": "4f8c9e0eb4904bd79dc22ec718fb2b6b",
         "outcome": "external_fallback",
         "scope": {
           "project": "kp-tools"
         }
       },
       "expect": "failed:conflicting_retrieval_feedback",
-      "ms": 0.3,
+      "ms": 0.4,
       "result": {
         "data": {
           "database": "kp-tools.lbdb"
@@ -2845,7 +2845,7 @@
         }
       },
       "expect": "completed",
-      "ms": 4.3,
+      "ms": 4.1,
       "note": "no learned use yet: empty results",
       "result": {
         "data": {
@@ -2859,8 +2859,8 @@
           "results": [],
           "retrieval_receipt": {
             "classification": "no_evidence",
-            "event_id": "0754c93e664b3481fb828df2c09a7562",
-            "observed_at": "2026-12-10T23:24:39Z",
+            "event_id": "18817a6c03c8e53ae0473a859b97b30f",
+            "observed_at": "2026-12-10T23:40:24Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "scoring_date": "2026-12-10"
@@ -2899,7 +2899,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 9.8,
+      "ms": 8.8,
       "note": "the created database carries its own receipt key, so the resolve receipt verifies and the use is recorded",
       "result": {
         "data": {
@@ -2939,7 +2939,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.0,
+      "ms": 1.8,
       "note": "learned use recorded by the reinforce above",
       "result": {
         "data": {
@@ -2973,8 +2973,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "3624ea1b994806ea0f9342da1cec8dfa",
-            "observed_at": "2026-12-10T23:24:39Z",
+            "event_id": "14664dc7439ce3140e1ea874badf2b25",
+            "observed_at": "2026-12-10T23:40:24Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "scoring_date": "2026-12-10"
@@ -3051,7 +3051,7 @@
         }
       },
       "expect": "completed",
-      "ms": 148.4,
+      "ms": 126.2,
       "note": "touch 0 -> deterministic first -> touch 2",
       "result": {
         "data": {
@@ -3174,7 +3174,7 @@
         }
       },
       "expect": "no_op",
-      "ms": 1.3,
+      "ms": 1.1,
       "result": {
         "data": {
           "database": "kp-tools.lbdb",
@@ -3301,7 +3301,7 @@
         }
       },
       "expect": "failed:operation_conflict",
-      "ms": 1.0,
+      "ms": 0.8,
       "note": "the same request_id with a different payload is an operation_conflict (mcp-operations.md:13/:75), refused before enrich runs",
       "result": {
         "data": {
@@ -3359,7 +3359,7 @@
         }
       },
       "expect": "failed:unqualified_relation",
-      "ms": 2.6,
+      "ms": 2.5,
       "result": {
         "data": {
           "database": "kp-tools.lbdb"
@@ -3419,7 +3419,7 @@
         }
       ],
       "expect": "failed:unqualified_relation",
-      "ms": 2.5,
+      "ms": 2.4,
       "note": "the quote is in tool.py but outside the verified span of the cited position: refused, nothing written",
       "result": {
         "data": {
@@ -3518,7 +3518,7 @@
         }
       },
       "expect": "failed:version_conflict",
-      "ms": 1.0,
+      "ms": 1.1,
       "result": {
         "data": {
           "database": "kp-tools.lbdb"
@@ -3548,7 +3548,7 @@
         }
       },
       "expect": "completed",
-      "ms": 4.3,
+      "ms": 4.1,
       "note": "state after: touch 2, one finding",
       "result": {
         "data": {
@@ -3668,8 +3668,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "c60a4cdcf16a6fbada7be6a626549312",
-            "observed_at": "2026-12-10T23:24:39Z",
+            "event_id": "5b1b2a1038320687281f73022d0b9514",
+            "observed_at": "2026-12-10T23:40:24Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -3699,7 +3699,7 @@
         }
       },
       "expect": "completed",
-      "ms": 6.1,
+      "ms": 5.7,
       "note": "derived_from and implemented_by edges",
       "result": {
         "data": {
@@ -3783,8 +3783,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "98480b4d9c39bd61cea5b438a9763f97",
-            "observed_at": "2026-12-10T23:24:39Z",
+            "event_id": "8b898df52c3ed83f503886d7e669ed16",
+            "observed_at": "2026-12-10T23:40:24Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -3823,7 +3823,7 @@
         }
       },
       "expect": "completed",
-      "ms": 22.2,
+      "ms": 21.8,
       "note": "touch 3",
       "result": {
         "data": {
@@ -3910,7 +3910,7 @@
         }
       },
       "expect": "blocked:frozen",
-      "ms": 2.7,
+      "ms": 2.6,
       "result": {
         "data": {
           "database": "kp-tools.lbdb"
@@ -3939,7 +3939,7 @@
         }
       },
       "expect": "no_op",
-      "ms": 7.7,
+      "ms": 7.3,
       "note": "all sources unchanged: verified no-op",
       "result": {
         "data": {
@@ -3996,7 +3996,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals/guide.md",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals/guide.md",
         "text": "# Retrieval guide\n\nSee [the tool](tool.py) for the window.\n\n## Temporal retrieval\n\nTemporal retrieval keeps recorded names and dates.\n"
       },
       "expect": "completed",
@@ -4006,7 +4006,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals/guide.md",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals/guide.md",
             "text": "# Retrieval guide\n\nSee [the tool](tool.py) for the window.\n\n## Temporal retrieval\n\nTemporal retrieval keeps recorded names and dates.\n"
           }
         },
@@ -4024,7 +4024,7 @@
         ]
       },
       "expect": "partial",
-      "ms": 29.4,
+      "ms": 28.7,
       "note": "changed source re-admitted; E's findings reported unresolved",
       "result": {
         "data": {
@@ -4163,7 +4163,7 @@
         ]
       },
       "expect": "failed:invalid_input",
-      "ms": 0.9,
+      "ms": 0.7,
       "result": {
         "data": {
           "database": "kp-tools.lbdb"
@@ -4195,7 +4195,7 @@
         ]
       },
       "expect": "failed:invalid_input",
-      "ms": 0.7,
+      "ms": 0.6,
       "note": "review F2: remote rescan is supported; a remote key that names no admitted source is refused as invalid input",
       "result": {
         "data": {
@@ -4275,7 +4275,7 @@
     {
       "args": {
         "fs": "link",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/bin/jitk-ladybug"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/bin/jitk-ladybug"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -4284,7 +4284,7 @@
         "data": {
           "fs": {
             "fs": "link",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/bin/jitk-ladybug"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/bin/jitk-ladybug"
           }
         },
         "outcome": "completed"
@@ -4321,7 +4321,7 @@
     {
       "args": {
         "fs": "mkdir",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/.gemini/config"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/.gemini/config"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -4330,7 +4330,7 @@
         "data": {
           "fs": {
             "fs": "mkdir",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/.gemini/config"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/.gemini/config"
           }
         },
         "outcome": "completed"
@@ -4344,14 +4344,14 @@
         "name": "kp-tools"
       },
       "expect": "completed",
-      "ms": 6.5,
+      "ms": 3.2,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
           "receipt": {
             "client": "antigravity",
-            "configuration": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/.gemini/config/mcp_config.json",
-            "database": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/databases/kp-tools/kp-tools.lbdb",
+            "configuration": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/.gemini/config/mcp_config.json",
+            "database": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/databases/kp-tools/kp-tools.lbdb",
             "name": "kp-tools",
             "next": "Restart antigravity to load the new kp-tools connection.",
             "registered": true
@@ -4401,7 +4401,7 @@
         "name": "nope"
       },
       "expect": "failed:invalid_input",
-      "ms": 0.3,
+      "ms": 0.2,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -4431,7 +4431,7 @@
         }
       },
       "expect": "failed:invalid_input",
-      "ms": 1.1,
+      "ms": 1.0,
       "note": "a genuine receipt for a different KP does not authorize reinforcing this one; nothing recorded",
       "result": {
         "data": {
@@ -4457,7 +4457,7 @@
     {
       "args": {
         "fs": "delete",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals/config.json"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals/config.json"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -4466,7 +4466,7 @@
         "data": {
           "fs": {
             "fs": "delete",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals/config.json"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals/config.json"
           }
         },
         "outcome": "completed"
@@ -4501,7 +4501,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 4.1,
+      "ms": 4.0,
       "note": "N1: rescan reports a previously admitted source that is gone; its records are retained, not erased (spec §4; lifecycle.md:130)",
       "result": {
         "data": {
@@ -4579,7 +4579,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.0,
+      "ms": 6.8,
       "note": "N1: the recorded knowledge of the missing source is still retrievable",
       "result": {
         "data": {
@@ -5557,8 +5557,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "7d6409241bd12bf2e66f0983b88ce9dc",
-            "observed_at": "2026-12-10T23:24:39Z",
+            "event_id": "68ffb8b38b6b958844c87a16bf41b975",
+            "observed_at": "2026-12-10T23:40:24Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -5587,7 +5587,7 @@
         }
       },
       "expect": "completed",
-      "ms": 6.2,
+      "ms": 5.9,
       "note": "M6: the other database before any reset",
       "result": {
         "data": {
@@ -5637,7 +5637,7 @@
               "no_evidence": 1,
               "verified_source": 1
             },
-            "started_at": "2026-12-10T23:24:38Z",
+            "started_at": "2026-12-10T23:40:24Z",
             "unreported": 7
           },
           "status": {
@@ -5689,7 +5689,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 5.3,
+      "ms": 5.0,
       "note": "M6: a second tool.py position",
       "result": {
         "data": {
@@ -5768,8 +5768,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "21e25ff7d18dbcb1b28acfb83d765458",
-            "observed_at": "2026-12-10T23:24:39Z",
+            "event_id": "c75d02730ee6652b4a641f76a83f2809",
+            "observed_at": "2026-12-10T23:40:24Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -5821,7 +5821,7 @@
         }
       },
       "expect": "completed",
-      "ms": 49.9,
+      "ms": 45.6,
       "note": "M6: an accepted discovery on a current position (touch 2)",
       "result": {
         "data": {
@@ -5921,7 +5921,7 @@
         }
       },
       "expect": "failed:confirmation_required",
-      "ms": 0.5,
+      "ms": 0.4,
       "note": "M6: confirm must be true (mcp-operations.md:49)",
       "result": {
         "data": {
@@ -5954,12 +5954,12 @@
       "asserts": [
         {
           "assert": "errors.0.message ~ \"config.json\"",
-          "got": "1 selected original(s) are missing under /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals: config.json. A reset would erase knowledge that cannot be rebuilt; nothing changed. Restore them, or narrow the selection with sources",
+          "got": "1 selected original(s) are missing under /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals: config.json. A reset would erase knowledge that cannot be rebuilt; nothing changed. Restore them, or narrow the selection with sources",
           "ok": true
         }
       ],
       "expect": "failed:source_inaccessible",
-      "ms": 1.0,
+      "ms": 0.9,
       "note": "M6: config.json is missing; a reset would erase knowledge that cannot be rebuilt, so nothing changes",
       "result": {
         "data": {
@@ -5969,7 +5969,7 @@
         "errors": [
           {
             "code": "source_inaccessible",
-            "message": "1 selected original(s) are missing under /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals: config.json. A reset would erase knowledge that cannot be rebuilt; nothing changed. Restore them, or narrow the selection with sources"
+            "message": "1 selected original(s) are missing under /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals: config.json. A reset would erase knowledge that cannot be rebuilt; nothing changed. Restore them, or narrow the selection with sources"
           }
         ],
         "operation": "reset_knowledge",
@@ -6031,7 +6031,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 49.2,
+      "ms": 47.5,
       "note": "M6: reset_knowledge rebuilds tool.py from its original at touch 0, reattaches the accepted discovery to the identical ID and restores relations from other sources",
       "result": {
         "data": {
@@ -6282,7 +6282,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.8,
+      "ms": 4.5,
       "note": "M6: the accepted discovery survives reset_knowledge",
       "result": {
         "data": {
@@ -6454,8 +6454,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "69c8bc7ea0049262e41220b7c58bdecc",
-            "observed_at": "2026-12-10T23:24:39Z",
+            "event_id": "26b462e99a285d3abf372f6733333e53",
+            "observed_at": "2026-12-10T23:40:24Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -6593,7 +6593,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.2,
+      "ms": 2.9,
       "note": "M6: the discovery's own relation is restored on the rebuilt position",
       "result": {
         "data": {
@@ -6729,8 +6729,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "6a18d3768258712e3c2e24d8de652c30",
-            "observed_at": "2026-12-10T23:24:39Z",
+            "event_id": "cda63b287029f018cd44e9246f17eeaa",
+            "observed_at": "2026-12-10T23:40:24Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -6765,7 +6765,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 1.0,
+      "ms": 0.9,
       "note": "M6: replay returns the recorded result; nothing runs again",
       "result": {
         "data": {
@@ -6852,7 +6852,7 @@
         }
       },
       "expect": "failed:operation_conflict",
-      "ms": 0.8,
+      "ms": 0.7,
       "note": "M6: same request_id, different operation",
       "result": {
         "data": {
@@ -6886,7 +6886,7 @@
         }
       },
       "expect": "completed",
-      "ms": 110.7,
+      "ms": 97.6,
       "note": "M6: derive touch-1 access so reset_enrichment has something to remove",
       "result": {
         "data": {
@@ -7485,7 +7485,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 17.8,
+      "ms": 16.6,
       "note": "M6: derived enrichment removed; accepted discoveries kept",
       "result": {
         "data": {
@@ -7723,7 +7723,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.8,
+      "ms": 4.3,
       "note": "M6: the touch-2 discovery is untouched by reset_enrichment",
       "result": {
         "data": {
@@ -7895,8 +7895,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "1e457516199f9c3062aecf4ce6227dce",
-            "observed_at": "2026-12-10T23:24:39Z",
+            "event_id": "7fccd4e4a86217dd3f502f5c8c4f132b",
+            "observed_at": "2026-12-10T23:40:25Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -7926,7 +7926,7 @@
         }
       },
       "expect": "no_op",
-      "ms": 3.0,
+      "ms": 2.8,
       "note": "M6: nothing derived left",
       "result": {
         "data": {
@@ -7968,7 +7968,7 @@
         }
       },
       "expect": "failed:source_inaccessible",
-      "ms": 1.5,
+      "ms": 1.4,
       "note": "M6: reset_all refuses while an original is missing",
       "result": {
         "data": {
@@ -7978,7 +7978,7 @@
         "errors": [
           {
             "code": "source_inaccessible",
-            "message": "1 selected original(s) are missing under /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals: config.json. A reset would erase knowledge that cannot be rebuilt; nothing changed. Restore them, or narrow the selection with sources"
+            "message": "1 selected original(s) are missing under /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals: config.json. A reset would erase knowledge that cannot be rebuilt; nothing changed. Restore them, or narrow the selection with sources"
           }
         ],
         "operation": "reset_all",
@@ -7994,7 +7994,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals/config.json",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals/config.json",
         "text": "{\"restored\": true}\n"
       },
       "expect": "completed",
@@ -8004,7 +8004,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals/config.json",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals/config.json",
             "text": "{\"restored\": true}\n"
           }
         },
@@ -8075,7 +8075,7 @@
               "originals": "unchanged (never written)",
               "other_databases": "unchanged",
               "remote_sources": [],
-              "source_root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals"
+              "source_root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals"
             },
             "scope": {
               "project": "kp-tools"
@@ -8102,7 +8102,7 @@
         }
       },
       "expect": "failed:invalid_identity",
-      "ms": 1.3,
+      "ms": 1.2,
       "note": "M6: no projection after reset_all",
       "result": {
         "data": {
@@ -8161,7 +8161,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 71.9,
+      "ms": 63.6,
       "note": "M6: rebuild from originals reattaches the current discovery; the guide.md discovery on a superseded version stays retained and is reported unresolved (partial)",
       "result": {
         "data": {
@@ -8430,7 +8430,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.6,
+      "ms": 4.4,
       "note": "M6: the accepted discovery is back on the identical ID",
       "result": {
         "data": {
@@ -8602,8 +8602,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "0aed8b7539e3cd88e049f667422196f8",
-            "observed_at": "2026-12-10T23:24:39Z",
+            "event_id": "6177d56faf108c330dfe0ea0edecb6f3",
+            "observed_at": "2026-12-10T23:40:25Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -8657,7 +8657,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.4,
+      "ms": 2.3,
       "note": "M6: the other database's knowledge is unchanged",
       "result": {
         "data": {
@@ -8707,7 +8707,7 @@
               "no_evidence": 1,
               "verified_source": 1
             },
-            "started_at": "2026-12-10T23:24:38Z",
+            "started_at": "2026-12-10T23:40:24Z",
             "unreported": 12
           },
           "status": {
@@ -8751,7 +8751,7 @@
         }
       },
       "expect": "completed",
-      "ms": 2.0,
+      "ms": 1.9,
       "note": "watchdog #18: kp-tools before a reset that cannot re-admit",
       "result": {
         "data": {
@@ -8801,7 +8801,7 @@
               "no_evidence": 1,
               "verified_source": 1
             },
-            "started_at": "2026-12-10T23:24:38Z",
+            "started_at": "2026-12-10T23:40:24Z",
             "unreported": 12
           },
           "status": {
@@ -8841,7 +8841,7 @@
       "args": {
         "fs": "write",
         "hex": "ff0a",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals/guide.md"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals/guide.md"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -8851,7 +8851,7 @@
           "fs": {
             "fs": "write",
             "hex": "ff0a",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals/guide.md"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals/guide.md"
           }
         },
         "outcome": "completed"
@@ -8878,7 +8878,7 @@
         }
       ],
       "expect": "failed:invalid_input",
-      "ms": 3.6,
+      "ms": 3.5,
       "note": "watchdog #18: every selected source is parsed in memory first; one failure refuses the whole reset",
       "result": {
         "data": {
@@ -8933,7 +8933,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 1.9,
+      "ms": 1.8,
       "note": "watchdog #18: projection unchanged",
       "result": {
         "data": {
@@ -8983,7 +8983,7 @@
               "no_evidence": 1,
               "verified_source": 1
             },
-            "started_at": "2026-12-10T23:24:38Z",
+            "started_at": "2026-12-10T23:40:24Z",
             "unreported": 12
           },
           "status": {
@@ -9202,7 +9202,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.6,
+      "ms": 3.2,
       "note": "watchdog #18: the accepted discovery is unchanged",
       "result": {
         "data": {
@@ -9374,8 +9374,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "9f8cd5ab25c9405f1f37065578137c39",
-            "observed_at": "2026-12-10T23:24:39Z",
+            "event_id": "cfc1857039028856165f46aac5bf63f6",
+            "observed_at": "2026-12-10T23:40:25Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -9428,7 +9428,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 4.2,
+      "ms": 4.0,
       "note": "GA5: a partial scan names the failing source and its parse error",
       "result": {
         "data": {
@@ -9492,7 +9492,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals/guide.md",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals/guide.md",
         "text": "# Retrieval guide\n\nSee [the tool](tool.py) and [the library](lib.rs).\n\n## Temporal retrieval\n\nTemporal retrieval keeps recorded names, dates and places.\n"
       },
       "expect": "completed",
@@ -9502,7 +9502,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals/guide.md",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals/guide.md",
             "text": "# Retrieval guide\n\nSee [the tool](tool.py) and [the library](lib.rs).\n\n## Temporal retrieval\n\nTemporal retrieval keeps recorded names, dates and places.\n"
           }
         },
@@ -9517,7 +9517,7 @@
         }
       },
       "expect": "completed",
-      "ms": 32.5,
+      "ms": 30.9,
       "note": "GA1: re-admission of a changed source",
       "result": {
         "data": {
@@ -9593,7 +9593,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 88.9,
+      "ms": 82.5,
       "note": "GA1: no relation joins an active position to one the re-admission deactivated",
       "result": {
         "data": {
@@ -9624,7 +9624,7 @@
               "missing": 0,
               "unsupported": 0
             },
-            "checked_at_unix": 1796945079,
+            "checked_at_unix": 1796946025,
             "checks": {
               "edge_endpoint_inactive": 0,
               "edge_version_stale": 0,
@@ -9643,7 +9643,7 @@
               "semantic_space_missing": 0,
               "touch_record_missing": 0
             },
-            "elapsed_ms": 84,
+            "elapsed_ms": 78,
             "mode": "live audit; no writes; no touches consumed",
             "scope": {
               "project": "kp-tools"
@@ -9672,10 +9672,10 @@
       "args": {
         "confirm": true,
         "name": "kp-ga1",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals"
       },
       "expect": "completed",
-      "ms": 96.5,
+      "ms": 91.6,
       "note": "GA1 repro (Grape Ape): a fresh database, scanned and deterministically enriched",
       "result": {
         "data": {
@@ -9689,7 +9689,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals"
           }
         },
         "destination": "ladybug",
@@ -9709,7 +9709,7 @@
         }
       },
       "expect": "completed",
-      "ms": 152.1,
+      "ms": 149.6,
       "result": {
         "data": {
           "database": "kp-ga1.lbdb",
@@ -9774,7 +9774,7 @@
         }
       },
       "expect": "completed",
-      "ms": 78.7,
+      "ms": 79.7,
       "result": {
         "data": {
           "database": "kp-ga1.lbdb",
@@ -10285,7 +10285,7 @@
     {
       "args": {
         "fs": "append",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals/guide.md",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals/guide.md",
         "text": "\nMore notes.\n"
       },
       "expect": "completed",
@@ -10295,7 +10295,7 @@
         "data": {
           "fs": {
             "fs": "append",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpng5_onc1/originals/guide.md",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1i5gfepr/originals/guide.md",
             "text": "\nMore notes.\n"
           }
         },
@@ -10385,7 +10385,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 16.6,
+      "ms": 17.3,
       "note": "GA1: before the fix this audit found edge_endpoint_inactive 1 (an observed links_to from a deactivated position); re-admission now retires derived/observed relations crossing into deactivated positions in the same transaction",
       "result": {
         "data": {
@@ -10416,7 +10416,7 @@
               "missing": 0,
               "unsupported": 0
             },
-            "checked_at_unix": 1796945080,
+            "checked_at_unix": 1796946025,
             "checks": {
               "edge_endpoint_inactive": 0,
               "edge_version_stale": 0,
@@ -10435,7 +10435,7 @@
               "semantic_space_missing": 0,
               "touch_record_missing": 0
             },
-            "elapsed_ms": 15,
+            "elapsed_ms": 16,
             "mode": "live audit; no writes; no touches consumed",
             "scope": {
               "project": "kp-ga1"
@@ -10500,8 +10500,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
-    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-tools/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

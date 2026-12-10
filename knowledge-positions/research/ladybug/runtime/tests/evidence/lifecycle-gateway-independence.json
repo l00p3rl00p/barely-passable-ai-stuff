@@ -1,5 +1,5 @@
 {
-  "port": 60284,
+  "port": 62942,
   "source_database": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-lifecycle/jitk-a2a.lbdb",
   "binary": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-target/release/jitk-ladybug",
   "steps": [
@@ -10,47 +10,47 @@
         "version": "0.7.0-alpha.1"
       },
       "step": "initialize",
-      "t": 2019807.013
+      "t": 2020720.018
     },
     {
       "ok": true,
       "reply": "{'jsonrpc': '2.0', 'id': 2, 'result': {'content': [{'type': 'text', 'text': '{\"operation\":\"status\",\"destination\":\"ladybug\",\"scope\":{\"project\":\"jitk-a2a\"},\"outcome\":\"completed\",\"data\":{\"status\":{\"mode\":\"summary\",\"health\":\"not_audited\",\"service\":\"available\",\"records\":{\"total\":23222,\"active\":23222,\"by_",
       "step": "status_before",
-      "t": 2019807.025
+      "t": 2020720.03
     },
     {
       "refused": true,
-      "seconds": 0.002,
+      "seconds": 0.001,
       "prompt": true,
       "error": {
         "code": -32000,
-        "message": "JITK owner temporarily unavailable on 127.0.0.1:60284 (HTTP 503); nothing was sent to it; retry shortly"
+        "message": "JITK owner temporarily unavailable on 127.0.0.1:62942 (HTTP 503); nothing was sent to it; retry shortly"
       },
       "step": "new_request_during_drain",
-      "t": 2019808.037
+      "t": 2020721.041
     },
     {
       "exit_code": 0,
-      "exit_seconds": 10.095,
+      "exit_seconds": 10.052,
       "within_drain": true,
       "step": "sigterm_with_open_connection",
-      "t": 2019817.12
+      "t": 2020730.082
     },
     {
       "proxy_alive": true,
       "error": {
         "code": -32000,
-        "message": "JITK owner temporarily unavailable on 127.0.0.1:60284 (not listening (io: Connection refused (os error 61))); nothing was sent to it; retry shortly"
+        "message": "JITK owner temporarily unavailable on 127.0.0.1:62942 (not listening (io: Connection refused (os error 61))); nothing was sent to it; retry shortly"
       },
       "step": "call_while_owner_down",
-      "t": 2019817.121
+      "t": 2020730.082
     },
     {
-      "same_proxy_pid": 77493,
+      "same_proxy_pid": 81898,
       "ok": true,
       "reply": "{'jsonrpc': '2.0', 'id': 5, 'result': {'content': [{'type': 'text', 'text': '{\"operation\":\"status\",\"destination\":\"ladybug\",\"scope\":{\"project\":\"jitk-a2a\"},\"outcome\":\"completed\",\"data\":{\"status\":{\"mode\":\"summary\",\"health\":\"not_audited\",\"service\":\"available\",\"records\":{\"total\":23222,\"active\":23222,\"by_",
       "step": "call_after_restart",
-      "t": 2019817.243
+      "t": 2020730.205
     },
     {
       "cases": {
@@ -69,7 +69,7 @@
       },
       "ok": true,
       "step": "binding_gate",
-      "t": 2019817.286
+      "t": 2020730.245
     },
     {
       "early_outcome": "completed",
@@ -85,7 +85,7 @@
       },
       "ok": true,
       "step": "sdf13_answer_during_background_enrichment",
-      "t": 2019818.312
+      "t": 2020731.159
     },
     {
       "scan_outcome": "partial",
@@ -93,14 +93,14 @@
       "worker": {
         "state": "completed",
         "trigger": "scan",
-        "queued_at": 1796944442.266551,
+        "queued_at": 1796945355.072339,
         "sources": 10,
         "status": "status_ladybug mode:summary reports data.deterministic_enrichment",
-        "started_at": 1796944442.266563,
+        "started_at": 1796945355.072347,
         "affected": 36,
         "no_op": 57,
         "calls": 1,
-        "finished_at": 1796944442.38268,
+        "finished_at": 1796945355.188148,
         "failures": [],
         "limitations": [
           "office XML: native contains edges reused; part_of shortcuts to the nearest paragraph/string, cell, row, table, sheet or slide block (rule office-block-v1); other parts are not grouped"
@@ -109,31 +109,31 @@
       "touch1_positions": 36,
       "ok": true,
       "step": "automatic_touch1_after_hosted_scan",
-      "t": 2019818.312
+      "t": 2020731.159
     },
     {
       "scan_outcome": "partial",
-      "scan_seconds": 0.295,
+      "scan_seconds": 0.127,
       "deep": {
         "key": "deep.json",
         "status": "failed",
         "error": "source_limit_exceeded: more than 268435456 positioned bytes in the native Tree-sitter tree (deeply nested structure: every nested node records its own span); nothing admitted for this source"
       },
       "note_status": "admitted",
-      "other_client_answers": 716,
-      "answers_during_scan": 62,
-      "max_answer_seconds": 0.203,
+      "other_client_answers": 692,
+      "answers_during_scan": 28,
+      "max_answer_seconds": 0.065,
       "all_answers_ok": true,
       "after_ok": true,
       "ok": true,
       "step": "bounded_deep_json_owner_responsive",
-      "t": 2019819.788
+      "t": 2020732.458
     }
   ],
   "passed": true,
   "provenance": {
-    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
-    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-lifecycle/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

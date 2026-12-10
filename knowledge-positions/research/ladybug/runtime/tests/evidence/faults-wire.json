@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-flt",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpgi47jbna/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7bn8pmeu/originals"
       },
       "expect": "completed",
-      "ms": 124.1,
+      "ms": 119.4,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpgi47jbna/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7bn8pmeu/originals"
           }
         },
         "destination": "ladybug",
@@ -106,7 +106,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 107.6,
+      "ms": 111.9,
       "note": "3eb567e: a step that fails after the sources were committed gives partial with the full receipt, never failed",
       "result": {
         "data": {
@@ -186,7 +186,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 93.9,
+      "ms": 95.5,
       "note": "the committed sources are really there after the partial scan",
       "result": {
         "data": {
@@ -239,7 +239,7 @@
                 "missing": 0,
                 "unsupported": 0
               },
-              "checked_at_unix": 1796945158,
+              "checked_at_unix": 1796946104,
               "checks": {
                 "edge_endpoint_inactive": 0,
                 "edge_version_stale": 0,
@@ -258,7 +258,7 @@
                 "semantic_space_missing": 0,
                 "touch_record_missing": 0
               },
-              "elapsed_ms": 90,
+              "elapsed_ms": 91,
               "mode": "live audit; no writes; no touches consumed",
               "scope": {
                 "project": "kp-flt"
@@ -315,7 +315,7 @@
         }
       ],
       "expect": "failed:native_failure",
-      "ms": 21.7,
+      "ms": 22.8,
       "note": "R-6.1: a fault inside the staged rebuild (after the clear and re-admission) rolls the whole transaction back",
       "result": {
         "data": {
@@ -374,7 +374,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 16.2,
+      "ms": 16.5,
       "note": "R-6.1: record and relation counts identical before and after the failed rebuild",
       "result": {
         "data": {
@@ -427,7 +427,7 @@
                 "missing": 0,
                 "unsupported": 0
               },
-              "checked_at_unix": 1796945158,
+              "checked_at_unix": 1796946104,
               "checks": {
                 "edge_endpoint_inactive": 0,
                 "edge_version_stale": 0,
@@ -509,12 +509,12 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
-    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-faults/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)",
-    "fault_injection_binary_sha256": "fdc38fcbac4ca99c4332a9ee91e2ed7b7bc725d80372c0a76fa7ad26ef764fb1",
+    "fault_injection_binary_sha256": "40e3e8dae4ca8b782b1ca966578a60a2c44da26d0bad8d9fdfff5ad52bce240f",
     "build": "cargo build --release --features fault-injection"
   }
 }
