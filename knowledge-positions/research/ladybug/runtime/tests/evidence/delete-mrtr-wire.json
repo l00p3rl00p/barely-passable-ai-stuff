@@ -1,0 +1,1102 @@
+{
+  "protocol": "2026-07-28",
+  "steps": [
+    {
+      "step": "tools/list without initialize",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/list",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "tools": 31
+      },
+      "ok": true,
+      "note": "2026-07-28: no handshake; per-request _meta only"
+    },
+    {
+      "step": "create kp-mrtr-a",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "native_create_database_ladybug",
+          "arguments": {
+            "name": "kp-mrtr-a",
+            "confirm": true
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"operation\": \"native_create_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"completed\", \"data\": {\"receipt\": {\"created\": true, \"name\": \"kp-mrtr-a\", \"authority\": \"kp-mrtr-a\", \"database\": \"kp-mrtr-a.lbdb\", \"root\": \"/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources\", \"request_id\": null, \"default_changed\": false, \"reused_retained_sources\": false, \"next\": \"select it with scope.project; admit sources with scan\"}, \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [], \"operation_id\": null}"
+            }
+          ],
+          "structuredContent": {
+            "operation": "native_create_database",
+            "destination": "ladybug",
+            "scope": null,
+            "outcome": "completed",
+            "data": {
+              "receipt": {
+                "created": true,
+                "name": "kp-mrtr-a",
+                "authority": "kp-mrtr-a",
+                "database": "kp-mrtr-a.lbdb",
+                "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources",
+                "request_id": null,
+                "default_changed": false,
+                "reused_retained_sources": false,
+                "next": "select it with scope.project; admit sources with scan"
+              },
+              "database": "jitk-a2a.lbdb"
+            },
+            "errors": [],
+            "operation_id": null
+          },
+          "isError": false
+        }
+      },
+      "ok": true,
+      "note": "disposable database to delete"
+    },
+    {
+      "step": "create kp-mrtr-b",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": {
+          "name": "native_create_database_ladybug",
+          "arguments": {
+            "name": "kp-mrtr-b",
+            "confirm": true
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"operation\": \"native_create_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"completed\", \"data\": {\"receipt\": {\"created\": true, \"name\": \"kp-mrtr-b\", \"authority\": \"kp-mrtr-b\", \"database\": \"kp-mrtr-b.lbdb\", \"root\": \"/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-b/sources\", \"request_id\": null, \"default_changed\": false, \"reused_retained_sources\": false, \"next\": \"select it with scope.project; admit sources with scan\"}, \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [], \"operation_id\": null}"
+            }
+          ],
+          "structuredContent": {
+            "operation": "native_create_database",
+            "destination": "ladybug",
+            "scope": null,
+            "outcome": "completed",
+            "data": {
+              "receipt": {
+                "created": true,
+                "name": "kp-mrtr-b",
+                "authority": "kp-mrtr-b",
+                "database": "kp-mrtr-b.lbdb",
+                "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-b/sources",
+                "request_id": null,
+                "default_changed": false,
+                "reused_retained_sources": false,
+                "next": "select it with scope.project; admit sources with scan"
+              },
+              "database": "jitk-a2a.lbdb"
+            },
+            "errors": [],
+            "operation_id": null
+          },
+          "isError": false
+        }
+      },
+      "ok": true,
+      "note": "disposable database to delete"
+    },
+    {
+      "step": "first call asks through the client",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {
+          "name": "native_delete_database_ladybug",
+          "arguments": {
+            "name": "kp-mrtr-a"
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "resultType": "input_required",
+          "inputRequests": {
+            "delete_approval": {
+              "method": "elicitation/create",
+              "params": {
+                "mode": "form",
+                "message": "Delete the JITK Ladybug database \"kp-mrtr-a\"?\n\n1. No backup of kp-mrtr-a is made, and the deletion cannot be undone.\n2. kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\n\nChoose \"delete\" and type the database name kp-mrtr-a exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+                "requestedSchema": {
+                  "type": "object",
+                  "properties": {
+                    "choice": {
+                      "type": "string",
+                      "title": "Your decision",
+                      "description": "delete: remove the database now (no backup, cannot be undone). export first: delete nothing; export the sources first. cancel: keep it.",
+                      "enum": [
+                        "delete",
+                        "export first",
+                        "cancel"
+                      ]
+                    },
+                    "confirm_name": {
+                      "type": "string",
+                      "title": "Type the database name (kp-mrtr-a) to confirm a delete",
+                      "description": "Required for delete; must match the database name exactly."
+                    }
+                  },
+                  "required": [
+                    "choice"
+                  ]
+                }
+              }
+            }
+          },
+          "requestState": "<sealed requestState, 102 chars>"
+        }
+      },
+      "ok": true,
+      "note": "input_required; the approval form is an elicitation request for the client to show; the database still exists"
+    },
+    {
+      "step": "decline is refused",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "tools/call",
+        "params": {
+          "name": "native_delete_database_ladybug",
+          "arguments": {
+            "name": "kp-mrtr-a"
+          },
+          "inputResponses": {
+            "delete_approval": {
+              "action": "decline"
+            }
+          },
+          "requestState": "<sealed requestState, 102 chars>",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_declined\", \"message\": \"the human declined the approval prompt; nothing was deleted\"}], \"operation_id\": null}"
+            }
+          ],
+          "structuredContent": {
+            "operation": "native_delete_database",
+            "destination": "ladybug",
+            "scope": null,
+            "outcome": "blocked",
+            "data": {
+              "deleted": false,
+              "database_name": "kp-mrtr-a",
+              "warning": {
+                "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
+                "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
+                "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+              },
+              "export": {
+                "calls": [],
+                "records": 0
+              },
+              "next": "nothing to do; the database is unchanged",
+              "database": "jitk-a2a.lbdb"
+            },
+            "errors": [
+              {
+                "code": "approval_declined",
+                "message": "the human declined the approval prompt; nothing was deleted"
+              }
+            ],
+            "operation_id": null
+          },
+          "isError": true
+        }
+      },
+      "ok": true,
+      "note": "nothing deleted"
+    },
+    {
+      "step": "redeemed state cannot be replayed",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "tools/call",
+        "params": {
+          "name": "native_delete_database_ladybug",
+          "arguments": {
+            "name": "kp-mrtr-a"
+          },
+          "inputResponses": {
+            "delete_approval": {
+              "action": "accept",
+              "content": {
+                "choice": "delete",
+                "confirm_name": "kp-mrtr-a"
+              }
+            }
+          },
+          "requestState": "<sealed requestState, 102 chars>",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the approval prompt was already answered, expired, or was not issued by this owner; nothing was deleted\"}], \"operation_id\": null}"
+            }
+          ],
+          "structuredContent": {
+            "operation": "native_delete_database",
+            "destination": "ladybug",
+            "scope": null,
+            "outcome": "blocked",
+            "data": {
+              "deleted": false,
+              "database_name": "kp-mrtr-a",
+              "warning": {
+                "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
+                "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
+                "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+              },
+              "export": {
+                "calls": [],
+                "records": 0
+              },
+              "next": "nothing to do; the database is unchanged",
+              "database": "jitk-a2a.lbdb"
+            },
+            "errors": [
+              {
+                "code": "approval_unavailable",
+                "message": "Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the approval prompt was already answered, expired, or was not issued by this owner; nothing was deleted"
+              }
+            ],
+            "operation_id": null
+          },
+          "isError": true
+        }
+      },
+      "ok": true,
+      "note": "the nonce was consumed by the decline"
+    },
+    {
+      "step": "answer without requestState is refused",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "tools/call",
+        "params": {
+          "name": "native_delete_database_ladybug",
+          "arguments": {
+            "name": "kp-mrtr-a"
+          },
+          "inputResponses": {
+            "delete_approval": {
+              "action": "accept",
+              "content": {
+                "choice": "delete",
+                "confirm_name": "kp-mrtr-a"
+              }
+            }
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the retry carried no requestState; nothing was deleted\"}], \"operation_id\": null}"
+            }
+          ],
+          "structuredContent": {
+            "operation": "native_delete_database",
+            "destination": "ladybug",
+            "scope": null,
+            "outcome": "blocked",
+            "data": {
+              "deleted": false,
+              "database_name": "kp-mrtr-a",
+              "warning": {
+                "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
+                "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
+                "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+              },
+              "export": {
+                "calls": [],
+                "records": 0
+              },
+              "next": "nothing to do; the database is unchanged",
+              "database": "jitk-a2a.lbdb"
+            },
+            "errors": [
+              {
+                "code": "approval_unavailable",
+                "message": "Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the retry carried no requestState; nothing was deleted"
+              }
+            ],
+            "operation_id": null
+          },
+          "isError": true
+        }
+      },
+      "ok": true,
+      "note": "nothing deleted"
+    },
+    {
+      "step": "tampered state is refused",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 13,
+        "method": "tools/call",
+        "params": {
+          "name": "native_delete_database_ladybug",
+          "arguments": {
+            "name": "kp-mrtr-a"
+          },
+          "inputResponses": {
+            "delete_approval": {
+              "action": "accept",
+              "content": {
+                "choice": "delete",
+                "confirm_name": "kp-mrtr-a"
+              }
+            }
+          },
+          "requestState": "<sealed requestState, 102 chars>",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 13,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the requestState is not valid for this database and these arguments, or it expired; nothing was deleted\"}], \"operation_id\": null}"
+            }
+          ],
+          "structuredContent": {
+            "operation": "native_delete_database",
+            "destination": "ladybug",
+            "scope": null,
+            "outcome": "blocked",
+            "data": {
+              "deleted": false,
+              "database_name": "kp-mrtr-a",
+              "warning": {
+                "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
+                "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
+                "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+              },
+              "export": {
+                "calls": [],
+                "records": 0
+              },
+              "next": "nothing to do; the database is unchanged",
+              "database": "jitk-a2a.lbdb"
+            },
+            "errors": [
+              {
+                "code": "approval_unavailable",
+                "message": "Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the requestState is not valid for this database and these arguments, or it expired; nothing was deleted"
+              }
+            ],
+            "operation_id": null
+          },
+          "isError": true
+        }
+      },
+      "ok": true,
+      "note": "signature check fails; nothing deleted"
+    },
+    {
+      "step": "state is bound to the database and arguments",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 16,
+        "method": "tools/call",
+        "params": {
+          "name": "native_delete_database_ladybug",
+          "arguments": {
+            "name": "kp-mrtr-b"
+          },
+          "inputResponses": {
+            "delete_approval": {
+              "action": "accept",
+              "content": {
+                "choice": "delete",
+                "confirm_name": "kp-mrtr-b"
+              }
+            }
+          },
+          "requestState": "<sealed requestState, 102 chars>",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 16,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-b\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-b is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-b has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-b/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the requestState is not valid for this database and these arguments, or it expired; nothing was deleted\"}], \"operation_id\": null}"
+            }
+          ],
+          "structuredContent": {
+            "operation": "native_delete_database",
+            "destination": "ladybug",
+            "scope": null,
+            "outcome": "blocked",
+            "data": {
+              "deleted": false,
+              "database_name": "kp-mrtr-b",
+              "warning": {
+                "no_backup": "No backup of kp-mrtr-b is made, and the deletion cannot be undone.",
+                "export_first": "kp-mrtr-b has no source records or accepted discoveries, so there is nothing to export.",
+                "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-b/sources)."
+              },
+              "export": {
+                "calls": [],
+                "records": 0
+              },
+              "next": "nothing to do; the database is unchanged",
+              "database": "jitk-a2a.lbdb"
+            },
+            "errors": [
+              {
+                "code": "approval_unavailable",
+                "message": "Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the requestState is not valid for this database and these arguments, or it expired; nothing was deleted"
+              }
+            ],
+            "operation_id": null
+          },
+          "isError": true
+        }
+      },
+      "ok": true,
+      "note": "nothing deleted"
+    },
+    {
+      "step": "typed name must match",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 19,
+        "method": "tools/call",
+        "params": {
+          "name": "native_delete_database_ladybug",
+          "arguments": {
+            "name": "kp-mrtr-a"
+          },
+          "inputResponses": {
+            "delete_approval": {
+              "action": "accept",
+              "content": {
+                "choice": "delete",
+                "confirm_name": "kp-mrtr-x"
+              }
+            }
+          },
+          "requestState": "<sealed requestState, 102 chars>",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 19,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_declined\", \"message\": \"the typed name \\\"kp-mrtr-x\\\" does not match the database name \\\"kp-mrtr-a\\\"; nothing was deleted\"}], \"operation_id\": null}"
+            }
+          ],
+          "structuredContent": {
+            "operation": "native_delete_database",
+            "destination": "ladybug",
+            "scope": null,
+            "outcome": "blocked",
+            "data": {
+              "deleted": false,
+              "database_name": "kp-mrtr-a",
+              "warning": {
+                "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
+                "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
+                "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+              },
+              "export": {
+                "calls": [],
+                "records": 0
+              },
+              "next": "nothing to do; the database is unchanged",
+              "database": "jitk-a2a.lbdb"
+            },
+            "errors": [
+              {
+                "code": "approval_declined",
+                "message": "the typed name \"kp-mrtr-x\" does not match the database name \"kp-mrtr-a\"; nothing was deleted"
+              }
+            ],
+            "operation_id": null
+          },
+          "isError": true
+        }
+      },
+      "ok": true,
+      "note": "nothing deleted"
+    },
+    {
+      "step": "no elicitation capability: approval_unavailable",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 21,
+        "method": "tools/call",
+        "params": {
+          "name": "native_delete_database_ladybug",
+          "arguments": {
+            "name": "kp-mrtr-a"
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 21,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); this request's client capabilities do not declare form elicitation, so no approval prompt can be shown; nothing was deleted\"}], \"operation_id\": null}"
+            }
+          ],
+          "structuredContent": {
+            "operation": "native_delete_database",
+            "destination": "ladybug",
+            "scope": null,
+            "outcome": "blocked",
+            "data": {
+              "deleted": false,
+              "database_name": "kp-mrtr-a",
+              "warning": {
+                "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
+                "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
+                "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+              },
+              "export": {
+                "calls": [],
+                "records": 0
+              },
+              "next": "nothing to do; the database is unchanged",
+              "database": "jitk-a2a.lbdb"
+            },
+            "errors": [
+              {
+                "code": "approval_unavailable",
+                "message": "Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); this request's client capabilities do not declare form elicitation, so no approval prompt can be shown; nothing was deleted"
+              }
+            ],
+            "operation_id": null
+          },
+          "isError": true
+        }
+      },
+      "ok": true,
+      "note": "fails closed"
+    },
+    {
+      "step": "file replaced between prompt and answer: refused",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 24,
+        "method": "tools/call",
+        "params": {
+          "name": "native_delete_database_ladybug",
+          "arguments": {
+            "name": "kp-mrtr-a"
+          },
+          "inputResponses": {
+            "delete_approval": {
+              "action": "accept",
+              "content": {
+                "choice": "delete",
+                "confirm_name": "kp-mrtr-a"
+              }
+            }
+          },
+          "requestState": "<sealed requestState, 102 chars>",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 24,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"ask again; the new file needs its own approval\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_declined\", \"message\": \"kp-mrtr-a changed on disk after the approval was asked (deleted, replaced or re-created); the approval does not apply to the new file and nothing was deleted\"}], \"operation_id\": null}"
+            }
+          ],
+          "structuredContent": {
+            "operation": "native_delete_database",
+            "destination": "ladybug",
+            "scope": null,
+            "outcome": "blocked",
+            "data": {
+              "deleted": false,
+              "database_name": "kp-mrtr-a",
+              "warning": {
+                "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
+                "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
+                "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+              },
+              "export": {
+                "calls": [],
+                "records": 0
+              },
+              "next": "ask again; the new file needs its own approval",
+              "database": "jitk-a2a.lbdb"
+            },
+            "errors": [
+              {
+                "code": "approval_declined",
+                "message": "kp-mrtr-a changed on disk after the approval was asked (deleted, replaced or re-created); the approval does not apply to the new file and nothing was deleted"
+              }
+            ],
+            "operation_id": null
+          },
+          "isError": true
+        },
+        "replaced": [
+          "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/kp-mrtr-a.lbdb"
+        ],
+        "inode_size_before": [
+          [
+            308393591,
+            135168
+          ]
+        ],
+        "inode_size_after": [
+          [
+            308393645,
+            135168
+          ]
+        ]
+      },
+      "ok": true,
+      "note": "executed against the round-1 plan: the on-disk file is not the approved one; nothing removed, still listed"
+    },
+    {
+      "step": "accepted approval deletes",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 27,
+        "method": "tools/call",
+        "params": {
+          "name": "native_delete_database_ladybug",
+          "arguments": {
+            "name": "kp-mrtr-a"
+          },
+          "inputResponses": {
+            "delete_approval": {
+              "action": "accept",
+              "content": {
+                "choice": "delete",
+                "confirm_name": "kp-mrtr-a"
+              }
+            }
+          },
+          "requestState": "<sealed requestState, 102 chars>",
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 27,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"completed\", \"data\": {\"receipt\": {\"deleted\": true, \"database\": \"kp-mrtr-a\", \"removed_files\": [\"kp-mrtr-a.lbdb\", \"kp-mrtr-a.lbdb.lock\"], \"directory_removed\": false, \"kept\": \"originals (never deleted) and the database directory, which still holds other files such as sources/\", \"backup\": \"none was made\", \"approval\": \"human approved in the client's approval prompt\", \"rebuild\": \"create a database and scan the original sources\"}, \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [], \"operation_id\": null}"
+            }
+          ],
+          "structuredContent": {
+            "operation": "native_delete_database",
+            "destination": "ladybug",
+            "scope": null,
+            "outcome": "completed",
+            "data": {
+              "receipt": {
+                "deleted": true,
+                "database": "kp-mrtr-a",
+                "removed_files": [
+                  "kp-mrtr-a.lbdb",
+                  "kp-mrtr-a.lbdb.lock"
+                ],
+                "directory_removed": false,
+                "kept": "originals (never deleted) and the database directory, which still holds other files such as sources/",
+                "backup": "none was made",
+                "approval": "human approved in the client's approval prompt",
+                "rebuild": "create a database and scan the original sources"
+              },
+              "database": "jitk-a2a.lbdb"
+            },
+            "errors": [],
+            "operation_id": null
+          },
+          "isError": false
+        }
+      },
+      "ok": true,
+      "note": "the approved database only"
+    },
+    {
+      "step": "gateway: tools/list on 2026-07-28",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 30,
+        "method": "tools/list",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "tools": 31,
+        "error": null
+      },
+      "ok": true,
+      "note": "before: HTTP 400 from the owner (no SEP-2243 headers)"
+    },
+    {
+      "step": "gateway: tools/call on 2026-07-28",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 31,
+        "method": "tools/call",
+        "params": {
+          "name": "native_list_databases_ladybug",
+          "arguments": {},
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 31,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"operation\": \"native_list_databases\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"completed\", \"data\": {\"receipt\": {\"databases\": [{\"name\": \"kp-mrtr-b\", \"database\": \"kp-mrtr-b.lbdb\", \"default\": false, \"authority\": \"kp-mrtr-b\", \"availability\": \"available\"}, {\"name\": \"jitk-a2a\", \"database\": \"jitk-a2a.lbdb\", \"default\": false, \"authority\": \"jitk-a2a\", \"availability\": \"available\", \"role\": \"anchor\"}], \"routing\": \"scope.project selects one database explicitly; no implicit cross-project search\"}, \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [], \"operation_id\": null}"
+            }
+          ],
+          "structuredContent": {
+            "operation": "native_list_databases",
+            "destination": "ladybug",
+            "scope": null,
+            "outcome": "completed",
+            "data": {
+              "receipt": {
+                "databases": [
+                  {
+                    "name": "kp-mrtr-b",
+                    "database": "kp-mrtr-b.lbdb",
+                    "default": false,
+                    "authority": "kp-mrtr-b",
+                    "availability": "available"
+                  },
+                  {
+                    "name": "jitk-a2a",
+                    "database": "jitk-a2a.lbdb",
+                    "default": false,
+                    "authority": "jitk-a2a",
+                    "availability": "available",
+                    "role": "anchor"
+                  }
+                ],
+                "routing": "scope.project selects one database explicitly; no implicit cross-project search"
+              },
+              "database": "jitk-a2a.lbdb"
+            },
+            "errors": [],
+            "operation_id": null
+          },
+          "isError": false
+        }
+      },
+      "ok": true,
+      "note": "Mcp-Method and Mcp-Name sent by the proxy"
+    },
+    {
+      "step": "gateway: delete stays refused",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 32,
+        "method": "tools/call",
+        "params": {
+          "name": "native_delete_database_ladybug",
+          "arguments": {
+            "name": "kp-mrtr-b"
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "elicitation": {
+                "form": {}
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "mrtr-probe",
+              "version": "1"
+            }
+          }
+        }
+      },
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 32,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); this owner serves stateless HTTP, which cannot send the approval prompt to the client. Nothing was deleted.\"}], \"operation_id\": null}"
+            }
+          ],
+          "structuredContent": {
+            "operation": "native_delete_database",
+            "destination": "ladybug",
+            "scope": null,
+            "outcome": "blocked",
+            "data": {
+              "database": "jitk-a2a.lbdb"
+            },
+            "errors": [
+              {
+                "code": "approval_unavailable",
+                "message": "Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); this owner serves stateless HTTP, which cannot send the approval prompt to the client. Nothing was deleted."
+              }
+            ],
+            "operation_id": null
+          },
+          "isError": true
+        }
+      },
+      "ok": true,
+      "note": "the HTTP owner never asks; nothing deleted"
+    }
+  ],
+  "ok": true,
+  "provenance": {
+    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
+    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-mrtr/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

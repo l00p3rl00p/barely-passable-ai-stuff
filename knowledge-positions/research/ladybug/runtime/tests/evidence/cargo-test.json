@@ -14,7 +14,7 @@
     },
     {
       "name": "enrich::tests::enrich_on_copy",
-      "result": "ignored, needs a disposable database copy in JITK_ENRICH_DB"
+      "result": "ok"
     },
     {
       "name": "enrich::tests::markdown_groups_match_enclosing_start",
@@ -22,19 +22,19 @@
     },
     {
       "name": "enrich::tests::read_only_refused",
-      "result": "ignored, needs a disposable database copy in JITK_ENRICH_DB"
+      "result": "ok"
     },
     {
       "name": "enrich::tests::rollback_on_copy",
-      "result": "ignored, needs a disposable database copy in JITK_ENRICH_DB"
+      "result": "ok"
     },
     {
       "name": "enrich::tests::tampered_machine_hash_refused",
-      "result": "ignored, needs a disposable database copy in JITK_ENRICH_DB"
+      "result": "ok"
     },
     {
-      "name": "export::tests::export_on_copy",
-      "result": "ignored"
+      "name": "export::tests::export_import_byte_round_trip",
+      "result": "ok"
     },
     {
       "name": "graph::tests::networkx_parity",
@@ -42,14 +42,22 @@
     },
     {
       "name": "maintain::tests::audit_writes_nothing",
-      "result": "ignored"
+      "result": "ok"
     },
     {
       "name": "maintain::tests::defects_detected_repaired_and_reaudited",
-      "result": "ignored"
+      "result": "ok"
     },
     {
       "name": "maintain::tests::identity_expression_shape",
+      "result": "ok"
+    },
+    {
+      "name": "mcp::identity_tests::spec_revision_matches_repository",
+      "result": "ok"
+    },
+    {
+      "name": "native_inventory::tests::scans_cypher_calls_only",
       "result": "ok"
     },
     {
@@ -113,6 +121,10 @@
       "result": "ok"
     },
     {
+      "name": "resolve::tests::unapproved_private_address_is_refused_by_the_resolver",
+      "result": "ok"
+    },
+    {
       "name": "resonance::tests::dates_round_trip",
       "result": "ok"
     },
@@ -141,6 +153,10 @@
       "result": "ok"
     },
     {
+      "name": "text::ngram_hash_tests::ngram_hash_is_blake2b_8",
+      "result": "ok"
+    },
+    {
       "name": "tools::tests::read_only_refusals",
       "result": "ok"
     },
@@ -149,11 +165,11 @@
       "result": "ok"
     }
   ],
-  "summary": "test result: ok. 30 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 1.06s",
+  "summary": "test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.89s",
   "exit_code": 0,
   "provenance": {
-    "commit": "f694b47b1016915c0e6a2f02c05b5bb19265d996",
-    "binary_sha256": "df415ca094f27cc54f21b14c2d54a85d3c3e4b75fdebe0271acf1c7fd37bd379",
+    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
+    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
     "command": "cargo test --release -- --test-threads=1 (JITK_ADMIT_TEST_DIR set, model env from caller)"
   }
 }

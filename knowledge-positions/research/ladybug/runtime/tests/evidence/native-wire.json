@@ -1,0 +1,2175 @@
+{
+  "calls": [
+    {
+      "args": {
+        "confirm": true,
+        "name": "kp-nat",
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpz71ibzdg/originals"
+      },
+      "expect": "completed",
+      "ms": 133.4,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "authority": "kp-nat",
+            "created": true,
+            "database": "kp-nat.lbdb",
+            "default_changed": false,
+            "name": "kp-nat",
+            "next": "select it with scope.project; admit sources with scan",
+            "request_id": null,
+            "reused_retained_sources": false,
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpz71ibzdg/originals"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_create_database",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_create_database_ladybug"
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-nat"
+        },
+        "sources": [
+          "."
+        ]
+      },
+      "expect": "completed",
+      "ms": 169.2,
+      "result": {
+        "data": {
+          "database": "kp-nat.lbdb",
+          "receipt": {
+            "admitted": 109,
+            "changed": 4,
+            "completion": true,
+            "deterministic_enrichment": {
+              "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope",
+              "state": "not_scheduled"
+            },
+            "emitted": 4,
+            "failures": [],
+            "observed_links": 1,
+            "removed": 0,
+            "sources": [
+              {
+                "count": 30,
+                "key": "config.json",
+                "status": "admitted"
+              },
+              {
+                "count": 17,
+                "key": "guide.md",
+                "status": "admitted"
+              },
+              {
+                "count": 33,
+                "key": "lib.rs",
+                "status": "admitted"
+              },
+              {
+                "count": 29,
+                "key": "tool.py",
+                "status": "admitted"
+              }
+            ],
+            "sources_completed": 4,
+            "unchanged": 0
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "scan",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-nat"
+        }
+      },
+      "tool": "scan_ladybug"
+    },
+    {
+      "args": {},
+      "asserts": [
+        {
+          "assert": "data.native_inventory.engine.db_version == \"0.23.1\"",
+          "got": "0.23.1",
+          "ok": true
+        },
+        {
+          "assert": "data.native_inventory.functions.offered > 100",
+          "got": 282,
+          "ok": true
+        },
+        {
+          "assert": "data.native_inventory.functions.error == null",
+          "got": null,
+          "ok": true
+        },
+        {
+          "assert": "data.native_inventory.kit_use.used_count > 10",
+          "got": 22,
+          "ok": true
+        },
+        {
+          "assert": "data.native_inventory.kit_use.called_but_not_offered == []",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "data.native_inventory.kit_use.native_functions_used ~ \"array_cosine_similarity\"",
+          "got": [
+            "any",
+            "array_cosine_similarity",
+            "array_distance",
+            "array_dot_product",
+            "array_inner_product",
+            "cast",
+            "coalesce",
+            "collect",
+            "concat",
+            "count",
+            "list_contains",
+            "list_filter",
+            "list_transform",
+            "lower",
+            "regexp_matches",
+            "sha256",
+            "show_tables",
+            "size",
+            "struct_extract",
+            "substring",
+            "sum",
+            "table_info"
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.native_inventory.extensions.official ~ \"ALGO\"",
+          "got": [
+            [
+              "ADBC",
+              "Adds support for reading from ADBC data sources"
+            ],
+            [
+              "ALGO",
+              "Adds support for graph algorithms"
+            ],
+            [
+              "AZURE",
+              "Adds support for reading from azure blob storage"
+            ],
+            [
+              "DELTA",
+              "Adds support for reading from delta tables"
+            ],
+            [
+              "DUCKDB",
+              "Adds support for reading from duckdb tables"
+            ],
+            [
+              "FTS",
+              "Adds support for full-text search indexes"
+            ],
+            [
+              "HTTPFS",
+              "Adds support for reading and writing files over a HTTP(S)/S3 filesystem"
+            ],
+            [
+              "ICEBERG",
+              "Adds support for reading from iceberg tables"
+            ],
+            [
+              "JSON",
+              "Adds support for JSON operations"
+            ],
+            [
+              "LANCE",
+              "Adds support for reading from lance tables"
+            ],
+            [
+              "LLM",
+              "Adds support for LLM operations"
+            ],
+            [
+              "NEO4J",
+              "Adds support for migrating nodes and rels from neo4j to lbug"
+            ],
+            [
+              "POSTGRES",
+              "Adds support for reading from POSTGRES tables"
+            ],
+            [
+              "SQLITE",
+              "Adds support for reading from SQLITE tables"
+            ],
+            [
+              "UNITY_CATALOG",
+              "Adds support for scanning delta tables registered in unity catalog"
+            ],
+            [
+              "VECTOR",
+              "Adds support for vector indexes"
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.native_inventory.extensions.loaded == []",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "len(data.native_inventory.restrictions) >= 8",
+          "got": 8,
+          "ok": true
+        },
+        {
+          "assert": "data.native_inventory.indexes ~ \"JItem\"",
+          "got": [
+            [
+              "JItem",
+              "_PK",
+              "HASH",
+              [
+                "id"
+              ],
+              true,
+              ""
+            ],
+            [
+              "JConfig",
+              "_PK",
+              "HASH",
+              [
+                "id"
+              ],
+              true,
+              ""
+            ],
+            [
+              "JNativeChunk",
+              "_PK",
+              "HASH",
+              [
+                "id"
+              ],
+              true,
+              ""
+            ],
+            [
+              "JNative",
+              "_PK",
+              "HASH",
+              [
+                "id"
+              ],
+              true,
+              ""
+            ],
+            [
+              "JRetainedFinding",
+              "_PK",
+              "HASH",
+              [
+                "operationId"
+              ],
+              true,
+              ""
+            ],
+            [
+              "JReceipt",
+              "_PK",
+              "HASH",
+              [
+                "sourceKey"
+              ],
+              true,
+              ""
+            ],
+            [
+              "JUse",
+              "_PK",
+              "HASH",
+              [
+                "id"
+              ],
+              true,
+              ""
+            ]
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.algorithms.graph_algorithms.names ~ \"shortest_path\"",
+          "got": [
+            "bfs",
+            "dfs",
+            "shortest_path",
+            "reachable",
+            "topological_sort",
+            "union_find",
+            "cycle",
+            "connected_components",
+            "bipartite",
+            "flood_fill",
+            "minimum_spanning_forest",
+            "ancestors",
+            "descendants",
+            "neighborhood"
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.algorithms.search_methods ~ \"semantic_vector\"",
+          "got": [
+            "exact",
+            "structural",
+            "vector",
+            "ngram_vector",
+            "semantic_vector",
+            "fuzzy",
+            "token_overlap",
+            "resonance",
+            "graph",
+            "hybrid",
+            "lexical",
+            "ranked"
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.algorithms.native_graph_algorithms.algo_extension_loaded == false",
+          "got": false,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 12.5,
+      "note": "SDF-NATIVE-01 inventory discovered from the running engine; MCP-06 algorithm inventory",
+      "result": {
+        "data": {
+          "algorithms": {
+            "graph_algorithms": {
+              "bounds": {
+                "edge_limit": 100,
+                "hops": 3,
+                "node_limit": 100
+              },
+              "execution": "in-kit Rust over the bounded recorded JEdge view returned by native reads (no persisted second graph); networkx parity tested by graph::tests::networkx_parity",
+              "names": [
+                "bfs",
+                "dfs",
+                "shortest_path",
+                "reachable",
+                "topological_sort",
+                "union_find",
+                "cycle",
+                "connected_components",
+                "bipartite",
+                "flood_fill",
+                "minimum_spanning_forest",
+                "ancestors",
+                "descendants",
+                "neighborhood"
+              ],
+              "tool": "neighbors_ladybug filters.algorithm (+ filters.target for shortest_path/reachable)"
+            },
+            "native_graph_algorithms": {
+              "algo_extension_loaded": false,
+              "note": "the engine's official algo extension is listed under native_inventory.extensions.official; it is not loaded (see restrictions)"
+            },
+            "search_methods": [
+              "exact",
+              "structural",
+              "vector",
+              "ngram_vector",
+              "semantic_vector",
+              "fuzzy",
+              "token_overlap",
+              "resonance",
+              "graph",
+              "hybrid",
+              "lexical",
+              "ranked"
+            ],
+            "vector_metrics": {
+              "native_functions": [
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product"
+              ]
+            }
+          },
+          "answer_kinds": {
+            "count_methods": [
+              "exact",
+              "lexical",
+              "structural"
+            ],
+            "list_methods": "any advertised search method",
+            "neighbors": "same filters as neighbors_ladybug; a bounded page is partial and names its cursor",
+            "supported": [
+              "count",
+              "list",
+              "get",
+              "resolve",
+              "neighbors"
+            ]
+          },
+          "database": "jitk-a2a.lbdb",
+          "extensions": [
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "intent": {
+                    "enum": [
+                      "help",
+                      "find",
+                      "connect",
+                      "reset",
+                      "replace"
+                    ]
+                  },
+                  "target": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "intent"
+                ],
+                "type": "object"
+              },
+              "name": "native_guide",
+              "purpose": "Explain live intent choices and consequences; ask the human to select; never perform a mutation",
+              "tool": "native_guide_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "jitk",
+                      "jitk-ladybug",
+                      "ladybug-skill"
+                    ]
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "name": "native_skill",
+              "purpose": "Return release-owned JITK skill files in prerequisite order, or the official ladybug-skill reference for authorized engine development; use only when relevant",
+              "tool": "native_skill_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^ukc:v1:[a-f0-9]{64}$",
+                    "type": "string"
+                  },
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "id",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_observation",
+              "purpose": "Returns a canonical KP’s stored parser observation, including extraction/reconstruction evidence. Combine with resolve to compare recorded position with original source bytes.",
+              "tool": "native_observation_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "compare_ids": {
+                    "items": {
+                      "pattern": "^ukc:v1:[a-f0-9]{64}$",
+                      "type": "string"
+                    },
+                    "maxItems": 2000,
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "edge_limit": {
+                    "maximum": 100,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "filters": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "max_touch": {
+                        "maximum": 3,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "min_touch": {
+                        "maximum": 3,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "source_prefix": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [],
+                    "type": "object"
+                  },
+                  "group_by": {
+                    "enum": [
+                      "source",
+                      "source_version",
+                      "kind",
+                      "touch"
+                    ]
+                  },
+                  "ids": {
+                    "items": {
+                      "pattern": "^ukc:v1:[a-f0-9]{64}$",
+                      "type": "string"
+                    },
+                    "maxItems": 2000,
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "include_graph": {
+                    "type": "boolean"
+                  },
+                  "limit": {
+                    "default": 50,
+                    "maximum": 200,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "relation_types": {
+                    "items": {
+                      "minLength": 1,
+                      "pattern": "\\S",
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "ids",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_working_set",
+              "purpose": "Returns deterministic filters, groups, set intersections/differences and bounded induced existing edges for already obtained canonical KP IDs, including results from different methods in the same explicit scope. Supply ids, optional compare_ids, filters, group_by, include_graph and bounds; up to 2,000 selected IDs across sets. Supports iterative analysis and caller-side algorithms without inference, fresh original verification, touch or persistent working-set storage. Filter selected evidence without losing useful leads for later inquiry; grouping and connectivity are not truth or relevance.",
+              "tool": "native_working_set_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "event_id": {
+                    "pattern": "^[a-f0-9]{32}$",
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "jitk_sufficient",
+                      "independent_verification",
+                      "external_fallback"
+                    ]
+                  },
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "event_id",
+                  "outcome",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_retrieval_feedback",
+              "purpose": "Records actual caller use of one retrieval receipt: sufficient from JITK, independently verified, or external fallback. Report once after use. No knowledge write; never fabricate feedback.",
+              "tool": "native_retrieval_feedback_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_list_sources",
+              "purpose": "List registered native source tags, locators, modes and admission versions without reading sources",
+              "tool": "native_list_sources_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "native_list_databases",
+              "purpose": "List exact managed knowledge databases, authorities and availability; use scope.project to select one",
+              "tool": "native_list_databases_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": false,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "root": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "confirm"
+                ],
+                "type": "object"
+              },
+              "name": "native_create_database",
+              "purpose": "Create one independent named managed knowledge database; optional root binds an existing local directory; does not change default or active binding",
+              "tool": "native_create_database_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": false,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "client": {
+                    "enum": [
+                      "codex",
+                      "claude",
+                      "antigravity"
+                    ]
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "client",
+                  "confirm"
+                ],
+                "type": "object"
+              },
+              "name": "native_register_database",
+              "purpose": "Register existing local database using its exact filename stem as the MCP name; restart client",
+              "tool": "native_register_database_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": true,
+                "idempotent": false,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "name": "native_delete_database",
+              "purpose": "Delete one managed database's store files (<name>.lbdb and its wal/lock/token files). Requires explicit human approval through the client's own approval prompt (MCP elicitation): the server asks the human directly, warning that no backup is made and the deletion cannot be undone, offering to export the sources first (export_okf_ladybug), explaining that per JITK the database is replaceable and can be rebuilt from its sources, and that original source files are kept. Only the human's answer \"delete\" with the database name typed exactly deletes; \"export first\", decline, cancel, a mismatch or no answer delete nothing (outcome blocked). Nothing returned to the caller can complete a delete. Needs a client that declares elicitation on a direct stdio connection; otherwise approval_unavailable. The owner's own/default database and a database in use are refused; unknown names list the available databases. A request_id makes a completed delete replay as no_op.",
+              "tool": "native_delete_database_ladybug"
+            }
+          ],
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
+          },
+          "method_guidance": {
+            "exact": "Identity, exact source key or recorded name; admitted values only.",
+            "hybrid": "Reciprocal-rank fusion of selected methods (default structural, ngram_vector, semantic_vector, resonance). Ranked original reads only when explicitly selected.",
+            "lexical": "Literal recorded values (names, lexical text, ingest-mode native text); reference-only text not indexed.",
+            "ngram_vector": "Signed n-gram proximity over current-binding recorded profiles; a lead, not evidence.",
+            "ranked": "Reads and verifies originals at query time; pages with options.cursor.",
+            "structural": "Recorded source/unit location structure; admitted values only.",
+            "vector": "Legacy lexical-hash proximity over recorded profiles; a lead, not evidence."
+          },
+          "methods": [
+            "exact",
+            "structural",
+            "vector",
+            "ngram_vector",
+            "semantic_vector",
+            "fuzzy",
+            "token_overlap",
+            "resonance",
+            "graph",
+            "hybrid",
+            "lexical",
+            "ranked"
+          ],
+          "native_inventory": {
+            "discovery": "native calls DB_VERSION, SHOW_FUNCTIONS, SHOW_LOADED_EXTENSIONS, SHOW_OFFICIAL_EXTENSIONS, SHOW_INDEXES, CURRENT_SETTING on this database",
+            "engine": {
+              "buffer_pool_mb": "256",
+              "crate": "lbug",
+              "crate_version": "0.23.1",
+              "db_version": "0.23.1",
+              "settings": {
+                "checkpoint_threshold": "16777216",
+                "enable_semi_mask": "True",
+                "spill_to_disk": "True",
+                "threads": "8",
+                "timeout": "60000",
+                "var_length_extend_max_depth": "30"
+              }
+            },
+            "extensions": {
+              "loaded": [],
+              "official": [
+                [
+                  "ADBC",
+                  "Adds support for reading from ADBC data sources"
+                ],
+                [
+                  "ALGO",
+                  "Adds support for graph algorithms"
+                ],
+                [
+                  "AZURE",
+                  "Adds support for reading from azure blob storage"
+                ],
+                [
+                  "DELTA",
+                  "Adds support for reading from delta tables"
+                ],
+                [
+                  "DUCKDB",
+                  "Adds support for reading from duckdb tables"
+                ],
+                [
+                  "FTS",
+                  "Adds support for full-text search indexes"
+                ],
+                [
+                  "HTTPFS",
+                  "Adds support for reading and writing files over a HTTP(S)/S3 filesystem"
+                ],
+                [
+                  "ICEBERG",
+                  "Adds support for reading from iceberg tables"
+                ],
+                [
+                  "JSON",
+                  "Adds support for JSON operations"
+                ],
+                [
+                  "LANCE",
+                  "Adds support for reading from lance tables"
+                ],
+                [
+                  "LLM",
+                  "Adds support for LLM operations"
+                ],
+                [
+                  "NEO4J",
+                  "Adds support for migrating nodes and rels from neo4j to lbug"
+                ],
+                [
+                  "POSTGRES",
+                  "Adds support for reading from POSTGRES tables"
+                ],
+                [
+                  "SQLITE",
+                  "Adds support for reading from SQLITE tables"
+                ],
+                [
+                  "UNITY_CATALOG",
+                  "Adds support for scanning delta tables registered in unity catalog"
+                ],
+                [
+                  "VECTOR",
+                  "Adds support for vector indexes"
+                ]
+              ]
+            },
+            "functions": {
+              "by_type": {
+                "AGGREGATE FUNCTION": 349,
+                "COPY FUNCTION": 2,
+                "REWRITE FUNCTION": 51,
+                "SCALAR FUNCTION": 896,
+                "STANDALONE TABLE FUNCTION": 6,
+                "TABLE FUNCTION": 29
+              },
+              "error": null,
+              "offered": 282
+            },
+            "indexes": [
+              [
+                "JItem",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JConfig",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JNativeChunk",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JNative",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JRetainedFinding",
+                "_PK",
+                "HASH",
+                [
+                  "operationId"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JReceipt",
+                "_PK",
+                "HASH",
+                [
+                  "sourceKey"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JUse",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ]
+            ],
+            "kit_use": {
+              "basis": "identifiers called inside the Cypher literals compiled into this binary, intersected with SHOW_FUNCTIONS",
+              "called_but_not_offered": [],
+              "cypher_statements": 231,
+              "named_for_dynamic_cypher": [
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product"
+              ],
+              "native_functions_used": [
+                "any",
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product",
+                "cast",
+                "coalesce",
+                "collect",
+                "concat",
+                "count",
+                "list_contains",
+                "list_filter",
+                "list_transform",
+                "lower",
+                "regexp_matches",
+                "sha256",
+                "show_tables",
+                "size",
+                "struct_extract",
+                "substring",
+                "sum",
+                "table_info"
+              ],
+              "used_count": 22
+            },
+            "restrictions": [
+              {
+                "alternative_considered": "a read-only Cypher tool: rejected, it would bypass project scope and identity checks",
+                "mechanism": "tool dispatch with JSON-schema validation",
+                "purpose": "authorization, scope isolation and the UKC record contract (mcp-operations.md:13-17)",
+                "restriction": "no raw Cypher from clients; only typed operations"
+              },
+              {
+                "knob": null,
+                "mechanism": "exclusive flock on <db>.lock",
+                "purpose": "integrity: one writer (lbug is single-writer per file)",
+                "restriction": "one native owner per database file"
+              },
+              {
+                "knob": "JITK_LADYBUG_QUERY_TIMEOUT_MS (default 60000)",
+                "mechanism": "Connection::set_query_timeout",
+                "purpose": "bounded latency for shared owners",
+                "restriction": "native query timeout"
+              },
+              {
+                "knob": "JITK_LADYBUG_BUFFER_MB (engine default when unset)",
+                "mechanism": "SystemConfig::buffer_pool_size",
+                "purpose": "bounded memory",
+                "restriction": "buffer pool size"
+              },
+              {
+                "continuation": "options.cursor / pagination",
+                "mechanism": "input schema",
+                "purpose": "response bound (SDF 1.6.0 retrieval contract)",
+                "restriction": "search page at most 200, default 50"
+              },
+              {
+                "continuation": "filters.cursor",
+                "mechanism": "input schema",
+                "purpose": "bounded traversal (MCP-07 default of three hops)",
+                "restriction": "traversal at most 3 hops, 100 nodes, 100 edges per page"
+              },
+              {
+                "knob": "JITK_LADYBUG_MAX_POSITIONED_BYTES (default 256 MiB)",
+                "mechanism": "admit::parse bound",
+                "purpose": "bounded admission memory for pathological nesting",
+                "restriction": "per-source positioned bytes"
+              },
+              {
+                "alternative_considered": "loading the official algo extension: would need a network install; graph algorithms run in-kit on bounded recorded edges instead",
+                "mechanism": "no INSTALL/LOAD issued",
+                "purpose": "no network at admission or query time (UKC-05)",
+                "restriction": "native extensions are not installed or loaded by the runtime"
+              }
+            ]
+          },
+          "operations": {
+            "admit": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "answer": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "answer_ladybug"
+            },
+            "capabilities": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "capabilities_ladybug"
+            },
+            "enrich": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "enrich_ladybug"
+            },
+            "enrich_deterministic": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "enrich_deterministic_ladybug"
+            },
+            "export_okf": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "export_okf_ladybug"
+            },
+            "get": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "get_ladybug"
+            },
+            "import_okf": {
+              "availability": "supported",
+              "class": "C/A",
+              "tool": "import_okf_ladybug"
+            },
+            "list_projects": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "list_projects_ladybug"
+            },
+            "maintain": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "maintain_ladybug"
+            },
+            "neighbors": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "neighbors_ladybug"
+            },
+            "put_vector": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "rebuild": {
+              "availability": "unsupported",
+              "class": "R/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "rescan": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "rescan_ladybug"
+            },
+            "reset_all": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "reset_all_ladybug"
+            },
+            "reset_enrichment": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "reset_enrichment_ladybug"
+            },
+            "reset_knowledge": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "reset_knowledge_ladybug"
+            },
+            "reset_schema": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "resolve": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "resolve_ladybug"
+            },
+            "resonance_activate": {
+              "availability": "supported",
+              "class": "C",
+              "tool": "resonance_activate_ladybug"
+            },
+            "resonance_reinforce": {
+              "availability": "supported",
+              "class": "C",
+              "tool": "resonance_reinforce_ladybug"
+            },
+            "resonance_reset": {
+              "availability": "unsupported",
+              "class": "C",
+              "reason": "not implemented in the Rust runtime and not exposed as a tool"
+            },
+            "scan": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "scan_ladybug"
+            },
+            "search": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "search_ladybug"
+            },
+            "status": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "status_ladybug"
+            },
+            "upsert_relation": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "verify": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "verify_ladybug"
+            }
+          },
+          "profiles": [
+            {
+              "available": true,
+              "dimensions": 512,
+              "method": "vector",
+              "space": "ladybug-lexical-sha256-512-v1"
+            },
+            {
+              "available": true,
+              "dimensions": 512,
+              "method": "ngram_vector",
+              "space": "ladybug-lexical-ngram-blake2b-512-v1"
+            }
+          ],
+          "ranked_continuation": {
+            "cursor": "pagination.next_cursor, passed back as options.cursor with the same query, scope and options",
+            "default_rows": 50,
+            "page_rows": 200,
+            "ttl_seconds": 900
+          },
+          "retrieval_boundary": "get, neighbors, answer and every search method except ranked read admitted knowledge only; ranked search and resolve read and verify originals",
+          "vector_metrics": [
+            "cosine",
+            "distance",
+            "dot_product",
+            "inner_product"
+          ]
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "capabilities",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "capabilities_ladybug"
+    },
+    {
+      "args": {
+        "method": "structural",
+        "options": {
+          "limit": 5
+        },
+        "query": "guide.md",
+        "scope": {
+          "project": "kp-nat"
+        }
+      },
+      "expect": "partial",
+      "ms": 11.0,
+      "note": "a position to traverse from",
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "structural": 15
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
+                  "ukc:v1:07412ba1ae0ef48f36463fdb2117c45f8a5a3005c28bffa3f4d52835d11245ce",
+                  "ukc:v1:1eb2fa5658bdf02a2ae3e6ac51e3678a0761f80c0d22c187bbf41eef6eb47eca",
+                  "ukc:v1:2b667caeedefa5127e6cdc17ab1243be62597dc0f880a6d158b76e738d64b01b",
+                  "ukc:v1:3bba35db0bfbc4917e32ab1eb52b6f4c9e7e2d06b09910b670e6eed577e26671"
+                ],
+                "methods": [
+                  "structural"
+                ],
+                "source": {
+                  "authority": "kp-nat",
+                  "key": "guide.md",
+                  "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": false,
+            "limitations": [
+              "structural candidate result bound reached"
+            ]
+          },
+          "database": "kp-nat.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor",
+            "has_more": true,
+            "limit": 5,
+            "matching": 15,
+            "matching_basis": "fused candidates within the stated candidate bounds",
+            "next_cursor": null,
+            "remaining": 10,
+            "returned": 5
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  60,
+                  82
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-nat",
+                "key": "guide.md",
+                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:07412ba1ae0ef48f36463fdb2117c45f8a5a3005c28bffa3f4d52835d11245ce",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  83,
+                  124
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-nat",
+                "key": "guide.md",
+                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:1eb2fa5658bdf02a2ae3e6ac51e3678a0761f80c0d22c187bbf41eef6eb47eca",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  83,
+                  123
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-nat",
+                "key": "guide.md",
+                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:2b667caeedefa5127e6cdc17ab1243be62597dc0f880a6d158b76e738d64b01b",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  19,
+                  59
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-nat",
+                "key": "guide.md",
+                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:3bba35db0bfbc4917e32ab1eb52b6f4c9e7e2d06b09910b670e6eed577e26671",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  0,
+                  18
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-nat",
+                "key": "guide.md",
+                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "9ca5995f5f6471476b33b9a2931ee8e1",
+            "observed_at": "2026-12-10T03:51:42Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "partial",
+        "scope": {
+          "project": "kp-nat"
+        }
+      },
+      "tool": "search_ladybug"
+    },
+    {
+      "args": {
+        "filters": {
+          "hops": 3,
+          "limit": 100,
+          "node_limit": 100
+        },
+        "id": "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
+        "scope": {
+          "project": "kp-nat"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.coverage.hops == 3",
+          "got": 3,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 39.9,
+      "note": "restriction boundary: 3 hops permitted",
+      "result": {
+        "data": {
+          "coverage": {
+            "basis": "recorded native relations; originals not read",
+            "complete": true,
+            "edge_limit": 100,
+            "hops": 3,
+            "limitations": [],
+            "node_limit": 100
+          },
+          "database": "kp-nat.lbdb",
+          "edges": [
+            {
+              "evidence": {
+                "child_key": "12/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 13,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a"
+            },
+            {
+              "evidence": {
+                "child_key": "7/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 8,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:a02d2e19d27c02b2d98780ccde89131343d3c07f19261bceeb32d8a1b02448b3"
+            },
+            {
+              "evidence": {
+                "child_key": "9/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 10,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:fcf98af3d7daab2e3d789e3a9dcd01a972a7cf3cbf306d278c8209e6dcb2b32a"
+            },
+            {
+              "evidence": {
+                "child_key": "2/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 3,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:527ec897bd5c74a92bdf8bd93d55beba3db8420dc8ba27fa537d93fb76771f20"
+            },
+            {
+              "evidence": {
+                "child_key": "5/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 6,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:a1ca0ef9f48533f83b64b3f38a2adcde3a127564b124d0d3924ca99414fa233a"
+            },
+            {
+              "evidence": {
+                "child_key": "13/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 14,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:7f64e46a8a3d4b8c77fab33dbc59ff89ce078b47fee6df12498b0309d916e9ee"
+            },
+            {
+              "evidence": {
+                "child_key": "3/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 4,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:2b667caeedefa5127e6cdc17ab1243be62597dc0f880a6d158b76e738d64b01b"
+            },
+            {
+              "evidence": {
+                "child_key": "8/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 9,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:a31e996095e8801849eaf482176e7947a43d5756449f1ac4499fddfe14277cfe"
+            },
+            {
+              "evidence": {
+                "child_key": "0/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 1,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:3bba35db0bfbc4917e32ab1eb52b6f4c9e7e2d06b09910b670e6eed577e26671"
+            },
+            {
+              "evidence": {
+                "child_key": "10/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 11,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:4df3096cdaeb707296d94785924a137f2bf512b4768c048be84f2d730cc4d680"
+            },
+            {
+              "evidence": {
+                "child_key": "11/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 12,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:640959e311d3c091d7fd04856218d7d71c255ee40d91366cfce6dfd0a7c01360"
+            },
+            {
+              "evidence": {
+                "child_key": "6/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 7,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:8ad16788e0600da7062ff03e770b34053a4fa9f40c89180f88acbeb5ffef9670"
+            },
+            {
+              "evidence": {
+                "child_key": "4/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 5,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:65ebd27e9dbd760fac5e5fef9a0c59e3d2358dd40ae0220f3d75a8e911367ece"
+            },
+            {
+              "evidence": {
+                "child_key": "14/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 15,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:1eb2fa5658bdf02a2ae3e6ac51e3678a0761f80c0d22c187bbf41eef6eb47eca"
+            },
+            {
+              "evidence": {
+                "child_key": "1/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 2,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:44c49cfd6811550ba045f430e85b170c622df6b01ec3bc4dc0bef8df6147b4b7"
+            },
+            {
+              "evidence": {
+                "child_key": "15/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 16,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:07412ba1ae0ef48f36463fdb2117c45f8a5a3005c28bffa3f4d52835d11245ce"
+            },
+            {
+              "evidence": {
+                "href": "tool.py",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "origin": "native-parser",
+              "predicate": "links_to",
+              "qualification": "observed",
+              "subject": "ukc:v1:a1ca0ef9f48533f83b64b3f38a2adcde3a127564b124d0d3924ca99414fa233a",
+              "target": "ukc:v1:836d51f51f76e3ac1ed5490cde2646fcad8e738d1851e9ba9fad3f486e7e41e1"
+            }
+          ],
+          "ids": [
+            "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
+            "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+            "ukc:v1:a02d2e19d27c02b2d98780ccde89131343d3c07f19261bceeb32d8a1b02448b3",
+            "ukc:v1:fcf98af3d7daab2e3d789e3a9dcd01a972a7cf3cbf306d278c8209e6dcb2b32a",
+            "ukc:v1:527ec897bd5c74a92bdf8bd93d55beba3db8420dc8ba27fa537d93fb76771f20",
+            "ukc:v1:a1ca0ef9f48533f83b64b3f38a2adcde3a127564b124d0d3924ca99414fa233a",
+            "ukc:v1:7f64e46a8a3d4b8c77fab33dbc59ff89ce078b47fee6df12498b0309d916e9ee",
+            "ukc:v1:2b667caeedefa5127e6cdc17ab1243be62597dc0f880a6d158b76e738d64b01b",
+            "ukc:v1:a31e996095e8801849eaf482176e7947a43d5756449f1ac4499fddfe14277cfe",
+            "ukc:v1:3bba35db0bfbc4917e32ab1eb52b6f4c9e7e2d06b09910b670e6eed577e26671",
+            "ukc:v1:4df3096cdaeb707296d94785924a137f2bf512b4768c048be84f2d730cc4d680",
+            "ukc:v1:640959e311d3c091d7fd04856218d7d71c255ee40d91366cfce6dfd0a7c01360",
+            "ukc:v1:8ad16788e0600da7062ff03e770b34053a4fa9f40c89180f88acbeb5ffef9670",
+            "ukc:v1:65ebd27e9dbd760fac5e5fef9a0c59e3d2358dd40ae0220f3d75a8e911367ece",
+            "ukc:v1:1eb2fa5658bdf02a2ae3e6ac51e3678a0761f80c0d22c187bbf41eef6eb47eca",
+            "ukc:v1:44c49cfd6811550ba045f430e85b170c622df6b01ec3bc4dc0bef8df6147b4b7",
+            "ukc:v1:07412ba1ae0ef48f36463fdb2117c45f8a5a3005c28bffa3f4d52835d11245ce",
+            "ukc:v1:836d51f51f76e3ac1ed5490cde2646fcad8e738d1851e9ba9fad3f486e7e41e1"
+          ],
+          "pagination": {
+            "continuation": "exhausted",
+            "edge_limit": 100,
+            "has_more": false,
+            "next_cursor": null,
+            "node_limit": 100,
+            "offset": 0,
+            "returned_edges": 17
+          },
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "a8cff2dc12706b946a519458378e6697",
+            "observed_at": "2026-12-10T03:51:42Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "neighbors",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-nat"
+        }
+      },
+      "tool": "neighbors_ladybug"
+    },
+    {
+      "args": {
+        "filters": {
+          "hops": 4
+        },
+        "id": "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
+        "scope": {
+          "project": "kp-nat"
+        }
+      },
+      "expect": "failed:invalid_input",
+      "ms": 0.9,
+      "note": "restriction boundary: 4 hops refused by the schema, nothing read",
+      "result": {
+        "data": {},
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_input",
+            "message": "invalid arguments for neighbors_ladybug: /filters/hops: 4 is greater than the maximum of 3; see this tool's inputSchema"
+          }
+        ],
+        "operation": "neighbors",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "kp-nat"
+        }
+      },
+      "tool": "neighbors_ladybug"
+    },
+    {
+      "args": {
+        "filters": {
+          "node_limit": 101
+        },
+        "id": "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
+        "scope": {
+          "project": "kp-nat"
+        }
+      },
+      "expect": "failed:invalid_input",
+      "ms": 0.7,
+      "note": "restriction boundary: node_limit above 100 refused",
+      "result": {
+        "data": {},
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_input",
+            "message": "invalid arguments for neighbors_ladybug: /filters/node_limit: 101 is greater than the maximum of 100; see this tool's inputSchema"
+          }
+        ],
+        "operation": "neighbors",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "kp-nat"
+        }
+      },
+      "tool": "neighbors_ladybug"
+    },
+    {
+      "args": {
+        "method": "structural",
+        "options": {
+          "limit": 201
+        },
+        "query": "guide.md",
+        "scope": {
+          "project": "kp-nat"
+        }
+      },
+      "expect": "failed:invalid_input",
+      "ms": 0.6,
+      "note": "restriction boundary: page above 200 refused",
+      "result": {
+        "data": {},
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_input",
+            "message": "invalid arguments for search_ladybug: /options/limit: 201 is greater than the maximum of 200; see this tool's inputSchema"
+          }
+        ],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "kp-nat"
+        }
+      },
+      "tool": "search_ladybug"
+    },
+    {
+      "args": {
+        "method": "structural",
+        "options": {
+          "limit": 2
+        },
+        "query": "guide.md",
+        "scope": {
+          "project": "kp-nat"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.pagination.has_more == true",
+          "got": true,
+          "ok": true
+        },
+        {
+          "assert": "data.pagination.remaining > 0",
+          "got": 8,
+          "ok": true
+        },
+        {
+          "assert": "data.pagination.continuation ~ \"options.limit\"",
+          "got": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor",
+          "ok": true
+        }
+      ],
+      "expect": "partial",
+      "ms": 2.8,
+      "note": "permitted bounded page: partial, names what remains and how to continue",
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "structural": 10
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
+                  "ukc:v1:07412ba1ae0ef48f36463fdb2117c45f8a5a3005c28bffa3f4d52835d11245ce"
+                ],
+                "methods": [
+                  "structural"
+                ],
+                "source": {
+                  "authority": "kp-nat",
+                  "key": "guide.md",
+                  "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": false,
+            "limitations": [
+              "structural candidate result bound reached"
+            ]
+          },
+          "database": "kp-nat.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor",
+            "has_more": true,
+            "limit": 2,
+            "matching": 10,
+            "matching_basis": "fused candidates within the stated candidate bounds",
+            "next_cursor": null,
+            "remaining": 8,
+            "returned": 2
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  60,
+                  82
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-nat",
+                "key": "guide.md",
+                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:07412ba1ae0ef48f36463fdb2117c45f8a5a3005c28bffa3f4d52835d11245ce",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  83,
+                  124
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-nat",
+                "key": "guide.md",
+                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "07533efee22993926eaaf543b32ceb0b",
+            "observed_at": "2026-12-10T03:51:42Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "partial",
+        "scope": {
+          "project": "kp-nat"
+        }
+      },
+      "tool": "search_ladybug"
+    }
+  ],
+  "client": {
+    "elicitation_capability": true,
+    "owner": "stdio",
+    "protocol_version": "2025-11-25"
+  },
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_deterministic_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "import_okf_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_delete_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "rescan_ladybug",
+    "reset_all_ladybug",
+    "reset_enrichment_ladybug",
+    "reset_knowledge_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "scan_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
+    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-native/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

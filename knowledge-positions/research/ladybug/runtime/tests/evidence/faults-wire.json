@@ -1,0 +1,511 @@
+{
+  "calls": [
+    {
+      "args": {
+        "confirm": true,
+        "name": "kp-flt",
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp8z7e20ab/originals"
+      },
+      "expect": "completed",
+      "ms": 171.3,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "authority": "kp-flt",
+            "created": true,
+            "database": "kp-flt.lbdb",
+            "default_changed": false,
+            "name": "kp-flt",
+            "next": "select it with scope.project; admit sources with scan",
+            "request_id": null,
+            "reused_retained_sources": false,
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp8z7e20ab/originals"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_create_database",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_create_database_ladybug"
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-flt"
+        },
+        "sources": [
+          "."
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "data.receipt.admitted > 0",
+          "got": 109,
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.sources_completed == 4",
+          "got": 4,
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.completion == false",
+          "got": false,
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.failures ~ \"\\\"step\\\": \\\"observed_links\\\"\"",
+          "got": [
+            {
+              "effect": "admitted sources stay committed; their observed links were not written (rescan retries them)",
+              "error": "injected fault at observed_links (fault-injection build)",
+              "status": "failed",
+              "step": "observed_links"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.failures ~ \"injected fault at observed_links\"",
+          "got": [
+            {
+              "effect": "admitted sources stay committed; their observed links were not written (rescan retries them)",
+              "error": "injected fault at observed_links (fault-injection build)",
+              "status": "failed",
+              "step": "observed_links"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.failures ~ \"admitted sources stay committed; their observed links were not written (rescan retries them)\"",
+          "got": [
+            {
+              "effect": "admitted sources stay committed; their observed links were not written (rescan retries them)",
+              "error": "injected fault at observed_links (fault-injection build)",
+              "status": "failed",
+              "step": "observed_links"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.observed_links == 0",
+          "got": 0,
+          "ok": true
+        },
+        {
+          "assert": "len(errors) == 0",
+          "got": 0,
+          "ok": true
+        }
+      ],
+      "expect": "partial",
+      "ms": 127.8,
+      "note": "3eb567e: a step that fails after the sources were committed gives partial with the full receipt, never failed",
+      "result": {
+        "data": {
+          "database": "kp-flt.lbdb",
+          "receipt": {
+            "admitted": 109,
+            "changed": 4,
+            "completion": false,
+            "deterministic_enrichment": {
+              "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope",
+              "state": "not_scheduled"
+            },
+            "emitted": 4,
+            "failures": [
+              {
+                "effect": "admitted sources stay committed; their observed links were not written (rescan retries them)",
+                "error": "injected fault at observed_links (fault-injection build)",
+                "status": "failed",
+                "step": "observed_links"
+              }
+            ],
+            "observed_links": 0,
+            "removed": 0,
+            "sources": [
+              {
+                "count": 30,
+                "key": "config.json",
+                "status": "admitted"
+              },
+              {
+                "count": 17,
+                "key": "guide.md",
+                "status": "admitted"
+              },
+              {
+                "count": 33,
+                "key": "lib.rs",
+                "status": "admitted"
+              },
+              {
+                "count": 29,
+                "key": "tool.py",
+                "status": "admitted"
+              }
+            ],
+            "sources_completed": 4,
+            "unchanged": 0
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "scan",
+        "operation_id": null,
+        "outcome": "partial",
+        "scope": {
+          "project": "kp-flt"
+        }
+      },
+      "tool": "scan_ladybug"
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-flt"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.status.coverage.active_positions == ${1:data.receipt.admitted}",
+          "got": 109,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 114.7,
+      "note": "the committed sources are really there after the partial scan",
+      "result": {
+        "data": {
+          "database": "kp-flt.lbdb",
+          "deterministic_enrichment": {
+            "reason": "automatic touch 1 runs on the hosted owner (shared-service) only",
+            "state": "not_hosted"
+          },
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
+          },
+          "status": {
+            "coverage": {
+              "active_positions": 109,
+              "admitted_sources": 4,
+              "original_freshness": {
+                "meaning": "audit reads no originals; verify(ids) checks originals for an explicit bounded set",
+                "status": "not_checked"
+              },
+              "profiles": {
+                "bound_current_input": 0,
+                "bound_previous_input_awaiting_backfill": 0,
+                "meaning": "coverage, not defects: re-deriving profiles is enrich_deterministic, never maintenance",
+                "unassessed_pending_enrichment": 109
+              },
+              "relations": 105,
+              "touch": {
+                "0": 109
+              }
+            },
+            "findings": [],
+            "health": {
+              "by_classification": {
+                "conflict": 0,
+                "missing": 0,
+                "unsupported": 0
+              },
+              "checked_at_unix": 1796874787,
+              "checks": {
+                "edge_endpoint_inactive": 0,
+                "edge_version_stale": 0,
+                "identity_malformed": 0,
+                "identity_mismatch": 0,
+                "identity_rust_recomputed": 0,
+                "legacy_vector_not_unit": 0,
+                "native_missing": 0,
+                "native_version_conflict": 0,
+                "profile_unbound": 0,
+                "profile_vector_not_unit": 0,
+                "profile_without_binding": 0,
+                "receipt_missing": 0,
+                "receipt_version_conflict": 0,
+                "records_decoded": 0,
+                "semantic_space_missing": 0,
+                "touch_record_missing": 0
+              },
+              "elapsed_ms": 110,
+              "mode": "live audit; no writes; no touches consumed",
+              "scope": {
+                "project": "kp-flt"
+              },
+              "status": "healthy"
+            },
+            "mode": "audit",
+            "service": "available"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "status",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-flt"
+        }
+      },
+      "tool": "status_ladybug"
+    },
+    {
+      "args": {
+        "confirm": true,
+        "request_id": "faults-reset-1",
+        "scope": {
+          "project": "kp-flt"
+        },
+        "sources": [
+          "tool.py"
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "errors ~ \"rolled back in full; nothing changed\"",
+          "got": [
+            {
+              "code": "native_failure",
+              "message": "reset_knowledge rolled back in full; nothing changed: injected fault at rebuild_after_clear (fault-injection build)"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors ~ \"injected fault at rebuild_after_clear\"",
+          "got": [
+            {
+              "code": "native_failure",
+              "message": "reset_knowledge rolled back in full; nothing changed: injected fault at rebuild_after_clear (fault-injection build)"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:native_failure",
+      "ms": 26.5,
+      "note": "R-6.1: a fault inside the staged rebuild (after the clear and re-admission) rolls the whole transaction back",
+      "result": {
+        "data": {
+          "database": "kp-flt.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "native_failure",
+            "message": "reset_knowledge rolled back in full; nothing changed: injected fault at rebuild_after_clear (fault-injection build)"
+          }
+        ],
+        "operation": "reset_knowledge",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "kp-flt"
+        }
+      },
+      "tool": "reset_knowledge_ladybug"
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-flt"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.status.coverage.active_positions == ${2:data.status.coverage.active_positions}",
+          "got": 109,
+          "ok": true
+        },
+        {
+          "assert": "data.status.coverage.relations == ${2:data.status.coverage.relations}",
+          "got": 105,
+          "ok": true
+        },
+        {
+          "assert": "data.status.coverage.active_positions > 0",
+          "got": 109,
+          "ok": true
+        },
+        {
+          "assert": "data.status.coverage.admitted_sources == ${2:data.status.coverage.admitted_sources}",
+          "got": 4,
+          "ok": true
+        },
+        {
+          "assert": "data.status.coverage.touch == ${2:data.status.coverage.touch}",
+          "got": {
+            "0": 109
+          },
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 17.3,
+      "note": "R-6.1: record and relation counts identical before and after the failed rebuild",
+      "result": {
+        "data": {
+          "database": "kp-flt.lbdb",
+          "deterministic_enrichment": {
+            "reason": "automatic touch 1 runs on the hosted owner (shared-service) only",
+            "state": "not_hosted"
+          },
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
+          },
+          "status": {
+            "coverage": {
+              "active_positions": 109,
+              "admitted_sources": 4,
+              "original_freshness": {
+                "meaning": "audit reads no originals; verify(ids) checks originals for an explicit bounded set",
+                "status": "not_checked"
+              },
+              "profiles": {
+                "bound_current_input": 0,
+                "bound_previous_input_awaiting_backfill": 0,
+                "meaning": "coverage, not defects: re-deriving profiles is enrich_deterministic, never maintenance",
+                "unassessed_pending_enrichment": 109
+              },
+              "relations": 105,
+              "touch": {
+                "0": 109
+              }
+            },
+            "findings": [],
+            "health": {
+              "by_classification": {
+                "conflict": 0,
+                "missing": 0,
+                "unsupported": 0
+              },
+              "checked_at_unix": 1796874787,
+              "checks": {
+                "edge_endpoint_inactive": 0,
+                "edge_version_stale": 0,
+                "identity_malformed": 0,
+                "identity_mismatch": 0,
+                "identity_rust_recomputed": 0,
+                "legacy_vector_not_unit": 0,
+                "native_missing": 0,
+                "native_version_conflict": 0,
+                "profile_unbound": 0,
+                "profile_vector_not_unit": 0,
+                "profile_without_binding": 0,
+                "receipt_missing": 0,
+                "receipt_version_conflict": 0,
+                "records_decoded": 0,
+                "semantic_space_missing": 0,
+                "touch_record_missing": 0
+              },
+              "elapsed_ms": 16,
+              "mode": "live audit; no writes; no touches consumed",
+              "scope": {
+                "project": "kp-flt"
+              },
+              "status": "healthy"
+            },
+            "mode": "audit",
+            "service": "available"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "status",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-flt"
+        }
+      },
+      "tool": "status_ladybug"
+    }
+  ],
+  "client": {
+    "elicitation_capability": true,
+    "owner": "stdio",
+    "protocol_version": "2025-11-25"
+  },
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_deterministic_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "import_okf_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_delete_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "rescan_ladybug",
+    "reset_all_ladybug",
+    "reset_enrichment_ladybug",
+    "reset_knowledge_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "scan_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
+    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-faults/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)",
+    "fault_injection_binary_sha256": "dc9d1c40fac01250bebcf88e25b76d5e1ef53714eb5415248c07a14d75c7613a",
+    "build": "cargo build --release --features fault-injection"
+  }
+}

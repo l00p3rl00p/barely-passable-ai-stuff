@@ -3,9 +3,62 @@
     {
       "args": {},
       "expect": "completed",
-      "ms": 167.8,
+      "ms": 45.6,
       "result": {
         "data": {
+          "algorithms": {
+            "graph_algorithms": {
+              "bounds": {
+                "edge_limit": 100,
+                "hops": 3,
+                "node_limit": 100
+              },
+              "execution": "in-kit Rust over the bounded recorded JEdge view returned by native reads (no persisted second graph); networkx parity tested by graph::tests::networkx_parity",
+              "names": [
+                "bfs",
+                "dfs",
+                "shortest_path",
+                "reachable",
+                "topological_sort",
+                "union_find",
+                "cycle",
+                "connected_components",
+                "bipartite",
+                "flood_fill",
+                "minimum_spanning_forest",
+                "ancestors",
+                "descendants",
+                "neighborhood"
+              ],
+              "tool": "neighbors_ladybug filters.algorithm (+ filters.target for shortest_path/reachable)"
+            },
+            "native_graph_algorithms": {
+              "algo_extension_loaded": false,
+              "note": "the engine's official algo extension is listed under native_inventory.extensions.official; it is not loaded (see restrictions)"
+            },
+            "search_methods": [
+              "exact",
+              "structural",
+              "vector",
+              "ngram_vector",
+              "semantic_vector",
+              "fuzzy",
+              "token_overlap",
+              "resonance",
+              "graph",
+              "hybrid",
+              "lexical",
+              "ranked"
+            ],
+            "vector_metrics": {
+              "native_functions": [
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product"
+              ]
+            }
+          },
           "answer_kinds": {
             "count_methods": [
               "exact",
@@ -487,7 +540,9 @@
             "runtime_dependencies": {
               "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
               "python": false
-            }
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
           },
           "method_guidance": {
             "exact": "Identity, exact source key or recorded name; admitted values only.",
@@ -512,6 +567,262 @@
             "lexical",
             "ranked"
           ],
+          "native_inventory": {
+            "discovery": "native calls DB_VERSION, SHOW_FUNCTIONS, SHOW_LOADED_EXTENSIONS, SHOW_OFFICIAL_EXTENSIONS, SHOW_INDEXES, CURRENT_SETTING on this database",
+            "engine": {
+              "buffer_pool_mb": "256",
+              "crate": "lbug",
+              "crate_version": "0.23.1",
+              "db_version": "0.23.1",
+              "settings": {
+                "checkpoint_threshold": "16777216",
+                "enable_semi_mask": "True",
+                "spill_to_disk": "True",
+                "threads": "8",
+                "timeout": "60000",
+                "var_length_extend_max_depth": "30"
+              }
+            },
+            "extensions": {
+              "loaded": [],
+              "official": [
+                [
+                  "ADBC",
+                  "Adds support for reading from ADBC data sources"
+                ],
+                [
+                  "ALGO",
+                  "Adds support for graph algorithms"
+                ],
+                [
+                  "AZURE",
+                  "Adds support for reading from azure blob storage"
+                ],
+                [
+                  "DELTA",
+                  "Adds support for reading from delta tables"
+                ],
+                [
+                  "DUCKDB",
+                  "Adds support for reading from duckdb tables"
+                ],
+                [
+                  "FTS",
+                  "Adds support for full-text search indexes"
+                ],
+                [
+                  "HTTPFS",
+                  "Adds support for reading and writing files over a HTTP(S)/S3 filesystem"
+                ],
+                [
+                  "ICEBERG",
+                  "Adds support for reading from iceberg tables"
+                ],
+                [
+                  "JSON",
+                  "Adds support for JSON operations"
+                ],
+                [
+                  "LANCE",
+                  "Adds support for reading from lance tables"
+                ],
+                [
+                  "LLM",
+                  "Adds support for LLM operations"
+                ],
+                [
+                  "NEO4J",
+                  "Adds support for migrating nodes and rels from neo4j to lbug"
+                ],
+                [
+                  "POSTGRES",
+                  "Adds support for reading from POSTGRES tables"
+                ],
+                [
+                  "SQLITE",
+                  "Adds support for reading from SQLITE tables"
+                ],
+                [
+                  "UNITY_CATALOG",
+                  "Adds support for scanning delta tables registered in unity catalog"
+                ],
+                [
+                  "VECTOR",
+                  "Adds support for vector indexes"
+                ]
+              ]
+            },
+            "functions": {
+              "by_type": {
+                "AGGREGATE FUNCTION": 349,
+                "COPY FUNCTION": 2,
+                "REWRITE FUNCTION": 51,
+                "SCALAR FUNCTION": 896,
+                "STANDALONE TABLE FUNCTION": 6,
+                "TABLE FUNCTION": 29
+              },
+              "error": null,
+              "offered": 282
+            },
+            "indexes": [
+              [
+                "JItem",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JConfig",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JNativeChunk",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JNative",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JRetainedFinding",
+                "_PK",
+                "HASH",
+                [
+                  "operationId"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JReceipt",
+                "_PK",
+                "HASH",
+                [
+                  "sourceKey"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JUse",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ]
+            ],
+            "kit_use": {
+              "basis": "identifiers called inside the Cypher literals compiled into this binary, intersected with SHOW_FUNCTIONS",
+              "called_but_not_offered": [],
+              "cypher_statements": 231,
+              "named_for_dynamic_cypher": [
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product"
+              ],
+              "native_functions_used": [
+                "any",
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product",
+                "cast",
+                "coalesce",
+                "collect",
+                "concat",
+                "count",
+                "list_contains",
+                "list_filter",
+                "list_transform",
+                "lower",
+                "regexp_matches",
+                "sha256",
+                "show_tables",
+                "size",
+                "struct_extract",
+                "substring",
+                "sum",
+                "table_info"
+              ],
+              "used_count": 22
+            },
+            "restrictions": [
+              {
+                "alternative_considered": "a read-only Cypher tool: rejected, it would bypass project scope and identity checks",
+                "mechanism": "tool dispatch with JSON-schema validation",
+                "purpose": "authorization, scope isolation and the UKC record contract (mcp-operations.md:13-17)",
+                "restriction": "no raw Cypher from clients; only typed operations"
+              },
+              {
+                "knob": null,
+                "mechanism": "exclusive flock on <db>.lock",
+                "purpose": "integrity: one writer (lbug is single-writer per file)",
+                "restriction": "one native owner per database file"
+              },
+              {
+                "knob": "JITK_LADYBUG_QUERY_TIMEOUT_MS (default 60000)",
+                "mechanism": "Connection::set_query_timeout",
+                "purpose": "bounded latency for shared owners",
+                "restriction": "native query timeout"
+              },
+              {
+                "knob": "JITK_LADYBUG_BUFFER_MB (engine default when unset)",
+                "mechanism": "SystemConfig::buffer_pool_size",
+                "purpose": "bounded memory",
+                "restriction": "buffer pool size"
+              },
+              {
+                "continuation": "options.cursor / pagination",
+                "mechanism": "input schema",
+                "purpose": "response bound (SDF 1.6.0 retrieval contract)",
+                "restriction": "search page at most 200, default 50"
+              },
+              {
+                "continuation": "filters.cursor",
+                "mechanism": "input schema",
+                "purpose": "bounded traversal (MCP-07 default of three hops)",
+                "restriction": "traversal at most 3 hops, 100 nodes, 100 edges per page"
+              },
+              {
+                "knob": "JITK_LADYBUG_MAX_POSITIONED_BYTES (default 256 MiB)",
+                "mechanism": "admit::parse bound",
+                "purpose": "bounded admission memory for pathological nesting",
+                "restriction": "per-source positioned bytes"
+              },
+              {
+                "alternative_considered": "loading the official algo extension: would need a network install; graph algorithms run in-kit on bounded recorded edges instead",
+                "mechanism": "no INSTALL/LOAD issued",
+                "purpose": "no network at admission or query time (UKC-05)",
+                "restriction": "native extensions are not installed or loaded by the runtime"
+              }
+            ]
+          },
           "operations": {
             "admit": {
               "availability": "unsupported",
@@ -689,7 +1000,7 @@
     {
       "args": {},
       "expect": "completed",
-      "ms": 4.2,
+      "ms": 3.3,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -715,7 +1026,7 @@
         }
       },
       "expect": "completed",
-      "ms": 181.7,
+      "ms": 152.1,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -867,7 +1178,7 @@
         }
       },
       "expect": "completed",
-      "ms": 12.9,
+      "ms": 8.5,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -889,7 +1200,9 @@
             "runtime_dependencies": {
               "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
               "python": false
-            }
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
           },
           "retrieval_metrics": {
             "basis": "operation counts since this owner process started; feedback is caller-reported, never inferred",
@@ -900,7 +1213,7 @@
             "reported": 0,
             "retrieval_operations": 0,
             "returned": {},
-            "started_at": "2026-12-09T22:26:24Z",
+            "started_at": "2026-12-10T03:51:22Z",
             "unreported": 0
           },
           "status": {
@@ -943,7 +1256,7 @@
         }
       },
       "expect": "completed",
-      "ms": 14.3,
+      "ms": 8.1,
       "result": {
         "data": {
           "active": true,
@@ -1014,8 +1327,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "c1039c9086058d8719c1141035adc2f8",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "bc79085664d7c49819075443b9d206e4",
+            "observed_at": "2026-12-10T03:51:22Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -1044,7 +1357,7 @@
         }
       },
       "expect": "completed",
-      "ms": 10.9,
+      "ms": 8.2,
       "result": {
         "data": {
           "active": true,
@@ -4787,8 +5100,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "60148364dff3f30ab1d4c2bbbc4fa09b",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "a3ae8ab651fb6bea7e8d80e6773e5cb7",
+            "observed_at": "2026-12-10T03:51:22Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -4817,7 +5130,7 @@
         }
       },
       "expect": "failed:invalid_identity",
-      "ms": 1.7,
+      "ms": 1.3,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -4858,7 +5171,7 @@
         }
       ],
       "expect": "failed:invalid_scope",
-      "ms": 0.8,
+      "ms": 0.5,
       "note": " M3/R4: an unresolved scope names no database and lists the selectable project",
       "result": {
         "data": {},
@@ -4886,7 +5199,7 @@
         }
       },
       "expect": "completed",
-      "ms": 23.3,
+      "ms": 16.2,
       "result": {
         "data": {
           "coverage": {
@@ -4940,8 +5253,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "906a54e85889b9c524709f1b5f6664e2",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "1f7db2342f8e103f67d1774234f3cd57",
+            "observed_at": "2026-12-10T03:51:22Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -4980,7 +5293,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.2,
+      "ms": 3.5,
       "note": "edge budget is a page bound, reported in pagination (mcp-operations.md:105)",
       "result": {
         "data": {
@@ -5041,15 +5354,15 @@
             "continuation": "pass pagination.next_cursor as filters.cursor with the same id, scope and filters",
             "edge_limit": 3,
             "has_more": true,
-            "next_cursor": "eyJvIjozLCJiIjoiYmEyNTBhMjNkYzk2Mjc1NSJ9",
+            "next_cursor": "eyJvIjozLCJiIjoiZTVmMTQyNzc4YmRhNGZiMyJ9",
             "node_limit": 100,
             "offset": 0,
             "returned_edges": 3
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "10eb4d17ab98789d8da6554441364764",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "258dc55d389b9a0c1cf39ce3781f5970",
+            "observed_at": "2026-12-10T03:51:22Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -5073,7 +5386,7 @@
         }
       },
       "expect": "completed",
-      "ms": 19.2,
+      "ms": 15.7,
       "result": {
         "data": {
           "context": {
@@ -5151,8 +5464,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "8f414f2355c925c0df271f93f23262ea",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "e0943fd5674539bb2dbcebf100aee53c",
+            "observed_at": "2026-12-10T03:51:22Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -5184,7 +5497,7 @@
         }
       },
       "expect": "completed",
-      "ms": 3.5,
+      "ms": 2.8,
       "result": {
         "data": {
           "context": {
@@ -5217,8 +5530,8 @@
           "results": [],
           "retrieval_receipt": {
             "classification": "no_evidence",
-            "event_id": "c439aaef7bd3d8d682d549b41b5d8087",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "4262164c2ab59432f9d78cce6c9e5e62",
+            "observed_at": "2026-12-10T03:51:22Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -5250,7 +5563,7 @@
         }
       },
       "expect": "partial",
-      "ms": 79.4,
+      "ms": 123.2,
       "result": {
         "data": {
           "context": {
@@ -5285,8 +5598,8 @@
           "results": [],
           "retrieval_receipt": {
             "classification": "no_evidence",
-            "event_id": "79b6633b9c0efeb3d615ac7fc77179e6",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "6541bacbb40806e2992d46276ee042c0",
+            "observed_at": "2026-12-10T03:51:22Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -5318,7 +5631,7 @@
         }
       },
       "expect": "partial",
-      "ms": 23.0,
+      "ms": 32.8,
       "result": {
         "data": {
           "context": {
@@ -5597,8 +5910,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "24e1b3b865e9b91a73dea07591528b17",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "c359bb596bffd33a56df2483cb92c653",
+            "observed_at": "2026-12-10T03:51:22Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -5631,7 +5944,7 @@
         }
       },
       "expect": "partial",
-      "ms": 175.2,
+      "ms": 105.3,
       "result": {
         "data": {
           "context": {
@@ -5985,8 +6298,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "58aa524d3e9d73ad59a7a6038f99d2e4",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "629bdc26ae67bd5bc328fd1fb7f83380",
+            "observed_at": "2026-12-10T03:51:23Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -6018,7 +6331,7 @@
         }
       },
       "expect": "completed",
-      "ms": 10.6,
+      "ms": 11.2,
       "result": {
         "data": {
           "answer": {
@@ -6045,8 +6358,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "verified_answer",
-            "event_id": "c15c8c2d4a8eb98b34e68a45bc539a99",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "bd8da41959815b304dc3e5680118e4d5",
+            "observed_at": "2026-12-10T03:51:23Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -6074,7 +6387,7 @@
         }
       },
       "expect": "completed",
-      "ms": 12.1,
+      "ms": 8.6,
       "result": {
         "data": {
           "comparison": {
@@ -6157,8 +6470,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "45e3cb0847722947e74c429dc022be56",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "82153862727bdfe361b44af2a8575542",
+            "observed_at": "2026-12-10T03:51:23Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -6179,7 +6492,7 @@
         "target": "temporal"
       },
       "expect": "completed",
-      "ms": 4.9,
+      "ms": 3.8,
       "note": "guide must answer with structured choices (mcp-operational-checklist.md:27-30); fails until guide is implemented",
       "result": {
         "data": {
@@ -6238,7 +6551,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 14.1,
+      "ms": 7.9,
       "note": "MCP-13 default page 50 (276 matching positions)",
       "result": {
         "data": {
@@ -7838,8 +8151,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "a2bf6cbe912686822e6563ebb0e53674",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "d1f412d13160df599e4e0a44965e8630",
+            "observed_at": "2026-12-10T03:51:23Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -7878,7 +8191,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 7.4,
+      "ms": 4.4,
       "result": {
         "data": {
           "context": {
@@ -8547,8 +8860,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "5cdc07e9cab73b822b258efacc7588d7",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "9748454dd32a1465856d8cc2642a13dd",
+            "observed_at": "2026-12-10T03:51:23Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -8587,7 +8900,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 9.8,
+      "ms": 7.2,
       "result": {
         "data": {
           "context": {
@@ -10403,8 +10716,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "1abd701509c2152174c9276e0548546a",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "46921a1f638e3f0efade79c2da889ae3",
+            "observed_at": "2026-12-10T03:51:23Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -10443,7 +10756,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 17.2,
+      "ms": 10.5,
       "result": {
         "data": {
           "context": {
@@ -16692,8 +17005,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "56abe588325d9b6be2d87cf8fddbe3b7",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "2dc27538e583499022d73b066d61d869",
+            "observed_at": "2026-12-10T03:51:23Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -16725,7 +17038,7 @@
         }
       },
       "expect": "failed:invalid_input",
-      "ms": 0.6,
+      "ms": 0.5,
       "result": {
         "data": {},
         "destination": "ladybug",
@@ -16756,7 +17069,7 @@
         }
       },
       "expect": "failed:invalid_input",
-      "ms": 0.4,
+      "ms": 0.3,
       "result": {
         "data": {},
         "destination": "ladybug",
@@ -16799,7 +17112,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 20.0,
+      "ms": 14.9,
       "note": "incomplete coverage: no count is claimed",
       "result": {
         "data": {
@@ -16829,8 +17142,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "no_evidence",
-            "event_id": "2429660cd43a1b45734cb8a9b855ebcc",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "82439f4e5d06efa10788df1a646344a4",
+            "observed_at": "2026-12-10T03:51:23Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -16867,7 +17180,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.0,
+      "ms": 2.3,
       "note": "read calls left records and touches unchanged",
       "result": {
         "data": {
@@ -16890,7 +17203,9 @@
             "runtime_dependencies": {
               "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
               "python": false
-            }
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
           },
           "retrieval_metrics": {
             "basis": "operation counts since this owner process started; feedback is caller-reported, never inferred",
@@ -16911,7 +17226,7 @@
               "no_evidence": 3,
               "verified_answer": 1
             },
-            "started_at": "2026-12-09T22:26:24Z",
+            "started_at": "2026-12-10T03:51:22Z",
             "unreported": 16
           },
           "status": {
@@ -16949,7 +17264,7 @@
     {
       "args": {
         "filters": {
-          "cursor": "eyJvIjozLCJiIjoiYmEyNTBhMjNkYzk2Mjc1NSJ9",
+          "cursor": "eyJvIjozLCJiIjoiZTVmMTQyNzc4YmRhNGZiMyJ9",
           "direction": "outgoing",
           "limit": 3
         },
@@ -16976,7 +17291,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.0,
+      "ms": 3.4,
       "note": "R1: next page through filters.cursor (stateless; coverage stays independent of page size, mcp-operations.md:105)",
       "result": {
         "data": {
@@ -17040,15 +17355,15 @@
             "continuation": "pass pagination.next_cursor as filters.cursor with the same id, scope and filters",
             "edge_limit": 3,
             "has_more": true,
-            "next_cursor": "eyJvIjo2LCJiIjoiYmEyNTBhMjNkYzk2Mjc1NSJ9",
+            "next_cursor": "eyJvIjo2LCJiIjoiZTVmMTQyNzc4YmRhNGZiMyJ9",
             "node_limit": 100,
             "offset": 3,
             "returned_edges": 3
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "a7c7e49db6fa72008832d67b85183289",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "230d26531d50dd0349e138abc599cb90",
+            "observed_at": "2026-12-10T03:51:23Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -17066,7 +17381,7 @@
     {
       "args": {
         "filters": {
-          "cursor": "eyJvIjozLCJiIjoiYmEyNTBhMjNkYzk2Mjc1NSJ9",
+          "cursor": "eyJvIjozLCJiIjoiZTVmMTQyNzc4YmRhNGZiMyJ9",
           "direction": "incoming",
           "limit": 3
         },
@@ -17076,7 +17391,7 @@
         }
       },
       "expect": "failed:retrieval_cursor_scope_mismatch",
-      "ms": 1.4,
+      "ms": 1.3,
       "note": "R1: a cursor is bound to its request",
       "result": {
         "data": {
@@ -17116,7 +17431,7 @@
         }
       ],
       "expect": "failed:invalid_input",
-      "ms": 0.4,
+      "ms": 0.3,
       "note": "R1: above the documented maximum is refused with the range, never silently capped",
       "result": {
         "data": {},
@@ -17196,7 +17511,7 @@
         }
       ],
       "expect": "failed:invalid_input",
-      "ms": 0.5,
+      "ms": 0.4,
       "note": "R5: states the range",
       "result": {
         "data": {},
@@ -17240,7 +17555,7 @@
         }
       ],
       "expect": "failed:invalid_input",
-      "ms": 0.4,
+      "ms": 0.3,
       "note": "A1: an unknown argument is refused by name (MCP-02/05)",
       "result": {
         "data": {},
@@ -17374,8 +17689,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "cffd2959c5734d8a18966edf8133a2f2",
-            "observed_at": "2026-12-09T22:26:24Z",
+            "event_id": "36988a8e5e8912d08cbf35ce88442715",
+            "observed_at": "2026-12-10T03:51:23Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -17413,7 +17728,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 59.8,
+      "ms": 138.5,
       "note": "R2: resolve kind composes resolve",
       "result": {
         "data": {
@@ -17461,8 +17776,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "3bc15733d9b5181630cdff15662277c4",
-            "observed_at": "2026-12-09T22:26:25Z",
+            "event_id": "2b59ea939d92afcfcfde78f737718a77",
+            "observed_at": "2026-12-10T03:51:23Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -17504,12 +17819,12 @@
         },
         {
           "assert": "data.coverage.limitations.0 ~ \"filters.cursor\"",
-          "got": "edges bounded at 3 per page; more exist: call neighbors_ladybug with filters.cursor = \"eyJvIjozLCJiIjoiYmEyNTBhMjNkYzk2Mjc1NSJ9\"",
+          "got": "edges bounded at 3 per page; more exist: call neighbors_ladybug with filters.cursor = \"eyJvIjozLCJiIjoiZTVmMTQyNzc4YmRhNGZiMyJ9\"",
           "ok": true
         }
       ],
       "expect": "partial",
-      "ms": 4.4,
+      "ms": 4.0,
       "note": "R2: a bounded edge list declares its bound and names the cursor (:65)",
       "result": {
         "data": {
@@ -17558,7 +17873,7 @@
             "basis": "recorded native relations (neighbors); originals not read",
             "complete": false,
             "limitations": [
-              "edges bounded at 3 per page; more exist: call neighbors_ladybug with filters.cursor = \"eyJvIjozLCJiIjoiYmEyNTBhMjNkYzk2Mjc1NSJ9\""
+              "edges bounded at 3 per page; more exist: call neighbors_ladybug with filters.cursor = \"eyJvIjozLCJiIjoiZTVmMTQyNzc4YmRhNGZiMyJ9\""
             ]
           },
           "database": "jitk-a2a.lbdb",
@@ -17571,8 +17886,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "0b4cceb021d8c6d43cf530a0c40522f0",
-            "observed_at": "2026-12-09T22:26:25Z",
+            "event_id": "c5f12f108a507515e4175a38ccd75009",
+            "observed_at": "2026-12-10T03:51:23Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -17602,7 +17917,7 @@
         }
       ],
       "expect": "failed:invalid_input",
-      "ms": 0.5,
+      "ms": 0.4,
       "note": "R2: a non-object question names the kinds",
       "result": {
         "data": {},
@@ -17638,10 +17953,63 @@
         }
       ],
       "expect": "completed",
-      "ms": 1.4,
+      "ms": 6.5,
       "note": "R2: capabilities names each supported answer kind",
       "result": {
         "data": {
+          "algorithms": {
+            "graph_algorithms": {
+              "bounds": {
+                "edge_limit": 100,
+                "hops": 3,
+                "node_limit": 100
+              },
+              "execution": "in-kit Rust over the bounded recorded JEdge view returned by native reads (no persisted second graph); networkx parity tested by graph::tests::networkx_parity",
+              "names": [
+                "bfs",
+                "dfs",
+                "shortest_path",
+                "reachable",
+                "topological_sort",
+                "union_find",
+                "cycle",
+                "connected_components",
+                "bipartite",
+                "flood_fill",
+                "minimum_spanning_forest",
+                "ancestors",
+                "descendants",
+                "neighborhood"
+              ],
+              "tool": "neighbors_ladybug filters.algorithm (+ filters.target for shortest_path/reachable)"
+            },
+            "native_graph_algorithms": {
+              "algo_extension_loaded": false,
+              "note": "the engine's official algo extension is listed under native_inventory.extensions.official; it is not loaded (see restrictions)"
+            },
+            "search_methods": [
+              "exact",
+              "structural",
+              "vector",
+              "ngram_vector",
+              "semantic_vector",
+              "fuzzy",
+              "token_overlap",
+              "resonance",
+              "graph",
+              "hybrid",
+              "lexical",
+              "ranked"
+            ],
+            "vector_metrics": {
+              "native_functions": [
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product"
+              ]
+            }
+          },
           "answer_kinds": {
             "count_methods": [
               "exact",
@@ -18123,7 +18491,9 @@
             "runtime_dependencies": {
               "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
               "python": false
-            }
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
           },
           "method_guidance": {
             "exact": "Identity, exact source key or recorded name; admitted values only.",
@@ -18148,6 +18518,262 @@
             "lexical",
             "ranked"
           ],
+          "native_inventory": {
+            "discovery": "native calls DB_VERSION, SHOW_FUNCTIONS, SHOW_LOADED_EXTENSIONS, SHOW_OFFICIAL_EXTENSIONS, SHOW_INDEXES, CURRENT_SETTING on this database",
+            "engine": {
+              "buffer_pool_mb": "256",
+              "crate": "lbug",
+              "crate_version": "0.23.1",
+              "db_version": "0.23.1",
+              "settings": {
+                "checkpoint_threshold": "16777216",
+                "enable_semi_mask": "True",
+                "spill_to_disk": "True",
+                "threads": "8",
+                "timeout": "60000",
+                "var_length_extend_max_depth": "30"
+              }
+            },
+            "extensions": {
+              "loaded": [],
+              "official": [
+                [
+                  "ADBC",
+                  "Adds support for reading from ADBC data sources"
+                ],
+                [
+                  "ALGO",
+                  "Adds support for graph algorithms"
+                ],
+                [
+                  "AZURE",
+                  "Adds support for reading from azure blob storage"
+                ],
+                [
+                  "DELTA",
+                  "Adds support for reading from delta tables"
+                ],
+                [
+                  "DUCKDB",
+                  "Adds support for reading from duckdb tables"
+                ],
+                [
+                  "FTS",
+                  "Adds support for full-text search indexes"
+                ],
+                [
+                  "HTTPFS",
+                  "Adds support for reading and writing files over a HTTP(S)/S3 filesystem"
+                ],
+                [
+                  "ICEBERG",
+                  "Adds support for reading from iceberg tables"
+                ],
+                [
+                  "JSON",
+                  "Adds support for JSON operations"
+                ],
+                [
+                  "LANCE",
+                  "Adds support for reading from lance tables"
+                ],
+                [
+                  "LLM",
+                  "Adds support for LLM operations"
+                ],
+                [
+                  "NEO4J",
+                  "Adds support for migrating nodes and rels from neo4j to lbug"
+                ],
+                [
+                  "POSTGRES",
+                  "Adds support for reading from POSTGRES tables"
+                ],
+                [
+                  "SQLITE",
+                  "Adds support for reading from SQLITE tables"
+                ],
+                [
+                  "UNITY_CATALOG",
+                  "Adds support for scanning delta tables registered in unity catalog"
+                ],
+                [
+                  "VECTOR",
+                  "Adds support for vector indexes"
+                ]
+              ]
+            },
+            "functions": {
+              "by_type": {
+                "AGGREGATE FUNCTION": 349,
+                "COPY FUNCTION": 2,
+                "REWRITE FUNCTION": 51,
+                "SCALAR FUNCTION": 896,
+                "STANDALONE TABLE FUNCTION": 6,
+                "TABLE FUNCTION": 29
+              },
+              "error": null,
+              "offered": 282
+            },
+            "indexes": [
+              [
+                "JItem",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JConfig",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JNativeChunk",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JNative",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JRetainedFinding",
+                "_PK",
+                "HASH",
+                [
+                  "operationId"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JReceipt",
+                "_PK",
+                "HASH",
+                [
+                  "sourceKey"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JUse",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ]
+            ],
+            "kit_use": {
+              "basis": "identifiers called inside the Cypher literals compiled into this binary, intersected with SHOW_FUNCTIONS",
+              "called_but_not_offered": [],
+              "cypher_statements": 231,
+              "named_for_dynamic_cypher": [
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product"
+              ],
+              "native_functions_used": [
+                "any",
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product",
+                "cast",
+                "coalesce",
+                "collect",
+                "concat",
+                "count",
+                "list_contains",
+                "list_filter",
+                "list_transform",
+                "lower",
+                "regexp_matches",
+                "sha256",
+                "show_tables",
+                "size",
+                "struct_extract",
+                "substring",
+                "sum",
+                "table_info"
+              ],
+              "used_count": 22
+            },
+            "restrictions": [
+              {
+                "alternative_considered": "a read-only Cypher tool: rejected, it would bypass project scope and identity checks",
+                "mechanism": "tool dispatch with JSON-schema validation",
+                "purpose": "authorization, scope isolation and the UKC record contract (mcp-operations.md:13-17)",
+                "restriction": "no raw Cypher from clients; only typed operations"
+              },
+              {
+                "knob": null,
+                "mechanism": "exclusive flock on <db>.lock",
+                "purpose": "integrity: one writer (lbug is single-writer per file)",
+                "restriction": "one native owner per database file"
+              },
+              {
+                "knob": "JITK_LADYBUG_QUERY_TIMEOUT_MS (default 60000)",
+                "mechanism": "Connection::set_query_timeout",
+                "purpose": "bounded latency for shared owners",
+                "restriction": "native query timeout"
+              },
+              {
+                "knob": "JITK_LADYBUG_BUFFER_MB (engine default when unset)",
+                "mechanism": "SystemConfig::buffer_pool_size",
+                "purpose": "bounded memory",
+                "restriction": "buffer pool size"
+              },
+              {
+                "continuation": "options.cursor / pagination",
+                "mechanism": "input schema",
+                "purpose": "response bound (SDF 1.6.0 retrieval contract)",
+                "restriction": "search page at most 200, default 50"
+              },
+              {
+                "continuation": "filters.cursor",
+                "mechanism": "input schema",
+                "purpose": "bounded traversal (MCP-07 default of three hops)",
+                "restriction": "traversal at most 3 hops, 100 nodes, 100 edges per page"
+              },
+              {
+                "knob": "JITK_LADYBUG_MAX_POSITIONED_BYTES (default 256 MiB)",
+                "mechanism": "admit::parse bound",
+                "purpose": "bounded admission memory for pathological nesting",
+                "restriction": "per-source positioned bytes"
+              },
+              {
+                "alternative_considered": "loading the official algo extension: would need a network install; graph algorithms run in-kit on bounded recorded edges instead",
+                "mechanism": "no INSTALL/LOAD issued",
+                "purpose": "no network at admission or query time (UKC-05)",
+                "restriction": "native extensions are not installed or loaded by the runtime"
+              }
+            ]
+          },
           "operations": {
             "admit": {
               "availability": "unsupported",
@@ -18362,8 +18988,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "f694b47b1016915c0e6a2f02c05b5bb19265d996",
-    "binary_sha256": "df415ca094f27cc54f21b14c2d54a85d3c3e4b75fdebe0271acf1c7fd37bd379",
+    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
+    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-read/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

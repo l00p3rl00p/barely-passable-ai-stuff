@@ -1,0 +1,258 @@
+{
+  "calls": [
+    {
+      "args": {
+        "confirm": true,
+        "name": "kp-fenv",
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmphj7295qw/originals"
+      },
+      "expect": "completed",
+      "ms": 247.0,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "authority": "kp-fenv",
+            "created": true,
+            "database": "kp-fenv.lbdb",
+            "default_changed": false,
+            "name": "kp-fenv",
+            "next": "select it with scope.project; admit sources with scan",
+            "request_id": null,
+            "reused_retained_sources": false,
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmphj7295qw/originals"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_create_database",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_create_database_ladybug"
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-fenv"
+        },
+        "sources": [
+          "."
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "data.receipt.observed_links > 0",
+          "got": 1,
+          "ok": true
+        },
+        {
+          "assert": "len(data.receipt.failures) == 0",
+          "got": 0,
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.failures !~ \"injected fault\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 229.7,
+      "result": {
+        "data": {
+          "database": "kp-fenv.lbdb",
+          "receipt": {
+            "admitted": 109,
+            "changed": 4,
+            "completion": true,
+            "deterministic_enrichment": {
+              "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope",
+              "state": "not_scheduled"
+            },
+            "emitted": 4,
+            "failures": [],
+            "observed_links": 1,
+            "removed": 0,
+            "sources": [
+              {
+                "count": 30,
+                "key": "config.json",
+                "status": "admitted"
+              },
+              {
+                "count": 17,
+                "key": "guide.md",
+                "status": "admitted"
+              },
+              {
+                "count": 33,
+                "key": "lib.rs",
+                "status": "admitted"
+              },
+              {
+                "count": 29,
+                "key": "tool.py",
+                "status": "admitted"
+              }
+            ],
+            "sources_completed": 4,
+            "unchanged": 0
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "scan",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-fenv"
+        }
+      },
+      "tool": "scan_ladybug"
+    },
+    {
+      "args": {
+        "confirm": true,
+        "request_id": "faultenv-reset-1",
+        "scope": {
+          "project": "kp-fenv"
+        },
+        "sources": [
+          "tool.py"
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"injected fault\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.after.records > 0",
+          "got": 29,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 102.3,
+      "result": {
+        "data": {
+          "database": "kp-fenv.lbdb",
+          "receipt": {
+            "after": {
+              "learned_use": 0,
+              "native_observations": 1,
+              "receipts": 1,
+              "records": 29,
+              "relations": 28,
+              "retained_findings": 0
+            },
+            "before": {
+              "learned_use": 0,
+              "native_observations": 1,
+              "receipts": 1,
+              "records": 29,
+              "relations": 28,
+              "retained_findings": 0
+            },
+            "deterministic_enrichment": {
+              "reason": "an explicit reset is not permission to re-enrich the same IDs (LESSONS-LEARNED-AND-APPLIED.md, Automatic Touch 1); call enrich_deterministic_ladybug explicitly",
+              "state": "not_scheduled"
+            },
+            "inbound_relations": {
+              "captured": 1,
+              "restored": 1,
+              "unresolved": []
+            },
+            "next": "enrich_deterministic_ladybug re-derives touch-1 access for the rebuilt positions",
+            "rebuilt": {
+              "failures": [],
+              "observed_links": 0,
+              "records": 29,
+              "sources": 1,
+              "touch": 0,
+              "transaction": "one native transaction: capture, clear, re-admission, links and reattachment"
+            },
+            "relinked_findings": [],
+            "removed": {
+              "native_observations": 1,
+              "receipts": 1,
+              "records": 29,
+              "relations": 28
+            },
+            "retained": {
+              "accepted_discoveries": 0,
+              "learned_use": "unchanged (resonance is a separate domain; resonance_reset selects it)",
+              "originals": "unchanged (never written)",
+              "other_databases": "unchanged",
+              "remote_sources_not_reset": []
+            },
+            "scope": {
+              "project": "kp-fenv"
+            },
+            "sources": [
+              "tool.py"
+            ],
+            "unresolved_findings": []
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "reset_knowledge",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-fenv"
+        }
+      },
+      "tool": "reset_knowledge_ladybug"
+    }
+  ],
+  "client": {
+    "elicitation_capability": true,
+    "owner": "stdio",
+    "protocol_version": "2025-11-25"
+  },
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_deterministic_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "import_okf_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_delete_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "rescan_ladybug",
+    "reset_all_ladybug",
+    "reset_enrichment_ladybug",
+    "reset_knowledge_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "scan_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
+    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-faultenv/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

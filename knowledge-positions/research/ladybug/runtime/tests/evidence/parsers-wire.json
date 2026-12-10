@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-parsers",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp36v9fjrs/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwzgnjhh0/originals"
       },
       "expect": "completed",
-      "ms": 212.2,
+      "ms": 122.3,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp36v9fjrs/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwzgnjhh0/originals"
           }
         },
         "destination": "ladybug",
@@ -112,7 +112,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 341.2,
+      "ms": 275.6,
       "note": "latin1.txt stays refused (no SDF rule to guess an 8-bit encoding; native-ingestion.md:32 forbids interpreting); blob.bin is admitted as an opaque source (item 6)",
       "result": {
         "data": {
@@ -269,7 +269,7 @@
                   "basis": "native_parser_input",
                   "node_id": 3,
                   "ordinal": 2,
-                  "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+                  "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
                   "part": "word/document.xml",
                   "span": [
                     112,
@@ -429,7 +429,7 @@
                   "basis": "native_parser_output",
                   "ordinal": 0,
                   "page": 1,
-                  "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+                  "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
                   "span": [
                     0,
                     24
@@ -590,7 +590,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 29.3,
+      "ms": 29.6,
       "note": "item 1: ranked reads local originals through resolve::read_original (ranked.rs); before: 0 of N searched, source_inaccessible. 8 = the 10 admitted sources minus pixel.png and the opaque blob.bin, which have no native text (native_output_has_no_searchable_text, the partial)",
       "result": {
         "data": {
@@ -624,7 +624,7 @@
             "remaining_positions": 0,
             "requested_limit": 10,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-09T22:26:38.607818+00:00",
+            "snapshot_verified_at": "2026-12-10T03:51:36.252301+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -676,7 +676,7 @@
                   "basis": "native_parser_input",
                   "node_id": 3,
                   "ordinal": 2,
-                  "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+                  "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
                   "part": "word/document.xml",
                   "span": [
                     112,
@@ -836,7 +836,7 @@
                   "basis": "native_parser_output",
                   "ordinal": 0,
                   "page": 1,
-                  "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+                  "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
                   "span": [
                     0,
                     24
@@ -983,18 +983,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "ae8925e97d9387170138cb4bdcc8ec98",
-            "observed_at": "2026-12-09T22:26:38Z",
+            "event_id": "cb4d197dca9867d12adf01333d7d8ced",
+            "observed_at": "2026-12-10T03:51:36Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.000043,
-            "position_map_seconds": 0.002263,
-            "projection_seconds": 0.009632,
-            "rank_seconds": 0.000018,
-            "source_query_seconds": 0.003071,
-            "source_read_seconds": 0.004968,
-            "total_seconds": 0.023648
+            "evidence_seconds": 0.000048,
+            "position_map_seconds": 0.002294,
+            "projection_seconds": 0.009363,
+            "rank_seconds": 0.000016,
+            "source_query_seconds": 0.003453,
+            "source_read_seconds": 0.004963,
+            "total_seconds": 0.023968
           }
         },
         "destination": "ladybug",
@@ -1043,7 +1043,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.5,
+      "ms": 5.8,
       "note": "item 2: a w:p paragraph's runs joined from the stored native observation (LESSONS-LEARNED-AND-APPLIED.md:139); parser coordinates, no source byte span",
       "result": {
         "data": {
@@ -1075,7 +1075,7 @@
             "remaining_positions": 0,
             "requested_limit": 10,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-09T22:26:38.617752+00:00",
+            "snapshot_verified_at": "2026-12-10T03:51:36.261723+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -1089,7 +1089,7 @@
                   "basis": "native_parser_input",
                   "node_id": 3,
                   "ordinal": 2,
-                  "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+                  "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
                   "part": "word/document.xml",
                   "span": [
                     112,
@@ -1133,18 +1133,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "2dae8812ebe115bb22d41e8438a6cce3",
-            "observed_at": "2026-12-09T22:26:38Z",
+            "event_id": "c88a14e2d0d95b959b6fdcab82f1c617",
+            "observed_at": "2026-12-10T03:51:36Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.000013,
+            "evidence_seconds": 0.000015,
             "position_map_seconds": 0.000001,
-            "projection_seconds": 0.002612,
+            "projection_seconds": 0.002455,
             "rank_seconds": 0.000004,
-            "source_query_seconds": 0.001275,
-            "source_read_seconds": 0.000654,
-            "total_seconds": 0.00503
+            "source_query_seconds": 0.001057,
+            "source_read_seconds": 0.000487,
+            "total_seconds": 0.004491
           }
         },
         "destination": "ladybug",
@@ -1188,7 +1188,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 5.8,
+      "ms": 5.7,
       "result": {
         "data": {
           "coverage": {
@@ -1219,7 +1219,7 @@
             "remaining_positions": 0,
             "requested_limit": 10,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-09T22:26:38.623656+00:00",
+            "snapshot_verified_at": "2026-12-10T03:51:36.267472+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -1233,7 +1233,7 @@
                   "basis": "native_parser_input",
                   "node_id": 2,
                   "ordinal": 2,
-                  "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+                  "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
                   "part": "ppt/slides/slide1.xml",
                   "span": [
                     161,
@@ -1277,18 +1277,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "1c8e6d4ec7cd63acd0cb16656483e2d9",
-            "observed_at": "2026-12-09T22:26:38Z",
+            "event_id": "512169c8a0d208842b10fb009a7c22a4",
+            "observed_at": "2026-12-10T03:51:36Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.000013,
+            "evidence_seconds": 0.000012,
             "position_map_seconds": 0.000001,
-            "projection_seconds": 0.002341,
-            "rank_seconds": 0.000003,
-            "source_query_seconds": 0.001105,
-            "source_read_seconds": 0.000556,
-            "total_seconds": 0.004532
+            "projection_seconds": 0.002298,
+            "rank_seconds": 0.000002,
+            "source_query_seconds": 0.001162,
+            "source_read_seconds": 0.000519,
+            "total_seconds": 0.004478
           }
         },
         "destination": "ladybug",
@@ -1332,7 +1332,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.4,
+      "ms": 5.2,
       "result": {
         "data": {
           "coverage": {
@@ -1363,7 +1363,7 @@
             "remaining_positions": 0,
             "requested_limit": 10,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-09T22:26:38.630066+00:00",
+            "snapshot_verified_at": "2026-12-10T03:51:36.272644+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -1377,7 +1377,7 @@
                   "basis": "native_parser_input",
                   "node_id": 2,
                   "ordinal": 2,
-                  "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+                  "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
                   "part": "xl/sharedStrings.xml",
                   "span": [
                     92,
@@ -1421,18 +1421,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "c39c2d2b553fa80d04b89a3301fafc3c",
-            "observed_at": "2026-12-09T22:26:38Z",
+            "event_id": "c3e0cf2fcce479bd8c94c0728d785e7b",
+            "observed_at": "2026-12-10T03:51:36Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.000015,
+            "evidence_seconds": 0.000011,
             "position_map_seconds": 0.000001,
-            "projection_seconds": 0.002746,
-            "rank_seconds": 0.000004,
-            "source_query_seconds": 0.001176,
-            "source_read_seconds": 0.000634,
-            "total_seconds": 0.005061
+            "projection_seconds": 0.001989,
+            "rank_seconds": 0.000002,
+            "source_query_seconds": 0.001023,
+            "source_read_seconds": 0.000507,
+            "total_seconds": 0.003983
           }
         },
         "destination": "ladybug",
@@ -1476,7 +1476,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 5.4,
+      "ms": 4.5,
       "note": "needs JITK_PDFIUM_LIB (evidence.sh defaults it to the installed PDFium)",
       "result": {
         "data": {
@@ -1508,7 +1508,7 @@
             "remaining_positions": 0,
             "requested_limit": 10,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-09T22:26:38.635488+00:00",
+            "snapshot_verified_at": "2026-12-10T03:51:36.277168+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -1522,7 +1522,7 @@
                   "basis": "native_parser_output",
                   "ordinal": 0,
                   "page": 1,
-                  "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+                  "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
                   "span": [
                     0,
                     24
@@ -1567,18 +1567,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "1fc5829d9cbb6533b1dcf82b741b69ff",
-            "observed_at": "2026-12-09T22:26:38Z",
+            "event_id": "7ab4d2ea7abae21b6f1f6b4b04965c8f",
+            "observed_at": "2026-12-10T03:51:36Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.000013,
+            "evidence_seconds": 0.000011,
             "position_map_seconds": 0.000001,
-            "projection_seconds": 0.001434,
-            "rank_seconds": 0.000004,
-            "source_query_seconds": 0.001541,
-            "source_read_seconds": 0.000503,
-            "total_seconds": 0.003935
+            "projection_seconds": 0.001321,
+            "rank_seconds": 0.000003,
+            "source_query_seconds": 0.001054,
+            "source_read_seconds": 0.00049,
+            "total_seconds": 0.003366
           }
         },
         "destination": "ladybug",
@@ -1617,15 +1617,15 @@
         }
       ],
       "expect": "completed",
-      "ms": 8.7,
+      "ms": 7.2,
       "note": "resolve answers an Office position against the verified original and its stable parser observation",
       "result": {
         "data": {
           "database": "kp-parsers.lbdb",
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "c55e075391a5c5edf34d41b20cbdb6a9",
-            "observed_at": "2026-12-09T22:26:38Z",
+            "event_id": "c1fdc2a5188fe1baf6cf74c34dbaf881",
+            "observed_at": "2026-12-10T03:51:36Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source": {
@@ -1640,7 +1640,7 @@
             "locator": {
               "authority": "kp-parsers",
               "key": "report.docx",
-              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp36v9fjrs/originals/report.docx",
+              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwzgnjhh0/originals/report.docx",
               "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
             },
             "retrieval_id": "<signed receipt redacted>",
@@ -1648,7 +1648,7 @@
               "basis": "native_parser_input",
               "node_id": 3,
               "ordinal": 2,
-              "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+              "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
               "part": "word/document.xml",
               "span": [
                 112,
@@ -1692,14 +1692,14 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.5,
+      "ms": 3.4,
       "result": {
         "data": {
           "database": "kp-parsers.lbdb",
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "c97e51c5c63a2c41fbd71b43afabb3d9",
-            "observed_at": "2026-12-09T22:26:38Z",
+            "event_id": "843f2dcda59f5cbb1dbe3c5724d60a7f",
+            "observed_at": "2026-12-10T03:51:36Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source": {
@@ -1714,7 +1714,7 @@
             "locator": {
               "authority": "kp-parsers",
               "key": "paper.pdf",
-              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp36v9fjrs/originals/paper.pdf",
+              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwzgnjhh0/originals/paper.pdf",
               "version": "sha256:e19312f9545910c1b32c0987b709f9568e0bcf527ca4c8806a7c121c16a65a68"
             },
             "retrieval_id": "<signed receipt redacted>",
@@ -1722,7 +1722,7 @@
               "basis": "native_parser_output",
               "ordinal": 0,
               "page": 1,
-              "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+              "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
               "span": [
                 0,
                 24
@@ -1776,7 +1776,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 215.4,
+      "ms": 133.2,
       "note": "item 4: touch-1 Office block grouping (lifecycle.md:100-102): 3 docx + 4 pptx + 2 xlsx members get part_of to their nearest native block, in one set-based MERGE per batch",
       "result": {
         "data": {
@@ -1985,7 +1985,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 4.9,
+      "ms": 5.1,
       "note": "rerun changes nothing (no duplicate edges)",
       "result": {
         "data": {
@@ -2107,8 +2107,8 @@
             },
             "retrieval_receipt": {
               "classification": "lead_only",
-              "event_id": "2c6d93222341d9d45cfab355ec74621a",
-              "observed_at": "2026-12-09T22:26:38Z",
+              "event_id": "73aa18aabcec347b0b34b368cc2167f0",
+              "observed_at": "2026-12-10T03:51:36Z",
               "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
             }
           },
@@ -2121,7 +2121,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.1,
+      "ms": 7.4,
       "note": "the docx w:p paragraph has its run, text run and text node as part_of members",
       "result": {
         "data": {
@@ -2198,8 +2198,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "2c6d93222341d9d45cfab355ec74621a",
-            "observed_at": "2026-12-09T22:26:38Z",
+            "event_id": "73aa18aabcec347b0b34b368cc2167f0",
+            "observed_at": "2026-12-10T03:51:36Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -2285,8 +2285,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "cae45ae1142f08dee6739e10f23a7ae9",
-            "observed_at": "2026-12-09T22:26:38Z",
+            "event_id": "b8b15587738a0dbad90517924b116147",
+            "observed_at": "2026-12-10T03:51:36Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -2329,7 +2329,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 118.7,
+      "ms": 150.2,
       "note": "item 5: explicit HTTPS source admitted in reference mode (resolve::fetch safety rules, JConfig remote:<key> registration, same admission writer); before: unsupported_operation",
       "result": {
         "data": {
@@ -2390,7 +2390,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 820.3,
+      "ms": 894.0,
       "note": "default mode ingest (capabilities remote_sources.default)",
       "result": {
         "data": {
@@ -2445,7 +2445,7 @@
         ]
       },
       "expect": "no_op",
-      "ms": 58.5,
+      "ms": 68.2,
       "note": "re-scan of the same pinned locator changes nothing",
       "result": {
         "data": {
@@ -2496,7 +2496,7 @@
         ]
       },
       "expect": "failed:duplicate_conflict",
-      "ms": 0.7,
+      "ms": 0.9,
       "note": "an existing source never silently changes mode",
       "result": {
         "data": {
@@ -2906,7 +2906,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 106.1,
+      "ms": 71.4,
       "result": {
         "data": {
           "coverage": {
@@ -2937,7 +2937,7 @@
             "remaining_positions": 0,
             "requested_limit": 3,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-09T22:26:39.986812+00:00",
+            "snapshot_verified_at": "2026-12-10T03:51:37.625436+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -3168,18 +3168,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "3443e683259c1eb1ae45face879516ce",
-            "observed_at": "2026-12-09T22:26:39Z",
+            "event_id": "a7d532015a47b06fd7a7c41fded301ac",
+            "observed_at": "2026-12-10T03:51:37Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.000073,
-            "position_map_seconds": 0.004384,
-            "projection_seconds": 0.00227,
-            "rank_seconds": 0.000652,
-            "source_query_seconds": 0.001535,
-            "source_read_seconds": 0.094721,
-            "total_seconds": 0.104259
+            "evidence_seconds": 0.000041,
+            "position_map_seconds": 0.003974,
+            "projection_seconds": 0.001776,
+            "rank_seconds": 0.000409,
+            "source_query_seconds": 0.001692,
+            "source_read_seconds": 0.061186,
+            "total_seconds": 0.069642
           }
         },
         "destination": "ladybug",
@@ -3208,15 +3208,15 @@
         }
       ],
       "expect": "completed",
-      "ms": 62.2,
+      "ms": 60.7,
       "note": "resolve verifies the remote original against the recorded version",
       "result": {
         "data": {
           "database": "kp-parsers.lbdb",
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "4dd4885535f6a8d333189990ff842ae1",
-            "observed_at": "2026-12-09T22:26:40Z",
+            "event_id": "518e0651d7197f18a9c05d32224c7ef1",
+            "observed_at": "2026-12-10T03:51:37Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source": {
@@ -3267,7 +3267,7 @@
         }
       },
       "expect": "completed",
-      "ms": 146.0,
+      "ms": 140.9,
       "result": {
         "data": {
           "coverage": {
@@ -3319,7 +3319,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.8,
+      "ms": 7.1,
       "note": "item 6, UKC-17 (requirements.md:30): an opaque binary keeps one source identity (source record + the extractor's own unsupported output); before: refused, 0 records. Order is by deterministic id.",
       "result": {
         "data": {
@@ -3426,8 +3426,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "6272c08259c50d09098660acf2af21c4",
-            "observed_at": "2026-12-09T22:26:40Z",
+            "event_id": "a90f09a8ca5de0215b71db4ae1b07ce2",
+            "observed_at": "2026-12-10T03:51:37Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -3544,8 +3544,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "fe98249a724380015ff412aa6e529d7b",
-            "observed_at": "2026-12-09T22:26:40Z",
+            "event_id": "81552077c92e2a1d39ac17606102d54e",
+            "observed_at": "2026-12-10T03:51:37Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -3610,8 +3610,8 @@
             },
             "retrieval_receipt": {
               "classification": "native_observation",
-              "event_id": "70d9a34f8f7e9ee4e014e95118f661ab",
-              "observed_at": "2026-12-09T22:26:40Z",
+              "event_id": "f285b212c4eceba7274a89070bc26393",
+              "observed_at": "2026-12-10T03:51:37Z",
               "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
             },
             "use": "Compare the recorded position with the original through resolve_ladybug.",
@@ -3664,8 +3664,8 @@
           },
           "retrieval_receipt": {
             "classification": "native_observation",
-            "event_id": "70d9a34f8f7e9ee4e014e95118f661ab",
-            "observed_at": "2026-12-09T22:26:40Z",
+            "event_id": "f285b212c4eceba7274a89070bc26393",
+            "observed_at": "2026-12-10T03:51:37Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "use": "Compare the recorded position with the original through resolve_ladybug.",
@@ -3735,7 +3735,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 41.8,
+      "ms": 40.8,
       "note": "item 6: UTF-16 lexical is the transcoded text (before: replacement-decoded bytes, 0 hits); partial = Office/PDF body text is not in lexical columns",
       "result": {
         "data": {
@@ -3816,8 +3816,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "b8013dea6f9c74a577f4312e75a689db",
-            "observed_at": "2026-12-09T22:26:40Z",
+            "event_id": "8224b8e3fe0d40edb3b5af0c44d2040c",
+            "observed_at": "2026-12-10T03:51:37Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -3849,14 +3849,14 @@
         }
       },
       "expect": "completed",
-      "ms": 24.8,
+      "ms": 27.2,
       "note": "item 7: export a remote reference position, a docx paragraph and the opaque source for the batched import checks",
       "result": {
         "data": {
           "assets": [
             {
               "concept": "concepts/8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4.md",
-              "content": "---\n{\"sources\":[{\"id\":\"original\",\"resource\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"title\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\",\"span_sha256\":\"52e8517dc579fc07265c0cee9a328be22411913408002b8dd517c2e4c553b3ed\"},\"evolution\":{\"author_sha256\":\"89cfc6b33d1e0c9e576d333c69fb248164455ee57cfa94cd7e7ab07353f4b8a1\",\"logical_sha256\":\"fab4468fe824ce6d5419e4f2825f7f87fa8c3e7fe326af473cad2d9f322e745a\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\",\"kind\":\"markdown_event\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,83],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:75d8bd893f144f5a9b599acff2108d96c49f943e716567826282cf0b0e535d0b\",\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload_asset\":null,\"storage\":\"external-reference-v1\",\"value\":null,\"value_status\":\"not_stored_reference_only\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/event\",\"source_version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:8cb63bc8207ed8cc871ac0176f6ac3bfe84e740c1b2322733fbdbf54ff469619\",\"target\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"locator\":{\"mode\":\"reference\",\"url\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"},\"version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"unit_key\":\"0/event\",\"values\":{\"lexical\":\"# A2A working note — Paper II temporal computation and future SDF implementation\\n\",\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# markdown_event `ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4`\n",
+              "content": "---\n{\"sources\":[{\"id\":\"original\",\"resource\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"title\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\",\"span_sha256\":\"52e8517dc579fc07265c0cee9a328be22411913408002b8dd517c2e4c553b3ed\"},\"evolution\":{\"author_sha256\":\"89cfc6b33d1e0c9e576d333c69fb248164455ee57cfa94cd7e7ab07353f4b8a1\",\"logical_sha256\":\"fab4468fe824ce6d5419e4f2825f7f87fa8c3e7fe326af473cad2d9f322e745a\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\",\"kind\":\"markdown_event\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,83],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:75d8bd893f144f5a9b599acff2108d96c49f943e716567826282cf0b0e535d0b\",\"parser\":\"jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47\",\"payload_asset\":null,\"storage\":\"external-reference-v1\",\"value\":null,\"value_status\":\"not_stored_reference_only\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/event\",\"source_version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:8cb63bc8207ed8cc871ac0176f6ac3bfe84e740c1b2322733fbdbf54ff469619\",\"target\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"locator\":{\"mode\":\"reference\",\"url\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"},\"version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"unit_key\":\"0/event\",\"values\":{\"lexical\":\"# A2A working note — Paper II temporal computation and future SDF implementation\\n\",\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# markdown_event `ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4`\n",
               "format": "OKF 0.3",
               "id": "ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4",
               "integrity": {
@@ -3871,7 +3871,7 @@
                 "observation_id": "ukc:v1:75d8bd893f144f5a9b599acff2108d96c49f943e716567826282cf0b0e535d0b",
                 "sha256": null,
                 "source_version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08",
-                "stable_sha256": "5b0dab3b117270b9bf5c543461665ff2def2407754b8d185e4880a206e595d4c",
+                "stable_sha256": "08de0e68a87273e98080f90e460b2d196817876503beb56b645837c79b6c2307",
                 "storage": "external-reference-v1"
               },
               "source": {
@@ -3886,20 +3886,20 @@
             },
             {
               "concept": "concepts/9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d.md",
-              "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload_asset\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"payload_sha256\":\"7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
+              "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":\"jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47\",\"payload_asset\":\"/references/native/2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d.json\",\"payload_sha256\":\"2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
               "format": "OKF 0.3",
               "id": "ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d",
               "integrity": {
-                "native_sha256": "7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac",
+                "native_sha256": "2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d",
                 "source_sha256": "8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7",
                 "span_sha256": null
               },
               "native_payload": {
-                "asset": "references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json",
+                "asset": "references/native/2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d.json",
                 "observation": {
                   "completion": "complete",
                   "diagnostic": null,
-                  "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+                  "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
                   "payload": [
                     {
                       "kind": "office_archive",
@@ -4238,7 +4238,7 @@
                   ]
                 },
                 "observation_id": "ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c",
-                "sha256": "7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac",
+                "sha256": "2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d",
                 "stable_sha256": null,
                 "storage": "native-typed-v1"
               },
@@ -4294,12 +4294,12 @@
           ],
           "bundle": {
             "files": {
-              "concepts/8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4.md": "---\n{\"sources\":[{\"id\":\"original\",\"resource\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"title\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\",\"span_sha256\":\"52e8517dc579fc07265c0cee9a328be22411913408002b8dd517c2e4c553b3ed\"},\"evolution\":{\"author_sha256\":\"89cfc6b33d1e0c9e576d333c69fb248164455ee57cfa94cd7e7ab07353f4b8a1\",\"logical_sha256\":\"fab4468fe824ce6d5419e4f2825f7f87fa8c3e7fe326af473cad2d9f322e745a\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\",\"kind\":\"markdown_event\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,83],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:75d8bd893f144f5a9b599acff2108d96c49f943e716567826282cf0b0e535d0b\",\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload_asset\":null,\"storage\":\"external-reference-v1\",\"value\":null,\"value_status\":\"not_stored_reference_only\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/event\",\"source_version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:8cb63bc8207ed8cc871ac0176f6ac3bfe84e740c1b2322733fbdbf54ff469619\",\"target\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"locator\":{\"mode\":\"reference\",\"url\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"},\"version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"unit_key\":\"0/event\",\"values\":{\"lexical\":\"# A2A working note — Paper II temporal computation and future SDF implementation\\n\",\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# markdown_event `ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4`\n",
+              "concepts/8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4.md": "---\n{\"sources\":[{\"id\":\"original\",\"resource\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"title\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\",\"span_sha256\":\"52e8517dc579fc07265c0cee9a328be22411913408002b8dd517c2e4c553b3ed\"},\"evolution\":{\"author_sha256\":\"89cfc6b33d1e0c9e576d333c69fb248164455ee57cfa94cd7e7ab07353f4b8a1\",\"logical_sha256\":\"fab4468fe824ce6d5419e4f2825f7f87fa8c3e7fe326af473cad2d9f322e745a\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\",\"kind\":\"markdown_event\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,83],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:75d8bd893f144f5a9b599acff2108d96c49f943e716567826282cf0b0e535d0b\",\"parser\":\"jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47\",\"payload_asset\":null,\"storage\":\"external-reference-v1\",\"value\":null,\"value_status\":\"not_stored_reference_only\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/event\",\"source_version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:8cb63bc8207ed8cc871ac0176f6ac3bfe84e740c1b2322733fbdbf54ff469619\",\"target\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"locator\":{\"mode\":\"reference\",\"url\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"},\"version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"unit_key\":\"0/event\",\"values\":{\"lexical\":\"# A2A working note — Paper II temporal computation and future SDF implementation\\n\",\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# markdown_event `ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4`\n",
               "concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"title\":\"Recorded native observation of blob.bin\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\",\"span_sha256\":\"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"evolution\":{\"author_sha256\":\"0bcdf70808557beae9fb54fff1e205c307e20298ec4d0c801793dfb381f9de2d\",\"logical_sha256\":\"5fa61e3832ac65c86c0517459ff2fe13eb07c603292d65a18ba161852a29b5d9\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"kind\":\"source\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,11],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:7bef3a64b9984c1816f2b4cb49377ada2500d5521d7d90b1f34e4c2e0ee288b1\",\"parser\":\"opaque\",\"payload_asset\":\"/references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json\",\"payload_sha256\":\"4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"0/output\",\"source_version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85\",\"target\":\"ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1\"}],\"relations_incoming\":[],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"blob.bin\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"},\"unit_key\":\"source\",\"values\":{\"lexical\":null,\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# source `ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85`\n\n# Relations\n\n* contains [ukc:v1:6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1](6a408d2b5a793e793508ed75d66ece168db3809c130a6912f148ab869775fad1.md)\n",
-              "concepts/9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d.md": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload_asset\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"payload_sha256\":\"7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
+              "concepts/9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d.md": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":\"jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47\",\"payload_asset\":\"/references/native/2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d.json\",\"payload_sha256\":\"2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
               "index.md": "---\n{\"okf_version\":\"0.3\",\"title\":\"kp-parsers knowledge positions\"}\n---\n\n# Knowledge positions\n\n* [ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4](concepts/8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4.md) - markdown_event in remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\n* [ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d](concepts/9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d.md) - office_xml_node in report.docx\n* [ukc:v1:919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85](concepts/919ece409ef9ed7ab5d8b69f122b63a2f8af69a3dbac1194c75f45d9fe0c8a85.md) - source in blob.bin\n",
-              "references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json": "{\"completion\":\"complete\",\"diagnostic\":null,\"parser\":\"opaque\",\"payload\":[{\"kind\":\"unsupported\",\"ordinal\":0,\"payload\":null}]}",
-              "references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json": "{\"completion\":\"complete\",\"diagnostic\":null,\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload\":[{\"kind\":\"office_archive\",\"ordinal\":0,\"payload\":{\"central_directory_start\":377,\"comment_base64\":\"\",\"duplicate_names\":false,\"entries\":[{\"central_header_start\":377,\"comment\":\"\",\"comment_base64\":\"\",\"compressed_size\":130,\"compression\":8,\"crc32\":3499749894,\"encrypted\":false,\"external_attributes\":25165824,\"flags\":0,\"header_start\":0,\"index\":0,\"is_dir\":false,\"is_file\":true,\"is_read_only\":false,\"is_symlink\":false,\"last_modified\":{\"day\":9,\"hour\":7,\"minute\":37,\"month\":12,\"second\":20,\"year\":2026},\"name\":\"[Content_Types].xml\",\"name_base64\":\"W0NvbnRlbnRfVHlwZXNdLnhtbA==\",\"size\":161,\"system\":3,\"unix_mode\":384,\"version_made_by\":[2,0],\"version_needed\":20},{\"central_header_start\":442,\"comment\":\"\",\"comment_base64\":\"\",\"compressed_size\":151,\"compression\":8,\"crc32\":534133054,\"encrypted\":false,\"external_attributes\":25165824,\"flags\":0,\"header_start\":179,\"index\":1,\"is_dir\":false,\"is_file\":true,\"is_read_only\":false,\"is_symlink\":false,\"last_modified\":{\"day\":9,\"hour\":7,\"minute\":37,\"month\":12,\"second\":20,\"year\":2026},\"name\":\"word/document.xml\",\"name_base64\":\"d29yZC9kb2N1bWVudC54bWw=\",\"size\":207,\"system\":3,\"unix_mode\":384,\"version_made_by\":[2,0],\"version_needed\":20}],\"len\":2,\"offset\":0,\"zip64_extensible_base64\":null}},{\"kind\":\"office_xml\",\"ordinal\":1,\"payload\":{\"input\":\"<?xml version=\\\"1.0\\\"?><Types xmlns=\\\"http://schemas.openxmlformats.org/package/2006/content-types\\\"><Default Extension=\\\"xml\\\" ContentType=\\\"application/xml\\\"/></Types>\",\"nodes\":[{\"attributes\":[],\"id\":0,\"namespace\":null,\"namespaces\":[],\"node_type\":\"Root\",\"parent\":null,\"pi\":null,\"range\":[0,161],\"tag\":\"\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":1,\"namespace\":\"http://schemas.openxmlformats.org/package/2006/content-types\",\"namespaces\":[{\"name\":null,\"uri\":\"http://schemas.openxmlformats.org/package/2006/content-types\"}],\"node_type\":\"Element\",\"parent\":0,\"pi\":null,\"range\":[21,161],\"tag\":\"Types\",\"tail\":null,\"text\":null},{\"attributes\":[{\"name\":\"Extension\",\"namespace\":null,\"range\":[106,121],\"range_qname\":[106,115],\"range_value\":[117,120],\"value\":\"xml\"},{\"name\":\"ContentType\",\"namespace\":null,\"range\":[122,151],\"range_qname\":[122,133],\"range_value\":[135,150],\"value\":\"application/xml\"}],\"id\":2,\"namespace\":\"http://schemas.openxmlformats.org/package/2006/content-types\",\"namespaces\":[{\"name\":null,\"uri\":\"http://schemas.openxmlformats.org/package/2006/content-types\"}],\"node_type\":\"Element\",\"parent\":1,\"pi\":null,\"range\":[97,153],\"tag\":\"Default\",\"tail\":null,\"text\":null}],\"part\":\"[Content_Types].xml\"}},{\"kind\":\"office_xml\",\"ordinal\":2,\"payload\":{\"input\":\"<?xml version=\\\"1.0\\\"?><w:document xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\"><w:body><w:p><w:r><w:t>Docx paragraph about temporal retrieval.</w:t></w:r></w:p></w:body></w:document>\",\"nodes\":[{\"attributes\":[],\"id\":0,\"namespace\":null,\"namespaces\":[],\"node_type\":\"Root\",\"parent\":null,\"pi\":null,\"range\":[0,207],\"tag\":\"\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":1,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":0,\"pi\":null,\"range\":[21,207],\"tag\":\"document\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":2,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":1,\"pi\":null,\"range\":[104,194],\"tag\":\"body\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":3,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":2,\"pi\":null,\"range\":[112,185],\"tag\":\"p\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":4,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":3,\"pi\":null,\"range\":[117,179],\"tag\":\"r\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":5,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":4,\"pi\":null,\"range\":[122,173],\"tag\":\"t\",\"tail\":null,\"text\":\"Docx paragraph about temporal retrieval.\"},{\"attributes\":[],\"id\":6,\"namespace\":null,\"namespaces\":[],\"node_type\":\"Text\",\"parent\":5,\"pi\":null,\"range\":[127,167],\"tag\":\"\",\"tail\":null,\"text\":\"Docx paragraph about temporal retrieval.\"}],\"part\":\"word/document.xml\"}}]}"
+              "references/native/2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d.json": "{\"completion\":\"complete\",\"diagnostic\":null,\"parser\":\"jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47\",\"payload\":[{\"kind\":\"office_archive\",\"ordinal\":0,\"payload\":{\"central_directory_start\":377,\"comment_base64\":\"\",\"duplicate_names\":false,\"entries\":[{\"central_header_start\":377,\"comment\":\"\",\"comment_base64\":\"\",\"compressed_size\":130,\"compression\":8,\"crc32\":3499749894,\"encrypted\":false,\"external_attributes\":25165824,\"flags\":0,\"header_start\":0,\"index\":0,\"is_dir\":false,\"is_file\":true,\"is_read_only\":false,\"is_symlink\":false,\"last_modified\":{\"day\":9,\"hour\":7,\"minute\":37,\"month\":12,\"second\":20,\"year\":2026},\"name\":\"[Content_Types].xml\",\"name_base64\":\"W0NvbnRlbnRfVHlwZXNdLnhtbA==\",\"size\":161,\"system\":3,\"unix_mode\":384,\"version_made_by\":[2,0],\"version_needed\":20},{\"central_header_start\":442,\"comment\":\"\",\"comment_base64\":\"\",\"compressed_size\":151,\"compression\":8,\"crc32\":534133054,\"encrypted\":false,\"external_attributes\":25165824,\"flags\":0,\"header_start\":179,\"index\":1,\"is_dir\":false,\"is_file\":true,\"is_read_only\":false,\"is_symlink\":false,\"last_modified\":{\"day\":9,\"hour\":7,\"minute\":37,\"month\":12,\"second\":20,\"year\":2026},\"name\":\"word/document.xml\",\"name_base64\":\"d29yZC9kb2N1bWVudC54bWw=\",\"size\":207,\"system\":3,\"unix_mode\":384,\"version_made_by\":[2,0],\"version_needed\":20}],\"len\":2,\"offset\":0,\"zip64_extensible_base64\":null}},{\"kind\":\"office_xml\",\"ordinal\":1,\"payload\":{\"input\":\"<?xml version=\\\"1.0\\\"?><Types xmlns=\\\"http://schemas.openxmlformats.org/package/2006/content-types\\\"><Default Extension=\\\"xml\\\" ContentType=\\\"application/xml\\\"/></Types>\",\"nodes\":[{\"attributes\":[],\"id\":0,\"namespace\":null,\"namespaces\":[],\"node_type\":\"Root\",\"parent\":null,\"pi\":null,\"range\":[0,161],\"tag\":\"\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":1,\"namespace\":\"http://schemas.openxmlformats.org/package/2006/content-types\",\"namespaces\":[{\"name\":null,\"uri\":\"http://schemas.openxmlformats.org/package/2006/content-types\"}],\"node_type\":\"Element\",\"parent\":0,\"pi\":null,\"range\":[21,161],\"tag\":\"Types\",\"tail\":null,\"text\":null},{\"attributes\":[{\"name\":\"Extension\",\"namespace\":null,\"range\":[106,121],\"range_qname\":[106,115],\"range_value\":[117,120],\"value\":\"xml\"},{\"name\":\"ContentType\",\"namespace\":null,\"range\":[122,151],\"range_qname\":[122,133],\"range_value\":[135,150],\"value\":\"application/xml\"}],\"id\":2,\"namespace\":\"http://schemas.openxmlformats.org/package/2006/content-types\",\"namespaces\":[{\"name\":null,\"uri\":\"http://schemas.openxmlformats.org/package/2006/content-types\"}],\"node_type\":\"Element\",\"parent\":1,\"pi\":null,\"range\":[97,153],\"tag\":\"Default\",\"tail\":null,\"text\":null}],\"part\":\"[Content_Types].xml\"}},{\"kind\":\"office_xml\",\"ordinal\":2,\"payload\":{\"input\":\"<?xml version=\\\"1.0\\\"?><w:document xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\"><w:body><w:p><w:r><w:t>Docx paragraph about temporal retrieval.</w:t></w:r></w:p></w:body></w:document>\",\"nodes\":[{\"attributes\":[],\"id\":0,\"namespace\":null,\"namespaces\":[],\"node_type\":\"Root\",\"parent\":null,\"pi\":null,\"range\":[0,207],\"tag\":\"\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":1,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":0,\"pi\":null,\"range\":[21,207],\"tag\":\"document\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":2,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":1,\"pi\":null,\"range\":[104,194],\"tag\":\"body\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":3,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":2,\"pi\":null,\"range\":[112,185],\"tag\":\"p\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":4,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":3,\"pi\":null,\"range\":[117,179],\"tag\":\"r\",\"tail\":null,\"text\":null},{\"attributes\":[],\"id\":5,\"namespace\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\",\"namespaces\":[{\"name\":\"w\",\"uri\":\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}],\"node_type\":\"Element\",\"parent\":4,\"pi\":null,\"range\":[122,173],\"tag\":\"t\",\"tail\":null,\"text\":\"Docx paragraph about temporal retrieval.\"},{\"attributes\":[],\"id\":6,\"namespace\":null,\"namespaces\":[],\"node_type\":\"Text\",\"parent\":5,\"pi\":null,\"range\":[127,167],\"tag\":\"\",\"tail\":null,\"text\":\"Docx paragraph about temporal retrieval.\"}],\"part\":\"word/document.xml\"}}]}",
+              "references/native/4677df81cf0881cca4af3d21f01e9c67df6e3f9874c165c65596dfb5f2cff9e5.json": "{\"completion\":\"complete\",\"diagnostic\":null,\"parser\":\"opaque\",\"payload\":[{\"kind\":\"unsupported\",\"ordinal\":0,\"payload\":null}]}"
             },
             "okf_version": "0.3",
             "root": "index.md",
@@ -4310,7 +4310,16 @@
             "complete": true,
             "limitations": []
           },
-          "database": "kp-parsers.lbdb"
+          "database": "kp-parsers.lbdb",
+          "pagination": {
+            "continuation": "pass pagination.next_cursor as options.cursor with the same ids",
+            "has_more": false,
+            "next_cursor": null,
+            "offset": 0,
+            "page_size": 50,
+            "returned": 3,
+            "total_ids": 3
+          }
         },
         "destination": "ladybug",
         "errors": [],
@@ -4328,7 +4337,7 @@
         "assets": [
           {
             "concept": "concepts/8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4.md",
-            "content": "---\n{\"sources\":[{\"id\":\"original\",\"resource\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"title\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\",\"span_sha256\":\"52e8517dc579fc07265c0cee9a328be22411913408002b8dd517c2e4c553b3ed\"},\"evolution\":{\"author_sha256\":\"89cfc6b33d1e0c9e576d333c69fb248164455ee57cfa94cd7e7ab07353f4b8a1\",\"logical_sha256\":\"fab4468fe824ce6d5419e4f2825f7f87fa8c3e7fe326af473cad2d9f322e745a\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\",\"kind\":\"markdown_event\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,83],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:75d8bd893f144f5a9b599acff2108d96c49f943e716567826282cf0b0e535d0b\",\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload_asset\":null,\"storage\":\"external-reference-v1\",\"value\":null,\"value_status\":\"not_stored_reference_only\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/event\",\"source_version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:8cb63bc8207ed8cc871ac0176f6ac3bfe84e740c1b2322733fbdbf54ff469619\",\"target\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"locator\":{\"mode\":\"reference\",\"url\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"},\"version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"unit_key\":\"0/event\",\"values\":{\"lexical\":\"# A2A working note — Paper II temporal computation and future SDF implementation\\n\",\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# markdown_event `ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4`\n",
+            "content": "---\n{\"sources\":[{\"id\":\"original\",\"resource\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"title\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\",\"span_sha256\":\"52e8517dc579fc07265c0cee9a328be22411913408002b8dd517c2e4c553b3ed\"},\"evolution\":{\"author_sha256\":\"89cfc6b33d1e0c9e576d333c69fb248164455ee57cfa94cd7e7ab07353f4b8a1\",\"logical_sha256\":\"fab4468fe824ce6d5419e4f2825f7f87fa8c3e7fe326af473cad2d9f322e745a\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\",\"kind\":\"markdown_event\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,83],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:75d8bd893f144f5a9b599acff2108d96c49f943e716567826282cf0b0e535d0b\",\"parser\":\"jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47\",\"payload_asset\":null,\"storage\":\"external-reference-v1\",\"value\":null,\"value_status\":\"not_stored_reference_only\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/event\",\"source_version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:8cb63bc8207ed8cc871ac0176f6ac3bfe84e740c1b2322733fbdbf54ff469619\",\"target\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"locator\":{\"mode\":\"reference\",\"url\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"},\"version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"unit_key\":\"0/event\",\"values\":{\"lexical\":\"# A2A working note — Paper II temporal computation and future SDF implementation\\n\",\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# markdown_event `ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4`\n",
             "format": "OKF 0.3",
             "id": "ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4",
             "integrity": {
@@ -4343,7 +4352,7 @@
               "observation_id": "ukc:v1:75d8bd893f144f5a9b599acff2108d96c49f943e716567826282cf0b0e535d0b",
               "sha256": null,
               "source_version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08",
-              "stable_sha256": "5b0dab3b117270b9bf5c543461665ff2def2407754b8d185e4880a206e595d4c",
+              "stable_sha256": "08de0e68a87273e98080f90e460b2d196817876503beb56b645837c79b6c2307",
               "storage": "external-reference-v1"
             },
             "source": {
@@ -4358,20 +4367,20 @@
           },
           {
             "concept": "concepts/9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d.md",
-            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload_asset\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"payload_sha256\":\"7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
+            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":\"jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47\",\"payload_asset\":\"/references/native/2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d.json\",\"payload_sha256\":\"2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
             "format": "OKF 0.3",
             "id": "ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d",
             "integrity": {
-              "native_sha256": "7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac",
+              "native_sha256": "2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d",
               "source_sha256": "8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7",
               "span_sha256": null
             },
             "native_payload": {
-              "asset": "references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json",
+              "asset": "references/native/2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d.json",
               "observation": {
                 "completion": "complete",
                 "diagnostic": null,
-                "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+                "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
                 "payload": [
                   {
                     "kind": "office_archive",
@@ -4710,7 +4719,7 @@
                 ]
               },
               "observation_id": "ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c",
-              "sha256": "7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac",
+              "sha256": "2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d",
               "stable_sha256": null,
               "storage": "native-typed-v1"
             },
@@ -4790,7 +4799,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 28.3,
+      "ms": 29.3,
       "note": "import into the same database: observations and source registrations are compared through the batched IN reads (before: one query per observation and per registration), all preserved",
       "result": {
         "data": {
@@ -4852,7 +4861,7 @@
         }
       },
       "expect": "completed",
-      "ms": 16.4,
+      "ms": 14.0,
       "note": "a closed set: the opaque source record and its unsupported child (one observation)",
       "result": {
         "data": {
@@ -4952,7 +4961,16 @@
             "complete": true,
             "limitations": []
           },
-          "database": "kp-parsers.lbdb"
+          "database": "kp-parsers.lbdb",
+          "pagination": {
+            "continuation": "pass pagination.next_cursor as options.cursor with the same ids",
+            "has_more": false,
+            "next_cursor": null,
+            "offset": 0,
+            "page_size": 50,
+            "returned": 2,
+            "total_ids": 2
+          }
         },
         "destination": "ladybug",
         "errors": [],
@@ -4973,7 +4991,7 @@
         }
       },
       "expect": "completed",
-      "ms": 21.2,
+      "ms": 18.3,
       "note": "clears the local sources' projections; the remote registration stays",
       "result": {
         "data": {
@@ -5017,7 +5035,7 @@
                 "remote/364643a4590fbfc6c67350335644b8f526ef066e1a6894afbf52ddea155ec128/temporal.py",
                 "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
               ],
-              "source_root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp36v9fjrs/originals"
+              "source_root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwzgnjhh0/originals"
             },
             "scope": {
               "project": "kp-parsers"
@@ -5040,7 +5058,7 @@
         "assets": [
           {
             "concept": "concepts/8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4.md",
-            "content": "---\n{\"sources\":[{\"id\":\"original\",\"resource\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"title\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\",\"span_sha256\":\"52e8517dc579fc07265c0cee9a328be22411913408002b8dd517c2e4c553b3ed\"},\"evolution\":{\"author_sha256\":\"89cfc6b33d1e0c9e576d333c69fb248164455ee57cfa94cd7e7ab07353f4b8a1\",\"logical_sha256\":\"fab4468fe824ce6d5419e4f2825f7f87fa8c3e7fe326af473cad2d9f322e745a\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\",\"kind\":\"markdown_event\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,83],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:75d8bd893f144f5a9b599acff2108d96c49f943e716567826282cf0b0e535d0b\",\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload_asset\":null,\"storage\":\"external-reference-v1\",\"value\":null,\"value_status\":\"not_stored_reference_only\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/event\",\"source_version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:8cb63bc8207ed8cc871ac0176f6ac3bfe84e740c1b2322733fbdbf54ff469619\",\"target\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"locator\":{\"mode\":\"reference\",\"url\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"},\"version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"unit_key\":\"0/event\",\"values\":{\"lexical\":\"# A2A working note — Paper II temporal computation and future SDF implementation\\n\",\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# markdown_event `ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4`\n",
+            "content": "---\n{\"sources\":[{\"id\":\"original\",\"resource\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"title\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"}],\"status\":\"stable\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\",\"span_sha256\":\"52e8517dc579fc07265c0cee9a328be22411913408002b8dd517c2e4c553b3ed\"},\"evolution\":{\"author_sha256\":\"89cfc6b33d1e0c9e576d333c69fb248164455ee57cfa94cd7e7ab07353f4b8a1\",\"logical_sha256\":\"fab4468fe824ce6d5419e4f2825f7f87fa8c3e7fe326af473cad2d9f322e745a\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\",\"kind\":\"markdown_event\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":[0,83],\"status\":\"known\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:75d8bd893f144f5a9b599acff2108d96c49f943e716567826282cf0b0e535d0b\",\"parser\":\"jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47\",\"payload_asset\":null,\"storage\":\"external-reference-v1\",\"value\":null,\"value_status\":\"not_stored_reference_only\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"0/event\",\"source_version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"order\":1,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:8cb63bc8207ed8cc871ac0176f6ac3bfe84e740c1b2322733fbdbf54ff469619\",\"target\":\"ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\",\"locator\":{\"mode\":\"reference\",\"url\":\"https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"},\"version\":\"sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08\"},\"unit_key\":\"0/event\",\"values\":{\"lexical\":\"# A2A working note — Paper II temporal computation and future SDF implementation\\n\",\"name\":null},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":null,\"deterministic_assessment\":null,\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":null,\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# markdown_event `ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4`\n",
             "format": "OKF 0.3",
             "id": "ukc:v1:8b07e04ab0d38a5fef5a1611a63869f44e4e15251d7c44f816abde6b36e1a9b4",
             "integrity": {
@@ -5055,7 +5073,7 @@
               "observation_id": "ukc:v1:75d8bd893f144f5a9b599acff2108d96c49f943e716567826282cf0b0e535d0b",
               "sha256": null,
               "source_version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08",
-              "stable_sha256": "5b0dab3b117270b9bf5c543461665ff2def2407754b8d185e4880a206e595d4c",
+              "stable_sha256": "08de0e68a87273e98080f90e460b2d196817876503beb56b645837c79b6c2307",
               "storage": "external-reference-v1"
             },
             "source": {
@@ -5070,20 +5088,20 @@
           },
           {
             "concept": "concepts/9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d.md",
-            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":\"jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0\",\"payload_asset\":\"/references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json\",\"payload_sha256\":\"7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
+            "content": "---\n{\"sources\":[{\"id\":\"native-observation\",\"resource\":\"/references/native/2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d.json\",\"title\":\"Recorded native observation of report.docx\"}],\"status\":\"stable\",\"title\":\"p\",\"type\":\"SourceUnit\",\"x-ukc\":{\"active\":true,\"evidence\":{\"source_sha256\":\"8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\",\"span_sha256\":null},\"evolution\":{\"author_sha256\":\"da1e62e7ebf929da74bf5cdec7809b816155bd3544741437cac13e94f232c385\",\"logical_sha256\":\"006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"machine_sha256\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"profile\":\"ladybug-logical-v1\"},\"findings\":[],\"id\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"kind\":\"office_xml_node\",\"lifecycle\":{\"touch\":0},\"location\":{\"span\":null,\"status\":\"unknown\",\"unit\":\"utf8-byte\"},\"native\":{\"observation_id\":\"ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c\",\"parser\":\"jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47\",\"payload_asset\":\"/references/native/2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d.json\",\"payload_sha256\":\"2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d\",\"storage\":\"native-typed-v1\",\"value\":null,\"value_status\":\"included_as_bundle_asset\"},\"normalization\":\"ladybug-universal-v1\",\"proximity\":{\"status\":\"unknown\"},\"relations\":[{\"evidence\":{\"child_key\":\"2/xml/4\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":9,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\",\"target\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\"}],\"relations_incoming\":[{\"evidence\":{\"child_key\":\"2/xml/3\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"order\":8,\"origin\":\"native-parser\",\"predicate\":\"contains\",\"qualification\":\"observed\",\"subject\":\"ukc:v1:ec3522de1566434c09757ea6afd97a4585d671576f210ed9d400821945cf4a8b\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":5,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:b2c358abb0d674c527b3266fd17772de4ecd7585017464d00069a2669b6f3da1\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":4,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"},{\"evidence\":{\"block\":\"paragraph\",\"block_node\":3,\"member_node\":6,\"part\":\"word/document.xml\",\"rule\":\"office-block-v1\",\"source_version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"ukc:v1:18fee673bcdaa04647c047fbfa75305d93d460262639934987fed2b846b7d898\",\"target\":\"ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d\"}],\"relations_incoming_truncated\":false,\"relations_truncated\":false,\"schema\":\"ukc/1\",\"source\":{\"authority\":\"kp-parsers\",\"key\":\"report.docx\",\"locator\":{\"status\":\"local_original\",\"url\":null},\"version\":\"sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7\"},\"unit_key\":\"2/xml/3\",\"values\":{\"lexical\":null,\"name\":\"p\"},\"values_status\":\"recorded\",\"vectors\":{\"candidate_input\":\"pi2:006942d1ec46884e734e67988549c13cc399a0813b74b669f86870f1b5261130\",\"deterministic_assessment\":\"native-touch1-v1\",\"profiles\":[{\"dimensions\":null,\"method\":\"vector\",\"space\":\"ladybug-lexical-sha256-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"ngram_vector\",\"space\":\"ladybug-lexical-ngram-blake2b-512-v1\",\"status\":\"absent\",\"values_sha256\":null},{\"dimensions\":null,\"method\":\"semantic_vector\",\"space\":\"ladybug-model2vec-0.11.0-e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4\",\"status\":\"absent\",\"values_sha256\":null}]}}}\n---\n\n# office_xml_node `ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d`\n\n# Relations\n\n* contains [ukc:v1:a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0](a14374852cd0f8be05fefe58df9a5855cd264d7f20d667dad3dc69e2f2fb8ef0.md)\n",
             "format": "OKF 0.3",
             "id": "ukc:v1:9579f85016763499e363f1f6c719bb2976ac8a49874663ab2d30c36211b6be8d",
             "integrity": {
-              "native_sha256": "7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac",
+              "native_sha256": "2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d",
               "source_sha256": "8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7",
               "span_sha256": null
             },
             "native_payload": {
-              "asset": "references/native/7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac.json",
+              "asset": "references/native/2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d.json",
               "observation": {
                 "completion": "complete",
                 "diagnostic": null,
-                "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+                "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
                 "payload": [
                   {
                     "kind": "office_archive",
@@ -5422,7 +5440,7 @@
                 ]
               },
               "observation_id": "ukc:v1:e67d51d57cfb5512c5076e1587e702a0d17ec6d436ad96f5aaa9cf7cfc79790c",
-              "sha256": "7ac288cc71b082c7d2cb3ab98dba4836933f47792b4062617d94f14970c48dac",
+              "sha256": "2eb59cbc2efe919a8c08a58b5d4d7de26958d42b935329918a74cd4856fce95d",
               "stable_sha256": null,
               "storage": "native-typed-v1"
             },
@@ -5481,7 +5499,7 @@
         }
       },
       "expect": "failed:unqualified_relation",
-      "ms": 9.2,
+      "ms": 8.2,
       "note": "relation endpoints cleared by reset_all are refused before any write (batched endpoint lookup)",
       "result": {
         "data": {
@@ -5602,7 +5620,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 11.9,
+      "ms": 11.1,
       "note": "the cleared observation is not found by the batched IN read and is written once",
       "result": {
         "data": {
@@ -5749,7 +5767,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 19.4,
+      "ms": 16.7,
       "note": "repeat import changes nothing",
       "result": {
         "data": {
@@ -5838,8 +5856,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "f694b47b1016915c0e6a2f02c05b5bb19265d996",
-    "binary_sha256": "df415ca094f27cc54f21b14c2d54a85d3c3e4b75fdebe0271acf1c7fd37bd379",
+    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
+    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-parsers/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

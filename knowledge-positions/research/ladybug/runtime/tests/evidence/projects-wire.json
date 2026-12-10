@@ -1,0 +1,1201 @@
+{
+  "calls": [
+    {
+      "args": {
+        "confirm": true,
+        "name": "kp-pa",
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpmrnxnhxh/originals"
+      },
+      "expect": "completed",
+      "ms": 140.8,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "authority": "kp-pa",
+            "created": true,
+            "database": "kp-pa.lbdb",
+            "default_changed": false,
+            "name": "kp-pa",
+            "next": "select it with scope.project; admit sources with scan",
+            "request_id": null,
+            "reused_retained_sources": false,
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpmrnxnhxh/originals"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_create_database",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_create_database_ladybug"
+    },
+    {
+      "args": {
+        "confirm": true,
+        "name": "kp-pb",
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpmrnxnhxh/originals"
+      },
+      "expect": "completed",
+      "ms": 130.6,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "authority": "kp-pb",
+            "created": true,
+            "database": "kp-pb.lbdb",
+            "default_changed": false,
+            "name": "kp-pb",
+            "next": "select it with scope.project; admit sources with scan",
+            "request_id": null,
+            "reused_retained_sources": false,
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpmrnxnhxh/originals"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_create_database",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_create_database_ladybug"
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-pa"
+        },
+        "sources": [
+          "."
+        ]
+      },
+      "expect": "completed",
+      "ms": 164.3,
+      "result": {
+        "data": {
+          "database": "kp-pa.lbdb",
+          "receipt": {
+            "admitted": 109,
+            "changed": 4,
+            "completion": true,
+            "deterministic_enrichment": {
+              "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope",
+              "state": "not_scheduled"
+            },
+            "emitted": 4,
+            "failures": [],
+            "observed_links": 1,
+            "removed": 0,
+            "sources": [
+              {
+                "count": 30,
+                "key": "config.json",
+                "status": "admitted"
+              },
+              {
+                "count": 17,
+                "key": "guide.md",
+                "status": "admitted"
+              },
+              {
+                "count": 33,
+                "key": "lib.rs",
+                "status": "admitted"
+              },
+              {
+                "count": 29,
+                "key": "tool.py",
+                "status": "admitted"
+              }
+            ],
+            "sources_completed": 4,
+            "unchanged": 0
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "scan",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-pa"
+        }
+      },
+      "tool": "scan_ladybug"
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-pb"
+        },
+        "sources": [
+          "."
+        ]
+      },
+      "expect": "completed",
+      "ms": 204.1,
+      "result": {
+        "data": {
+          "database": "kp-pb.lbdb",
+          "receipt": {
+            "admitted": 109,
+            "changed": 4,
+            "completion": true,
+            "deterministic_enrichment": {
+              "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope",
+              "state": "not_scheduled"
+            },
+            "emitted": 4,
+            "failures": [],
+            "observed_links": 1,
+            "removed": 0,
+            "sources": [
+              {
+                "count": 30,
+                "key": "config.json",
+                "status": "admitted"
+              },
+              {
+                "count": 17,
+                "key": "guide.md",
+                "status": "admitted"
+              },
+              {
+                "count": 33,
+                "key": "lib.rs",
+                "status": "admitted"
+              },
+              {
+                "count": 29,
+                "key": "tool.py",
+                "status": "admitted"
+              }
+            ],
+            "sources_completed": 4,
+            "unchanged": 0
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "scan",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-pb"
+        }
+      },
+      "tool": "scan_ladybug"
+    },
+    {
+      "args": {
+        "delta": {
+          "category": "discovery",
+          "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+          "relationships": [
+            {
+              "predicate": "implemented_by",
+              "qualification": "the quoted definition is the named temporal window",
+              "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+              "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "id": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85",
+            "qualification": "defines the window function that temporal retrieval uses",
+            "quote": "def temporal_window(days):"
+          }
+        ],
+        "request_id": "projects-enrich-1",
+        "scope": {
+          "project": "kp-pa"
+        },
+        "target": {
+          "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719",
+          "id": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1"
+        }
+      },
+      "expect": "completed",
+      "ms": 235.1,
+      "note": "IDs are UKC-ID-1 of write-originals under authority kp-pa (computed with conformance/runner ukc_id)",
+      "result": {
+        "data": {
+          "database": "kp-pa.lbdb",
+          "receipt": {
+            "category": "discovery",
+            "deterministic_first": {
+              "outcome": "completed",
+              "receipt": {
+                "access_coverage": 1,
+                "affected": 1,
+                "deferred_positions": 0,
+                "evidence": "recorded native observation; reference-only originals read through the registered locator and verified against the recorded version and observation digest",
+                "failed_positions": 0,
+                "failures": [],
+                "limitations": [],
+                "llm_calls": 0,
+                "no_op": 0,
+                "originals_read": 0,
+                "results": [
+                  {
+                    "id": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+                    "reason": "touch_1",
+                    "status": "complete"
+                  }
+                ],
+                "rule": "native-touch1-v1",
+                "selected": 1
+              }
+            },
+            "deterministic_refresh": {
+              "outcome": "no_op",
+              "receipt": {
+                "access_coverage": 1,
+                "affected": 0,
+                "deferred_positions": 0,
+                "evidence": "recorded native observation; reference-only originals read through the registered locator and verified against the recorded version and observation digest",
+                "failed_positions": 0,
+                "failures": [],
+                "limitations": [],
+                "llm_calls": 0,
+                "no_op": 1,
+                "originals_read": 0,
+                "results": [
+                  {
+                    "id": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+                    "reason": "profile_binding_refreshed",
+                    "status": "unchanged"
+                  }
+                ],
+                "rule": "native-touch1-v1",
+                "selected": 1
+              }
+            },
+            "evidence": [
+              "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+            ],
+            "id": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+            "links": [
+              {
+                "edge_key": "sha256:5cf5e5ce4d42…",
+                "predicate": "derived_from",
+                "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+              },
+              {
+                "edge_key": "sha256:132ba45e225e…",
+                "predicate": "implemented_by",
+                "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+              }
+            ],
+            "operation_id": "projects-enrich-1",
+            "status": "accepted",
+            "touch": 2,
+            "visibility": {
+              "links": "traversable now via neighbors_ladybug",
+              "record": "readable now via get_ladybug (findings)"
+            }
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "enrich",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-pa"
+        }
+      },
+      "tool": "enrich_ladybug"
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-pb"
+        }
+      },
+      "expect": "completed",
+      "ms": 192.4,
+      "note": "project B before",
+      "result": {
+        "data": {
+          "database": "kp-pb.lbdb",
+          "deterministic_enrichment": {
+            "reason": "automatic touch 1 runs on the hosted owner (shared-service) only",
+            "state": "not_hosted"
+          },
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
+          },
+          "status": {
+            "coverage": {
+              "active_positions": 109,
+              "admitted_sources": 4,
+              "original_freshness": {
+                "meaning": "audit reads no originals; verify(ids) checks originals for an explicit bounded set",
+                "status": "not_checked"
+              },
+              "profiles": {
+                "bound_current_input": 0,
+                "bound_previous_input_awaiting_backfill": 0,
+                "meaning": "coverage, not defects: re-deriving profiles is enrich_deterministic, never maintenance",
+                "unassessed_pending_enrichment": 109
+              },
+              "relations": 106,
+              "touch": {
+                "0": 109
+              }
+            },
+            "findings": [],
+            "health": {
+              "by_classification": {
+                "conflict": 0,
+                "missing": 0,
+                "unsupported": 0
+              },
+              "checked_at_unix": 1796874710,
+              "checks": {
+                "edge_endpoint_inactive": 0,
+                "edge_version_stale": 0,
+                "identity_malformed": 0,
+                "identity_mismatch": 0,
+                "identity_rust_recomputed": 0,
+                "legacy_vector_not_unit": 0,
+                "native_missing": 0,
+                "native_version_conflict": 0,
+                "profile_unbound": 0,
+                "profile_vector_not_unit": 0,
+                "profile_without_binding": 0,
+                "receipt_missing": 0,
+                "receipt_version_conflict": 0,
+                "records_decoded": 1,
+                "semantic_space_missing": 0,
+                "touch_record_missing": 0
+              },
+              "elapsed_ms": 99,
+              "mode": "live audit; no writes; no touches consumed",
+              "scope": {
+                "project": "kp-pb"
+              },
+              "status": "healthy"
+            },
+            "mode": "audit",
+            "service": "available"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "status",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-pb"
+        }
+      },
+      "tool": "status_ladybug"
+    },
+    {
+      "args": {
+        "id": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+        "scope": {
+          "project": "kp-pa"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.record.lifecycle.touch == 2",
+          "got": 2,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 73.1,
+      "result": {
+        "data": {
+          "active": true,
+          "database": "kp-pa.lbdb",
+          "record": {
+            "evidence": {
+              "source_sha256": "2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719",
+              "span_sha256": "5a5e0a7a978edb1589f9a40c9ff62c5988fba5912875743cdbf1b8696af31b1f"
+            },
+            "evolution": {
+              "author_sha256": "ef9afe51c3eae1d23f21f31a879eca002df27a75d197b19b0c01559dae777eef",
+              "logical_sha256": "2e343d850e10233f10002f79ef3275f18598f365a62f4802c93e439ae4d4198a",
+              "machine_sha256": "7ffb2be50789e215c7958c72e035947752206aefb257292e36e6f6c6d433ccf9",
+              "profile": "ladybug-logical-v1"
+            },
+            "findings": [
+              {
+                "actor": "local-process",
+                "category": "discovery",
+                "evidence_id": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85",
+                "evidence_quote": "def temporal_window(days):",
+                "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+                "operation_id": "projects-enrich-1",
+                "qualification": "defines the window function that temporal retrieval uses",
+                "structured_delta": {
+                  "relationships": [
+                    {
+                      "predicate": "implemented_by",
+                      "qualification": "the quoted definition is the named temporal window",
+                      "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+                      "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+            "kind": "markdown_event",
+            "lifecycle": {
+              "touch": 2
+            },
+            "location": {
+              "span": [
+                83,
+                124
+              ],
+              "status": "known",
+              "unit": "utf8-byte"
+            },
+            "native": {
+              "observation_id": "ukc:v1:ae232a5e1ced42dbedaa284710c813a9acc65dc5b649a7f6410c0c7f83659b22",
+              "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
+              "storage": "native-typed-v1",
+              "value": null,
+              "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+            },
+            "normalization": "ladybug-universal-v1",
+            "proximity": {
+              "status": "unknown"
+            },
+            "relations": [
+              {
+                "evidence": {
+                  "operation_id": "projects-enrich-1",
+                  "reference_version": "sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb",
+                  "references": {
+                    "operation_id": "projects-enrich-1",
+                    "status": "recorded_in_finding"
+                  },
+                  "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+                },
+                "origin": "accepted-discovery",
+                "predicate": "implemented_by",
+                "qualification": "the quoted definition is the named temporal window",
+                "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+                "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+              },
+              {
+                "evidence": {
+                  "operation_id": "projects-enrich-1",
+                  "reference_version": "sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb",
+                  "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+                },
+                "origin": "accepted-discovery",
+                "predicate": "derived_from",
+                "qualification": "defines the window function that temporal retrieval uses",
+                "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+                "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+              },
+              {
+                "evidence": {
+                  "member_event": 15,
+                  "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719",
+                  "start_event": 13
+                },
+                "origin": "deterministic-enrichment",
+                "predicate": "part_of",
+                "qualification": "derived",
+                "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+                "target": "ukc:v1:a36ba004433b8b139e9c5f5f41bed0fd9d15023ceccb81e38a0711c15b085076"
+              }
+            ],
+            "relations_truncated": false,
+            "schema": "ukc/1",
+            "source": {
+              "authority": "kp-pa",
+              "key": "guide.md",
+              "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+            },
+            "unit_key": "15/event",
+            "values": {
+              "lexical": "Temporal retrieval keeps recorded names.\n",
+              "name": null
+            },
+            "values_status": "recorded"
+          },
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "efd799fb5cce098db9402fb67cbac684",
+            "observed_at": "2026-12-10T03:51:50Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "source_access": {
+            "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original",
+            "mode": "ingest",
+            "read": false
+          },
+          "source_status": "not_checked"
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "get",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-pa"
+        }
+      },
+      "tool": "get_ladybug"
+    },
+    {
+      "args": {
+        "confirm": true,
+        "request_id": "projects-reset-1",
+        "scope": {
+          "project": "kp-pa"
+        },
+        "sources": [
+          "guide.md"
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "data.receipt.retained.accepted_discoveries == 1",
+          "got": 1,
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.retained.other_databases == \"unchanged\"",
+          "got": "unchanged",
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 62.8,
+      "result": {
+        "data": {
+          "database": "kp-pa.lbdb",
+          "receipt": {
+            "after": {
+              "learned_use": 0,
+              "native_observations": 1,
+              "receipts": 1,
+              "records": 17,
+              "relations": 20,
+              "retained_findings": 0
+            },
+            "before": {
+              "learned_use": 0,
+              "native_observations": 1,
+              "receipts": 1,
+              "records": 17,
+              "relations": 20,
+              "retained_findings": 0
+            },
+            "deterministic_enrichment": {
+              "reason": "an explicit reset is not permission to re-enrich the same IDs (LESSONS-LEARNED-AND-APPLIED.md, Automatic Touch 1); call enrich_deterministic_ladybug explicitly",
+              "state": "not_scheduled"
+            },
+            "inbound_relations": {
+              "captured": 0,
+              "restored": 0,
+              "unresolved": []
+            },
+            "next": "enrich_deterministic_ladybug re-derives touch-1 access for the rebuilt positions",
+            "rebuilt": {
+              "failures": [],
+              "observed_links": 1,
+              "records": 17,
+              "sources": 1,
+              "touch": 0,
+              "transaction": "one native transaction: capture, clear, re-admission, links and reattachment"
+            },
+            "relinked_findings": [
+              {
+                "id": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+                "relations": 3,
+                "touch": 2
+              }
+            ],
+            "removed": {
+              "native_observations": 1,
+              "receipts": 1,
+              "records": 17,
+              "relations": 20
+            },
+            "retained": {
+              "accepted_discoveries": 1,
+              "learned_use": "unchanged (resonance is a separate domain; resonance_reset selects it)",
+              "originals": "unchanged (never written)",
+              "other_databases": "unchanged",
+              "remote_sources_not_reset": []
+            },
+            "scope": {
+              "project": "kp-pa"
+            },
+            "sources": [
+              "guide.md"
+            ],
+            "unresolved_findings": []
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "reset_knowledge",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-pa"
+        }
+      },
+      "tool": "reset_knowledge_ladybug"
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-pb"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.status.coverage.active_positions == ${5:data.status.coverage.active_positions}",
+          "got": 109,
+          "ok": true
+        },
+        {
+          "assert": "data.status.coverage.relations == ${5:data.status.coverage.relations}",
+          "got": 106,
+          "ok": true
+        },
+        {
+          "assert": "data.status.coverage.admitted_sources == ${5:data.status.coverage.admitted_sources}",
+          "got": 4,
+          "ok": true
+        },
+        {
+          "assert": "data.status.coverage.touch == ${5:data.status.coverage.touch}",
+          "got": {
+            "0": 109
+          },
+          "ok": true
+        },
+        {
+          "assert": "data.status.coverage.active_positions > 0",
+          "got": 109,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 136.3,
+      "note": "R-4.4: project B record and relation counts equal before and after A's rebuild",
+      "result": {
+        "data": {
+          "database": "kp-pb.lbdb",
+          "deterministic_enrichment": {
+            "reason": "automatic touch 1 runs on the hosted owner (shared-service) only",
+            "state": "not_hosted"
+          },
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
+          },
+          "status": {
+            "coverage": {
+              "active_positions": 109,
+              "admitted_sources": 4,
+              "original_freshness": {
+                "meaning": "audit reads no originals; verify(ids) checks originals for an explicit bounded set",
+                "status": "not_checked"
+              },
+              "profiles": {
+                "bound_current_input": 0,
+                "bound_previous_input_awaiting_backfill": 0,
+                "meaning": "coverage, not defects: re-deriving profiles is enrich_deterministic, never maintenance",
+                "unassessed_pending_enrichment": 109
+              },
+              "relations": 106,
+              "touch": {
+                "0": 109
+              }
+            },
+            "findings": [],
+            "health": {
+              "by_classification": {
+                "conflict": 0,
+                "missing": 0,
+                "unsupported": 0
+              },
+              "checked_at_unix": 1796874711,
+              "checks": {
+                "edge_endpoint_inactive": 0,
+                "edge_version_stale": 0,
+                "identity_malformed": 0,
+                "identity_mismatch": 0,
+                "identity_rust_recomputed": 0,
+                "legacy_vector_not_unit": 0,
+                "native_missing": 0,
+                "native_version_conflict": 0,
+                "profile_unbound": 0,
+                "profile_vector_not_unit": 0,
+                "profile_without_binding": 0,
+                "receipt_missing": 0,
+                "receipt_version_conflict": 0,
+                "records_decoded": 1,
+                "semantic_space_missing": 0,
+                "touch_record_missing": 0
+              },
+              "elapsed_ms": 34,
+              "mode": "live audit; no writes; no touches consumed",
+              "scope": {
+                "project": "kp-pb"
+              },
+              "status": "healthy"
+            },
+            "mode": "audit",
+            "service": "available"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "status",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-pb"
+        }
+      },
+      "tool": "status_ladybug"
+    },
+    {
+      "args": {
+        "id": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+        "scope": {
+          "project": "kp-pa"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.record.lifecycle.touch == 2",
+          "got": 2,
+          "ok": true
+        },
+        {
+          "assert": "data.record.relations ~ \"implemented_by\"",
+          "got": [
+            {
+              "evidence": {
+                "operation_id": "projects-enrich-1",
+                "reference_version": "sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb",
+                "references": {
+                  "operation_id": "projects-enrich-1",
+                  "status": "recorded_in_finding"
+                },
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "origin": "accepted-discovery",
+              "predicate": "implemented_by",
+              "qualification": "the quoted definition is the named temporal window",
+              "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+              "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+            },
+            {
+              "evidence": {
+                "operation_id": "projects-enrich-1",
+                "reference_version": "sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "origin": "accepted-discovery",
+              "predicate": "derived_from",
+              "qualification": "defines the window function that temporal retrieval uses",
+              "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+              "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+            },
+            {
+              "evidence": {
+                "member_event": 15,
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719",
+                "start_event": 13
+              },
+              "origin": "deterministic-enrichment",
+              "predicate": "part_of",
+              "qualification": "derived",
+              "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+              "target": "ukc:v1:a36ba004433b8b139e9c5f5f41bed0fd9d15023ceccb81e38a0711c15b085076"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.record.relations ~ \"ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85\"",
+          "got": [
+            {
+              "evidence": {
+                "operation_id": "projects-enrich-1",
+                "reference_version": "sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb",
+                "references": {
+                  "operation_id": "projects-enrich-1",
+                  "status": "recorded_in_finding"
+                },
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "origin": "accepted-discovery",
+              "predicate": "implemented_by",
+              "qualification": "the quoted definition is the named temporal window",
+              "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+              "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+            },
+            {
+              "evidence": {
+                "operation_id": "projects-enrich-1",
+                "reference_version": "sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "origin": "accepted-discovery",
+              "predicate": "derived_from",
+              "qualification": "defines the window function that temporal retrieval uses",
+              "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+              "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+            },
+            {
+              "evidence": {
+                "member_event": 15,
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719",
+                "start_event": 13
+              },
+              "origin": "deterministic-enrichment",
+              "predicate": "part_of",
+              "qualification": "derived",
+              "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+              "target": "ukc:v1:a36ba004433b8b139e9c5f5f41bed0fd9d15023ceccb81e38a0711c15b085076"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 76.5,
+      "note": "R-4.4: the accepted discovery is still on A after the rebuild",
+      "result": {
+        "data": {
+          "active": true,
+          "database": "kp-pa.lbdb",
+          "record": {
+            "evidence": {
+              "source_sha256": "2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719",
+              "span_sha256": "5a5e0a7a978edb1589f9a40c9ff62c5988fba5912875743cdbf1b8696af31b1f"
+            },
+            "evolution": {
+              "author_sha256": "ef9afe51c3eae1d23f21f31a879eca002df27a75d197b19b0c01559dae777eef",
+              "logical_sha256": "2e343d850e10233f10002f79ef3275f18598f365a62f4802c93e439ae4d4198a",
+              "machine_sha256": "7ffb2be50789e215c7958c72e035947752206aefb257292e36e6f6c6d433ccf9",
+              "profile": "ladybug-logical-v1"
+            },
+            "findings": [
+              {
+                "actor": "local-process",
+                "category": "discovery",
+                "evidence_id": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85",
+                "evidence_quote": "def temporal_window(days):",
+                "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+                "operation_id": "projects-enrich-1",
+                "qualification": "defines the window function that temporal retrieval uses",
+                "structured_delta": {
+                  "relationships": [
+                    {
+                      "predicate": "implemented_by",
+                      "qualification": "the quoted definition is the named temporal window",
+                      "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+                      "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+            "kind": "markdown_event",
+            "lifecycle": {
+              "touch": 2
+            },
+            "location": {
+              "span": [
+                83,
+                124
+              ],
+              "status": "known",
+              "unit": "utf8-byte"
+            },
+            "native": {
+              "observation_id": "ukc:v1:ae232a5e1ced42dbedaa284710c813a9acc65dc5b649a7f6410c0c7f83659b22",
+              "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
+              "storage": "native-typed-v1",
+              "value": null,
+              "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+            },
+            "normalization": "ladybug-universal-v1",
+            "proximity": {
+              "status": "unknown"
+            },
+            "relations": [
+              {
+                "evidence": {
+                  "operation_id": "projects-enrich-1",
+                  "reference_version": "sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb",
+                  "references": {
+                    "operation_id": "projects-enrich-1",
+                    "status": "recorded_in_finding"
+                  },
+                  "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+                },
+                "origin": "accepted-discovery",
+                "predicate": "implemented_by",
+                "qualification": "the quoted definition is the named temporal window",
+                "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+                "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+              },
+              {
+                "evidence": {
+                  "operation_id": "projects-enrich-1",
+                  "reference_version": "sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb",
+                  "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+                },
+                "origin": "accepted-discovery",
+                "predicate": "derived_from",
+                "qualification": "defines the window function that temporal retrieval uses",
+                "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+                "target": "ukc:v1:2e83eb580f44396358368fab5211e48181ccab5c71b0e438ee3d766ae5bb4a85"
+              },
+              {
+                "evidence": {
+                  "member_event": 15,
+                  "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719",
+                  "start_event": 13
+                },
+                "origin": "deterministic-enrichment",
+                "predicate": "part_of",
+                "qualification": "derived",
+                "subject": "ukc:v1:df7840a26408124d853840e132d97add8f95ca7dccd56eb9f7396c4f0fc0f0d1",
+                "target": "ukc:v1:a36ba004433b8b139e9c5f5f41bed0fd9d15023ceccb81e38a0711c15b085076"
+              }
+            ],
+            "relations_truncated": false,
+            "schema": "ukc/1",
+            "source": {
+              "authority": "kp-pa",
+              "key": "guide.md",
+              "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+            },
+            "unit_key": "15/event",
+            "values": {
+              "lexical": "Temporal retrieval keeps recorded names.\n",
+              "name": null
+            },
+            "values_status": "recorded"
+          },
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "27eceb880bd654c2123e7da4cd474d2d",
+            "observed_at": "2026-12-10T03:51:51Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "source_access": {
+            "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original",
+            "mode": "ingest",
+            "read": false
+          },
+          "source_status": "not_checked"
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "get",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-pa"
+        }
+      },
+      "tool": "get_ladybug"
+    },
+    {
+      "args": {
+        "id": "ukc:v1:543ba193e923a6db82e21c7698336507d1cdd6c1b14c2a0f3ab1bf94eda016dd",
+        "scope": {
+          "project": "kp-pb"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.record.lifecycle.touch < 2",
+          "got": 0,
+          "ok": true
+        },
+        {
+          "assert": "data.record.relations !~ \"implemented_by\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 90.0,
+      "note": "B's same unit never received A's discovery",
+      "result": {
+        "data": {
+          "active": true,
+          "database": "kp-pb.lbdb",
+          "record": {
+            "evidence": {
+              "source_sha256": "2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719",
+              "span_sha256": "5a5e0a7a978edb1589f9a40c9ff62c5988fba5912875743cdbf1b8696af31b1f"
+            },
+            "evolution": {
+              "author_sha256": "ef9afe51c3eae1d23f21f31a879eca002df27a75d197b19b0c01559dae777eef",
+              "logical_sha256": "71342b73d0cbfdedc42732ebebdae052672021433eab7675d1601ab6cbbdca06",
+              "machine_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+              "profile": "ladybug-logical-v1"
+            },
+            "findings": [],
+            "id": "ukc:v1:543ba193e923a6db82e21c7698336507d1cdd6c1b14c2a0f3ab1bf94eda016dd",
+            "kind": "markdown_event",
+            "lifecycle": {
+              "touch": 0
+            },
+            "location": {
+              "span": [
+                83,
+                124
+              ],
+              "status": "known",
+              "unit": "utf8-byte"
+            },
+            "native": {
+              "observation_id": "ukc:v1:5f51f41fbe52efd84919b756df14668b6529febc32da4c368952f8fe33ac0d42",
+              "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
+              "storage": "native-typed-v1",
+              "value": null,
+              "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+            },
+            "normalization": "ladybug-universal-v1",
+            "proximity": {
+              "status": "unknown"
+            },
+            "relations": [],
+            "relations_truncated": false,
+            "schema": "ukc/1",
+            "source": {
+              "authority": "kp-pb",
+              "key": "guide.md",
+              "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+            },
+            "unit_key": "15/event",
+            "values": {
+              "lexical": "Temporal retrieval keeps recorded names.\n",
+              "name": null
+            },
+            "values_status": "recorded"
+          },
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "12e650ebce49c7b7603a849f4f532fd9",
+            "observed_at": "2026-12-10T03:51:51Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "source_access": {
+            "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original",
+            "mode": "ingest",
+            "read": false
+          },
+          "source_status": "not_checked"
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "get",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-pb"
+        }
+      },
+      "tool": "get_ladybug"
+    }
+  ],
+  "client": {
+    "elicitation_capability": true,
+    "owner": "stdio",
+    "protocol_version": "2025-11-25"
+  },
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_deterministic_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "import_okf_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_delete_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "rescan_ladybug",
+    "reset_all_ladybug",
+    "reset_enrichment_ladybug",
+    "reset_knowledge_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "scan_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
+    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-projects/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}
