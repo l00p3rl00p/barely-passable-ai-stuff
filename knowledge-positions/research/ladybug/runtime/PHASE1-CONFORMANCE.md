@@ -74,7 +74,7 @@ evidence, it is not MET. The SDF has not changed since 71a0386.
 
 | ID | Requirement (brief) | Status | Evidence | Gap |
 |---|---|---|---|---|
-| Req-11/40 | A language-neutral runner with shared fixtures under `conformance/` (Req:11, :40) | PARTIAL | shared runner, adapter and fixtures under `conformance/` (runner/, targets/ladybug-rust.json, fixtures/fox, woburn, unicode-link); report `conformance/reports/ladybug-rust/2026-12-09-f694b47.json`: 270 checks, 0 failed; clause table in `conformance/runner/README.md` | Vector values and encoder outputs are not exposed over MCP, so they are not compared; expectations other than IDs were captured from this target; no second target has run the fixtures |
+| Req-11/40 | A language-neutral runner with shared fixtures under `conformance/` (Req:11, :40) | PARTIAL | shared runner, adapter and fixtures under `conformance/` (runner/, targets/ladybug-rust.json, fixtures/fox, woburn, unicode-link); report `conformance/reports/ladybug-rust/2026-12-09-f694b47.json`: 0 failed of 270 checks, of which 153 are independent recomputations (IDs, versions, resolved bytes, blobs), 22 consistency-only, 15 drift-only (captured from this kit), 53 target self-reports, 27 outcomes; clause table in `conformance/runner/README.md` | Vector values and encoder outputs are not exposed over MCP, so they are not compared; expectations other than IDs were captured from this target; no second target has run the fixtures |
 | Req-60/62 | Malformed and oversized input bounded; touch 3 freeze; reads use no budget; separate supplied-edge and Start/End fixtures (Req:60-62) | PARTIAL | deep JSON bounded (lifecycle); invalid UTF-8 refused (tools#73-77); freeze (tools#33); reads leave touches unchanged (write#33, read#25, tools-a2a#0-16) | Separate supplied-edge and ungrouped Start/End fixtures not stamped |
 | Req-66/73 | Evolution: repeat with no duplicates; touch-1 idempotent; touch 2/3; affected-only on change; real native failure (Req:68-73) | PARTIAL | scan no_op (write#8); tools#23-33, #36; rollback (`reset::tests::rebuild_rolls_back_in_full`) | Concurrency with background work and machine-only no self-wake not asserted |
 | Req-75/84 | Deterministic and maintenance: A/B navigable enrichment, graph health, status before/after (Req:77-84) | PARTIAL | status before and after a change (write#60-63); audit and authorized apply (write#18-19, ranked#7); GA1 health (tools#86) | Two-source A/B case not run; `maintain::tests` ignored |
@@ -193,3 +193,30 @@ no existing spec text there was edited.
 
 - BLOCKED: SDF-INSTALL-01.
 - Phase 1 is still **not established**.
+
+## Update 2026-12-09 (watchdog #29)
+
+- **Req-11/40 stays PARTIAL.** The table body already showed PARTIAL; BLOCKED appears only in the
+  change-log history above. The evidence cell now splits the 270 checks by class: 153
+  independent, 22 consistency, 15 drift, 53 target self-report, 27 outcome. The report was
+  regenerated with a `class` on every check (still 0 failed).
+- **UKC-16 stays MET.** The requirement (requirements.md:29) asks for:
+  - the recognised existing location facts and any justified relationships appended to the same
+    ID by a declared location-aware parser or evidence-grounded enricher;
+  - the original text not rewritten;
+  - no duplication on repeat.
+
+  It does not require typed location fields ("a native location parser *may* capture the same
+  fields"). The recorded run does all of this, with the facts as evidence-quoted explanation text.
+  If typed fields are wanted, that is a stricter reading for the user to choose.
+
+### Totals (recounted from the matrix rows above the first Totals heading)
+
+| Status | Rows |
+|---|---|
+| MET | 14 |
+| PARTIAL | 48 |
+| NOT MET | 5 |
+| BLOCKED | 1 |
+| N/A | 1 |
+| **Total** | **69** |
