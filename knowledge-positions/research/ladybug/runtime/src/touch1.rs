@@ -86,7 +86,10 @@ fn run(job: Job) {
         calls += 1;
         let r = { let _w = writer(); crate::enrich::enrich_deterministic(&job.db, &args) };
         match r {
-            Err(f) => { failures.push(json!({"code": f.code, "message": f.message})); break "failed" }
+            // An unacknowledged batch commit is reported as unknown, not failed, and the worker
+            // does not replay it; the next trigger (or an explicit enrich_deterministic) reselects
+            // whatever is still pending, which is a no-op for a batch that did apply.
+            Err(f) => { failures.push(json!({"code": f.code, "message": f.message})); break if f.outcome == "unknown" { "unknown" } else { "failed" } }
             Ok((outcome, d)) => {
                 let rc = &d["receipt"];
                 let progress = rc["affected"].as_u64().unwrap_or(0) + rc["no_op"].as_u64().unwrap_or(0);

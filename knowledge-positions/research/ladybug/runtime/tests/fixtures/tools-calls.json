@@ -801,7 +801,7 @@
     "data.receipt.relinked_findings.0.id == \"ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c\"",
     "data.receipt.retained.accepted_discoveries == 1",
     "data.receipt.rebuilt.touch == 0",
-    "data.receipt.after.records > 0",
+    "data.receipt.rebuilt.records > 0",
     "len(data.receipt.inbound_relations.unresolved) == 0",
     "data.receipt.retained.originals ~ \"unchanged\"",
     "data.receipt.inbound_relations.restored >= 1"
@@ -945,9 +945,9 @@
    },
    "expect": "completed",
    "assert": [
-    "data.receipt.after.records == 0",
-    "data.receipt.after.receipts == 0",
-    "data.receipt.after.retained_findings >= 1",
+    "data.receipt.cleared.records > 0",
+    "data.receipt.cleared.receipts > 0",
+    "data.receipt.retained.durable_findings >= 1",
     "data.receipt.retained.originals ~ \"unchanged\""
    ],
    "note": "M6: projections cleared; originals, learned use and retained discoveries kept"

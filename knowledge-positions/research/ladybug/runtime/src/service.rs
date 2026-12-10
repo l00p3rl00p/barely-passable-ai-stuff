@@ -132,11 +132,27 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
     })
 }
 
+/// Why an owner POST produced no usable answer, and whether the owner may have run it.
+/// `dispatched == false` only when the request provably never reached the owner's handler: the
+/// connection was never established (refused, unresolvable, connect timeout), the local token
+/// could not be read, or the owner's admission gate refused it (401/409/503, answered before any
+/// tool runs). Every other failure (a reset or timeout after the request was sent, a lost or
+/// unreadable answer, any other HTTP status) leaves the outcome unknown (native-ingestion.md:48,
+/// docs/operational-mcp-template.md:78 "A lost reply is unknown, not a failure known to have no effect").
+pub struct PostError { pub reason: String, pub dispatched: bool }
+
+fn not_sent(e: &ureq::Error) -> bool {
+    use ureq::Error as E;
+    use ureq::Timeout as T;
+    matches!(e, E::ConnectionFailed | E::HostNotFound | E::Timeout(T::Connect) | E::Timeout(T::Resolve))
+        || matches!(e, E::Io(io) if matches!(io.kind(), std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::AddrNotAvailable))
+}
+
 /// One JSON-RPC message POSTed to a loopback owner with its token, the database binding and the
 /// protocol headers (shared by the stdio proxy and cross-database routing). Any failure to reach
-/// the owner or a non-success HTTP status is Err(reason).
-pub fn owner_post(agent: &ureq::Agent, url: &str, db: &std::path::Path, binding: &str, msg: &J, line: &str, version: Option<&str>) -> Result<ureq::http::Response<ureq::Body>, String> {
-    token(db, false).and_then(|token| {
+/// the owner or a non-success HTTP status is Err, classified by whether the owner may have run it.
+pub fn owner_post(agent: &ureq::Agent, url: &str, db: &std::path::Path, binding: &str, msg: &J, line: &str, version: Option<&str>) -> Result<ureq::http::Response<ureq::Body>, PostError> {
+    token(db, false).map_err(|reason| PostError { reason, dispatched: false }).and_then(|token| {
         let mut req = agent.post(url)
             .header("Authorization", &format!("Bearer {token}")).header("X-JITK-Database-Binding", binding)
             .header("Content-Type", "application/json").header("Accept", "application/json, text/event-stream");
@@ -161,8 +177,11 @@ pub fn owner_post(agent: &ureq::Agent, url: &str, db: &std::path::Path, binding:
         }
         match req.send(line) {
             Ok(r) if r.status().is_success() => Ok(r),
-            Ok(r) => Err(format!("HTTP {}", r.status().as_u16())),
-            Err(_) => Err("not listening".into()),
+            // The admission gate's own refusals happen before any handler runs.
+            Ok(r) if matches!(r.status().as_u16(), 401 | 409 | 503) => Err(PostError { reason: format!("HTTP {}", r.status().as_u16()), dispatched: false }),
+            Ok(r) => Err(PostError { reason: format!("HTTP {}", r.status().as_u16()), dispatched: true }),
+            Err(e) if not_sent(&e) => Err(PostError { reason: format!("not listening ({e})"), dispatched: false }),
+            Err(e) => Err(PostError { reason: format!("connection lost after the request was sent ({e})"), dispatched: true }),
         }
     })
 }
@@ -201,8 +220,11 @@ pub fn forward(db: &std::path::Path, port: u16, name: &str, args: &J) -> Result<
     let msg = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}});
     let line = msg.to_string();
     let r = owner_post(&agent, &format!("http://127.0.0.1:{port}/mcp"), db, &binding, &msg, &line, Some(rmcp::model::ProtocolVersion::V_2025_06_18.as_str()))
-        // Refused before dispatch (not listening, 401/409/503): nothing ran on the owner.
-        .map_err(|why| ("database_busy", format!("the owner holding this database did not accept the routed call ({why}); retry shortly"), false))?;
+        // Refused before dispatch (not listening, 401/409/503): nothing ran on the owner. Anything
+        // after the request was sent is an unknown outcome: never reported as "nothing ran".
+        .map_err(|e| if e.dispatched {
+            ("unknown_outcome", format!("the routed call reached the owner but no answer came back ({}); the call may have run there; inspect status before retry", e.reason), true)
+        } else { ("database_busy", format!("the owner holding this database did not accept the routed call ({}); retry shortly", e.reason), false) })?;
     let body = r.into_body().into_with_config().limit(u64::MAX).read_to_string()
         .map_err(|e| ("unknown_outcome", format!("the owner's answer was lost ({e}); the call may have run there; inspect status before retry"), true))?;
     let reply: J = serde_json::from_str(&body).map_err(|_| ("unknown_outcome", "the owner's answer was unreadable; inspect status before retry".to_string(), true))?;
@@ -234,17 +256,26 @@ pub fn proxy(port: u16, db: &std::path::Path, binding: String) -> std::io::Resul
         let id = msg.get("id").cloned();
         // Any failure to reach the owner (no token yet, not listening, refused) is "temporarily unavailable".
         let sent = owner_post(&agent, &url, db, &binding, &msg, &line, version.as_deref());
+        // A request the owner may have run but whose answer was lost is never reported as
+        // "unavailable, retry": that would invite a blind replay of a write (native-ingestion.md:48).
+        let lost = |id: Option<J>, why: &str| id.map(|id| json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32000,
+            "message": format!("unknown_outcome: the request reached the JITK owner on 127.0.0.1:{port} but its answer was lost ({why}); it may have run. Do not replay it blindly: inspect status (status_ladybug) first, then repeat it; a repeat of an applied write is a no-op"),
+            "data": {"code": "unknown_outcome", "dispatched": true, "automatic_retry": false}}}).to_string());
         let reply = match sent {
             Ok(r) if r.status() == 202 => None,
             Ok(r) => {
                 let sse = r.body().mime_type() == Some("text/event-stream");
-                r.into_body().into_with_config().limit(u64::MAX).read_to_string().ok().map(|b| if sse {
-                    // rmcp falls back to SSE only if a handler emits mid-call messages; forward each event's data.
-                    b.lines().filter_map(|l| l.strip_prefix("data:")).map(str::trim).filter(|d| !d.is_empty()).collect::<Vec<_>>().join("\n")
-                } else { b })
+                match r.into_body().into_with_config().limit(u64::MAX).read_to_string() {
+                    Ok(b) => Some(if sse {
+                        // rmcp falls back to SSE only if a handler emits mid-call messages; forward each event's data.
+                        b.lines().filter_map(|l| l.strip_prefix("data:")).map(str::trim).filter(|d| !d.is_empty()).collect::<Vec<_>>().join("\n")
+                    } else { b }),
+                    Err(e) => lost(id.clone(), &e.to_string()),
+                }
             }
-            Err(why) => id.map(|id| json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32000,
-                "message": format!("JITK owner temporarily unavailable on 127.0.0.1:{port} ({why}); retry shortly")}}).to_string()),
+            Err(e) if e.dispatched => lost(id.clone(), &e.reason),
+            Err(e) => id.map(|id| json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32000,
+                "message": format!("JITK owner temporarily unavailable on 127.0.0.1:{port} ({}); nothing was sent to it; retry shortly", e.reason)}}).to_string()),
         };
         if msg["method"] == "initialize" {
             if let Some(v) = reply.as_deref().and_then(|r| serde_json::from_str::<J>(r).ok()).and_then(|r| r["result"]["protocolVersion"].as_str().map(str::to_string)) { version = Some(v) }

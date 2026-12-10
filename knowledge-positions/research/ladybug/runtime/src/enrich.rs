@@ -360,7 +360,7 @@ fn write(db: &Db, deltas: &[Delta], model_space: &Option<String>) -> Result<Hash
     let changed = |d: &Delta| d.touch == 0 && (edged.contains_key(&d.id) || d.vec.is_some());
     run("touch_1", rows_of(&|d| changed(d)), "AND n.touch = 0 SET n.record = row.rec, n.touch = 1, n.deterministicAssessment = $rule", vec![("rule", s(RULE))])?;
     run("no_useful_delta", rows_of(&|d| d.touch == 0 && !changed(d)), "AND n.touch = 0 SET n.deterministicAssessment = $rule", vec![("rule", s(RULE))])?;
-    tx.commit().map_err(|e| native(format!("commit: {e}")))?;
+    tx.commit().map_err(|e| crate::ops::write_fault("commit", e))?;
     Ok(edged)
 }
 

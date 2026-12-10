@@ -71,11 +71,18 @@ db=$(fresh f3storage); if ! "$py" "$wt/$rel/tests/f3_storage.py" "$scratch/legac
 jq --arg l "$(git -C "$repo" rev-parse $legacy_sha)" '.legacy_commit = $l' "$out/f3-reference-storage.json" > "$out/f3.tmp" && mv "$out/f3.tmp" "$out/f3-reference-storage.json"; stamp "$out/f3-reference-storage.json" "$db"; check_steps "$out/f3-reference-storage.json"
 db=$(fresh mcp01); if ! "$py" "$wt/$rel/tests/mcp01_protocol.py" "$bin" "$db" "$out/mcp01-protocol-wire.json"; then echo "EXPECTATION MISMATCH in mcp01-protocol-wire.json" >&2; mismatches=$((mismatches + 1)); fi
 stamp "$out/mcp01-protocol-wire.json" "$db"; check_steps "$out/mcp01-protocol-wire.json"
-for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count imported projects extractor faultenv resources paging ukc09-investigation ukc15-roundtrip ukc16-woburn honest retrieval encoder walk reference remote-maint; do
+for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count imported projects extractor faultenv resources paging ukc09-investigation ukc15-roundtrip ukc16-woburn honest retrieval encoder walk reference reference-observation remote-maint; do
   db=$(fresh "$name"); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/$name-calls.json" "$db" "$out/$name-wire.json" -- "$bin" mcp || true  # expected refusals (e.g. unknown id) count as failed calls; content is the evidence
   stamp "$out/$name-wire.json" "$db"
   check "$out/$name-wire.json"
 done
+# native-ingestion.md:32: the reference-mode observation served from storage (reference-observation-wire.json)
+# compared by digest with an independent run of the same extractor over the re-read original
+# (cargo test reference_observation_digest, same commit and target). Each check is served-vs-truth.
+rm -f "$out/reference-observation-digest.json"
+(cd "$wt/$rel" && JITK_ROBS_WIRE="$out/reference-observation-wire.json" JITK_ROBS_OUT="$out/reference-observation-digest.json" CARGO_TARGET_DIR="$tgt" \
+  cargo test --release -q reference_observation_digest -- --ignored >/dev/null 2>&1) || echo "reference_observation_digest test failed" >&2
+stamp "$out/reference-observation-digest.json" "$(fresh robsdigest)"; check_steps "$out/reference-observation-digest.json"
 # SDF-ID-01: the identity the runtime serves, checked against the repository at the stamped commit
 # (computed here from git and the files, independently of the runtime).
 kp="$wt/${rel%/research/ladybug/runtime}"
@@ -115,6 +122,20 @@ db=$(fresh faults); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/f
 stamp "$out/faults-wire.json" "$db"
 jq --arg f "$(shasum -a 256 "$fbin" | cut -d' ' -f1)" '.provenance.fault_injection_binary_sha256 = $f | .provenance.build = "cargo build --release --features fault-injection"' "$out/faults-wire.json" > "$out/faults-wire.json.tmp" && mv "$out/faults-wire.json.tmp" "$out/faults-wire.json"
 check "$out/faults-wire.json"
+# native-ingestion.md:48, uncertain outcomes, one case per write path class (fault-injection build):
+#   local: an acknowledged COMMIT whose acknowledgement is lost (JITK_LADYBUG_FAULT=commit_ack);
+#   owner-routed and remote (stdio proxy): the owner holding the database dies right after its
+#   acknowledged COMMIT (abort_after_commit), a real dropped connection (cargo test fault_wire).
+db=$(fresh uncertain); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/faults-uncertain-calls.json" "$db" "$out/faults-uncertain-wire.json" -- "$fbin" mcp || true
+stamp "$out/faults-uncertain-wire.json" "$db"
+jq --arg f "$(shasum -a 256 "$fbin" | cut -d' ' -f1)" '.provenance.fault_injection_binary_sha256 = $f | .provenance.build = "cargo build --release --features fault-injection"' "$out/faults-uncertain-wire.json" > "$out/faults-uncertain-wire.json.tmp" && mv "$out/faults-uncertain-wire.json.tmp" "$out/faults-uncertain-wire.json"
+check "$out/faults-uncertain-wire.json"
+rm -f "$out/faults-uncertain-routed-remote.json"
+(cd "$wt/$rel" && JITK_FAULT_BIN="$fbin" JITK_RELEASE_BIN="$bin" JITK_FAULT_OUT="$out/faults-uncertain-routed-remote.json" CARGO_TARGET_DIR="$tgt" \
+  cargo test --release -q fault_wire -- --ignored >/dev/null 2>&1) || echo "fault_wire test failed" >&2
+stamp "$out/faults-uncertain-routed-remote.json" "$(fresh uncertainrr)"
+jq --arg f "$(shasum -a 256 "$fbin" | cut -d' ' -f1)" '.provenance.fault_injection_binary_sha256 = $f' "$out/faults-uncertain-routed-remote.json" > "$out/faults-uncertain-routed-remote.json.tmp" && mv "$out/faults-uncertain-routed-remote.json.tmp" "$out/faults-uncertain-routed-remote.json"
+check_steps "$out/faults-uncertain-routed-remote.json"
 # Unit tests of the same commit, built into the same target, as a stamped receipt (names and results).
 # The model env (JITK_LADYBUG_MODEL_PATH/_DIGEST) comes from the caller; admit_local_fixtures runs
 # into a fresh disposable dir.

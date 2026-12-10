@@ -415,7 +415,7 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
     if !nothing {
         let tx = db.begin().map_err(native)?;
         write(&tx, &new_remotes, &new_obs, &new_units, &new_edges)?;
-        tx.commit().map_err(native)?;
+        tx.commit().map_err(|e| crate::ops::write_fault("commit", e))?;
     }
 
     let admitted: Vec<&str> = new_units.iter().map(|u| u.id.as_str()).collect();

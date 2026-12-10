@@ -4,8 +4,9 @@
 //! unless owner-approved, no redirects, exact framing, JITK_LADYBUG_REMOTE_MAX_BYTES cap), the
 //! source is registered as JConfig `remote:<key>` = {url, mode} (the registration resolve,
 //! ranked, verify, enrich and list_sources already read), and admitted by the same writer as
-//! local sources (`admit::admit_one`): ingest mode stores the native observation and text,
-//! reference mode stores only the external reference and stable observation digest.
+//! local sources (`admit::admit_one`): both modes store the complete native observation once
+//! (native-ingestion.md:32); reference mode also records the external locator and stable
+//! observation digest, and resolve reads the verified original.
 //! An existing source never silently changes mode (capabilities remote_sources.mode_change).
 use lbug::Value;
 use serde_json::{json, Map, Value as J};
@@ -47,11 +48,14 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
                 .map_err(|e| fault("native_error", e))?;
         }
         let reference = if mode == "reference" { Some(url.as_str()) } else { None };
-        let mut r = crate::admit::admit_one(db, &key, &raw, reference).unwrap_or_else(|e| json!({"key": key, "status": "failed", "error": e}));
+        let mut r = crate::admit::admit_one(db, &key, &raw, reference).unwrap_or_else(|e| crate::admit::error_row(&key, e));
         r["url"] = json!(url); r["mode"] = json!(mode);
         rows.push(r);
     }
-    let failures: Vec<J> = rows.iter().filter(|r| r["status"] == "failed").cloned().collect();
+    // A remote source whose admission commit was not acknowledged is "unknown" (the fetch is a
+    // read and happens before any write, so a fetch failure is a known failure with no effect).
+    let unknown = rows.iter().any(|r| r["status"] == "unknown");
+    let failures: Vec<J> = rows.iter().filter(|r| r["status"] == "failed" || r["status"] == "unknown").cloned().collect();
     let logins: Vec<J> = rows.iter().filter(|r| r["status"] == "login_required").map(|r| r["login"].clone()).collect();
     let admitted: i64 = rows.iter().filter(|r| r["status"] == "admitted").map(|r| r["count"].as_i64().unwrap_or(0)).sum();
     let emitted = rows.iter().filter(|r| r["status"] == "admitted").count();
@@ -65,7 +69,7 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     let retired = crate::admit::retired_notes(&rows);
     if !retired.is_empty() { receipt.insert("unresolved_findings".into(), json!(retired)); }
     if !logins.is_empty() { receipt.insert("login_required".into(), json!(logins)); receipt.insert("completion".into(), json!(false)); }
-    let outcome = if !failures.is_empty() { if emitted > 0 { "partial" } else { "failed" } } else if !retired.is_empty() { "partial" } else if !logins.is_empty() { if rows.len() > logins.len() { "partial" } else { "blocked" } } else if admitted == 0 { "no_op" } else { "completed" };
+    let outcome = if unknown { "unknown" } else if !failures.is_empty() { if emitted > 0 { "partial" } else { "failed" } } else if !retired.is_empty() { "partial" } else if !logins.is_empty() { if rows.len() > logins.len() { "partial" } else { "blocked" } } else if admitted == 0 { "no_op" } else { "completed" };
     let code = if failures.iter().all(|f| f["error"].as_str().is_some_and(|e| e.contains("changes mode"))) { "duplicate_conflict" } else { "source_inaccessible" };
     if outcome == "failed" { return Err(fault(code, failures.iter().filter_map(|f| f["error"].as_str()).collect::<Vec<_>>().join("; "))) }
     Ok((outcome, json!({"receipt": receipt})))

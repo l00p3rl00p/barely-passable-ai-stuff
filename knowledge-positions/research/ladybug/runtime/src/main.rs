@@ -33,6 +33,8 @@ mod values;
 mod workspace;
 #[cfg(test)]
 mod testdb;
+#[cfg(test)]
+mod fault_wire;
 
 use std::path::PathBuf;
 

@@ -187,11 +187,14 @@ pub fn reinforce(db: &Db, a: &J) -> Done {
         return Err(fault("invalid_input", "retrieval_id is not a valid receipt from a successful resolve of this id's current version; a result obtained only through resonance is not eligible"));
     }
     let day = iso_date(today());
+    // The day's count is read before the write; the acknowledged CREATE adds exactly one, so the
+    // receipt needs no read-back after the native acknowledgement (native-ingestion.md:48).
+    let prior = count(db, id, cue, &day)?;
     let tx = db.begin().map_err(native)?;
     tx.q("CREATE (u:JUse {id:$k,item:$i,cue:$c,day:$d})", vec![("k", s(&key)), ("i", s(id)), ("c", s(cue)), ("d", s(&day))])
         .map_err(|e| if e.to_lowercase().contains("read-only") || e.to_lowercase().contains("read only") { fault("read_only", format!("resonance_reinforce requires a writable database: {e}")) } else { native(e) })?;
-    tx.commit().map_err(native)?;
-    let n = count(db, id, cue, &day)?;
+    tx.commit().map_err(|e| crate::ops::write_fault("commit", e))?;
+    let n = prior + 1;
     Ok(("completed", json!({"receipt": {"id": id, "date": day, "cue": cue, "count": n, "status": "recorded"}})))
 }
 

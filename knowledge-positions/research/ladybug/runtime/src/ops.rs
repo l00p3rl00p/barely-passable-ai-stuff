@@ -371,3 +371,11 @@ pub fn injected(step: &str) -> Result<(), String> {
 #[cfg(not(feature = "fault-injection"))]
 #[inline(always)]
 pub fn injected(_step: &str) -> Result<(), String> { Ok(()) }
+
+/// Map a native write error to its Fault: an unacknowledged commit (crate::db::UNKNOWN_OUTCOME)
+/// is outcome `unknown` with code `unknown_outcome` (mcp-operations.md:75); any other error is
+/// the ordinary `native_failure` with `context` prefixed.
+pub fn write_fault(context: &str, e: String) -> Fault {
+    if crate::db::is_uncertain(&e) { Fault { code: "unknown_outcome", message: format!("{context}: {e}"), outcome: "unknown" } }
+    else { fault("native_failure", if context.is_empty() { e } else { format!("{context}: {e}") }) }
+}

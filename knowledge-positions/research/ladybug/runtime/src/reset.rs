@@ -58,11 +58,6 @@ fn cleared(db: &Db) -> Result<Vec<String>, Fault> {
         .into_iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
 }
 
-fn set_cleared(db: &Db, keys: &[String]) -> Result<(), Fault> {
-    let v = value_list(encode(&json!(keys), None));
-    db.q("MERGE (n:JConfig {id:$id}) SET n.value=$v", vec![("id", s(CLEARED)), ("v", v)]).map_err(native)?;
-    Ok(())
-}
 
 /// Admitted source keys (admission receipts plus sources cleared by reset_all and not yet
 /// rebuilt), split into local and remote.
@@ -305,28 +300,31 @@ pub fn reset_knowledge(db: &Db, a: &J) -> Done {
     // re-admit, link and reattach. Any failure rolls all of it back (watchdog #19).
     let edges_in = std::cell::RefCell::new(vec![]);
     let out = std::cell::RefCell::new(None);
+    // Sources rebuilt here are no longer pending from a reset_all. The pending list is written in
+    // the same transaction (no write after the native acknowledgement, native-ingestion.md:48).
+    let was_cleared = cleared(db)?;
+    let pending: Vec<String> = was_cleared.iter().filter(|k| !keys.contains(k)).cloned().collect();
     let mut pre = |q: Q| -> Result<J, String> { let n = retain(q, &keys)?; *edges_in.borrow_mut() = boundary(q, &keys)?; clear(q, &keys)?; Ok(json!(n)) };
     let mut post = |q: Q| -> Result<J, String> {
         // After the clear and re-admission, inside the one transaction (R-6.1 evidence point).
         crate::ops::injected("rebuild_after_clear")?;
         let r = relink(q)?;
         let b = restore_boundary(q, std::mem::take(&mut *edges_in.borrow_mut()))?;
+        if pending != was_cleared { q("MERGE (n:JConfig {id:$id}) SET n.value=$v", vec![("id", s(CLEARED)), ("v", value_list(encode(&json!(pending), None)))])?; }
         *out.borrow_mut() = Some((r, b));
         Ok(J::Null)
     };
     let (retained, scan, _) = if keys.is_empty() { (json!(0), json!({"sources_completed": 0, "admitted": 0, "failures": []}), J::Null) } else {
-        crate::admit::rebuild(db, root.as_deref(), &originals, &mut pre, &mut post).map_err(|e| fault("native_failure", format!("reset_knowledge rolled back in full; nothing changed: {e}")))?
+        // An unacknowledged COMMIT is not "rolled back": its outcome is unknown (crate::db::Tx::commit).
+        crate::admit::rebuild(db, root.as_deref(), &originals, &mut pre, &mut post).map_err(|e| if crate::db::is_uncertain(&e) { crate::ops::write_fault("reset_knowledge", e) }
+            else { fault("native_failure", format!("reset_knowledge rolled back in full; nothing changed: {e}")) })?
     };
     let ((relinked, unresolved), inbound) = out.into_inner().unwrap_or(((vec![], vec![]), json!({"captured": 0, "restored": 0, "unresolved": []})));
-    // Sources rebuilt here are no longer pending from a reset_all.
-    let pending: Vec<String> = cleared(db)?.into_iter().filter(|k| !keys.contains(k)).collect();
-    set_cleared(db, &pending)?;
     let scan = json!({"receipt": scan});
-    let after = counts(db, Some(&keys))?;
     let failures = scan["receipt"]["failures"].as_array().cloned().unwrap_or_default();
     let lost_inbound = inbound["unresolved"].as_array().is_some_and(|x| !x.is_empty());
     let outcome = if !failures.is_empty() || !unresolved.is_empty() || lost_inbound { "partial" } else { "completed" };
-    Ok((outcome, json!({"receipt": {"scope": a["scope"], "sources": keys, "before": before, "after": after,
+    Ok((outcome, json!({"receipt": {"scope": a["scope"], "sources": keys, "before": before,
         "removed": {"records": before["records"], "relations": before["relations"], "native_observations": before["native_observations"], "receipts": before["receipts"]},
         "rebuilt": {"sources": scan["receipt"]["sources_completed"], "records": scan["receipt"]["admitted"], "observed_links": scan["receipt"]["observed_links"], "failures": failures, "touch": 0,
             "transaction": scan["receipt"]["transaction"]},
@@ -381,7 +379,7 @@ pub fn reset_enrichment(db: &Db, a: &J) -> Done {
     }
     p.push(("z", Value::Null(T::String)));
     tx.q(&format!("MATCH (n:JItem) WHERE n.touch <= 1{sel} SET n.deterministicAssessment=$z, n.vec=NULL, n.ngramVec=NULL, n.semanticVec=NULL, n.candidateInput=$z, n.semanticSpace=$z"), p).map_err(native)?;
-    tx.commit().map_err(native)?;
+    tx.commit().map_err(|e| crate::ops::write_fault("commit", e))?;
     Ok(("completed", json!({"receipt": {"scope": a["scope"], "ids": ids,
         "removed_derived_state": {"records": before_derived, "touch1_records_returned_to_touch0": t1.len(), "deterministic_relations": det_edges,
             "fields": ["deterministicAssessment", "vec", "ngramVec", "semanticVec", "candidateInput", "semanticSpace", "touch-1 record extension"]},
@@ -406,19 +404,26 @@ pub fn reset_all(db: &Db, a: &J) -> Done {
     // Proof that every original can be re-read (bytes discarded): reset_knowledge re-reads them.
     originals(db, &local)?;
     let before = counts(db, None)?;
+    // What the clear removes, read before the transaction (the writer lock is held, so nothing
+    // else writes in between): the selected sources' records, every relation touching them
+    // (DETACH DELETE), observations and receipts. Nothing is re-counted after the native
+    // acknowledgement (native-ingestion.md:48); status_ladybug reports the resulting counts.
+    let cleared_counts = {
+        let one = |q: &str| -> Result<i64, Fault> { Ok(db.q(q, vec![("k", str_list(&local))]).map_err(native)?.first().and_then(|r| r[0].as_i64()).unwrap_or(0)) };
+        json!({"sources": local.len(), "records": one("MATCH (n:JItem) WHERE n.sourceKey IN $k RETURN count(n)")?,
+            "relations": one("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.sourceKey IN $k OR b.sourceKey IN $k RETURN count(e)")?,
+            "native_observations": one("MATCH (n:JNative) WHERE n.sourceKey IN $k RETURN count(n)")?,
+            "receipts": one("MATCH (n:JReceipt) WHERE n.sourceKey IN $k RETURN count(n)")?})
+    };
     // One native transaction: retain accepted discoveries, register the cleared sources, clear.
     let tx = db.begin().map_err(native)?;
     let q = |query: &str, p: Vec<(&str, Value)>| tx.q(query, p);
     let retained = retain(&q, &local).map_err(native)?;
     q("MERGE (n:JConfig {id:$id}) SET n.value=$v", vec![("id", s(CLEARED)), ("v", value_list(encode(&json!(local), None)))]).map_err(native)?;
     clear(&q, &local).map_err(native)?;
-    tx.commit().map_err(native)?;
-    let after = counts(db, None)?;
-    Ok(("completed", json!({"receipt": {"scope": a["scope"], "before": before, "after": after,
-        "cleared": {"sources": local.len(), "records": before["records"].as_i64().unwrap_or(0) - after["records"].as_i64().unwrap_or(0),
-            "relations": before["relations"].as_i64().unwrap_or(0) - after["relations"].as_i64().unwrap_or(0),
-            "native_observations": before["native_observations"].as_i64().unwrap_or(0) - after["native_observations"].as_i64().unwrap_or(0),
-            "receipts": before["receipts"].as_i64().unwrap_or(0) - after["receipts"].as_i64().unwrap_or(0)},
+    tx.commit().map_err(|e| crate::ops::write_fault("commit", e))?;
+    Ok(("completed", json!({"receipt": {"scope": a["scope"], "before": before,
+        "cleared": cleared_counts,
         "retained": {"originals": "unchanged (never written)", "source_root": root(db).map(|r| r.display().to_string()), "durable_findings": retained,
             "learned_use": "unchanged (resonance_reset selects it)", "configuration": "unchanged (remote registrations kept)", "remote_sources": remote, "other_databases": "unchanged"},
         "next": "reset_knowledge_ladybug {confirm:true} rebuilds from the originals and reattaches retained discoveries; scan_ladybug admits without reattaching"}})))

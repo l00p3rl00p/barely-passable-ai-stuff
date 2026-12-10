@@ -97,7 +97,7 @@
    "note": "F2: reset_all clears remote projections too, after proving the remote original is re-readable",
    "assert": [
     "data.receipt.retained.remote_sources ~ \"remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\"",
-    "data.receipt.after.records == 0"
+    "data.receipt.cleared.records > 0"
    ]
   },
   {

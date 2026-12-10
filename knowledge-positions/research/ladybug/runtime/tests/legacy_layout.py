@@ -4,6 +4,8 @@ same source admitted by the new binary (text once, spans) reads.
 
 Both databases admit the pinned A2A paper in reference mode (OLD_BIN and NEW_BIN respectively);
 both are then read with NEW_BIN only: lexical search, structural search, get of every hit,
+(native storage fields excepted: since native-ingestion.md:32 the current layout also stores the
+observation, asserted separately as native_observation_layout)
 resolve, export_okf. Every answer must be equal between the two layouts (ids, values, spans,
 resolved bytes, exported records). Network: raw.githubusercontent.com at a pinned commit.
 
@@ -66,6 +68,25 @@ def step(name, ok, **kw):
 lh, la, lo = build(OLD, "legacy"); nh, na, no = build(NEW, "current")
 step("built_both_layouts", lo == "completed" and no == "completed", legacy_scan=lo, current_scan=no)
 L, N = read(lh, la), read(nh, na)
+# native-ingestion.md:32 (after F3): the current layout stores the complete native observation in
+# reference mode too, so its storage label and exported observation asset differ from the legacy
+# layout BY DESIGN. That difference is asserted on its own (native_observation_layout); every other
+# served value (ids, names, lexical values, spans, hashes, relations, resolved bytes) must still be equal.
+def strip_native(v):
+    if isinstance(v, dict): return {k: strip_native(x) for k, x in v.items() if k not in ("native", "native_payload", "native_sha256") and not k.startswith("references/native/")}
+    if isinstance(v, list): return [strip_native(x) for x in v if not (isinstance(x, dict) and x.get("id") == "native-observation") and not (isinstance(x, str) and "/references/native/" in x)]
+    if isinstance(v, str) and v.startswith("---\n") and "\n---" in v[4:]:
+        head, _, rest = v[4:].partition("\n---")
+        try: return {"frontmatter": strip_native(json.loads(head)), "body": rest}
+        except ValueError: return v
+    return v
+lg = [g["record"]["native"] for g in L["gets"].values()]; ng = [g["record"]["native"] for g in N["gets"].values()]
+step("native_observation_layout", {n.get("storage") for n in lg} == {"external-reference-v1"} and {n.get("storage") for n in ng} == {"native-typed-v1"}
+     and all(n.get("observation_id") == m.get("observation_id") for n, m in zip(lg, ng)),
+     legacy_storage=sorted({n.get("storage") for n in lg}), current_storage=sorted({n.get("storage") for n in ng}),
+     meaning="legacy reference rows kept no observation; current reference rows store the complete observation once (same observation id)")
+L["gets"], N["gets"] = strip_native(L["gets"]), strip_native(N["gets"])
+L["export"], N["export"] = strip_native(L["export"]), strip_native(N["export"])
 step("lexical_search_equal", L["lexical_ids"] == N["lexical_ids"] and len(L["lexical_ids"]) > 0, hits=len(L["lexical_ids"]))
 step("structural_search_equal", L["structural_ids"] == N["structural_ids"] and len(L["structural_ids"]) > 0, hits=len(L["structural_ids"]))
 step("get_equal", L["gets"] == N["gets"] and set(L["get_outcomes"]) == {"completed"} and all(g["record"]["values"].get("lexical") is not None or g["record"]["kind"] == "source" for g in L["gets"].values()),

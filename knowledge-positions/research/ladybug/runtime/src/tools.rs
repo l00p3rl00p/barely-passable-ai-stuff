@@ -232,9 +232,9 @@ fn reparse(key: &str, raw: &[u8], recorded: Option<&str>) -> Result<J, Fault> {
 }
 
 /// native_observation_ladybug: the stored parser observation behind a KP, verified against its
-/// recorded digest. Ingest storage is rebuilt from native chunks; reference storage has no stored
-/// copy, so the original is read, version-checked and re-parsed, and must match the recorded
-/// stable digest. Read-only.
+/// recorded digest. Stored observations (ingest and, since native-ingestion.md:32, reference mode)
+/// are rebuilt from native chunks; legacy reference rows (external-reference-v1) have no stored
+/// copy, so the original is read, version-checked and re-parsed against the stable digest. Read-only.
 pub fn native_observation(db: &Db, a: &J) -> Done {
     let id = a["id"].as_str().unwrap_or("");
     if !valid_id(id) { return Err(fault("invalid_identity", "malformed canonical id")) }
@@ -414,7 +414,8 @@ pub fn rescan(db: &Db, a: &J) -> Done {
             None => data["receipt"]["failures"].as_array_mut().unwrap().push(json!({"key": k, "status": "failed", "error": "remote source has no registered locator; re-admit it with scan_ladybug"})),
         }
     }
-    let rank = |o: &str| match o { "failed" => 4, "blocked" => 3, "partial" => 2, "completed" => 1, _ => 0 };
+    // An unknown write outcome in any group makes the rescan unknown (reconcile before retry).
+    let rank = |o: &str| match o { "unknown" => 5, "failed" => 4, "blocked" => 3, "partial" => 2, "completed" => 1, _ => 0 };
     for (mode, urls) in by_mode {
         let (o, d) = match crate::remote::scan(db, &json!({"source_mode": mode}), &urls) {
             Ok(x) => x,
@@ -438,19 +439,20 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     if !data["receipt"]["failures"].as_array().is_none_or(|f| f.is_empty()) && outcome == "completed" { outcome = "partial" }
     // Sources whose version changed: positions with intelligence findings (touch >= 2) on the
     // superseded version are history; report them unresolved for explicit reconciliation.
-    let changed: Vec<String> = data["receipt"]["sources"].as_array().into_iter().flatten()
-        .filter(|r| r["status"] == "admitted" && before.contains_key(r["key"].as_str().unwrap_or(""))).filter_map(|r| r["key"].as_str().map(str::to_string)).collect();
     // Start from scan's own notes (accepted relations whose endpoint was retired), then add
-    // superseded positions that carried intelligence findings.
+    // superseded positions that carried intelligence findings. Those come from each admission's
+    // own transaction (admit::Admitted.superseded, read before its writes), not from a read-back
+    // after the native acknowledgement (native-ingestion.md:48).
     let mut unresolved: Vec<J> = data["receipt"]["unresolved_findings"].as_array().cloned().unwrap_or_default();
-    if !changed.is_empty() {
-        let keys = Value::List(LogicalType::String, changed.iter().map(|k| s(k)).collect());
-        for r in db.q("MATCH (n:JItem) WHERE n.sourceKey IN $k AND n.active=false AND n.touch >= 2 RETURN n.id, n.sourceKey, n.version, n.touch ORDER BY n.id", vec![("k", keys)]).map_err(native)? {
-            if before.get(r[1].as_str().unwrap_or("")).map(String::as_str) == r[2].as_str() {
-                unresolved.push(json!({"id": r[0], "source_key": r[1], "superseded_version": r[2], "touch": r[3], "status": "unresolved",
-                    "action": "Re-submit the finding against the new position through enrich_ladybug after verifying it still holds."}));
-            }
-        }
+    let mut superseded: Vec<J> = data["receipt"]["sources"].as_array().into_iter().flatten()
+        .filter(|r| r["status"] == "admitted" && before.contains_key(r["key"].as_str().unwrap_or("")))
+        .flat_map(|r| r["superseded_findings"].as_array().cloned().unwrap_or_default())
+        .filter(|x| before.get(x["source_key"].as_str().unwrap_or("")).map(String::as_str) == x["superseded_version"].as_str()).collect();
+    superseded.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
+    for mut x in superseded {
+        x["status"] = json!("unresolved");
+        x["action"] = json!("Re-submit the finding against the new position through enrich_ladybug after verifying it still holds.");
+        unresolved.push(x);
     }
     // A previously admitted local source that is no longer readable is reported, never silently
     // skipped or erased: its recorded knowledge is retained (spec §4: a missing source is not missing
@@ -612,7 +614,7 @@ pub fn enrich(db: &Db, a: &J) -> Done {
     let rows = Value::List(edge_type, edges.iter().map(edge_row).collect());
     tx.q("UNWIND $rows AS r MATCH (a:JItem {id:r.source}),(b:JItem {id:r.target}) MERGE (a)-[e:JEdge {edgeKey:r.edgeKey}]->(b) SET e.predicate=r.predicate, e.origin=r.origin, e.qualification=r.qualification, e.sourceVersion=r.sourceVersion, e.data=r.data",
         vec![("rows", rows)]).map_err(ro)?;
-    tx.commit().map_err(native)?;
+    tx.commit().map_err(|e| crate::ops::write_fault("commit", e))?;
 
     // Affected deterministic access refreshes immediately, without a further touch.
     let refresh = crate::enrich::enrich_deterministic(db, &json!({"ids": [id], "scope": a["scope"]}))

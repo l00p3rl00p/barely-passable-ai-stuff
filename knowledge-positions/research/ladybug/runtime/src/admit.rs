@@ -9,7 +9,7 @@
 //!
 //! Spec §3.1: the writer records every available lexical value and name once. Unlike the
 //! previous runtime it never blanks `lexical` or Markdown `name` for reference storage.
-use lbug::{Connection, LogicalType as T, Value};
+use lbug::{LogicalType as T, Value};
 #[cfg(test)]
 use lbug::Database;
 use serde_json::{json, Map, Value as J};
@@ -385,40 +385,26 @@ fn s(v: &str) -> Value { Value::String(v.into()) }
 fn opt_s(v: Option<&str>) -> Value { v.map(s).unwrap_or(Value::Null(T::String)) }
 fn opt_i(v: Option<usize>) -> Value { v.map(|x| Value::Int64(x as i64)).unwrap_or(Value::Null(T::Int64)) }
 
-struct Tx<'a> { c: Connection<'a> }
-impl<'a> Tx<'a> {
-    fn begin(db: &'a Db) -> Result<Self, String> {
-        let c = db.connection()?;
-        c.query("BEGIN TRANSACTION").map_err(|e| e.to_string())?;
-        Ok(Tx { c })
-    }
-    fn q(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> {
-        let rows = if params.is_empty() { self.c.query(query).map_err(|e| e.to_string())? } else {
-            let mut p = self.c.prepare(query).map_err(|e| e.to_string())?;
-            self.c.execute(&mut p, params).map_err(|e| e.to_string())?
-        };
-        rows.map(|r| r.map(|r| r.iter().map(crate::values::to_json).collect()).map_err(|e| e.to_string())).collect()
-    }
-    fn commit(self) -> Result<(), String> { self.c.query("COMMIT").map(|_| ()).map_err(|e| e.to_string()) }
-}
-impl Drop for Tx<'_> { fn drop(&mut self) { let _ = self.c.query("ROLLBACK"); } }
+/// The shared native write transaction (crate::db::Tx): one commit classification for every
+/// write path (native-ingestion.md:48), and no ROLLBACK after an acknowledged commit.
+use crate::db::Tx;
 
 /// Reads through either the database or an open transaction (which sees its own uncommitted writes).
 trait Reader { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String>; }
 impl Reader for Db { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> { self.q(query, params) } }
 impl Reader for Tx<'_> { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> { self.q(query, params) } }
 
-/// Kit.store_observations for one source (ingest: native-typed-v1; reference: external-reference-v1).
+/// Kit.store_observations for one source. Both storage modes store the complete native parser
+/// observation once, as typed chunks (native-typed-v1): contracts/native-ingestion.md:32 "If the
+/// scanner supplies ten properties, all ten must reach storage" and "Do not substitute ... original
+/// source copies for information lost". Reference mode differs only in what it records about the
+/// original: its locator (`url`) and the stable observation digest, so resolve still reads and
+/// verifies the original. Rows written before this change (external-reference-v1, no stored
+/// observation) keep their reader branch.
 fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>) -> Result<(), String> {
     tx.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c", vec![("id", s(id))])?;
     tx.q("MATCH (n:JNative) WHERE n.id=$id DELETE n", vec![("id", s(id))])?;
-    let (meta, text) = if let Some(url) = reference {
-        // Reference storage keeps no native observation (it is re-derived from the verified
-        // original); the recognised text is stored once so positions reference spans of it
-        // instead of each carrying its own literal copy (review F3). Resolve still reads the original.
-        (json!({"storage": "external-reference-v1", "url": url, "parser": obs.parser, "extractor": PARSER, "stable_sha256": obs.stable_digest()}),
-         if obs.has_text() { Some(obs.text(raw)) } else { None })
-    } else {
+    let (meta, text) = {
         let text = if obs.has_text() { Some(obs.text(raw)) } else { None };
         let mut supplied = obs.supplied();
         let digest = sha(&dump(&supplied));
@@ -461,7 +447,11 @@ fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], ob
         // parser: this observation's parser identity (PARSER, or opaque when the extractor has no
         // parser for the format); extractor: the pinned extractor that produced it. A later
         // extractor pin re-admits the source (admit_one's unchanged check).
-        (json!({"storage": "native-typed-v1", "sha256": digest, "count": n, "parser": obs.parser, "extractor": PARSER}), text)
+        let mut meta = json!({"storage": "native-typed-v1", "sha256": digest, "count": n, "parser": obs.parser, "extractor": PARSER});
+        // Reference mode: the external locator and stable digest are recorded beside the stored
+        // observation (metadata about the original, not a replacement for any supplied value).
+        if let Some(url) = reference { meta["url"] = json!(url); meta["stable_sha256"] = json!(obs.stable_digest()); }
+        (meta, text)
     };
     tx.q("CREATE (n:JNative {id:$id, sourceKey:$k, version:$v, payload:$p, sourceText:$t})",
         vec![("id", s(id)), ("k", s(key)), ("v", s(version)), ("p", value_list(encode(&meta, None))), ("t", opt_s(text.as_deref()))])?;
@@ -557,7 +547,7 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
             }
         }
     }
-    let tx = Tx::begin(db)?;
+    let tx = db.begin()?;
     store_observation(&tx, &native_id, key, &version, raw, &obs, reference)?;
     if let Err(e) = &obs.complete {
         // The observation prefix stays recorded; no KP is admitted from an incomplete parse.
@@ -573,10 +563,20 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
         "relation": {"predicate": e[2], "target": e[1]}, "status": "endpoint_inactive",
         "reason": format!("accepted relation endpoint retired by re-admission of changed source {key}; the finding and its relation stay recorded (history), not reattached"),
         "action": "Re-submit the finding against the new position through enrich_ladybug after verifying it still holds."})).collect();
+    // The native acknowledgement ends the write: everything reported below was computed inside
+    // the transaction before COMMIT (native-ingestion.md:48). An unacknowledged COMMIT returns the
+    // db::UNKNOWN_OUTCOME error, which scan reports as status "unknown" (never failed or admitted).
     tx.commit()?;
-    let mut out = json!({"key": key, "status": "admitted", "count": n});
+    let mut out = json!({"key": key, "status": "admitted", "count": n.n, "removed": n.removed});
     if !retired.is_empty() { out["unresolved_findings"] = json!(retired) }
+    if !n.superseded.is_empty() { out["superseded_findings"] = json!(n.superseded) }
     Ok(out)
+}
+
+/// A source row for an admission error: an unacknowledged commit is "unknown" (the write may
+/// have applied; reconcile before retry), every other error is a known failure.
+pub(crate) fn error_row(key: &str, e: String) -> J {
+    json!({"key": key, "status": if crate::db::is_uncertain(&e) { "unknown" } else { "failed" }, "error": e})
 }
 
 /// Accepted intelligence relations (origin accepted-discovery) touching this source whose two
@@ -597,11 +597,22 @@ pub(crate) fn retired_notes(rows: &[J]) -> Vec<J> {
 
 /// The touch-0 KP writes of one parsed source, inside the caller's transaction.
 #[allow(clippy::too_many_arguments)]
-fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>, native_id: &str) -> Result<usize, String> {
+/// What one admission changed, from its own transaction's pre-write read: written positions,
+/// previously active positions it deactivated (`removed`), and those of them that carried
+/// intelligence findings (touch >= 2, `superseded`). Nothing is read back after the commit
+/// (native-ingestion.md:48); scan and rescan report these numbers instead of re-counting.
+pub(crate) struct Admitted { pub n: usize, pub removed: usize, pub superseded: Vec<J> }
+
+fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>, native_id: &str) -> Result<Admitted, String> {
     let version = version.to_string();
     let (items, edges) = records(authority, key, &version, raw, obs, reference.is_some());
-    let existing: HashMap<String, bool> = tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k RETURN n.id,n.touch IS NOT NULL", vec![("k", s(key))])?
-        .into_iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), r[1].as_bool() == Some(true))).collect();
+    let prior = tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k RETURN n.id,n.touch IS NOT NULL,n.active,n.touch,n.version", vec![("k", s(key))])?;
+    let existing: HashMap<String, bool> = prior.iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), r[1].as_bool() == Some(true))).collect();
+    let new_ids: HashSet<&str> = items.iter().map(|r| r.id.as_str()).collect();
+    let deactivated: Vec<&Vec<J>> = prior.iter().filter(|r| r[2].as_bool() == Some(true) && !new_ids.contains(r[0].as_str().unwrap_or(""))).collect();
+    let superseded: Vec<J> = deactivated.iter().filter(|r| r[3].as_i64().is_some_and(|t| t >= 2))
+        .map(|r| json!({"id": r[0], "source_key": key, "superseded_version": r[4], "touch": r[3]})).collect();
+    let removed = deactivated.len();
     tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k SET n.active=false", vec![("k", s(key))])?;
     let fresh: Vec<&Item> = items.iter().filter(|r| !existing.get(&r.id).copied().unwrap_or(false)).collect();
     let new_rows: Vec<Value> = fresh.iter().filter(|r| !existing.contains_key(&r.id)).map(|r| item_value(r, key, &version, native_id)).collect();
@@ -622,7 +633,7 @@ fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], o
     tx.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE (a.sourceKey=$k OR b.sourceKey=$k) AND a.active <> b.active AND e.origin IN ['native-parser','deterministic-enrichment'] DELETE e",
         vec![("k", s(key))])?;
     tx.q("MERGE (r:JReceipt {sourceKey:$k}) SET r.version=$v,r.count=$n", vec![("k", s(key)), ("v", s(&version)), ("n", Value::Int64(items.len() as i64))])?;
-    Ok(items.len())
+    Ok(Admitted { n: items.len(), removed, superseded })
 }
 
 // ---------------------------------------------------------------- observed cross-source links
@@ -647,7 +658,7 @@ fn link_admitted(db: &Db, root: &Path, keys: &[String]) -> Result<usize, String>
     crate::ops::injected("observed_links")?;
     let (updates, edges) = link_plan(db, &db.authority, root, keys)?;
     if edges.is_empty() { return Ok(0) }
-    let tx = Tx::begin(db)?;
+    let tx = db.begin()?;
     link_write(&tx, &updates, &edges)?;
     tx.commit()?;
     Ok(edges.len())
@@ -733,7 +744,7 @@ pub(crate) type TxQuery<'a> = &'a dyn Fn(&str, Vec<(&str, Value)>) -> Result<Vec
 /// destructive partial rebuild is ever published.
 pub(crate) fn rebuild(db: &Db, root: Option<&Path>, originals: &[crate::reset::Original], pre: &mut dyn FnMut(TxQuery) -> Result<J, String>,
                       post: &mut dyn FnMut(TxQuery) -> Result<J, String>) -> Result<(J, J, J), String> {
-    let tx = Tx::begin(db)?;
+    let tx = db.begin()?;
     let q = |query: &str, params: Vec<(&str, Value)>| tx.q(query, params);
     let before = pre(&q)?;
     let mut sources = vec![]; let mut admitted = 0usize;
@@ -746,7 +757,7 @@ pub(crate) fn rebuild(db: &Db, root: Option<&Path>, originals: &[crate::reset::O
         if let Err(e) = &obs.complete { return Err(format!("{key}: universal extraction incomplete: {e}")) }
         let native_id = identity(&db.authority, key, &version, "native", "source");
         store_observation(&tx, &native_id, key, &version, raw, &obs, reference)?;
-        let n = admit_items(&tx, &db.authority, key, &version, raw, &obs, reference, &native_id)?;
+        let n = admit_items(&tx, &db.authority, key, &version, raw, &obs, reference, &native_id)?.n;
         admitted += n;
         sources.push(json!({"key": key, "status": "admitted", "count": n}));
     }
@@ -785,14 +796,6 @@ fn files(root: &Path, p: &Path) -> Vec<PathBuf> {
     out
 }
 
-fn active_count(db: &Db, keys: &[String], dirs: &[String]) -> Result<HashSet<String>, String> {
-    if keys.iter().any(|k| k == ".") { return Ok(db.q("MATCH (n:JItem) WHERE n.active=true RETURN n.id", vec![])?.into_iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect()) }
-    let mut out = HashSet::new();
-    for r in db.q("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey IN $k RETURN n.id", vec![("k", Value::List(T::String, keys.iter().map(|k| s(k)).collect()))])? { out.extend(r[0].as_str().map(str::to_string)) }
-    for d in dirs { for r in db.q("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey STARTS WITH $p RETURN n.id", vec![("p", s(&format!("{d}/")))])? { out.extend(r[0].as_str().map(str::to_string)) } }
-    Ok(out)
-}
-
 /// scan_ladybug for local sources (Touch 0 admission).
 pub fn scan(db: &Db, a: &J) -> Done {
     let selections: Vec<String> = a["sources"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_else(|| vec![".".into()]);
@@ -815,7 +818,6 @@ pub fn scan(db: &Db, a: &J) -> Done {
     if keys.iter().any(|k| dirs.iter().any(|d| d != k && (k.starts_with(&format!("{d}/")) || d == "."))) || (keys.len() > 1 && keys.iter().any(|k| k == ".")) {
         return Err(fault("invalid_input", "Overlapping source selections"));
     }
-    let before = active_count(db, &keys, &dirs).map_err(|e| fault("native_error", e))?;
     let mut rows = vec![];
     let mut admitted_keys = vec![];
     for key in &keys {
@@ -823,7 +825,7 @@ pub fn scan(db: &Db, a: &J) -> Done {
         for p in files(&root, &sel) {
             let k = p.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
             let r = match std::fs::read(&p) {
-                Ok(raw) => admit_one(db, &k, &raw, None).unwrap_or_else(|e| json!({"key": k, "status": "failed", "error": e})),
+                Ok(raw) => admit_one(db, &k, &raw, None).unwrap_or_else(|e| error_row(&k, e)),
                 Err(e) => json!({"key": k, "status": "failed", "error": e.to_string()}),
             };
             if r["status"] == "admitted" { admitted_keys.push(k.clone()) }
@@ -835,16 +837,20 @@ pub fn scan(db: &Db, a: &J) -> Done {
     // is a failure entry that makes the outcome partial (never report failed after work committed).
     let mut step_failures: Vec<J> = vec![];
     let links = link_admitted(db, &root, &admitted_keys).unwrap_or_else(|e| {
-        step_failures.push(json!({"step": "observed_links", "status": "failed", "error": e, "effect": "admitted sources stay committed; their observed links were not written (rescan retries them)"})); 0 });
-    let after = active_count(db, &keys, &dirs).unwrap_or_else(|e| {
-        step_failures.push(json!({"step": "removed_count", "status": "failed", "error": e, "effect": "the removed count is unknown"})); before.clone() });
-    let mut failures: Vec<J> = rows.iter().filter(|r| r["status"] == "failed").cloned().collect();
+        let unknown = crate::db::is_uncertain(&e);
+        step_failures.push(json!({"step": "observed_links", "status": if unknown { "unknown" } else { "failed" }, "error": e,
+            "effect": if unknown { "admitted sources stay committed; whether their observed links were written is unknown (a rescan reconciles them)" }
+                      else { "admitted sources stay committed; their observed links were not written (rescan retries them)" }})); 0 });
+    // `removed` comes from each admission's own transaction (Admitted.removed): no count is read
+    // back after the commits (native-ingestion.md:48).
+    let mut failures: Vec<J> = rows.iter().filter(|r| r["status"] == "failed" || r["status"] == "unknown").cloned().collect();
     failures.extend(step_failures);
+    let unknown = failures.iter().any(|f| f["status"] == "unknown");
     let admitted: i64 = rows.iter().filter(|r| r["status"] == "admitted").map(|r| r["count"].as_i64().unwrap_or(0)).sum();
     let emitted = rows.iter().filter(|r| r["status"] == "admitted").count();
-    let removed = before.difference(&after).count();
+    let removed: i64 = rows.iter().filter(|r| r["status"] == "admitted").map(|r| r["removed"].as_i64().unwrap_or(0)).sum();
     let mut receipt = Map::new();
-    for (k, v) in [("emitted", json!(emitted)), ("admitted", json!(admitted)), ("sources_completed", json!(rows.iter().filter(|r| r["status"] != "failed").count())),
+    for (k, v) in [("emitted", json!(emitted)), ("admitted", json!(admitted)), ("sources_completed", json!(rows.iter().filter(|r| r["status"] != "failed" && r["status"] != "unknown").count())),
         ("failures", json!(failures)), ("sources", json!(rows)), ("changed", json!(emitted)),
         ("unchanged", json!(rows.iter().filter(|r| r["status"] == "unchanged").count())), ("removed", json!(removed)),
         ("completion", json!(failures.is_empty())), ("observed_links", json!(links))] { receipt.insert(k.into(), v); }
@@ -857,13 +863,17 @@ pub fn scan(db: &Db, a: &J) -> Done {
     // source-change work (docs/operational-mcp-template.md:77-78 "Reconcile accepted findings on
     // verified evidence" / "Do not label partially completed work successful"; contracts/
     // mcp-operations.md:75 "Return explicit partial/unknown state, never fabricate successful data").
-    let outcome = if !failures.is_empty() || unresolved { "partial" } else if admitted == 0 && removed == 0 { "no_op" } else { "completed" };
+    // An unacknowledged write makes the whole result unknown (mcp-operations.md:13 "An uncertain
+    // mutation requires reconciliation before retry"; :75 `unknown_outcome`); the receipt still
+    // reports every acknowledged source.
+    let outcome = if unknown { "unknown" } else if !failures.is_empty() || unresolved { "partial" } else if admitted == 0 && removed == 0 { "no_op" } else { "completed" };
     Ok((outcome, json!({"receipt": receipt})))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use lbug::Connection;
     #[test]
     fn dump_matches_python_canonical_json() {
         // json.dumps({"b":1,"a":["é","\n"]}, ensure_ascii=False, sort_keys=True, separators=(',',':'))
@@ -920,7 +930,7 @@ mod tests {
         // database admitted under an older pin holds it (older parser identity, older extractor).
         let id = identity(&db.authority, "a.md", &version, "native", "source");
         let old = Observation { parser: "jitk-extractor-0.0.9@older-pin", ..parse("a.md", &raw).unwrap() };
-        let tx = Tx::begin(&db).unwrap();
+        let tx = db.begin().unwrap();
         store_observation(&tx, &id, "a.md", &version, &raw, &old, None).unwrap();
         tx.commit().unwrap();
         let mut meta = crate::values::decode(&db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(&id))]).unwrap()[0][0], None).unwrap();
@@ -1029,6 +1039,48 @@ mod tests {
             "stored_text": one("MATCH (s:JNative) RETURN s.sourceKey, size(coalesce(s.sourceText,'')) ORDER BY s.sourceKey"),
         });
         println!("MEASURE {}", serde_json::to_string(&out).unwrap());
+    }
+
+    /// contracts/native-ingestion.md:32 evidence: the observation a reference-mode admission
+    /// stored (as served over the wire by native_observation_ladybug, recorded in
+    /// reference-observation-wire.json) equals the extractor's own output, by digest. The truth is
+    /// an independent run of the same extractor over the same original in this test process,
+    /// fetched again through the runtime's HTTPS acquisition and checked against the admitted
+    /// version. Each check is served-vs-truth (evidence.sh check_steps). Run explicitly:
+    /// JITK_ROBS_WIRE=wire.json JITK_ROBS_OUT=out.json cargo test --release reference_observation_digest -- --ignored
+    #[test]
+    #[ignore]
+    fn reference_observation_digest() {
+        let (Ok(wire), Ok(out)) = (std::env::var("JITK_ROBS_WIRE"), std::env::var("JITK_ROBS_OUT")) else { panic!("set JITK_ROBS_WIRE and JITK_ROBS_OUT") };
+        let w: J = serde_json::from_str(&std::fs::read_to_string(&wire).unwrap()).unwrap();
+        let url = w["calls"][1]["args"]["sources"][0].as_str().unwrap().to_string();
+        let key = w["calls"][2]["args"]["query"].as_str().unwrap().to_string();
+        let served = &w["calls"][3]["result"]["data"];
+        let obs = &served["observation"];
+        let raw = crate::resolve::fetch(&url).expect("original re-read");
+        let independent = parse(&key, &raw).expect("independent extractor run");
+        assert!(independent.complete.is_ok(), "independent extraction incomplete");
+        let truth = independent.supplied();
+        let full = |v: &J| sha(&dump(v));
+        let tree_rows = |v: &J| v["payload"].as_array().map_or(0, |p| p.iter().filter(|r| r["kind"] == "tree_sitter").count());
+        let check = |name: &str, s: J, t: J, basis: &str| json!({"check": name, "served": s, "truth": t, "truth_basis": basis, "ok": s == t && !t.is_null()});
+        let checks = vec![
+            check("original re-read is the admitted version", json!(format!("sha256:{}", sha_hex(&raw))), served["position"]["source"]["version"].clone(),
+                  "native_observation_ladybug data.position.source.version (the version recorded at admission)"),
+            check("served observation is the stored copy (no original read)", served["verification"]["original_read"].clone(), json!(false),
+                  "reference mode must store the observation, not re-derive it from the original"),
+            check("sha256 of the served observation == digest recorded at admission", json!(full(obs)), served["verification"]["sha256"].clone(),
+                  "JNative meta sha256, computed from the extractor's output before it was written"),
+            check("sha256 of the served observation == sha256 of an independent extractor run", json!(full(obs)), json!(full(&truth)),
+                  "jitk_extractor over the re-read original in this test process, canonical JSON (admit::dump)"),
+            check("payload rows: served == independent", json!(obs["payload"].as_array().map(Vec::len)), json!(truth["payload"].as_array().map(Vec::len)),
+                  "row count of the independent extractor run"),
+            check("no process-local tree_sitter native_id rows (so the full digest is comparable across processes)", json!(tree_rows(obs)), json!(0), "row kinds of the served observation"),
+        ];
+        let ev = json!({"check": "reference-mode stored observation equals the extractor's own output (native-ingestion.md:32)", "url": url, "key": key,
+            "observation_rows": obs["payload"].as_array().map(Vec::len), "checks": checks});
+        std::fs::write(&out, serde_json::to_string_pretty(&ev).unwrap()).unwrap();
+        assert!(ev["checks"].as_array().unwrap().iter().all(|c| c["ok"] == true), "{ev}");
     }
 
 

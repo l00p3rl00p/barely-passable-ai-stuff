@@ -99,11 +99,45 @@ impl Tx<'_> {
         rows.map(|r| r.map(|r| r.iter().map(to_json).collect::<Vec<J>>()).map_err(|e| e.to_string())).collect()
     }
     /// Commit; only a successful commit stops the rollback on drop.
+    ///
+    /// native-ingestion.md:48: the native acknowledgement ends the write (nothing is read back).
+    /// A COMMIT that does not acknowledge is classified by what the engine itself establishes:
+    /// lbug names a transaction it rolled back ("The transaction was rolled back; run it again"),
+    /// so that error is an ordinary native failure that is safe to retry. Any other COMMIT error
+    /// (WAL write, publish, post-commit checkpoint) does not establish that the write had no
+    /// effect, so it is returned as UNKNOWN_OUTCOME and must not be blindly replayed.
     pub fn commit(mut self) -> Result<(), String> {
-        let r = self.c.query("COMMIT").map(|_| ()).map_err(|e| e.to_string());
-        if r.is_ok() { self.open = false }
-        r
+        let r = self.c.query("COMMIT").map(|_| ());
+        match r {
+            Ok(()) => {
+                // Acknowledged: nothing to roll back, whatever happens to the reply afterwards.
+                self.open = false;
+                // Fault-injection build only: the native write landed, its acknowledgement is lost
+                // (commit_ack), or the owner process dies right after it (abort_after_commit, a real
+                // dropped connection for a routed or proxied caller).
+                if crate::ops::injected("abort_after_commit").is_err() { std::process::abort() }
+                crate::ops::injected("commit_ack").map_err(|e| uncertain(&e))
+            }
+            Err(e) => {
+                let e = e.to_string();
+                // Native rollback stated by the engine: known no effect. Mark the tx closed only
+                // when the engine said so; otherwise Drop still issues ROLLBACK (harmless if gone).
+                if e.contains("was rolled back") { Err(format!("native commit refused, transaction rolled back by the engine: {e}")) } else { Err(uncertain(&e)) }
+            }
+        }
     }
 }
+
+/// Prefix of every write error whose outcome is unknown (the write may or may not have applied).
+pub const UNKNOWN_OUTCOME: &str = "unknown_outcome";
+
+/// The uncertain-outcome error text: names the uncertainty, says not to replay blindly.
+pub fn uncertain(e: &str) -> String {
+    format!("{UNKNOWN_OUTCOME}: the native commit was submitted but not acknowledged ({e}); the write may or may not have applied. \
+Nothing is retried automatically: reconcile first (status_ladybug or a read of the target), then repeat the call; a repeat of an applied write is a no-op")
+}
+
+/// True when a write error carries an unknown outcome (see `Tx::commit`).
+pub fn is_uncertain(e: &str) -> bool { e.contains(UNKNOWN_OUTCOME) }
 
 impl Drop for Tx<'_> { fn drop(&mut self) { if self.open { let _ = self.c.query("ROLLBACK"); } } }

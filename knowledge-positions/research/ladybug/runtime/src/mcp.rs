@@ -535,11 +535,20 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
                 if let Some(r) = used.as_ref().and_then(|u| crate::tools::observe(&u.authority, op, outcome, &data)) {
                     if let Some(d) = data.as_object_mut() { d.insert("retrieval_receipt".into(), r); }
                 }
-                self.envelope(used.as_deref(), op, scope, outcome, data, json!([]))
+                // An uncertain write (an unacknowledged native commit) carries the contract's
+                // `unknown_outcome` error and no automatic retry (mcp-operations.md:13, :75).
+                let errors = if outcome == "unknown" {
+                    let why: Vec<String> = data["receipt"]["failures"].as_array().into_iter().flatten().filter(|f| f["status"] == "unknown")
+                        .map(|f| format!("{}: {}", f["key"].as_str().or(f["step"].as_str()).unwrap_or("write"), f["error"].as_str().unwrap_or(""))).collect();
+                    if let Some(d) = data.as_object_mut() { d.insert("recovery".into(), json!({"automatic_retry": false, "reconcile": "inspect status_ladybug or read the target, then repeat the same call; a repeat of an applied write is a no-op"})); }
+                    json!([{"code": "unknown_outcome", "message": if why.is_empty() { "a native write was not acknowledged; its outcome is unknown".to_string() } else { why.join("; ") }}])
+                } else { json!([]) };
+                self.envelope(used.as_deref(), op, scope, outcome, data, errors)
             }
             // mcp-operations.md:75 names native failures `native_failure`; modules owned by other
             // workers still say native_error, so the wire code is normalized here, in one place.
-            Err(f) => self.envelope(used.as_deref(), op, scope, f.outcome, json!({}),
+            Err(f) => self.envelope(used.as_deref(), op, scope, f.outcome,
+                if f.outcome == "unknown" { json!({"recovery": {"automatic_retry": false, "reconcile": "inspect status_ladybug or read the target, then repeat the same call; a repeat of an applied write is a no-op"}}) } else { json!({}) },
                 json!([{"code": if f.code == "native_error" { "native_failure" } else { f.code }, "message": f.message}])),
         }
     }
