@@ -226,6 +226,16 @@ pub fn resolve(db: &Db, a: &J) -> Done {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// ureq 3 port: the address policy's refusal reaches the caller with its own reason through
+    /// the Resolver seam (not rewritten to a generic network error). No listener is needed: the
+    /// resolver refuses before any connection. Unapproved loopback by literal and by name, and a private range.
+    #[test]
+    fn unapproved_private_address_is_refused_by_the_resolver() {
+        for url in ["https://127.0.0.1/x", "https://localhost:8443/x", "https://10.0.0.1/x"] {
+            let e = fetch(url).expect_err(url);
+            assert_eq!(e["reason"], "source_host_not_allowed", "{url}: {e}");
+        }
+    }
     #[test]
     fn address_policy() {
         for a in ["127.0.0.1", "10.1.2.3", "192.168.0.1", "169.254.1.1", "100.64.0.1", "::1", "fe80::1", "fc00::1", "::ffff:10.0.0.1", "0.0.0.0"] {
