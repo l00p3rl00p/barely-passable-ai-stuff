@@ -31,6 +31,8 @@ mod tools;
 mod touch1;
 mod values;
 mod workspace;
+#[cfg(test)]
+mod testdb;
 
 use std::path::PathBuf;
 

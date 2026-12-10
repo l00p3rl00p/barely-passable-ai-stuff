@@ -221,16 +221,36 @@ pub fn export_okf(db: &Db, a: &J) -> Done {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Export over a real store copy (JITK_EXPORT_DB, JITK_EXPORT_IDS comma-separated);
-    /// writes the result to JITK_EXPORT_OUT for independent YAML/digest checks. Skips nothing
-    /// silently: without the env it is an ignored evidence generator.
+    /// Every page of an export of `ids` (following pagination.next_cursor), joined.
+    fn export_all(db: &Db, ids: &[J]) -> Vec<J> {
+        let (mut assets, mut cursor) = (vec![], None::<String>);
+        loop {
+            let mut a = json!({"ids": ids});
+            if let Some(c) = &cursor { a["options"] = json!({"cursor": c}) }
+            let (_, d) = export_okf(db, &a).map_err(|e| e.message).unwrap();
+            assets.extend(d["assets"].as_array().unwrap().iter().cloned());
+            match d["pagination"]["next_cursor"].as_str() { Some(c) => cursor = Some(c.to_string()), None => return assets }
+        }
+    }
+
+    /// UKC-03 byte round trip on a fresh in-repo database (crate::testdb; formerly an ignored
+    /// generator over an env-var copy): export every active position (paged), clear the local
+    /// projection (reset_all), import the bundle, export again: the canonical bytes are identical.
     #[test]
-    #[ignore]
-    fn export_on_copy() {
-        let db = Db::open(std::path::Path::new(&std::env::var("JITK_EXPORT_DB").unwrap()), true, true).unwrap();
-        let ids: Vec<J> = std::env::var("JITK_EXPORT_IDS").unwrap().split(',').map(|x| json!(x)).collect();
-        let (o, d) = export_okf(&db, &json!({"ids": ids})).map_err(|e| e.message).unwrap();
-        std::fs::write(std::env::var("JITK_EXPORT_OUT").unwrap(), serde_json::to_string(&json!({"outcome": o, "data": d})).unwrap()).unwrap();
+    fn export_import_byte_round_trip() {
+        let db = Db::open(&crate::testdb::fresh("export-rt", true), true, false).unwrap();
+        let ids: Vec<J> = db.q("MATCH (n:JItem) WHERE n.active=true RETURN n.id ORDER BY n.id", vec![]).unwrap().into_iter().map(|r| r[0].clone()).collect();
+        assert!(ids.len() > MAX_IDS, "the corpus must span more than one page ({} ids)", ids.len());
+        let before = export_all(&db, &ids);
+        assert_eq!(before.len(), ids.len());
+        let scope = json!({"project": db.authority});
+        let (o, _) = crate::reset::reset_all(&db, &json!({"scope": scope, "confirm": true})).map_err(|e| e.message).unwrap();
+        assert_eq!(o, "completed");
+        assert!(export_okf(&db, &json!({"ids": [ids[0]]})).is_err(), "cleared before import");
+        let (o, d) = crate::import::import_okf(&db, &json!({"scope": scope, "assets": before})).map_err(|e| e.message).unwrap();
+        assert_eq!(o, "completed", "{d}");
+        let after = export_all(&db, &ids);
+        assert_eq!(dump(&json!(after)), dump(&json!(before)), "export -> import -> export must be byte-identical");
         let bad = export_okf(&db, &json!({"ids": ["ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"]}));
         assert_eq!(bad.err().map(|e| e.code), Some("invalid_identity"));
     }

@@ -52,11 +52,12 @@ fn cw(parent: i64, field: &str, tag: &str, text: &str, integer: &str) -> String 
 }
 
 /// Test-only fault injection: fail the Nth write statement of a run (counts down; -1 = off).
+/// Thread-local so a test that arms it cannot fail another test's run in parallel.
 #[cfg(test)]
-static FAIL_AFTER: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(-1);
+thread_local! { static FAIL_AFTER: std::cell::Cell<i64> = const { std::cell::Cell::new(-1) }; }
 fn checkpoint(label: &str) -> Result<(), Fault> {
     #[cfg(test)]
-    if FAIL_AFTER.fetch_sub(1, std::sync::atomic::Ordering::SeqCst) == 0 { return Err(native(format!("{label}: forced test failure"))) }
+    if FAIL_AFTER.with(|f| { let n = f.get(); f.set(n - 1); n == 0 }) { return Err(native(format!("{label}: forced test failure"))) }
     let _ = label;
     Ok(())
 }
@@ -565,21 +566,18 @@ mod tests {
         assert_eq!(g("3/event"), None);
     }
 
-    fn open_copy() -> Db {
-        let path = std::env::var("JITK_ENRICH_DB").expect("JITK_ENRICH_DB");
-        Db::open(std::path::Path::new(&path), true, false).expect("open copy read-write")
-    }
+    /// A fresh scanned (not yet enriched) database from the in-repo originals (crate::testdb).
+    fn open_copy_tag(tag: &str) -> Db { Db::open(&crate::testdb::fresh(tag, false), true, false).expect("open fresh read-write") }
     fn scope(db: &Db) -> J {
         let mut a = json!({"scope": {"project": db.authority}});
         if let Ok(src) = std::env::var("JITK_ENRICH_SOURCES") { a["sources"] = json!(src.split(',').collect::<Vec<_>>()) }
         a
     }
 
-    /// Real run on a disposable copy: `JITK_ENRICH_DB=<copy> cargo test --release -- --ignored enrich_on_copy`.
+    /// Real run on a fresh in-repo database: a rerun changes nothing.
     #[test]
-    #[ignore = "needs a disposable database copy in JITK_ENRICH_DB"]
     fn enrich_on_copy() {
-        let db = open_copy();
+        let db = open_copy_tag("enrich-on-copy");
         let first = enrich_deterministic(&db, &scope(&db)).expect("first run");
         println!("FIRST {} {}", first.0, serde_json::to_string(&first.1["receipt"]).unwrap());
         let second = enrich_deterministic(&db, &scope(&db)).expect("second run");
@@ -591,9 +589,8 @@ mod tests {
     /// consistent with it, so only the Rust findings check can notice) is refused as corrupt and
     /// left untouched; the rest of its source is not enriched either (source stays pending).
     #[test]
-    #[ignore = "needs a disposable database copy in JITK_ENRICH_DB"]
     fn tampered_machine_hash_refused() {
-        let db = open_copy();
+        let db = open_copy_tag("tampered-machine-hash-refused");
         let r = db.q("MATCH (n:JItem) WHERE n.active=true AND n.touch=0 AND n.kind<>'source' RETURN n.id, n.authorHash, n.sourceKey ORDER BY n.id LIMIT 1", vec![]).unwrap();
         let (id, author, key) = (r[0][0].as_str().unwrap().to_string(), r[0][1].as_str().unwrap().to_string(), r[0][2].as_str().unwrap().to_string());
         let forged = text::sha_hex(b"[\"forged\"]");
@@ -608,10 +605,8 @@ mod tests {
 
     /// A read-only open must fail with a typed error, never report no_op.
     #[test]
-    #[ignore = "needs a disposable database copy in JITK_ENRICH_DB"]
     fn read_only_refused() {
-        let path = std::env::var("JITK_ENRICH_DB").expect("JITK_ENRICH_DB");
-        let db = Db::open(std::path::Path::new(&path), false, true).expect("open copy read-only");
+        let db = Db::open(&crate::testdb::fresh("read-only", false), false, true).expect("open fresh read-only");
         let r = enrich_deterministic(&db, &scope(&db));
         println!("READ_ONLY {:?}", r.as_ref().map(|x| x.0).map_err(|f| (f.code, f.message.clone())));
         assert_eq!(r.err().map(|f| f.code), Some("read_only"));
@@ -619,16 +614,15 @@ mod tests {
 
     /// Forced failure partway through a batch rolls the batch back; a rerun then completes.
     #[test]
-    #[ignore = "needs a disposable database copy in JITK_ENRICH_DB"]
     fn rollback_on_copy() {
-        let db = open_copy();
+        let db = open_copy_tag("rollback-on-copy");
         let state = |db: &Db| db.q("MATCH (n:JItem) RETURN sum(n.touch), count(n.deterministicAssessment), count(n.vec), count(n.ngramVec), count(n.candidateInput), count(n.record)", vec![]).unwrap();
         let edges = |db: &Db| db.q("MATCH ()-[e:JEdge]->() WHERE e.origin='deterministic-enrichment' RETURN count(e)", vec![]).unwrap();
         let before = (state(&db), edges(&db));
         println!("BEFORE {before:?}");
-        FAIL_AFTER.store(3, std::sync::atomic::Ordering::SeqCst); // edges, vec, ngramVec succeed; 4th statement fails
+        FAIL_AFTER.with(|f| f.set(3)); // edges, vec, ngramVec succeed; 4th statement fails
         let failed = enrich_deterministic(&db, &scope(&db));
-        FAIL_AFTER.store(-1, std::sync::atomic::Ordering::SeqCst);
+        FAIL_AFTER.with(|f| f.set(-1));
         println!("FORCED {:?}", failed.as_ref().err().map(|f| (&f.code, &f.message)));
         assert!(failed.is_err());
         let after = (state(&db), edges(&db));
@@ -636,6 +630,7 @@ mod tests {
         assert_eq!(before, after, "batch must roll back completely");
         let rerun = enrich_deterministic(&db, &scope(&db)).expect("rerun");
         println!("RERUN {} affected={} no_op={} failures={}", rerun.0, rerun.1["receipt"]["affected"], rerun.1["receipt"]["no_op"], rerun.1["receipt"]["failures"]);
+        assert_eq!(rerun.0, "completed");
         println!("FINAL {:?}", (state(&db), edges(&db)));
     }
 }

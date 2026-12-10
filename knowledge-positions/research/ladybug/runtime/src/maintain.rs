@@ -373,19 +373,10 @@ mod tests {
     use super::*;
     use std::path::PathBuf;
 
-    /// Real-store check on a DISPOSABLE copy. Requires JITK_MAINT_DB (a copy you own) and fails,
-    /// never skips, without it. Run: JITK_MAINT_DB=... cargo test --release maintain -- --ignored --nocapture
-    fn copy_db(tag: &str) -> PathBuf {
-        let src = PathBuf::from(std::env::var("JITK_MAINT_DB").expect("set JITK_MAINT_DB to a disposable database copy"));
-        let dir = std::env::temp_dir().join(format!("jitk-maint-{tag}-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let dst = dir.join(src.file_name().unwrap());
-        std::fs::copy(&src, &dst).unwrap();
-        dst
-    }
+    /// A fresh enriched database from the in-repo originals (crate::testdb); no env, no ~/jitk.
+    fn copy_db(tag: &str) -> PathBuf { crate::testdb::fresh(&format!("maint-{tag}"), true) }
 
     #[test]
-    #[ignore]
     fn audit_writes_nothing() {
         let p = copy_db("clean");
         let before = std::fs::read(&p).unwrap();
@@ -403,7 +394,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
     fn defects_detected_repaired_and_reaudited() {
         let p = copy_db("defects");
         let db = Db::open(&p, false, false).unwrap();
