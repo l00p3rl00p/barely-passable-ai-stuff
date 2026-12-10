@@ -110,7 +110,10 @@
    "expect": "completed",
    "note": "entry 3: title/literal words",
    "assert": [
-    "data.results ~ ${3:data.results.0.id}"
+    "data.results ~ ${3:data.results.0.id}",
+    "data.results.[id=${3:data.results.0.id}].location == ${4:data.record.location}",
+    "data.results.[id=${3:data.results.0.id}].source == ${4:data.record.source}",
+    "data.results.[id=${3:data.results.0.id}].kind == ${4:data.record.kind}"
    ]
   },
   {
@@ -128,7 +131,10 @@
    "expect": "completed",
    "note": "entry 4: native structural selector (source key)",
    "assert": [
-    "data.results ~ ${3:data.results.0.id}"
+    "data.results ~ ${3:data.results.0.id}",
+    "data.results.[id=${3:data.results.0.id}].location == ${4:data.record.location}",
+    "data.results.[id=${3:data.results.0.id}].source == ${4:data.record.source}",
+    "data.results.[id=${3:data.results.0.id}].kind == ${4:data.record.kind}"
    ]
   },
   {
@@ -146,7 +152,10 @@
    "expect": "completed",
    "note": "entry 5: ranked passage, positions overlapping the verified excerpt",
    "assert": [
-    "data.results.0.positions ~ ${3:data.results.0.id}"
+    "data.results.0.positions ~ ${3:data.results.0.id}",
+    "data.results.0.positions.[id=${3:data.results.0.id}].byte_span == ${4:data.record.location.span}",
+    "data.results.0.positions.[id=${3:data.results.0.id}].kind == ${4:data.record.kind}",
+    "data.results.0.source == ${4:data.record.source}"
    ]
   },
   {
@@ -168,7 +177,8 @@
    "assert": [
     "len(data.edges) == 1",
     "data.edges.0.target == ${3:data.results.0.id}",
-    "data.edges.0.origin == \"native-parser\""
+    "data.edges.0.origin == \"native-parser\"",
+    "data.edges.0.evidence.source_version == ${4:data.record.source.version}"
    ]
   },
   {
@@ -208,7 +218,10 @@
    "expect": "completed",
    "note": "entry 7: graph method from the parent",
    "assert": [
-    "data.results ~ ${3:data.results.0.id}"
+    "data.results ~ ${3:data.results.0.id}",
+    "data.results.[id=${3:data.results.0.id}].location == ${4:data.record.location}",
+    "data.results.[id=${3:data.results.0.id}].source == ${4:data.record.source}",
+    "data.results.[id=${3:data.results.0.id}].kind == ${4:data.record.kind}"
    ]
   },
   {
@@ -245,5 +258,6 @@
     "data.answer.value.values == ${4:data.record.values}"
    ]
   }
- ]
+ ],
+ "note": "Extended (UKC-01 all paths): location, source and kind are asserted equal to get() on the literal, structural, ranked (position byte span, kind, source) and graph paths. Search rows and neighbor edges carry no values, and edges carry no location/kind: asserting those needs product code (listed in the report), so they are not asserted."
 }

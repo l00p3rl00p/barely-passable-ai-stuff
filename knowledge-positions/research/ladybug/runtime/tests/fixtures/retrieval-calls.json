@@ -1,0 +1,573 @@
+{
+ "note": "Retrieval rows R-1.14, R-3.3, R-3.5, MCP-08, R-4.1, R-4.2, SDF-1.3 (source version change). Runs with PATH=/nonexistent.",
+ "originals": "write-originals",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1",
+  "PATH": "/nonexistent"
+ },
+ "calls": [
+  {
+   "fs": "mkdir",
+   "path": "${ORIGINALS}/notes"
+  },
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/notes/moved.md",
+   "text": "# Moving\n\nThe passage about orbit decay stays the same.\n"
+  },
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/alt.md",
+   "text": "# Alternative\n\nTemporal retrieval keeps recorded names.\n"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-ret",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "sources": [
+     "."
+    ]
+   },
+   "expect": "completed",
+   "note": "R-1.14: this whole fixture runs with PATH=/nonexistent (no python or any other program resolvable); every operation still completes"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "structural",
+    "query": "guide.md",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "question": {
+     "kind": "count",
+     "query": "guide.md",
+     "method": "structural"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "lexical",
+    "query": "Temporal retrieval keeps recorded names.",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "id": "${8:data.results.[source/key=guide.md&location/span=[83,123]].id}"
+   },
+   "expect": "completed"
+  },
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/guide.md",
+   "text": "# Rewritten\n\nNothing here matches any more.\n"
+  },
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/tool.py",
+   "text": "def other():\n    return 1\n"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "lexical",
+    "query": "Temporal retrieval keeps recorded names.",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed",
+   "note": "R-3.3: lexical search answers from recorded values: the guide.md hit is still found with its recorded version although the original no longer contains the text",
+   "assert": [
+    "data.results.[source/key=guide.md&location/span=[83,123]].id == ${9:data.record.id}",
+    "data.results.[source/key=guide.md&location/span=[83,123]].source.version == ${9:data.record.source.version}",
+    "data.results !~ \"source_changed\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "structural",
+    "query": "guide.md",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results == ${6:data.results}",
+    "len(data.results) == ${7:data.answer.value}"
+   ],
+   "note": "R-3.3: structural search unchanged by the on-disk change"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "id": "${9:data.record.id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.record == ${9:data.record}",
+    "data.source_access.read == false",
+    "data.source_status == \"not_checked\""
+   ],
+   "note": "R-3.3: exact identity lookup reads no original"
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "question": {
+     "kind": "count",
+     "query": "guide.md",
+     "method": "structural"
+    }
+   },
+   "expect": "completed",
+   "note": "R-3.5: the count answers from recorded values; the changed originals (guide.md and the unrelated tool.py) are not hashed or audited",
+   "assert": [
+    "data.answer == ${7:data.answer}",
+    "data !~ \"source_changed\"",
+    "data !~ \"tool.py\""
+   ]
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "id": "${9:data.record.id}"
+   },
+   "expect": "failed:source_changed",
+   "note": "only resolve reads the original, and it reports the change"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "hybrid",
+    "query": "Temporal retrieval keeps recorded names.",
+    "options": {
+     "limit": 10,
+     "methods": [
+      "ngram_vector",
+      "semantic_vector"
+     ]
+    }
+   },
+   "expect": "completed",
+   "note": "MCP-08: a hybrid without lexical never adds lexical matches",
+   "assert": [
+    "len(data.results) > 0",
+    "data.results !~ \"\\\"lexical\\\"\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "semantic_vector",
+    "query": "orbit decay passage",
+    "options": {
+     "limit": 5
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "data.results !~ \"\\\"lexical\\\"\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "ranked",
+    "query": "zebra payroll blockchain quasar",
+    "options": {
+     "limit": 5
+    }
+   },
+   "expect": "partial",
+   "note": "no match: no lexical fallback, no invented result",
+   "assert": [
+    "len(data.results) == 0"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "ranked",
+    "query": "orbit decay",
+    "options": {
+     "limit": 5
+    }
+   },
+   "expect": "partial",
+   "note": "MCP-08: ranked discloses its lexical basis (matched terms) and returns a verified excerpt in the first response",
+   "assert": [
+    "data.results.0.matched_terms ~ \"orbit\"",
+    "data.results.0.method == \"ranked\"",
+    "data.results.0.evidence.text ~ \"orbit decay\"",
+    "data.results.0.currency == \"exact\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "lexical",
+    "query": "The passage about orbit decay stays the same.",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "id": "${21:data.results.[source/key=notes/moved.md&location/span=[10,55]].id}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "id": "${22:data.record.id}"
+   },
+   "expect": "completed"
+  },
+  {
+   "fs": "mkdir",
+   "path": "${ORIGINALS}/notes2"
+  },
+  {
+   "fs": "move",
+   "from": "${ORIGINALS}/notes/moved.md",
+   "to": "${ORIGINALS}/notes2/moved.md"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "id": "${22:data.record.id}"
+   },
+   "expect": "failed:source_inaccessible",
+   "note": "R-4.1: the stale canonical ID is not called current"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "sources": [
+     "notes2/moved.md"
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "lexical",
+    "query": "${22:data.record.values.lexical}",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed",
+   "note": "R-4.1: the recorded position's own text locates a candidate at the new location",
+   "assert": [
+    "data.results ~ \"notes2/moved.md\""
+   ]
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "id": "${28:data.results.[source/key=notes2/moved.md&location/span=[10,55]].id}"
+   },
+   "expect": "completed",
+   "note": "R-4.1: the candidate's current span is verified before it is used, and its bytes equal the recorded passage",
+   "assert": [
+    "data.source.bytes_base64 == ${23:data.source.bytes_base64}",
+    "data.source.locator.key == \"notes2/moved.md\""
+   ]
+  },
+  {
+   "fs": "delete",
+   "path": "${ORIGINALS}/guide.md"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "id": "${9:data.record.id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.record == ${9:data.record}"
+   ],
+   "note": "R-4.2: recorded facts are kept and returned"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "id": "${9:data.record.id}"
+   },
+   "expect": "failed:source_inaccessible",
+   "note": "R-4.2: availability is qualified, not hidden"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "lexical",
+    "query": "${9:data.record.values.lexical}",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed",
+   "note": "R-4.2: the recorded text finds alternative admitted knowledge in another source",
+   "assert": [
+    "data.results ~ \"alt.md\""
+   ]
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "id": "${33:data.results.[source/key=alt.md&location/span=[15,55]].id}"
+   },
+   "expect": "completed",
+   "note": "R-4.2: the alternative is grounded: its original bytes verify",
+   "assert": [
+    "data.source.locator.key == \"alt.md\""
+   ]
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "id": "${33:data.results.[source/key=alt.md&location/span=[15,55]].id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.record.values.lexical == ${9:data.record.values.lexical}"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "structural",
+    "query": "lib.rs",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 33"
+   ],
+   "note": "before the change: 33 positions of the old version"
+  },
+  {
+   "fs": "append",
+   "path": "${ORIGINALS}/lib.rs",
+   "text": "\npub fn extra() -> u32 { 7 }\n"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "sources": [
+     "lib.rs"
+    ]
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.changed == 1"
+   ]
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "question": {
+     "kind": "count",
+     "query": "lib.rs",
+     "method": "structural"
+    }
+   },
+   "expect": "completed",
+   "note": "SDF-1.3: after the version change the count answers for the new version",
+   "assert": [
+    "data.answer.value == 47"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "structural",
+    "query": "lib.rs",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == ${39:data.answer.value}",
+    "data.results.0.source.version != ${36:data.results.0.source.version}",
+    "data.results !~ ${36:data.results.0.source.version}"
+   ],
+   "note": "independent check: the listed population equals the count, and none of it is the old version"
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "question": {
+     "kind": "count",
+     "query": "lib.rs",
+     "method": "structural"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.answer == ${39:data.answer}"
+   ],
+   "note": "deterministic: the same question gives the same answer"
+  },
+  {
+   "tool": "native_observation_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "id": "${35:data.record.id}"
+   },
+   "expect": "completed",
+   "note": "R-1.14: the observation was produced in-process by the shared extractor crate (languages/rust/extractor, linked by path in Cargo.toml) under PATH=/nonexistent",
+   "assert": [
+    "data.observation.parser == \"jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47\"",
+    "data.verification.matches_recorded == true"
+   ]
+  },
+  {
+   "tool": "capabilities_ladybug",
+   "args": {},
+   "expect": "completed",
+   "assert": [
+    "data.identity.runtime_dependencies.python == false",
+    "data.identity.implementation_language == \"Rust\""
+   ]
+  }
+ ]
+}

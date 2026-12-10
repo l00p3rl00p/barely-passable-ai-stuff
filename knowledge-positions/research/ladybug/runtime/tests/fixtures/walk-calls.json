@@ -1,0 +1,142 @@
+{
+ "note": "MCP-13 (mcp-operational-checklist.md:42): 276 matches; default 50, explicit 20/57/200, 0/201 refused; explicit truncation; repeat stability; every call records ms and wire_bytes. Not covered: structural search offers no continuation past 200 (needs product code), so a full walk cannot be asserted; the installed client is not used.",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "calls": [
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "question": {
+     "kind": "count",
+     "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+     "method": "structural"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.answer.value == 276"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+    "method": "structural",
+    "options": {}
+   },
+   "expect": "partial",
+   "note": "default page",
+   "assert": [
+    "len(data.results) == 50"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+    "method": "structural",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "len(data.results) == 200",
+    "data.coverage.complete == false",
+    "data.coverage.limitations ~ \"bound reached\"",
+    "data.pagination.returned == 200"
+   ],
+   "note": "explicit truncation: 200 of 276 returned, coverage says incomplete and why"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+    "method": "structural",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "partial",
+   "note": "stable: the same request gives the same page",
+   "assert": [
+    "data.results == ${2:data.results}"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+    "method": "structural",
+    "options": {
+     "limit": 57
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "len(data.results) == 57"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+    "method": "structural",
+    "options": {
+     "limit": 20
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "len(data.results) == 20"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+    "method": "structural",
+    "options": {
+     "limit": 201
+    }
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+    "method": "structural",
+    "options": {
+     "limit": 0
+    }
+   },
+   "expect": "failed:invalid_input"
+  }
+ ]
+}

@@ -102,6 +102,11 @@ tool("native_create_database_ladybug", {"name": "kp-touch1", "root": originals, 
 sc = {"project": "kp-touch1"}
 scan = tool("scan_ladybug", {"scope": sc})
 queued = (scan.get("data", {}).get("receipt", {}).get("deterministic_enrichment") or {}).get("state")
+# SDF-1.3: answers while background enrichment has not finished. Ask right after the scan, then
+# read the worker state; after the worker completes, ask again: the answers must be identical.
+cq = {"kind": "count", "query": "tool.py", "method": "structural"}
+early_count = tool("answer_ladybug", {"scope": sc, "question": cq})
+early_state = (tool("status_ladybug", {"scope": sc, "mode": "summary"}).get("data", {}).get("deterministic_enrichment") or {}).get("state")
 deadline = time.monotonic() + 120; st = {}
 while time.monotonic() < deadline:
     st = tool("status_ladybug", {"scope": sc, "mode": "summary"}).get("data", {})
@@ -109,6 +114,12 @@ while time.monotonic() < deadline:
     time.sleep(0.5)
 de = st.get("deterministic_enrichment") or {}
 touch1 = (st.get("status", {}).get("records", {}).get("by_touch") or {}).get("1", 0)
+late_count = tool("answer_ladybug", {"scope": sc, "question": cq})
+ans = lambda r: (r.get("data") or {}).get("answer")
+step("sdf13_answer_during_background_enrichment", early_outcome=early_count.get("outcome"), early_answer=ans(early_count),
+     worker_state_after_early_answer=early_state, late_outcome=late_count.get("outcome"), late_answer=ans(late_count),
+     ok=early_count.get("outcome") == "completed" and early_state in ("pending", "running")
+        and ans(early_count) is not None and ans(early_count) == ans(late_count) and (ans(early_count) or {}).get("value", 0) > 0)
 step("automatic_touch1_after_hosted_scan", scan_outcome=scan.get("outcome"), receipt_state=queued, worker=de, touch1_positions=touch1,
      ok=queued in ("pending", "running") and de.get("state") in ("completed", "partial") and de.get("affected", 0) > 0 and touch1 > 0)
 
