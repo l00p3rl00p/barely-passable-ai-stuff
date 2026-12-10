@@ -160,6 +160,26 @@ fn read_local(p: &std::path::Path) -> Result<Vec<u8>, J> {
     Ok(raw)
 }
 
+/// A source that needs a login (a provider locator such as dropbox:, or an HTTPS original answering
+/// 401/403): the typed hand-off to the human. No provider adapter, no credentials anywhere (not in
+/// locators, arguments, results or git): the human signs in with the provider, then repeats the
+/// call. The runtime does not wait for it and never retries on its own.
+pub fn login(locator: &str) -> J {
+    let host = locator.split_once("://").map(|x| x.1).unwrap_or(locator.trim_start_matches("dropbox:"))
+        .split('/').next().unwrap_or("").to_string();
+    let provider = if locator.starts_with("dropbox:") { "dropbox.com".to_string() } else { host };
+    json!({"code": "login_required", "locator": locator, "provider": provider,
+        "sign_in": format!("https://{}/", if provider.is_empty() { "?" } else { &provider }), "who": "human",
+        "automatic_retry": false, "blocking": false,
+        "next": "sign in with the provider in your own browser or client, make the original readable to this runtime by that provider's normal means, then repeat the call; other sources were not held up",
+        "credentials": "never accepted in locators, tool arguments, results or git"})
+}
+
+/// Whether a read failure means "needs a login" (then carries the hand-off), else None.
+pub fn needs_login(locator: &str, d: &J) -> Option<J> {
+    (locator.starts_with("dropbox:") || d["reason"] == "http_access_denied" || d["reason"] == "login_required").then(|| login(locator))
+}
+
 /// The original bytes of one admitted source and its locator: remote originals over hardened
 /// HTTPS, local originals from the admitted root (shared by resolve and verify). Err = the reason
 /// it could not be read; the caller decides whether that is a failure or unchecked coverage.
@@ -167,8 +187,8 @@ pub fn read_original(db: &Db, key: &str) -> Result<(Vec<u8>, String), J> {
     match db.config(&format!("remote:{key}")).map_err(|e| json!({"reason": e}))? {
         Some(meta) => {
             let url = meta["url"].as_str().unwrap_or("").to_string();
-            if url.starts_with("dropbox://") { return Err(json!({"reason": "dropbox access not yet available in the Rust runtime"})) }
-            Ok((fetch(&url)?, url))
+            if url.starts_with("dropbox:") { return Err(json!({"reason": "login_required", "login": login(&url)})) }
+            Ok((fetch(&url).map_err(|mut d| { if let Some(l) = needs_login(&url, &d) { d["login"] = l } d })?, url))
         }
         None => {
             let root = db.config("scope").map_err(|e| json!({"reason": e}))?.and_then(|s| s["root"].as_str().map(str::to_string));
@@ -188,7 +208,7 @@ pub fn resolve(db: &Db, a: &J) -> Done {
     let (key, version, kind) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""), r[6].as_str().unwrap_or(""));
     if crate::text::identity(&db.authority, key, version, kind, r[7].as_str().unwrap_or("")) != id { return Err(fault("corrupt_record", "identity does not match recorded position")) }
     let failed = |code: &'static str, access: Option<J>| { let mut f = fault(code, "Original span could not be resolved"); if let Some(x) = access { f.message = format!("Original span could not be resolved: {x}") } f };
-    let (raw, url) = read_original(db, key).map_err(|d| failed("source_inaccessible", Some(d)))?;
+    let (raw, url) = read_original(db, key).map_err(|d| failed(if d.get("login").is_some() { "login_required" } else { "source_inaccessible" }, Some(d)))?;
     let url = url.as_str();
     if format!("sha256:{}", sha(&raw)) != version { return Err(failed("source_changed", None)) }
     let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) else {

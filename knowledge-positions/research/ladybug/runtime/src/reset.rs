@@ -73,8 +73,9 @@ fn admitted(db: &Db) -> Result<(Vec<String>, Vec<String>), Fault> {
     Ok(keys.into_iter().partition(|k| !k.starts_with("remote/")))
 }
 
-/// The local source keys a `sources` selection names: "." or omitted = all; a relative or absolute
-/// path under the root = that source or every admitted source below that folder.
+/// The source keys a `sources` selection names: "." or omitted = all (local and remote); a relative
+/// or absolute path under the root = that source or every admitted source below that folder; a
+/// remote source by its key (remote/...) or its registered locator.
 fn select(db: &Db, a: &J, local: &[String]) -> Result<Vec<String>, Fault> {
     let Some(sel) = a["sources"].as_array() else { return Ok(local.to_vec()) };
     let root = root(db);
@@ -82,7 +83,10 @@ fn select(db: &Db, a: &J, local: &[String]) -> Result<Vec<String>, Fault> {
     for v in sel {
         let raw = v.as_str().unwrap_or("");
         if raw.starts_with("remote/") || (raw.contains("://") && !raw.starts_with("file://")) {
-            return Err(crate::ops::unsupported(format!("{raw}: remote sources cannot be re-admitted by this runtime, so their knowledge is not reset")))
+            let key = if raw.starts_with("remote/") { raw.to_string() } else { crate::text::remote_key(raw).unwrap_or_default() };
+            if !local.contains(&key) { return Err(fault("invalid_input", format!("{raw} names no admitted source; native_list_sources_ladybug lists them; nothing changed"))) }
+            out.insert(key);
+            continue;
         }
         let p = raw.strip_prefix("file://").unwrap_or(raw);
         let rel = match (&root, std::path::Path::new(p).is_absolute()) {
@@ -90,11 +94,36 @@ fn select(db: &Db, a: &J, local: &[String]) -> Result<Vec<String>, Fault> {
                 .map_err(|_| fault("invalid_scope", format!("{raw} is outside this database's source root {}", r.display())))?,
             _ => p.trim_end_matches('/').to_string(),
         };
-        let hit: Vec<&String> = local.iter().filter(|k| rel == "." || rel.is_empty() || **k == rel || k.starts_with(&format!("{rel}/"))).collect();
+        let hit: Vec<&String> = local.iter().filter(|k| rel == "." || rel.is_empty() || **k == rel || (!k.starts_with("remote/") && k.starts_with(&format!("{rel}/")))).collect();
         if hit.is_empty() { return Err(fault("invalid_input", format!("{raw} names no admitted source; native_list_sources_ladybug lists them; nothing changed"))) }
         out.extend(hit.into_iter().cloned());
     }
     Ok(out.into_iter().collect())
+}
+
+/// Every selected original read once, before anything changes: local bytes from the root, remote
+/// bytes from the registered locator, with the registered mode (Some(url) = reference mode). Any
+/// original that cannot be read refuses the whole reset with nothing changed (a reset must never
+/// erase knowledge it cannot rebuild); one that needs a login carries the login hand-off.
+pub(crate) type Original = (String, Vec<u8>, Option<String>);
+fn originals(db: &Db, keys: &[String]) -> Result<Vec<Original>, Fault> {
+    let local: Vec<String> = keys.iter().filter(|k| !k.starts_with("remote/")).cloned().collect();
+    if !local.is_empty() { originals_present(db, &local)? }
+    let mut out = vec![];
+    for k in keys {
+        if !k.starts_with("remote/") {
+            let r = root(db).ok_or_else(|| fault("invalid_scope", "database has no source root; nothing changed"))?;
+            out.push((k.clone(), std::fs::read(r.join(k)).map_err(|e| fault("source_inaccessible", format!("{k}: {e}; nothing changed")))?, None));
+            continue;
+        }
+        let meta = db.config(&format!("remote:{k}")).map_err(native)?.ok_or_else(|| fault("source_inaccessible", format!("{k}: remote source has no registered locator; nothing changed")))?;
+        let (raw, url) = crate::resolve::read_original(db, k).map_err(|d| match d.get("login") {
+            Some(l) => fault("login_required", format!("{k} needs a login before it can be re-read ({}); nothing changed. Sign in at {} and repeat, or exclude it with sources", l["provider"].as_str().unwrap_or("?"), l["sign_in"].as_str().unwrap_or("?"))),
+            None => fault("source_inaccessible", format!("{k}: remote original could not be re-read ({}); a reset would erase knowledge that cannot be rebuilt; nothing changed. Exclude it with sources", d["reason"].as_str().unwrap_or("unknown"))),
+        })?;
+        out.push((k.clone(), raw, (meta["mode"] == "reference").then_some(url)));
+    }
+    Ok(out)
 }
 
 /// Refuse before any change when a selected original is gone (spec §4/§6).
@@ -250,21 +279,22 @@ fn relink(q: Q) -> Result<(Vec<J>, Vec<J>), String> {
 pub fn reset_knowledge(db: &Db, a: &J) -> Done {
     confirmed(a, "reset_knowledge")?;
     let (local, remote) = admitted(db)?;
-    let keys = select(db, a, &local)?;
+    let all: Vec<String> = local.iter().chain(remote.iter()).cloned().collect();
+    let keys = select(db, a, &all)?;
     // Nothing admitted yet: a rebuild of the whole root is just a scan.
-    if keys.is_empty() && a["sources"].is_null() && remote.is_empty() {
+    if keys.is_empty() && a["sources"].is_null() {
         return Err(fault("invalid_input", "nothing admitted in this database; use scan_ladybug to admit sources; nothing changed"))
     }
-    originals_present(db, &keys)?;
+    let originals = originals(db, &keys)?;
     writable(db, "reset_knowledge")?;
     // Stage the rebuild first: parse and extract every selected original in memory through the
     // admission path, with no writes. If any would fail, nothing is cleared (watchdog #18: a
     // failure after the clear would publish a destructive partial rebuild).
-    let root = root(db).ok_or_else(|| fault("invalid_scope", "database has no source root; nothing changed"))?;
+    let root = root(db);
+    if root.is_none() && keys.iter().any(|k| !k.starts_with("remote/")) { return Err(fault("invalid_scope", "database has no source root; nothing changed")) }
     let mut failing = vec![];
-    for k in &keys {
-        let r = std::fs::read(root.join(k)).map_err(|e| e.to_string()).and_then(|raw| crate::admit::preflight(db, k, &raw));
-        if let Err(e) = r { failing.push(json!({"source": k, "error": e})) }
+    for (k, raw, _) in &originals {
+        if let Err(e) = crate::admit::preflight(db, k, raw) { failing.push(json!({"source": k, "error": e})) }
     }
     if !failing.is_empty() {
         return Err(fault("invalid_input", format!("{} selected source(s) would not re-admit, so nothing was cleared: {}. Fix or exclude them with sources",
@@ -285,7 +315,7 @@ pub fn reset_knowledge(db: &Db, a: &J) -> Done {
         Ok(J::Null)
     };
     let (retained, scan, _) = if keys.is_empty() { (json!(0), json!({"sources_completed": 0, "admitted": 0, "failures": []}), J::Null) } else {
-        crate::admit::rebuild(db, &root, &keys, &mut pre, &mut post).map_err(|e| fault("native_failure", format!("reset_knowledge rolled back in full; nothing changed: {e}")))?
+        crate::admit::rebuild(db, root.as_deref(), &originals, &mut pre, &mut post).map_err(|e| fault("native_failure", format!("reset_knowledge rolled back in full; nothing changed: {e}")))?
     };
     let ((relinked, unresolved), inbound) = out.into_inner().unwrap_or(((vec![], vec![]), json!({"captured": 0, "restored": 0, "unresolved": []})));
     // Sources rebuilt here are no longer pending from a reset_all.
@@ -301,7 +331,8 @@ pub fn reset_knowledge(db: &Db, a: &J) -> Done {
         "rebuilt": {"sources": scan["receipt"]["sources_completed"], "records": scan["receipt"]["admitted"], "observed_links": scan["receipt"]["observed_links"], "failures": failures, "touch": 0,
             "transaction": scan["receipt"]["transaction"]},
         "retained": {"originals": "unchanged (never written)", "accepted_discoveries": retained, "learned_use": "unchanged (resonance is a separate domain; resonance_reset selects it)",
-            "remote_sources_not_reset": remote, "other_databases": "unchanged"},
+            "other_databases": "unchanged"},
+        "remote_sources": keys.iter().filter(|k| k.starts_with("remote/")).collect::<Vec<_>>(),
         "relinked_findings": relinked, "unresolved_findings": unresolved, "inbound_relations": inbound,
         "next": "enrich_deterministic_ladybug re-derives touch-1 access for the rebuilt positions"}})))
 }
@@ -359,18 +390,21 @@ pub fn reset_enrichment(db: &Db, a: &J) -> Done {
         "next": "enrich_deterministic_ladybug re-derives touch-1 access"}})))
 }
 
-/// reset_all: clear the native projections of every local source; keep originals, source
+/// reset_all: clear the native projections of every admitted source, local and remote (remote
+/// originals must be re-readable first, as local ones must be present); keep originals, source
 /// registrations (scope, root, JConfig), accepted discoveries (retained) and learned use.
 pub fn reset_all(db: &Db, a: &J) -> Done {
     confirmed(a, "reset_all")?;
     writable(db, "reset_all")?;
     let (local, remote) = admitted(db)?;
-    let projected = db.q("MATCH (r:JReceipt) WHERE NOT r.sourceKey STARTS WITH 'remote/' RETURN count(r)", vec![]).map_err(native)?
+    let projected = db.q("MATCH (r:JReceipt) RETURN count(r)", vec![]).map_err(native)?
         .first().and_then(|r| r[0].as_i64()).unwrap_or(0);
     if projected == 0 {
-        return Ok(("no_op", json!({"receipt": {"scope": a["scope"], "cleared": {"records": 0}, "remote_sources_not_reset": remote, "reason": "no local projection to clear"}})))
+        return Ok(("no_op", json!({"receipt": {"scope": a["scope"], "cleared": {"records": 0}, "reason": "no projection to clear"}})))
     }
-    originals_present(db, &local)?;
+    let local: Vec<String> = local.into_iter().chain(remote.iter().cloned()).collect();
+    // Proof that every original can be re-read (bytes discarded): reset_knowledge re-reads them.
+    originals(db, &local)?;
     let before = counts(db, None)?;
     // One native transaction: retain accepted discoveries, register the cleared sources, clear.
     let tx = db.begin().map_err(native)?;
@@ -386,7 +420,7 @@ pub fn reset_all(db: &Db, a: &J) -> Done {
             "native_observations": before["native_observations"].as_i64().unwrap_or(0) - after["native_observations"].as_i64().unwrap_or(0),
             "receipts": before["receipts"].as_i64().unwrap_or(0) - after["receipts"].as_i64().unwrap_or(0)},
         "retained": {"originals": "unchanged (never written)", "source_root": root(db).map(|r| r.display().to_string()), "durable_findings": retained,
-            "learned_use": "unchanged (resonance_reset selects it)", "configuration": "unchanged", "remote_sources_not_reset": remote, "other_databases": "unchanged"},
+            "learned_use": "unchanged (resonance_reset selects it)", "configuration": "unchanged (remote registrations kept)", "remote_sources": remote, "other_databases": "unchanged"},
         "next": "reset_knowledge_ladybug {confirm:true} rebuilds from the originals and reattaches retained discoveries; scan_ladybug admits without reattaching"}})))
 }
 

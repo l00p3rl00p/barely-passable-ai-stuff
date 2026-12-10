@@ -14,13 +14,15 @@ use crate::db::Db;
 use crate::ops::{fault, unsupported, Done};
 
 pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
-    if selections.iter().any(|x| !x.starts_with("https://")) {
+    if selections.iter().any(|x| !x.starts_with("https://") && !x.starts_with("dropbox:")) {
         return Err(if selections.iter().all(|x| x.contains("://") && !x.starts_with("file:")) { unsupported("only HTTPS remote locators are admitted") }
             else { fault("invalid_input", "mixed local and remote selections; scan remote sources in their own call") });
     }
     let mode = a["source_mode"].as_str().unwrap_or("ingest");
     let mut rows = vec![];
     for url in selections {
+        // A provider that needs a login: hand it to the human and continue with the other sources.
+        if url.starts_with("dropbox:") { rows.push(json!({"key": null, "url": url, "status": "login_required", "login": crate::resolve::login(url)})); continue }
         let Some(key) = crate::text::remote_key(url) else { return Err(fault("invalid_input", format!("source_locator_invalid: {url}"))) };
         let prior = db.config(&format!("remote:{key}")).map_err(|e| fault("native_error", e))?;
         if let Some(p) = &prior {
@@ -31,7 +33,13 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
         }
         let raw = match crate::resolve::fetch(url) {
             Ok(raw) => raw,
-            Err(d) => { rows.push(json!({"key": key, "url": url, "status": "failed", "error": format!("source_inaccessible: {}", d["reason"].as_str().unwrap_or("unknown"))})); continue }
+            Err(d) => {
+                rows.push(match crate::resolve::needs_login(url, &d) {
+                    Some(login) => json!({"key": key, "url": url, "status": "login_required", "login": login}),
+                    None => json!({"key": key, "url": url, "status": "failed", "error": format!("source_inaccessible: {}", d["reason"].as_str().unwrap_or("unknown"))}),
+                });
+                continue
+            }
         };
         if prior.is_none() {
             let meta = json!({"url": url, "mode": mode});
@@ -44,6 +52,7 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
         rows.push(r);
     }
     let failures: Vec<J> = rows.iter().filter(|r| r["status"] == "failed").cloned().collect();
+    let logins: Vec<J> = rows.iter().filter(|r| r["status"] == "login_required").map(|r| r["login"].clone()).collect();
     let admitted: i64 = rows.iter().filter(|r| r["status"] == "admitted").map(|r| r["count"].as_i64().unwrap_or(0)).sum();
     let emitted = rows.iter().filter(|r| r["status"] == "admitted").count();
     let mut receipt = Map::new();
@@ -55,7 +64,8 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     // Same outcome rule as local scan (admit::scan): unresolved findings make the run partial.
     let retired = crate::admit::retired_notes(&rows);
     if !retired.is_empty() { receipt.insert("unresolved_findings".into(), json!(retired)); }
-    let outcome = if !failures.is_empty() { if emitted > 0 { "partial" } else { "failed" } } else if !retired.is_empty() { "partial" } else if admitted == 0 { "no_op" } else { "completed" };
+    if !logins.is_empty() { receipt.insert("login_required".into(), json!(logins)); receipt.insert("completion".into(), json!(false)); }
+    let outcome = if !failures.is_empty() { if emitted > 0 { "partial" } else { "failed" } } else if !retired.is_empty() { "partial" } else if !logins.is_empty() { if rows.len() > logins.len() { "partial" } else { "blocked" } } else if admitted == 0 { "no_op" } else { "completed" };
     let code = if failures.iter().all(|f| f["error"].as_str().is_some_and(|e| e.contains("changes mode"))) { "duplicate_conflict" } else { "source_inaccessible" };
     if outcome == "failed" { return Err(fault(code, failures.iter().filter_map(|f| f["error"].as_str()).collect::<Vec<_>>().join("; "))) }
     Ok((outcome, json!({"receipt": receipt})))

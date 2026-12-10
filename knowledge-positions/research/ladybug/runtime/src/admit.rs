@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use crate::db::Db;
-use crate::ops::{fault, unsupported, Done, Fault};
+use crate::ops::{fault, Done, Fault};
 use crate::text::{identity, sha_hex};
 
 /// Parser identity recorded in every observation (unchanged extractor source pin).
@@ -725,28 +725,32 @@ pub(crate) type TxQuery<'a> = &'a dyn Fn(&str, Vec<(&str, Value)>) -> Result<Vec
 /// (the caller's reattachment). Any failure (read, parse, extraction, write, link, reattach)
 /// returns Err and the dropped transaction rolls everything back, the clear included: no
 /// destructive partial rebuild is ever published.
-pub(crate) fn rebuild(db: &Db, root: &Path, keys: &[String], pre: &mut dyn FnMut(TxQuery) -> Result<J, String>,
+pub(crate) fn rebuild(db: &Db, root: Option<&Path>, originals: &[crate::reset::Original], pre: &mut dyn FnMut(TxQuery) -> Result<J, String>,
                       post: &mut dyn FnMut(TxQuery) -> Result<J, String>) -> Result<(J, J, J), String> {
     let tx = Tx::begin(db)?;
     let q = |query: &str, params: Vec<(&str, Value)>| tx.q(query, params);
     let before = pre(&q)?;
     let mut sources = vec![]; let mut admitted = 0usize;
-    for key in keys {
-        let raw = std::fs::read(root.join(key)).map_err(|e| format!("{key}: {e}"))?;
-        let version = format!("sha256:{}", sha_hex(&raw));
-        let obs = parse(key, &raw).map_err(|e| format!("{key}: {e}"))?;
+    // Originals were read before the transaction (reset::originals): local bytes, or a remote
+    // source's bytes with its registered mode (Some(url) = reference mode, as scan admitted it).
+    for (key, raw, reference) in originals {
+        let (key, raw, reference) = (key, raw.as_slice(), reference.as_deref());
+        let version = format!("sha256:{}", sha_hex(raw));
+        let obs = parse(key, raw).map_err(|e| format!("{key}: {e}"))?;
         if let Err(e) = &obs.complete { return Err(format!("{key}: universal extraction incomplete: {e}")) }
         let native_id = identity(&db.authority, key, &version, "native", "source");
-        store_observation(&tx, &native_id, key, &version, &raw, &obs, None)?;
-        let n = admit_items(&tx, &db.authority, key, &version, &raw, &obs, None, &native_id)?;
+        store_observation(&tx, &native_id, key, &version, raw, &obs, reference)?;
+        let n = admit_items(&tx, &db.authority, key, &version, raw, &obs, reference, &native_id)?;
         admitted += n;
         sources.push(json!({"key": key, "status": "admitted", "count": n}));
     }
-    let (updates, edges) = link_plan(&tx, &db.authority, root, keys)?;
+    // Observed links are materialized for local sources (remote cross-document links are not, as in scan).
+    let local: Vec<String> = originals.iter().map(|o| o.0.clone()).filter(|k| !k.starts_with("remote/")).collect();
+    let (updates, edges) = match root { Some(r) => link_plan(&tx, &db.authority, r, &local)?, None => (vec![], vec![]) };
     link_write(&tx, &updates, &edges)?;
     let after = post(&q)?;
     tx.commit()?;
-    Ok((before, json!({"sources": sources, "sources_completed": keys.len(), "admitted": admitted, "observed_links": edges.len(), "failures": [],
+    Ok((before, json!({"sources": sources, "sources_completed": originals.len(), "admitted": admitted, "observed_links": edges.len(), "failures": [],
         "transaction": "one native transaction: capture, clear, re-admission, links and reattachment"}), after))
 }
 
@@ -786,11 +790,9 @@ fn active_count(db: &Db, keys: &[String], dirs: &[String]) -> Result<HashSet<Str
 /// scan_ladybug for local sources (Touch 0 admission).
 pub fn scan(db: &Db, a: &J) -> Done {
     let selections: Vec<String> = a["sources"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_else(|| vec![".".into()]);
-    if selections.iter().any(|x| x.starts_with("dropbox:")) {
-        return Err(unsupported("Dropbox source admission is not yet available in the Rust runtime; HTTPS and local sources only"));
-    }
     // Explicit remote sources (ingest or reference mode): crate::remote, same admission writer.
-    if selections.iter().any(|x| x.contains("://") && !x.starts_with("file:")) { return crate::remote::scan(db, a, &selections) }
+    // Provider locators that need a login (dropbox:) go the same way and get the generic login hand-off.
+    if selections.iter().any(|x| (x.contains("://") && !x.starts_with("file:")) || x.starts_with("dropbox:")) { return crate::remote::scan(db, a, &selections) }
     if a["source_mode"] == "reference" { return Err(fault("invalid_input", "Reference mode requires explicit remote sources")) }
     let root = bound_root(db)?;
     let (mut keys, mut dirs) = (vec![], vec![]);

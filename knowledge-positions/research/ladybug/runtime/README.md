@@ -253,6 +253,11 @@ that file's top-level `changes` list.
 - **Workspace token = workspace authority.** In workspace mode a caller holding the owner's token can
   read any managed database it names explicitly in `scope.project` (never implicitly); this is the
   SDF routing rule (`mcp-operations.md:11`).
+- **Cross-database routing.** A named database held by another running owner is reached through
+  that owner: its port is announced in `<db>.mcp-endpoint` (owner-only, removed on exit), the call
+  is forwarded with that database's token and binding, and the answer is used only if its
+  `database_binding` matches (`tests/cross_owner.py`). A database with no running owner is opened
+  directly by the caller.
 - **`native_create_database` accepts any existing absolute directory as `root`** under
   `confirm:true`, outside the managed-databases area. The root is the operator's grant; there is no
   guard against system folders (`/`, `$HOME`) — a scan of such a root reads everything below it.

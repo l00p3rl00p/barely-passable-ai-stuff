@@ -52,8 +52,11 @@ def post(db, port, name, args):
         "X-JITK-Database-Binding": binding(db), "Content-Type": "application/json", "Accept": "application/json, text/event-stream",
         "MCP-Protocol-Version": "2025-06-18"})
     t = time.monotonic()
-    env = json.loads(urllib.request.urlopen(req, timeout=300).read())["result"]["structuredContent"]
+    raw = urllib.request.urlopen(req, timeout=300).read().decode()
+    replies.append(raw)  # every wire reply, checked below for leaked tokens
+    env = json.loads(raw)["result"]["structuredContent"]
     return env, round((time.monotonic() - t) * 1000, 1)
+replies = []
 
 A, pa = owner(a_db); B, pb = owner(b_db)
 try:
@@ -76,8 +79,13 @@ try:
     with concurrent.futures.ThreadPoolExecutor(16) as ex:
         fs = [ex.submit(post, a_db, pa, "status_ladybug", {"scope": {"project": "kp-b"}, "mode": "summary"}) for _ in range(8)]
         fs += [ex.submit(post, b_db, pb, "status_ladybug", {"scope": {"project": "jitk-a2a"}, "mode": "summary"}) for _ in range(8)]
-        outs = [f.result(timeout=120)[0]["outcome"] for f in fs]
-    step("reciprocal_concurrent", outs.count("completed") == 16, outcomes=outs)
+        envs = [f.result(timeout=120)[0] for f in fs]
+    outs = [e["outcome"] for e in envs]
+    step("reciprocal_concurrent", outs.count("completed") == 16 and all("routed_via" in e["data"] for e in envs)
+         and [e["data"]["database"] for e in envs] == ["kp-b.lbdb"] * 8 + ["jitk-a2a.lbdb"] * 8, outcomes=outs)
+    # No owner token ever appears in a routed answer (forwarding uses it only as a request header).
+    tokens = [open(d + ".mcp-token").read().strip() for d in (a_db, b_db)]
+    step("no_token_in_any_result", all(t not in r for t in tokens for r in replies), replies_checked=len(replies))
     # Owner B gone: A reports the database unavailable/busy honestly and never opens it while B's lock... (B exits, lock released)
     B.send_signal(signal.SIGTERM); B.wait(timeout=30)
     step("b_endpoint_removed_on_exit", not os.path.exists(b_db + ".mcp-endpoint"))
