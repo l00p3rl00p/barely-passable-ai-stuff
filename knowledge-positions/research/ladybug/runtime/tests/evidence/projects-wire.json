@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-pa",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp84rx6mf9/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp6wkuifu_/originals"
       },
       "expect": "completed",
-      "ms": 158.9,
+      "ms": 110.9,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp84rx6mf9/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp6wkuifu_/originals"
           }
         },
         "destination": "ladybug",
@@ -37,10 +37,10 @@
       "args": {
         "confirm": true,
         "name": "kp-pb",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp84rx6mf9/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp6wkuifu_/originals"
       },
       "expect": "completed",
-      "ms": 135.0,
+      "ms": 108.5,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -53,7 +53,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp84rx6mf9/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp6wkuifu_/originals"
           }
         },
         "destination": "ladybug",
@@ -76,7 +76,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 151.0,
+      "ms": 114.2,
       "result": {
         "data": {
           "database": "kp-pa.lbdb",
@@ -140,7 +140,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 161.2,
+      "ms": 144.9,
       "result": {
         "data": {
           "database": "kp-pb.lbdb",
@@ -225,7 +225,7 @@
         }
       },
       "expect": "completed",
-      "ms": 237.5,
+      "ms": 198.6,
       "note": "IDs are UKC-ID-1 of write-originals under authority kp-pa (computed with conformance/runner ukc_id)",
       "result": {
         "data": {
@@ -324,7 +324,7 @@
         }
       },
       "expect": "completed",
-      "ms": 170.5,
+      "ms": 162.0,
       "note": "project B before",
       "result": {
         "data": {
@@ -377,7 +377,7 @@
                 "missing": 0,
                 "unsupported": 0
               },
-              "checked_at_unix": 1796890538,
+              "checked_at_unix": 1796891374,
               "checks": {
                 "edge_endpoint_inactive": 0,
                 "edge_version_stale": 0,
@@ -396,7 +396,7 @@
                 "semantic_space_missing": 0,
                 "touch_record_missing": 0
               },
-              "elapsed_ms": 88,
+              "elapsed_ms": 86,
               "mode": "live audit; no writes; no touches consumed",
               "scope": {
                 "project": "kp-pb"
@@ -434,7 +434,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 63.3,
+      "ms": 61.0,
       "result": {
         "data": {
           "active": true,
@@ -553,8 +553,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "5a06ad71db451325ccf0a3bdd855871b",
-            "observed_at": "2026-12-10T08:15:38Z",
+            "event_id": "19c3fe75861bbcd8eafaa74ef299e2f3",
+            "observed_at": "2026-12-10T08:29:34Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -600,7 +600,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 58.6,
+      "ms": 52.0,
       "result": {
         "data": {
           "database": "kp-pa.lbdb",
@@ -716,7 +716,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 110.5,
+      "ms": 89.2,
       "note": "R-4.4: project B record and relation counts equal before and after A's rebuild",
       "result": {
         "data": {
@@ -769,7 +769,7 @@
                 "missing": 0,
                 "unsupported": 0
               },
-              "checked_at_unix": 1796890538,
+              "checked_at_unix": 1796891374,
               "checks": {
                 "edge_endpoint_inactive": 0,
                 "edge_version_stale": 0,
@@ -788,7 +788,7 @@
                 "semantic_space_missing": 0,
                 "touch_record_missing": 0
               },
-              "elapsed_ms": 18,
+              "elapsed_ms": 15,
               "mode": "live audit; no writes; no touches consumed",
               "scope": {
                 "project": "kp-pb"
@@ -918,7 +918,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 73.7,
+      "ms": 58.4,
       "note": "R-4.4: the accepted discovery is still on A after the rebuild",
       "result": {
         "data": {
@@ -1038,8 +1038,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "6319b75435d66d50e3180bb62e7ba771",
-            "observed_at": "2026-12-10T08:15:38Z",
+            "event_id": "3847d3729d2e280ed8f798cc982a1874",
+            "observed_at": "2026-12-10T08:29:34Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -1081,7 +1081,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 62.5,
+      "ms": 56.1,
       "note": "B's same unit never received A's discovery",
       "result": {
         "data": {
@@ -1140,8 +1140,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "6a8a8fd8cdfdc9591759bda374e01889",
-            "observed_at": "2026-12-10T08:15:38Z",
+            "event_id": "b8e3d99571011d41c513a7641960bb2f",
+            "observed_at": "2026-12-10T08:29:34Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -1203,8 +1203,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
-    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-projects/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

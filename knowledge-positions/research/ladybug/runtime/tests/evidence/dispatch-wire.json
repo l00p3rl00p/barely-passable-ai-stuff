@@ -15,7 +15,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 37.9,
+      "ms": 35.1,
       "note": "dispatch proof (watchdog #25): every tool tools/list advertises in workspace mode is called once through the real stdio entrypoint with minimal schema-valid arguments; no reply is unsupported_operation or 'unknown tool', so each has a live dispatch arm. Refusals by the arm itself (invalid_identity, confirmation_required, ...) are expected.",
       "result": {
         "data": {
@@ -752,7 +752,7 @@
             "kit_use": {
               "basis": "identifiers called inside the Cypher literals compiled into this binary, intersected with SHOW_FUNCTIONS",
               "called_but_not_offered": [],
-              "cypher_statements": 239,
+              "cypher_statements": 241,
               "named_for_dynamic_cypher": [
                 "array_cosine_similarity",
                 "array_distance",
@@ -1026,7 +1026,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.3,
+      "ms": 3.4,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -1066,7 +1066,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 217.5,
+      "ms": 176.1,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -1120,7 +1120,7 @@
                 "missing": 0,
                 "unsupported": 0
               },
-              "checked_at_unix": 1796890527,
+              "checked_at_unix": 1796891364,
               "checks": {
                 "edge_endpoint_inactive": 0,
                 "edge_version_stale": 0,
@@ -1139,7 +1139,7 @@
                 "semantic_space_missing": 0,
                 "touch_record_missing": 0
               },
-              "elapsed_ms": 213,
+              "elapsed_ms": 172,
               "mode": "live audit; no writes; no touches consumed",
               "scope": {
                 "project": "jitk-a2a"
@@ -1194,7 +1194,7 @@
         }
       ],
       "expect": "failed:source_inaccessible",
-      "ms": 0.9,
+      "ms": 0.8,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -1249,7 +1249,7 @@
         }
       ],
       "expect": "failed:invalid_input",
-      "ms": 0.8,
+      "ms": 0.7,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -1291,7 +1291,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 1013.9,
+      "ms": 924.8,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -2194,7 +2194,7 @@
         }
       ],
       "expect": "failed:invalid_identity",
-      "ms": 1.4,
+      "ms": 1.0,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -2236,7 +2236,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 107.8,
+      "ms": 86.4,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -2267,7 +2267,7 @@
               "missing": 0,
               "unsupported": 0
             },
-            "checked_at_unix": 1796890528,
+            "checked_at_unix": 1796891365,
             "checks": {
               "edge_endpoint_inactive": 0,
               "edge_version_stale": 0,
@@ -2286,7 +2286,7 @@
               "semantic_space_missing": 0,
               "touch_record_missing": 0
             },
-            "elapsed_ms": 103,
+            "elapsed_ms": 82,
             "mode": "live audit; no writes; no touches consumed",
             "scope": {
               "project": "jitk-a2a"
@@ -2309,7 +2309,7 @@
         }
       },
       "tool": "maintain_ladybug",
-      "wire_bytes": 1481
+      "wire_bytes": 1480
     },
     {
       "args": {
@@ -2333,7 +2333,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 42.5,
+      "ms": 40.6,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -2400,7 +2400,7 @@
         }
       ],
       "expect": "failed:invalid_identity",
-      "ms": 1.4,
+      "ms": 1.3,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -2453,7 +2453,7 @@
         }
       ],
       "expect": "failed:invalid_identity",
-      "ms": 1.1,
+      "ms": 1.0,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -2601,7 +2601,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 10.7,
+      "ms": 10.0,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -2635,8 +2635,8 @@
           "results": [],
           "retrieval_receipt": {
             "classification": "no_evidence",
-            "event_id": "26c2e258e7747f45de9c008c7b75ecf1",
-            "observed_at": "2026-12-10T08:15:28Z",
+            "event_id": "f2883848e361746f3a9b9e4be8e5b578",
+            "observed_at": "2026-12-10T08:29:25Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2689,7 +2689,7 @@
         }
       ],
       "expect": "failed:invalid_identity",
-      "ms": 1.2,
+      "ms": 1.1,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -2732,7 +2732,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.9,
+      "ms": 4.8,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -2746,8 +2746,8 @@
           "results": [],
           "retrieval_receipt": {
             "classification": "no_evidence",
-            "event_id": "2d645c72138b69b2be896a2a63cb609c",
-            "observed_at": "2026-12-10T08:15:28Z",
+            "event_id": "bf5a48ae04ac4fb5e4771da0d4573260",
+            "observed_at": "2026-12-10T08:29:25Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "scoring_date": "2026-12-10"
@@ -2987,7 +2987,7 @@
         }
       ],
       "expect": "failed:invalid_identity",
-      "ms": 0.7,
+      "ms": 0.8,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -3032,7 +3032,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 4.0,
+      "ms": 4.1,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -3069,8 +3069,8 @@
           "results": [],
           "retrieval_receipt": {
             "classification": "no_evidence",
-            "event_id": "4cae203d1696e1face10a272df13c1ff",
-            "observed_at": "2026-12-10T08:15:28Z",
+            "event_id": "13c9e027f93b15ebd6fcdd70f041d2cc",
+            "observed_at": "2026-12-10T08:29:25Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -3157,7 +3157,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 124.5,
+      "ms": 81.6,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -3318,7 +3318,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.2,
+      "ms": 3.2,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -3375,7 +3375,7 @@
         }
       ],
       "expect": "failed:confirmation_required",
-      "ms": 0.7,
+      "ms": 0.3,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -3425,7 +3425,7 @@
         }
       ],
       "expect": "failed:confirmation_required",
-      "ms": 0.5,
+      "ms": 0.3,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -3481,7 +3481,7 @@
         }
       ],
       "expect": "failed:corrupt_record",
-      "ms": 0.6,
+      "ms": 0.3,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -3534,7 +3534,7 @@
         }
       ],
       "expect": "failed:confirmation_required",
-      "ms": 0.5,
+      "ms": 0.3,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -3640,7 +3640,7 @@
         }
       ],
       "expect": "failed:confirmation_required",
-      "ms": 0.5,
+      "ms": 0.3,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -3690,7 +3690,7 @@
         }
       ],
       "expect": "failed:invalid_input",
-      "ms": 0.5,
+      "ms": 0.3,
       "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
       "result": {
         "data": {
@@ -3751,8 +3751,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
-    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-dispatch/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

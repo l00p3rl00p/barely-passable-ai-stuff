@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-uni",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwj0gd3ag/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpbxezs3ld/originals"
       },
       "expect": "completed",
-      "ms": 157.1,
+      "ms": 108.9,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwj0gd3ag/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpbxezs3ld/originals"
           }
         },
         "destination": "ladybug",
@@ -45,7 +45,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 100.3,
+      "ms": 80.8,
       "result": {
         "data": {
           "database": "kp-uni.lbdb",
@@ -108,7 +108,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 46.4,
+      "ms": 36.8,
       "note": "Combining sits after ZWJ emoji and flags on the same paragraph: all 4 holders found (the grapheme-cut build found 3)",
       "result": {
         "data": {
@@ -280,8 +280,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "a315ccc9ac7efd25de08d6a1f3408ce5",
-            "observed_at": "2026-12-10T08:15:18Z",
+            "event_id": "bcc498e3064be9bb6a8849286767ae7f",
+            "observed_at": "2026-12-10T08:29:16Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -304,7 +304,7 @@
     },
     {
       "args": {
-        "id": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
+        "id": "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
         "scope": {
           "project": "kp-uni"
         }
@@ -313,20 +313,20 @@
         {
           "assert": "data.record.location.span == [130, 364]",
           "got": [
-            0,
-            630
+            130,
+            364
           ],
-          "ok": false
+          "ok": true
         },
         {
           "assert": "data.record.values.lexical == \"Emoji 🐞🦀 and ZWJ family 👩‍👩‍👧, flags 🇫🇷🇯🇵.\\nCJK 漢字かなカナ, Korean 한국어, Arabic مرحبا بالعالم, Hebrew שלום.\\nCombining: é vs é, Å vs Å; NBSP here: [ ]; zero-width: [​].\\n\"",
-          "got": "---\ntitle: \"Fake frontmatter — not ours\"\nx-ukc: {\"id\": \"ukc:v1:not-a-real-id\"}\n---\n\n# Ünïcödé & “punctuation” — test\n\nEmoji 🐞🦀 and ZWJ family 👩‍👩‍👧, flags 🇫🇷🇯🇵.\nCJK 漢字かなカナ, Korean 한국어, Arabic مرحبا بالعالم, Hebrew שלום.\nCombining: é vs é, Å vs Å; NBSP here: [ ]; zero-width: [​].\n\n## Quotes 'single' \"double\" `back` \\backslash\\ $dollar {brace} [bracket] <angle>\n\n---\n\nLine after a horizontal rule: --- and \\n literal, tab\there, ¶ § † ‡ … ‰ ≠ ≤ ∞ √ ∑.\n\n- list item with \"nested ‘quotes’\"\n- item with JSON-ish {\"k\": \"v\\\"x\"}\n",
-          "ok": false
+          "got": "Emoji 🐞🦀 and ZWJ family 👩‍👩‍👧, flags 🇫🇷🇯🇵.\nCJK 漢字かなカナ, Korean 한국어, Arabic مرحبا بالعالم, Hebrew שלום.\nCombining: é vs é, Å vs Å; NBSP here: [ ]; zero-width: [​].\n",
+          "ok": true
         }
       ],
       "expect": "completed",
-      "ms": 7.6,
-      "note": "Recorded value equals the original bytes 130..364 of unicode.md, cut by code point",
+      "ms": 5.9,
+      "note": "Recorded value equals the original bytes 130..364 of unicode.md, cut by code point (selected by span: enumerable search order is the native order, review F4)",
       "result": {
         "data": {
           "active": true,
@@ -334,24 +334,24 @@
           "record": {
             "evidence": {
               "source_sha256": "e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384",
-              "span_sha256": "e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              "span_sha256": "092666384c427a2018ae4b4af439430d882415ecf7116a32de0591ea51be5f51"
             },
             "evolution": {
-              "author_sha256": "c79b35c6f19e64f0c68b98e50f5a0cec0af5e1455095d5a36f674ad33bc67b33",
-              "logical_sha256": "2943af63439797d34d087618251ac419af5a9cca81922bfef7397b08f078998a",
+              "author_sha256": "1f6eba8fa79241ad1a8a9dcac1238a665ca52e1508c4451774c6f9feffd324e1",
+              "logical_sha256": "95420e92e5985caeecafd3c0363f1e92dcbeb988148fa50414f2f109a34c724b",
               "machine_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
               "profile": "ladybug-logical-v1"
             },
             "findings": [],
-            "id": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-            "kind": "source",
+            "id": "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
+            "kind": "markdown_event",
             "lifecycle": {
               "touch": 0
             },
             "location": {
               "span": [
-                0,
-                630
+                130,
+                364
               ],
               "status": "known",
               "unit": "utf8-byte"
@@ -367,560 +367,7 @@
             "proximity": {
               "status": "unknown"
             },
-            "relations": [
-              {
-                "evidence": {
-                  "child_key": "0/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 1,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:38d354c168f24468f73b3e6ff562bed9bbb32c7677a7514be74264e604ba9340"
-              },
-              {
-                "evidence": {
-                  "child_key": "1/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 2,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:a6a0eee82c502c4deba29274c92de762bc513b73a96169d8da622c29a200334b"
-              },
-              {
-                "evidence": {
-                  "child_key": "2/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 3,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:023348b7a0c6dec130b09a49592023c5a5ce9a492df767a32421240ed2fde71c"
-              },
-              {
-                "evidence": {
-                  "child_key": "3/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 4,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:df0ea51865ca2804fc047eb54458f873154208dd36b0175fdb6fd3e86dd52f38"
-              },
-              {
-                "evidence": {
-                  "child_key": "4/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 5,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:64615d84e47c7f581c15bd959f0ce07402a924a73169cf59b512cd76c0b63337"
-              },
-              {
-                "evidence": {
-                  "child_key": "5/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 6,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:7f1befe14b36d52c12a68d5e712e73127f30cc3132e24373edb3cb8aed031d6c"
-              },
-              {
-                "evidence": {
-                  "child_key": "6/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 7,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:d9e1d0efec120dc1d304916d4150635431aaa3d52419854f222a821ebbff55fe"
-              },
-              {
-                "evidence": {
-                  "child_key": "7/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 8,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:3ae20bb2cdd57c4770a4bc2fd7b30d17a928f65ad5ee5bb152684f9924eca786"
-              },
-              {
-                "evidence": {
-                  "child_key": "8/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 9,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:1875cf5ea425dac310c974aa1f35230300ab03c137dd3c7f3eafac4b0a52251a"
-              },
-              {
-                "evidence": {
-                  "child_key": "9/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 10,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:d8b9d512b9329ae94f71f06183a1a47e2562160546368749b7baca9c70731637"
-              },
-              {
-                "evidence": {
-                  "child_key": "10/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 11,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:585e883c2a5df7ffb5c9f92deb434dc2de83959e9c409d4cc8a47edac3430910"
-              },
-              {
-                "evidence": {
-                  "child_key": "11/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 12,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:b6fb6f13c367e94e38a51995ba975168f192132fb2c1d3d0005f9e109fb71243"
-              },
-              {
-                "evidence": {
-                  "child_key": "12/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 13,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:8a20e941a632fb728093d7ff6ef0069e69cdd277fa62ac1318a1c1a752d1adff"
-              },
-              {
-                "evidence": {
-                  "child_key": "13/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 14,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:8f73f9e95156f09fee1cd16cb751a4816c379415f5d9582151e85157e40788c4"
-              },
-              {
-                "evidence": {
-                  "child_key": "14/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 15,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:7b4883d508a37f546e30afcbfa30bf77206305cfd0e0ae6af6e69137310ddcfd"
-              },
-              {
-                "evidence": {
-                  "child_key": "15/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 16,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:ba3b87036dfd72b1b7e34af4b076da6989d52bafd6608a61650c1399250134a9"
-              },
-              {
-                "evidence": {
-                  "child_key": "16/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 17,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:50150182827b0d4ded483a2c8bd246149cbf2f94fb1737b060718e540c71d7ef"
-              },
-              {
-                "evidence": {
-                  "child_key": "17/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 18,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:45895d00efbf25cb449a5c8e9c088df3b551a6404150306401ed47c6b025fe83"
-              },
-              {
-                "evidence": {
-                  "child_key": "18/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 19,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:1f0d76ec014c209b0d2fc177a2254eaa10a8a8785a8840b63267c6bf5292bde8"
-              },
-              {
-                "evidence": {
-                  "child_key": "19/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 20,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:0cd871d6f69c132e7c402a73ce2636972edddf314335b74aebd643b8636ce082"
-              },
-              {
-                "evidence": {
-                  "child_key": "20/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 21,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead"
-              },
-              {
-                "evidence": {
-                  "child_key": "21/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 22,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:855fc4f8627b0197777e8c4396bd36c878bacd68c251146e404b84f484b37493"
-              },
-              {
-                "evidence": {
-                  "child_key": "22/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 23,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:4d0082ce7469be4f5ef0a609129c790dadf44231736e7e9ba821ec3fb3e370a9"
-              },
-              {
-                "evidence": {
-                  "child_key": "23/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 24,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:562cfddb93f608811e845d46fe4ff4e26e493d922a4b84a22423c1c1c24c8310"
-              },
-              {
-                "evidence": {
-                  "child_key": "24/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 25,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:7f46649c3494b104ca2d5e9f23c62c334e30bf1978ed3ed55b85912d4e5bf1e1"
-              },
-              {
-                "evidence": {
-                  "child_key": "25/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 26,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:7c1a6aac43c10d61cce33cad2629daa28e725b2cfbf917a299251bba9e346856"
-              },
-              {
-                "evidence": {
-                  "child_key": "26/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 27,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:098b36ed417152a979f1406e60df154abf5f10bc9f949ce6744cad10bfb6ac45"
-              },
-              {
-                "evidence": {
-                  "child_key": "27/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 28,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:ddcd91127f876556fc32eed134731d10f11703aefb28c29394f0b962da61605b"
-              },
-              {
-                "evidence": {
-                  "child_key": "28/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 29,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:17a22a24734fa2830508af4b2d1ee009bbd51f698baf76b68283d4e821635b75"
-              },
-              {
-                "evidence": {
-                  "child_key": "29/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 30,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:7d0011b85ea3bb455dd176871645fcd8779eb57d762a4fa6174571c7b2f60790"
-              },
-              {
-                "evidence": {
-                  "child_key": "30/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 31,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:e529703561bfdb9e4f484ae9357290c313dce2f20fcc4aa6bb7deffd1e16675d"
-              },
-              {
-                "evidence": {
-                  "child_key": "31/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 32,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:dc5b785eb9cce93139514b582708b74cafcf7f78f310b70f6756dd979046dac0"
-              },
-              {
-                "evidence": {
-                  "child_key": "32/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 33,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:7c9af2c76e7c26480b08b17c44c20e1899afc1a3bfceb5160cd7e007dd333ba6"
-              },
-              {
-                "evidence": {
-                  "child_key": "33/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 34,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:60b5164645e2b3fc4f8882f469491085f4a4ee08a3ea9e8061395342cf25599d"
-              },
-              {
-                "evidence": {
-                  "child_key": "34/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 35,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:9bdd6189864af17100dc529e41261752a6082228080012ea5b13980b0afbd588"
-              },
-              {
-                "evidence": {
-                  "child_key": "35/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 36,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:1cc8ca86abd674d252b6074105740c54f3a59d37d9028862e17f91f784bf209e"
-              },
-              {
-                "evidence": {
-                  "child_key": "36/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 37,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:2f42d67385058cafbf84f4dd9b9f2a99344f79518b3d13f88061215bfef0560c"
-              },
-              {
-                "evidence": {
-                  "child_key": "37/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 38,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:c8bcf01187081680db2534cf3eaa6f9b23f7ef4001604e39a30beb027e9ab0f4"
-              },
-              {
-                "evidence": {
-                  "child_key": "38/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 39,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:8ac99aa750eccf92eaac4323c1516edab8778aba692a20539aaf21ea1bba9a87"
-              },
-              {
-                "evidence": {
-                  "child_key": "39/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 40,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:11182855b651f11f15298cdaaad5cf84dd9a4ea09e7f7c6cb51452e4338bac87"
-              },
-              {
-                "evidence": {
-                  "child_key": "40/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 41,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:41f7546b8a833fa57aa1c0223880212edee325bf4fbd7b64e51e3a5a00322fb4"
-              },
-              {
-                "evidence": {
-                  "child_key": "41/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 42,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:34d6bb11373eb855ecf3dbd41689cc2d399dc25ec79a04003ccdc12489034cf2"
-              },
-              {
-                "evidence": {
-                  "child_key": "42/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 43,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:2d690c9e4e511ab39b8a005806378b1d6ccf62c02eed9a893bb5afefb9a2b315"
-              },
-              {
-                "evidence": {
-                  "child_key": "43/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 44,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:46f24e68e30f8368341a95d3b9ecaaaac52739a36bcfce74fd3a5a078fe9e3a0"
-              },
-              {
-                "evidence": {
-                  "child_key": "44/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 45,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:3353873e99077744fb072ed537fe6bc165ae016f2d2f40d2d22a5ff22b0ddf41"
-              },
-              {
-                "evidence": {
-                  "child_key": "45/event",
-                  "source_version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-                },
-                "order": 46,
-                "origin": "native-parser",
-                "predicate": "contains",
-                "qualification": "observed",
-                "subject": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-                "target": "ukc:v1:9d4dfc7af1df91968f0a2c6dbcb798b4487c08fe184bac985936841bb5b1accb"
-              }
-            ],
+            "relations": [],
             "relations_truncated": false,
             "schema": "ukc/1",
             "source": {
@@ -928,17 +375,17 @@
               "key": "unicode.md",
               "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
             },
-            "unit_key": "source",
+            "unit_key": "20/event",
             "values": {
-              "lexical": "---\ntitle: \"Fake frontmatter — not ours\"\nx-ukc: {\"id\": \"ukc:v1:not-a-real-id\"}\n---\n\n# Ünïcödé & “punctuation” — test\n\nEmoji 🐞🦀 and ZWJ family 👩‍👩‍👧, flags 🇫🇷🇯🇵.\nCJK 漢字かなカナ, Korean 한국어, Arabic مرحبا بالعالم, Hebrew שלום.\nCombining: é vs é, Å vs Å; NBSP here: [ ]; zero-width: [​].\n\n## Quotes 'single' \"double\" `back` \\backslash\\ $dollar {brace} [bracket] <angle>\n\n---\n\nLine after a horizontal rule: --- and \\n literal, tab\there, ¶ § † ‡ … ‰ ≠ ≤ ∞ √ ∑.\n\n- list item with \"nested ‘quotes’\"\n- item with JSON-ish {\"k\": \"v\\\"x\"}\n",
+              "lexical": "Emoji 🐞🦀 and ZWJ family 👩‍👩‍👧, flags 🇫🇷🇯🇵.\nCJK 漢字かなカナ, Korean 한국어, Arabic مرحبا بالعالم, Hebrew שלום.\nCombining: é vs é, Å vs Å; NBSP here: [ ]; zero-width: [​].\n",
               "name": null
             },
             "values_status": "recorded"
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "aa6bb0833ce4fa8dae7a1a8bff9d9776",
-            "observed_at": "2026-12-10T08:15:18Z",
+            "event_id": "e6fc6e2a60c0f7248e13dbaa5d9ee9fd",
+            "observed_at": "2026-12-10T08:29:16Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -958,7 +405,7 @@
         }
       },
       "tool": "get_ladybug",
-      "wire_bytes": 20269
+      "wire_bytes": 2297
     },
     {
       "args": {
@@ -979,7 +426,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.1,
+      "ms": 5.7,
       "result": {
         "data": {
           "context": {
@@ -1150,8 +597,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "eeb13d2e6636cb4dd047ee73657c96f9",
-            "observed_at": "2026-12-10T08:15:18Z",
+            "event_id": "62def39d09f592db3e3f3d02533e98e7",
+            "observed_at": "2026-12-10T08:29:16Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1191,7 +638,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 13.8,
+      "ms": 12.0,
       "result": {
         "data": {
           "answer": {
@@ -1218,8 +665,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "verified_answer",
-            "event_id": "0e1cdb392112ec05f930bc2c92f1130d",
-            "observed_at": "2026-12-10T08:15:18Z",
+            "event_id": "07f8e83602135761f8e54ab421a800da",
+            "observed_at": "2026-12-10T08:29:16Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -1254,7 +701,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 229.2,
+      "ms": 166.7,
       "result": {
         "data": {
           "database": "kp-uni.lbdb",
@@ -1826,7 +1273,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.7,
+      "ms": 3.5,
       "result": {
         "data": {
           "context": {
@@ -3330,8 +2777,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "20919dae5dc6b17dddd8fdecf9952e48",
-            "observed_at": "2026-12-10T08:15:19Z",
+            "event_id": "759aa4eea0ffbe6f0dca27a895e13afc",
+            "observed_at": "2026-12-10T08:29:17Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -3371,7 +2818,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.9,
+      "ms": 4.6,
       "note": "similarity candidates read code-point spans; the paragraph after ZWJ emoji and flags is a candidate",
       "result": {
         "data": {
@@ -3450,8 +2897,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "ecad15eb570be30e621d8368a1d63ff1",
-            "observed_at": "2026-12-10T08:15:19Z",
+            "event_id": "29544bd0bab96d9ce08cc555cfcbee95",
+            "observed_at": "2026-12-10T08:29:17Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -3512,8 +2959,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
-    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-unicode/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

@@ -173,11 +173,11 @@
       "result": "ok"
     }
   ],
-  "summary": "test result: ok. 41 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 6.70s",
+  "summary": "test result: ok. 41 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 5.50s",
   "exit_code": 0,
   "provenance": {
-    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
-    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "command": "cargo test --release -- --test-threads=1 (JITK_ADMIT_TEST_DIR set, model env from caller)"
   }
 }

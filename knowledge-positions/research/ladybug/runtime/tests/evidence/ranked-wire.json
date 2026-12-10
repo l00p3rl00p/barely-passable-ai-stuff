@@ -3,7 +3,7 @@
     {
       "args": {},
       "expect": "completed",
-      "ms": 34.9,
+      "ms": 34.3,
       "result": {
         "data": {
           "algorithms": {
@@ -708,7 +708,7 @@
             "kit_use": {
               "basis": "identifiers called inside the Cypher literals compiled into this binary, intersected with SHOW_FUNCTIONS",
               "called_but_not_offered": [],
-              "cypher_statements": 239,
+              "cypher_statements": 241,
               "named_for_dynamic_cypher": [
                 "array_cosine_similarity",
                 "array_distance",
@@ -979,7 +979,7 @@
         }
       },
       "expect": "completed",
-      "ms": 298.7,
+      "ms": 388.9,
       "result": {
         "data": {
           "coverage": {
@@ -1003,14 +1003,14 @@
             "cursor_ttl_seconds": 900,
             "has_more": true,
             "matching_positions": 8,
-            "next_cursor": "555a789df1d6ef4a2befe9a4268b81d9",
+            "next_cursor": "c3820638d6fc257f555d33863eb31376",
             "offset": 0,
             "page_limit": 3,
             "page_result_bytes": 7495,
             "remaining_positions": 5,
             "requested_limit": 3,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-10T08:15:12.385221+00:00",
+            "snapshot_verified_at": "2026-12-10T08:29:11.367089+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -1352,18 +1352,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "e684eb20accc537ebf2d81f5d7554038",
-            "observed_at": "2026-12-10T08:15:12Z",
+            "event_id": "49decdcf5f7b51e7a9ed0787c3ae91fe",
+            "observed_at": "2026-12-10T08:29:11Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.000117,
-            "position_map_seconds": 0.013788,
-            "projection_seconds": 0.01155,
-            "rank_seconds": 0.002412,
-            "source_query_seconds": 0.009107,
-            "source_read_seconds": 0.245163,
-            "total_seconds": 0.287165
+            "evidence_seconds": 0.000343,
+            "position_map_seconds": 0.015118,
+            "projection_seconds": 0.012779,
+            "rank_seconds": 0.004145,
+            "source_query_seconds": 0.008204,
+            "source_read_seconds": 0.332829,
+            "total_seconds": 0.37795
           }
         },
         "destination": "ladybug",
@@ -1395,7 +1395,7 @@
         }
       },
       "expect": "partial",
-      "ms": 193.0,
+      "ms": 195.7,
       "result": {
         "data": {
           "context": {
@@ -1853,8 +1853,8 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "ce8a4fbd81f0874c0142a8c0187afb75",
-            "observed_at": "2026-12-10T08:15:12Z",
+            "event_id": "e8f3850cfd2c95ab6d316e0ffbcfa9e1",
+            "observed_at": "2026-12-10T08:29:11Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1913,7 +1913,7 @@
       "args": {
         "method": "ranked",
         "options": {
-          "cursor": "555a789df1d6ef4a2befe9a4268b81d9",
+          "cursor": "c3820638d6fc257f555d33863eb31376",
           "limit": 3
         },
         "query": "temporal computation",
@@ -1954,14 +1954,14 @@
             "cursor_ttl_seconds": 900,
             "has_more": true,
             "matching_positions": 8,
-            "next_cursor": "19a5fdd53c9a228367eaa8a62ef26ab2",
+            "next_cursor": "fbea9440c1319d627ef5e49e1eb5406d",
             "offset": 3,
             "page_limit": 3,
             "page_result_bytes": 7472,
             "remaining_positions": 2,
             "requested_limit": 3,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-10T08:15:12.385221+00:00",
+            "snapshot_verified_at": "2026-12-10T08:29:11.367089+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -2297,20 +2297,20 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "72d3fcdba7c10011e05c46f30ddd1187",
-            "observed_at": "2026-12-10T08:15:12Z",
+            "event_id": "290dfd05fdd821884ce04785f4ebb784",
+            "observed_at": "2026-12-10T08:29:11Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "continuation_seconds": 0.001133,
+            "continuation_seconds": 0.001165,
             "snapshot_search": {
-              "evidence_seconds": 0.000117,
-              "position_map_seconds": 0.013788,
-              "projection_seconds": 0.01155,
-              "rank_seconds": 0.002412,
-              "source_query_seconds": 0.009107,
-              "source_read_seconds": 0.245163,
-              "total_seconds": 0.287165
+              "evidence_seconds": 0.000343,
+              "position_map_seconds": 0.015118,
+              "projection_seconds": 0.012779,
+              "rank_seconds": 0.004145,
+              "source_query_seconds": 0.008204,
+              "source_read_seconds": 0.332829,
+              "total_seconds": 0.37795
             }
           }
         },
@@ -2330,7 +2330,7 @@
       "args": {
         "method": "ranked",
         "options": {
-          "cursor": "555a789df1d6ef4a2befe9a4268b81d9",
+          "cursor": "c3820638d6fc257f555d33863eb31376",
           "limit": 3
         },
         "query": "different query",
@@ -2339,7 +2339,7 @@
         }
       },
       "expect": "failed:retrieval_cursor_scope_mismatch",
-      "ms": 0.8,
+      "ms": 0.9,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb"
@@ -2459,8 +2459,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
-    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-ranked/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

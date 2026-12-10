@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-ph1",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/originals"
       },
       "expect": "completed",
-      "ms": 121.2,
+      "ms": 110.3,
       "note": "IDs below are canonical identities of write-originals under authority kp-ph1 (deterministic); the first call that uses each asserts what it is",
       "result": {
         "data": {
@@ -21,7 +21,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/originals"
           }
         },
         "destination": "ladybug",
@@ -44,7 +44,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 122.6,
+      "ms": 118.5,
       "note": "touch 0 only: no enrich call in this fixture",
       "result": {
         "data": {
@@ -522,7 +522,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 9.7,
+      "ms": 9.0,
       "note": "UKC-04: at touch 0 the heading has no vector and no name; both stay explicitly unknown/null",
       "result": {
         "data": {
@@ -581,8 +581,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "d4b5c2e4b6647773a503a9fc9df47a8b",
-            "observed_at": "2026-12-10T08:15:32Z",
+            "event_id": "59feb9b7ebaa8b06419a57d7ca8170ae",
+            "observed_at": "2026-12-10T08:29:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -652,7 +652,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 5.8,
+      "ms": 5.7,
       "note": "UKC-06: the Markdown link [the tool](tool.py) is an observed edge at touch 0 with its original direction, type and provenance",
       "result": {
         "data": {
@@ -693,8 +693,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "555b5631c6494ee02600186c6b2482ba",
-            "observed_at": "2026-12-10T08:15:32Z",
+            "event_id": "9de8dc92696989c6bb2d8a77bce1c7a7",
+            "observed_at": "2026-12-10T08:29:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -741,7 +741,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.8,
+      "ms": 2.7,
       "note": "UKC-06: same edge from the target side keeps subject -> target",
       "result": {
         "data": {
@@ -782,8 +782,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "8159b2aadfe8b1102fc4041b3d8fb55e",
-            "observed_at": "2026-12-10T08:15:32Z",
+            "event_id": "b865b848f880edf68b2a1acd27fbb593",
+            "observed_at": "2026-12-10T08:29:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -903,7 +903,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.7,
+      "ms": 2.5,
       "note": "UKC-02: tool.py module contains its definitions (Tree-sitter parent -> child), native-parser, ordered",
       "result": {
         "data": {
@@ -958,8 +958,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "5c586256919162a45fc4a2a4da236d32",
-            "observed_at": "2026-12-10T08:15:32Z",
+            "event_id": "e219f0d6b61870d261a2143ed26a3189",
+            "observed_at": "2026-12-10T08:29:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -1390,7 +1390,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.7,
+      "ms": 2.6,
       "note": "UKC-02: the function's children in observed sibling order (order = native child position)",
       "result": {
         "data": {
@@ -1484,8 +1484,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "557890fbd893426db7761cd2c607b56c",
-            "observed_at": "2026-12-10T08:15:32Z",
+            "event_id": "3fc7f0750fb4dd4c7172889969eb11c9",
+            "observed_at": "2026-12-10T08:29:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -1556,7 +1556,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 27.3,
+      "ms": 26.0,
       "note": "MCP-09: shortest path heading -> guide.md source -> link -> tool.py source over recorded edges",
       "result": {
         "data": {
@@ -1809,8 +1809,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "a5323de90c4177460ade64cb75225512",
-            "observed_at": "2026-12-10T08:15:32Z",
+            "event_id": "02233bbc4f6718f940c0c0164ad90e27",
+            "observed_at": "2026-12-10T08:29:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "view": {
@@ -1860,7 +1860,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 26.6,
+      "ms": 25.4,
       "note": "MCP-09: no path within the bounded view is reported as such, not as absence",
       "result": {
         "data": {
@@ -2110,8 +2110,8 @@
           "result": null,
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "6841b4f0f5535442a4f7d011755f48f7",
-            "observed_at": "2026-12-10T08:15:32Z",
+            "event_id": "a829102e2c68496f4ccd3843838e072f",
+            "observed_at": "2026-12-10T08:29:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "view": {
@@ -2154,7 +2154,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 26.6,
+      "ms": 25.1,
       "note": "MCP-09: reachability",
       "result": {
         "data": {
@@ -2402,8 +2402,8 @@
           "result": true,
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "ecbb9a2ec745d07f62ad8d44a00cebf1",
-            "observed_at": "2026-12-10T08:15:32Z",
+            "event_id": "53e6501e64603fe4bfd5c57247144285",
+            "observed_at": "2026-12-10T08:29:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "view": {
@@ -4378,7 +4378,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 171.2,
+      "ms": 169.8,
       "note": "MCP-07: one request, two methods, bounded three-hop traversal from the top hits",
       "result": {
         "data": {
@@ -5974,8 +5974,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "35d351cee6e469734917830cdadc19bd",
-            "observed_at": "2026-12-10T08:15:32Z",
+            "event_id": "191c6c5198534f41443abbb5b952a2b0",
+            "observed_at": "2026-12-10T08:29:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -6015,7 +6015,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.9,
+      "ms": 3.1,
       "note": "MCP-07: one hop",
       "result": {
         "data": {
@@ -6057,8 +6057,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "d6cf5ba5ca2ac2ed9fe0a1575f6b833d",
-            "observed_at": "2026-12-10T08:15:32Z",
+            "event_id": "60d9fa0c1ee9b787782dbe870c5963cf",
+            "observed_at": "2026-12-10T08:29:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -6122,7 +6122,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 25.2,
+      "ms": 27.4,
       "note": "MCP-07: three hops in one request reaches tool.py",
       "result": {
         "data": {
@@ -6371,8 +6371,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "bf5446f3943ee7fedc5838f63962cbac",
-            "observed_at": "2026-12-10T08:15:32Z",
+            "event_id": "5815990c513f7d5e38da8555aa54d30b",
+            "observed_at": "2026-12-10T08:29:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -6413,7 +6413,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 11.2,
+      "ms": 11.0,
       "note": "SDF-ID-01: identity names the SDF release and immutable revision",
       "result": {
         "data": {
@@ -7150,7 +7150,7 @@
             "kit_use": {
               "basis": "identifiers called inside the Cypher literals compiled into this binary, intersected with SHOW_FUNCTIONS",
               "called_but_not_offered": [],
-              "cypher_statements": 239,
+              "cypher_statements": 241,
               "named_for_dynamic_cypher": [
                 "array_cosine_similarity",
                 "array_distance",
@@ -7468,7 +7468,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 5.3,
+      "ms": 5.2,
       "note": "nothing imported",
       "result": {
         "data": {
@@ -7510,7 +7510,7 @@
             "returned": {
               "lead_only": 11
             },
-            "started_at": "2026-12-10T08:15:32Z",
+            "started_at": "2026-12-10T08:29:29Z",
             "unreported": 11
           },
           "status": {
@@ -7548,7 +7548,7 @@
     {
       "args": {
         "fs": "delete",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/originals/guide.md"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/originals/guide.md"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -7557,7 +7557,7 @@
         "data": {
           "fs": {
             "fs": "delete",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/originals/guide.md"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/originals/guide.md"
           }
         },
         "outcome": "completed"
@@ -7594,7 +7594,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.6,
+      "ms": 2.7,
       "note": "R-3.4: neighbors still answer from recorded relations, identical to before",
       "result": {
         "data": {
@@ -7635,8 +7635,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "0c2d919c5179d0846f2af019196f6752",
-            "observed_at": "2026-12-10T08:15:32Z",
+            "event_id": "90b2fd184bffda454f3f8b131e66e54a",
+            "observed_at": "2026-12-10T08:29:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -7686,7 +7686,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/outside/guide.md",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/outside/guide.md",
         "text": "# Retrieval guide\n\nSee [the tool](tool.py) for the window.\n\n## Temporal retrieval\n\nTemporal retrieval keeps recorded names.\n"
       },
       "expect": "completed",
@@ -7696,7 +7696,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/outside/guide.md",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/outside/guide.md",
             "text": "# Retrieval guide\n\nSee [the tool](tool.py) for the window.\n\n## Temporal retrieval\n\nTemporal retrieval keeps recorded names.\n"
           }
         },
@@ -7707,8 +7707,8 @@
     {
       "args": {
         "fs": "symlink",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/originals/guide.md",
-        "target": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/outside/guide.md"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/originals/guide.md",
+        "target": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/outside/guide.md"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -7717,8 +7717,8 @@
         "data": {
           "fs": {
             "fs": "symlink",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/originals/guide.md",
-            "target": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/outside/guide.md"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/originals/guide.md",
+            "target": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/outside/guide.md"
           }
         },
         "outcome": "completed"
@@ -7740,7 +7740,7 @@
         }
       ],
       "expect": "failed:source_inaccessible",
-      "ms": 1.3,
+      "ms": 1.4,
       "note": "R-6.5: resolve refuses the escaping link (the bytes would verify)",
       "result": {
         "data": {
@@ -7775,7 +7775,7 @@
       "asserts": [
         {
           "assert": "errors.0.message ~ \"escapes bound project\"",
-          "got": "Source escapes bound project: /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/outside/guide.md is outside this database's source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/originals. Place the file under that root, or create a database for its folder with native_create_database_ladybug {name, root: <folder>, confirm: true}",
+          "got": "Source escapes bound project: /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/outside/guide.md is outside this database's source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/originals. Place the file under that root, or create a database for its folder with native_create_database_ladybug {name, root: <folder>, confirm: true}",
           "ok": true
         }
       ],
@@ -7790,7 +7790,7 @@
         "errors": [
           {
             "code": "invalid_scope",
-            "message": "Source escapes bound project: /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/outside/guide.md is outside this database's source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb691gma7/originals. Place the file under that root, or create a database for its folder with native_create_database_ladybug {name, root: <folder>, confirm: true}"
+            "message": "Source escapes bound project: /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/outside/guide.md is outside this database's source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpb29n_v2n/originals. Place the file under that root, or create a database for its folder with native_create_database_ladybug {name, root: <folder>, confirm: true}"
           }
         ],
         "operation": "scan",
@@ -7843,8 +7843,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
-    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-phase1/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

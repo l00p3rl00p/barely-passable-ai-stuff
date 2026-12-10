@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-rm",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpa8c3dppe/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpf0wxlkpy/originals"
       },
       "expect": "completed",
-      "ms": 151.5,
+      "ms": 110.5,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpa8c3dppe/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpf0wxlkpy/originals"
           }
         },
         "destination": "ladybug",
@@ -43,7 +43,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 74.1,
+      "ms": 55.0,
       "result": {
         "data": {
           "database": "kp-rm.lbdb",
@@ -93,7 +93,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 147.5,
+      "ms": 119.7,
       "result": {
         "data": {
           "database": "kp-rm.lbdb",
@@ -149,7 +149,7 @@
         }
       },
       "expect": "completed",
-      "ms": 15.7,
+      "ms": 13.9,
       "result": {
         "data": {
           "context": {
@@ -6396,8 +6396,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "3897ba6e105fc9694d3e85f29348029e",
-            "observed_at": "2026-12-10T08:16:01Z",
+            "event_id": "b61e79de9a9ddd25b85c380a3bab8ca3",
+            "observed_at": "2026-12-10T08:29:53Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -6445,7 +6445,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 64.4,
+      "ms": 60.7,
       "note": "F2: a remote source rescans from its registered locator in its registered mode",
       "result": {
         "data": {
@@ -6562,7 +6562,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 122.4,
+      "ms": 135.5,
       "note": "whole-database rescan covers local and remote",
       "result": {
         "data": {
@@ -6650,7 +6650,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 76.2,
+      "ms": 69.8,
       "note": "F2: reset_all clears remote projections too, after proving the remote original is re-readable",
       "result": {
         "data": {
@@ -6693,7 +6693,7 @@
               "remote_sources": [
                 "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
               ],
-              "source_root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpa8c3dppe/originals"
+              "source_root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpf0wxlkpy/originals"
             },
             "scope": {
               "project": "kp-rm"
@@ -6740,7 +6740,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 174.5,
+      "ms": 165.3,
       "note": "rebuilds local and remote; remote stays in reference mode",
       "result": {
         "data": {
@@ -12841,7 +12841,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 8.7,
+      "ms": 7.6,
       "note": "same identities after the remote rebuild",
       "result": {
         "data": {
@@ -19089,8 +19089,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "8cf55d245b153b0251c082e28fd9ad69",
-            "observed_at": "2026-12-10T08:16:01Z",
+            "event_id": "884366eb286090b776b6dd1d96b6b482",
+            "observed_at": "2026-12-10T08:29:53Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -19131,7 +19131,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 14.6,
+      "ms": 12.9,
       "result": {
         "data": {
           "active": true,
@@ -22874,8 +22874,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "3a9b090e469aea2682306e8f44c9a4e5",
-            "observed_at": "2026-12-10T08:16:01Z",
+            "event_id": "e9540dd5b8c48e1685c35bea25aaba8f",
+            "observed_at": "2026-12-10T08:29:53Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -22917,7 +22917,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 110.0,
+      "ms": 113.5,
       "note": "a remote source selected by its locator",
       "result": {
         "data": {
@@ -23118,7 +23118,7 @@
         }
       ],
       "expect": "blocked",
-      "ms": 111.0,
+      "ms": 132.9,
       "note": "sources that need a login get a typed hand-off for the human; nothing blocks or retries",
       "result": {
         "data": {
@@ -23232,7 +23232,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 54.4,
+      "ms": 61.9,
       "note": "one source needs a login, the other continues",
       "result": {
         "data": {
@@ -23346,8 +23346,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
-    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-remote-maint/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

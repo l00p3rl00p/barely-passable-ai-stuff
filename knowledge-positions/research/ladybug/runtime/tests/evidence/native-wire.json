@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-nat",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpym8_icue/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5y_18345/originals"
       },
       "expect": "completed",
-      "ms": 136.3,
+      "ms": 108.6,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpym8_icue/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5y_18345/originals"
           }
         },
         "destination": "ladybug",
@@ -43,7 +43,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 131.2,
+      "ms": 115.6,
       "result": {
         "data": {
           "database": "kp-nat.lbdb",
@@ -354,7 +354,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 11.0,
+      "ms": 10.8,
       "note": "SDF-NATIVE-01 inventory discovered from the running engine; MCP-06 algorithm inventory",
       "result": {
         "data": {
@@ -1091,7 +1091,7 @@
             "kit_use": {
               "basis": "identifiers called inside the Cypher literals compiled into this binary, intersected with SHOW_FUNCTIONS",
               "called_but_not_offered": [],
-              "cypher_statements": 239,
+              "cypher_statements": 241,
               "named_for_dynamic_cypher": [
                 "array_cosine_similarity",
                 "array_distance",
@@ -1361,8 +1361,8 @@
           "project": "kp-nat"
         }
       },
-      "expect": "partial",
-      "ms": 8.9,
+      "expect": "completed",
+      "ms": 8.6,
       "note": "a position to traverse from",
       "result": {
         "data": {
@@ -1565,8 +1565,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "5a3f6074a6cc49653ad493bf92ba67d5",
-            "observed_at": "2026-12-10T08:15:30Z",
+            "event_id": "9675d2fa70c9e32949f3d465e246576b",
+            "observed_at": "2026-12-10T08:29:27Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1607,7 +1607,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 32.8,
+      "ms": 30.6,
       "note": "restriction boundary: 3 hops permitted",
       "result": {
         "data": {
@@ -1869,8 +1869,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "3f52c04cc34f90211910f1aeb0bec25c",
-            "observed_at": "2026-12-10T08:15:31Z",
+            "event_id": "206125f232f89d998dcb52a6486de24e",
+            "observed_at": "2026-12-10T08:29:27Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -1929,7 +1929,7 @@
         }
       },
       "expect": "failed:invalid_input",
-      "ms": 0.4,
+      "ms": 0.3,
       "note": "restriction boundary: node_limit above 100 refused",
       "result": {
         "data": {},
@@ -1962,7 +1962,7 @@
         }
       },
       "expect": "failed:invalid_input",
-      "ms": 0.4,
+      "ms": 0.3,
       "note": "restriction boundary: page above 200 refused",
       "result": {
         "data": {},
@@ -2001,19 +2001,19 @@
           "ok": true
         },
         {
-          "assert": "data.pagination.remaining > 0",
-          "got": null,
-          "ok": false
+          "assert": "data.pagination.next_cursor != null",
+          "got": "e1.2.adec34c53fecfa0844273cfbba9edeb7",
+          "ok": true
         },
         {
-          "assert": "data.pagination.continuation ~ \"options.limit\"",
+          "assert": "data.pagination.continuation ~ \"options.cursor\"",
           "got": "repeat the identical search with options.cursor = next_cursor",
-          "ok": false
+          "ok": true
         }
       ],
-      "expect": "partial",
-      "ms": 2.3,
-      "note": "permitted bounded page: partial, names what remains and how to continue",
+      "expect": "completed",
+      "ms": 2.1,
+      "note": "permitted bounded page: partial, names what remains and how to continue (review F4: enumerable methods continue with a cursor)",
       "result": {
         "data": {
           "context": {
@@ -2122,8 +2122,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "b6d07038252bebfa815d0cf2de5e935e",
-            "observed_at": "2026-12-10T08:15:31Z",
+            "event_id": "0139fdb92f103503932555493477a1cf",
+            "observed_at": "2026-12-10T08:29:27Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2184,8 +2184,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
-    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-native/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

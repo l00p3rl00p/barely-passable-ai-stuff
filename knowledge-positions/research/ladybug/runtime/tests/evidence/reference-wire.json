@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-ref",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpuwzhl1pt/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpc56daiw5/originals"
       },
       "expect": "completed",
-      "ms": 147.7,
+      "ms": 112.4,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpuwzhl1pt/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpc56daiw5/originals"
           }
         },
         "destination": "ladybug",
@@ -51,7 +51,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 173.8,
+      "ms": 236.2,
       "result": {
         "data": {
           "database": "kp-ref.lbdb",
@@ -106,8 +106,8 @@
           "project": "kp-ref"
         }
       },
-      "expect": "partial",
-      "ms": 17.0,
+      "expect": "completed",
+      "ms": 14.4,
       "result": {
         "data": {
           "context": {
@@ -6354,8 +6354,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "60a1939b4253982412ee08b79a4133a5",
-            "observed_at": "2026-12-10T08:15:59Z",
+            "event_id": "790d84a8eceec3044109bb83eaac90b8",
+            "observed_at": "2026-12-10T08:29:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -7000,8 +7000,8 @@
           "ok": true
         }
       ],
-      "expect": "partial",
-      "ms": 40.1,
+      "expect": "completed",
+      "ms": 32.1,
       "note": "R-3.1: the reference's recorded lexical values are searchable without reading the original",
       "result": {
         "data": {
@@ -7669,8 +7669,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "52ad637f6f893dd5b340cd5699e002b0",
-            "observed_at": "2026-12-10T08:15:59Z",
+            "event_id": "ee3f99c7450ea9b4883df062f32e1c29",
+            "observed_at": "2026-12-10T08:29:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -7729,7 +7729,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.2,
+      "ms": 5.9,
       "note": "R-3.1 (Review:44-46): a reference-mode position keeps the name and lexical recognised at admission; it is knowledge, not a null placeholder",
       "result": {
         "data": {
@@ -7788,8 +7788,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "52a6163ce6bba60b6ecc0a84a0997435",
-            "observed_at": "2026-12-10T08:15:59Z",
+            "event_id": "aae50811af296b9afdf9791687e9bcb6",
+            "observed_at": "2026-12-10T08:29:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -7851,8 +7851,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
-    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-reference/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

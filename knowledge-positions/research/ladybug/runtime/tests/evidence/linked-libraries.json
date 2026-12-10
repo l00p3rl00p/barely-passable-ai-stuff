@@ -1,6 +1,6 @@
 {
   "check": "R-1.14 linked libraries",
-  "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+  "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
   "libraries": [
     "/usr/lib/libc++.1.dylib",
     "/System/Library/Frameworks/Security.framework/Versions/A/Security",
@@ -10,5 +10,12 @@
     "/usr/lib/libiconv.2.dylib",
     "/usr/lib/libSystem.B.dylib"
   ],
-  "ok": true
+  "ok": true,
+  "provenance": {
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-linked/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
 }

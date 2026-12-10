@@ -1,6 +1,6 @@
 {
   "check": "SDF-ID-01 identity vs repository",
-  "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
+  "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
   "expected": {
     "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39",
     "sdf_version": "1.7.1",
@@ -10,5 +10,12 @@
     "capabilities": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39 1.7.1 0.7.0-alpha.1",
     "serverInfo_version": "0.7.0-alpha.1"
   },
-  "ok": true
+  "ok": true,
+  "provenance": {
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-sdfid/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
 }
