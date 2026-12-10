@@ -74,7 +74,7 @@ evidence, it is not MET. The SDF has not changed since 71a0386.
 
 | ID | Requirement (brief) | Status | Evidence | Gap |
 |---|---|---|---|---|
-| Req-11/40 | A language-neutral runner with shared fixtures under `conformance/` (Req:11, :40) | BLOCKED | the runner is `tests/wire_calls.py` with runtime-local fixtures (audit: `conformance-runs/README.md` part d) | The SDF has no runner and no fixtures under `conformance/` (only Markdown; characterization.md:27); adding them changes `conformance/`, which needs SDF authority |
+| Req-11/40 | A language-neutral runner with shared fixtures under `conformance/` (Req:11, :40) | PARTIAL | shared runner, adapter and fixtures under `conformance/` (runner/, targets/ladybug-rust.json, fixtures/fox, woburn, unicode-link); report `conformance/reports/ladybug-rust/2026-12-09-f694b47.json`: 270 checks, 0 failed; clause table in `conformance/runner/README.md` | Vector values and encoder outputs are not exposed over MCP, so they are not compared; expectations other than IDs were captured from this target; no second target has run the fixtures |
 | Req-60/62 | Malformed and oversized input bounded; touch 3 freeze; reads use no budget; separate supplied-edge and Start/End fixtures (Req:60-62) | PARTIAL | deep JSON bounded (lifecycle); invalid UTF-8 refused (tools#73-77); freeze (tools#33); reads leave touches unchanged (write#33, read#25, tools-a2a#0-16) | Separate supplied-edge and ungrouped Start/End fixtures not stamped |
 | Req-66/73 | Evolution: repeat with no duplicates; touch-1 idempotent; touch 2/3; affected-only on change; real native failure (Req:68-73) | PARTIAL | scan no_op (write#8); tools#23-33, #36; rollback (`reset::tests::rebuild_rolls_back_in_full`) | Concurrency with background work and machine-only no self-wake not asserted |
 | Req-75/84 | Deterministic and maintenance: A/B navigable enrichment, graph health, status before/after (Req:77-84) | PARTIAL | status before and after a change (write#60-63); audit and authorized apply (write#18-19, ranked#7); GA1 health (tools#86) | Two-source A/B case not run; `maintain::tests` ignored |
@@ -169,4 +169,27 @@ New findings from the runs:
 
 - NOT MET: R-6.3, R-2, UKC-01, SDF-NATIVE-01, IND-REV.
 - BLOCKED: Req-11/40, SDF-INSTALL-01.
+- Phase 1 is still **not established**.
+
+## Update 2026-12-09 (later): shared conformance runner
+
+The user approved adding the shared test folder. New files only were added under `conformance/`;
+no existing spec text there was edited.
+
+| Row | Was | Now | Why |
+|---|---|---|---|
+| Req-11/40 | BLOCKED | PARTIAL | The runner, adapter, fixtures and report now exist. A run against the f694b47 binary (sha256 `87135cc8...46bf8d`) over stdio gave 270 checks, 0 failed, and it matched the frozen fixtures on a second fresh run. Gaps: vector values and encoder outputs are not comparable over MCP, and only one target has run the fixtures |
+
+### Totals (recounted from the matrix rows above the first Totals heading, after this edit)
+
+| Status | Rows |
+|---|---|
+| MET | 14 |
+| PARTIAL | 48 |
+| NOT MET | 5 |
+| BLOCKED | 1 |
+| N/A | 1 |
+| **Total** | **69** |
+
+- BLOCKED: SDF-INSTALL-01.
 - Phase 1 is still **not established**.
