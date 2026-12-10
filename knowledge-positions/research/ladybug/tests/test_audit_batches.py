@@ -36,6 +36,15 @@ def main():
             for rows in (WHOLE,1):
                 clean=audit(k,rows)
                 assert clean['health']=='ok' and clean['records']==len(k.records()),clean
+            # Force wide native record projection across multiple pages even
+            # for one source; preserve the same complete audit verdict.
+            previous_projection=jitk_ladybug.AUDIT_PROJECTION_ROWS
+            jitk_ladybug.AUDIT_PROJECTION_ROWS=2
+            try:
+                paged=audit(k,WHOLE)
+                assert paged['health']=='ok' and paged['records']==clean['records'],paged
+                assert issues(paged)==issues(clean)
+            finally: jitk_ladybug.AUDIT_PROJECTION_ROWS=previous_projection
 
             # A missing edge whose target lives in another group is found and repaired.
             link=next(e for r in k.records('a.md') for e in r['relations']
