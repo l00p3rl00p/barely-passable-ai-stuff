@@ -1,7 +1,9 @@
 //! Canonical identity and deterministic access profiles.
 //! Bit-exact with the established Python definitions (jitk_ladybug.identity/vector,
 //! proximity_candidates.lexical_ngram); verified by tests/parity.rs against the live Python.
-use blake2::{digest::{Update, VariableOutput}, Blake2bVar};
+// BLAKE2b with an 8-byte digest length parameter (blake2 0.11: fixed-size type, same digest as the
+// former Blake2bVar::new(8); pinned by the ngram_hash_is_blake2b_8 test).
+use blake2::{digest::consts::U8, Blake2b};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 
@@ -111,10 +113,7 @@ pub fn ngram_vector(t: &str) -> Option<Vec<f64>> {
     }
     let mut v = vec![0.0; 512];
     for k in &order {
-        let mut h = Blake2bVar::new(8).expect("blake2b");
-        h.update(k.as_bytes());
-        let mut o = [0u8; 8];
-        h.finalize_variable(&mut o).expect("blake2b");
+        let o = Blake2b::<U8>::digest(k.as_bytes());
         let weight = match k.as_bytes()[0] { b'w' => 1.0, b'b' => 0.5, _ => 0.25 };
         v[u32::from_le_bytes([o[0], o[1], o[2], o[3]]) as usize % 512] += weight * count[k] * if o[4] & 1 == 1 { 1.0 } else { -1.0 };
     }
@@ -130,4 +129,16 @@ pub fn remote_key(url: &str) -> Option<String> {
     let mut name: String = path.rsplit('/').next().unwrap_or("").chars().map(|c| if c.is_ascii_alphanumeric() || "._-".contains(c) { c } else { '_' }).collect();
     if name.is_empty() || name == "." || name == ".." { name = "index.html".into() }
     Some(format!("remote/{}/{}", sha_hex(url.as_bytes()), name))
+}
+
+#[cfg(test)]
+mod ngram_hash_tests {
+    use super::*;
+    /// The n-gram vector space is keyed by BLAKE2b with an 8-byte digest length. The reference
+    /// value is Python's hashlib.blake2b(b"w:hello", digest_size=8), the same parameter set the
+    /// stored vectors were built with; a crate upgrade that changed it would silently re-key them.
+    #[test]
+    fn ngram_hash_is_blake2b_8() {
+        assert_eq!(hex::encode(Blake2b::<U8>::digest(b"w:hello")), "89baa78f012f696e");
+    }
 }

@@ -146,6 +146,35 @@ where
         _ => path.extension().and_then(|x| x.to_str()).unwrap_or("").to_ascii_lowercase(),
     };
 
+    // Recognize strong container signatures before filename hints. Do not
+    // interpret RTF or compound binary documents as ordinary text.
+    let ext = if bytes.starts_with(b"{\\rtf") {
+        "rtf".to_owned()
+    } else if bytes.starts_with(&[0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]) {
+        "compound-office".to_owned()
+    } else if bytes.starts_with(b"%PDF-") {
+        "pdf".to_owned()
+    } else if (bytes.starts_with(b"PK\x03\x04") || bytes.starts_with(b"PK\x05\x06"))
+        && !matches!(ext.as_str(), "docx" | "pptx" | "xlsx" | "odt" | "ods" | "odp") {
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes))
+            .context("ZIP container parse failed")?;
+        let mut office = false;
+        for i in 0..archive.len() {
+            let part = archive.by_index(i)?;
+            let name = part.name()?.into_owned();
+            if name == "[Content_Types].xml" || name == "META-INF/manifest.xml" {
+                office = true;
+            }
+        }
+        if office { "office-package".to_owned() } else { "zip-container".to_owned() }
+    } else if let Ok(format) = image::guess_format(bytes) {
+        match format {
+            image::ImageFormat::Png | image::ImageFormat::Jpeg | image::ImageFormat::Gif |
+            image::ImageFormat::WebP | image::ImageFormat::Bmp | image::ImageFormat::Tiff => "native-image".to_owned(),
+            _ => ext,
+        }
+    } else { ext };
+
     if let Some(lang) = language(&ext) {
         let mut parser = tree_sitter::Parser::new();
         parser.set_language(&lang)?;
@@ -184,7 +213,7 @@ where
                 Completion::Partial(format!("PDF text extraction failed on pages {failed_pages:?}; see PdfPageError rows"))
             });
         }
-        "docx" | "pptx" | "xlsx" => {
+        "office-package" | "docx" | "pptx" | "xlsx" | "odt" | "ods" | "odp" => {
             let mut archive = zip::ZipArchive::new(Cursor::new(bytes))
                 .context("Office package parse failed")?;
             // Expose the native archive itself, including every central-directory entry.
@@ -206,7 +235,7 @@ where
                 }
             }
         }
-        "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "tiff" => {
+        "native-image" | "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "tiff" => {
             // Retain the existing native image metadata operation, not pixels.
             let reader = image::ImageReader::new(Cursor::new(bytes)).with_guessed_format()?;
             use image::ImageDecoder;
@@ -215,18 +244,21 @@ where
             receive(NativeOutput::ImageDimensions { width, height })?;
             receive(NativeOutput::ImageMetadata { color: decoder.color_type(), original_color: decoder.original_color_type(), icc: decoder.icc_profile()?, exif: decoder.exif_metadata()?, xmp: decoder.xmp_metadata()? })?;
         }
-        "txt" | "pg" | "gq" | "cypher" => { let text = decode_text(bytes)?; receive(NativeOutput::Text(&text))?; }
-        "" => {
-            // An extensionless, strictly decodable text file has an exact native
-            // text representation. Do not guess a language or treat binary as text.
+        "txt" | "dic" | "pg" | "gq" | "cypher" => { let text = decode_text(bytes)?; receive(NativeOutput::Text(&text))?; }
+        "rtf" | "doc" | "xls" | "ppt" | "compound-office" | "zip-container" => {
+            receive(NativeOutput::Unsupported)?;
+            bail!("unsupported native container or document format: {}", path.display());
+        }
+        _ => {
+            // A filename is not an admission gate for strictly decoded text.
+            // Unknown binary and control-bearing input stays explicitly unsupported.
             match decode_text(bytes) {
                 Ok(text) if text.chars().all(|c| !c.is_control() || matches!(c, '\n' | '\r' | '\t' | '\u{c}')) => {
                     receive(NativeOutput::Text(&text))?;
                 }
-                _ => { receive(NativeOutput::Unsupported)?; bail!("unsupported extensionless source: {}", path.display()); }
+                _ => { receive(NativeOutput::Unsupported)?; bail!("unsupported source format: {}", path.display()); }
             }
         }
-        _ => { receive(NativeOutput::Unsupported)?; bail!("unsupported source format: {}", path.display()); }
     }
     Ok(Completion::Complete)
 }
@@ -250,7 +282,7 @@ mod tests {
 
     #[test]
     fn recognized_text_and_notebook_sources_preserve_native_output() -> Result<()> {
-        for name in [".gitignore","LICENSE","schema.pg","kp.gq","schema.cypher"] {
+        for name in [".gitignore","LICENSE","schema.pg","kp.gq","schema.cypher","words.dic"] {
             let mut found=false;
             extract(Path::new(name),b"original text\n",|o|{if let NativeOutput::Text(v)=o{assert_eq!(v,"original text\n");found=true;} Ok(())})?;
             assert!(found,"{name}");
@@ -348,9 +380,24 @@ mod tests {
         Ok(())
     }
     #[test]
-    fn unknown_format_is_explicit() -> Result<()> {
+    fn unknown_extension_text_is_preserved() -> Result<()> {
+        let bytes = b"original note\n";
+        let mut seen = false;
+        assert_eq!(extract(Path::new("note.custom"), bytes, |out| {
+            if let NativeOutput::Text(text) = out {
+                assert_eq!(text.as_bytes(), bytes);
+                seen = true;
+            }
+            Ok(())
+        })?, Completion::Complete);
+        assert!(seen);
+        Ok(())
+    }
+
+    #[test]
+    fn unknown_binary_format_is_explicit() -> Result<()> {
         let mut unsupported = false;
-        let result = extract(Path::new("test.unknown"), b"opaque", |out| {
+        let result = extract(Path::new("test.unknown"), b"opaque\0", |out| {
             unsupported = matches!(out, NativeOutput::Unsupported);
             Ok(())
         });

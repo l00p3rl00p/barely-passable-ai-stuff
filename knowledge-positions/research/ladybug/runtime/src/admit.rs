@@ -21,7 +21,7 @@ use crate::ops::{fault, unsupported, Done, Fault};
 use crate::text::{identity, sha_hex};
 
 /// Parser identity recorded in every observation (unchanged extractor source pin).
-pub const PARSER: &str = "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0";
+pub const PARSER: &str = "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47";
 const TEXT_OUTPUT_KINDS: &[&str] = &["tree_sitter", "markdown", "text", "rendered_dom"];
 const CHUNK_ROWS: usize = 2048;
 const BATCH: usize = 2048;
@@ -329,7 +329,7 @@ fn char_map(raw: &[u8], boundaries: &HashSet<usize>) -> HashMap<usize, usize> {
 }
 
 struct Item { id: String, kind: String, unit: String, span: Option<(usize, usize)>, chars: Option<(usize, usize)>, name: Option<String>, name_ref: bool,
-    lexical: Option<String>, span_hash: Option<String>, author: String, machine: String, logical: String, has_link: bool, native: J }
+    lexical: Option<String>, span_hash: Option<String>, author: String, machine: String, logical: String, has_link: bool }
 
 fn stable_unit(v: &J) -> J { match v { J::Object(m) if m.contains_key("native_id") => { let mut m = m.clone(); m.remove("native_id"); J::Object(m) } x => x.clone() } }
 
@@ -366,7 +366,7 @@ fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observat
             // §3.1: the value is recorded once — as a span into stored text, or literally.
             lexical: if chars.is_some() { None } else { lex },
             span_hash: body.map(sha_hex), author, machine: machine.clone(), logical,
-            has_link: start.map_or(false, |s| s.get("Link").is_some()), native: u.native.clone() });
+            has_link: start.map_or(false, |s| s.get("Link").is_some()) });
     }
     let mut edges = vec![];
     for (i, u) in us.iter().enumerate().skip(1) {
@@ -671,7 +671,7 @@ fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String]) -> 
         let seq: usize = match unit.split('/').next().and_then(|x| x.parse().ok()) { Some(x) => x, None => continue };
         let ck = (key.to_string(), version.to_string());
         if current.as_ref().map(|c| &c.0) != Some(&ck) {
-            current = None; // drop the previous source's observation first
+            drop(current.take()); // drop the previous source's observation first
             let text = db.rq("MATCH (s:JNative {id:$id}) RETURN s.sourceText", vec![("id", s(r[4].as_str().unwrap_or("")))])?;
             let text = text.first().and_then(|t| t[0].as_str().map(str::to_string));
             current = Some((ck.clone(), recorded_observation(db, authority, key, version, text.as_deref())?));

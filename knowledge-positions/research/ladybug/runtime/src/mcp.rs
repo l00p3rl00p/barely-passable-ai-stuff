@@ -232,20 +232,20 @@ impl Server {
         let a = if a.is_null() { json!({}) } else { a.clone() };
         let errors: Vec<_> = v.iter_errors(&a).collect();
         if errors.is_empty() { return Ok(()) }
-        let at = |e: &jsonschema::ValidationError| { let p = e.instance_path.to_string(); if p.is_empty() { "arguments".to_string() } else { p } };
+        let at = |e: &jsonschema::ValidationError| { let p = e.instance_path().to_string(); if p.is_empty() { "arguments".to_string() } else { p } };
         // A missing or malformed scope is a scope problem (mcp-operations.md:75 invalid_scope).
-        if errors.iter().all(|e| e.instance_path.to_string().starts_with("/scope") || e.to_string().contains("\"scope\" is a required property")) {
+        if errors.iter().all(|e| e.instance_path().to_string().starts_with("/scope") || e.to_string().contains("\"scope\" is a required property")) {
             return Err(self.scope_fault(errors.iter().map(|e| format!("{}: {e}", at(e))).collect::<Vec<_>>().join("; ")));
         }
         // An unadvertised search method keeps its typed code and names the advertised methods.
         // A malformed canonical ID keeps the UKC typed failure (invalid_identity).
         let is_id = |p: &str| p == "/id" || p.starts_with("/ids") || p == "/question/id" || p == "/target/id";
-        let code = if name == "search_ladybug" && errors.iter().any(|e| e.instance_path.to_string() == "/method") { "unsupported_method" }
-            else if errors.iter().all(|e| is_id(&e.instance_path.to_string())) { "invalid_identity" } else { "invalid_input" };
+        let code = if name == "search_ladybug" && errors.iter().any(|e| e.instance_path().to_string() == "/method") { "unsupported_method" }
+            else if errors.iter().all(|e| is_id(&e.instance_path().to_string())) { "invalid_identity" } else { "invalid_input" };
         // Name the whole valid set where a bare enum/oneOf message would hide it (M7, R2).
         let explain = |e: &jsonschema::ValidationError| -> String {
-            let p = e.instance_path.to_string();
-            if name == "search_ladybug" && p == "/method" { return format!("/method: {} is not an advertised method; use one of: {}", e.instance, METHODS.join(", ")) }
+            let p = e.instance_path().to_string();
+            if name == "search_ladybug" && p == "/method" { return format!("/method: {} is not an advertised method; use one of: {}", e.instance(), METHODS.join(", ")) }
             if name == "answer_ladybug" && p.starts_with("/question") {
                 return format!("{}: {e}. question is an object: {{kind:\"count\"|\"list\", query, method}} or {{kind:\"get\"|\"resolve\", id}} or {{kind:\"neighbors\", id, filters?}}", at(e))
             }

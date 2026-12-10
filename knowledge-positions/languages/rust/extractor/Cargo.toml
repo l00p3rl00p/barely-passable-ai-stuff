@@ -59,9 +59,9 @@ tree-sitter-fortran = "0.6.0"
 tree-sitter-groovy = "0.1.2"
 tree-sitter-make = "1.1.1"
 pulldown-cmark = "0.13"
-pdfium-render = { version = "=0.9.6", features = ["thread_safe", "pdfium_8125"] }
+pdfium-render = { version = "0.9.7", default-features = false, features = ["thread_safe", "image_latest", "pdfium_8125"] } # 8125 = the installed PDFium library; newer (8179) needs a library download
 roxmltree = "0.21"
-zip = "=9.8.2"
-image = "=0.25.10"
+zip = "9.9.0"
+image = "0.25.10"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "native-tls"] }
 tungstenite = "0.28"

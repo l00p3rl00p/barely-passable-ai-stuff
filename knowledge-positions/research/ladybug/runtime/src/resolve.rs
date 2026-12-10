@@ -9,12 +9,13 @@
 //! 8 MiB), a 20 s bound, and exact framing. Dropbox and owner-configured reader CLIs are not
 //! yet ported and answer source_inaccessible with an explicit access reason.
 use base64::Engine;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use serde_json::{json, Value as J};
 use sha2::{Digest, Sha256};
 use std::io::Read;
-use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
+use std::net::{IpAddr, ToSocketAddrs};
 use std::time::Duration;
+use ureq::unversioned::resolver::{ResolvedSocketAddrs, Resolver};
 
 use crate::db::Db;
 use crate::ops::{fault, Done, Fault};
@@ -64,12 +65,19 @@ fn protected_ok(host: &str, ip: IpAddr, approved: bool) -> bool {
 }
 
 /// Destination-bound resolver: every address the connection may use passes the address policy.
+/// ureq 3 resolver seam (`unversioned::resolver::Resolver`): the policy filters the resolved set.
+#[derive(Debug)]
 struct Bound { approved: bool }
-impl ureq::Resolver for Bound {
-    fn resolve(&self, netloc: &str) -> std::io::Result<Vec<SocketAddr>> {
-        let host = netloc.rsplit_once(':').map(|x| x.0).unwrap_or(netloc).trim_matches(|c| c == '[' || c == ']').to_lowercase();
-        let addrs: Vec<SocketAddr> = netloc.to_socket_addrs()?.filter(|a| public(a.ip()) || protected_ok(&host, a.ip(), self.approved)).collect();
-        if addrs.is_empty() { return Err(std::io::Error::other("source_host_not_allowed")) }
+impl Resolver for Bound {
+    fn resolve(&self, uri: &ureq::http::Uri, _: &ureq::config::Config, _: ureq::unversioned::transport::NextTimeout) -> Result<ResolvedSocketAddrs, ureq::Error> {
+        let auth = uri.authority().ok_or(ureq::Error::HostNotFound)?;
+        let host = auth.host().trim_matches(|c| c == '[' || c == ']').to_lowercase();
+        let netloc = format!("{}:{}", auth.host(), auth.port_u16().unwrap_or(443));
+        let mut addrs = self.empty();
+        for a in netloc.to_socket_addrs().map_err(ureq::Error::Io)? {
+            if public(a.ip()) || protected_ok(&host, a.ip(), self.approved) { let _ = addrs.try_push(a); } // at most 16 addresses (ureq capacity)
+        }
+        if addrs.is_empty() { return Err(ureq::Error::Io(std::io::Error::other("source_host_not_allowed"))) }
         Ok(addrs)
     }
 }
@@ -84,25 +92,30 @@ pub fn fetch(url: &str) -> Result<Vec<u8>, J> {
     let netloc = url.strip_prefix("https://").and_then(|r| r.split('/').next()).unwrap_or("").to_lowercase();
     let cap = max_bytes();
     if !(1..=64 * 1024 * 1024).contains(&cap) { return Err(fail("invalid remote byte limit", None)) }
-    let agent = ureq::AgentBuilder::new().redirects(0).timeout(TIMEOUT).user_agent("JITK-Ladybug/0.5")
-        .resolver(Bound { approved: approved(&host, port, &netloc) }).build();
-    let resp = match agent.get(url).set("Accept-Encoding", "identity").call() {
+    // ureq 3: no redirects followed (a 3xx is returned, then refused below); status codes are
+    // returned, not raised, so every status maps to the same reasons as before.
+    let config = ureq::Agent::config_builder().max_redirects(0).timeout_global(Some(TIMEOUT)).user_agent("JITK-Ladybug/0.5")
+        .http_status_as_error(false).build();
+    let agent = ureq::Agent::with_parts(config, ureq::unversioned::transport::DefaultConnector::default(), Bound { approved: approved(&host, port, &netloc) });
+    let resp = match agent.get(url).header("Accept-Encoding", "identity").call() {
         Ok(r) => r,
-        Err(ureq::Error::Status(s, _)) => return Err(fail(match s { 401 | 403 => "http_access_denied", 404 => "http_not_found_or_denied", 300..=399 => "http_redirect_refused", _ => "http_error" }, Some(s))),
-        Err(ureq::Error::Transport(t)) => return Err(fail(if t.to_string().contains("source_host_not_allowed") { "source_host_not_allowed" } else if t.to_string().contains("timed out") { "source_request_timeout" } else { "source_network_error" }, None)),
+        Err(e) => { let t = e.to_string(); return Err(fail(if t.contains("source_host_not_allowed") { "source_host_not_allowed" }
+            else if matches!(e, ureq::Error::Timeout(_)) { "source_request_timeout" }
+            else if matches!(e, ureq::Error::Protocol(_)) { "source_response_invalid" } else { "source_network_error" }, None)) }
     };
-    if resp.status() != 200 { return Err(fail(if (300..400).contains(&resp.status()) { "http_redirect_refused" } else { "http_error" }, Some(resp.status()))) }
+    let status = resp.status().as_u16();
+    if status != 200 { return Err(fail(match status { 401 | 403 => "http_access_denied", 404 => "http_not_found_or_denied", 300..=399 => "http_redirect_refused", _ => "http_error" }, Some(status))) }
     // Exact framing: a declared length must be consistent, within the cap, and fully delivered.
-    let lengths = resp.all("Content-Length");
+    let lengths: Vec<&str> = resp.headers().get_all("Content-Length").iter().map(|v| v.to_str().unwrap_or("")).collect();
     let expected = if lengths.is_empty() { None } else {
-        if resp.header("Transfer-Encoding").is_some() || lengths.iter().any(|v| v.trim().is_empty() || !v.trim().bytes().all(|b| b.is_ascii_digit())) { return Err(fail("source_response_invalid", None)) }
+        if resp.headers().contains_key("Transfer-Encoding") || lengths.iter().any(|v| v.trim().is_empty() || !v.trim().bytes().all(|b| b.is_ascii_digit())) { return Err(fail("source_response_invalid", None)) }
         let n: usize = lengths[0].trim().parse().map_err(|_| fail("source_response_invalid", None))?;
         if lengths.iter().any(|v| v.trim().parse::<usize>().ok() != Some(n)) { return Err(fail("source_response_invalid", None)) }
         if n > cap { return Err(fail("source_too_large", None)) }
         Some(n)
     };
     let mut raw = Vec::new();
-    resp.into_reader().take(cap as u64 + 1).read_to_end(&mut raw).map_err(|_| fail("source_response_incomplete", None))?;
+    resp.into_body().into_with_config().limit(u64::MAX).reader().take(cap as u64 + 1).read_to_end(&mut raw).map_err(|_| fail("source_response_incomplete", None))?;
     if raw.len() > cap { return Err(fail("source_too_large", None)) }
     if expected.is_some_and(|n| n != raw.len()) { return Err(fail("source_response_incomplete", None)) }
     Ok(raw)

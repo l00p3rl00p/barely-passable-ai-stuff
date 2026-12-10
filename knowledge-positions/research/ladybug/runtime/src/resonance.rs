@@ -11,7 +11,7 @@
 //! Storage is the established JUse node table (id, item, cue, day): one row per observation, so
 //! a (cue, day) count is the number of rows. Resonance never touches JItem: knowledge hashes,
 //! touches and records are unchanged (docs/resonance.md "Record and ownership").
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use lbug::Value;
 use serde_json::{json, Value as J};
 use sha2::Sha256;

@@ -125,7 +125,10 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
 /// The owner's token is read per request, not at start: the proxy (the gateway's view of Ladybug)
 /// must start, survive and recover regardless of whether the owner exists yet or has restarted.
 pub fn proxy(port: u16, db: &std::path::Path, binding: String) -> std::io::Result<()> {
-    let agent = ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(2)).timeout(Duration::from_secs(300)).build();
+    // ureq 3: HTTP statuses come back as responses (http_status_as_error false) so the error arm
+    // below only sees transport failures, as before.
+    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_connect(Some(Duration::from_secs(2))).timeout_global(Some(Duration::from_secs(300)))
+        .http_status_as_error(false).build().into();
     let url = format!("http://127.0.0.1:{port}/mcp");
     let mut out = std::io::stdout().lock();
     // Streamable HTTP clients send the negotiated version on every request after initialize.
@@ -136,19 +139,22 @@ pub fn proxy(port: u16, db: &std::path::Path, binding: String) -> std::io::Resul
         let msg: J = serde_json::from_str(&line).unwrap_or(J::Null);
         let id = msg.get("id").cloned();
         // Any failure to reach the owner (no token yet, not listening, refused) is "temporarily unavailable".
-        let sent: Result<ureq::Response, String> = token(db, false).and_then(|token| {
+        let sent: Result<ureq::http::Response<ureq::Body>, String> = token(db, false).and_then(|token| {
             let mut req = agent.post(&url)
-                .set("Authorization", &format!("Bearer {token}")).set("X-JITK-Database-Binding", &binding)
-                .set("Content-Type", "application/json").set("Accept", "application/json, text/event-stream");
-            if let Some(v) = &version { req = req.set("MCP-Protocol-Version", v) }
-            req.send_string(&line)
-            .map_err(|e| match e { ureq::Error::Status(c, _) => format!("HTTP {c}"), ureq::Error::Transport(_) => "not listening".into() })
+                .header("Authorization", &format!("Bearer {token}")).header("X-JITK-Database-Binding", &binding)
+                .header("Content-Type", "application/json").header("Accept", "application/json, text/event-stream");
+            if let Some(v) = &version { req = req.header("MCP-Protocol-Version", v) }
+            match req.send(&line) {
+                Ok(r) if r.status().is_success() => Ok(r),
+                Ok(r) => Err(format!("HTTP {}", r.status().as_u16())),
+                Err(_) => Err("not listening".into()),
+            }
         });
         let reply = match sent {
             Ok(r) if r.status() == 202 => None,
             Ok(r) => {
-                let sse = r.content_type() == "text/event-stream";
-                r.into_string().ok().map(|b| if sse {
+                let sse = r.body().mime_type() == Some("text/event-stream");
+                r.into_body().into_with_config().limit(u64::MAX).read_to_string().ok().map(|b| if sse {
                     // rmcp falls back to SSE only if a handler emits mid-call messages; forward each event's data.
                     b.lines().filter_map(|l| l.strip_prefix("data:")).map(str::trim).filter(|d| !d.is_empty()).collect::<Vec<_>>().join("\n")
                 } else { b })
