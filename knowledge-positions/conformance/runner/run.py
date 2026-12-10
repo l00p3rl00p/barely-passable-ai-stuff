@@ -54,11 +54,29 @@ def scrub(o, home):
     return o
 
 
+# What a passing check proves (watchdog #29): only 'independent' checks recompute a value from the
+# fixture without trusting the target. The others are named for what they are.
+CLASSES = [
+    ('independent', ('UKC-ID-1 recomputed', 'authority and version', 'resolved bytes equal', 'input blobs match',
+                     'source record found by computed ID')),
+    ('consistency', ('encoder input hash recomputed', 'records identical after export/import',
+                     'vector dimensions match values', 'stored vector values identical after export/import')),
+    ('drift', ('matches frozen expectation',)),
+    ('target_self_report', ('target verifies stored observation', 'relations complete')),
+]
+
+
+def check_class(name):
+    for cls, prefixes in CLASSES:
+        if name.startswith(prefixes): return cls
+    return 'outcome'  # the target reported the expected outcome for an operation
+
+
 class Checks:
     def __init__(self): self.items = []
 
     def add(self, name, ok, detail=None):
-        self.items.append({'check': name, 'result': 'pass' if ok else 'fail', 'detail': detail})
+        self.items.append({'check': name, 'class': check_class(name), 'result': 'pass' if ok else 'fail', 'detail': detail})
         return ok
 
     def info(self, name, detail): self.items.append({'check': name, 'result': 'recorded', 'detail': detail})
@@ -293,7 +311,18 @@ def main():
                                             'summary': {'checks': len(ck.items), 'failed': len(ck.failed)}}
         print(f'{Path(f).name}: {len(ck.items)} checks, {len(ck.failed)} failed')
         for c in ck.failed: print('  FAIL', c['check'], json.dumps(c['detail'], ensure_ascii=False)[:300])
-    report['summary'] = {'fixtures': len(a.fixture), 'failed_checks': failed, 'outcome': 'pass' if failed == 0 else 'fail'}
+    by = {}
+    for fx in report['fixtures'].values():
+        for c in fx['checks']:
+            if c['result'] == 'recorded': continue
+            b = by.setdefault(c['class'], {'pass': 0, 'fail': 0}); b[c['result']] += 1
+    report['summary'] = {'fixtures': len(a.fixture), 'failed_checks': failed, 'outcome': 'pass' if failed == 0 else 'fail',
+                         'checks_by_class': by,
+                         'class_meaning': {'independent': 'recomputed from fixture bytes without trusting the target',
+                                           'consistency': 'target outputs agree with each other or with a target-documented encoder input',
+                                           'drift': 'matches expectations captured earlier from this same kit',
+                                           'target_self_report': 'the target asserts it (verification flag, truncation flag)',
+                                           'outcome': 'the operation returned the expected outcome'}}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(report, indent=1, ensure_ascii=False) + '\n')
     sys.exit(1 if failed else 0)

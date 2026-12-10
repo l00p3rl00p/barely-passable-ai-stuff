@@ -113,3 +113,18 @@ Negative controls were run on 2026-12-09 on scratch copies, not committed:
   `jitk-extractor-0.1.0@619967b…`. After the extractor promotion (`@cf67020…`) that check fails on
   every fixture. Swapping only the parser string back reproduces every frozen digest (fox 1/1,
   woburn 1/1, unicode-link 2/2). The fixtures were not re-captured here; re-capturing is a human call.
+## What "270 passed" means (check classes, added after watchdog #29)
+
+Each check in a report carries a `class`, and `summary.checks_by_class` counts them. Only the
+**independent** class recomputes a value without trusting the target. The 2026-12-09 report
+breaks down as follows:
+
+| Class | Passed | Meaning |
+|---|---|---|
+| independent | 153 | recomputed from the fixture bytes: UKC-ID-1 IDs (49), authority and version (49), resolved bytes (48), blob hashes (3), source records found by computed ID (4) |
+| consistency | 22 | the target agrees with itself: encoder input hashes against the target's documented template (19); records identical after export/import (3) |
+| drift | 15 | matches expectations captured earlier from this same kit; this catches change, not error |
+| target_self_report | 53 | the target asserts it: observation verification flags (4), relation lists not truncated (49) |
+| outcome | 27 | an operation returned the expected outcome |
+
+These are not 270 independent proofs.

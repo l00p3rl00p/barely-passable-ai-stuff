@@ -77,6 +77,7 @@
    "checks": [
     {
      "check": "input blobs match the fixture hashes",
+     "class": "independent",
      "result": "pass",
      "detail": {
       "found": [
@@ -90,16 +91,19 @@
     },
     {
      "check": "create completed",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "scan completed",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "deterministic enrichment completed",
+     "class": "outcome",
      "result": "pass",
      "detail": {
       "affected": 1,
@@ -132,16 +136,19 @@
     },
     {
      "check": "source record found by computed ID: fox.txt",
+     "class": "independent",
      "result": "pass",
      "detail": []
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:058b15ae4d95a1f72ae5cedd40ad70ff08acf1a1e501141fc7c16d7dfc34a206",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:058b15ae4d95a1f72ae5cedd40ad70ff08acf1a1e501141fc7c16d7dfc34a206",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-fox",
@@ -151,16 +158,19 @@
     },
     {
      "check": "relations complete: ukc:v1:058b15ae4d95a1f72ae5cedd40ad70ff08acf1a1e501141fc7c16d7dfc34a206",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:8152f470088671c65647a3a99bf6440513c767f31e8cea48e90283692abe7598",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:8152f470088671c65647a3a99bf6440513c767f31e8cea48e90283692abe7598",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-fox",
@@ -170,36 +180,43 @@
     },
     {
      "check": "relations complete: ukc:v1:8152f470088671c65647a3a99bf6440513c767f31e8cea48e90283692abe7598",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "target verifies stored observation: ukc:v1:cb492d18ba9a71b839c111d4720327807cbf8790a5091443a5c356a65db9df6d",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:8152f470088671c65647a3a99bf6440513c767f31e8cea48e90283692abe7598",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "export batch 0",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "reset_all completed",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "import completed",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "records identical after export/import",
+     "class": "consistency",
      "result": "pass",
      "detail": {
       "identical": 2,
@@ -208,46 +225,55 @@
     },
     {
      "check": "repeat import is a no_op",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "deterministic enrichment after import is completed or no_op",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:8152f470088671c65647a3a99bf6440513c767f31e8cea48e90283692abe7598",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "at least one record has a known vector space",
+     "class": "outcome",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: authority",
+     "class": "drift",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: records",
+     "class": "drift",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: relations",
+     "class": "drift",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: observations",
+     "class": "drift",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: resolved_sha256",
+     "class": "drift",
      "result": "pass",
      "detail": null
     }
@@ -568,7 +594,7 @@
       "confirm": true
      },
      "why": "isolated database for this fixture",
-     "ms": 262.0,
+     "ms": 333.7,
      "reply_bytes": 618,
      "protocol": "2025-11-25",
      "result": {
@@ -602,7 +628,7 @@
       }
      },
      "why": "admit the original blobs",
-     "ms": 91.6,
+     "ms": 150.6,
      "reply_bytes": 685,
      "protocol": "2025-11-25",
      "result": {
@@ -649,7 +675,7 @@
       }
      },
      "why": "touch-1 profiles before records are read",
-     "ms": 117.1,
+     "ms": 126.6,
      "reply_bytes": 1050,
      "protocol": "2025-11-25",
      "result": {
@@ -703,7 +729,7 @@
       }
      },
      "why": "source record by its independently computed ID (fox.txt)",
-     "ms": 29.0,
+     "ms": 19.4,
      "reply_bytes": 2830,
      "protocol": "2025-11-25",
      "result": {
@@ -790,9 +816,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "e617eff73e5cf19ee00a20479f29bfc5",
+        "event_id": "4b392cad455269b434a7eb05d7d63dec",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:02Z",
+        "observed_at": "2026-12-10T02:41:12Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-fox.lbdb"
@@ -814,7 +840,7 @@
       }
      },
      "why": "enumerate positions of fox.txt",
-     "ms": 29.6,
+     "ms": 11.2,
      "reply_bytes": 2752,
      "protocol": "2025-11-25",
      "result": {
@@ -931,9 +957,9 @@
         "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"
        },
        "retrieval_receipt": {
-        "event_id": "7aacd73e21285519bcad9ee011c4c952",
+        "event_id": "ebab26ce8cdebfa32f8b3aa2236877e6",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:02Z",
+        "observed_at": "2026-12-10T02:41:12Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-fox.lbdb"
@@ -951,7 +977,7 @@
       }
      },
      "why": null,
-     "ms": 13.1,
+     "ms": 9.4,
      "reply_bytes": 2102,
      "protocol": "2025-11-25",
      "result": {
@@ -1018,9 +1044,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "5a9c6bafd0e3cbfda7206013cfba242e",
+        "event_id": "adef3844170bb457318dea25f5d6d94b",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:02Z",
+        "observed_at": "2026-12-10T02:41:12Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-fox.lbdb"
@@ -1038,7 +1064,7 @@
       }
      },
      "why": null,
-     "ms": 15.7,
+     "ms": 8.0,
      "reply_bytes": 2830,
      "protocol": "2025-11-25",
      "result": {
@@ -1125,9 +1151,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "1ec08b6ab7dece7a0d6bd45c11b7ff5a",
+        "event_id": "083f1491011e19d5726ee5676eb53df9",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:02Z",
+        "observed_at": "2026-12-10T02:41:12Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-fox.lbdb"
@@ -1145,7 +1171,7 @@
       }
      },
      "why": "exact native observation",
-     "ms": 15.4,
+     "ms": 11.4,
      "reply_bytes": 1514,
      "protocol": "2025-11-25",
      "result": {
@@ -1192,9 +1218,9 @@
        },
        "use": "Compare the recorded position with the original through resolve_ladybug.",
        "retrieval_receipt": {
-        "event_id": "22a08e716c39ccf80a5b16bbc435f919",
+        "event_id": "5038731f764e2c857eb61bf325d78f1e",
         "classification": "native_observation",
-        "observed_at": "2026-12-10T02:38:02Z",
+        "observed_at": "2026-12-10T02:41:12Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-fox.lbdb"
@@ -1212,7 +1238,7 @@
       }
      },
      "why": null,
-     "ms": 21.8,
+     "ms": 23.4,
      "reply_bytes": 1531,
      "protocol": "2025-11-25",
      "result": {
@@ -1250,9 +1276,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "e8c57028f76c9575f4c3db8694362d23",
+        "event_id": "5fd0dfac370ef24b1190864afb48f442",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:02Z",
+        "observed_at": "2026-12-10T02:41:12Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-fox.lbdb"
@@ -1273,7 +1299,7 @@
       }
      },
      "why": null,
-     "ms": 45.0,
+     "ms": 56.9,
      "reply_bytes": 27325,
      "protocol": "2025-11-25",
      "result": {
@@ -1319,7 +1345,7 @@
       }
      },
      "why": "clear projections; originals untouched",
-     "ms": 41.8,
+     "ms": 48.4,
      "reply_bytes": 1392,
      "protocol": "2025-11-25",
      "result": {
@@ -1390,7 +1416,7 @@
       }
      },
      "why": null,
-     "ms": 36.4,
+     "ms": 29.7,
      "reply_bytes": 1425,
      "protocol": "2025-11-25",
      "result": {
@@ -1453,7 +1479,7 @@
       }
      },
      "why": null,
-     "ms": 12.2,
+     "ms": 19.4,
      "reply_bytes": 2102,
      "protocol": "2025-11-25",
      "result": {
@@ -1520,9 +1546,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "5fc376feb3bb9fbe58130f84cf7af1ac",
+        "event_id": "3814449965d830fcd460c19afbd4e68b",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:02Z",
+        "observed_at": "2026-12-10T02:41:12Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-fox.lbdb"
@@ -1540,7 +1566,7 @@
       }
      },
      "why": null,
-     "ms": 8.1,
+     "ms": 54.2,
      "reply_bytes": 2830,
      "protocol": "2025-11-25",
      "result": {
@@ -1627,9 +1653,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "e9f2f038c94e570f5559771b8fac55bf",
+        "event_id": "e9f44a42ccdb510925d8b64f095c2124",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:02Z",
+        "observed_at": "2026-12-10T02:41:13Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-fox.lbdb"
@@ -1650,7 +1676,7 @@
       }
      },
      "why": null,
-     "ms": 40.3,
+     "ms": 50.0,
      "reply_bytes": 1242,
      "protocol": "2025-11-25",
      "result": {
@@ -1708,7 +1734,7 @@
       }
      },
      "why": "imported records accept deterministic maintenance",
-     "ms": 10.7,
+     "ms": 27.5,
      "reply_bytes": 787,
      "protocol": "2025-11-25",
      "result": {
@@ -1746,7 +1772,7 @@
      "tool": "capabilities_ladybug",
      "args": {},
      "why": "declared vector spaces",
-     "ms": 6.7,
+     "ms": 9.4,
      "reply_bytes": 14301,
      "protocol": "2025-11-25",
      "result": {
@@ -2441,6 +2467,7 @@
    "checks": [
     {
      "check": "input blobs match the fixture hashes",
+     "class": "independent",
      "result": "pass",
      "detail": {
       "found": [
@@ -2454,16 +2481,19 @@
     },
     {
      "check": "create completed",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "scan completed",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "deterministic enrichment completed",
+     "class": "outcome",
      "result": "pass",
      "detail": {
       "affected": 15,
@@ -2561,16 +2591,19 @@
     },
     {
      "check": "source record found by computed ID: woburn.md",
+     "class": "independent",
      "result": "pass",
      "detail": []
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:10054aaa342da5c97f25c07777e793160f5ff9d49f2bf721f3549ac69f7601b2",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:10054aaa342da5c97f25c07777e793160f5ff9d49f2bf721f3549ac69f7601b2",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2580,16 +2613,19 @@
     },
     {
      "check": "relations complete: ukc:v1:10054aaa342da5c97f25c07777e793160f5ff9d49f2bf721f3549ac69f7601b2",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:1ee3b7a8e2f8b018729cd12d81ad7b9f16d74b31ce85fff3f167fda489874f42",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:1ee3b7a8e2f8b018729cd12d81ad7b9f16d74b31ce85fff3f167fda489874f42",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2599,16 +2635,19 @@
     },
     {
      "check": "relations complete: ukc:v1:1ee3b7a8e2f8b018729cd12d81ad7b9f16d74b31ce85fff3f167fda489874f42",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:34d4f58e7f0938e104abcbd7a455e3ceb75c523d924fade3404e96194a3ed290",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:34d4f58e7f0938e104abcbd7a455e3ceb75c523d924fade3404e96194a3ed290",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2618,16 +2657,19 @@
     },
     {
      "check": "relations complete: ukc:v1:34d4f58e7f0938e104abcbd7a455e3ceb75c523d924fade3404e96194a3ed290",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:36ed3ffc31e91ce991e6a6696086f9a2dcbc2be6487fd50e5867b8587cd67dd6",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:36ed3ffc31e91ce991e6a6696086f9a2dcbc2be6487fd50e5867b8587cd67dd6",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2637,16 +2679,19 @@
     },
     {
      "check": "relations complete: ukc:v1:36ed3ffc31e91ce991e6a6696086f9a2dcbc2be6487fd50e5867b8587cd67dd6",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:508a7519b6468e50a3882be5227c09fab009448c693b6bdd40453b1ffc03fdf9",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:508a7519b6468e50a3882be5227c09fab009448c693b6bdd40453b1ffc03fdf9",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2656,16 +2701,19 @@
     },
     {
      "check": "relations complete: ukc:v1:508a7519b6468e50a3882be5227c09fab009448c693b6bdd40453b1ffc03fdf9",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2675,16 +2723,19 @@
     },
     {
      "check": "relations complete: ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:7078fedb5caf4984b6541f9bdfa4edbd3d98ca158f14d92c09ff44d2fe5dc97c",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:7078fedb5caf4984b6541f9bdfa4edbd3d98ca158f14d92c09ff44d2fe5dc97c",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2694,16 +2745,19 @@
     },
     {
      "check": "relations complete: ukc:v1:7078fedb5caf4984b6541f9bdfa4edbd3d98ca158f14d92c09ff44d2fe5dc97c",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:71b1fea1b572b53a7c1e426942deaa74d5f4373c2a4843cb712d223d7f6b0e77",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:71b1fea1b572b53a7c1e426942deaa74d5f4373c2a4843cb712d223d7f6b0e77",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2713,16 +2767,19 @@
     },
     {
      "check": "relations complete: ukc:v1:71b1fea1b572b53a7c1e426942deaa74d5f4373c2a4843cb712d223d7f6b0e77",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:802bb7da3b0ec36220a11b3add37d552307ff74bc1407c5e2c97bd313049c87b",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:802bb7da3b0ec36220a11b3add37d552307ff74bc1407c5e2c97bd313049c87b",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2732,16 +2789,19 @@
     },
     {
      "check": "relations complete: ukc:v1:802bb7da3b0ec36220a11b3add37d552307ff74bc1407c5e2c97bd313049c87b",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:8dcc5969a252885f1d07ca7729790a23a4cc6695b408ab1f88485025ba5c0976",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:8dcc5969a252885f1d07ca7729790a23a4cc6695b408ab1f88485025ba5c0976",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2751,16 +2811,19 @@
     },
     {
      "check": "relations complete: ukc:v1:8dcc5969a252885f1d07ca7729790a23a4cc6695b408ab1f88485025ba5c0976",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:bc50d033411055d2c01e2930614d3f92a835ea7433433f2950d169b14b9d9461",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:bc50d033411055d2c01e2930614d3f92a835ea7433433f2950d169b14b9d9461",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2770,16 +2833,19 @@
     },
     {
      "check": "relations complete: ukc:v1:bc50d033411055d2c01e2930614d3f92a835ea7433433f2950d169b14b9d9461",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:d8bf88c9167c09b87e4ad9750586dad9022cf72cc613e3d392bdee257b679b98",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:d8bf88c9167c09b87e4ad9750586dad9022cf72cc613e3d392bdee257b679b98",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2789,16 +2855,19 @@
     },
     {
      "check": "relations complete: ukc:v1:d8bf88c9167c09b87e4ad9750586dad9022cf72cc613e3d392bdee257b679b98",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:dd5edaa27b82a6a559d67b2b31324d3c20d4c9fc36383abb030bee640c0fed57",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:dd5edaa27b82a6a559d67b2b31324d3c20d4c9fc36383abb030bee640c0fed57",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2808,16 +2877,19 @@
     },
     {
      "check": "relations complete: ukc:v1:dd5edaa27b82a6a559d67b2b31324d3c20d4c9fc36383abb030bee640c0fed57",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:e1128b0fbbb885e05ab9e0c58464eeb00c5a99d4a10a67c339b48f3f6d4fccf7",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:e1128b0fbbb885e05ab9e0c58464eeb00c5a99d4a10a67c339b48f3f6d4fccf7",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2827,16 +2899,19 @@
     },
     {
      "check": "relations complete: ukc:v1:e1128b0fbbb885e05ab9e0c58464eeb00c5a99d4a10a67c339b48f3f6d4fccf7",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:f7eaa39a726a00c19e48b17f6a8ffa4ec901aaae874d3b4a0bc61bc3cd2d3498",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:f7eaa39a726a00c19e48b17f6a8ffa4ec901aaae874d3b4a0bc61bc3cd2d3498",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-woburn",
@@ -2846,106 +2921,127 @@
     },
     {
      "check": "relations complete: ukc:v1:f7eaa39a726a00c19e48b17f6a8ffa4ec901aaae874d3b4a0bc61bc3cd2d3498",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "target verifies stored observation: ukc:v1:d0d2038220793a929127c2f510d6a4e21963a629d8a1c20cc1df2ba4f66cda09",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:10054aaa342da5c97f25c07777e793160f5ff9d49f2bf721f3549ac69f7601b2",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:1ee3b7a8e2f8b018729cd12d81ad7b9f16d74b31ce85fff3f167fda489874f42",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:34d4f58e7f0938e104abcbd7a455e3ceb75c523d924fade3404e96194a3ed290",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:36ed3ffc31e91ce991e6a6696086f9a2dcbc2be6487fd50e5867b8587cd67dd6",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:508a7519b6468e50a3882be5227c09fab009448c693b6bdd40453b1ffc03fdf9",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:7078fedb5caf4984b6541f9bdfa4edbd3d98ca158f14d92c09ff44d2fe5dc97c",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:71b1fea1b572b53a7c1e426942deaa74d5f4373c2a4843cb712d223d7f6b0e77",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:802bb7da3b0ec36220a11b3add37d552307ff74bc1407c5e2c97bd313049c87b",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:8dcc5969a252885f1d07ca7729790a23a4cc6695b408ab1f88485025ba5c0976",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:bc50d033411055d2c01e2930614d3f92a835ea7433433f2950d169b14b9d9461",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:d8bf88c9167c09b87e4ad9750586dad9022cf72cc613e3d392bdee257b679b98",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:dd5edaa27b82a6a559d67b2b31324d3c20d4c9fc36383abb030bee640c0fed57",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:e1128b0fbbb885e05ab9e0c58464eeb00c5a99d4a10a67c339b48f3f6d4fccf7",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:f7eaa39a726a00c19e48b17f6a8ffa4ec901aaae874d3b4a0bc61bc3cd2d3498",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "export batch 0",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "reset_all completed",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "import completed",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "records identical after export/import",
+     "class": "consistency",
      "result": "pass",
      "detail": {
       "identical": 15,
@@ -2954,71 +3050,85 @@
     },
     {
      "check": "repeat import is a no_op",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "deterministic enrichment after import is completed or no_op",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:10054aaa342da5c97f25c07777e793160f5ff9d49f2bf721f3549ac69f7601b2",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:34d4f58e7f0938e104abcbd7a455e3ceb75c523d924fade3404e96194a3ed290",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:71b1fea1b572b53a7c1e426942deaa74d5f4373c2a4843cb712d223d7f6b0e77",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:e1128b0fbbb885e05ab9e0c58464eeb00c5a99d4a10a67c339b48f3f6d4fccf7",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:f7eaa39a726a00c19e48b17f6a8ffa4ec901aaae874d3b4a0bc61bc3cd2d3498",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "at least one record has a known vector space",
+     "class": "outcome",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: authority",
+     "class": "drift",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: records",
+     "class": "drift",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: relations",
+     "class": "drift",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: observations",
+     "class": "drift",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: resolved_sha256",
+     "class": "drift",
      "result": "pass",
      "detail": null
     }
@@ -5074,7 +5184,7 @@
       "confirm": true
      },
      "why": "isolated database for this fixture",
-     "ms": 228.6,
+     "ms": 344.4,
      "reply_bytes": 630,
      "protocol": "2025-11-25",
      "result": {
@@ -5108,7 +5218,7 @@
       }
      },
      "why": "admit the original blobs",
-     "ms": 94.2,
+     "ms": 251.3,
      "reply_bytes": 695,
      "protocol": "2025-11-25",
      "result": {
@@ -5155,7 +5265,7 @@
       }
      },
      "why": "touch-1 profiles before records are read",
-     "ms": 145.7,
+     "ms": 475.0,
      "reply_bytes": 2688,
      "protocol": "2025-11-25",
      "result": {
@@ -5274,7 +5384,7 @@
       }
      },
      "why": "source record by its independently computed ID (woburn.md)",
-     "ms": 13.3,
+     "ms": 17.4,
      "reply_bytes": 8114,
      "protocol": "2025-11-25",
      "result": {
@@ -5517,9 +5627,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "2b0e0495997be49b121d45b04cb84b27",
+        "event_id": "575e0977708937e287ed608e036d5732",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -5541,7 +5651,7 @@
       }
      },
      "why": "enumerate positions of woburn.md",
-     "ms": 9.6,
+     "ms": 14.0,
      "reply_bytes": 10630,
      "protocol": "2025-11-25",
      "result": {
@@ -6064,9 +6174,9 @@
         "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"
        },
        "retrieval_receipt": {
-        "event_id": "814233951d894f8f4e13d2255c9dabdb",
+        "event_id": "4ec38b850f6ce2f50f8da1b01838c475",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -6084,7 +6194,7 @@
       }
      },
      "why": null,
-     "ms": 6.2,
+     "ms": 20.3,
      "reply_bytes": 2435,
      "protocol": "2025-11-25",
      "result": {
@@ -6158,9 +6268,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "3206ead287608beb4be9220f3cd7fbcc",
+        "event_id": "051e3f4227673071cf97e1cd156ea602",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -6178,7 +6288,7 @@
       }
      },
      "why": null,
-     "ms": 6.9,
+     "ms": 8.8,
      "reply_bytes": 2685,
      "protocol": "2025-11-25",
      "result": {
@@ -6261,9 +6371,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "9e10278b6c1e75c3567ea991fea92f0e",
+        "event_id": "bc2b2aa13b2396aefc44d840d36414f5",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -6281,7 +6391,7 @@
       }
      },
      "why": null,
-     "ms": 9.5,
+     "ms": 9.3,
      "reply_bytes": 2534,
      "protocol": "2025-11-25",
      "result": {
@@ -6355,9 +6465,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "4170c1c521a07c27957f1bce41d0a394",
+        "event_id": "1b7ddcd2690df4c743bae8ed15f3efbc",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -6375,7 +6485,7 @@
       }
      },
      "why": null,
-     "ms": 4.7,
+     "ms": 7.5,
      "reply_bytes": 2611,
      "protocol": "2025-11-25",
      "result": {
@@ -6458,9 +6568,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "21ef8562597f40fc68d9156ff3cbd78c",
+        "event_id": "e36e3bb74cc10883d3c6a9cfebea6ff9",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -6478,7 +6588,7 @@
       }
      },
      "why": null,
-     "ms": 6.1,
+     "ms": 9.7,
      "reply_bytes": 2677,
      "protocol": "2025-11-25",
      "result": {
@@ -6561,9 +6671,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "51ec5d2794beffc3b7129ee45b0ba834",
+        "event_id": "29aca1db8f6e5fb98238e817b53d9289",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -6581,7 +6691,7 @@
       }
      },
      "why": null,
-     "ms": 7.5,
+     "ms": 19.0,
      "reply_bytes": 8114,
      "protocol": "2025-11-25",
      "result": {
@@ -6824,9 +6934,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "5d29c87d3dc72ba9277ff128fa285b23",
+        "event_id": "f7f6b333a85d1c0a737dfcc0c1d873ec",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -6844,7 +6954,7 @@
       }
      },
      "why": null,
-     "ms": 5.8,
+     "ms": 12.3,
      "reply_bytes": 2628,
      "protocol": "2025-11-25",
      "result": {
@@ -6927,9 +7037,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "75349c4ed8e79b578bfedb5039a83e4b",
+        "event_id": "1a2c63502f2f81fcebf68a6a4a3dcc82",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -6947,7 +7057,7 @@
       }
      },
      "why": null,
-     "ms": 4.2,
+     "ms": 16.1,
      "reply_bytes": 2865,
      "protocol": "2025-11-25",
      "result": {
@@ -7034,9 +7144,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "c8e2de01079b0787829a0b9bc25d18c7",
+        "event_id": "5b5630e4ea34c7d590717f4bb72af48a",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -7054,7 +7164,7 @@
       }
      },
      "why": null,
-     "ms": 4.5,
+     "ms": 15.3,
      "reply_bytes": 2638,
      "protocol": "2025-11-25",
      "result": {
@@ -7137,9 +7247,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "c606cbd6dbb764cbc11482ac2b495089",
+        "event_id": "28a04b2dfe451e2ddced5122ab97c114",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -7157,7 +7267,7 @@
       }
      },
      "why": null,
-     "ms": 4.9,
+     "ms": 10.5,
      "reply_bytes": 2714,
      "protocol": "2025-11-25",
      "result": {
@@ -7240,9 +7350,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "1906ff5cc2bb04f3144115cdf181d87a",
+        "event_id": "b3492c37862a4ff9ce08dff9e7a13116",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -7260,7 +7370,7 @@
       }
      },
      "why": null,
-     "ms": 7.4,
+     "ms": 9.1,
      "reply_bytes": 2613,
      "protocol": "2025-11-25",
      "result": {
@@ -7343,9 +7453,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "d786e74f53fd83b11b7d553c7cc05d71",
+        "event_id": "c458a948c60fc726c4f82df9f2705983",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -7363,7 +7473,7 @@
       }
      },
      "why": null,
-     "ms": 5.5,
+     "ms": 7.2,
      "reply_bytes": 2644,
      "protocol": "2025-11-25",
      "result": {
@@ -7446,9 +7556,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "aeea7211ebe7d0212143a6f39d586b28",
+        "event_id": "ec9bf7b8940ed8c8df21d37866b8c509",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -7466,7 +7576,7 @@
       }
      },
      "why": null,
-     "ms": 3.6,
+     "ms": 11.4,
      "reply_bytes": 2623,
      "protocol": "2025-11-25",
      "result": {
@@ -7549,9 +7659,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "15993e49a82e60d1904bb1bee5318009",
+        "event_id": "cce788d3c95b89d52495966021903108",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -7569,7 +7679,7 @@
       }
      },
      "why": null,
-     "ms": 4.9,
+     "ms": 11.0,
      "reply_bytes": 2870,
      "protocol": "2025-11-25",
      "result": {
@@ -7656,9 +7766,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "60ea2672456787788e458eaa9a83c050",
+        "event_id": "ac5ee384f5adfa86e13097a8bfa037aa",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -7676,7 +7786,7 @@
       }
      },
      "why": null,
-     "ms": 6.2,
+     "ms": 5.1,
      "reply_bytes": 2838,
      "protocol": "2025-11-25",
      "result": {
@@ -7763,9 +7873,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "2571449607fa52c7a031dd7c28937d4e",
+        "event_id": "411e9782c77fe05193ba8b10e3cb233a",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8023,9 +8133,9 @@
        },
        "use": "Compare the recorded position with the original through resolve_ladybug.",
        "retrieval_receipt": {
-        "event_id": "1185681fc662fd47f2ed3bed2547738b",
+        "event_id": "52f99e1b99dbac7219faec39350b302b",
         "classification": "native_observation",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8043,7 +8153,7 @@
       }
      },
      "why": null,
-     "ms": 6.9,
+     "ms": 11.1,
      "reply_bytes": 1508,
      "protocol": "2025-11-25",
      "result": {
@@ -8081,9 +8191,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "bf137c2ccd06a23c20327845b6eff130",
+        "event_id": "5a4501da6baaaf1bc3f2df239df6cdec",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8101,7 +8211,7 @@
       }
      },
      "why": null,
-     "ms": 3.1,
+     "ms": 8.2,
      "reply_bytes": 1564,
      "protocol": "2025-11-25",
      "result": {
@@ -8139,9 +8249,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "b7a0ee795eec8ccb37204db3f2283389",
+        "event_id": "bef9d2f25920690bf34bb49a9473ff7f",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8159,7 +8269,7 @@
       }
      },
      "why": null,
-     "ms": 3.0,
+     "ms": 6.9,
      "reply_bytes": 1735,
      "protocol": "2025-11-25",
      "result": {
@@ -8197,9 +8307,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "dc4025f0935d41a3d66cc64fc8688f74",
+        "event_id": "334591e87c360e40594a1d7ee5c0ebf3",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8217,7 +8327,7 @@
       }
      },
      "why": null,
-     "ms": 2.7,
+     "ms": 7.1,
      "reply_bytes": 1502,
      "protocol": "2025-11-25",
      "result": {
@@ -8255,9 +8365,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "e35e2bda42ac94ca00e0e2c6d33c582e",
+        "event_id": "abe64ad528e548c1049ff7b296d60800",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8275,7 +8385,7 @@
       }
      },
      "why": null,
-     "ms": 3.4,
+     "ms": 6.2,
      "reply_bytes": 1557,
      "protocol": "2025-11-25",
      "result": {
@@ -8313,9 +8423,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "1c06a4cebac6baa668e4cbdfcf136931",
+        "event_id": "d60db8079e255cb62e36481ae646a55d",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8333,7 +8443,7 @@
       }
      },
      "why": null,
-     "ms": 2.9,
+     "ms": 5.1,
      "reply_bytes": 1783,
      "protocol": "2025-11-25",
      "result": {
@@ -8371,9 +8481,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "c778e26abeef98970d92c43e281c4179",
+        "event_id": "56577ff063905d7ef7385d6580161eb1",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8391,7 +8501,7 @@
       }
      },
      "why": null,
-     "ms": 2.9,
+     "ms": 6.1,
      "reply_bytes": 1500,
      "protocol": "2025-11-25",
      "result": {
@@ -8429,9 +8539,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "a675a39fd52e978a19190541ebb6a2e0",
+        "event_id": "726063af4fb82c69fcee4c70295e0857",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8449,7 +8559,7 @@
       }
      },
      "why": null,
-     "ms": 3.2,
+     "ms": 4.9,
      "reply_bytes": 1565,
      "protocol": "2025-11-25",
      "result": {
@@ -8487,9 +8597,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "68b9a2650b2cf3e974c90b26975dc3f6",
+        "event_id": "9e049ec91bdfad8aa8b1b23ed474ba50",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8507,7 +8617,7 @@
       }
      },
      "why": null,
-     "ms": 2.8,
+     "ms": 4.6,
      "reply_bytes": 1565,
      "protocol": "2025-11-25",
      "result": {
@@ -8545,9 +8655,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "64b4cbc3aec962a59a8a17176c4f5fca",
+        "event_id": "f4bc6209d4fd0c60350df5743f14d096",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8565,7 +8675,7 @@
       }
      },
      "why": null,
-     "ms": 2.2,
+     "ms": 6.3,
      "reply_bytes": 1735,
      "protocol": "2025-11-25",
      "result": {
@@ -8603,9 +8713,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "255055c488af6e1b8ae032bf45b406cc",
+        "event_id": "4ec8b012dcd136778ab2a9274615f128",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8623,7 +8733,7 @@
       }
      },
      "why": null,
-     "ms": 2.0,
+     "ms": 7.1,
      "reply_bytes": 1508,
      "protocol": "2025-11-25",
      "result": {
@@ -8661,9 +8771,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "115463b3f8dfbdb9e3342ea43f9cc2f8",
+        "event_id": "4c2998e05cd6f16fbc6cb9e1afae3515",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8681,7 +8791,7 @@
       }
      },
      "why": null,
-     "ms": 1.8,
+     "ms": 5.0,
      "reply_bytes": 1572,
      "protocol": "2025-11-25",
      "result": {
@@ -8719,9 +8829,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "8597f185b83dcd9ffed1071ff4f328b5",
+        "event_id": "5bc6fa6c362e344f1546e94203b8fa6b",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8739,7 +8849,7 @@
       }
      },
      "why": null,
-     "ms": 2.4,
+     "ms": 6.2,
      "reply_bytes": 1494,
      "protocol": "2025-11-25",
      "result": {
@@ -8777,9 +8887,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "8b3cf3105f320ca137f39c5ace717eeb",
+        "event_id": "ca7005e4a9f552777d109f1a35d688ae",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8797,7 +8907,7 @@
       }
      },
      "why": null,
-     "ms": 1.8,
+     "ms": 7.0,
      "reply_bytes": 1572,
      "protocol": "2025-11-25",
      "result": {
@@ -8835,9 +8945,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "6964181c1c5fd38d0187bb133b0ef152",
+        "event_id": "01ed4cc11f73e2c63e25defa4ba74386",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8855,7 +8965,7 @@
       }
      },
      "why": null,
-     "ms": 1.8,
+     "ms": 5.4,
      "reply_bytes": 1502,
      "protocol": "2025-11-25",
      "result": {
@@ -8893,9 +9003,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "a3ac05b20894154b251133cfe5d7de3c",
+        "event_id": "fababd75ef4872db03d69425bed010ee",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:14Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -8929,7 +9039,7 @@
       }
      },
      "why": null,
-     "ms": 266.5,
+     "ms": 837.6,
      "reply_bytes": 247068,
      "protocol": "2025-11-25",
      "result": {
@@ -8988,7 +9098,7 @@
       }
      },
      "why": "clear projections; originals untouched",
-     "ms": 34.3,
+     "ms": 42.6,
      "reply_bytes": 1408,
      "protocol": "2025-11-25",
      "result": {
@@ -9059,7 +9169,7 @@
       }
      },
      "why": null,
-     "ms": 49.4,
+     "ms": 159.0,
      "reply_bytes": 2414,
      "protocol": "2025-11-25",
      "result": {
@@ -9135,7 +9245,7 @@
       }
      },
      "why": null,
-     "ms": 7.1,
+     "ms": 50.0,
      "reply_bytes": 2435,
      "protocol": "2025-11-25",
      "result": {
@@ -9209,9 +9319,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "237a9ab4b8c34e1eee7eef56042c74c4",
+        "event_id": "f9c6e4ffb7d21eb4508b0b0e66e3fa81",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:15Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -9229,7 +9339,7 @@
       }
      },
      "why": null,
-     "ms": 4.4,
+     "ms": 12.2,
      "reply_bytes": 2685,
      "protocol": "2025-11-25",
      "result": {
@@ -9312,9 +9422,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "7abb552e34c0f725958dd204a6bfc54b",
+        "event_id": "18abacc13f95f8c1dc45bfffaa2742ab",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:15Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -9332,7 +9442,7 @@
       }
      },
      "why": null,
-     "ms": 4.6,
+     "ms": 7.6,
      "reply_bytes": 2534,
      "protocol": "2025-11-25",
      "result": {
@@ -9406,9 +9516,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "e786062ccda7b5e127299e3df282bb79",
+        "event_id": "a729ef5fc0723f35571c82efad36bee4",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:15Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -9426,7 +9536,7 @@
       }
      },
      "why": null,
-     "ms": 4.6,
+     "ms": 7.7,
      "reply_bytes": 2611,
      "protocol": "2025-11-25",
      "result": {
@@ -9509,9 +9619,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "3d00e8bfe54d6a600e1a3abcde39efd4",
+        "event_id": "17c83505bc1b4ea2613c378b2b00d63c",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:15Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -9529,7 +9639,7 @@
       }
      },
      "why": null,
-     "ms": 4.3,
+     "ms": 20.7,
      "reply_bytes": 2677,
      "protocol": "2025-11-25",
      "result": {
@@ -9612,9 +9722,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "93ebe3386c30189e14dc8e3cbf7c4777",
+        "event_id": "b31c11720359827c1715794568f1123f",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:15Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -9632,7 +9742,7 @@
       }
      },
      "why": null,
-     "ms": 4.8,
+     "ms": 15.3,
      "reply_bytes": 8114,
      "protocol": "2025-11-25",
      "result": {
@@ -9875,9 +9985,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "bb83eb3958a33c6c767f27d095ae4f46",
+        "event_id": "c1f991ae216d806db8837a57b2a17f7e",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:15Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -9895,7 +10005,7 @@
       }
      },
      "why": null,
-     "ms": 6.2,
+     "ms": 10.8,
      "reply_bytes": 2628,
      "protocol": "2025-11-25",
      "result": {
@@ -9978,9 +10088,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "f8ca6d7ca03150c69d18a9337b2907dd",
+        "event_id": "cb98ca886693e09236ffdbebb6778def",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:15Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -9998,7 +10108,7 @@
       }
      },
      "why": null,
-     "ms": 5.7,
+     "ms": 11.3,
      "reply_bytes": 2865,
      "protocol": "2025-11-25",
      "result": {
@@ -10085,9 +10195,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "92d71d1b80da592bc5f727d952c87f67",
+        "event_id": "075b459e7146323e19dc7a00fcefd474",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:15Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -10105,7 +10215,7 @@
       }
      },
      "why": null,
-     "ms": 5.1,
+     "ms": 10.9,
      "reply_bytes": 2638,
      "protocol": "2025-11-25",
      "result": {
@@ -10188,9 +10298,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "080783b03c0779b6c0793b3fdda86722",
+        "event_id": "bf086d5d11064ca74e022bcbad9b3694",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:15Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -10208,7 +10318,7 @@
       }
      },
      "why": null,
-     "ms": 4.7,
+     "ms": 6.5,
      "reply_bytes": 2714,
      "protocol": "2025-11-25",
      "result": {
@@ -10291,9 +10401,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "353e51c5a3eac1b17d9c7acf48a0d3ed",
+        "event_id": "74c1a3aac746e94ca6a6ba24233e387f",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:15Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -10311,7 +10421,7 @@
       }
      },
      "why": null,
-     "ms": 4.3,
+     "ms": 37.9,
      "reply_bytes": 2613,
      "protocol": "2025-11-25",
      "result": {
@@ -10394,9 +10504,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "be25927c304a5a5e2edd1ad2ea8af019",
+        "event_id": "9838e1259c2e6c901677cf81072c3131",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:16Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -10414,7 +10524,7 @@
       }
      },
      "why": null,
-     "ms": 4.5,
+     "ms": 21.3,
      "reply_bytes": 2644,
      "protocol": "2025-11-25",
      "result": {
@@ -10497,9 +10607,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "18ec0988a5407683029d1f24c7b10dce",
+        "event_id": "a7c9da18a18f368bcf76d57ec44a7733",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:16Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -10517,7 +10627,7 @@
       }
      },
      "why": null,
-     "ms": 4.3,
+     "ms": 73.9,
      "reply_bytes": 2623,
      "protocol": "2025-11-25",
      "result": {
@@ -10600,9 +10710,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "a17579ff69c8aa8f2337cdf197e125b0",
+        "event_id": "16c8b23c61394d94c9d068ecd2168fb0",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:16Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -10620,7 +10730,7 @@
       }
      },
      "why": null,
-     "ms": 3.9,
+     "ms": 11.3,
      "reply_bytes": 2870,
      "protocol": "2025-11-25",
      "result": {
@@ -10707,9 +10817,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "fba9d31e308c3ff210db4b3bf9712256",
+        "event_id": "73e44635ab3a810ad6facda188a5d5bd",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:16Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -10727,7 +10837,7 @@
       }
      },
      "why": null,
-     "ms": 3.8,
+     "ms": 13.0,
      "reply_bytes": 2838,
      "protocol": "2025-11-25",
      "result": {
@@ -10814,9 +10924,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "36a03f0c4992cf78296fd94ceb0bd4b9",
+        "event_id": "fbc569f11e1e7b691b7e182d302279fb",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:03Z",
+        "observed_at": "2026-12-10T02:41:16Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-woburn.lbdb"
@@ -10837,7 +10947,7 @@
       }
      },
      "why": null,
-     "ms": 146.1,
+     "ms": 673.5,
      "reply_bytes": 2231,
      "protocol": "2025-11-25",
      "result": {
@@ -10908,7 +11018,7 @@
       }
      },
      "why": "imported records accept deterministic maintenance",
-     "ms": 6.2,
+     "ms": 67.8,
      "reply_bytes": 793,
      "protocol": "2025-11-25",
      "result": {
@@ -10946,7 +11056,7 @@
      "tool": "capabilities_ladybug",
      "args": {},
      "why": "declared vector spaces",
-     "ms": 7.0,
+     "ms": 44.0,
      "reply_bytes": 14301,
      "protocol": "2025-11-25",
      "result": {
@@ -11641,6 +11751,7 @@
    "checks": [
     {
      "check": "input blobs match the fixture hashes",
+     "class": "independent",
      "result": "pass",
      "detail": {
       "found": [
@@ -11659,16 +11770,19 @@
     },
     {
      "check": "create completed",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "scan completed",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "deterministic enrichment completed",
+     "class": "outcome",
      "result": "pass",
      "detail": {
       "affected": 32,
@@ -11851,21 +11965,25 @@
     },
     {
      "check": "source record found by computed ID: café \"q\".md",
+     "class": "independent",
      "result": "pass",
      "detail": []
     },
     {
      "check": "source record found by computed ID: other.md",
+     "class": "independent",
      "result": "pass",
      "detail": []
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:08ec3bc17d7aea40f37a57183202115e578c70ab62a312c23850e8cc7a4cffda",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:08ec3bc17d7aea40f37a57183202115e578c70ab62a312c23850e8cc7a4cffda",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -11875,16 +11993,19 @@
     },
     {
      "check": "relations complete: ukc:v1:08ec3bc17d7aea40f37a57183202115e578c70ab62a312c23850e8cc7a4cffda",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:13c6ea0f00a2e19a7c09c83f9e07892cd7f12f4ca81960c6945ec38db152e6e1",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:13c6ea0f00a2e19a7c09c83f9e07892cd7f12f4ca81960c6945ec38db152e6e1",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -11894,16 +12015,19 @@
     },
     {
      "check": "relations complete: ukc:v1:13c6ea0f00a2e19a7c09c83f9e07892cd7f12f4ca81960c6945ec38db152e6e1",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:26be0a63249cfdabc3a1d0c24e9d468be0e511c45faf228698ff33526197aa4d",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:26be0a63249cfdabc3a1d0c24e9d468be0e511c45faf228698ff33526197aa4d",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -11913,16 +12037,19 @@
     },
     {
      "check": "relations complete: ukc:v1:26be0a63249cfdabc3a1d0c24e9d468be0e511c45faf228698ff33526197aa4d",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:6d0dac7de4b0ae664e373ca3357a680f2623529d0ae5a9079948d894f6c01fef",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:6d0dac7de4b0ae664e373ca3357a680f2623529d0ae5a9079948d894f6c01fef",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -11932,16 +12059,19 @@
     },
     {
      "check": "relations complete: ukc:v1:6d0dac7de4b0ae664e373ca3357a680f2623529d0ae5a9079948d894f6c01fef",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:6f5d1077e315c3f7cab91e1e9f57fe6fb06323398aa3cd3a008eb6bf4c12c978",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:6f5d1077e315c3f7cab91e1e9f57fe6fb06323398aa3cd3a008eb6bf4c12c978",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -11951,16 +12081,19 @@
     },
     {
      "check": "relations complete: ukc:v1:6f5d1077e315c3f7cab91e1e9f57fe6fb06323398aa3cd3a008eb6bf4c12c978",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:6f76c644e03ad753587ac132d057dbc668b0785f59edc6e127bc48fa793f9db2",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:6f76c644e03ad753587ac132d057dbc668b0785f59edc6e127bc48fa793f9db2",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -11970,16 +12103,19 @@
     },
     {
      "check": "relations complete: ukc:v1:6f76c644e03ad753587ac132d057dbc668b0785f59edc6e127bc48fa793f9db2",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:6fa879b8bb783982929a3d81762fdfe2982091589539d17a46a36bdcca40bf37",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:6fa879b8bb783982929a3d81762fdfe2982091589539d17a46a36bdcca40bf37",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -11989,16 +12125,19 @@
     },
     {
      "check": "relations complete: ukc:v1:6fa879b8bb783982929a3d81762fdfe2982091589539d17a46a36bdcca40bf37",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:7e20410c9fcbc552f0570e02a0b6cfb5219e9f08022ad66d08870e466bcfe1ca",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:7e20410c9fcbc552f0570e02a0b6cfb5219e9f08022ad66d08870e466bcfe1ca",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12008,16 +12147,19 @@
     },
     {
      "check": "relations complete: ukc:v1:7e20410c9fcbc552f0570e02a0b6cfb5219e9f08022ad66d08870e466bcfe1ca",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:85de3908bfa7848571659e0cf7f8c888116f354189050cb963df87f78362ad15",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:85de3908bfa7848571659e0cf7f8c888116f354189050cb963df87f78362ad15",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12027,16 +12169,19 @@
     },
     {
      "check": "relations complete: ukc:v1:85de3908bfa7848571659e0cf7f8c888116f354189050cb963df87f78362ad15",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:863accd7a7e09c400fb365cea67fe7866fa37ffde70d98ea9665515e00ef0ffb",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:863accd7a7e09c400fb365cea67fe7866fa37ffde70d98ea9665515e00ef0ffb",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12046,16 +12191,19 @@
     },
     {
      "check": "relations complete: ukc:v1:863accd7a7e09c400fb365cea67fe7866fa37ffde70d98ea9665515e00ef0ffb",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:8babd4f3651e15e49e035bdbb86f3907b601c01d00bd5f5b5c675ada8346f593",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:8babd4f3651e15e49e035bdbb86f3907b601c01d00bd5f5b5c675ada8346f593",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12065,16 +12213,19 @@
     },
     {
      "check": "relations complete: ukc:v1:8babd4f3651e15e49e035bdbb86f3907b601c01d00bd5f5b5c675ada8346f593",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:a62b6fcdc0f6860697eb218f769718d348298a3fbae8a1640e9b7b39acd26e52",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:a62b6fcdc0f6860697eb218f769718d348298a3fbae8a1640e9b7b39acd26e52",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12084,16 +12235,19 @@
     },
     {
      "check": "relations complete: ukc:v1:a62b6fcdc0f6860697eb218f769718d348298a3fbae8a1640e9b7b39acd26e52",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:a8b0449fa1803a63b83c8bed30741ffb8145811bdb39f503e4dcfe09e078ace4",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:a8b0449fa1803a63b83c8bed30741ffb8145811bdb39f503e4dcfe09e078ace4",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12103,16 +12257,19 @@
     },
     {
      "check": "relations complete: ukc:v1:a8b0449fa1803a63b83c8bed30741ffb8145811bdb39f503e4dcfe09e078ace4",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:aa5565e8b54916738d84861be1f7807b9899f2c133a58240366a6e78deb98820",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:aa5565e8b54916738d84861be1f7807b9899f2c133a58240366a6e78deb98820",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12122,16 +12279,19 @@
     },
     {
      "check": "relations complete: ukc:v1:aa5565e8b54916738d84861be1f7807b9899f2c133a58240366a6e78deb98820",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:b4010a381700f299af1dd84eddff9f82609734dc6b0131f2e937be32e9cd6b17",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:b4010a381700f299af1dd84eddff9f82609734dc6b0131f2e937be32e9cd6b17",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12141,16 +12301,19 @@
     },
     {
      "check": "relations complete: ukc:v1:b4010a381700f299af1dd84eddff9f82609734dc6b0131f2e937be32e9cd6b17",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:c500eda07a37f9db60de55effc097621a7f5ff6c5868ea76866f0f8915b33414",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:c500eda07a37f9db60de55effc097621a7f5ff6c5868ea76866f0f8915b33414",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12160,16 +12323,19 @@
     },
     {
      "check": "relations complete: ukc:v1:c500eda07a37f9db60de55effc097621a7f5ff6c5868ea76866f0f8915b33414",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:c59a711899dd5be83d64efa2710343c7f1e3b090b4e8655b6f28fe7aad49306d",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:c59a711899dd5be83d64efa2710343c7f1e3b090b4e8655b6f28fe7aad49306d",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12179,16 +12345,19 @@
     },
     {
      "check": "relations complete: ukc:v1:c59a711899dd5be83d64efa2710343c7f1e3b090b4e8655b6f28fe7aad49306d",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:d8dbf8cecb94d41d40422d7245662d40ed78b50b47164a75a7386a1e8f21fc28",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:d8dbf8cecb94d41d40422d7245662d40ed78b50b47164a75a7386a1e8f21fc28",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12198,16 +12367,19 @@
     },
     {
      "check": "relations complete: ukc:v1:d8dbf8cecb94d41d40422d7245662d40ed78b50b47164a75a7386a1e8f21fc28",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:e7aedadffdeffa1dfc55534d1cdaee99c601e8e0104e1a3d26de72bde72a347c",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:e7aedadffdeffa1dfc55534d1cdaee99c601e8e0104e1a3d26de72bde72a347c",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12217,16 +12389,19 @@
     },
     {
      "check": "relations complete: ukc:v1:e7aedadffdeffa1dfc55534d1cdaee99c601e8e0104e1a3d26de72bde72a347c",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:e9975aac3854a8ed0c042c791dd3915f94e1980d02b239101beaa7a24b9c352e",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:e9975aac3854a8ed0c042c791dd3915f94e1980d02b239101beaa7a24b9c352e",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12236,16 +12411,19 @@
     },
     {
      "check": "relations complete: ukc:v1:e9975aac3854a8ed0c042c791dd3915f94e1980d02b239101beaa7a24b9c352e",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:f542acc377c5e1fa86151a5a8a0a910b9ac94111e2b7afd84f7fab79010963da",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:f542acc377c5e1fa86151a5a8a0a910b9ac94111e2b7afd84f7fab79010963da",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12255,16 +12433,19 @@
     },
     {
      "check": "relations complete: ukc:v1:f542acc377c5e1fa86151a5a8a0a910b9ac94111e2b7afd84f7fab79010963da",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:fb4c9c5da2125a280fc6f9da516ca78794519ef9f197c2e55469cbb8439018a2",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:fb4c9c5da2125a280fc6f9da516ca78794519ef9f197c2e55469cbb8439018a2",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12274,16 +12455,19 @@
     },
     {
      "check": "relations complete: ukc:v1:fb4c9c5da2125a280fc6f9da516ca78794519ef9f197c2e55469cbb8439018a2",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:3c673e7bc3844624a9e427704096fd5ade0f6663f2945d54be2523a463f2151d",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:3c673e7bc3844624a9e427704096fd5ade0f6663f2945d54be2523a463f2151d",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12293,16 +12477,19 @@
     },
     {
      "check": "relations complete: ukc:v1:3c673e7bc3844624a9e427704096fd5ade0f6663f2945d54be2523a463f2151d",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:88fb136c3979bcdca31e8dbcfe7529db6bb5d490b1aaf23400237ad1fe8ec6a6",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:88fb136c3979bcdca31e8dbcfe7529db6bb5d490b1aaf23400237ad1fe8ec6a6",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12312,16 +12499,19 @@
     },
     {
      "check": "relations complete: ukc:v1:88fb136c3979bcdca31e8dbcfe7529db6bb5d490b1aaf23400237ad1fe8ec6a6",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:a44008ccef3645599cbc394f8a52651e21f4ac2cc8cbbdf63f8db823a57159a3",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:a44008ccef3645599cbc394f8a52651e21f4ac2cc8cbbdf63f8db823a57159a3",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12331,16 +12521,19 @@
     },
     {
      "check": "relations complete: ukc:v1:a44008ccef3645599cbc394f8a52651e21f4ac2cc8cbbdf63f8db823a57159a3",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:a56d9929c0ce5c53f9d20d367f6d6c979484cd539e4d0b3edcee7e3f1f1cb6bc",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:a56d9929c0ce5c53f9d20d367f6d6c979484cd539e4d0b3edcee7e3f1f1cb6bc",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12350,16 +12543,19 @@
     },
     {
      "check": "relations complete: ukc:v1:a56d9929c0ce5c53f9d20d367f6d6c979484cd539e4d0b3edcee7e3f1f1cb6bc",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:ade0a917a8d3ae7744c479e2a853cfc8bcd5cadd9a567a3ecb3b653d14db5bb0",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:ade0a917a8d3ae7744c479e2a853cfc8bcd5cadd9a567a3ecb3b653d14db5bb0",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12369,16 +12565,19 @@
     },
     {
      "check": "relations complete: ukc:v1:ade0a917a8d3ae7744c479e2a853cfc8bcd5cadd9a567a3ecb3b653d14db5bb0",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:b26db881480541e0ad3c087092c45177dfc73d4c0e1d1313145a6dc8d4c14353",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:b26db881480541e0ad3c087092c45177dfc73d4c0e1d1313145a6dc8d4c14353",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12388,16 +12587,19 @@
     },
     {
      "check": "relations complete: ukc:v1:b26db881480541e0ad3c087092c45177dfc73d4c0e1d1313145a6dc8d4c14353",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:bafe7e6b4709cbb4dcff14c2fb23d7cf0fdbe5d085ac1263d3ea3a929193456d",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:bafe7e6b4709cbb4dcff14c2fb23d7cf0fdbe5d085ac1263d3ea3a929193456d",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12407,16 +12609,19 @@
     },
     {
      "check": "relations complete: ukc:v1:bafe7e6b4709cbb4dcff14c2fb23d7cf0fdbe5d085ac1263d3ea3a929193456d",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:caab43a79193703b7ab4f28773afa4b21ad343d5a93e3cacb06b5a0e628157d6",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:caab43a79193703b7ab4f28773afa4b21ad343d5a93e3cacb06b5a0e628157d6",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12426,16 +12631,19 @@
     },
     {
      "check": "relations complete: ukc:v1:caab43a79193703b7ab4f28773afa4b21ad343d5a93e3cacb06b5a0e628157d6",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:d52e2dbc4be109db941ff2a28439c92a4a2cc48f180a48148beb898ef07aa93b",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:d52e2dbc4be109db941ff2a28439c92a4a2cc48f180a48148beb898ef07aa93b",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12445,16 +12653,19 @@
     },
     {
      "check": "relations complete: ukc:v1:d52e2dbc4be109db941ff2a28439c92a4a2cc48f180a48148beb898ef07aa93b",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "UKC-ID-1 recomputed: ukc:v1:db2e75f327709f35028aa5a78c211a8c80924dff5671c693a3960835b02ffeb5",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "authority and version: ukc:v1:db2e75f327709f35028aa5a78c211a8c80924dff5671c693a3960835b02ffeb5",
+     "class": "independent",
      "result": "pass",
      "detail": [
       "ukc-fx-unicode",
@@ -12464,196 +12675,235 @@
     },
     {
      "check": "relations complete: ukc:v1:db2e75f327709f35028aa5a78c211a8c80924dff5671c693a3960835b02ffeb5",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "target verifies stored observation: ukc:v1:eb249f82710756262823ed4406646659808407a42d8c96aff135f6440644bfc8",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "target verifies stored observation: ukc:v1:3321b0e81c95093b3078e5160b8c3e5858a28cd0ad501055d61b69d59a703f40",
+     "class": "target_self_report",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:08ec3bc17d7aea40f37a57183202115e578c70ab62a312c23850e8cc7a4cffda",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:13c6ea0f00a2e19a7c09c83f9e07892cd7f12f4ca81960c6945ec38db152e6e1",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:26be0a63249cfdabc3a1d0c24e9d468be0e511c45faf228698ff33526197aa4d",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:6d0dac7de4b0ae664e373ca3357a680f2623529d0ae5a9079948d894f6c01fef",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:6f5d1077e315c3f7cab91e1e9f57fe6fb06323398aa3cd3a008eb6bf4c12c978",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:6f76c644e03ad753587ac132d057dbc668b0785f59edc6e127bc48fa793f9db2",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:6fa879b8bb783982929a3d81762fdfe2982091589539d17a46a36bdcca40bf37",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:7e20410c9fcbc552f0570e02a0b6cfb5219e9f08022ad66d08870e466bcfe1ca",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:85de3908bfa7848571659e0cf7f8c888116f354189050cb963df87f78362ad15",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:863accd7a7e09c400fb365cea67fe7866fa37ffde70d98ea9665515e00ef0ffb",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:8babd4f3651e15e49e035bdbb86f3907b601c01d00bd5f5b5c675ada8346f593",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:a62b6fcdc0f6860697eb218f769718d348298a3fbae8a1640e9b7b39acd26e52",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:a8b0449fa1803a63b83c8bed30741ffb8145811bdb39f503e4dcfe09e078ace4",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:aa5565e8b54916738d84861be1f7807b9899f2c133a58240366a6e78deb98820",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:b4010a381700f299af1dd84eddff9f82609734dc6b0131f2e937be32e9cd6b17",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:c500eda07a37f9db60de55effc097621a7f5ff6c5868ea76866f0f8915b33414",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:c59a711899dd5be83d64efa2710343c7f1e3b090b4e8655b6f28fe7aad49306d",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:d8dbf8cecb94d41d40422d7245662d40ed78b50b47164a75a7386a1e8f21fc28",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:e7aedadffdeffa1dfc55534d1cdaee99c601e8e0104e1a3d26de72bde72a347c",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:e9975aac3854a8ed0c042c791dd3915f94e1980d02b239101beaa7a24b9c352e",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:f542acc377c5e1fa86151a5a8a0a910b9ac94111e2b7afd84f7fab79010963da",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:fb4c9c5da2125a280fc6f9da516ca78794519ef9f197c2e55469cbb8439018a2",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:3c673e7bc3844624a9e427704096fd5ade0f6663f2945d54be2523a463f2151d",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:88fb136c3979bcdca31e8dbcfe7529db6bb5d490b1aaf23400237ad1fe8ec6a6",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:a44008ccef3645599cbc394f8a52651e21f4ac2cc8cbbdf63f8db823a57159a3",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:a56d9929c0ce5c53f9d20d367f6d6c979484cd539e4d0b3edcee7e3f1f1cb6bc",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:ade0a917a8d3ae7744c479e2a853cfc8bcd5cadd9a567a3ecb3b653d14db5bb0",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:b26db881480541e0ad3c087092c45177dfc73d4c0e1d1313145a6dc8d4c14353",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:bafe7e6b4709cbb4dcff14c2fb23d7cf0fdbe5d085ac1263d3ea3a929193456d",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:caab43a79193703b7ab4f28773afa4b21ad343d5a93e3cacb06b5a0e628157d6",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:d52e2dbc4be109db941ff2a28439c92a4a2cc48f180a48148beb898ef07aa93b",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "resolved bytes equal the original: ukc:v1:db2e75f327709f35028aa5a78c211a8c80924dff5671c693a3960835b02ffeb5",
+     "class": "independent",
      "result": "pass",
      "detail": null
     },
     {
      "check": "export batch 0",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "reset_all completed",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "import completed",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "records identical after export/import",
+     "class": "consistency",
      "result": "pass",
      "detail": {
       "identical": 32,
@@ -12662,101 +12912,121 @@
     },
     {
      "check": "repeat import is a no_op",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "deterministic enrichment after import is completed or no_op",
+     "class": "outcome",
      "result": "pass",
      "detail": []
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:08ec3bc17d7aea40f37a57183202115e578c70ab62a312c23850e8cc7a4cffda",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:7e20410c9fcbc552f0570e02a0b6cfb5219e9f08022ad66d08870e466bcfe1ca",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:88fb136c3979bcdca31e8dbcfe7529db6bb5d490b1aaf23400237ad1fe8ec6a6",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:a44008ccef3645599cbc394f8a52651e21f4ac2cc8cbbdf63f8db823a57159a3",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:a56d9929c0ce5c53f9d20d367f6d6c979484cd539e4d0b3edcee7e3f1f1cb6bc",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:a62b6fcdc0f6860697eb218f769718d348298a3fbae8a1640e9b7b39acd26e52",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:a8b0449fa1803a63b83c8bed30741ffb8145811bdb39f503e4dcfe09e078ace4",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:ade0a917a8d3ae7744c479e2a853cfc8bcd5cadd9a567a3ecb3b653d14db5bb0",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:c59a711899dd5be83d64efa2710343c7f1e3b090b4e8655b6f28fe7aad49306d",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:d8dbf8cecb94d41d40422d7245662d40ed78b50b47164a75a7386a1e8f21fc28",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:e7aedadffdeffa1dfc55534d1cdaee99c601e8e0104e1a3d26de72bde72a347c",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "encoder input hash recomputed: ukc:v1:e9975aac3854a8ed0c042c791dd3915f94e1980d02b239101beaa7a24b9c352e",
+     "class": "consistency",
      "result": "pass",
      "detail": null
     },
     {
      "check": "at least one record has a known vector space",
+     "class": "outcome",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: authority",
+     "class": "drift",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: records",
+     "class": "drift",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: relations",
+     "class": "drift",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: observations",
+     "class": "drift",
      "result": "pass",
      "detail": null
     },
     {
      "check": "matches frozen expectation: resolved_sha256",
+     "class": "drift",
      "result": "pass",
      "detail": null
     }
@@ -16977,7 +17247,7 @@
       "confirm": true
      },
      "why": "isolated database for this fixture",
-     "ms": 207.3,
+     "ms": 306.5,
      "reply_bytes": 639,
      "protocol": "2025-11-25",
      "result": {
@@ -17011,7 +17281,7 @@
       }
      },
      "why": "admit the original blobs",
-     "ms": 119.1,
+     "ms": 333.0,
      "reply_bytes": 762,
      "protocol": "2025-11-25",
      "result": {
@@ -17063,7 +17333,7 @@
       }
      },
      "why": "touch-1 profiles before records are read",
-     "ms": 125.1,
+     "ms": 512.6,
      "reply_bytes": 4832,
      "protocol": "2025-11-25",
      "result": {
@@ -17267,7 +17537,7 @@
       }
      },
      "why": "source record by its independently computed ID (café \"q\".md)",
-     "ms": 12.4,
+     "ms": 25.6,
      "reply_bytes": 10956,
      "protocol": "2025-11-25",
      "result": {
@@ -17594,9 +17864,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "de110a27a95468947d9ec102cf9492a5",
+        "event_id": "c7544d77a88fb8d73191a5c8d6275eb5",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -17618,7 +17888,7 @@
       }
      },
      "why": "enumerate positions of café \"q\".md",
-     "ms": 10.7,
+     "ms": 12.7,
      "reply_bytes": 15106,
      "protocol": "2025-11-25",
      "result": {
@@ -18358,9 +18628,9 @@
         "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"
        },
        "retrieval_receipt": {
-        "event_id": "08c09267eff3f5644e6478859cda03f2",
+        "event_id": "3743eab7a156a7eed424229ec082b05d",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -18378,7 +18648,7 @@
       }
      },
      "why": "source record by its independently computed ID (other.md)",
-     "ms": 6.3,
+     "ms": 8.9,
      "reply_bytes": 6033,
      "protocol": "2025-11-25",
      "result": {
@@ -18561,9 +18831,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "503cbef33e6c618dc3ae2b3a1b59ccc0",
+        "event_id": "de5dad47e3218f192fb9ff02f7e85600",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -18585,7 +18855,7 @@
       }
      },
      "why": "enumerate positions of other.md",
-     "ms": 3.3,
+     "ms": 67.2,
      "reply_bytes": 7606,
      "protocol": "2025-11-25",
      "result": {
@@ -18953,9 +19223,9 @@
         "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"
        },
        "retrieval_receipt": {
-        "event_id": "30e01522e909e8fa2e4edadb4b7d9ef0",
+        "event_id": "23385e3a95b5b00ab7d6b4621279d8fb",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -18973,7 +19243,7 @@
       }
      },
      "why": null,
-     "ms": 8.9,
+     "ms": 10.4,
      "reply_bytes": 2849,
      "protocol": "2025-11-25",
      "result": {
@@ -19060,9 +19330,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "1d3b8d8e6466f31c041d96e0c05e264e",
+        "event_id": "de78ce233df7396a72b2ec024bbd1cf3",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -19080,7 +19350,7 @@
       }
      },
      "why": null,
-     "ms": 7.8,
+     "ms": 20.6,
      "reply_bytes": 2648,
      "protocol": "2025-11-25",
      "result": {
@@ -19163,9 +19433,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "b63444d77138c993472aba13f46fbd39",
+        "event_id": "e30d5dee38f2cb8dfbc67f5e8dffc94a",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -19183,7 +19453,7 @@
       }
      },
      "why": null,
-     "ms": 7.2,
+     "ms": 16.9,
      "reply_bytes": 2681,
      "protocol": "2025-11-25",
      "result": {
@@ -19266,9 +19536,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "9698b0ee4486e118e628d0b68ea6cbdf",
+        "event_id": "b5cc2c7828fb43506955f174535ec0fe",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -19286,7 +19556,7 @@
       }
      },
      "why": null,
-     "ms": 6.5,
+     "ms": 8.9,
      "reply_bytes": 2624,
      "protocol": "2025-11-25",
      "result": {
@@ -19369,9 +19639,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "17e7c919c08a2018cffc1f6e88f2c18a",
+        "event_id": "ac42777fe5df461ec028f38bf1e9dd1c",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -19389,7 +19659,7 @@
       }
      },
      "why": null,
-     "ms": 5.1,
+     "ms": 22.1,
      "reply_bytes": 2621,
      "protocol": "2025-11-25",
      "result": {
@@ -19472,9 +19742,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "9b68acfd99a3ad714c1c5772e90e5bd2",
+        "event_id": "c1f4e03d71c0cc97f65675cd57a56744",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -19492,7 +19762,7 @@
       }
      },
      "why": null,
-     "ms": 4.2,
+     "ms": 8.5,
      "reply_bytes": 2633,
      "protocol": "2025-11-25",
      "result": {
@@ -19575,9 +19845,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "a7d8d5f76ec9404d609b808e9bd56b48",
+        "event_id": "ec9d0eabe7a3bbfdd44cd84bf24c054e",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -19595,7 +19865,7 @@
       }
      },
      "why": null,
-     "ms": 4.5,
+     "ms": 7.8,
      "reply_bytes": 2622,
      "protocol": "2025-11-25",
      "result": {
@@ -19678,9 +19948,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "14faa932a61a456a280ae6f55aa939c3",
+        "event_id": "fd69f0071f9e9935ed07bc17d7f97242",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -19698,7 +19968,7 @@
       }
      },
      "why": null,
-     "ms": 3.9,
+     "ms": 5.3,
      "reply_bytes": 2672,
      "protocol": "2025-11-25",
      "result": {
@@ -19781,9 +20051,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "e899c43547e75af1167651207bd7efac",
+        "event_id": "ed1e2c5dba44574f965f6b42b7c3b7bc",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -19801,7 +20071,7 @@
       }
      },
      "why": null,
-     "ms": 6.0,
+     "ms": 13.0,
      "reply_bytes": 10956,
      "protocol": "2025-11-25",
      "result": {
@@ -20128,9 +20398,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "f95e62f896c1c1b6b30149b920cf392b",
+        "event_id": "4045c7c30c04cfa8a280975ea426b80b",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -20148,7 +20418,7 @@
       }
      },
      "why": null,
-     "ms": 7.9,
+     "ms": 10.5,
      "reply_bytes": 2637,
      "protocol": "2025-11-25",
      "result": {
@@ -20231,9 +20501,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "7893bdc4d74714c2746085e295d0a70c",
+        "event_id": "c1689c7368ee42d6cf4b0d0f8d494d5d",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -20251,7 +20521,7 @@
       }
      },
      "why": null,
-     "ms": 6.1,
+     "ms": 7.0,
      "reply_bytes": 2637,
      "protocol": "2025-11-25",
      "result": {
@@ -20334,9 +20604,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "d2c4b3352fbb0dd52acb963a838a5e8b",
+        "event_id": "040951864a8960432bf8afde2b3af994",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -20354,7 +20624,7 @@
       }
      },
      "why": null,
-     "ms": 5.6,
+     "ms": 4.5,
      "reply_bytes": 2420,
      "protocol": "2025-11-25",
      "result": {
@@ -20428,9 +20698,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "c7eb363b865481aebe7d1e95987d0f74",
+        "event_id": "e06424ccced0db0eacb840ca317c76d4",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -20448,7 +20718,7 @@
       }
      },
      "why": null,
-     "ms": 11.0,
+     "ms": 4.0,
      "reply_bytes": 2641,
      "protocol": "2025-11-25",
      "result": {
@@ -20531,9 +20801,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "59e4ef9b2ec93d7424cc69d372558343",
+        "event_id": "492a63738d354ea7a8397dfae08b807a",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -20551,7 +20821,7 @@
       }
      },
      "why": null,
-     "ms": 11.8,
+     "ms": 3.8,
      "reply_bytes": 6033,
      "protocol": "2025-11-25",
      "result": {
@@ -20734,9 +21004,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "a9a206810af4fb1f8d03c8c578119090",
+        "event_id": "ad57e91dff7d23d969f7050d4cafbfcd",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -20754,7 +21024,7 @@
       }
      },
      "why": null,
-     "ms": 14.4,
+     "ms": 5.0,
      "reply_bytes": 2446,
      "protocol": "2025-11-25",
      "result": {
@@ -20828,9 +21098,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "af75e3a413db6cffc14ae8e550dd890c",
+        "event_id": "f58184030da7a86b4881c684d1cafa18",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -20848,7 +21118,7 @@
       }
      },
      "why": null,
-     "ms": 10.6,
+     "ms": 5.9,
      "reply_bytes": 3254,
      "protocol": "2025-11-25",
      "result": {
@@ -20946,9 +21216,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "012a70f24fe737ce261ed35ae8216b5a",
+        "event_id": "6882a4fae96d55cf92a69f92a7141d80",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -20966,7 +21236,7 @@
       }
      },
      "why": null,
-     "ms": 8.6,
+     "ms": 9.0,
      "reply_bytes": 2463,
      "protocol": "2025-11-25",
      "result": {
@@ -21040,9 +21310,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "2523b0a88832b70afe7c39ff81b12b84",
+        "event_id": "66d1b39169166bab3e37ad942425fde1",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -21060,7 +21330,7 @@
       }
      },
      "why": null,
-     "ms": 11.8,
+     "ms": 4.5,
      "reply_bytes": 2603,
      "protocol": "2025-11-25",
      "result": {
@@ -21143,9 +21413,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "facb39e16c31f7c7f4a5e07e0581ae74",
+        "event_id": "bdc2682701755913fc34b24c8a9997c0",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -21163,7 +21433,7 @@
       }
      },
      "why": null,
-     "ms": 8.2,
+     "ms": 7.6,
      "reply_bytes": 2425,
      "protocol": "2025-11-25",
      "result": {
@@ -21237,9 +21507,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "b05bdd9d56fc1810ab48f2b2d229365f",
+        "event_id": "679d8ad22607feb38082101047749030",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:04Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -21257,7 +21527,7 @@
       }
      },
      "why": null,
-     "ms": 96.6,
+     "ms": 6.0,
      "reply_bytes": 2605,
      "protocol": "2025-11-25",
      "result": {
@@ -21340,9 +21610,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "39d86c1bb2b62ded2f433f92d7742d76",
+        "event_id": "87467921455b5efe6024ff37bcb4f5c9",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -21360,7 +21630,7 @@
       }
      },
      "why": null,
-     "ms": 39.2,
+     "ms": 29.2,
      "reply_bytes": 2628,
      "protocol": "2025-11-25",
      "result": {
@@ -21443,9 +21713,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "53ee7e03167159a523f96579e1856af9",
+        "event_id": "27088a00eef3a04db5fbfcf4fe36eec6",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -21463,7 +21733,7 @@
       }
      },
      "why": null,
-     "ms": 9.9,
+     "ms": 44.1,
      "reply_bytes": 2651,
      "protocol": "2025-11-25",
      "result": {
@@ -21546,9 +21816,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "452ba4aaa6ea519e89d32dc531bfff0b",
+        "event_id": "63131221c7da30f4d31cbba0fb9c8a5e",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -21566,7 +21836,7 @@
       }
      },
      "why": null,
-     "ms": 6.7,
+     "ms": 56.6,
      "reply_bytes": 2627,
      "protocol": "2025-11-25",
      "result": {
@@ -21649,9 +21919,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "46573f2cd9adf9f155693e088d8ca2b0",
+        "event_id": "efbaf3fe0bb55004c65a66c850b28104",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -21669,7 +21939,7 @@
       }
      },
      "why": null,
-     "ms": 5.7,
+     "ms": 7.9,
      "reply_bytes": 2848,
      "protocol": "2025-11-25",
      "result": {
@@ -21756,9 +22026,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "9820495f1738577a4a5445c5d7d3407b",
+        "event_id": "7403a1787b91e55d7018d7478782fa51",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -21776,7 +22046,7 @@
       }
      },
      "why": null,
-     "ms": 6.9,
+     "ms": 33.2,
      "reply_bytes": 2597,
      "protocol": "2025-11-25",
      "result": {
@@ -21859,9 +22129,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "3982116b3c8536faa81c781858a1605c",
+        "event_id": "0cf1d930dbf9d58d549e0d205926d7c1",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -21879,7 +22149,7 @@
       }
      },
      "why": null,
-     "ms": 6.2,
+     "ms": 8.5,
      "reply_bytes": 2598,
      "protocol": "2025-11-25",
      "result": {
@@ -21962,9 +22232,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "42cdffaa3c7ea668c41c56af1637b00e",
+        "event_id": "74171ce3a646d70bec9da2d249e2e0aa",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -21982,7 +22252,7 @@
       }
      },
      "why": null,
-     "ms": 5.0,
+     "ms": 10.5,
      "reply_bytes": 2457,
      "protocol": "2025-11-25",
      "result": {
@@ -22056,9 +22326,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "975448f4033de6d849b427deefd74fbf",
+        "event_id": "2492c1ba487f476498a996c4d31a984f",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -22076,7 +22346,7 @@
       }
      },
      "why": null,
-     "ms": 8.1,
+     "ms": 8.6,
      "reply_bytes": 2603,
      "protocol": "2025-11-25",
      "result": {
@@ -22159,9 +22429,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "9812833518c8bed7ab2d660657a7a1c9",
+        "event_id": "51a7d246dd6965a103f7eb5ff1b713cc",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -22179,7 +22449,7 @@
       }
      },
      "why": null,
-     "ms": 8.7,
+     "ms": 11.0,
      "reply_bytes": 2453,
      "protocol": "2025-11-25",
      "result": {
@@ -22253,9 +22523,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "cf15b0f63a262559b6ba5c4a1d939403",
+        "event_id": "c5b88502e03aa1556c55b07278f8893a",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -22273,7 +22543,7 @@
       }
      },
      "why": null,
-     "ms": 8.6,
+     "ms": 7.3,
      "reply_bytes": 2503,
      "protocol": "2025-11-25",
      "result": {
@@ -22347,9 +22617,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "1353de921b575c8995ec0ac3a41bdb62",
+        "event_id": "94cc82f6296ebb44defb4bde9f141870",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -22367,7 +22637,7 @@
       }
      },
      "why": null,
-     "ms": 10.2,
+     "ms": 5.0,
      "reply_bytes": 2626,
      "protocol": "2025-11-25",
      "result": {
@@ -22450,9 +22720,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "84b687a1ec5ee93f00a189f67f00aae7",
+        "event_id": "f749d8d3222a8680f5ed1b1676f557bf",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -22470,7 +22740,7 @@
       }
      },
      "why": null,
-     "ms": 6.7,
+     "ms": 5.8,
      "reply_bytes": 2681,
      "protocol": "2025-11-25",
      "result": {
@@ -22553,9 +22823,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "1612a6b69a22f2be2d1e8fa0ee4e769c",
+        "event_id": "5b018aab07517dc2e640283ad6d07352",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -22573,7 +22843,7 @@
       }
      },
      "why": "exact native observation",
-     "ms": 7.0,
+     "ms": 14.6,
      "reply_bytes": 3846,
      "protocol": "2025-11-25",
      "result": {
@@ -22920,9 +23190,9 @@
        },
        "use": "Compare the recorded position with the original through resolve_ladybug.",
        "retrieval_receipt": {
-        "event_id": "16734138f419422d632c7d9ecd2ea393",
+        "event_id": "30415d92d9f88a2d35570ad8fce0a4a3",
         "classification": "native_observation",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -22940,7 +23210,7 @@
       }
      },
      "why": "exact native observation",
-     "ms": 3.4,
+     "ms": 7.0,
      "reply_bytes": 2472,
      "protocol": "2025-11-25",
      "result": {
@@ -23120,9 +23390,9 @@
        },
        "use": "Compare the recorded position with the original through resolve_ladybug.",
        "retrieval_receipt": {
-        "event_id": "adef6a3016a210bd85181cc4a26e1adc",
+        "event_id": "e171e37ef787731730c9693ddc53cfbe",
         "classification": "native_observation",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:18Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23140,7 +23410,7 @@
       }
      },
      "why": null,
-     "ms": 9.0,
+     "ms": 187.8,
      "reply_bytes": 1509,
      "protocol": "2025-11-25",
      "result": {
@@ -23178,9 +23448,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "c9896a5d188b2b26f4edef598b8f27de",
+        "event_id": "97e3410057429c505a755734dc1090da",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23198,7 +23468,7 @@
       }
      },
      "why": null,
-     "ms": 49.9,
+     "ms": 14.4,
      "reply_bytes": 1523,
      "protocol": "2025-11-25",
      "result": {
@@ -23236,9 +23506,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "12e638811d321c9d59ea78150734015d",
+        "event_id": "1a266729f30bf8c563078e59cc0b957d",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23256,7 +23526,7 @@
       }
      },
      "why": null,
-     "ms": 69.2,
+     "ms": 3.9,
      "reply_bytes": 1572,
      "protocol": "2025-11-25",
      "result": {
@@ -23294,9 +23564,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "a30a48af486611ba46b246f6908caf52",
+        "event_id": "af4c911e3a9e662fceb7924253ff2057",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23314,7 +23584,7 @@
       }
      },
      "why": null,
-     "ms": 12.5,
+     "ms": 2.4,
      "reply_bytes": 1512,
      "protocol": "2025-11-25",
      "result": {
@@ -23352,9 +23622,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "aba472ff803643ed5682131a1013fce6",
+        "event_id": "60e96374bcd04c8ac6cf15e07420828e",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23372,7 +23642,7 @@
       }
      },
      "why": null,
-     "ms": 5.7,
+     "ms": 2.3,
      "reply_bytes": 1532,
      "protocol": "2025-11-25",
      "result": {
@@ -23410,9 +23680,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "2565d119546c88e098cc8b988a185e15",
+        "event_id": "a2ad613e73b5ad3d88922ec99db9c7d7",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23430,7 +23700,7 @@
       }
      },
      "why": null,
-     "ms": 4.5,
+     "ms": 3.3,
      "reply_bytes": 1509,
      "protocol": "2025-11-25",
      "result": {
@@ -23468,9 +23738,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "318cba8fc9044a4f21bcbd5c99136111",
+        "event_id": "727459aacd38f8800eb8ffd2c8238040",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23488,7 +23758,7 @@
       }
      },
      "why": null,
-     "ms": 4.6,
+     "ms": 5.2,
      "reply_bytes": 1547,
      "protocol": "2025-11-25",
      "result": {
@@ -23526,9 +23796,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "be87f7b837b4dac7eea62b1103a4df43",
+        "event_id": "d9f8f959a7d35695d7a68aadde436990",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23546,7 +23816,7 @@
       }
      },
      "why": null,
-     "ms": 2.8,
+     "ms": 2.5,
      "reply_bytes": 1843,
      "protocol": "2025-11-25",
      "result": {
@@ -23584,9 +23854,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "e43b31a17669e52c08a0bb674efed9c4",
+        "event_id": "08491c5947fe077ee9d8602c7e910d4c",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23604,7 +23874,7 @@
       }
      },
      "why": null,
-     "ms": 3.2,
+     "ms": 2.5,
      "reply_bytes": 1540,
      "protocol": "2025-11-25",
      "result": {
@@ -23642,9 +23912,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "93edd64c56d029f295b14611be0f83a2",
+        "event_id": "19e5382301c900a5e824d4ce54ca316e",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23662,7 +23932,7 @@
       }
      },
      "why": null,
-     "ms": 2.3,
+     "ms": 5.2,
      "reply_bytes": 1563,
      "protocol": "2025-11-25",
      "result": {
@@ -23700,9 +23970,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "d535db00a8fe72753390f40dfd1e4310",
+        "event_id": "dde42b88f5511ebe6467667c4aca910b",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23720,7 +23990,7 @@
       }
      },
      "why": null,
-     "ms": 2.3,
+     "ms": 8.2,
      "reply_bytes": 1555,
      "protocol": "2025-11-25",
      "result": {
@@ -23758,9 +24028,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "196463a9f70cb0175f31751566a7fe70",
+        "event_id": "171d746cb68660f0fc95dde82142d1bf",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23778,7 +24048,7 @@
       }
      },
      "why": null,
-     "ms": 3.9,
+     "ms": 12.0,
      "reply_bytes": 1563,
      "protocol": "2025-11-25",
      "result": {
@@ -23816,9 +24086,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "0c0c27f56c815142ff1815031b158ce5",
+        "event_id": "27822b7e7349547b6a3fe0e540138ed4",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23836,7 +24106,7 @@
       }
      },
      "why": null,
-     "ms": 3.0,
+     "ms": 34.0,
      "reply_bytes": 1555,
      "protocol": "2025-11-25",
      "result": {
@@ -23874,9 +24144,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "5caf99d70dde15a924dc7724148e5a8a",
+        "event_id": "03c6d01246e5730bd4f9673021bbc95e",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23894,7 +24164,7 @@
       }
      },
      "why": null,
-     "ms": 4.1,
+     "ms": 6.1,
      "reply_bytes": 1486,
      "protocol": "2025-11-25",
      "result": {
@@ -23932,9 +24202,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "cd94ffee8e6e8bea2be9eca4a3cc5847",
+        "event_id": "187a047b61a6f4d2e3f3a15f0512f2aa",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -23952,7 +24222,7 @@
       }
      },
      "why": null,
-     "ms": 2.8,
+     "ms": 24.5,
      "reply_bytes": 1501,
      "protocol": "2025-11-25",
      "result": {
@@ -23990,9 +24260,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "8b879c22e5cb85b6a0b53e092561f581",
+        "event_id": "6ae012e9959f628996af8183950fb058",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24010,7 +24280,7 @@
       }
      },
      "why": null,
-     "ms": 2.6,
+     "ms": 10.1,
      "reply_bytes": 1513,
      "protocol": "2025-11-25",
      "result": {
@@ -24048,9 +24318,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "3b155ba01fbbbb83b11a53ae2bd63941",
+        "event_id": "b8d33fb1d5a3527d70b929706a740eaf",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24068,7 +24338,7 @@
       }
      },
      "why": null,
-     "ms": 2.6,
+     "ms": 5.3,
      "reply_bytes": 1512,
      "protocol": "2025-11-25",
      "result": {
@@ -24106,9 +24376,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "f8731097b613eb041445e79a038881d8",
+        "event_id": "c1485bf750e0177e8e81fd53318d6c5e",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24126,7 +24396,7 @@
       }
      },
      "why": null,
-     "ms": 2.4,
+     "ms": 7.0,
      "reply_bytes": 1540,
      "protocol": "2025-11-25",
      "result": {
@@ -24164,9 +24434,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "6cb3d5d67dd8ecfcaf0a3723b76b15f3",
+        "event_id": "1fab03c887c198c00d2afe9e8ccf19e0",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24184,7 +24454,7 @@
       }
      },
      "why": null,
-     "ms": 2.6,
+     "ms": 7.3,
      "reply_bytes": 1532,
      "protocol": "2025-11-25",
      "result": {
@@ -24222,9 +24492,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "79534b7f61d349a2fdc6e3c03bfdba90",
+        "event_id": "7dfa6faa3152cc39b5b1523bc661cdcb",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24242,7 +24512,7 @@
       }
      },
      "why": null,
-     "ms": 2.6,
+     "ms": 13.2,
      "reply_bytes": 1659,
      "protocol": "2025-11-25",
      "result": {
@@ -24280,9 +24550,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "94c25338fc5bbde3a4df61b83d2a8908",
+        "event_id": "da2cd9db92575d2498b54340b06d080e",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24300,7 +24570,7 @@
       }
      },
      "why": null,
-     "ms": 2.3,
+     "ms": 17.8,
      "reply_bytes": 1504,
      "protocol": "2025-11-25",
      "result": {
@@ -24338,9 +24608,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "30f5797efa3bffff9eddc7512ee12e0d",
+        "event_id": "3ff8db179b194b51255c0c03cc82b875",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24358,7 +24628,7 @@
       }
      },
      "why": null,
-     "ms": 2.3,
+     "ms": 8.5,
      "reply_bytes": 1659,
      "protocol": "2025-11-25",
      "result": {
@@ -24396,9 +24666,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "26b28f809cea1a61fa5f61b13d3ccffe",
+        "event_id": "cbeb3adf1798cb471e48a8d8976b86ec",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24416,7 +24686,7 @@
       }
      },
      "why": null,
-     "ms": 3.0,
+     "ms": 7.5,
      "reply_bytes": 1532,
      "protocol": "2025-11-25",
      "result": {
@@ -24454,9 +24724,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "f55ffbe0946ef394e4ab1040fc15cd38",
+        "event_id": "af0b886798a80f28be783478f407f34e",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24474,7 +24744,7 @@
       }
      },
      "why": null,
-     "ms": 7.8,
+     "ms": 5.6,
      "reply_bytes": 1478,
      "protocol": "2025-11-25",
      "result": {
@@ -24512,9 +24782,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "15b73179a9ff7e8046a3076ab9a13a81",
+        "event_id": "459d9923307aa59aea76cfdaf9ebc6dc",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24532,7 +24802,7 @@
       }
      },
      "why": null,
-     "ms": 4.0,
+     "ms": 7.2,
      "reply_bytes": 1577,
      "protocol": "2025-11-25",
      "result": {
@@ -24570,9 +24840,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "3d43e4b17c0bb29dde2896e9e0770371",
+        "event_id": "9a014ff8605897d09f77690b89ef114d",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24590,7 +24860,7 @@
       }
      },
      "why": null,
-     "ms": 3.9,
+     "ms": 7.3,
      "reply_bytes": 1532,
      "protocol": "2025-11-25",
      "result": {
@@ -24628,9 +24898,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "e601d9a2bf571c3a5e237a8c7952997d",
+        "event_id": "507bafacd82c6c9c5c16be23d941d990",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24648,7 +24918,7 @@
       }
      },
      "why": null,
-     "ms": 3.8,
+     "ms": 8.8,
      "reply_bytes": 1487,
      "protocol": "2025-11-25",
      "result": {
@@ -24686,9 +24956,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "c32979b53257250e7152a356d2747550",
+        "event_id": "4365ac1b95f9041443b65ad892e00f2e",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24706,7 +24976,7 @@
       }
      },
      "why": null,
-     "ms": 2.8,
+     "ms": 5.2,
      "reply_bytes": 1479,
      "protocol": "2025-11-25",
      "result": {
@@ -24744,9 +25014,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "bc2fb72dd238a640ff7967172af7cf15",
+        "event_id": "1c44fad9483420180c1fdb7dad53dedc",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24764,7 +25034,7 @@
       }
      },
      "why": null,
-     "ms": 2.9,
+     "ms": 5.8,
      "reply_bytes": 1526,
      "protocol": "2025-11-25",
      "result": {
@@ -24802,9 +25072,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "36c586f543f38ab8ce3e37355844e594",
+        "event_id": "9be5fece5e1989a6dddbbaa4f05ad1da",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24822,7 +25092,7 @@
       }
      },
      "why": null,
-     "ms": 3.8,
+     "ms": 5.8,
      "reply_bytes": 1470,
      "protocol": "2025-11-25",
      "result": {
@@ -24860,9 +25130,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "1737698cddc589e24812ee29ec81b464",
+        "event_id": "151156595c8cc0f3755d4ca08c4ebf29",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24880,7 +25150,7 @@
       }
      },
      "why": null,
-     "ms": 3.2,
+     "ms": 6.2,
      "reply_bytes": 1478,
      "protocol": "2025-11-25",
      "result": {
@@ -24918,9 +25188,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "2eb82b9f63c555bf7d2d106a73acfb17",
+        "event_id": "667e805cf654ea4eb45cb35a0b767a4f",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -24938,7 +25208,7 @@
       }
      },
      "why": null,
-     "ms": 3.5,
+     "ms": 5.6,
      "reply_bytes": 1487,
      "protocol": "2025-11-25",
      "result": {
@@ -24976,9 +25246,9 @@
         "retrieval_id": "<signed receipt redacted>"
        },
        "retrieval_receipt": {
-        "event_id": "b8fec114974ffd97f2d38742228e788e",
+        "event_id": "69c56285c6932c72768ecda1e9111303",
         "classification": "verified_source",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:19Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -25029,7 +25299,7 @@
       }
      },
      "why": null,
-     "ms": 406.2,
+     "ms": 1527.7,
      "reply_bytes": 519047,
      "protocol": "2025-11-25",
      "result": {
@@ -25106,7 +25376,7 @@
       }
      },
      "why": "clear projections; originals untouched",
-     "ms": 20.1,
+     "ms": 95.2,
      "reply_bytes": 1417,
      "protocol": "2025-11-25",
      "result": {
@@ -25177,7 +25447,7 @@
       }
      },
      "why": null,
-     "ms": 53.3,
+     "ms": 129.4,
      "reply_bytes": 3691,
      "protocol": "2025-11-25",
      "result": {
@@ -25270,7 +25540,7 @@
       }
      },
      "why": null,
-     "ms": 6.6,
+     "ms": 24.7,
      "reply_bytes": 2849,
      "protocol": "2025-11-25",
      "result": {
@@ -25357,9 +25627,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "2828919203604c79b485a87b034a274c",
+        "event_id": "4ffe4f8330b54d9b3facd2b28c1529db",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -25377,7 +25647,7 @@
       }
      },
      "why": null,
-     "ms": 3.6,
+     "ms": 24.9,
      "reply_bytes": 2648,
      "protocol": "2025-11-25",
      "result": {
@@ -25460,9 +25730,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "d7f6975ae4f591a859c44c6df1c8ff93",
+        "event_id": "cf9b12808d18459be8088f8443af99d6",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -25480,7 +25750,7 @@
       }
      },
      "why": null,
-     "ms": 3.2,
+     "ms": 7.4,
      "reply_bytes": 2681,
      "protocol": "2025-11-25",
      "result": {
@@ -25563,9 +25833,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "5ab74bb1c8fc287c52b7711c46993717",
+        "event_id": "fa133d9ebf65612640ce8cb7bfc4a35d",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -25583,7 +25853,7 @@
       }
      },
      "why": null,
-     "ms": 3.2,
+     "ms": 8.9,
      "reply_bytes": 2624,
      "protocol": "2025-11-25",
      "result": {
@@ -25666,9 +25936,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "0ea7e5f3ec3a56f52fcd480ef7b9a0d9",
+        "event_id": "bff17ccf008c45c853fea5aa2db32b11",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -25686,7 +25956,7 @@
       }
      },
      "why": null,
-     "ms": 3.1,
+     "ms": 8.3,
      "reply_bytes": 2621,
      "protocol": "2025-11-25",
      "result": {
@@ -25769,9 +26039,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "f61c98aec985c484ee24fd707dcb289a",
+        "event_id": "2dbe39a0c9a939850faafc47c299d1cb",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -25789,7 +26059,7 @@
       }
      },
      "why": null,
-     "ms": 3.1,
+     "ms": 7.6,
      "reply_bytes": 2633,
      "protocol": "2025-11-25",
      "result": {
@@ -25872,9 +26142,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "b46a0cac92b72b5dbdfbaf64846165de",
+        "event_id": "46b2db98b8d8a31cadf47f9589ebb865",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -25892,7 +26162,7 @@
       }
      },
      "why": null,
-     "ms": 3.1,
+     "ms": 11.4,
      "reply_bytes": 2622,
      "protocol": "2025-11-25",
      "result": {
@@ -25975,9 +26245,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "803b0ca9bcbb83f5719f8b38f97e6bdd",
+        "event_id": "4c4a0874837df17a027070b071e9deee",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -25995,7 +26265,7 @@
       }
      },
      "why": null,
-     "ms": 3.1,
+     "ms": 7.5,
      "reply_bytes": 2672,
      "protocol": "2025-11-25",
      "result": {
@@ -26078,9 +26348,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "5d57ad5e3b102eeabdc15cb26a201678",
+        "event_id": "8b174bd8e56109570eff3bab94df65b7",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -26098,7 +26368,7 @@
       }
      },
      "why": null,
-     "ms": 3.5,
+     "ms": 16.3,
      "reply_bytes": 10956,
      "protocol": "2025-11-25",
      "result": {
@@ -26425,9 +26695,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "7c2f7bd97cc23b2bb13b94c958d3f501",
+        "event_id": "4f3832bf4dd1a671677aa62e8ef1e15a",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -26445,7 +26715,7 @@
       }
      },
      "why": null,
-     "ms": 3.1,
+     "ms": 11.8,
      "reply_bytes": 2637,
      "protocol": "2025-11-25",
      "result": {
@@ -26528,9 +26798,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "9263c8509c37b5546bbf83f5379d7cc8",
+        "event_id": "f45e6375019bab1e96a58c516cea4ccc",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -26548,7 +26818,7 @@
       }
      },
      "why": null,
-     "ms": 3.1,
+     "ms": 6.9,
      "reply_bytes": 2637,
      "protocol": "2025-11-25",
      "result": {
@@ -26631,9 +26901,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "6bb373f709a5062cc6c27370f65f6b5b",
+        "event_id": "cd1eba96bb0c4c9c3d9753aa47154ec6",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -26651,7 +26921,7 @@
       }
      },
      "why": null,
-     "ms": 4.4,
+     "ms": 15.8,
      "reply_bytes": 2420,
      "protocol": "2025-11-25",
      "result": {
@@ -26725,9 +26995,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "78973b7a802afd91ed2f2dc2fe932494",
+        "event_id": "3b7b3b8965e85d49b5d89fc066f0dda9",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -26745,7 +27015,7 @@
       }
      },
      "why": null,
-     "ms": 3.8,
+     "ms": 27.2,
      "reply_bytes": 2641,
      "protocol": "2025-11-25",
      "result": {
@@ -26828,9 +27098,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "33ee15e9471a740848184c15dda6ca17",
+        "event_id": "248511e8f91c7881488cb491dda4e2d9",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -26848,7 +27118,7 @@
       }
      },
      "why": null,
-     "ms": 3.2,
+     "ms": 13.6,
      "reply_bytes": 6033,
      "protocol": "2025-11-25",
      "result": {
@@ -27031,9 +27301,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "6d43c7739cec2b808c3d7ff044014d15",
+        "event_id": "956977a5feaf6358777adcf4d98cdcda",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -27051,7 +27321,7 @@
       }
      },
      "why": null,
-     "ms": 3.1,
+     "ms": 8.9,
      "reply_bytes": 2446,
      "protocol": "2025-11-25",
      "result": {
@@ -27125,9 +27395,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "595fc0127f2b5c68b522e000f07fca75",
+        "event_id": "a12d3e363c9f5f6ef48d60110491946b",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -27145,7 +27415,7 @@
       }
      },
      "why": null,
-     "ms": 3.4,
+     "ms": 7.5,
      "reply_bytes": 3254,
      "protocol": "2025-11-25",
      "result": {
@@ -27243,9 +27513,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "b8cfbe8bf643b027b00ebc4413fc943e",
+        "event_id": "663627e2ff817fd31f93e75fa2f1acba",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -27263,7 +27533,7 @@
       }
      },
      "why": null,
-     "ms": 3.0,
+     "ms": 13.1,
      "reply_bytes": 2463,
      "protocol": "2025-11-25",
      "result": {
@@ -27337,9 +27607,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "3ea17d04b269ac29489fdb99f2e10e88",
+        "event_id": "7abed2389e1b2eb4831a0ad4812bd253",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -27357,7 +27627,7 @@
       }
      },
      "why": null,
-     "ms": 3.1,
+     "ms": 6.2,
      "reply_bytes": 2603,
      "protocol": "2025-11-25",
      "result": {
@@ -27440,9 +27710,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "0d5474ac11eb1773a038e817d34e4893",
+        "event_id": "6025ba2d2dec07b2dee435686253b961",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:05Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -27460,7 +27730,7 @@
       }
      },
      "why": null,
-     "ms": 2.8,
+     "ms": 20.8,
      "reply_bytes": 2425,
      "protocol": "2025-11-25",
      "result": {
@@ -27534,9 +27804,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "6fc1b5e9795bc00a7bcf93a1dc558958",
+        "event_id": "82ec75e4f231cd91e6c888e899d62141",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -27554,7 +27824,7 @@
       }
      },
      "why": null,
-     "ms": 2.9,
+     "ms": 6.5,
      "reply_bytes": 2605,
      "protocol": "2025-11-25",
      "result": {
@@ -27637,9 +27907,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "09f0e95e17c252e2c8b21d086b03a38b",
+        "event_id": "7fa59867a9959802302e5ad87865970e",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -27657,7 +27927,7 @@
       }
      },
      "why": null,
-     "ms": 3.0,
+     "ms": 8.0,
      "reply_bytes": 2628,
      "protocol": "2025-11-25",
      "result": {
@@ -27740,9 +28010,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "65ca7a680afd762056a0ed26ebc7e761",
+        "event_id": "5cbdbae5e216b2fe3fd1aa82a3997a66",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -27760,7 +28030,7 @@
       }
      },
      "why": null,
-     "ms": 2.9,
+     "ms": 9.1,
      "reply_bytes": 2651,
      "protocol": "2025-11-25",
      "result": {
@@ -27843,9 +28113,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "960af271d0f53dcc5138e5111bf9129d",
+        "event_id": "03910609c8bdc0b7b540dfe17025cf99",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -27863,7 +28133,7 @@
       }
      },
      "why": null,
-     "ms": 3.0,
+     "ms": 10.7,
      "reply_bytes": 2627,
      "protocol": "2025-11-25",
      "result": {
@@ -27946,9 +28216,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "2803b60d0206ec9340466dfed22387d3",
+        "event_id": "42163d1005db01139762550f25cd457e",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -27966,7 +28236,7 @@
       }
      },
      "why": null,
-     "ms": 3.4,
+     "ms": 10.3,
      "reply_bytes": 2848,
      "protocol": "2025-11-25",
      "result": {
@@ -28053,9 +28323,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "cb13aaa9ea4ac67340f3e6fad1180cb5",
+        "event_id": "f5343c73f77f5360a02bddb567caadb7",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -28073,7 +28343,7 @@
       }
      },
      "why": null,
-     "ms": 4.3,
+     "ms": 9.5,
      "reply_bytes": 2597,
      "protocol": "2025-11-25",
      "result": {
@@ -28156,9 +28426,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "da536647b50977bbf904fadc19c35935",
+        "event_id": "b149a22555b9696e2c29ca840854ff8e",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -28176,7 +28446,7 @@
       }
      },
      "why": null,
-     "ms": 4.6,
+     "ms": 9.4,
      "reply_bytes": 2598,
      "protocol": "2025-11-25",
      "result": {
@@ -28259,9 +28529,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "0009561ba9ce0b71556fdadf2daa7e53",
+        "event_id": "283043618ee5fbc4f106dc63f95474b2",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -28279,7 +28549,7 @@
       }
      },
      "why": null,
-     "ms": 3.6,
+     "ms": 6.7,
      "reply_bytes": 2457,
      "protocol": "2025-11-25",
      "result": {
@@ -28353,9 +28623,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "a5052e366fc2c80cf0dc8b0074cd9952",
+        "event_id": "ff90e60799ce34a0a75ace2f7fefff83",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -28373,7 +28643,7 @@
       }
      },
      "why": null,
-     "ms": 3.2,
+     "ms": 6.7,
      "reply_bytes": 2603,
      "protocol": "2025-11-25",
      "result": {
@@ -28456,9 +28726,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "89e432c584d4ff812ecb6654d48d553e",
+        "event_id": "5054fd1e81d82877cce54cf37c6f7ea6",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -28476,7 +28746,7 @@
       }
      },
      "why": null,
-     "ms": 3.2,
+     "ms": 7.1,
      "reply_bytes": 2453,
      "protocol": "2025-11-25",
      "result": {
@@ -28550,9 +28820,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "a8c96755bc033c856c074da68ff51ea5",
+        "event_id": "58814398b8446e22e4a398898d769708",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -28570,7 +28840,7 @@
       }
      },
      "why": null,
-     "ms": 3.4,
+     "ms": 7.9,
      "reply_bytes": 2503,
      "protocol": "2025-11-25",
      "result": {
@@ -28644,9 +28914,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "3944bbd6566bba493cee1aaff8d69d8b",
+        "event_id": "24b66df8a5d4d6e67c7784d496078508",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -28664,7 +28934,7 @@
       }
      },
      "why": null,
-     "ms": 3.6,
+     "ms": 6.8,
      "reply_bytes": 2626,
      "protocol": "2025-11-25",
      "result": {
@@ -28747,9 +29017,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "0be1a5ae43b6d665d34cb9dab6bfba9b",
+        "event_id": "1ed03d00c53585c495327b4721d92575",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -28767,7 +29037,7 @@
       }
      },
      "why": null,
-     "ms": 3.8,
+     "ms": 9.9,
      "reply_bytes": 2681,
      "protocol": "2025-11-25",
      "result": {
@@ -28850,9 +29120,9 @@
         "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
        },
        "retrieval_receipt": {
-        "event_id": "5f727041e23894d7a82a72130317d7f7",
+        "event_id": "b98ae217bbb45090c75b01d784e55531",
         "classification": "lead_only",
-        "observed_at": "2026-12-10T02:38:06Z",
+        "observed_at": "2026-12-10T02:41:21Z",
         "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
        },
        "database": "ukc-fx-unicode.lbdb"
@@ -28873,7 +29143,7 @@
       }
      },
      "why": null,
-     "ms": 254.8,
+     "ms": 1225.5,
      "reply_bytes": 3508,
      "protocol": "2025-11-25",
      "result": {
@@ -28961,7 +29231,7 @@
       }
      },
      "why": "imported records accept deterministic maintenance",
-     "ms": 4.9,
+     "ms": 13.3,
      "reply_bytes": 795,
      "protocol": "2025-11-25",
      "result": {
@@ -28999,7 +29269,7 @@
      "tool": "capabilities_ladybug",
      "args": {},
      "why": "declared vector spaces",
-     "ms": 4.5,
+     "ms": 7.8,
      "reply_bytes": 14301,
      "protocol": "2025-11-25",
      "result": {
@@ -29693,6 +29963,35 @@
  "summary": {
   "fixtures": 3,
   "failed_checks": 0,
-  "outcome": "pass"
+  "outcome": "pass",
+  "checks_by_class": {
+   "independent": {
+    "pass": 153,
+    "fail": 0
+   },
+   "outcome": {
+    "pass": 27,
+    "fail": 0
+   },
+   "target_self_report": {
+    "pass": 53,
+    "fail": 0
+   },
+   "consistency": {
+    "pass": 22,
+    "fail": 0
+   },
+   "drift": {
+    "pass": 15,
+    "fail": 0
+   }
+  },
+  "class_meaning": {
+   "independent": "recomputed from fixture bytes without trusting the target",
+   "consistency": "target outputs agree with each other or with a target-documented encoder input",
+   "drift": "matches expectations captured earlier from this same kit",
+   "target_self_report": "the target asserts it (verification flag, truncation flag)",
+   "outcome": "the operation returned the expected outcome"
+  }
  }
 }
