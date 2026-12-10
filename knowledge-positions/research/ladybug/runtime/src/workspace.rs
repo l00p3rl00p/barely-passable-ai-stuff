@@ -58,6 +58,9 @@ impl Workspace {
 
     pub fn anchor(&self) -> &Arc<Db> { &self.anchor }
 
+    /// The managed file for a valid project name (no existence or ownership check).
+    pub fn managed_path(&self, name: &str) -> Option<PathBuf> { valid_name(name).then(|| self.path(name)) }
+
     fn path(&self, name: &str) -> PathBuf { self.dir.join(name).join(format!("{name}.lbdb")) }
 
     /// The database for an explicit project. `workspace` false: only the anchor's project.
@@ -210,7 +213,7 @@ impl Workspace {
         // The engine's own file handles must close before its files are removed.
         drop(probe);
         let mut removed = vec![];
-        for f in [base.clone(), format!("{base}.wal"), format!("{base}.mcp-token"), format!("{base}.lock")] {
+        for f in [base.clone(), format!("{base}.wal"), format!("{base}.mcp-token"), format!("{base}.mcp-endpoint"), format!("{base}.lock")] {
             let fp = PathBuf::from(&f);
             // Re-check immediately before every removal: the database file must still be the
             // approved one (dev, ino) before it is removed, and must stay gone while its side

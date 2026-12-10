@@ -274,6 +274,7 @@ impl Server {
     /// effects"; personas.md:51 "a conflicting operation ID is rejected").
     pub fn call(&self, name: &str, a: &J) -> J {
         let op = name.strip_suffix("_ladybug").unwrap_or(name);
+        if let Some(env) = self.via_owner(name, op, a) { return env }
         let mutation = MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
         match (mutation, a.get("request_id").and_then(J::as_str)) {
             (true, Some(rq)) => {
@@ -282,6 +283,28 @@ impl Server {
             }
             _ => self.dispatch(name, a),
         }
+    }
+
+    /// Cross-database routing: a scoped call for another managed database that a running owner
+    /// holds goes to that owner over its authenticated loopback endpoint; it is never opened here.
+    /// None = handle locally (anchor, free database, no announced owner, or any other fault, which
+    /// the normal path reports). Runs before the request registry: the target owner records the
+    /// request_id in its own registry, so a replay through either owner is answered once.
+    fn via_owner(&self, name: &str, op: &str, a: &J) -> Option<J> {
+        if UNSCOPED.contains(&op) || !self.workspace { return None }
+        let project = a["scope"]["project"].as_str()?;
+        let path = match self.ws.route(project, true) { Err(f) if f.code == "database_busy" => self.ws.managed_path(project)?, _ => return None };
+        let port = crate::service::endpoint(&path)?;
+        Some(match crate::service::forward(&path, port, name, a) {
+            Ok(mut env) => {
+                if let Some(d) = env["data"].as_object_mut() {
+                    d.insert("routed_via".into(), json!({"owner": format!("127.0.0.1:{port}"), "basis": "the database is held by its own running owner; this call was forwarded to it and its binding verified"}));
+                }
+                env
+            }
+            Err((code, message, dispatched)) => self.envelope(None, op, a.get("scope").cloned().unwrap_or(J::Null), if dispatched { "unknown" } else { "failed" },
+                json!({"recovery": {"automatic_retry": false, "dispatched": dispatched}}), json!([{"code": code, "message": message}])),
+        })
     }
 
     /// The registry lives in the database the request acts on (JConfig `mcp_request:<id>`); an

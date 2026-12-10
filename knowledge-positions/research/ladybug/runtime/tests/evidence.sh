@@ -56,6 +56,7 @@ if [ -n "$(jq -r '.steps[] | select(.ok == false) | .step' "$out/lifecycle-gatew
 db=$(fresh mrtr); if ! python3 "$wt/$rel/tests/mrtr_delete.py" "$bin" "$db" "$out/delete-mrtr-wire.json"; then echo "EXPECTATION MISMATCH in delete-mrtr-wire.json" >&2; mismatches=$((mismatches + 1)); fi
 stamp "$out/delete-mrtr-wire.json" "$db"; check_steps "$out/delete-mrtr-wire.json"
 # MCP-01 protocol sections (the conformance-runs probe, repeatable with asserts).
+db=$(fresh cross); if ! "$py" "$wt/$rel/tests/cross_owner.py" "$bin" "$db" "$wt/$rel/tests/fixtures/write-originals" "$out/cross-owner-routing.json"; then echo "EXPECTATION MISMATCH in cross-owner-routing.json" >&2; mismatches=$((mismatches + 1)); fi; stamp "$out/cross-owner-routing.json" "$db"
 db=$(fresh mcp01); if ! "$py" "$wt/$rel/tests/mcp01_protocol.py" "$bin" "$db" "$out/mcp01-protocol-wire.json"; then echo "EXPECTATION MISMATCH in mcp01-protocol-wire.json" >&2; mismatches=$((mismatches + 1)); fi
 stamp "$out/mcp01-protocol-wire.json" "$db"; check_steps "$out/mcp01-protocol-wire.json"
 for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count imported projects extractor faultenv resources paging ukc09-investigation ukc15-roundtrip ukc16-woburn honest retrieval encoder walk reference; do
