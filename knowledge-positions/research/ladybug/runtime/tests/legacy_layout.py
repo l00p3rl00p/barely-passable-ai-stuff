@@ -1,0 +1,72 @@
+"""Review F3 compatibility: a reference-mode database written by the binary BEFORE b6aaa9c (literal
+lexical on every position, no stored text) must read correctly with the new binary, exactly as the
+same source admitted by the new binary (text once, spans) reads.
+
+Both databases admit the pinned A2A paper in reference mode (OLD_BIN and NEW_BIN respectively);
+both are then read with NEW_BIN only: lexical search, structural search, get of every hit,
+resolve, export_okf. Every answer must be equal between the two layouts (ids, values, spans,
+resolved bytes, exported records). Network: raw.githubusercontent.com at a pinned commit.
+
+Usage: python legacy_layout.py OLD_BIN NEW_BIN ANCHOR_DB_COPY ORIGINALS_DIR OUT.json
+"""
+import json, os, shutil, subprocess, sys, tempfile
+
+OLD, NEW, SRC, ORIG, OUT = sys.argv[1:6]
+URL = "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
+KEY = "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
+tmp = tempfile.mkdtemp(prefix="jitk-legacy-")
+init = {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "legacy", "version": "0"}}}
+
+def session(binary, home, db, calls):
+    """One stdio session; calls is a list of (tool, args); returns the envelopes in order."""
+    msgs = [init] + [{"jsonrpc": "2.0", "id": i + 1, "method": "tools/call", "params": {"name": t, "arguments": a}} for i, (t, a) in enumerate(calls)]
+    p = subprocess.run([binary, "mcp"], env={**os.environ, "JITK_HOME": home, "JITK_DB": db, "JITK_MCP_WORKSPACE": "1"},
+                       input="".join(json.dumps(m) + "\n" for m in msgs), capture_output=True, text=True, timeout=900)
+    replies = {r["id"]: r for r in map(json.loads, filter(str.strip, p.stdout.splitlines()))}
+    return [replies[i + 1]["result"]["structuredContent"] for i in range(len(calls))]
+
+def build(binary, name):
+    home = os.path.join(tmp, name); anchor = os.path.join(home, "databases", "jitk-a2a", "jitk-a2a.lbdb")
+    os.makedirs(os.path.dirname(anchor)); shutil.copy2(SRC, anchor)
+    r = session(binary, home, anchor, [("native_create_database_ladybug", {"name": "kp-ref", "confirm": True, "root": ORIG}),
+                                        ("scan_ladybug", {"scope": {"project": "kp-ref"}, "sources": [URL], "source_mode": "reference"})])
+    return home, anchor, r[1]["outcome"]
+
+sc = {"project": "kp-ref"}
+def read(home, anchor):
+    """All reads with the NEW binary."""
+    first = session(NEW, home, anchor, [("search_ladybug", {"scope": sc, "method": "lexical", "query": "temporal", "options": {"limit": 200}}),
+                                        ("search_ladybug", {"scope": sc, "method": "structural", "query": KEY, "options": {"limit": 200}})])
+    ids = sorted({r["id"] for r in first[0]["data"]["results"]} | {r["id"] for r in first[1]["data"]["results"][:40]})
+    spanned = [r["id"] for r in first[1]["data"]["results"] if r["location"]["span"] and r["kind"] != "source"][:5]
+    rest = session(NEW, home, anchor, [("get_ladybug", {"scope": sc, "id": i}) for i in ids] +
+                   [("resolve_ladybug", {"scope": sc, "id": i}) for i in spanned] + [("export_okf_ladybug", {"scope": sc, "ids": ids[:20]})])
+    gets, resolves, export = rest[:len(ids)], rest[len(ids):len(ids) + len(spanned)], rest[-1]
+    norm = lambda e: {k: e["data"].get(k) for k in ("record",)}
+    return {"lexical_ids": [r["id"] for r in first[0]["data"]["results"]], "structural_ids": [r["id"] for r in first[1]["data"]["results"]],
+            "gets": {i: norm(g) for i, g in zip(ids, gets)}, "get_outcomes": [g["outcome"] for g in gets],
+            "resolves": [(r["outcome"], r["data"].get("source", {}).get("bytes_base64")) for r in resolves],
+            # The database binding hashes each database's own file path, so it differs by construction.
+            "export": {"outcome": export["outcome"], "errors": export.get("errors"), "data": {k: v for k, v in export["data"].items() if k not in ("database_binding",)}}}
+
+evidence = {"old_binary": os.path.abspath(OLD), "new_binary": os.path.abspath(NEW), "steps": []}
+def step(name, ok, **kw):
+    kw.update(step=name, ok=bool(ok)); evidence["steps"].append(kw); print(json.dumps(kw)[:300])
+
+lh, la, lo = build(OLD, "legacy"); nh, na, no = build(NEW, "current")
+step("built_both_layouts", lo == "completed" and no == "completed", legacy_scan=lo, current_scan=no)
+L, N = read(lh, la), read(nh, na)
+step("lexical_search_equal", L["lexical_ids"] == N["lexical_ids"] and len(L["lexical_ids"]) > 0, hits=len(L["lexical_ids"]))
+step("structural_search_equal", L["structural_ids"] == N["structural_ids"] and len(L["structural_ids"]) > 0, hits=len(L["structural_ids"]))
+step("get_equal", L["gets"] == N["gets"] and set(L["get_outcomes"]) == {"completed"} and all(g["record"]["values"].get("lexical") is not None or g["record"]["kind"] == "source" for g in L["gets"].values()),
+     records=len(L["gets"]), differing=[i for i in L["gets"] if L["gets"][i] != N["gets"].get(i)][:3])
+step("resolve_equal", L["resolves"] == N["resolves"] and all(o == "completed" and b for o, b in L["resolves"]), resolved=len(L["resolves"]))
+def diff(a, b, path=""):
+    if type(a) != type(b): return [path]
+    if isinstance(a, dict): return [d for k in sorted(set(a) | set(b)) for d in diff(a.get(k), b.get(k), f"{path}.{k}")]
+    if isinstance(a, list): return [path] if len(a) != len(b) else [d for i, (x, y) in enumerate(zip(a, b)) for d in diff(x, y, f"{path}[{i}]")]
+    return [] if a == b else [path]
+step("export_equal", L["export"] == N["export"] and L["export"]["outcome"] == "completed", outcome=L["export"]["outcome"], current_outcome=N["export"]["outcome"], errors=[L["export"]["data"].get("errors"), N["export"].get("errors")], differing=diff(L["export"], N["export"])[:10])
+shutil.rmtree(tmp, ignore_errors=True)
+json.dump(evidence, open(OUT, "w"), indent=1)
+sys.exit(0 if all(s["ok"] for s in evidence["steps"]) else 1)

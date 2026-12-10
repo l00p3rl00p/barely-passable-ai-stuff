@@ -14,7 +14,7 @@ use crate::db::Db;
 use crate::ops::{fault, unsupported, Done};
 
 pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
-    if selections.iter().any(|x| !x.starts_with("https://") && !x.starts_with("dropbox:")) {
+    if selections.iter().any(|x| !crate::resolve::is_remote(x)) {
         return Err(if selections.iter().all(|x| x.contains("://") && !x.starts_with("file:")) { unsupported("only HTTPS remote locators are admitted") }
             else { fault("invalid_input", "mixed local and remote selections; scan remote sources in their own call") });
     }
@@ -22,7 +22,7 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     let mut rows = vec![];
     for url in selections {
         // A provider that needs a login: hand it to the human and continue with the other sources.
-        if url.starts_with("dropbox:") { rows.push(json!({"key": null, "url": url, "status": "login_required", "login": crate::resolve::login(url)})); continue }
+        if !url.starts_with("https://") { rows.push(json!({"key": null, "url": url, "status": "login_required", "login": crate::resolve::login(url)})); continue }
         let Some(key) = crate::text::remote_key(url) else { return Err(fault("invalid_input", format!("source_locator_invalid: {url}"))) };
         let prior = db.config(&format!("remote:{key}")).map_err(|e| fault("native_error", e))?;
         if let Some(p) = &prior {

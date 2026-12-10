@@ -51,7 +51,7 @@
      "limit": 200
     }
    },
-   "expect": "partial"
+   "expect": "completed"
   },
   {
    "tool": "rescan_ladybug",
@@ -127,7 +127,7 @@
      "limit": 200
     }
    },
-   "expect": "partial",
+   "expect": "completed",
    "assert": [
     "data.results == ${3:data.results}"
    ],
@@ -171,7 +171,7 @@
      "project": "kp-rm"
     },
     "sources": [
-     "dropbox:/Apps/notes/plan.md",
+     "s3://bucket/notes/plan.md",
      "https://api.github.com/user"
     ]
    },
@@ -179,10 +179,13 @@
    "note": "sources that need a login get a typed hand-off for the human; nothing blocks or retries",
    "assert": [
     "data.receipt.login_required.0.code == \"login_required\"",
-    "data.receipt.login_required.0.provider == \"dropbox.com\"",
+    "data.receipt.login_required.0.provider == \"s3\"",
     "data.receipt.login_required.1.provider == \"api.github.com\"",
     "data.receipt.login_required.0.automatic_retry == false",
-    "data.receipt.completion == false"
+    "data.receipt.completion == false",
+    "data.receipt.login_required.0.sign_in == null",
+    "data.receipt.login_required.1.sign_in == \"https://api.github.com/\"",
+    "data.receipt !~ \"password\""
    ]
   },
   {
@@ -192,7 +195,7 @@
      "project": "kp-rm"
     },
     "sources": [
-     "dropbox:/Apps/notes/plan.md",
+     "s3://bucket/notes/plan.md",
      "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
     ],
     "source_mode": "reference"

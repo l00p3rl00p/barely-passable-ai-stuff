@@ -382,7 +382,7 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     let mut local_sel: Vec<String> = vec![];
     for sel in &selections {
         // A remote selection names its admitted key (remote/...) or its registered locator.
-        let sel_key = if sel.contains("://") || sel.starts_with("dropbox:") { crate::text::remote_key(sel).unwrap_or_else(|| sel.clone()) } else { sel.clone() };
+        let sel_key = if crate::resolve::is_remote(sel) { crate::text::remote_key(sel).unwrap_or_else(|| sel.clone()) } else { sel.clone() };
         if sel_key.starts_with("remote/") {
             let hit: Vec<&String> = receipts.iter().map(|x| &x.0).filter(|k| **k == sel_key).collect();
             if hit.is_empty() { return Err(fault("invalid_input", format!("{sel} has no admitted sources; use scan_ladybug to admit new sources"))) }

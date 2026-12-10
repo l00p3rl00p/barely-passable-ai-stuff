@@ -6,8 +6,8 @@
 //! Remote access keeps the established safety rules (remote_sources.direct_https): https only,
 //! no query/fragment/userinfo, no redirects, public addresses only unless the owner approved
 //! the host (JITK_LADYBUG_REMOTE_HOSTS), a byte cap (JITK_LADYBUG_REMOTE_MAX_BYTES, default
-//! 8 MiB), a 20 s bound, and exact framing. Dropbox and owner-configured reader CLIs are not
-//! yet ported and answer source_inaccessible with an explicit access reason.
+//! 8 MiB), a 20 s bound, and exact framing. Any other locator scheme, and any HTTPS original
+//! answering 401/403, gets the generic login hand-off (`login`): no provider-specific code.
 use base64::Engine;
 use hmac::{Hmac, KeyInit, Mac};
 use serde_json::{json, Value as J};
@@ -160,16 +160,26 @@ fn read_local(p: &std::path::Path) -> Result<Vec<u8>, J> {
     Ok(raw)
 }
 
-/// A source that needs a login (a provider locator such as dropbox:, or an HTTPS original answering
-/// 401/403): the typed hand-off to the human. No provider adapter, no credentials anywhere (not in
-/// locators, arguments, results or git): the human signs in with the provider, then repeats the
-/// call. The runtime does not wait for it and never retries on its own.
+/// The scheme of a source locator (`https`, `s3`, ...): letters, digits, `+ - .`, at least two
+/// characters (so a Windows drive letter is not a scheme). None = a local path.
+pub fn scheme(locator: &str) -> Option<&str> {
+    let (s, _) = locator.split_once(':')?;
+    (s.len() >= 2 && s.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) && s.chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))).then_some(s)
+}
+
+/// A remote locator: any scheme except `file`.
+pub fn is_remote(locator: &str) -> bool { scheme(locator).is_some_and(|s| !s.eq_ignore_ascii_case("file")) }
+
+/// A source that needs a login: any locator scheme this runtime cannot fetch (only public HTTPS
+/// is fetched), or an HTTPS original answering 401/403. The typed hand-off for the human; no
+/// provider adapter and no provider special case. The provider is the locator's HTTPS host, else
+/// its scheme. No credentials anywhere (locators, arguments, results, git): the human signs in
+/// with the provider and repeats the call. The runtime does not wait for it and never retries.
 pub fn login(locator: &str) -> J {
-    let host = locator.split_once("://").map(|x| x.1).unwrap_or(locator.trim_start_matches("dropbox:"))
-        .split('/').next().unwrap_or("").to_string();
-    let provider = if locator.starts_with("dropbox:") { "dropbox.com".to_string() } else { host };
+    let https = locator.starts_with("https://");
+    let provider = if https { locator["https://".len()..].split('/').next().unwrap_or("").to_string() } else { scheme(locator).unwrap_or("").to_string() };
     json!({"code": "login_required", "locator": locator, "provider": provider,
-        "sign_in": format!("https://{}/", if provider.is_empty() { "?" } else { &provider }), "who": "human",
+        "sign_in": if https { json!(format!("https://{provider}/")) } else { J::Null }, "who": "human",
         "automatic_retry": false, "blocking": false,
         "next": "sign in with the provider in your own browser or client, make the original readable to this runtime by that provider's normal means, then repeat the call; other sources were not held up",
         "credentials": "never accepted in locators, tool arguments, results or git"})
@@ -177,7 +187,7 @@ pub fn login(locator: &str) -> J {
 
 /// Whether a read failure means "needs a login" (then carries the hand-off), else None.
 pub fn needs_login(locator: &str, d: &J) -> Option<J> {
-    (locator.starts_with("dropbox:") || d["reason"] == "http_access_denied" || d["reason"] == "login_required").then(|| login(locator))
+    (!locator.starts_with("https://") || d["reason"] == "http_access_denied" || d["reason"] == "login_required").then(|| login(locator))
 }
 
 /// The original bytes of one admitted source and its locator: remote originals over hardened
@@ -187,7 +197,7 @@ pub fn read_original(db: &Db, key: &str) -> Result<(Vec<u8>, String), J> {
     match db.config(&format!("remote:{key}")).map_err(|e| json!({"reason": e}))? {
         Some(meta) => {
             let url = meta["url"].as_str().unwrap_or("").to_string();
-            if url.starts_with("dropbox:") { return Err(json!({"reason": "login_required", "login": login(&url)})) }
+            if !url.starts_with("https://") { return Err(json!({"reason": "login_required", "login": login(&url)})) }
             Ok((fetch(&url).map_err(|mut d| { if let Some(l) = needs_login(&url, &d) { d["login"] = l } d })?, url))
         }
         None => {

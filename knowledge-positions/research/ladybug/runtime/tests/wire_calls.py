@@ -62,7 +62,7 @@ HELD = {}  # path -> open file holding an exclusive flock
 
 REF = re.compile(r"\$\{(TMP|ORIGINALS|(\d+):([^}]+))\}")
 WHOLE = re.compile(r"^\$\{(\d+):([^}]+)\}$")
-OPS = ['disjoint', '>=', '<=', '!=', '==', '!~', '~', '>', '<']
+OPS = ['same_ids', 'disjoint', '>=', '<=', '!=', '==', '!~', '~', '>', '<']
 
 def path_get(cur, path):
     """Dotted lookup; a missing key or index yields None (so `== null` asserts absence)."""
@@ -98,7 +98,17 @@ def check_assert(expr, result, results):
     left = REF.sub(lambda m: str(path_get(results[int(m.group(2))], m.group(3))) if m.group(2) else m.group(0), left)
     got = len(path_get(result, left[4:-1]) or []) if left.startswith('len(') and left.endswith(')') else path_get(result, left)
     m = WHOLE.match(right)
-    want = path_get(results[int(m.group(1))], m.group(2)) if m else json.loads(right)
+    parts = right.split('+') if right.startswith('${') and '}+${' in right else None
+    if parts:  # ${a:path}+${b:path}+...: the concatenation of earlier lists (pages of one walk)
+        want = []
+        for p in parts:
+            pm = WHOLE.match(p.strip()); want += path_get(results[int(pm.group(1))], pm.group(2)) or []
+    else:
+        want = path_get(results[int(m.group(1))], m.group(2)) if m else json.loads(right)
+    if op == 'same_ids':  # same rows by id in the same order, no duplicates on either side
+        ids = lambda xs: [x.get('id') if isinstance(x, dict) else x for x in (xs or [])]
+        a, b = ids(got), ids(want)
+        return (bool(a) and a == b and len(set(b)) == len(b)), {'left': len(a), 'right': len(b), 'duplicates_right': len(b) - len(set(b))}
     if op == 'disjoint':  # two lists of rows share no `id` (page walk without duplicates)
         ids = lambda xs: {x.get('id') if isinstance(x, dict) else x for x in (xs or [])}
         return (bool(got) and not (ids(got) & ids(want))), {'left': len(got or []), 'right': len(want or []), 'shared': sorted(ids(got) & ids(want))[:5]}

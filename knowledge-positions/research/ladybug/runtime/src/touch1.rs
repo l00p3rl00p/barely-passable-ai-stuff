@@ -22,6 +22,29 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use crate::db::Db;
 
 static WRITER: Mutex<()> = Mutex::new(());
+/// Set by the owner's shutdown drain: the worker stops at the next batch boundary (each batch is
+/// one native transaction) and starts nothing new.
+static STOPPING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether a shutdown asked touch 1 to stop (checked between batches by enrich_deterministic).
+pub fn stopping() -> bool { STOPPING.load(std::sync::atomic::Ordering::SeqCst) }
+
+/// Shutdown (review F5): stop touch 1 at a transaction boundary within `deadline`. Sets the stop
+/// flag, then takes the writer lock, which a batch holds until it commits; the lock is then kept
+/// (the guard is leaked) until the process exits, so no later write transaction can start.
+/// false = the deadline passed while a batch was still writing (that uncommitted transaction is
+/// not applied: the process exits without committing it).
+pub fn stop(deadline: std::time::Instant) -> bool {
+    STOPPING.store(true, std::sync::atomic::Ordering::SeqCst);
+    loop {
+        match WRITER.try_lock() {
+            Ok(g) => { std::mem::forget(g); return true }
+            Err(std::sync::TryLockError::Poisoned(e)) => { std::mem::forget(e.into_inner()); return true }
+            Err(std::sync::TryLockError::WouldBlock) if std::time::Instant::now() < deadline => std::thread::sleep(std::time::Duration::from_millis(20)),
+            Err(_) => return false,
+        }
+    }
+}
 static QUEUE: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
 static STATE: Mutex<Option<HashMap<String, J>>> = Mutex::new(None);
 /// Bound on worker calls for one job (each call is itself bounded to 64 batches of 256 positions).
@@ -59,6 +82,7 @@ fn run(job: Job) {
     let (mut affected, mut no_op, mut calls) = (0u64, 0u64, 0usize);
     let (mut failures, mut limitations, mut last): (Vec<J>, Vec<J>, String) = (vec![], vec![], String::new());
     let terminal = loop {
+        if stopping() { break "stopped" }
         calls += 1;
         let r = { let _w = writer(); crate::enrich::enrich_deterministic(&job.db, &args) };
         match r {
@@ -72,6 +96,7 @@ fn run(job: Job) {
                 last = outcome.to_string();
                 set(&name, |e| { e["affected"] = json!(affected); e["no_op"] = json!(no_op); e["calls"] = json!(calls); });
                 // More pending work only while a call made progress; a persistent failure stops here.
+                if stopping() { break "stopped" }
                 if outcome != "partial" || progress == 0 || calls >= MAX_CALLS { break if outcome == "partial" || !failures.is_empty() { "partial" } else { outcome } }
             }
         }

@@ -56,7 +56,15 @@ if [ -n "$(jq -r '.steps[] | select(.ok == false) | .step' "$out/lifecycle-gatew
 db=$(fresh mrtr); if ! python3 "$wt/$rel/tests/mrtr_delete.py" "$bin" "$db" "$out/delete-mrtr-wire.json"; then echo "EXPECTATION MISMATCH in delete-mrtr-wire.json" >&2; mismatches=$((mismatches + 1)); fi
 stamp "$out/delete-mrtr-wire.json" "$db"; check_steps "$out/delete-mrtr-wire.json"
 # MCP-01 protocol sections (the conformance-runs probe, repeatable with asserts).
-db=$(fresh cross); if ! "$py" "$wt/$rel/tests/cross_owner.py" "$bin" "$db" "$wt/$rel/tests/fixtures/write-originals" "$out/cross-owner-routing.json"; then echo "EXPECTATION MISMATCH in cross-owner-routing.json" >&2; mismatches=$((mismatches + 1)); fi; stamp "$out/cross-owner-routing.json" "$db"
+db=$(fresh cross); if ! "$py" "$wt/$rel/tests/cross_owner.py" "$bin" "$db" "$wt/$rel/tests/fixtures/write-originals" "$out/cross-owner-routing.json"; then echo "EXPECTATION MISMATCH in cross-owner-routing.json" >&2; mismatches=$((mismatches + 1)); fi; stamp "$out/cross-owner-routing.json" "$db"; check_steps "$out/cross-owner-routing.json"
+# Review F5: SIGTERM while background touch 1 runs, then restart (small Rust corpus, several batches).
+db=$(fresh f5); if ! "$py" "$wt/$rel/tests/shutdown_touch1.py" "$bin" "$db" "$wt/$rel/src/touch1.rs:$wt/$rel/src/remote.rs:$wt/$rel/src/service.rs" "$wt/$rel" "$tgt" "$out/shutdown-touch1.json"; then echo "EXPECTATION MISMATCH in shutdown-touch1.json" >&2; mismatches=$((mismatches + 1)); fi; stamp "$out/shutdown-touch1.json" "$db"; check_steps "$out/shutdown-touch1.json"
+# Review F3: a reference database written by the last binary before the layout change (55ea45a,
+# built from its own clean worktree) reads exactly like the new layout with this binary.
+legacy_sha=55ea45a; lwt="$scratch/evidence-legacy-$legacy_sha"; rm -rf "$lwt"; git -C "$repo" worktree add -q --detach "$lwt" "$legacy_sha"
+(cd "$lwt/$rel" && CARGO_TARGET_DIR="$scratch/legacy-target" cargo build --release -q); git -C "$repo" worktree remove --force "$lwt"
+db=$(fresh legacy); if ! "$py" "$wt/$rel/tests/legacy_layout.py" "$scratch/legacy-target/release/jitk-ladybug" "$bin" "$db" "$wt/$rel/tests/fixtures/write-originals" "$out/f3-legacy-layout.json"; then echo "EXPECTATION MISMATCH in f3-legacy-layout.json" >&2; mismatches=$((mismatches + 1)); fi
+jq --arg l "$(git -C "$repo" rev-parse $legacy_sha)" '.legacy_commit = $l' "$out/f3-legacy-layout.json" > "$out/f3-legacy-layout.json.tmp" && mv "$out/f3-legacy-layout.json.tmp" "$out/f3-legacy-layout.json"; stamp "$out/f3-legacy-layout.json" "$db"; check_steps "$out/f3-legacy-layout.json"
 db=$(fresh mcp01); if ! "$py" "$wt/$rel/tests/mcp01_protocol.py" "$bin" "$db" "$out/mcp01-protocol-wire.json"; then echo "EXPECTATION MISMATCH in mcp01-protocol-wire.json" >&2; mismatches=$((mismatches + 1)); fi
 stamp "$out/mcp01-protocol-wire.json" "$db"; check_steps "$out/mcp01-protocol-wire.json"
 for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count imported projects extractor faultenv resources paging ukc09-investigation ukc15-roundtrip ukc16-woburn honest retrieval encoder walk reference remote-maint; do

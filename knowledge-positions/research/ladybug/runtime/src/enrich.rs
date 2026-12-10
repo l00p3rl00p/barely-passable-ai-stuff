@@ -76,7 +76,7 @@ fn load(db: &Db, id: &str, key: &str, version: &str, fetches: &mut usize) -> Res
             *fetches += 1;
             let cfg = db.config(&format!("remote:{key}")).map_err(|_| "corrupt_record")?.ok_or("source_inaccessible")?;
             let url = cfg["url"].as_str().unwrap_or("");
-            if url.starts_with("dropbox://") { return Err("source_inaccessible") }
+            if !url.starts_with("https://") { return Err("source_inaccessible") }
             let raw = crate::resolve::fetch(url).map_err(|_| "source_inaccessible")?;
             if format!("sha256:{}", text::sha_hex(&raw)) != version { return Err("source_changed") }
             Some(raw)
@@ -465,6 +465,9 @@ pub fn enrich_deterministic(db: &Db, a: &J) -> Done {
     let id_chunks: Vec<Vec<String>> = ids.as_ref().map(|v| v.chunks(BATCH as usize).map(|c| c.to_vec()).collect()).unwrap_or_default();
     let mut more = false;
     for round in 0.. {
+        // Owner shutdown: stop at this batch boundary (every committed batch is complete; the
+        // rest stays pending and is selected again after restart).
+        if round > 0 && crate::touch1::stopping() { more = true; break }
         if ids.is_some() && round >= id_chunks.len() { break }
         if ids.is_none() && round >= MAX_BATCHES { more = true; break }
         let src = if sources.is_some() { " AND n.sourceKey IN $sources" } else { "" };

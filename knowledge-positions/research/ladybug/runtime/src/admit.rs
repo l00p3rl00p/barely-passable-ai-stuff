@@ -797,8 +797,8 @@ fn active_count(db: &Db, keys: &[String], dirs: &[String]) -> Result<HashSet<Str
 pub fn scan(db: &Db, a: &J) -> Done {
     let selections: Vec<String> = a["sources"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_else(|| vec![".".into()]);
     // Explicit remote sources (ingest or reference mode): crate::remote, same admission writer.
-    // Provider locators that need a login (dropbox:) go the same way and get the generic login hand-off.
-    if selections.iter().any(|x| (x.contains("://") && !x.starts_with("file:")) || x.starts_with("dropbox:")) { return crate::remote::scan(db, a, &selections) }
+    // Any other scheme goes the same way and gets the generic login hand-off.
+    if selections.iter().any(|x| crate::resolve::is_remote(x)) { return crate::remote::scan(db, a, &selections) }
     if a["source_mode"] == "reference" { return Err(fault("invalid_input", "Reference mode requires explicit remote sources")) }
     let root = bound_root(db)?;
     let (mut keys, mut dirs) = (vec![], vec![]);
@@ -1029,6 +1029,25 @@ mod tests {
             "stored_text": one("MATCH (s:JNative) RETURN s.sourceKey, size(coalesce(s.sourceText,'')) ORDER BY s.sourceKey"),
         });
         println!("MEASURE {}", serde_json::to_string(&out).unwrap());
+    }
+
+
+    /// Touch-1 consistency of one database (review F5), read-only: every active position is either
+    /// pending (touch 0, no assessment, no profile binding) or complete (assessment and binding),
+    /// never half-written. JITK_MEASURE_DB=/path/x.lbdb cargo test --release touch1_consistency -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn touch1_consistency() {
+        let Ok(p) = std::env::var("JITK_MEASURE_DB") else { return };
+        let db = Db::open(Path::new(&p), false, true).unwrap();
+        let one = |q: &str| db.q(q, vec![]).unwrap().first().and_then(|r| r[0].as_i64()).unwrap_or(-1);
+        let out = json!({
+            "active": one("MATCH (n:JItem) WHERE n.active=true RETURN count(n)"),
+            "pending": one("MATCH (n:JItem) WHERE n.active=true AND n.touch=0 AND n.deterministicAssessment IS NULL AND n.candidateInput IS NULL RETURN count(n)"),
+            "complete": one("MATCH (n:JItem) WHERE n.active=true AND n.deterministicAssessment IS NOT NULL AND n.candidateInput IS NOT NULL RETURN count(n)"),
+            "half_written": one("MATCH (n:JItem) WHERE n.active=true AND ((n.deterministicAssessment IS NULL) <> (n.candidateInput IS NULL) OR (n.touch=1 AND n.deterministicAssessment IS NULL)) RETURN count(n)"),
+        });
+        println!("CONSISTENCY {}", serde_json::to_string(&out).unwrap());
     }
 
 }

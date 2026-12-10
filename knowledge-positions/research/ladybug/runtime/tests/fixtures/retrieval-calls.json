@@ -673,6 +673,110 @@
    },
    "expect": "failed:retrieval_cursor_scope_mismatch",
    "note": "F4: a cursor taken before a source version change is refused, never re-based onto the new population"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "structural",
+    "query": "lib.rs",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed",
+   "note": "F4: single-call reference result"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "structural",
+    "query": "lib.rs",
+    "options": {
+     "limit": 25
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.pagination.has_more == true"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "structural",
+    "query": "lib.rs",
+    "options": {
+     "limit": 25,
+     "cursor": "${52:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.pagination.has_more == true"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "structural",
+    "query": "lib.rs",
+    "options": {
+     "limit": 25,
+     "cursor": "${53:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "completed",
+   "note": "F4: three pages; their union equals the single call, in order, with no duplicates",
+   "assert": [
+    "data.pagination.next_cursor == null"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "structural",
+    "query": "tool.py",
+    "options": {
+     "limit": 25,
+     "cursor": "${52:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "failed:retrieval_cursor_scope_mismatch",
+   "note": "a cursor for another query is refused"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "structural",
+    "query": "lib.rs",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed",
+   "note": "F4: the single call again: equals the union of the three pages, in order, with no duplicates",
+   "assert": [
+    "data.results same_ids ${52:data.results}+${53:data.results}+${54:data.results}",
+    "data.results == ${51:data.results}"
+   ]
   }
  ]
 }
