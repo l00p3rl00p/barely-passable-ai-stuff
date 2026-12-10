@@ -185,6 +185,30 @@ that file's top-level `changes` list.
     arrives only through the client's elicitation handler.
   - Proof: `tests/fixtures/delete-calls.json` (stdio, scripted human), `delete-nocap-calls.json`,
     `delete-http-calls.json`, stamped by `tests/evidence.sh`.
+  - **Update (later the same day): MCP 2026-07-28.** rmcp 3.13.0 serves 2026-07-28, which has no
+    `initialize`; each request carries its version and client capabilities in `_meta`. On that
+    revision rmcp refuses server-to-client requests, so `elicitation/create` cannot be sent. The
+    revision's own client-approval mechanism is the multi round-trip (SEP-2322, `Mcp::delete_with_mrtr`):
+    - The first call returns `input_required`. It carries the same approval form as an elicitation
+      request, plus a sealed `requestState`.
+    - The client's retry carries its answer (`inputResponses`) and the echoed state.
+    - The server keeps the round-1 plan server-side (device, inode and signing-key digest; never sent
+      to the client) under a nonce it issued. The retry executes against **that** plan. A file
+      replaced, deleted or re-created between the prompt and the answer is refused with nothing
+      removed, and stays listed.
+    - Earlier revisions keep `elicitation/create` unchanged. The HTTP owner still never asks.
+    - Proof: `tests/mrtr_delete.py` (`delete-mrtr-wire.json`): prompt, decline, single-use replay,
+      no state, tampered state, state for another database, wrong typed name, no form capability,
+      file replaced between prompt and answer, accept, and the gateway (HTTP) refusal.
+  - **Trust boundary under MRTR, stated plainly.** Under MRTR the approval arrives in the client's
+    retry. A conforming client gets it from its human prompt. The server cannot tell a human from a
+    program that builds the retry itself. This is the same boundary as elicitation, where the server
+    cannot tell who answered the prompt either. What the server does enforce:
+    - The `requestState` is sealed with a per-process key held only in memory (rmcp
+      `RequestStateCodec`).
+    - It is bound to the owner, the database name and the exact arguments.
+    - It can be used once, and it expires after 300 s.
+    - On its own it grants nothing. Tool arguments never carry approval.
 
 ## Integration notes (2026-12-09)
 

@@ -129,6 +129,21 @@ try:
     step('no elicitation capability: approval_unavailable', m, r, (e.get('errors') or [{}])[0].get('code') == 'approval_unavailable'
          and 'kp-mrtr-a' in names(), 'fails closed')
 
+    # 8b. Watchdog #32: prompt, then the database file is replaced (new inode), then accept.
+    # The approval was for the file shown at the prompt; the replacement must not be deleted.
+    import glob
+    files = [f for f in glob.glob(os.path.join(home, 'databases', '**', 'kp-mrtr-a*'), recursive=True) if os.path.isfile(f) and f.endswith('.lbdb')]
+    _, r = call({'name': 'kp-mrtr-a'}); st = (r.get('result') or {}).get('requestState')
+    before = [(os.stat(f).st_ino, os.path.getsize(f)) for f in files]
+    for f in files: shutil.copy2(f, f + '.replacing'); os.replace(f + '.replacing', f)
+    after = [(os.stat(f).st_ino, os.path.getsize(f)) for f in files]
+    m, r = call({'name': 'kp-mrtr-a'}, responses=answer('delete', 'kp-mrtr-a'), state=st)
+    e = env_of(r)
+    step('file replaced between prompt and answer: refused', m, dict(r, replaced=files, inode_size_before=before, inode_size_after=after),
+         len(files) == 1 and before[0][0] != after[0][0] and e.get('outcome') == 'blocked' and (e.get('data') or {}).get('deleted') is False
+         and all(os.path.isfile(f) for f in files) and 'kp-mrtr-a' in names(),
+         'executed against the round-1 plan: the on-disk file is not the approved one; nothing removed, still listed')
+
     # 9. Accept with the matching name and a fresh state: deleted.
     _, r = call({'name': 'kp-mrtr-a'}); st = (r.get('result') or {}).get('requestState')
     m, r = call({'name': 'kp-mrtr-a'}, responses=answer('delete', 'kp-mrtr-a'), state=st)

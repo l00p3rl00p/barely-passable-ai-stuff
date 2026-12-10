@@ -543,10 +543,25 @@ fn model<T: serde::de::DeserializeOwned>(v: J) -> Result<T, ErrorData> {
 
 impl ServerHandler for Mcp {
     fn get_info(&self) -> ServerConfig {
-        let caps: ServerCapabilities = serde_json::from_value(json!({"tools": {"listChanged": false}})).expect("capabilities");
+        // resources: the release-owned skill files (jitk://skills/...), read-only and fixed per build.
+        let caps: ServerCapabilities = serde_json::from_value(json!({"tools": {"listChanged": false}, "resources": {"listChanged": false, "subscribe": false}})).expect("capabilities");
         let mut info = ServerConfig::new(caps).with_server_info(Implementation::new(SERVER_NAME, VERSION));
         if let Some(i) = surface()["instructions"].as_str() { info = info.with_instructions(i) }
         info
+    }
+
+    /// The embedded skill files (the instructions name them as jitk://skills resources).
+    async fn list_resources(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<rmcp::model::ListResourcesResult, ErrorData> {
+        model(json!({"resources": crate::tools::skill_files().into_iter().map(|(uri, p, c)| json!({"uri": uri, "name": p,
+            "mimeType": if p.ends_with(".md") { "text/markdown" } else { "text/x-shellscript" }, "size": c.len()})).collect::<Vec<_>>()}))
+    }
+
+    async fn read_resource(&self, r: rmcp::model::ReadResourceRequestParams, _c: RequestContext<RoleServer>) -> Result<rmcp::model::ReadResourceResponse, ErrorData> {
+        let Some((uri, p, c)) = crate::tools::skill_files().into_iter().find(|(u, _, _)| *u == r.uri) else {
+            return Err(ErrorData::resource_not_found(format!("no resource {}", r.uri), None))
+        };
+        let result: rmcp::model::ReadResourceResult = model(json!({"contents": [{"uri": uri, "mimeType": if p.ends_with(".md") { "text/markdown" } else { "text/x-shellscript" }, "text": c}]}))?;
+        Ok(result.into())
     }
 
     async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
@@ -576,7 +591,10 @@ impl ServerHandler for Mcp {
 /// prevention to the server). The sealed requestState is signed, not secret, and grants nothing
 /// alone: a delete needs it AND the client's accepted elicitation answer in inputResponses, for
 /// the same database and the same arguments, within APPROVAL_SECONDS, once.
-struct Mrtr { codec: rmcp::model::RequestStateCodec, issued: std::sync::Mutex<std::collections::HashMap<String, std::time::Instant>> }
+/// Each issued nonce keeps the round-1 DeletePlan server side (the file's dev/ino and its signing
+/// key digest, never sent to the client): an accepted answer deletes only THAT file, and
+/// delete_execute refuses with nothing removed if the file on disk is no longer it.
+struct Mrtr { codec: rmcp::model::RequestStateCodec, issued: std::sync::Mutex<std::collections::HashMap<String, (std::time::Instant, crate::workspace::DeletePlan)>> }
 fn mrtr() -> &'static Mrtr {
     static M: std::sync::OnceLock<Mrtr> = std::sync::OnceLock::new();
     M.get_or_init(|| {
@@ -644,25 +662,33 @@ impl Mcp {
             let m = mrtr();
             {
                 let mut issued = m.issued.lock().unwrap_or_else(|e| e.into_inner());
-                issued.retain(|_, t| t.elapsed().as_secs() < APPROVAL_SECONDS);
-                issued.insert(nonce.clone(), std::time::Instant::now());
+                issued.retain(|_, (t, _)| t.elapsed().as_secs() < APPROVAL_SECONDS);
             }
             let sealed = m.codec.seal_with(nonce.as_bytes(), &rmcp::model::SealOptions::new().associated_data(bind.as_bytes()).ttl(std::time::Duration::from_secs(APPROVAL_SECONDS)));
             let ask: rmcp::model::InputRequest = model(json!({"method": "elicitation/create", "params": approval_form(&plan)}))?;
+            // The plan the human is asked about is the one that may be executed (watchdog #32).
+            m.issued.lock().unwrap_or_else(|e| e.into_inner()).insert(nonce, (std::time::Instant::now(), plan));
             let result = rmcp::model::InputRequiredResult::new(Some([("delete_approval".to_string(), ask)].into_iter().collect()), Some(sealed));
             return Ok(result.into());
         } else {
             // Round 2: the state must be ours, for this call, unexpired and unused.
             let opened = state.as_deref().ok_or("the retry carried no requestState").and_then(|s| mrtr().codec.open_with(s, bind.as_bytes()).map_err(|_| "the requestState is not valid for this database and these arguments, or it expired"));
+            // Redeeming the nonce takes the round-1 plan (single use, unexpired).
             match opened.and_then(|n| String::from_utf8(n).map_err(|_| "the requestState is not valid"))
-                .and_then(|n| if mrtr().issued.lock().unwrap_or_else(|e| e.into_inner()).remove(&n).is_some() { Ok(()) } else { Err("the approval prompt was already answered or was not issued by this owner") }) {
+                .and_then(|n| mrtr().issued.lock().unwrap_or_else(|e| e.into_inner()).remove(&n)
+                    .filter(|(t, _)| t.elapsed().as_secs() < APPROVAL_SECONDS).map(|(_, p)| p)
+                    .ok_or("the approval prompt was already answered, expired, or was not issued by this owner")) {
                 Err(why) => Decision::Refused("approval_unavailable", format!("{APPROVAL_UNAVAILABLE}{why}")),
-                Ok(()) => {
+                Ok(approved) => {
                     let answer = responses.as_ref().and_then(|r| r.get("delete_approval"));
-                    match answer.map(|v| v["action"].as_str()) {
+                    let d = match answer.map(|v| v["action"].as_str()) {
                         None => Decision::Refused("approval_unavailable", format!("{APPROVAL_UNAVAILABLE}the retry carried no answer to the approval prompt")),
-                        Some(action) => decide(match action { Some("accept") => Some(true), Some("decline") => Some(false), _ => None }, answer.and_then(|v| v.get("content")), &plan.name),
-                    }
+                        Some(action) => decide(match action { Some("accept") => Some(true), Some("decline") => Some(false), _ => None }, answer.and_then(|v| v.get("content")), &approved.name),
+                    };
+                    // Execute against the approved (round-1) plan, never the fresh one: a file
+                    // replaced since the prompt fails delete_execute's identity check.
+                    let server = self.server.clone();
+                    return Self::tool_result(tokio::task::spawn_blocking(move || server.delete_finish(&args, &approved, d)).await.map_err(join)?);
                 }
             }
         };
