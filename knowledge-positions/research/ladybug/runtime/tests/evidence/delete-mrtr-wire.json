@@ -61,7 +61,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"operation\": \"native_create_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"completed\", \"data\": {\"receipt\": {\"created\": true, \"name\": \"kp-mrtr-a\", \"authority\": \"kp-mrtr-a\", \"database\": \"kp-mrtr-a.lbdb\", \"root\": \"/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources\", \"request_id\": null, \"default_changed\": false, \"reused_retained_sources\": false, \"next\": \"select it with scope.project; admit sources with scan\"}, \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [], \"operation_id\": null}"
+              "text": "{\"operation\": \"native_create_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"completed\", \"data\": {\"receipt\": {\"created\": true, \"name\": \"kp-mrtr-a\", \"authority\": \"kp-mrtr-a\", \"database\": \"kp-mrtr-a.lbdb\", \"root\": \"/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources\", \"request_id\": null, \"default_changed\": false, \"reused_retained_sources\": false, \"next\": \"select it with scope.project; admit sources with scan\"}, \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [], \"operation_id\": null}"
             }
           ],
           "structuredContent": {
@@ -75,7 +75,7 @@
                 "name": "kp-mrtr-a",
                 "authority": "kp-mrtr-a",
                 "database": "kp-mrtr-a.lbdb",
-                "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources",
+                "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources",
                 "request_id": null,
                 "default_changed": false,
                 "reused_retained_sources": false,
@@ -125,7 +125,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"operation\": \"native_create_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"completed\", \"data\": {\"receipt\": {\"created\": true, \"name\": \"kp-mrtr-b\", \"authority\": \"kp-mrtr-b\", \"database\": \"kp-mrtr-b.lbdb\", \"root\": \"/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-b/sources\", \"request_id\": null, \"default_changed\": false, \"reused_retained_sources\": false, \"next\": \"select it with scope.project; admit sources with scan\"}, \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [], \"operation_id\": null}"
+              "text": "{\"operation\": \"native_create_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"completed\", \"data\": {\"receipt\": {\"created\": true, \"name\": \"kp-mrtr-b\", \"authority\": \"kp-mrtr-b\", \"database\": \"kp-mrtr-b.lbdb\", \"root\": \"/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-b/sources\", \"request_id\": null, \"default_changed\": false, \"reused_retained_sources\": false, \"next\": \"select it with scope.project; admit sources with scan\"}, \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [], \"operation_id\": null}"
             }
           ],
           "structuredContent": {
@@ -139,7 +139,7 @@
                 "name": "kp-mrtr-b",
                 "authority": "kp-mrtr-b",
                 "database": "kp-mrtr-b.lbdb",
-                "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-b/sources",
+                "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-b/sources",
                 "request_id": null,
                 "default_changed": false,
                 "reused_retained_sources": false,
@@ -191,7 +191,7 @@
               "method": "elicitation/create",
               "params": {
                 "mode": "form",
-                "message": "Delete the JITK Ladybug database \"kp-mrtr-a\"?\n\n1. No backup of kp-mrtr-a is made, and the deletion cannot be undone.\n2. kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\n\nChoose \"delete\" and type the database name kp-mrtr-a exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+                "message": "Delete the JITK Ladybug database \"kp-mrtr-a\"?\n\n1. No backup of kp-mrtr-a is made, and the deletion cannot be undone.\n2. kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources).\n\nChoose \"delete\" and type the database name kp-mrtr-a exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
                 "requestedSchema": {
                   "type": "object",
                   "properties": {
@@ -262,7 +262,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_declined\", \"message\": \"the human declined the approval prompt; nothing was deleted\"}], \"operation_id\": null}"
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_declined\", \"message\": \"the human declined the approval prompt; nothing was deleted\"}], \"operation_id\": null}"
             }
           ],
           "structuredContent": {
@@ -277,7 +277,7 @@
                 "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
                 "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
                 "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
-                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources)."
               },
               "export": {
                 "calls": [],
@@ -342,7 +342,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the approval prompt was already answered, expired, or was not issued by this owner; nothing was deleted\"}], \"operation_id\": null}"
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the approval prompt was already answered, expired, or was not issued by this owner; nothing was deleted\"}], \"operation_id\": null}"
             }
           ],
           "structuredContent": {
@@ -357,7 +357,7 @@
                 "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
                 "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
                 "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
-                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources)."
               },
               "export": {
                 "calls": [],
@@ -421,7 +421,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the retry carried no requestState; nothing was deleted\"}], \"operation_id\": null}"
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the retry carried no requestState; nothing was deleted\"}], \"operation_id\": null}"
             }
           ],
           "structuredContent": {
@@ -436,7 +436,7 @@
                 "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
                 "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
                 "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
-                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources)."
               },
               "export": {
                 "calls": [],
@@ -501,7 +501,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the requestState is not valid for this database and these arguments, or it expired; nothing was deleted\"}], \"operation_id\": null}"
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the requestState is not valid for this database and these arguments, or it expired; nothing was deleted\"}], \"operation_id\": null}"
             }
           ],
           "structuredContent": {
@@ -516,7 +516,7 @@
                 "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
                 "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
                 "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
-                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources)."
               },
               "export": {
                 "calls": [],
@@ -581,7 +581,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-b\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-b is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-b has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-b/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the requestState is not valid for this database and these arguments, or it expired; nothing was deleted\"}], \"operation_id\": null}"
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-b\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-b is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-b has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-b/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); the requestState is not valid for this database and these arguments, or it expired; nothing was deleted\"}], \"operation_id\": null}"
             }
           ],
           "structuredContent": {
@@ -596,7 +596,7 @@
                 "no_backup": "No backup of kp-mrtr-b is made, and the deletion cannot be undone.",
                 "export_first": "kp-mrtr-b has no source records or accepted discoveries, so there is nothing to export.",
                 "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
-                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-b/sources)."
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-b/sources)."
               },
               "export": {
                 "calls": [],
@@ -661,7 +661,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_declined\", \"message\": \"the typed name \\\"kp-mrtr-x\\\" does not match the database name \\\"kp-mrtr-a\\\"; nothing was deleted\"}], \"operation_id\": null}"
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_declined\", \"message\": \"the typed name \\\"kp-mrtr-x\\\" does not match the database name \\\"kp-mrtr-a\\\"; nothing was deleted\"}], \"operation_id\": null}"
             }
           ],
           "structuredContent": {
@@ -676,7 +676,7 @@
                 "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
                 "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
                 "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
-                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources)."
               },
               "export": {
                 "calls": [],
@@ -727,7 +727,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); this request's client capabilities do not declare form elicitation, so no approval prompt can be shown; nothing was deleted\"}], \"operation_id\": null}"
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"nothing to do; the database is unchanged\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_unavailable\", \"message\": \"Deleting a database needs explicit human approval through the client's own approval prompt (MCP elicitation). That needs a client that can show a human approval prompt over a direct stdio connection (jitk-ladybug mcp); this request's client capabilities do not declare form elicitation, so no approval prompt can be shown; nothing was deleted\"}], \"operation_id\": null}"
             }
           ],
           "structuredContent": {
@@ -742,7 +742,7 @@
                 "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
                 "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
                 "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
-                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources)."
               },
               "export": {
                 "calls": [],
@@ -807,7 +807,7 @@
           "content": [
             {
               "type": "text",
-              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"ask again; the new file needs its own approval\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_declined\", \"message\": \"kp-mrtr-a changed on disk after the approval was asked (deleted, replaced or re-created); the approval does not apply to the new file and nothing was deleted\"}], \"operation_id\": null}"
+              "text": "{\"operation\": \"native_delete_database\", \"destination\": \"ladybug\", \"scope\": null, \"outcome\": \"blocked\", \"data\": {\"deleted\": false, \"database_name\": \"kp-mrtr-a\", \"warning\": {\"no_backup\": \"No backup of kp-mrtr-a is made, and the deletion cannot be undone.\", \"export_first\": \"kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.\", \"normal_mode\": \"Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\", \"kept\": \"Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources).\"}, \"export\": {\"calls\": [], \"records\": 0}, \"next\": \"ask again; the new file needs its own approval\", \"database\": \"jitk-a2a.lbdb\"}, \"errors\": [{\"code\": \"approval_declined\", \"message\": \"kp-mrtr-a changed on disk after the approval was asked (deleted, replaced or re-created); the approval does not apply to the new file and nothing was deleted\"}], \"operation_id\": null}"
             }
           ],
           "structuredContent": {
@@ -822,7 +822,7 @@
                 "no_backup": "No backup of kp-mrtr-a is made, and the deletion cannot be undone.",
                 "export_first": "kp-mrtr-a has no source records or accepted discoveries, so there is nothing to export.",
                 "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
-                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/sources)."
+                "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/sources)."
               },
               "export": {
                 "calls": [],
@@ -842,17 +842,17 @@
           "isError": true
         },
         "replaced": [
-          "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-gpbmdzoo/databases/kp-mrtr-a/kp-mrtr-a.lbdb"
+          "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/mrtr-78hdqlgw/databases/kp-mrtr-a/kp-mrtr-a.lbdb"
         ],
         "inode_size_before": [
           [
-            308393591,
+            308443577,
             135168
           ]
         ],
         "inode_size_after": [
           [
-            308393645,
+            308443617,
             135168
           ]
         ]
@@ -1093,8 +1093,8 @@
   ],
   "ok": true,
   "provenance": {
-    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
-    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
+    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
+    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-mrtr/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

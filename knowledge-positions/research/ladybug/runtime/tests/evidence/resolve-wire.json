@@ -8,14 +8,14 @@
         }
       },
       "expect": "completed",
-      "ms": 154.1,
+      "ms": 126.6,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "b151e035e6e09f2c8a4d7971a7299253",
-            "observed_at": "2026-12-10T03:51:24Z",
+            "event_id": "45953744707ae6b330e69dac8190ebe3",
+            "observed_at": "2026-12-10T03:58:53Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source": {
@@ -93,7 +93,7 @@
         }
       },
       "expect": "completed",
-      "ms": 10.8,
+      "ms": 10.1,
       "result": {
         "data": {
           "active": true,
@@ -164,8 +164,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "0474a93fc405f60994299f55b6e8e761",
-            "observed_at": "2026-12-10T03:51:24Z",
+            "event_id": "39dbb4102655d83d24bf5255d87e4482",
+            "observed_at": "2026-12-10T03:58:53Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -218,8 +218,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
-    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
+    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
+    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-resolve/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

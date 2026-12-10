@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-nat",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpz71ibzdg/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpk4_lg0by/originals"
       },
       "expect": "completed",
-      "ms": 133.4,
+      "ms": 129.6,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpz71ibzdg/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpk4_lg0by/originals"
           }
         },
         "destination": "ladybug",
@@ -42,7 +42,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 169.2,
+      "ms": 138.1,
       "result": {
         "data": {
           "database": "kp-nat.lbdb",
@@ -352,7 +352,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 12.5,
+      "ms": 11.6,
       "note": "SDF-NATIVE-01 inventory discovered from the running engine; MCP-06 algorithm inventory",
       "result": {
         "data": {
@@ -1359,7 +1359,7 @@
         }
       },
       "expect": "partial",
-      "ms": 11.0,
+      "ms": 8.6,
       "note": "a position to traverse from",
       "result": {
         "data": {
@@ -1564,8 +1564,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "9ca5995f5f6471476b33b9a2931ee8e1",
-            "observed_at": "2026-12-10T03:51:42Z",
+            "event_id": "739814fae832e9f74242e5fb5627e8c6",
+            "observed_at": "2026-12-10T03:59:13Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1605,7 +1605,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 39.9,
+      "ms": 32.5,
       "note": "restriction boundary: 3 hops permitted",
       "result": {
         "data": {
@@ -1854,8 +1854,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "a8cff2dc12706b946a519458378e6697",
-            "observed_at": "2026-12-10T03:51:42Z",
+            "event_id": "7d6ba811b2e3a5214b3fdd5d211c0874",
+            "observed_at": "2026-12-10T03:59:13Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -1881,7 +1881,7 @@
         }
       },
       "expect": "failed:invalid_input",
-      "ms": 0.9,
+      "ms": 0.5,
       "note": "restriction boundary: 4 hops refused by the schema, nothing read",
       "result": {
         "data": {},
@@ -1912,7 +1912,7 @@
         }
       },
       "expect": "failed:invalid_input",
-      "ms": 0.7,
+      "ms": 0.4,
       "note": "restriction boundary: node_limit above 100 refused",
       "result": {
         "data": {},
@@ -1944,7 +1944,7 @@
         }
       },
       "expect": "failed:invalid_input",
-      "ms": 0.6,
+      "ms": 0.4,
       "note": "restriction boundary: page above 200 refused",
       "result": {
         "data": {},
@@ -1993,7 +1993,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 2.8,
+      "ms": 20.1,
       "note": "permitted bounded page: partial, names what remains and how to continue",
       "result": {
         "data": {
@@ -2105,8 +2105,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "07533efee22993926eaaf543b32ceb0b",
-            "observed_at": "2026-12-10T03:51:42Z",
+            "event_id": "2ea7541e43ce354ee27d60c4ce3ea46d",
+            "observed_at": "2026-12-10T03:59:13Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2166,8 +2166,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
-    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
+    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
+    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-native/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

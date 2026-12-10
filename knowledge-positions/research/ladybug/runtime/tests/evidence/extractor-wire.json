@@ -3,7 +3,7 @@
     {
       "args": {
         "fs": "mkdir",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1anjkjjr/ext"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -11,7 +11,7 @@
         "data": {
           "fs": {
             "fs": "mkdir",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1anjkjjr/ext"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext"
           }
         },
         "outcome": "completed"
@@ -21,7 +21,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1anjkjjr/ext/words.dic",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/words.dic",
         "text": "sandpiper\nledger\n"
       },
       "expect": "completed",
@@ -30,7 +30,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1anjkjjr/ext/words.dic",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/words.dic",
             "text": "sandpiper\nledger\n"
           }
         },
@@ -41,7 +41,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1anjkjjr/ext/note.custom",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/note.custom",
         "text": "original note under an unknown extension\n"
       },
       "expect": "completed",
@@ -50,7 +50,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1anjkjjr/ext/note.custom",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/note.custom",
             "text": "original note under an unknown extension\n"
           }
         },
@@ -62,7 +62,7 @@
       "args": {
         "fs": "write",
         "hex": "504b0304140000000000000021005ec6320c2700000027000000080000006d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874504b030414000000000008b1895de4eb107b6901000069010000150000004d4554412d494e462f6d616e69666573742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6d616e69666573743a6d616e696665737420786d6c6e733a6d616e69666573743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6d616e69666573743a312e3022206d616e69666573743a76657273696f6e3d22312e32223e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d222f22206d616e69666573743a6d656469612d747970653d226170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874222f3e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d22636f6e74656e742e786d6c22206d616e69666573743a6d656469612d747970653d22746578742f786d6c222f3e3c2f6d616e69666573743a6d616e69666573743e504b030414000000000008b1895d852be3b048010000480100000b000000636f6e74656e742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6f66666963653a646f63756d656e742d636f6e74656e7420786d6c6e733a6f66666963653d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6f66666963653a312e302220786d6c6e733a746578743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a746578743a312e3022206f66666963653a76657273696f6e3d22312e32223e3c6f66666963653a626f64793e3c6f66666963653a746578743e3c746578743a703e576f6275726e2073616e647069706572206c65646765723c2f746578743a703e3c2f6f66666963653a746578743e3c2f6f66666963653a626f64793e3c2f6f66666963653a646f63756d656e742d636f6e74656e743e504b01021403140000000000000021005ec6320c27000000270000000800000000000000000000008001000000006d696d6574797065504b0102140314000000000008b1895de4eb107b690100006901000015000000000000000000000080014d0000004d4554412d494e462f6d616e69666573742e786d6c504b0102140314000000000008b1895d852be3b048010000480100000b00000000000000000000008001e9010000636f6e74656e742e786d6c504b05060000000003000300b20000005a0300000000",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1anjkjjr/ext/minutes.odt"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/minutes.odt"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -71,7 +71,7 @@
           "fs": {
             "fs": "write",
             "hex": "504b0304140000000000000021005ec6320c2700000027000000080000006d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874504b030414000000000008b1895de4eb107b6901000069010000150000004d4554412d494e462f6d616e69666573742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6d616e69666573743a6d616e696665737420786d6c6e733a6d616e69666573743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6d616e69666573743a312e3022206d616e69666573743a76657273696f6e3d22312e32223e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d222f22206d616e69666573743a6d656469612d747970653d226170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874222f3e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d22636f6e74656e742e786d6c22206d616e69666573743a6d656469612d747970653d22746578742f786d6c222f3e3c2f6d616e69666573743a6d616e69666573743e504b030414000000000008b1895d852be3b048010000480100000b000000636f6e74656e742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6f66666963653a646f63756d656e742d636f6e74656e7420786d6c6e733a6f66666963653d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6f66666963653a312e302220786d6c6e733a746578743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a746578743a312e3022206f66666963653a76657273696f6e3d22312e32223e3c6f66666963653a626f64793e3c6f66666963653a746578743e3c746578743a703e576f6275726e2073616e647069706572206c65646765723c2f746578743a703e3c2f6f66666963653a746578743e3c2f6f66666963653a626f64793e3c2f6f66666963653a646f63756d656e742d636f6e74656e743e504b01021403140000000000000021005ec6320c27000000270000000800000000000000000000008001000000006d696d6574797065504b0102140314000000000008b1895de4eb107b690100006901000015000000000000000000000080014d0000004d4554412d494e462f6d616e69666573742e786d6c504b0102140314000000000008b1895d852be3b048010000480100000b00000000000000000000008001e9010000636f6e74656e742e786d6c504b05060000000003000300b20000005a0300000000",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1anjkjjr/ext/minutes.odt"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/minutes.odt"
           }
         },
         "outcome": "completed"
@@ -82,7 +82,7 @@
       "args": {
         "fs": "write",
         "hex": "00010203fffe00",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1anjkjjr/ext/blob.xyz"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/blob.xyz"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -91,7 +91,7 @@
           "fs": {
             "fs": "write",
             "hex": "00010203fffe00",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1anjkjjr/ext/blob.xyz"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/blob.xyz"
           }
         },
         "outcome": "completed"
@@ -102,10 +102,10 @@
       "args": {
         "confirm": true,
         "name": "kp-ext",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1anjkjjr/ext"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext"
       },
       "expect": "completed",
-      "ms": 177.2,
+      "ms": 128.7,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -118,7 +118,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1anjkjjr/ext"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext"
           }
         },
         "destination": "ladybug",
@@ -230,7 +230,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 113.7,
+      "ms": 102.4,
       "note": "promoted extractor (cf670206): .dic text, text under an unknown extension and an ODT package are parsed; unknown binary is recorded as an opaque source (its only positions are the source and the extractor's unsupported output), not text",
       "result": {
         "data": {
@@ -1023,7 +1023,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 8.7,
+      "ms": 7.7,
       "note": "the ODT package is parsed as an office package (archive, members, XML nodes)",
       "result": {
         "data": {
@@ -1438,8 +1438,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "965b559ca1278535d9d91f5459926920",
-            "observed_at": "2026-12-10T03:51:52Z",
+            "event_id": "2eb2d7d5234d81708c1c268b25eb486d",
+            "observed_at": "2026-12-10T03:59:22Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1949,7 +1949,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.3,
+      "ms": 6.4,
       "note": "the content.xml paragraph text is in the recorded native observation, verified against its digest",
       "result": {
         "data": {
@@ -2442,8 +2442,8 @@
           },
           "retrieval_receipt": {
             "classification": "native_observation",
-            "event_id": "1ba7b58b7e6ab902b722f694993aeb31",
-            "observed_at": "2026-12-10T03:51:52Z",
+            "event_id": "109c61e0103880430c0a266e74a434fd",
+            "observed_at": "2026-12-10T03:59:22Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "use": "Compare the recorded position with the original through resolve_ladybug.",
@@ -2513,7 +2513,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 42.2,
+      "ms": 32.5,
       "note": "lexical hit = a text position exists (the old extractor recorded these as opaque, no text); partial: lexical coverage notes reference-only sources",
       "result": {
         "data": {
@@ -2594,8 +2594,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "a9fa92c7b07fcc905fb35045b6ede940",
-            "observed_at": "2026-12-10T03:51:52Z",
+            "event_id": "f87c188e4731748d36121426c9df71da",
+            "observed_at": "2026-12-10T03:59:22Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2662,7 +2662,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 7.5,
+      "ms": 5.2,
       "note": "lexical hit = a text position exists (the old extractor recorded these as opaque, no text); partial: lexical coverage notes reference-only sources",
       "result": {
         "data": {
@@ -2743,8 +2743,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "5e88fba76882696c34562d3921868e94",
-            "observed_at": "2026-12-10T03:51:52Z",
+            "event_id": "09703bf27ba16b286d9f2c7c55423dde",
+            "observed_at": "2026-12-10T03:59:22Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2846,7 +2846,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.2,
+      "ms": 1.6,
       "note": "unknown binary: no text position",
       "result": {
         "data": {
@@ -2953,8 +2953,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "f033ce1e11fef0ab6ec4a54affd98a0d",
-            "observed_at": "2026-12-10T03:51:52Z",
+            "event_id": "4835811ae6f1d6f099989701ffaf626e",
+            "observed_at": "2026-12-10T03:59:22Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -3014,8 +3014,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
-    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
+    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
+    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-extractor/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

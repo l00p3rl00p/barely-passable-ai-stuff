@@ -8,7 +8,7 @@
         }
       },
       "expect": "completed",
-      "ms": 39.4,
+      "ms": 37.2,
       "note": "state before the unsupported calls",
       "result": {
         "data": {
@@ -44,7 +44,7 @@
             "reported": 0,
             "retrieval_operations": 0,
             "returned": {},
-            "started_at": "2026-12-10T03:51:43Z",
+            "started_at": "2026-12-10T03:59:14Z",
             "unreported": 0
           },
           "status": {
@@ -114,7 +114,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 12.5,
+      "ms": 11.4,
       "result": {
         "data": {
           "algorithms": {
@@ -1104,7 +1104,7 @@
         }
       ],
       "expect": "unsupported:unsupported_operation",
-      "ms": 0.5,
+      "ms": 0.4,
       "note": "SDF-MCP-01: canonical admit is declared unsupported; calling it answers the typed outcome, with no effect",
       "result": {
         "data": {},
@@ -1246,7 +1246,7 @@
         }
       ],
       "expect": "unsupported:unsupported_operation",
-      "ms": 0.4,
+      "ms": 0.3,
       "note": "SDF-MCP-01: canonical reset_schema is declared unsupported; calling it answers the typed outcome, with no effect",
       "result": {
         "data": {},
@@ -1385,7 +1385,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.9,
+      "ms": 2.6,
       "note": "no effect: records and relations unchanged",
       "result": {
         "data": {
@@ -1421,7 +1421,7 @@
             "reported": 0,
             "retrieval_operations": 0,
             "returned": {},
-            "started_at": "2026-12-10T03:51:43Z",
+            "started_at": "2026-12-10T03:59:14Z",
             "unreported": 0
           },
           "status": {
@@ -1488,8 +1488,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
-    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
+    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
+    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-unsupported/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

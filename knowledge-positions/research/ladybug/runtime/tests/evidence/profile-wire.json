@@ -47,7 +47,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 74.3,
+      "ms": 93.4,
       "note": "UKC-08: the run declares a model digest the artifact does not have; the encoder is refused and no recorded semantic vector (another profile space) is compared",
       "result": {
         "data": {
@@ -103,8 +103,8 @@
           "results": [],
           "retrieval_receipt": {
             "classification": "no_evidence",
-            "event_id": "e3239cb2484cfcd6ed275ebdcf06558e",
-            "observed_at": "2026-12-10T03:51:46Z",
+            "event_id": "d7fbcce246f2cd588b0cea37dbb42bfd",
+            "observed_at": "2026-12-10T03:59:16Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -158,7 +158,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 31.0,
+      "ms": 44.7,
       "note": "UKC-08: vectors bound to a previous profile input are not mixed into the current profile; they are counted and ranked separately",
       "result": {
         "data": {
@@ -438,8 +438,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "58f7d39668d0b4a575ca918c2376bcaf",
-            "observed_at": "2026-12-10T03:51:46Z",
+            "event_id": "017bc2f46f6ed44c1c74045e9a4c54ac",
+            "observed_at": "2026-12-10T03:59:16Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -491,8 +491,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "4d5df016e0256eea21c4da8dc498b7786c3af5be",
-    "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
+    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
+    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-profile/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
