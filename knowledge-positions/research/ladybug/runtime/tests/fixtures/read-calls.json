@@ -219,12 +219,12 @@
     "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
     "method": "structural"
    },
-   "expect": "partial",
+   "expect": "completed",
    "assert": [
     "len(data.results) == 50",
     "data.pagination.limit == 50"
    ],
-   "note": "MCP-13 default page 50 (276 matching positions)"
+   "note": "MCP-13 default page 50 (276 matching positions) (review F4: structural enumerates with a cursor, so a page limit is not incomplete coverage)"
   },
   {
    "tool": "search_ladybug",
@@ -238,10 +238,11 @@
      "limit": 20
     }
    },
-   "expect": "partial",
+   "expect": "completed",
    "assert": [
     "len(data.results) == 20"
-   ]
+   ],
+   "note": "(review F4: structural enumerates with a cursor, so a page limit is not incomplete coverage)"
   },
   {
    "tool": "search_ladybug",
@@ -255,10 +256,11 @@
      "limit": 57
     }
    },
-   "expect": "partial",
+   "expect": "completed",
    "assert": [
     "len(data.results) == 57"
-   ]
+   ],
+   "note": "(review F4: structural enumerates with a cursor, so a page limit is not incomplete coverage)"
   },
   {
    "tool": "search_ladybug",
@@ -272,10 +274,11 @@
      "limit": 200
     }
    },
-   "expect": "partial",
+   "expect": "completed",
    "assert": [
     "len(data.results) == 200"
-   ]
+   ],
+   "note": "(review F4: structural enumerates with a cursor, so a page limit is not incomplete coverage)"
   },
   {
    "tool": "search_ladybug",

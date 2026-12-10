@@ -568,6 +568,111 @@
     "data.identity.runtime_dependencies.python == false",
     "data.identity.implementation_language == \"Rust\""
    ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "lexical",
+    "query": "e",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed",
+   "note": "F4 lexical continuation: reference enumeration in one page"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "lexical",
+    "query": "e",
+    "options": {
+     "limit": 3
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.pagination.has_more == true",
+    "data.results.2.id == ${44:data.results.2.id}"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "lexical",
+    "query": "e",
+    "options": {
+     "limit": 3,
+     "cursor": "${45:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "completed",
+   "note": "page 2 continues exactly where page 1 stopped",
+   "assert": [
+    "data.results disjoint ${45:data.results}",
+    "data.results.0.id == ${44:data.results.3.id}",
+    "data.results.2.id == ${44:data.results.5.id}",
+    "data.pagination.offset == 3"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "exact",
+    "query": "lib.rs",
+    "options": {
+     "limit": 1
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.pagination.has_more == true"
+   ]
+  },
+  {
+   "fs": "append",
+   "path": "${ORIGINALS}/lib.rs",
+   "text": "\npub fn later() -> u32 { 8 }\n"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "sources": [
+     "lib.rs"
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ret"
+    },
+    "method": "exact",
+    "query": "lib.rs",
+    "options": {
+     "limit": 1,
+     "cursor": "${47:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "failed:retrieval_cursor_scope_mismatch",
+   "note": "F4: a cursor taken before a source version change is refused, never re-based onto the new population"
   }
  ]
 }

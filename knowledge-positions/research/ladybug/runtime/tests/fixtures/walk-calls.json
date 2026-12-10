@@ -1,5 +1,5 @@
 {
- "note": "MCP-13 (mcp-operational-checklist.md:42): 276 matches; default 50, explicit 20/57/200, 0/201 refused; explicit truncation; repeat stability; every call records ms and wire_bytes. Not covered: structural search offers no continuation past 200 (needs product code), so a full walk cannot be asserted; the installed client is not used.",
+ "note": "MCP-13 (mcp-operational-checklist.md:42) and review F4: 276 matches walked completely in two pages (200 + 76, disjoint); default 50, explicit 20/57/200, 0/201 refused; stable continuation; cursor bound to the request and database state. Every call records ms and wire_bytes. The installed client is not used.",
  "env": {
   "JITK_MCP_WORKSPACE": "1"
  },
@@ -31,10 +31,12 @@
     "method": "structural",
     "options": {}
    },
-   "expect": "partial",
+   "expect": "completed",
    "note": "default page",
    "assert": [
-    "len(data.results) == 50"
+    "len(data.results) == 50",
+    "data.pagination.has_more == true",
+    "data.coverage.complete == true"
    ]
   },
   {
@@ -49,14 +51,14 @@
      "limit": 200
     }
    },
-   "expect": "partial",
+   "expect": "completed",
+   "note": "page 1: a page limit is not incomplete coverage",
    "assert": [
     "len(data.results) == 200",
-    "data.coverage.complete == false",
-    "data.coverage.limitations ~ \"bound reached\"",
-    "data.pagination.returned == 200"
-   ],
-   "note": "explicit truncation: 200 of 276 returned, coverage says incomplete and why"
+    "data.pagination.has_more == true",
+    "data.pagination.next_cursor != null",
+    "data.coverage.complete == true"
+   ]
   },
   {
    "tool": "search_ladybug",
@@ -67,14 +69,85 @@
     "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
     "method": "structural",
     "options": {
-     "limit": 200
+     "limit": 200,
+     "cursor": "${2:data.pagination.next_cursor}"
     }
    },
-   "expect": "partial",
-   "note": "stable: the same request gives the same page",
+   "expect": "completed",
+   "note": "MCP-13 full walk: page 2 completes the population with no duplicates and no omissions",
    "assert": [
-    "data.results == ${2:data.results}"
+    "len(data.results) == 76",
+    "data.results disjoint ${2:data.results}",
+    "data.pagination.next_cursor == null",
+    "data.pagination.matching == 276",
+    "data.pagination.offset == 200"
    ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+    "method": "structural",
+    "options": {
+     "limit": 200,
+     "cursor": "${2:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "completed",
+   "note": "stable continuation: the same cursor gives the same page",
+   "assert": [
+    "data.results == ${3:data.results}"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "prepare_snapshots.py",
+    "method": "structural",
+    "options": {
+     "limit": 200,
+     "cursor": "${2:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "failed:retrieval_cursor_scope_mismatch",
+   "note": "a cursor never re-bases onto another query"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+    "method": "structural",
+    "options": {
+     "limit": 100,
+     "cursor": "${2:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "failed:retrieval_cursor_scope_mismatch",
+   "note": "or other options"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+    "method": "structural",
+    "options": {
+     "limit": 200,
+     "cursor": "not-a-cursor"
+    }
+   },
+   "expect": "failed:retrieval_cursor_expired"
   },
   {
    "tool": "search_ladybug",
@@ -88,7 +161,7 @@
      "limit": 57
     }
    },
-   "expect": "partial",
+   "expect": "completed",
    "assert": [
     "len(data.results) == 57"
    ]
@@ -105,7 +178,7 @@
      "limit": 20
     }
    },
-   "expect": "partial",
+   "expect": "completed",
    "assert": [
     "len(data.results) == 20"
    ]
@@ -137,6 +210,22 @@
     }
    },
    "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+    "method": "ngram_vector",
+    "options": {
+     "limit": 10,
+     "cursor": "${2:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "failed:invalid_input",
+   "note": "bounded similarity has no continuation"
   }
  ]
 }
