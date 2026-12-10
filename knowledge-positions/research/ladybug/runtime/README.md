@@ -294,3 +294,8 @@ that file's top-level `changes` list.
   parse, by design (rust-sdk issue #938, test `receive_ignores_parse_error`), and offers no hook. The
   HTTP transport does answer -32700. Answering -32700 on stdio would mean replacing rmcp's transport.
   That was not done.
+- **Rulings recorded (coordinator, 2026-12-09).**
+  - Malformed JSON on stdio is an accepted known gap. It is rmcp's stdio behaviour (rust-sdk #938),
+    and the transport is not replaced. Over HTTP, rmcp answers -32700.
+  - PDF extraction stays on the installed PDFium 8125 (`pdfium_8125` in the extractor). Moving to
+    8179 needs a library download, and that is the user's decision.

@@ -128,3 +128,17 @@ breaks down as follows:
 | outcome | 27 | an operation returned the expected outcome |
 
 These are not 270 independent proofs.
+
+## Update 2026-12-09: fixture expectations re-captured at the new parser identity
+
+The frozen expectations of `fox`, `woburn` and `unicode-link` were re-captured with `--capture`, at
+runtime commit 4d5df01 (binary sha256 `84aa445c…d7f0d`). The parser identity there is
+`jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47`.
+- **Why:** the extractor was deliberately promoted to its newest release, under the user's
+  newest-version rule. Each stored observation records its parser identity, so the frozen
+  `observations` digests changed.
+- **What changed:** before re-capturing, swapping only the parser string back reproduced every old
+  digest. After the re-capture, only `expected.observations` and `expected_provenance` differ.
+  Records, relations, authority and resolved bytes are unchanged.
+- **Who decided:** the coordinator.
+- **What the drift class now means:** it catches change from this new baseline.

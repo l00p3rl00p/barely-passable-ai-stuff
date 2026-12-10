@@ -64,7 +64,7 @@
    }
   ],
   "observations": {
-   "ukc:v1:cb492d18ba9a71b839c111d4720327807cbf8790a5091443a5c356a65db9df6d": "ff4d4ab436c5df08f59a7e7e15175953f9f2a4ed2ea4bbf16dd9a9ed077cb76f"
+   "ukc:v1:cb492d18ba9a71b839c111d4720327807cbf8790a5091443a5c356a65db9df6d": "082042afc2e49a94a4906ae7066cf6fb18efa1adb718352ed42eff60c0e2f13e"
   },
   "resolved_sha256": {
    "ukc:v1:8152f470088671c65647a3a99bf6440513c767f31e8cea48e90283692abe7598": "7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
@@ -72,8 +72,8 @@
  },
  "expected_provenance": {
   "captured_from": "ladybug-rust",
-  "binary_sha256": "87135cc8185f8ccfb66e4442b240f70ce4d9b3d4bf25b1fa970c2867b346bf8d",
-  "commit": "f694b47",
+  "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
+  "commit": "4d5df01",
   "note": "IDs are checked by the runner from their six input strings; kind and unit_key are the shared extractor contract as observed"
  }
 }
