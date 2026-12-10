@@ -1,6 +1,6 @@
 {
   "binary": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-target/release/jitk-ladybug",
-  "corpus": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-bb12792d23a8b52e064b89d4f81296f241ebcf66/knowledge-positions/research/ladybug/runtime/README.md:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-bb12792d23a8b52e064b89d4f81296f241ebcf66/knowledge-positions/research/ladybug/runtime/PHASE1-CONFORMANCE.md:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-bb12792d23a8b52e064b89d4f81296f241ebcf66/knowledge-positions/research/ladybug/runtime/src/touch1.rs:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-bb12792d23a8b52e064b89d4f81296f241ebcf66/knowledge-positions/research/ladybug/runtime/src/remote.rs:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-bb12792d23a8b52e064b89d4f81296f241ebcf66/knowledge-positions/research/ladybug/runtime/src/service.rs",
+  "corpus": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-681347262d9d972ace6de4b3494861f815c5efad/knowledge-positions/research/ladybug/runtime/README.md:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-681347262d9d972ace6de4b3494861f815c5efad/knowledge-positions/research/ladybug/runtime/PHASE1-CONFORMANCE.md:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-681347262d9d972ace6de4b3494861f815c5efad/knowledge-positions/research/ladybug/runtime/src/touch1.rs:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-681347262d9d972ace6de4b3494861f815c5efad/knowledge-positions/research/ladybug/runtime/src/remote.rs:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-681347262d9d972ace6de4b3494861f815c5efad/knowledge-positions/research/ladybug/runtime/src/service.rs",
   "steps": [
     {
       "step": "setup",
@@ -11,17 +11,17 @@
       "worker": {
         "state": "running",
         "trigger": "scan",
-        "queued_at": 1796891146.510661,
+        "queued_at": 1796891792.988317,
         "sources": 5,
         "status": "status_ladybug mode:summary reports data.deterministic_enrichment",
-        "started_at": 1796891146.510677
+        "started_at": 1796891792.988335
       },
       "step": "touch1_running_before_sigterm",
       "ok": true
     },
     {
       "exit_code": 0,
-      "exit_seconds": 9.127,
+      "exit_seconds": 9.256,
       "touch1_line": [
         "JITK touch 1 at start: \"pending\"",
         "JITK shutdown: touch 1 stopped at a transaction boundary"
@@ -46,14 +46,14 @@
       "worker": {
         "state": "completed",
         "trigger": "owner_start",
-        "queued_at": 1796891179.151512,
+        "queued_at": 1796891826.766644,
         "sources": null,
         "status": "status_ladybug mode:summary reports data.deterministic_enrichment",
-        "started_at": 1796891179.151527,
+        "started_at": 1796891826.766659,
         "affected": 4806,
         "no_op": 10411,
         "calls": 1,
-        "finished_at": 1796891298.016376,
+        "finished_at": 1796891958.581135,
         "failures": [],
         "limitations": [
           "results listed for the first 200 positions only"
@@ -77,8 +77,8 @@
     }
   ],
   "provenance": {
-    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
-    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
+    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
+    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-f5/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

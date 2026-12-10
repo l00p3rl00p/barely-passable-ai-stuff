@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-nat",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5y_18345/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5kdz8siu/originals"
       },
       "expect": "completed",
-      "ms": 108.6,
+      "ms": 111.1,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5y_18345/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5kdz8siu/originals"
           }
         },
         "destination": "ladybug",
@@ -43,7 +43,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 115.6,
+      "ms": 114.5,
       "result": {
         "data": {
           "database": "kp-nat.lbdb",
@@ -1362,7 +1362,7 @@
         }
       },
       "expect": "completed",
-      "ms": 8.6,
+      "ms": 8.5,
       "note": "a position to traverse from",
       "result": {
         "data": {
@@ -1565,8 +1565,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "9675d2fa70c9e32949f3d465e246576b",
-            "observed_at": "2026-12-10T08:29:27Z",
+            "event_id": "a1e0da7d11b6ff8f106dd3489681728a",
+            "observed_at": "2026-12-10T08:40:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1607,7 +1607,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 30.6,
+      "ms": 31.2,
       "note": "restriction boundary: 3 hops permitted",
       "result": {
         "data": {
@@ -1869,8 +1869,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "206125f232f89d998dcb52a6486de24e",
-            "observed_at": "2026-12-10T08:29:27Z",
+            "event_id": "3469014eac207640a64ce4491783dc01",
+            "observed_at": "2026-12-10T08:40:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -1897,7 +1897,7 @@
         }
       },
       "expect": "failed:invalid_input",
-      "ms": 0.4,
+      "ms": 0.5,
       "note": "restriction boundary: 4 hops refused by the schema, nothing read",
       "result": {
         "data": {},
@@ -1929,7 +1929,7 @@
         }
       },
       "expect": "failed:invalid_input",
-      "ms": 0.3,
+      "ms": 0.4,
       "note": "restriction boundary: node_limit above 100 refused",
       "result": {
         "data": {},
@@ -2122,8 +2122,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "0139fdb92f103503932555493477a1cf",
-            "observed_at": "2026-12-10T08:29:27Z",
+            "event_id": "e5461a037c0fbf1fdb70f14f7b829420",
+            "observed_at": "2026-12-10T08:40:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2184,8 +2184,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
-    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
+    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
+    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-native/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

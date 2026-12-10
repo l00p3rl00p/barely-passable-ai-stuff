@@ -1,19 +1,39 @@
 {
   "check": "SDF-ID-01 identity vs repository",
-  "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
-  "expected": {
-    "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39",
-    "sdf_version": "1.7.1",
-    "implementation_version": "0.7.0-alpha.1"
-  },
-  "served": {
-    "capabilities": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39 1.7.1 0.7.0-alpha.1",
-    "serverInfo_version": "0.7.0-alpha.1"
-  },
-  "ok": true,
+  "commit": "681347262d9d972ace6de4b3494861f815c5efad",
+  "checks": [
+    {
+      "check": "capabilities identity.spec_revision",
+      "served": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39",
+      "truth": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39",
+      "truth_basis": "git log -1 --format=%H -- SDF contracts methods core conformance/*.md at the stamped commit",
+      "ok": true
+    },
+    {
+      "check": "capabilities identity.sdf_version",
+      "served": "1.7.1",
+      "truth": "1.7.1",
+      "truth_basis": "SDF/README.md \"## Framework release\" line at the stamped commit",
+      "ok": true
+    },
+    {
+      "check": "capabilities identity.implementation_version",
+      "served": "0.7.0-alpha.1",
+      "truth": "0.7.0-alpha.1",
+      "truth_basis": "runtime Cargo.toml version at the stamped commit",
+      "ok": true
+    },
+    {
+      "check": "initialize serverInfo.version",
+      "served": "0.7.0-alpha.1",
+      "truth": "0.7.0-alpha.1",
+      "truth_basis": "runtime Cargo.toml version at the stamped commit",
+      "ok": true
+    }
+  ],
   "provenance": {
-    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
-    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
+    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
+    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-sdfid/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
