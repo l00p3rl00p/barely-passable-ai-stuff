@@ -1046,6 +1046,9 @@ mod tests {
             "pending": one("MATCH (n:JItem) WHERE n.active=true AND n.touch=0 AND n.deterministicAssessment IS NULL AND n.candidateInput IS NULL RETURN count(n)"),
             "complete": one("MATCH (n:JItem) WHERE n.active=true AND n.deterministicAssessment IS NOT NULL AND n.candidateInput IS NOT NULL RETURN count(n)"),
             "half_written": one("MATCH (n:JItem) WHERE n.active=true AND ((n.deterministicAssessment IS NULL) <> (n.candidateInput IS NULL) OR (n.touch=1 AND n.deterministicAssessment IS NULL)) RETURN count(n)"),
+            "batch_size": crate::enrich::BATCH,
+            "derived_edges": one("MATCH (a:JItem)-[e:JEdge]->() WHERE e.origin='deterministic-enrichment' RETURN count(e)"),
+            "derived_edges_on_pending": one("MATCH (a:JItem)-[e:JEdge]->() WHERE e.origin='deterministic-enrichment' AND a.deterministicAssessment IS NULL RETURN count(e)"),
         });
         println!("CONSISTENCY {}", serde_json::to_string(&out).unwrap());
     }

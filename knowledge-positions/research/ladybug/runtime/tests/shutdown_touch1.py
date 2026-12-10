@@ -78,8 +78,10 @@ log = owner.stderr.read()
 step("exit_within_drain_window", rc == 0 and exit_s is not None and exit_s <= 12, exit_code=rc, exit_seconds=exit_s,
      touch1_line=[l for l in log.splitlines() if "touch 1" in l])
 c1 = consistency()
+# Whole batches only: completed positions are a multiple of the batch size (each batch is one
+# transaction and the stop came mid-run), and no derived edge hangs off a still-pending position.
 step("no_partial_commit_after_stop", c1.get("half_written") == 0 and c1.get("pending", 0) > 0 and c1.get("complete", -1) >= 0
-     and c1["pending"] + c1["complete"] == c1["active"], consistency=c1)
+     and c1["pending"] + c1["complete"] == c1["active"] and c1["complete"] % c1["batch_size"] == 0 and c1.get("derived_edges_on_pending") == 0, consistency=c1)
 
 owner = start()
 t = time.monotonic()
@@ -90,7 +92,8 @@ while time.monotonic() - t < 600:
 step("touch1_resumes_after_restart", state.get("trigger") == "owner_start" and state.get("state") == "completed" and state.get("affected", 0) > 0, worker=state)
 owner.send_signal(signal.SIGTERM); owner.wait(timeout=60)
 c2 = consistency()
-step("complete_and_consistent_after_resume", c2.get("half_written") == 0 and c2.get("pending") == 0 and c2.get("complete") == c2.get("active"), consistency=c2)
+step("complete_and_consistent_after_resume", c2.get("half_written") == 0 and c2.get("pending") == 0 and c2.get("complete") == c2.get("active")
+     and c2.get("derived_edges_on_pending") == 0 and c2.get("derived_edges", -1) >= c1.get("derived_edges", 0), consistency=c2)
 shutil.rmtree(tmp, ignore_errors=True)
 json.dump(evidence, open(OUT, "w"), indent=1)
 sys.exit(0 if all(s["ok"] for s in evidence["steps"]) else 1)

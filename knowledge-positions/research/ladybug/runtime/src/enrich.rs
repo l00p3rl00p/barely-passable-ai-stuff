@@ -27,7 +27,7 @@ use crate::text;
 pub const RULE: &str = "native-touch1-v1";
 const DEFERRED: &str = "explicit-reset";
 /// Bounded native transaction size and per-call bound (16384 KPs); more work is reported.
-const BATCH: i64 = 256;
+pub(crate) const BATCH: i64 = 256;
 const MAX_BATCHES: usize = 64;
 /// Bounded original acquisition per call (each fetch is capped by JITK_LADYBUG_REMOTE_MAX_BYTES).
 const MAX_FETCHES: usize = 8;

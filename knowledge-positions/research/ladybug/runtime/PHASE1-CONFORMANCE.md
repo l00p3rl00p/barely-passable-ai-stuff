@@ -344,3 +344,9 @@ Review of PR #22 (1d1cc4e):
 | F3 reference duplication | reference mode stores the text once and positions reference spans | f3-reference-storage.json (text bytes 92,313 to 16,190; .lbdb 3,055,616 to 2,990,080); f3-legacy-layout.json (an old-layout database reads exactly like the new one) |
 | F4 continuation | cursor for exact, structural and lexical, bound to the request and the database state | walk-wire; retrieval-wire (three pages equal the single call; cursor refused after a rescan) |
 | F5 shutdown during touch 1 | stop at a batch boundary within the drain; resume at owner start | shutdown-touch1.json |
+
+Note (watchdog #37): sdf-id-check.json, linked-libraries.json and f3-reference-storage.json now carry
+the stamp's provenance (commit and binary); f3-reference-storage.json is re-measured at every stamp
+from the legacy commit's binary and the stamped binary (tests/f3_storage.py). shutdown-touch1.json
+also asserts whole batches only (completed positions a multiple of the batch size, no derived edge
+on a pending position) and resumption to completion.
