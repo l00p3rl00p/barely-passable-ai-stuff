@@ -334,7 +334,7 @@ struct Item { id: String, kind: String, unit: String, span: Option<(usize, usize
 fn stable_unit(v: &J) -> J { match v { J::Object(m) if m.contains_key("native_id") => { let mut m = m.clone(); m.remove("native_id"); J::Object(m) } x => x.clone() } }
 
 /// Kit.make_records + the touch-0 evolution hashes + pack() column mapping.
-fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: bool) -> (Vec<Item>, Vec<J>) {
+fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, _reference: bool) -> (Vec<Item>, Vec<J>) {
     let us = units(obs, raw);
     let text_bytes = obs.has_text();
     let ids: Vec<String> = us.iter().map(|u| identity(authority, key, version, &u.kind, &u.key)).collect();
@@ -354,8 +354,10 @@ fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observat
         let lex: Option<String> = match body { Some(_) if whole => Some(full.iter().collect()), Some(b) if text_bytes => Some(String::from_utf8_lossy(b).into_owned()), _ => None };
         let author = sha(&dump(&json!({"kind": u.kind, "values": {"name": u.name, "lexical": lex}, "native": stable_unit(&u.native)})));
         let logical = sha(&dump(&json!([author, machine])));
-        // Character span into the stored source text: only for ingest storage (sourceText kept once).
-        let chars = if reference || lex.as_deref().map_or(true, str::is_empty) { None } else if whole { Some((0, full.len())) } else {
+        // Character span into the stored source text (sourceText kept once per source version), in
+        // both storage modes (review F3, OR-02): reference mode no longer repeats overlapping parent
+        // and child text literally on every position.
+        let chars = if lex.as_deref().map_or(true, str::is_empty) { None } else if whole { Some((0, full.len())) } else {
             u.span.and_then(|(a, b)| Some((*cmap.get(&a)?, *cmap.get(&b)?)))
                 .filter(|(a, b)| a <= b && *b <= full.len() && Some(full[*a..*b].iter().collect::<String>()) == lex)
         };
@@ -411,7 +413,11 @@ fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], ob
     tx.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c", vec![("id", s(id))])?;
     tx.q("MATCH (n:JNative) WHERE n.id=$id DELETE n", vec![("id", s(id))])?;
     let (meta, text) = if let Some(url) = reference {
-        (json!({"storage": "external-reference-v1", "url": url, "parser": obs.parser, "extractor": PARSER, "stable_sha256": obs.stable_digest()}), None)
+        // Reference storage keeps no native observation (it is re-derived from the verified
+        // original); the recognised text is stored once so positions reference spans of it
+        // instead of each carrying its own literal copy (review F3). Resolve still reads the original.
+        (json!({"storage": "external-reference-v1", "url": url, "parser": obs.parser, "extractor": PARSER, "stable_sha256": obs.stable_digest()}),
+         if obs.has_text() { Some(obs.text(raw)) } else { None })
     } else {
         let text = if obs.has_text() { Some(obs.text(raw)) } else { None };
         let mut supplied = obs.supplied();
@@ -1004,4 +1010,25 @@ mod tests {
         }
         println!("ROUNDTRIP ok: every stored observation decodes to its recorded sha256");
     }
+
+    /// Storage measurement for one database (review F3): stored text bytes per source, literal
+    /// lexical/name bytes on positions, and file sizes. Read-only. Run explicitly:
+    /// JITK_MEASURE_DB=/path/x.lbdb cargo test --release storage_measure -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn storage_measure() {
+        let Ok(p) = std::env::var("JITK_MEASURE_DB") else { return };
+        let path = PathBuf::from(&p);
+        let db = Db::open(&path, false, true).unwrap();
+        let one = |q: &str| db.q(q, vec![]).unwrap();
+        let file = |x: &str| std::fs::metadata(x).map(|m| m.len()).unwrap_or(0);
+        let out = json!({
+            "database": p,
+            "file_bytes": {"lbdb": file(&p), "wal": file(&format!("{p}.wal"))},
+            "per_source": one("MATCH (n:JItem) WITH n.sourceKey AS k, count(n) AS c, sum(size(coalesce(n.lexical,''))) AS lex, sum(size(coalesce(n.name,''))) AS nm, sum(CASE WHEN n.startChar IS NOT NULL THEN 1 ELSE 0 END) AS spans RETURN k, c, lex, nm, spans ORDER BY k"),
+            "stored_text": one("MATCH (s:JNative) RETURN s.sourceKey, size(coalesce(s.sourceText,'')) ORDER BY s.sourceKey"),
+        });
+        println!("MEASURE {}", serde_json::to_string(&out).unwrap());
+    }
+
 }

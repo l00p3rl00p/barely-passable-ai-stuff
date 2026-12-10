@@ -1,0 +1,71 @@
+{
+ "check": "review F3 reference-mode storage, same corpus before and after",
+ "corpus": "A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md at pinned commit 619967d6, reference mode, 308 positions",
+ "method": "tests/measure: fresh disposable JITK_HOME, create kp-meas, scan the URL with source_mode reference via stdio; then cargo test storage_measure -- --ignored (read-only Cypher sums)",
+ "before": {
+  "binary_sha256": "1ec0e006e0809afc381613820636a6d12e09088280f7dfec3176fcacde84e391",
+  "file_bytes": {
+   "lbdb": 3055616,
+   "wal": 0
+  },
+  "per_source": [
+   [
+    "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+    308,
+    "76680",
+    "15633",
+    "0"
+   ]
+  ],
+  "stored_text": [
+   [
+    "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+    0
+   ]
+  ]
+ },
+ "after": {
+  "binary_sha256": "6dfdd513fe8ea01a9fa33ce8104684e320d95253561e11327e788888868beb68",
+  "file_bytes": {
+   "lbdb": 2990080,
+   "wal": 0
+  },
+  "per_source": [
+   [
+    "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+    308,
+    "0",
+    "0",
+    "308"
+   ]
+  ],
+  "stored_text": [
+   [
+    "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+    16190
+   ]
+  ]
+ },
+ "summary": {
+  "literal_text_bytes_on_positions": {
+   "before": 92313,
+   "after": 0
+  },
+  "stored_source_text_bytes": {
+   "before": 0,
+   "after": 16190
+  },
+  "total_text_bytes": {
+   "before": 92313,
+   "after": 16190
+  },
+  "lbdb_file_bytes": {
+   "before": 3055616,
+   "after": 2990080
+  },
+  "positions_using_spans": {
+   "before": 0,
+   "after": 308
+  }
+ }
+}

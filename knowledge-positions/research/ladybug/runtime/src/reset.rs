@@ -449,17 +449,19 @@ mod tests {
         let before = counts(&db, None).unwrap();
         assert!(before["records"].as_i64().unwrap() > 0);
         let root = root.canonicalize().unwrap();
+        let read = originals(&db, &keys).unwrap();
         // 1. Injected failure after clear, re-admission and links.
-        let r = crate::admit::rebuild(&db, &root, &keys, &mut |q: Q| { clear(q, &keys)?; Ok(J::Null) }, &mut |_q: Q| Err("injected failure".into()));
+        let r = crate::admit::rebuild(&db, Some(&root), &read, &mut |q: Q| { clear(q, &keys)?; Ok(J::Null) }, &mut |_q: Q| Err("injected failure".into()));
         assert!(r.is_err());
         assert_eq!(counts(&db, None).unwrap(), before, "injected failure must roll back the clear");
-        // 2. An original vanishes after the preflight: the read fails after the clear.
+        // 2. A missing original: every original is read before the transaction, so the reset is
+        //    refused with nothing cleared (no read can fail after the clear any more).
         let gone = vec!["guide.md".to_string(), "tool.py".to_string(), "vanished.py".to_string()];
-        let r = crate::admit::rebuild(&db, &root, &gone, &mut |q: Q| { clear(q, &gone)?; Ok(J::Null) }, &mut |_q: Q| Ok(J::Null));
-        assert!(r.unwrap_err().contains("vanished.py"));
-        assert_eq!(counts(&db, None).unwrap(), before, "a read failure after the clear must roll back");
+        let e = originals(&db, &gone).unwrap_err();
+        assert!(e.message.contains("vanished.py"));
+        assert_eq!(counts(&db, None).unwrap(), before, "a missing original must change nothing");
         // 3. Success path for contrast: same counts after a full rebuild.
-        crate::admit::rebuild(&db, &root, &keys, &mut |q: Q| { clear(q, &keys)?; Ok(J::Null) }, &mut |_q: Q| Ok(J::Null)).unwrap();
+        crate::admit::rebuild(&db, Some(&root), &read, &mut |q: Q| { clear(q, &keys)?; Ok(J::Null) }, &mut |_q: Q| Ok(J::Null)).unwrap();
         assert_eq!(counts(&db, None).unwrap()["records"], before["records"]);
         drop(db);
         let _ = std::fs::remove_dir_all(&dir);
