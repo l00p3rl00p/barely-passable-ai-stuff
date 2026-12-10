@@ -1,0 +1,439 @@
+{
+  "calls": [
+    {
+      "args": {
+        "confirm": true,
+        "name": "kp-unk",
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpsubdljg8/originals"
+      },
+      "expect": "completed",
+      "ms": 114.0,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "authority": "kp-unk",
+            "created": true,
+            "database": "kp-unk.lbdb",
+            "default_changed": false,
+            "name": "kp-unk",
+            "next": "select it with scope.project; admit sources with scan",
+            "request_id": null,
+            "reused_retained_sources": false,
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpsubdljg8/originals"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_create_database",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_create_database_ladybug",
+      "wire_bytes": 565
+    },
+    {
+      "args": {
+        "request_id": "uncertain-scan-1",
+        "scope": {
+          "project": "kp-unk"
+        },
+        "sources": [
+          "guide.md"
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "errors ~ \"unknown_outcome\"",
+          "got": [
+            {
+              "code": "unknown_outcome",
+              "message": "guide.md: unknown_outcome: the native commit was submitted but not acknowledged (injected fault at commit_ack (fault-injection build)); the write may or may not have applied. Nothing is retried automatically: reconcile first (status_ladybug or a read of the target), then repeat the call; a repeat of an applied write is a no-op"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors ~ \"may or may not have applied\"",
+          "got": [
+            {
+              "code": "unknown_outcome",
+              "message": "guide.md: unknown_outcome: the native commit was submitted but not acknowledged (injected fault at commit_ack (fault-injection build)); the write may or may not have applied. Nothing is retried automatically: reconcile first (status_ladybug or a read of the target), then repeat the call; a repeat of an applied write is a no-op"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.recovery.automatic_retry == false",
+          "got": false,
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.sources.0.status == \"unknown\"",
+          "got": "unknown",
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.admitted == 0",
+          "got": 0,
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.completion == false",
+          "got": false,
+          "ok": true
+        }
+      ],
+      "expect": "unknown",
+      "ms": 48.9,
+      "note": "one attempt; the unacknowledged commit is reported as unknown_outcome, with no automatic retry",
+      "result": {
+        "data": {
+          "database": "kp-unk.lbdb",
+          "receipt": {
+            "admitted": 0,
+            "changed": 0,
+            "completion": false,
+            "emitted": 0,
+            "failures": [
+              {
+                "error": "unknown_outcome: the native commit was submitted but not acknowledged (injected fault at commit_ack (fault-injection build)); the write may or may not have applied. Nothing is retried automatically: reconcile first (status_ladybug or a read of the target), then repeat the call; a repeat of an applied write is a no-op",
+                "key": "guide.md",
+                "status": "unknown"
+              }
+            ],
+            "observed_links": 0,
+            "removed": 0,
+            "sources": [
+              {
+                "error": "unknown_outcome: the native commit was submitted but not acknowledged (injected fault at commit_ack (fault-injection build)); the write may or may not have applied. Nothing is retried automatically: reconcile first (status_ladybug or a read of the target), then repeat the call; a repeat of an applied write is a no-op",
+                "key": "guide.md",
+                "status": "unknown"
+              }
+            ],
+            "sources_completed": 0,
+            "unchanged": 0
+          },
+          "recovery": {
+            "automatic_retry": false,
+            "reconcile": "inspect status_ladybug or read the target, then repeat the same call; a repeat of an applied write is a no-op"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "unknown_outcome",
+            "message": "guide.md: unknown_outcome: the native commit was submitted but not acknowledged (injected fault at commit_ack (fault-injection build)); the write may or may not have applied. Nothing is retried automatically: reconcile first (status_ladybug or a read of the target), then repeat the call; a repeat of an applied write is a no-op"
+          }
+        ],
+        "operation": "scan",
+        "operation_id": null,
+        "outcome": "unknown",
+        "scope": {
+          "project": "kp-unk"
+        }
+      },
+      "tool": "scan_ladybug",
+      "wire_bytes": 1667
+    },
+    {
+      "args": {
+        "mode": "summary",
+        "scope": {
+          "project": "kp-unk"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.status.sources == 1",
+          "got": 1,
+          "ok": true
+        },
+        {
+          "assert": "data.status.records.active > 0",
+          "got": 17,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 5.6,
+      "note": "reconcile: the write did land (one source, its positions active)",
+      "result": {
+        "data": {
+          "database": "kp-unk.lbdb",
+          "deterministic_enrichment": {
+            "reason": "automatic touch 1 runs on the hosted owner (shared-service) only",
+            "state": "not_hosted"
+          },
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
+          },
+          "retrieval_metrics": {
+            "basis": "operation counts since this owner process started; feedback is caller-reported, never inferred",
+            "by_operation": {},
+            "caller_reported": {},
+            "feedback_window": 0,
+            "feedback_window_limit": 4096,
+            "reported": 0,
+            "retrieval_operations": 0,
+            "returned": {},
+            "started_at": "2026-12-10T23:25:59Z",
+            "unreported": 0
+          },
+          "status": {
+            "health": "not_audited",
+            "meaning": "service availability and native counts; integrity is a separate audit, source accessibility is not checked",
+            "mode": "summary",
+            "records": {
+              "active": 17,
+              "by_touch": {
+                "0": 17
+              },
+              "total": 17
+            },
+            "relations": 16,
+            "service": "available",
+            "sources": 1,
+            "storage": {
+              "database_bytes": 135168,
+              "wal_bytes": 91025
+            }
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "status",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-unk"
+        }
+      },
+      "tool": "status_ladybug",
+      "wire_bytes": 1587
+    },
+    {
+      "args": {
+        "request_id": "uncertain-scan-1",
+        "scope": {
+          "project": "kp-unk"
+        },
+        "sources": [
+          "guide.md"
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "data.receipt.sources.0.status == \"unchanged\"",
+          "got": "unchanged",
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.admitted == 0",
+          "got": 0,
+          "ok": true
+        },
+        {
+          "assert": "len(errors) == 0",
+          "got": 0,
+          "ok": true
+        }
+      ],
+      "expect": "no_op",
+      "ms": 9.9,
+      "note": "the unknown result was not recorded under its request_id, so the repeat runs and finds the source unchanged: a safe retry",
+      "result": {
+        "data": {
+          "database": "kp-unk.lbdb",
+          "receipt": {
+            "admitted": 0,
+            "changed": 0,
+            "completion": true,
+            "emitted": 0,
+            "failures": [],
+            "observed_links": 0,
+            "removed": 0,
+            "sources": [
+              {
+                "count": 17,
+                "key": "guide.md",
+                "status": "unchanged"
+              }
+            ],
+            "sources_completed": 1,
+            "unchanged": 1
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "scan",
+        "operation_id": null,
+        "outcome": "no_op",
+        "scope": {
+          "project": "kp-unk"
+        }
+      },
+      "tool": "scan_ladybug",
+      "wire_bytes": 454
+    },
+    {
+      "args": {
+        "mode": "summary",
+        "scope": {
+          "project": "kp-unk"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.status.records.total == ${2:data.status.records.total}",
+          "got": 17,
+          "ok": true
+        },
+        {
+          "assert": "data.status.records.active == ${2:data.status.records.active}",
+          "got": 17,
+          "ok": true
+        },
+        {
+          "assert": "data.status.sources == 1",
+          "got": 1,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 2.0,
+      "note": "nothing duplicated by the repeat",
+      "result": {
+        "data": {
+          "database": "kp-unk.lbdb",
+          "deterministic_enrichment": {
+            "reason": "automatic touch 1 runs on the hosted owner (shared-service) only",
+            "state": "not_hosted"
+          },
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
+          },
+          "retrieval_metrics": {
+            "basis": "operation counts since this owner process started; feedback is caller-reported, never inferred",
+            "by_operation": {},
+            "caller_reported": {},
+            "feedback_window": 0,
+            "feedback_window_limit": 4096,
+            "reported": 0,
+            "retrieval_operations": 0,
+            "returned": {},
+            "started_at": "2026-12-10T23:25:59Z",
+            "unreported": 0
+          },
+          "status": {
+            "health": "not_audited",
+            "meaning": "service availability and native counts; integrity is a separate audit, source accessibility is not checked",
+            "mode": "summary",
+            "records": {
+              "active": 17,
+              "by_touch": {
+                "0": 17
+              },
+              "total": 17
+            },
+            "relations": 16,
+            "service": "available",
+            "sources": 1,
+            "storage": {
+              "database_bytes": 135168,
+              "wal_bytes": 91025
+            }
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "status",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-unk"
+        }
+      },
+      "tool": "status_ladybug",
+      "wire_bytes": 1587
+    }
+  ],
+  "client": {
+    "elicitation_capability": true,
+    "owner": "stdio",
+    "protocol_version": "2025-11-25"
+  },
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_deterministic_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "import_okf_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_delete_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "rescan_ladybug",
+    "reset_all_ladybug",
+    "reset_enrichment_ladybug",
+    "reset_knowledge_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "scan_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-uncertain/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)",
+    "fault_injection_binary_sha256": "fdc38fcbac4ca99c4332a9ee91e2ed7b7bc725d80372c0a76fa7ad26ef764fb1",
+    "build": "cargo build --release --features fault-injection"
+  }
+}

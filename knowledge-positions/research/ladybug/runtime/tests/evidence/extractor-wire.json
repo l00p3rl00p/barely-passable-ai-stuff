@@ -3,7 +3,7 @@
     {
       "args": {
         "fs": "mkdir",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwrh1i9_d/ext"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp4akprta7/ext"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -11,7 +11,7 @@
         "data": {
           "fs": {
             "fs": "mkdir",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwrh1i9_d/ext"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp4akprta7/ext"
           }
         },
         "outcome": "completed"
@@ -21,7 +21,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwrh1i9_d/ext/words.dic",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp4akprta7/ext/words.dic",
         "text": "sandpiper\nledger\n"
       },
       "expect": "completed",
@@ -30,7 +30,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwrh1i9_d/ext/words.dic",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp4akprta7/ext/words.dic",
             "text": "sandpiper\nledger\n"
           }
         },
@@ -41,7 +41,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwrh1i9_d/ext/note.custom",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp4akprta7/ext/note.custom",
         "text": "original note under an unknown extension\n"
       },
       "expect": "completed",
@@ -50,7 +50,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwrh1i9_d/ext/note.custom",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp4akprta7/ext/note.custom",
             "text": "original note under an unknown extension\n"
           }
         },
@@ -62,7 +62,7 @@
       "args": {
         "fs": "write",
         "hex": "504b0304140000000000000021005ec6320c2700000027000000080000006d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874504b030414000000000008b1895de4eb107b6901000069010000150000004d4554412d494e462f6d616e69666573742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6d616e69666573743a6d616e696665737420786d6c6e733a6d616e69666573743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6d616e69666573743a312e3022206d616e69666573743a76657273696f6e3d22312e32223e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d222f22206d616e69666573743a6d656469612d747970653d226170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874222f3e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d22636f6e74656e742e786d6c22206d616e69666573743a6d656469612d747970653d22746578742f786d6c222f3e3c2f6d616e69666573743a6d616e69666573743e504b030414000000000008b1895d852be3b048010000480100000b000000636f6e74656e742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6f66666963653a646f63756d656e742d636f6e74656e7420786d6c6e733a6f66666963653d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6f66666963653a312e302220786d6c6e733a746578743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a746578743a312e3022206f66666963653a76657273696f6e3d22312e32223e3c6f66666963653a626f64793e3c6f66666963653a746578743e3c746578743a703e576f6275726e2073616e647069706572206c65646765723c2f746578743a703e3c2f6f66666963653a746578743e3c2f6f66666963653a626f64793e3c2f6f66666963653a646f63756d656e742d636f6e74656e743e504b01021403140000000000000021005ec6320c27000000270000000800000000000000000000008001000000006d696d6574797065504b0102140314000000000008b1895de4eb107b690100006901000015000000000000000000000080014d0000004d4554412d494e462f6d616e69666573742e786d6c504b0102140314000000000008b1895d852be3b048010000480100000b00000000000000000000008001e9010000636f6e74656e742e786d6c504b05060000000003000300b20000005a0300000000",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwrh1i9_d/ext/minutes.odt"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp4akprta7/ext/minutes.odt"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -71,7 +71,7 @@
           "fs": {
             "fs": "write",
             "hex": "504b0304140000000000000021005ec6320c2700000027000000080000006d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874504b030414000000000008b1895de4eb107b6901000069010000150000004d4554412d494e462f6d616e69666573742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6d616e69666573743a6d616e696665737420786d6c6e733a6d616e69666573743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6d616e69666573743a312e3022206d616e69666573743a76657273696f6e3d22312e32223e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d222f22206d616e69666573743a6d656469612d747970653d226170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874222f3e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d22636f6e74656e742e786d6c22206d616e69666573743a6d656469612d747970653d22746578742f786d6c222f3e3c2f6d616e69666573743a6d616e69666573743e504b030414000000000008b1895d852be3b048010000480100000b000000636f6e74656e742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6f66666963653a646f63756d656e742d636f6e74656e7420786d6c6e733a6f66666963653d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6f66666963653a312e302220786d6c6e733a746578743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a746578743a312e3022206f66666963653a76657273696f6e3d22312e32223e3c6f66666963653a626f64793e3c6f66666963653a746578743e3c746578743a703e576f6275726e2073616e647069706572206c65646765723c2f746578743a703e3c2f6f66666963653a746578743e3c2f6f66666963653a626f64793e3c2f6f66666963653a646f63756d656e742d636f6e74656e743e504b01021403140000000000000021005ec6320c27000000270000000800000000000000000000008001000000006d696d6574797065504b0102140314000000000008b1895de4eb107b690100006901000015000000000000000000000080014d0000004d4554412d494e462f6d616e69666573742e786d6c504b0102140314000000000008b1895d852be3b048010000480100000b00000000000000000000008001e9010000636f6e74656e742e786d6c504b05060000000003000300b20000005a0300000000",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwrh1i9_d/ext/minutes.odt"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp4akprta7/ext/minutes.odt"
           }
         },
         "outcome": "completed"
@@ -82,7 +82,7 @@
       "args": {
         "fs": "write",
         "hex": "00010203fffe00",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwrh1i9_d/ext/blob.xyz"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp4akprta7/ext/blob.xyz"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -91,7 +91,7 @@
           "fs": {
             "fs": "write",
             "hex": "00010203fffe00",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwrh1i9_d/ext/blob.xyz"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp4akprta7/ext/blob.xyz"
           }
         },
         "outcome": "completed"
@@ -102,10 +102,10 @@
       "args": {
         "confirm": true,
         "name": "kp-ext",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwrh1i9_d/ext"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp4akprta7/ext"
       },
       "expect": "completed",
-      "ms": 110.1,
+      "ms": 107.3,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -118,7 +118,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpwrh1i9_d/ext"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp4akprta7/ext"
           }
         },
         "destination": "ladybug",
@@ -157,21 +157,25 @@
             {
               "count": 2,
               "key": "blob.xyz",
+              "removed": 0,
               "status": "admitted"
             },
             {
               "count": 13,
               "key": "minutes.odt",
+              "removed": 0,
               "status": "admitted"
             },
             {
               "count": 2,
               "key": "note.custom",
+              "removed": 0,
               "status": "admitted"
             },
             {
               "count": 2,
               "key": "words.dic",
+              "removed": 0,
               "status": "admitted"
             }
           ],
@@ -183,21 +187,25 @@
             {
               "count": 2,
               "key": "blob.xyz",
+              "removed": 0,
               "status": "admitted"
             },
             {
               "count": 13,
               "key": "minutes.odt",
+              "removed": 0,
               "status": "admitted"
             },
             {
               "count": 2,
               "key": "note.custom",
+              "removed": 0,
               "status": "admitted"
             },
             {
               "count": 2,
               "key": "words.dic",
+              "removed": 0,
               "status": "admitted"
             }
           ],
@@ -209,21 +217,25 @@
             {
               "count": 2,
               "key": "blob.xyz",
+              "removed": 0,
               "status": "admitted"
             },
             {
               "count": 13,
               "key": "minutes.odt",
+              "removed": 0,
               "status": "admitted"
             },
             {
               "count": 2,
               "key": "note.custom",
+              "removed": 0,
               "status": "admitted"
             },
             {
               "count": 2,
               "key": "words.dic",
+              "removed": 0,
               "status": "admitted"
             }
           ],
@@ -252,21 +264,25 @@
               {
                 "count": 2,
                 "key": "blob.xyz",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 13,
                 "key": "minutes.odt",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 2,
                 "key": "note.custom",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 2,
                 "key": "words.dic",
+                "removed": 0,
                 "status": "admitted"
               }
             ],
@@ -284,7 +300,7 @@
         }
       },
       "tool": "scan_ladybug",
-      "wire_bytes": 786
+      "wire_bytes": 834
     },
     {
       "args": {
@@ -1440,8 +1456,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "f601b0ef7e6666be4a7d6d3afef2fc74",
-            "observed_at": "2026-12-10T08:40:37Z",
+            "event_id": "6bb1f1587aeba75eff00b77b688868c8",
+            "observed_at": "2026-12-10T23:25:00Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1952,7 +1968,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.2,
+      "ms": 6.3,
       "note": "the content.xml paragraph text is in the recorded native observation, verified against its digest",
       "result": {
         "data": {
@@ -2448,8 +2464,8 @@
           },
           "retrieval_receipt": {
             "classification": "native_observation",
-            "event_id": "9bebc1c12d8139499834daf493c74315",
-            "observed_at": "2026-12-10T08:40:37Z",
+            "event_id": "e3158a67fbd696c10721611dd71e8a6c",
+            "observed_at": "2026-12-10T23:25:00Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "use": "Compare the recorded position with the original through resolve_ladybug.",
@@ -2520,7 +2536,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 30.0,
+      "ms": 30.2,
       "note": "lexical hit = a text position exists (the old extractor recorded these as opaque, no text); partial: lexical coverage notes reference-only sources",
       "result": {
         "data": {
@@ -2601,8 +2617,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "59657ff3774613632630d13d37b36334",
-            "observed_at": "2026-12-10T08:40:37Z",
+            "event_id": "e8a2c53d00788af15bc55726255ffaf6",
+            "observed_at": "2026-12-10T23:25:00Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2670,7 +2686,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 5.3,
+      "ms": 5.4,
       "note": "lexical hit = a text position exists (the old extractor recorded these as opaque, no text); partial: lexical coverage notes reference-only sources",
       "result": {
         "data": {
@@ -2751,8 +2767,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "190bae8b5c5bfb5976e94f28e7d46598",
-            "observed_at": "2026-12-10T08:40:37Z",
+            "event_id": "7d31e0db3a38a0cd45b0379d32afcff1",
+            "observed_at": "2026-12-10T23:25:00Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2962,8 +2978,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "26b6da509d991812734eb1d54109def8",
-            "observed_at": "2026-12-10T08:40:37Z",
+            "event_id": "355e6190d2287730ad7e3436b5b9a321",
+            "observed_at": "2026-12-10T23:25:00Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -3024,8 +3040,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
-    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-extractor/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

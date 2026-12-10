@@ -13,6 +13,10 @@
       "result": "ok"
     },
     {
+      "name": "admit::tests::reference_observation_digest",
+      "result": "ignored"
+    },
+    {
       "name": "admit::tests::storage_measure",
       "result": "ignored"
     },
@@ -43,6 +47,10 @@
     {
       "name": "export::tests::export_import_byte_round_trip",
       "result": "ok"
+    },
+    {
+      "name": "fault_wire::fault_wire",
+      "result": "ignored"
     },
     {
       "name": "graph::tests::networkx_parity",
@@ -173,11 +181,11 @@
       "result": "ok"
     }
   ],
-  "summary": "test result: ok. 41 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 5.67s",
+  "summary": "test result: ok. 41 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 5.59s",
   "exit_code": 0,
   "provenance": {
-    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
-    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
     "command": "cargo test --release -- --test-threads=1 (JITK_ADMIT_TEST_DIR set, model env from caller)"
   }
 }

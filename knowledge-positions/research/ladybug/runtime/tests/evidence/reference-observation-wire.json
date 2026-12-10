@@ -1,0 +1,4520 @@
+{
+  "calls": [
+    {
+      "args": {
+        "confirm": true,
+        "name": "kp-robs",
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpa816lbql/originals"
+      },
+      "expect": "completed",
+      "ms": 111.8,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "authority": "kp-robs",
+            "created": true,
+            "database": "kp-robs.lbdb",
+            "default_changed": false,
+            "name": "kp-robs",
+            "next": "select it with scope.project; admit sources with scan",
+            "request_id": null,
+            "reused_retained_sources": false,
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpa816lbql/originals"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_create_database",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_create_database_ladybug",
+      "wire_bytes": 568
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-robs"
+        },
+        "source_mode": "reference",
+        "sources": [
+          "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "data.receipt.sources.0.mode == \"reference\"",
+          "got": "reference",
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.sources.0.status == \"admitted\"",
+          "got": "admitted",
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 205.1,
+      "result": {
+        "data": {
+          "database": "kp-robs.lbdb",
+          "receipt": {
+            "admitted": 308,
+            "changed": 1,
+            "completion": true,
+            "deterministic_enrichment": {
+              "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope",
+              "state": "not_scheduled"
+            },
+            "emitted": 1,
+            "failures": [],
+            "limitations": [
+              "remote cross-document URL links are not materialized"
+            ],
+            "observed_links": 0,
+            "removed": 0,
+            "sources": [
+              {
+                "count": 308,
+                "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "mode": "reference",
+                "removed": 0,
+                "status": "admitted",
+                "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
+              }
+            ],
+            "sources_completed": 1,
+            "unchanged": 0
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "scan",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-robs"
+        }
+      },
+      "tool": "scan_ladybug",
+      "wire_bytes": 1029
+    },
+    {
+      "args": {
+        "method": "structural",
+        "options": {
+          "limit": 1
+        },
+        "query": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+        "scope": {
+          "project": "kp-robs"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "len(data.results) == 1",
+          "got": 1,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 9.0,
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "structural": 2
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:dd5fb4f12acd9d80aca5d0a4336a7b587ced108d5793b408673828196ffcd7b6"
+                ],
+                "methods": [
+                  "structural"
+                ],
+                "source": {
+                  "authority": "kp-robs",
+                  "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                  "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": true,
+            "limitations": []
+          },
+          "database": "kp-robs.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "repeat the identical search with options.cursor = next_cursor",
+            "has_more": true,
+            "limit": 1,
+            "matching": null,
+            "matching_basis": "enumerated in native order through this page; more exist (the total is known on the last page)",
+            "next_cursor": "e1.1.8d11ce306a906142310ec9b805e62c91",
+            "offset": 0,
+            "returned": 1
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:dd5fb4f12acd9d80aca5d0a4336a7b587ced108d5793b408673828196ffcd7b6",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  16200
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-robs",
+                "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "e0d495250facb65cb3a0dd02365f83e3",
+            "observed_at": "2026-12-10T23:25:18Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-robs"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 2373
+    },
+    {
+      "args": {
+        "id": "ukc:v1:dd5fb4f12acd9d80aca5d0a4336a7b587ced108d5793b408673828196ffcd7b6",
+        "scope": {
+          "project": "kp-robs"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.verification.storage == \"native-typed-v1\"",
+          "got": "native-typed-v1",
+          "ok": true
+        },
+        {
+          "assert": "data.verification.matches_recorded == true",
+          "got": true,
+          "ok": true
+        },
+        {
+          "assert": "data.verification.original_read == false",
+          "got": false,
+          "ok": true
+        },
+        {
+          "assert": "data.coverage.complete == true",
+          "got": true,
+          "ok": true
+        },
+        {
+          "assert": "len(data.observation.payload) > 0",
+          "got": 307,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 16.4,
+      "note": "served from the stored observation, not re-derived from the original",
+      "result": {
+        "data": {
+          "coverage": {
+            "complete": true,
+            "limitations": []
+          },
+          "database": "kp-robs.lbdb",
+          "observation": {
+            "completion": "complete",
+            "diagnostic": null,
+            "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
+            "payload": [
+              {
+                "kind": "markdown",
+                "ordinal": 0,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Heading": {
+                        "attrs": [],
+                        "classes": [],
+                        "id": null,
+                        "level": "H1"
+                      }
+                    }
+                  },
+                  "range": [
+                    0,
+                    83
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 1,
+                "payload": {
+                  "event": {
+                    "Text": "A2A working note — Paper II temporal computation and future SDF implementation"
+                  },
+                  "range": [
+                    2,
+                    82
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 2,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "Heading": "H1"
+                    }
+                  },
+                  "range": [
+                    0,
+                    83
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 3,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    84,
+                    640
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 4,
+                "payload": {
+                  "event": {
+                    "Start": "Strong"
+                  },
+                  "range": [
+                    84,
+                    93
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 5,
+                "payload": {
+                  "event": {
+                    "Text": "Date:"
+                  },
+                  "range": [
+                    86,
+                    91
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 6,
+                "payload": {
+                  "event": {
+                    "End": "Strong"
+                  },
+                  "range": [
+                    84,
+                    93
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 7,
+                "payload": {
+                  "event": {
+                    "Text": " 2026-12-03"
+                  },
+                  "range": [
+                    93,
+                    104
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 8,
+                "payload": {
+                  "event": "HardBreak",
+                  "range": [
+                    104,
+                    107
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 9,
+                "payload": {
+                  "event": {
+                    "Start": "Strong"
+                  },
+                  "range": [
+                    107,
+                    118
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 10,
+                "payload": {
+                  "event": {
+                    "Text": "Status:"
+                  },
+                  "range": [
+                    109,
+                    116
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 11,
+                "payload": {
+                  "event": {
+                    "End": "Strong"
+                  },
+                  "range": [
+                    107,
+                    118
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 12,
+                "payload": {
+                  "event": {
+                    "Text": " Agent-to-agent design and execution proposal; not settled SDF requirements, not a release change."
+                  },
+                  "range": [
+                    118,
+                    216
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 13,
+                "payload": {
+                  "event": "HardBreak",
+                  "range": [
+                    216,
+                    219
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 14,
+                "payload": {
+                  "event": {
+                    "Start": "Strong"
+                  },
+                  "range": [
+                    219,
+                    240
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 15,
+                "payload": {
+                  "event": {
+                    "Text": "Intended readers:"
+                  },
+                  "range": [
+                    221,
+                    238
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 16,
+                "payload": {
+                  "event": {
+                    "End": "Strong"
+                  },
+                  "range": [
+                    219,
+                    240
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 17,
+                "payload": {
+                  "event": {
+                    "Text": " Intelligences developing JITK Paper II and its experimental implementation."
+                  },
+                  "range": [
+                    240,
+                    316
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 18,
+                "payload": {
+                  "event": "HardBreak",
+                  "range": [
+                    316,
+                    319
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 19,
+                "payload": {
+                  "event": {
+                    "Start": "Strong"
+                  },
+                  "range": [
+                    319,
+                    333
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 20,
+                "payload": {
+                  "event": {
+                    "Text": "Authority:"
+                  },
+                  "range": [
+                    321,
+                    331
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 21,
+                "payload": {
+                  "event": {
+                    "End": "Strong"
+                  },
+                  "range": [
+                    319,
+                    333
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 22,
+                "payload": {
+                  "event": {
+                    "Text": " The author directs the investigation. "
+                  },
+                  "range": [
+                    333,
+                    372
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 23,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Link": {
+                        "dest_url": "paper-2.md",
+                        "id": "",
+                        "link_type": "Inline",
+                        "title": ""
+                      }
+                    }
+                  },
+                  "range": [
+                    372,
+                    394
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 24,
+                "payload": {
+                  "event": {
+                    "Text": "Paper II"
+                  },
+                  "range": [
+                    373,
+                    381
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 25,
+                "payload": {
+                  "event": {
+                    "End": "Link"
+                  },
+                  "range": [
+                    372,
+                    394
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 26,
+                "payload": {
+                  "event": {
+                    "Text": " is the current research manuscript; the "
+                  },
+                  "range": [
+                    394,
+                    435
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 27,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Link": {
+                        "dest_url": "../SDF/README.md",
+                        "id": "",
+                        "link_type": "Inline",
+                        "title": ""
+                      }
+                    }
+                  },
+                  "range": [
+                    435,
+                    458
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 28,
+                "payload": {
+                  "event": {
+                    "Text": "SDF"
+                  },
+                  "range": [
+                    436,
+                    439
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 29,
+                "payload": {
+                  "event": {
+                    "End": "Link"
+                  },
+                  "range": [
+                    435,
+                    458
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 30,
+                "payload": {
+                  "event": {
+                    "Text": " and its referenced contracts remain the normative implementation authority. This note is a proposal, not a replacement for either. Read the actual latest versions before executing."
+                  },
+                  "range": [
+                    458,
+                    639
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 31,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    84,
+                    640
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 32,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Heading": {
+                        "attrs": [],
+                        "classes": [],
+                        "id": null,
+                        "level": "H2"
+                      }
+                    }
+                  },
+                  "range": [
+                    641,
+                    682
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 33,
+                "payload": {
+                  "event": {
+                    "Text": "1. The practical problem that emerged"
+                  },
+                  "range": [
+                    644,
+                    681
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 34,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "Heading": "H2"
+                    }
+                  },
+                  "range": [
+                    641,
+                    682
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 35,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    683,
+                    1086
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 36,
+                "payload": {
+                  "event": {
+                    "Text": "Two independent conversations contributed to Paper II: one investigated mathematical composition over existing Knowledge Positions (KPs), and the other investigated temporal graphs, graph differencing and lineage/main-path analysis. The combined insight is not simply that it is possible to reconstruct the history of an idea. It is that knowing how the idea evolved may enable better present-day work."
+                  },
+                  "range": [
+                    683,
+                    1085
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 37,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    683,
+                    1086
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 38,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    1087,
+                    1367
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 39,
+                "payload": {
+                  "event": {
+                    "Text": "Consider a mission-alignment review. An intelligence can compare an application's current code with its current mission and roadmap, but it may incorrectly classify an older implementation as a mistake without knowing what the operative requirement was when the code was written."
+                  },
+                  "range": [
+                    1087,
+                    1366
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 40,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    1087,
+                    1367
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 41,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    1368,
+                    1476
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 42,
+                "payload": {
+                  "event": {
+                    "Start": "Strong"
+                  },
+                  "range": [
+                    1368,
+                    1475
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 43,
+                "payload": {
+                  "event": {
+                    "Text": "Was the application always off mission, or did the mission evolve after the implementation was written?"
+                  },
+                  "range": [
+                    1370,
+                    1473
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 44,
+                "payload": {
+                  "event": {
+                    "End": "Strong"
+                  },
+                  "range": [
+                    1368,
+                    1475
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 45,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    1368,
+                    1476
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 46,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    1477,
+                    1861
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 47,
+                "payload": {
+                  "event": {
+                    "Text": "An LLM could investigate this by reading original versioned evidence. A graph can assist by locating relationships, changes, candidate paths and earlier decisions without asking the LLM to reconstruct every history from scratch. It should make evidence and alternatives available; it must not decide author intent, automatically enforce a mission, or manufacture causal explanations."
+                  },
+                  "range": [
+                    1477,
+                    1860
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 48,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    1477,
+                    1861
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 49,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    1862,
+                    2505
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 50,
+                "payload": {
+                  "event": {
+                    "Text": "There is another transfer from the mathematical experiments: content that is redundant for factual retrieval may be material to temporal analysis. An identical proposition in two versions can represent persistence, independent reuse, rediscovery or a repeated quotation. Only observed intervening states and evidence justify classifying its history. Retain distinct occurrence, source version, span and relationship data even if a temporary factual-answer view groups the identical text. The earlier AST query echoes, which were noise when answering a source-code question, may be evidence in a subsequent investigation of retrieval failures."
+                  },
+                  "range": [
+                    1862,
+                    2504
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 51,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    1862,
+                    2505
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 52,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Heading": {
+                        "attrs": [],
+                        "classes": [],
+                        "id": null,
+                        "level": "H2"
+                      }
+                    }
+                  },
+                  "range": [
+                    2506,
+                    2556
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 53,
+                "payload": {
+                  "event": {
+                    "Text": "2. Architectural decision to investigate first"
+                  },
+                  "range": [
+                    2509,
+                    2555
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 54,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "Heading": "H2"
+                    }
+                  },
+                  "range": [
+                    2506,
+                    2556
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 55,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    2557,
+                    2809
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 56,
+                "payload": {
+                  "event": {
+                    "Text": "Treat temporal computation as an optional "
+                  },
+                  "range": [
+                    2557,
+                    2599
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 57,
+                "payload": {
+                  "event": {
+                    "Start": "Strong"
+                  },
+                  "range": [
+                    2599,
+                    2669
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 58,
+                "payload": {
+                  "event": {
+                    "Text": "read-time capability over existing descriptions and source history"
+                  },
+                  "range": [
+                    2601,
+                    2667
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 59,
+                "payload": {
+                  "event": {
+                    "End": "Strong"
+                  },
+                  "range": [
+                    2599,
+                    2669
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 60,
+                "payload": {
+                  "event": {
+                    "Text": ", not a new universal storage type, event capture service, ingestion stage, permanent historical graph, compulsory time index or new touch."
+                  },
+                  "range": [
+                    2669,
+                    2808
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 61,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    2557,
+                    2809
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 62,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    2810,
+                    2837
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 63,
+                "payload": {
+                  "event": {
+                    "Text": "Use the current contracts:"
+                  },
+                  "range": [
+                    2810,
+                    2836
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 64,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    2810,
+                    2837
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 65,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "List": null
+                    }
+                  },
+                  "range": [
+                    2837,
+                    3731
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 66,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    2837,
+                    2999
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 67,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Link": {
+                        "dest_url": "../contracts/common-record.md",
+                        "id": "",
+                        "link_type": "Inline",
+                        "title": ""
+                      }
+                    }
+                  },
+                  "range": [
+                    2839,
+                    2885
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 68,
+                "payload": {
+                  "event": {
+                    "Text": "Common record"
+                  },
+                  "range": [
+                    2840,
+                    2853
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 69,
+                "payload": {
+                  "event": {
+                    "End": "Link"
+                  },
+                  "range": [
+                    2839,
+                    2885
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 70,
+                "payload": {
+                  "event": {
+                    "Text": ": one canonical knowledge identity, actual observed coordinates, values, native metadata and qualified relations."
+                  },
+                  "range": [
+                    2885,
+                    2998
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 71,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    2837,
+                    2999
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 72,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    2999,
+                    3214
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 73,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Link": {
+                        "dest_url": "../core/lifecycle.md",
+                        "id": "",
+                        "link_type": "Inline",
+                        "title": ""
+                      }
+                    }
+                  },
+                  "range": [
+                    3001,
+                    3034
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 74,
+                "payload": {
+                  "event": {
+                    "Text": "Lifecycle"
+                  },
+                  "range": [
+                    3002,
+                    3011
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 75,
+                "payload": {
+                  "event": {
+                    "End": "Link"
+                  },
+                  "range": [
+                    3001,
+                    3034
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 76,
+                "payload": {
+                  "event": {
+                    "Text": ": Touch 0 provides immediate access; Touch 1 may add useful deterministic derived access; reads and computations consume no touches. Touch 2/3 remain optional by-products of work."
+                  },
+                  "range": [
+                    3034,
+                    3213
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 77,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    2999,
+                    3214
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 78,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    3214,
+                    3361
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 79,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Link": {
+                        "dest_url": "../contracts/native-ingestion.md",
+                        "id": "",
+                        "link_type": "Inline",
+                        "title": ""
+                      }
+                    }
+                  },
+                  "range": [
+                    3216,
+                    3268
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 80,
+                "payload": {
+                  "event": {
+                    "Text": "Native ingestion"
+                  },
+                  "range": [
+                    3217,
+                    3233
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 81,
+                "payload": {
+                  "event": {
+                    "End": "Link"
+                  },
+                  "range": [
+                    3216,
+                    3268
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 82,
+                "payload": {
+                  "event": {
+                    "Text": ": preserve observed source-native structure. Do not force parsers to infer temporal meaning."
+                  },
+                  "range": [
+                    3268,
+                    3360
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 83,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    3214,
+                    3361
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 84,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    3361,
+                    3551
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 85,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Link": {
+                        "dest_url": "../contracts/mcp-operations.md",
+                        "id": "",
+                        "link_type": "Inline",
+                        "title": ""
+                      }
+                    }
+                  },
+                  "range": [
+                    3363,
+                    3411
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 86,
+                "payload": {
+                  "event": {
+                    "Text": "MCP operations"
+                  },
+                  "range": [
+                    3364,
+                    3378
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 87,
+                "payload": {
+                  "event": {
+                    "End": "Link"
+                  },
+                  "range": [
+                    3363,
+                    3411
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 88,
+                "payload": {
+                  "event": {
+                    "Text": ": application consumers may select and compose native capabilities. Keep one capability discovery/interface rather than a tool per formula."
+                  },
+                  "range": [
+                    3411,
+                    3550
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 89,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    3361,
+                    3551
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 90,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    3551,
+                    3731
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 91,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Link": {
+                        "dest_url": "../methods/retrieval.md",
+                        "id": "",
+                        "link_type": "Inline",
+                        "title": ""
+                      }
+                    }
+                  },
+                  "range": [
+                    3553,
+                    3589
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 92,
+                "payload": {
+                  "event": {
+                    "Text": "Retrieval"
+                  },
+                  "range": [
+                    3554,
+                    3563
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 93,
+                "payload": {
+                  "event": {
+                    "End": "Link"
+                  },
+                  "range": [
+                    3553,
+                    3589
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 94,
+                "payload": {
+                  "event": {
+                    "Text": " and "
+                  },
+                  "range": [
+                    3589,
+                    3594
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 95,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Link": {
+                        "dest_url": "../methods/proximity.md",
+                        "id": "",
+                        "link_type": "Inline",
+                        "title": ""
+                      }
+                    }
+                  },
+                  "range": [
+                    3594,
+                    3630
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 96,
+                "payload": {
+                  "event": {
+                    "Text": "proximity"
+                  },
+                  "range": [
+                    3595,
+                    3604
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 97,
+                "payload": {
+                  "event": {
+                    "End": "Link"
+                  },
+                  "range": [
+                    3594,
+                    3630
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 98,
+                "payload": {
+                  "event": {
+                    "Text": ": methods are independent and compatible profiles are declared; scores are leads rather than facts."
+                  },
+                  "range": [
+                    3630,
+                    3729
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 99,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    3551,
+                    3731
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 100,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "List": false
+                    }
+                  },
+                  "range": [
+                    2837,
+                    3731
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 101,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    3731,
+                    4231
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 102,
+                "payload": {
+                  "event": {
+                    "Text": "Use actual source/version identifiers, commit parent relationships, timestamps with known meaning, and already observed or accepted evidence-backed relations. A Git commit hash is a version identifier; a commit date is not automatically the time an idea became valid. A Git ancestry edge is not automatically proof of conceptual influence. Distinguish version/ancestry order, observed-at time, and stated effective time where available. Missing time or validity is unknown, not an invented interval."
+                  },
+                  "range": [
+                    3731,
+                    4230
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 103,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    3731,
+                    4231
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 104,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    4232,
+                    4544
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 105,
+                "payload": {
+                  "event": {
+                    "Text": "Construct ephemeral comparable working sets from those inputs. A consumer may ask for a selected state, differences, a lineage path, recurrence, neighboring branches or an evidence-backed outline. It may also compute these locally by itself, without an MCP tool or an LLM. There is no mandatory operation order."
+                  },
+                  "range": [
+                    4232,
+                    4543
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 106,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    4232,
+                    4544
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 107,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    4545,
+                    5007
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 108,
+                "payload": {
+                  "event": {
+                    "Start": "Strong"
+                  },
+                  "range": [
+                    4545,
+                    4569
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 109,
+                "payload": {
+                  "event": {
+                    "Text": "Where the math runs:"
+                  },
+                  "range": [
+                    4547,
+                    4567
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 110,
+                "payload": {
+                  "event": {
+                    "End": "Strong"
+                  },
+                  "range": [
+                    4545,
+                    4569
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 111,
+                "payload": {
+                  "event": {
+                    "Text": " native graph/SQL/vector functions when the store supports them, otherwise a small deterministic application-side computation over authorized structured inputs. No dependence on Ladybug-specific schemas or Python for the specification. The native reader/emitter/writer should only change if a verified requirement cannot be satisfied by existing source evidence and capabilities. Evaluate that gap instead of inventing fields in advance."
+                  },
+                  "range": [
+                    4569,
+                    5006
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 112,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    4545,
+                    5007
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 113,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Heading": {
+                        "attrs": [],
+                        "classes": [],
+                        "id": null,
+                        "level": "H2"
+                      }
+                    }
+                  },
+                  "range": [
+                    5008,
+                    5077
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 114,
+                "payload": {
+                  "event": {
+                    "Text": "3. Proposed portable computation contract (research, not new API)"
+                  },
+                  "range": [
+                    5011,
+                    5076
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 115,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "Heading": "H2"
+                    }
+                  },
+                  "range": [
+                    5008,
+                    5077
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 116,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    5078,
+                    5371
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 117,
+                "payload": {
+                  "event": {
+                    "Text": "Reuse the existing native/caller-side working-set seam. A research implementation can be a small pure component taking structured input and returning a structured result. No new public MCP tools are proposed. A future SDF capability may describe these operations if testing establishes value."
+                  },
+                  "range": [
+                    5078,
+                    5370
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 118,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    5078,
+                    5371
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 119,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    5372,
+                    5880
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 120,
+                "payload": {
+                  "event": {
+                    "Start": "Strong"
+                  },
+                  "range": [
+                    5372,
+                    5383
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 121,
+                "payload": {
+                  "event": {
+                    "Text": "Inputs:"
+                  },
+                  "range": [
+                    5374,
+                    5381
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 122,
+                "payload": {
+                  "event": {
+                    "End": "Strong"
+                  },
+                  "range": [
+                    5372,
+                    5383
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 123,
+                "payload": {
+                  "event": {
+                    "Text": " explicitly selected authorized scope(s), canonical KP IDs and source/version/span/evidence receipts, available observed or accepted relations with provenance, optional state/branch selectors and timestamp constraints, method/parameters, maximum work/results, known coverage. For a cross-version comparison the source-to-source identity correspondence must be evidence-backed or explicitly unresolved; do not merge KPs from different versions or domains. Use distinct native-authority identities."
+                  },
+                  "range": [
+                    5383,
+                    5879
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 124,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    5372,
+                    5880
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 125,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    5881,
+                    5919
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 126,
+                "payload": {
+                  "event": {
+                    "Start": "Strong"
+                  },
+                  "range": [
+                    5881,
+                    5918
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 127,
+                "payload": {
+                  "event": {
+                    "Text": "Independent available operations:"
+                  },
+                  "range": [
+                    5883,
+                    5916
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 128,
+                "payload": {
+                  "event": {
+                    "End": "Strong"
+                  },
+                  "range": [
+                    5881,
+                    5918
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 129,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    5881,
+                    5919
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 130,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Table": [
+                        "None",
+                        "None"
+                      ]
+                    }
+                  },
+                  "range": [
+                    5920,
+                    6771
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 131,
+                "payload": {
+                  "event": {
+                    "Start": "TableHead"
+                  },
+                  "range": [
+                    5920,
+                    5945
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 132,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    5921,
+                    5934
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 133,
+                "payload": {
+                  "event": {
+                    "Text": "Computation"
+                  },
+                  "range": [
+                    5922,
+                    5933
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 134,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    5921,
+                    5934
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 135,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    5935,
+                    5943
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 136,
+                "payload": {
+                  "event": {
+                    "Text": "Result"
+                  },
+                  "range": [
+                    5936,
+                    5942
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 137,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    5935,
+                    5943
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 138,
+                "payload": {
+                  "event": {
+                    "End": "TableHead"
+                  },
+                  "range": [
+                    5920,
+                    5945
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 139,
+                "payload": {
+                  "event": {
+                    "Start": "TableRow"
+                  },
+                  "range": [
+                    5955,
+                    6072
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 140,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    5956,
+                    5973
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 141,
+                "payload": {
+                  "event": {
+                    "Text": "State selection"
+                  },
+                  "range": [
+                    5957,
+                    5972
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 142,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    5956,
+                    5973
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 143,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    5974,
+                    6070
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 144,
+                "payload": {
+                  "event": {
+                    "Text": "KPs and relations observed for an authorized selected version or bounded effective-time state."
+                  },
+                  "range": [
+                    5975,
+                    6069
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 145,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    5974,
+                    6070
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 146,
+                "payload": {
+                  "event": {
+                    "End": "TableRow"
+                  },
+                  "range": [
+                    5955,
+                    6072
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 147,
+                "payload": {
+                  "event": {
+                    "Start": "TableRow"
+                  },
+                  "range": [
+                    6072,
+                    6186
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 148,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    6073,
+                    6097
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 149,
+                "payload": {
+                  "event": {
+                    "Text": "State/graph difference"
+                  },
+                  "range": [
+                    6074,
+                    6096
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 150,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    6073,
+                    6097
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 151,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    6098,
+                    6184
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 152,
+                "payload": {
+                  "event": {
+                    "Text": "Added, removed, retained, changed and unknown coverage, with evidence on both sides."
+                  },
+                  "range": [
+                    6099,
+                    6183
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 153,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    6098,
+                    6184
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 154,
+                "payload": {
+                  "event": {
+                    "End": "TableRow"
+                  },
+                  "range": [
+                    6072,
+                    6186
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 155,
+                "payload": {
+                  "event": {
+                    "Start": "TableRow"
+                  },
+                  "range": [
+                    6186,
+                    6329
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 156,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    6187,
+                    6224
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 157,
+                "payload": {
+                  "event": {
+                    "Text": "Recurrence/candidate correspondence"
+                  },
+                  "range": [
+                    6188,
+                    6223
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 158,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    6187,
+                    6224
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 159,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    6225,
+                    6327
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 160,
+                "payload": {
+                  "event": {
+                    "Text": "Return of a prior representation, or provisional similarity/mapping with intervening-state coverage."
+                  },
+                  "range": [
+                    6226,
+                    6326
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 161,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    6225,
+                    6327
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 162,
+                "payload": {
+                  "event": {
+                    "End": "TableRow"
+                  },
+                  "range": [
+                    6186,
+                    6329
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 163,
+                "payload": {
+                  "event": {
+                    "Start": "TableRow"
+                  },
+                  "range": [
+                    6329,
+                    6462
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 164,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    6330,
+                    6349
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 165,
+                "payload": {
+                  "event": {
+                    "Text": "Lineage/traversal"
+                  },
+                  "range": [
+                    6331,
+                    6348
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 166,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    6330,
+                    6349
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 167,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    6350,
+                    6460
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 168,
+                "payload": {
+                  "event": {
+                    "Text": "Verified ancestral and descendant paths; branch points and unresolved links; native path semantics declared."
+                  },
+                  "range": [
+                    6351,
+                    6459
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 169,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    6350,
+                    6460
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 170,
+                "payload": {
+                  "event": {
+                    "End": "TableRow"
+                  },
+                  "range": [
+                    6329,
+                    6462
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 171,
+                "payload": {
+                  "event": {
+                    "Start": "TableRow"
+                  },
+                  "range": [
+                    6462,
+                    6611
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 172,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    6463,
+                    6483
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 173,
+                "payload": {
+                  "event": {
+                    "Text": "Main-path analysis"
+                  },
+                  "range": [
+                    6464,
+                    6482
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 174,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    6463,
+                    6483
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 175,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    6484,
+                    6609
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 176,
+                "payload": {
+                  "event": {
+                    "Text": "Candidate high-weight paths over an evidence-backed DAG, with alternate branches; only valid on suitable graph projections."
+                  },
+                  "range": [
+                    6485,
+                    6608
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 177,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    6484,
+                    6609
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 178,
+                "payload": {
+                  "event": {
+                    "End": "TableRow"
+                  },
+                  "range": [
+                    6462,
+                    6611
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 179,
+                "payload": {
+                  "event": {
+                    "Start": "TableRow"
+                  },
+                  "range": [
+                    6611,
+                    6771
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 180,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    6612,
+                    6644
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 181,
+                "payload": {
+                  "event": {
+                    "Text": "Cross-state mission comparison"
+                  },
+                  "range": [
+                    6613,
+                    6643
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 182,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    6612,
+                    6644
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 183,
+                "payload": {
+                  "event": {
+                    "Start": "TableCell"
+                  },
+                  "range": [
+                    6645,
+                    6769
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 184,
+                "payload": {
+                  "event": {
+                    "Text": "Evidence-backed candidate associations between versions of requirements/decisions, implementation and acceptance evidence."
+                  },
+                  "range": [
+                    6646,
+                    6768
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 185,
+                "payload": {
+                  "event": {
+                    "End": "TableCell"
+                  },
+                  "range": [
+                    6645,
+                    6769
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 186,
+                "payload": {
+                  "event": {
+                    "End": "TableRow"
+                  },
+                  "range": [
+                    6611,
+                    6771
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 187,
+                "payload": {
+                  "event": {
+                    "End": "Table"
+                  },
+                  "range": [
+                    5920,
+                    6771
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 188,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    6772,
+                    7248
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 189,
+                "payload": {
+                  "event": {
+                    "Start": "Strong"
+                  },
+                  "range": [
+                    6772,
+                    6784
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 190,
+                "payload": {
+                  "event": {
+                    "Text": "Outputs:"
+                  },
+                  "range": [
+                    6774,
+                    6782
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 191,
+                "payload": {
+                  "event": {
+                    "End": "Strong"
+                  },
+                  "range": [
+                    6772,
+                    6784
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 192,
+                "payload": {
+                  "event": {
+                    "Text": " typed state and relationship references, original IDs and version/span routes, raw differences and computed path/score measures, operation configuration, evidence qualification, coverage/unknowns, missing/unsupported operations, and bounded continuation where applicable. No calculated association becomes an observed relationship or accepted enrichment by default. Preserve all original occurrences. No obligatory persistence; rederive from sources when useful."
+                  },
+                  "range": [
+                    6784,
+                    7247
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 193,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    6772,
+                    7248
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 194,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    7249,
+                    7722
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 195,
+                "payload": {
+                  "event": {
+                    "Text": "The meaningful output for a mission investigation is a compact explanation scaffold: mission states, implementation states, relevant tests and decisions, mismatches and their evidence, chronology/lineage, and explicitly unresolved history. An intelligence can reason across it and choose its next inquiry. A deterministic graph output can establish recorded data and relationships, not the complete semantics of a mission statement, product intent or historical causality."
+                  },
+                  "range": [
+                    7249,
+                    7721
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 196,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    7249,
+                    7722
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 197,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Heading": {
+                        "attrs": [],
+                        "classes": [],
+                        "id": null,
+                        "level": "H2"
+                      }
+                    }
+                  },
+                  "range": [
+                    7723,
+                    7744
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 198,
+                "payload": {
+                  "event": {
+                    "Text": "4. Execution plan"
+                  },
+                  "range": [
+                    7726,
+                    7743
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 199,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "Heading": "H2"
+                    }
+                  },
+                  "range": [
+                    7723,
+                    7744
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 200,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Heading": {
+                        "attrs": [],
+                        "classes": [],
+                        "id": null,
+                        "level": "H3"
+                      }
+                    }
+                  },
+                  "range": [
+                    7745,
+                    7810
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 201,
+                "payload": {
+                  "event": {
+                    "Text": "Stage A — inventory and establish actual starting evidence"
+                  },
+                  "range": [
+                    7749,
+                    7809
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 202,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "Heading": "H3"
+                    }
+                  },
+                  "range": [
+                    7745,
+                    7810
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 203,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    7811,
+                    8374
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 204,
+                "payload": {
+                  "event": {
+                    "Text": "Read the latest Paper II section 7.1 and earlier experimental results. Reuse their existing six-date, 30-commit path comparison and relation-coverage observations without recharacterizing them as full temporal conformance. Inspect native capabilities and the current SDF; determine which graph/working-set operations operate on real supported relationships and which observations are merely source history. Use "
+                  },
+                  "range": [
+                    7811,
+                    8222
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 205,
+                "payload": {
+                  "event": {
+                    "Code": "jitk-knowledge"
+                  },
+                  "range": [
+                    8222,
+                    8238
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 206,
+                "payload": {
+                  "event": {
+                    "Text": " for relevant engineering source evidence and the dedicated agent-to-agent domain for this note, not as a duplicate code or fact store."
+                  },
+                  "range": [
+                    8238,
+                    8373
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 207,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    7811,
+                    8374
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 208,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    8375,
+                    8889
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 209,
+                "payload": {
+                  "event": {
+                    "Text": "Choose one bounded, actual case using approved original source versions. A suitable first case is the JITK lifecycle/touch-policy evolution with the Git-authored mission/specification and actual implementation histories. Prefer a second repository mission-alignment case where the relevant versions are available and authorized, and a held-out non-code idea-evolution case if useful. Do not assume old chats or historical code are accessible; account for gaps. Freeze exact baseline revisions and source evidence."
+                  },
+                  "range": [
+                    8375,
+                    8888
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 210,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    8375,
+                    8889
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 211,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Heading": {
+                        "attrs": [],
+                        "classes": [],
+                        "id": null,
+                        "level": "H3"
+                      }
+                    }
+                  },
+                  "range": [
+                    8890,
+                    8963
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 212,
+                "payload": {
+                  "event": {
+                    "Text": "Stage B — implement the minimum deterministic research computation"
+                  },
+                  "range": [
+                    8894,
+                    8962
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 213,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "Heading": "H3"
+                    }
+                  },
+                  "range": [
+                    8890,
+                    8963
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 214,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "List": 1
+                    }
+                  },
+                  "range": [
+                    8964,
+                    10847
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 215,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    8964,
+                    9211
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 216,
+                "payload": {
+                  "event": {
+                    "Text": "Build version-addressed evidence working sets using actual native retrieval and original source resolution. Obtain Git ancestry and exact file versions from the authorized source provider as needed; distinguish them from pre-existing KP edges."
+                  },
+                  "range": [
+                    8967,
+                    9210
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 217,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    8964,
+                    9211
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 218,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    9211,
+                    9538
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 219,
+                "payload": {
+                  "event": {
+                    "Text": "Assemble a temporary graph of verified occurrence identities and qualified relationships. Derive comparable selections through verified correspondences. Compute set differences on nodes, relations and attributes; report ambiguous matches and missing evidence separately. Do not calculate removals from incomplete snapshots."
+                  },
+                  "range": [
+                    9214,
+                    9537
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 220,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    9211,
+                    9538
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 221,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    9538,
+                    9964
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 222,
+                "payload": {
+                  "event": {
+                    "Text": "Perform graph traversal and lineage analysis independently. For a verified lineage DAG, use topological dynamic programming for source-to-node and node-to-sink path counts and their edge products; report alternate paths and cycles in appropriate association projections. If insufficient lineage evidence exists, return that finding and use simpler version comparison. Do not invent edges to make a graph algorithm execute."
+                  },
+                  "range": [
+                    9541,
+                    9963
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 223,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    9538,
+                    9964
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 224,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    9964,
+                    10256
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 225,
+                "payload": {
+                  "event": {
+                    "Text": "Expose structured inputs and outputs so a script, native engine, LLM or another program can call the computations without model mediation. Reuse a native algorithm if it already gives the same evidenced operation. Keep any inferred mission correspondence separate from the observed graph."
+                  },
+                  "range": [
+                    9967,
+                    10255
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 226,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    9964,
+                    10256
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 227,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    10256,
+                    10847
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 228,
+                "payload": {
+                  "event": {
+                    "Text": "Feed the output into a mission comparison. For each evidenced pair of states, distinguish:"
+                  },
+                  "range": [
+                    10259,
+                    10349
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 229,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "List": null
+                    }
+                  },
+                  "range": [
+                    10353,
+                    10847
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 230,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    10353,
+                    10445
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 231,
+                "payload": {
+                  "event": {
+                    "Text": "the implementation matches the then-current requirement, but a later requirement differs;"
+                  },
+                  "range": [
+                    10355,
+                    10444
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 232,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    10353,
+                    10445
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 233,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    10448,
+                    10515
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 234,
+                "payload": {
+                  "event": {
+                    "Text": "the implementation differs from its contemporaneous requirement;"
+                  },
+                  "range": [
+                    10450,
+                    10514
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 235,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    10448,
+                    10515
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 236,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    10518,
+                    10569
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 237,
+                "payload": {
+                  "event": {
+                    "Text": "implementation and requirement changed together;"
+                  },
+                  "range": [
+                    10520,
+                    10568
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 238,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    10518,
+                    10569
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 239,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    10572,
+                    10847
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 240,
+                "payload": {
+                  "event": {
+                    "Text": "already compatible, unrelated, intentionally deferred or unresolved."
+                  },
+                  "range": [
+                    10574,
+                    10642
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 241,
+                "payload": {
+                  "event": "SoftBreak",
+                  "range": [
+                    10642,
+                    10643
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 242,
+                "payload": {
+                  "event": {
+                    "Text": "Use language such as \"mismatch observed at the earliest available comparison\" rather than \"always wrong\" if the full history is unavailable. Human or consumer judgment decides whether and how to act."
+                  },
+                  "range": [
+                    10646,
+                    10845
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 243,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    10572,
+                    10847
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 244,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "List": false
+                    }
+                  },
+                  "range": [
+                    10353,
+                    10847
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 245,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    10256,
+                    10847
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 246,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "List": true
+                    }
+                  },
+                  "range": [
+                    8964,
+                    10847
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 247,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    10847,
+                    11154
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 248,
+                "payload": {
+                  "event": {
+                    "Text": "The prototype must be read-only against original sources and existing domains. Test on bounded disposable or private scratch working sets using real evidence; do not modify a production database or the published release. No additional permanent materialization unless subsequently justified and authorized."
+                  },
+                  "range": [
+                    10847,
+                    11153
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 249,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    10847,
+                    11154
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 250,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Heading": {
+                        "attrs": [],
+                        "classes": [],
+                        "id": null,
+                        "level": "H3"
+                      }
+                    }
+                  },
+                  "range": [
+                    11155,
+                    11189
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 251,
+                "payload": {
+                  "event": {
+                    "Text": "Stage C — test actual value"
+                  },
+                  "range": [
+                    11159,
+                    11188
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 252,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "Heading": "H3"
+                    }
+                  },
+                  "range": [
+                    11155,
+                    11189
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 253,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    11190,
+                    11246
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 254,
+                "payload": {
+                  "event": {
+                    "Text": "Compare (same source evidence, task, bounds, consumer):"
+                  },
+                  "range": [
+                    11190,
+                    11245
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 255,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    11190,
+                    11246
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 256,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "List": null
+                    }
+                  },
+                  "range": [
+                    11246,
+                    11437
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 257,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    11246,
+                    11330
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 258,
+                "payload": {
+                  "event": {
+                    "Text": "baseline direct investigation with ordinary retrieval and chronological ordering;"
+                  },
+                  "range": [
+                    11248,
+                    11329
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 259,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    11246,
+                    11330
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 260,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    11330,
+                    11352
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 261,
+                "payload": {
+                  "event": {
+                    "Text": "graph differencing;"
+                  },
+                  "range": [
+                    11332,
+                    11351
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 262,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    11330,
+                    11352
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 263,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    11352,
+                    11377
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 264,
+                "payload": {
+                  "event": {
+                    "Text": "lineage/path analysis;"
+                  },
+                  "range": [
+                    11354,
+                    11376
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 265,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    11352,
+                    11377
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 266,
+                "payload": {
+                  "event": {
+                    "Start": "Item"
+                  },
+                  "range": [
+                    11377,
+                    11437
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 267,
+                "payload": {
+                  "event": {
+                    "Text": "both together, with optional proximity only when useful."
+                  },
+                  "range": [
+                    11379,
+                    11435
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 268,
+                "payload": {
+                  "event": {
+                    "End": "Item"
+                  },
+                  "range": [
+                    11377,
+                    11437
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 269,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "List": false
+                    }
+                  },
+                  "range": [
+                    11246,
+                    11437
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 270,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    11437,
+                    12056
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 271,
+                "payload": {
+                  "event": {
+                    "Text": "Use independent evidence review where available. Include actual historical reversals/returns if found, branch histories, conflicting or missing timestamps, repeated content, incomplete snapshots, an unchanged baseline, a mission change without code change, and code change without mission change. These are evaluation dimensions, not claims that such histories exist in the selected repository. Mark unavailable real cases; separate unit fixtures for edge conditions from the evidence-backed case study. Ensure no extra touches, no invented causality, source preservation and no loss of access to alternative evidence."
+                  },
+                  "range": [
+                    11437,
+                    12055
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 272,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    11437,
+                    12056
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 273,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    12057,
+                    12631
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 274,
+                "payload": {
+                  "event": {
+                    "Text": "Measure correctness of identified differences and branch/milestone recall, false mismatch conclusions, explanations supported by actual source spans, useful rediscoveries, decision/application quality, elapsed time, evidence/context bytes, computational work, CPU/RSS, disk amplification and marginal utility. Report both standalone and combined contributions, including zero or negative results. Prove native-versus-caller execution behavior before prescribing a target-independent contract. Stop when useful and economical, not when every possible graph operation exists."
+                  },
+                  "range": [
+                    12057,
+                    12630
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 275,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    12057,
+                    12631
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 276,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Heading": {
+                        "attrs": [],
+                        "classes": [],
+                        "id": null,
+                        "level": "H3"
+                      }
+                    }
+                  },
+                  "range": [
+                    12632,
+                    12689
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 277,
+                "payload": {
+                  "event": {
+                    "Text": "Stage D — only then formalize a future SDF profile"
+                  },
+                  "range": [
+                    12636,
+                    12688
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 278,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "Heading": "H3"
+                    }
+                  },
+                  "range": [
+                    12632,
+                    12689
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 279,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    12690,
+                    13353
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 280,
+                "payload": {
+                  "event": {
+                    "Text": "If the experiments justify it, draft a compact optional temporal-computation profile in the appropriate SDF specification/methods area, with semantic input/output guarantees and conformance tests. First establish the architectural view and evidence; then determine with the human whether this belongs in a compatible extension, a third specification or SDF Version 2. Do not bump the SDF version, alter the current normative prose, or install a new Ladybug Release 1 build merely because the research exists. Native implementations may offer differing supported optional capabilities. Do not turn a research proposal into a universal obligation without evidence."
+                  },
+                  "range": [
+                    12690,
+                    13352
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 281,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    12690,
+                    13353
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 282,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Heading": {
+                        "attrs": [],
+                        "classes": [],
+                        "id": null,
+                        "level": "H2"
+                      }
+                    }
+                  },
+                  "range": [
+                    13354,
+                    13394
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 283,
+                "payload": {
+                  "event": {
+                    "Text": "5. A2A working-domain considerations"
+                  },
+                  "range": [
+                    13357,
+                    13393
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 284,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "Heading": "H2"
+                    }
+                  },
+                  "range": [
+                    13354,
+                    13394
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 285,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    13395,
+                    14097
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 286,
+                "payload": {
+                  "event": {
+                    "Text": "This note is agent-to-agent working knowledge, not a new public message protocol or a compulsory session transcript. A separate domain enables independent intelligences to discover a proposal, compare it with the paper, and collaborate via source-backed notes without mixing speculative work into established engineering knowledge. Persistent originals remain authoritative; refer to them from the domain. Keep the note's proposal status and the evidence distinction. Preserve each person's/agent's contribution without treating repetition as independent validation. The other intelligence is invited to challenge the proposal using actual JITK knowledge, not assume every part is already implemented."
+                  },
+                  "range": [
+                    13395,
+                    14096
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 287,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    13395,
+                    14097
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 288,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    14098,
+                    15313
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 289,
+                "payload": {
+                  "event": {
+                    "Start": "Strong"
+                  },
+                  "range": [
+                    14098,
+                    14137
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 290,
+                "payload": {
+                  "event": {
+                    "Text": "Direct structured writing question."
+                  },
+                  "range": [
+                    14100,
+                    14135
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 291,
+                "payload": {
+                  "event": {
+                    "End": "Strong"
+                  },
+                  "range": [
+                    14098,
+                    14137
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 292,
+                "payload": {
+                  "event": {
+                    "Text": " The existing SDF MCP contract specifies an administrative/conditional "
+                  },
+                  "range": [
+                    14137,
+                    14208
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 293,
+                "payload": {
+                  "event": {
+                    "Code": "admit"
+                  },
+                  "range": [
+                    14208,
+                    14215
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 294,
+                "payload": {
+                  "event": {
+                    "Text": " operation receiving a source object and native observations, and "
+                  },
+                  "range": [
+                    14215,
+                    14281
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 295,
+                "payload": {
+                  "event": {
+                    "Code": "import_okf"
+                  },
+                  "range": [
+                    14281,
+                    14293
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 296,
+                "payload": {
+                  "event": {
+                    "Text": " for verifiable portable assets. These are architectural ways to supply already structured observations without running a document parser again, provided the original evidence, canonical admission semantics, source authorization and integrity are retained. The live connected Ladybug capabilities reported both as blocked by the administrative/admission authorization boundary on 2026-12-03. The current consumer can scan/reference an authoritative original note; it must not bypass validation or pretend an inaccessible write operation succeeded. The author explicitly prefers a human-readable original document or chat as the source for A2A collaboration. Use ordinary parsing and reference admission of that original, so people can inspect what was written independently of the knowledge database. Do not introduce or enable a direct message/record writer, change authorization, bypass the parser, or build a new A2A protocol. This is a use experiment with the existing system, not an A2A implementation requirement."
+                  },
+                  "range": [
+                    14293,
+                    15312
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 297,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    14098,
+                    15313
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 298,
+                "payload": {
+                  "event": {
+                    "Start": {
+                      "Heading": {
+                        "attrs": [],
+                        "classes": [],
+                        "id": null,
+                        "level": "H2"
+                      }
+                    }
+                  },
+                  "range": [
+                    15314,
+                    15367
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 299,
+                "payload": {
+                  "event": {
+                    "Text": "6. What I would like the other intelligence to do"
+                  },
+                  "range": [
+                    15317,
+                    15366
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 300,
+                "payload": {
+                  "event": {
+                    "End": {
+                      "Heading": "H2"
+                    }
+                  },
+                  "range": [
+                    15314,
+                    15367
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 301,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    15368,
+                    16043
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 302,
+                "payload": {
+                  "event": {
+                    "Text": "Read this note and the latest Paper II. Compare your temporal research with the proposed mission use, identify useful overlaps, missing semantics, assumptions and existing implementation capabilities. Where possible, refine the minimum experiment rather than create a broader architecture. Propose an agreed research implementation boundary and run a bounded evidence-backed pilot when authorized. Return what can be calculated, what actually helps the consumer, what remains unknown, and what evidence would justify an SDF change. Respect separately established decisions; do not infer a need to persist every thought or perform a Touch 2 solely because this note was read."
+                  },
+                  "range": [
+                    15368,
+                    16042
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 303,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    15368,
+                    16043
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 304,
+                "payload": {
+                  "event": {
+                    "Start": "Paragraph"
+                  },
+                  "range": [
+                    16044,
+                    16200
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 305,
+                "payload": {
+                  "event": {
+                    "Text": "The intended result is a useful computational capability that lets a consumer apply historical evidence to a present task. Not a bigger knowledge database."
+                  },
+                  "range": [
+                    16044,
+                    16199
+                  ]
+                }
+              },
+              {
+                "kind": "markdown",
+                "ordinal": 306,
+                "payload": {
+                  "event": {
+                    "End": "Paragraph"
+                  },
+                  "range": [
+                    16044,
+                    16200
+                  ]
+                }
+              }
+            ]
+          },
+          "observation_bytes": 44915,
+          "observation_id": "ukc:v1:35790e899805cffcb4c34e460fb8edda5cba0a73adecdb1b3b029b4bd61ce6ba",
+          "position": {
+            "active": true,
+            "source": {
+              "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+              "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+            },
+            "span": [
+              0,
+              16200
+            ],
+            "unit": "utf8-byte"
+          },
+          "retrieval_receipt": {
+            "classification": "native_observation",
+            "event_id": "d4b1decc2f05ce1f413937835659af77",
+            "observed_at": "2026-12-10T23:25:18Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "use": "Compare the recorded position with the original through resolve_ladybug.",
+          "verification": {
+            "matches_recorded": true,
+            "method": "rebuilt from stored native chunks; sha256 of canonical JSON",
+            "original_read": false,
+            "sha256": "08de0e68a87273e98080f90e460b2d196817876503beb56b645837c79b6c2307",
+            "storage": "native-typed-v1"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_observation",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-robs"
+        }
+      },
+      "tool": "native_observation_ladybug",
+      "wire_bytes": 46247
+    }
+  ],
+  "client": {
+    "elicitation_capability": true,
+    "owner": "stdio",
+    "protocol_version": "2025-11-25"
+  },
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_deterministic_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "import_okf_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_delete_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "rescan_ladybug",
+    "reset_all_ladybug",
+    "reset_enrichment_ladybug",
+    "reset_knowledge_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "scan_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-reference-observation/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

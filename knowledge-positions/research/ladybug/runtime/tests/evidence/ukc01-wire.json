@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-u1",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5fakzf7l/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpi40xwtam/originals"
       },
       "expect": "completed",
-      "ms": 108.4,
+      "ms": 109.3,
       "note": "UKC-01 SAME ITEM: one admitted corpus; the unit is the guide.md heading '## Temporal retrieval' (bytes 60-82)",
       "result": {
         "data": {
@@ -21,7 +21,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5fakzf7l/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpi40xwtam/originals"
           }
         },
         "destination": "ladybug",
@@ -44,7 +44,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 116.1,
+      "ms": 115.0,
       "result": {
         "data": {
           "database": "kp-u1.lbdb",
@@ -64,21 +64,25 @@
               {
                 "count": 30,
                 "key": "config.json",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 17,
                 "key": "guide.md",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 33,
                 "key": "lib.rs",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 29,
                 "key": "tool.py",
+                "removed": 0,
                 "status": "admitted"
               }
             ],
@@ -96,7 +100,7 @@
         }
       },
       "tool": "scan_ladybug",
-      "wire_bytes": 781
+      "wire_bytes": 829
     },
     {
       "args": {
@@ -105,7 +109,7 @@
         }
       },
       "expect": "completed",
-      "ms": 173.8,
+      "ms": 174.1,
       "note": "touch 1 computes the vectors the vector entry paths use",
       "result": {
         "data": {
@@ -965,8 +969,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "421a66a850f269fc2f9a643fe50bf959",
-            "observed_at": "2026-12-10T08:40:28Z",
+            "event_id": "a4b077a51a8e28e20a0338d10babccca",
+            "observed_at": "2026-12-10T23:24:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1033,7 +1037,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.8,
+      "ms": 7.0,
       "note": "exact identity: the record every path must agree with",
       "result": {
         "data": {
@@ -1096,8 +1100,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "f3cbdf0fdbdf504365bd89069a1c7762",
-            "observed_at": "2026-12-10T08:40:28Z",
+            "event_id": "77102322d1531c1dd769cc8f665e94a1",
+            "observed_at": "2026-12-10T23:24:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -1164,7 +1168,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.9,
+      "ms": 4.0,
       "note": "entry 2: character n-gram vector",
       "result": {
         "data": {
@@ -1413,8 +1417,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "6d1de8ea74fcd37ac4a4446819dca889",
-            "observed_at": "2026-12-10T08:40:28Z",
+            "event_id": "084cdc11dcc92a9a49b3518f5d8bfbcb",
+            "observed_at": "2026-12-10T23:24:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1956,8 +1960,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "6a1d892b7d72dc6d5bdff900a6ff40ea",
-            "observed_at": "2026-12-10T08:40:28Z",
+            "event_id": "215c66c3223982cd750741a64380317e",
+            "observed_at": "2026-12-10T23:24:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2534,7 +2538,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.7,
+      "ms": 2.6,
       "note": "entry 4: native structural selector (source key)",
       "result": {
         "data": {
@@ -3109,8 +3113,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "4fabee0f5367a39b7b1835bf85bfb23a",
-            "observed_at": "2026-12-10T08:40:28Z",
+            "event_id": "f75679617c08b565cad1e1374c1a538a",
+            "observed_at": "2026-12-10T23:24:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -3227,7 +3231,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.2,
+      "ms": 6.9,
       "note": "entry 5: ranked passage, positions overlapping the verified excerpt",
       "result": {
         "data": {
@@ -3259,7 +3263,7 @@
             "remaining_positions": 0,
             "requested_limit": 5,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-10T08:40:28.918327+00:00",
+            "snapshot_verified_at": "2026-12-10T23:24:52.087744+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -3575,18 +3579,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "3b0bd31e59493624596d8024fb2d177b",
-            "observed_at": "2026-12-10T08:40:28Z",
+            "event_id": "5433a11841769db75b8ec7e64b896338",
+            "observed_at": "2026-12-10T23:24:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.000019,
-            "position_map_seconds": 0.001906,
-            "projection_seconds": 0.00003,
+            "evidence_seconds": 0.00002,
+            "position_map_seconds": 0.00186,
+            "projection_seconds": 0.000031,
             "rank_seconds": 0.00001,
-            "source_query_seconds": 0.001895,
-            "source_read_seconds": 0.001812,
-            "total_seconds": 0.005701
+            "source_query_seconds": 0.001899,
+            "source_read_seconds": 0.00166,
+            "total_seconds": 0.00551
           }
         },
         "destination": "ladybug",
@@ -3599,7 +3603,7 @@
         }
       },
       "tool": "search_ladybug",
-      "wire_bytes": 6834
+      "wire_bytes": 6831
     },
     {
       "args": {
@@ -3679,8 +3683,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "80b2c364327c3e1f3803d9e1ebc0b5ae",
-            "observed_at": "2026-12-10T08:40:28Z",
+            "event_id": "df90ad1f976887858bd37645f3d1c7fc",
+            "observed_at": "2026-12-10T23:24:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -3973,8 +3977,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "2234342a4444f4a8a5297ce442f86ab9",
-            "observed_at": "2026-12-10T08:40:28Z",
+            "event_id": "8241b424e625b626bdda81e6d6167fa1",
+            "observed_at": "2026-12-10T23:24:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -4547,7 +4551,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.4,
+      "ms": 3.3,
       "note": "entry 7: graph method from the parent",
       "result": {
         "data": {
@@ -5120,8 +5124,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "56dbc5de7ffd65d8ec1da7ece81e3e81",
-            "observed_at": "2026-12-10T08:40:28Z",
+            "event_id": "b3e38b824860287e65384c7c013b6799",
+            "observed_at": "2026-12-10T23:24:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -5162,15 +5166,15 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.4,
+      "ms": 4.3,
       "note": "original verification returns the same unit and the bytes get recorded",
       "result": {
         "data": {
           "database": "kp-u1.lbdb",
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "9db625f92ac108b56c2f3fdff5520a60",
-            "observed_at": "2026-12-10T08:40:28Z",
+            "event_id": "afd2517cc311011acfd0b1dada97672a",
+            "observed_at": "2026-12-10T23:24:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source": {
@@ -5184,7 +5188,7 @@
             "locator": {
               "authority": "kp-u1",
               "key": "guide.md",
-              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5fakzf7l/originals/guide.md",
+              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpi40xwtam/originals/guide.md",
               "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
             },
             "retrieval_id": "<signed receipt redacted>",
@@ -5250,7 +5254,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.0,
+      "ms": 5.9,
       "note": "entry 8: deterministic answer lookup",
       "result": {
         "data": {
@@ -5327,8 +5331,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "063ab68f29312443481d40ef0a97cfe3",
-            "observed_at": "2026-12-10T08:40:28Z",
+            "event_id": "8e9a3c7fa8923b301bb05972cf70d126",
+            "observed_at": "2026-12-10T23:24:52Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -5384,8 +5388,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
-    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-ukc01/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

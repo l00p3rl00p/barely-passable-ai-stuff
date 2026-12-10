@@ -24,7 +24,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 46.1,
+      "ms": 45.8,
       "note": "SDF-1.3: the selector matches more positions than one search page (200) (review F4: structural enumerates with a cursor, so a page limit is not incomplete coverage)",
       "result": {
         "data": {
@@ -6272,8 +6272,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "17e87cd7e7d6be2f3fe3131050ddebb6",
-            "observed_at": "2026-12-10T08:40:32Z",
+            "event_id": "4fdfb0913cc63a50c9a0724b293c6d11",
+            "observed_at": "2026-12-10T23:24:55Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -6318,7 +6318,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 10.3,
+      "ms": 10.1,
       "note": "SDF-1.3: the exact count over the complete selector, above the search limit",
       "result": {
         "data": {
@@ -6346,8 +6346,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "verified_answer",
-            "event_id": "bdcf7f9e9e27a59d40d63ef30adfecfb",
-            "observed_at": "2026-12-10T08:40:32Z",
+            "event_id": "a62977e15da97db51488960887bd3117",
+            "observed_at": "2026-12-10T23:24:55Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -6390,7 +6390,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 11.0,
+      "ms": 10.9,
       "note": "SDF-1.3: a list is bounded and says so; it is not the population",
       "result": {
         "data": {
@@ -12616,8 +12616,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "00240ddad6f4852ca5f5398bc49bd0f2",
-            "observed_at": "2026-12-10T08:40:32Z",
+            "event_id": "f04cb3ae674ab6952feef34b0b781a99",
+            "observed_at": "2026-12-10T23:24:56Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -12906,7 +12906,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 83.0,
+      "ms": 82.7,
       "note": "SDF-1.3: independent check: the admission receipts list this source and a 276-position count (the receipt row is checked by inspection in the evidence file)",
       "result": {
         "data": {
@@ -13084,8 +13084,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
-    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-count/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

@@ -1,0 +1,57 @@
+{
+  "check": "reference-mode stored observation equals the extractor's own output (native-ingestion.md:32)",
+  "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+  "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+  "observation_rows": 307,
+  "checks": [
+    {
+      "check": "original re-read is the admitted version",
+      "served": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08",
+      "truth": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08",
+      "truth_basis": "native_observation_ladybug data.position.source.version (the version recorded at admission)",
+      "ok": true
+    },
+    {
+      "check": "served observation is the stored copy (no original read)",
+      "served": false,
+      "truth": false,
+      "truth_basis": "reference mode must store the observation, not re-derive it from the original",
+      "ok": true
+    },
+    {
+      "check": "sha256 of the served observation == digest recorded at admission",
+      "served": "08de0e68a87273e98080f90e460b2d196817876503beb56b645837c79b6c2307",
+      "truth": "08de0e68a87273e98080f90e460b2d196817876503beb56b645837c79b6c2307",
+      "truth_basis": "JNative meta sha256, computed from the extractor's output before it was written",
+      "ok": true
+    },
+    {
+      "check": "sha256 of the served observation == sha256 of an independent extractor run",
+      "served": "08de0e68a87273e98080f90e460b2d196817876503beb56b645837c79b6c2307",
+      "truth": "08de0e68a87273e98080f90e460b2d196817876503beb56b645837c79b6c2307",
+      "truth_basis": "jitk_extractor over the re-read original in this test process, canonical JSON (admit::dump)",
+      "ok": true
+    },
+    {
+      "check": "payload rows: served == independent",
+      "served": 307,
+      "truth": 307,
+      "truth_basis": "row count of the independent extractor run",
+      "ok": true
+    },
+    {
+      "check": "no process-local tree_sitter native_id rows (so the full digest is comparable across processes)",
+      "served": 0,
+      "truth": 0,
+      "truth_basis": "row kinds of the served observation",
+      "ok": true
+    }
+  ],
+  "provenance": {
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-robsdigest/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

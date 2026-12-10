@@ -1,0 +1,144 @@
+{
+  "check": "uncertain write outcomes across process boundaries (native-ingestion.md:48; scanner-emitter-checklist.md:31)",
+  "fault": "JITK_LADYBUG_FAULT=abort_after_commit on the target owner (fault-injection build): SIGABRT right after an acknowledged native COMMIT",
+  "path_classes": {
+    "owner_routed": "workspace owner -> crate::service::forward -> owner of kp-b",
+    "remote": "stdio client -> shared-proxy -> loopback owner"
+  },
+  "steps": [
+    {
+      "step": "routed: target owner died right after its native commit (real dropped connection)",
+      "ok": true,
+      "detail": {
+        "exit": "ExitStatus(unix_wait_status(6))"
+      }
+    },
+    {
+      "step": "routed: outcome unknown with unknown_outcome, dispatched, no automatic retry",
+      "ok": true,
+      "detail": {
+        "outcome": "unknown",
+        "errors": [
+          {
+            "code": "unknown_outcome",
+            "message": "the routed call reached the owner but no answer came back (connection lost after the request was sent (io: Peer disconnected)); the call may have run there; inspect status before retry"
+          }
+        ],
+        "recovery": {
+          "automatic_retry": false,
+          "dispatched": true
+        }
+      }
+    },
+    {
+      "step": "routed: after restart, status (routed to the restarted owner) shows the write landed",
+      "ok": true,
+      "detail": {
+        "status": {
+          "outcome": "completed",
+          "records_total": 17,
+          "records_active": 17,
+          "sources": 1
+        },
+        "routed_via": {
+          "owner": "127.0.0.1:62845",
+          "basis": "the database is held by its own running owner; this call was forwarded to it and its binding verified"
+        }
+      }
+    },
+    {
+      "step": "routed: the same call (same request_id) repeated is a no-op; nothing duplicated",
+      "ok": true,
+      "detail": {
+        "outcome": "no_op",
+        "source": {
+          "key": "guide.md",
+          "status": "unchanged",
+          "count": 17
+        },
+        "status_before": {
+          "outcome": "completed",
+          "records_total": 17,
+          "records_active": 17,
+          "sources": 1
+        },
+        "status_after": {
+          "outcome": "completed",
+          "records_total": 17,
+          "records_active": 17,
+          "sources": 1
+        }
+      }
+    },
+    {
+      "step": "remote: owner died right after its native commit while the proxy waited (real dropped connection)",
+      "ok": true,
+      "detail": {
+        "exit": "ExitStatus(unix_wait_status(6))"
+      }
+    },
+    {
+      "step": "remote: the proxy answers unknown_outcome (dispatched, no automatic retry), not 'unavailable, retry'",
+      "ok": true,
+      "detail": {
+        "reply": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "error": {
+            "code": -32000,
+            "message": "unknown_outcome: the request reached the JITK owner on 127.0.0.1:62852 but its answer was lost (connection lost after the request was sent (io: Peer disconnected)); it may have run. Do not replay it blindly: inspect status (status_ladybug) first, then repeat it; a repeat of an applied write is a no-op",
+            "data": {
+              "code": "unknown_outcome",
+              "dispatched": true,
+              "automatic_retry": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": "remote: after restart, status shows the write landed (two sources admitted)",
+      "ok": true,
+      "detail": {
+        "status": {
+          "outcome": "completed",
+          "records_total": 46,
+          "records_active": 46,
+          "sources": 2
+        }
+      }
+    },
+    {
+      "step": "remote: the same call repeated is a no-op; nothing duplicated",
+      "ok": true,
+      "detail": {
+        "outcome": "no_op",
+        "source": {
+          "key": "tool.py",
+          "status": "unchanged",
+          "count": 29
+        },
+        "status_before": {
+          "outcome": "completed",
+          "records_total": 46,
+          "records_active": 46,
+          "sources": 2
+        },
+        "status_after": {
+          "outcome": "completed",
+          "records_total": 46,
+          "records_active": 46,
+          "sources": 2
+        }
+      }
+    }
+  ],
+  "provenance": {
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-uncertainrr/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)",
+    "fault_injection_binary_sha256": "fdc38fcbac4ca99c4332a9ee91e2ed7b7bc725d80372c0a76fa7ad26ef764fb1"
+  }
+}

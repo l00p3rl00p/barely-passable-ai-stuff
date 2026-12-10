@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-rm",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp0htiqvn5/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpew0y9blt/originals"
       },
       "expect": "completed",
-      "ms": 109.1,
+      "ms": 107.9,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp0htiqvn5/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpew0y9blt/originals"
           }
         },
         "destination": "ladybug",
@@ -43,7 +43,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 54.8,
+      "ms": 54.2,
       "result": {
         "data": {
           "database": "kp-rm.lbdb",
@@ -63,6 +63,7 @@
               {
                 "count": 17,
                 "key": "guide.md",
+                "removed": 0,
                 "status": "admitted"
               }
             ],
@@ -80,7 +81,7 @@
         }
       },
       "tool": "scan_ladybug",
-      "wire_bytes": 630
+      "wire_bytes": 642
     },
     {
       "args": {
@@ -93,7 +94,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 123.7,
+      "ms": 175.0,
       "result": {
         "data": {
           "database": "kp-rm.lbdb",
@@ -117,6 +118,7 @@
                 "count": 308,
                 "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
                 "mode": "reference",
+                "removed": 0,
                 "status": "admitted",
                 "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
               }
@@ -135,7 +137,7 @@
         }
       },
       "tool": "scan_ladybug",
-      "wire_bytes": 1013
+      "wire_bytes": 1025
     },
     {
       "args": {
@@ -149,7 +151,7 @@
         }
       },
       "expect": "completed",
-      "ms": 14.0,
+      "ms": 13.9,
       "result": {
         "data": {
           "context": {
@@ -6396,8 +6398,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "91694c7f43e891c25d7b3bb83c7a3847",
-            "observed_at": "2026-12-10T08:40:55Z",
+            "event_id": "9a02a87ca5e91bcbabd5c039c34c1968",
+            "observed_at": "2026-12-10T23:25:19Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -6445,7 +6447,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 59.7,
+      "ms": 65.0,
       "note": "F2: a remote source rescans from its registered locator in its registered mode",
       "result": {
         "data": {
@@ -6500,6 +6502,7 @@
             {
               "count": 30,
               "key": "config.json",
+              "removed": 0,
               "status": "admitted"
             },
             {
@@ -6510,11 +6513,13 @@
             {
               "count": 33,
               "key": "lib.rs",
+              "removed": 0,
               "status": "admitted"
             },
             {
               "count": 29,
               "key": "tool.py",
+              "removed": 0,
               "status": "admitted"
             },
             {
@@ -6533,6 +6538,7 @@
             {
               "count": 30,
               "key": "config.json",
+              "removed": 0,
               "status": "admitted"
             },
             {
@@ -6543,11 +6549,13 @@
             {
               "count": 33,
               "key": "lib.rs",
+              "removed": 0,
               "status": "admitted"
             },
             {
               "count": 29,
               "key": "tool.py",
+              "removed": 0,
               "status": "admitted"
             },
             {
@@ -6562,7 +6570,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 118.7,
+      "ms": 122.7,
       "note": "whole-database rescan covers local and remote",
       "result": {
         "data": {
@@ -6586,6 +6594,7 @@
               {
                 "count": 30,
                 "key": "config.json",
+                "removed": 0,
                 "status": "admitted"
               },
               {
@@ -6596,11 +6605,13 @@
               {
                 "count": 33,
                 "key": "lib.rs",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 29,
                 "key": "tool.py",
+                "removed": 0,
                 "status": "admitted"
               },
               {
@@ -6626,7 +6637,7 @@
         }
       },
       "tool": "rescan_ladybug",
-      "wire_bytes": 1235
+      "wire_bytes": 1271
     },
     {
       "args": {
@@ -6644,26 +6655,18 @@
           "ok": true
         },
         {
-          "assert": "data.receipt.after.records == 0",
-          "got": 0,
+          "assert": "data.receipt.cleared.records > 0",
+          "got": 417,
           "ok": true
         }
       ],
       "expect": "completed",
-      "ms": 77.2,
+      "ms": 74.6,
       "note": "F2: reset_all clears remote projections too, after proving the remote original is re-readable",
       "result": {
         "data": {
           "database": "kp-rm.lbdb",
           "receipt": {
-            "after": {
-              "learned_use": 0,
-              "native_observations": 0,
-              "receipts": 0,
-              "records": 0,
-              "relations": 0,
-              "retained_findings": 0
-            },
             "before": {
               "learned_use": 0,
               "native_observations": 5,
@@ -6693,7 +6696,7 @@
               "remote_sources": [
                 "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
               ],
-              "source_root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp0htiqvn5/originals"
+              "source_root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpew0y9blt/originals"
             },
             "scope": {
               "project": "kp-rm"
@@ -6710,7 +6713,7 @@
         }
       },
       "tool": "reset_all_ladybug",
-      "wire_bytes": 1428
+      "wire_bytes": 1317
     },
     {
       "args": {
@@ -6740,20 +6743,12 @@
         }
       ],
       "expect": "completed",
-      "ms": 170.9,
+      "ms": 201.4,
       "note": "rebuilds local and remote; remote stays in reference mode",
       "result": {
         "data": {
           "database": "kp-rm.lbdb",
           "receipt": {
-            "after": {
-              "learned_use": 0,
-              "native_observations": 5,
-              "receipts": 5,
-              "records": 417,
-              "relations": 413,
-              "retained_findings": 0
-            },
             "before": {
               "learned_use": 0,
               "native_observations": 0,
@@ -6819,7 +6814,7 @@
         }
       },
       "tool": "reset_knowledge_ladybug",
-      "wire_bytes": 1696
+      "wire_bytes": 1581
     },
     {
       "args": {
@@ -12841,7 +12836,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.4,
+      "ms": 7.8,
       "note": "same identities after the remote rebuild",
       "result": {
         "data": {
@@ -19089,8 +19084,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "0da9edbc857656e1861fc7fef62a8311",
-            "observed_at": "2026-12-10T08:40:55Z",
+            "event_id": "7c97ddb2168181a2ad030e6685454cb1",
+            "observed_at": "2026-12-10T23:25:20Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -19131,7 +19126,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 12.6,
+      "ms": 15.0,
       "result": {
         "data": {
           "active": true,
@@ -19164,7 +19159,7 @@
             "native": {
               "observation_id": "ukc:v1:f68117d02afe578155ab91cde2df3e67ecf95635e671349002ef009c159f1ec6",
               "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
-              "storage": "external-reference-v1",
+              "storage": "native-typed-v1",
               "value": null,
               "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
             },
@@ -22874,8 +22869,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "0f8ec31d1f11c1fa027bda40d18d2c02",
-            "observed_at": "2026-12-10T08:40:55Z",
+            "event_id": "d60c164e8527ffe221b1ad6c110be669",
+            "observed_at": "2026-12-10T23:25:20Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -22895,7 +22890,7 @@
         }
       },
       "tool": "get_ladybug",
-      "wire_bytes": 136137
+      "wire_bytes": 136131
     },
     {
       "args": {
@@ -22917,20 +22912,12 @@
         }
       ],
       "expect": "completed",
-      "ms": 106.5,
+      "ms": 148.4,
       "note": "a remote source selected by its locator",
       "result": {
         "data": {
           "database": "kp-rm.lbdb",
           "receipt": {
-            "after": {
-              "learned_use": 0,
-              "native_observations": 1,
-              "receipts": 1,
-              "records": 308,
-              "relations": 307,
-              "retained_findings": 0
-            },
             "before": {
               "learned_use": 0,
               "native_observations": 1,
@@ -22992,7 +22979,7 @@
         }
       },
       "tool": "reset_knowledge_ladybug",
-      "wire_bytes": 1660
+      "wire_bytes": 1545
     },
     {
       "args": {
@@ -23118,7 +23105,7 @@
         }
       ],
       "expect": "blocked",
-      "ms": 96.4,
+      "ms": 83.6,
       "note": "sources that need a login get a typed hand-off for the human; nothing blocks or retries",
       "result": {
         "data": {
@@ -23232,7 +23219,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 61.1,
+      "ms": 44.3,
       "note": "one source needs a login, the other continues",
       "result": {
         "data": {
@@ -23346,8 +23333,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
-    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-remote-maint/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

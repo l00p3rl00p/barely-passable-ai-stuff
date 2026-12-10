@@ -12,10 +12,10 @@
       "ok": true
     },
     {
-      "ms": 58.0,
+      "ms": 58.6,
       "database": "kp-b.lbdb",
       "routed_via": {
-        "owner": "127.0.0.1:54164",
+        "owner": "127.0.0.1:60350",
         "basis": "the database is held by its own running owner; this call was forwarded to it and its binding verified"
       },
       "errors": [],
@@ -26,19 +26,20 @@
       "ok": true
     },
     {
-      "ms": 10.5,
+      "ms": 8.9,
       "database": "jitk-a2a.lbdb",
       "errors": [],
       "step": "b_routes_read_to_a",
       "ok": true
     },
     {
-      "ms": 39.6,
+      "ms": 38.4,
       "receipt": [
         {
           "key": "tool.py",
           "status": "admitted",
-          "count": 29
+          "count": 29,
+          "removed": 0
         }
       ],
       "step": "a_routes_mutation_to_b",
@@ -86,8 +87,8 @@
     }
   ],
   "provenance": {
-    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
-    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-cross/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

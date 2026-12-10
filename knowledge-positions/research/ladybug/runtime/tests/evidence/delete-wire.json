@@ -56,10 +56,10 @@
       "args": {
         "confirm": true,
         "name": "kp-del",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals"
       },
       "expect": "completed",
-      "ms": 86.1,
+      "ms": 85.8,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -72,7 +72,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals"
           }
         },
         "destination": "ladybug",
@@ -95,7 +95,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 117.2,
+      "ms": 113.2,
       "result": {
         "data": {
           "database": "kp-del.lbdb",
@@ -115,21 +115,25 @@
               {
                 "count": 30,
                 "key": "config.json",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 17,
                 "key": "guide.md",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 33,
                 "key": "lib.rs",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 29,
                 "key": "tool.py",
+                "removed": 0,
                 "status": "admitted"
               }
             ],
@@ -147,12 +151,12 @@
         }
       },
       "tool": "scan_ladybug",
-      "wire_bytes": 783
+      "wire_bytes": 831
     },
     {
       "args": {
         "fs": "hash",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -163,7 +167,7 @@
           "files": 4,
           "fs": {
             "fs": "hash",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals"
           },
           "sha": "8d81e3ed686b3ea57a1cbb35f7f6a0113014c22b3cc5a81131970fce3f912e34"
         },
@@ -174,7 +178,7 @@
     {
       "args": {
         "fs": "hash",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-del/kp-del.lbdb"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-del/kp-del.lbdb"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -185,9 +189,9 @@
           "files": 1,
           "fs": {
             "fs": "hash",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-del/kp-del.lbdb"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-del/kp-del.lbdb"
           },
-          "sha": "8bba4dcf77a119e90b451d499264dd369b7d72618c6c8382e61f33e632462161"
+          "sha": "e13592ba030a0ca8d314ce8b91bd1733f32c7cc9c3d078418255f80a9bfe8728"
         },
         "outcome": "completed"
       },
@@ -343,32 +347,32 @@
       "asserts": [
         {
           "assert": "elicitation.message ~ \"No backup of kp-del is made\"",
-          "got": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+          "got": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
           "ok": true
         },
         {
           "assert": "elicitation.message ~ \"cannot be undone\"",
-          "got": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+          "got": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
           "ok": true
         },
         {
           "assert": "elicitation.message ~ \"export_okf_ladybug\"",
-          "got": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+          "got": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
           "ok": true
         },
         {
           "assert": "elicitation.message ~ \"Do you want the sources exported first\"",
-          "got": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+          "got": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
           "ok": true
         },
         {
           "assert": "elicitation.message ~ \"the database is derived and replaceable\"",
-          "got": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+          "got": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
           "ok": true
         },
         {
           "assert": "elicitation.message ~ \"Original source files are kept\"",
-          "got": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+          "got": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
           "ok": true
         },
         {
@@ -415,7 +419,7 @@
             "next": "nothing to do; the database is unchanged",
             "warning": {
               "export_first": "Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).",
-              "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).",
+              "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).",
               "no_backup": "No backup of kp-del is made, and the deletion cannot be undone.",
               "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug)."
             }
@@ -450,7 +454,7 @@
             "next": "nothing to do; the database is unchanged",
             "warning": {
               "export_first": "Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).",
-              "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).",
+              "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).",
               "no_backup": "No backup of kp-del is made, and the deletion cannot be undone.",
               "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug)."
             }
@@ -467,7 +471,7 @@
         "action": "decline"
       },
       "elicitation": {
-        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
         "schema": {
           "properties": {
             "choice": {
@@ -493,7 +497,7 @@
         }
       },
       "expect": "blocked:approval_declined",
-      "ms": 81.6,
+      "ms": 79.6,
       "note": "human declines in the client prompt",
       "result": {
         "data": {
@@ -522,7 +526,7 @@
           "next": "nothing to do; the database is unchanged",
           "warning": {
             "export_first": "Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).",
-            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).",
+            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).",
             "no_backup": "No backup of kp-del is made, and the deletion cannot be undone.",
             "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug)."
           }
@@ -557,7 +561,7 @@
         "action": "cancel"
       },
       "elicitation": {
-        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
         "schema": {
           "properties": {
             "choice": {
@@ -583,7 +587,7 @@
         }
       },
       "expect": "blocked:approval_declined",
-      "ms": 25.3,
+      "ms": 25.8,
       "note": "human cancels the prompt",
       "result": {
         "data": {
@@ -612,7 +616,7 @@
           "next": "nothing to do; the database is unchanged",
           "warning": {
             "export_first": "Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).",
-            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).",
+            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).",
             "no_backup": "No backup of kp-del is made, and the deletion cannot be undone.",
             "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug)."
           }
@@ -656,7 +660,7 @@
         }
       },
       "elicitation": {
-        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
         "schema": {
           "properties": {
             "choice": {
@@ -682,7 +686,7 @@
         }
       },
       "expect": "blocked:approval_declined",
-      "ms": 25.3,
+      "ms": 25.6,
       "note": "typed name does not match",
       "result": {
         "data": {
@@ -711,7 +715,7 @@
           "next": "nothing to do; the database is unchanged",
           "warning": {
             "export_first": "Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).",
-            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).",
+            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).",
             "no_backup": "No backup of kp-del is made, and the deletion cannot be undone.",
             "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug)."
           }
@@ -784,7 +788,7 @@
             "next": "run data.export.calls; deleting later needs a new approval",
             "warning": {
               "export_first": "Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).",
-              "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).",
+              "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).",
               "no_backup": "No backup of kp-del is made, and the deletion cannot be undone.",
               "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug)."
             }
@@ -819,7 +823,7 @@
             "next": "run data.export.calls; deleting later needs a new approval",
             "warning": {
               "export_first": "Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).",
-              "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).",
+              "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).",
               "no_backup": "No backup of kp-del is made, and the deletion cannot be undone.",
               "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug)."
             }
@@ -834,7 +838,7 @@
         }
       },
       "elicitation": {
-        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
         "schema": {
           "properties": {
             "choice": {
@@ -860,7 +864,7 @@
         }
       },
       "expect": "blocked:export_requested",
-      "ms": 25.0,
+      "ms": 23.4,
       "note": "export first deletes nothing and returns the export calls",
       "result": {
         "data": {
@@ -889,7 +893,7 @@
           "next": "run data.export.calls; deleting later needs a new approval",
           "warning": {
             "export_first": "Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).",
-            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).",
+            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).",
             "no_backup": "No backup of kp-del is made, and the deletion cannot be undone.",
             "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug)."
           }
@@ -928,7 +932,7 @@
         }
       },
       "elicitation": {
-        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
         "schema": {
           "properties": {
             "choice": {
@@ -954,7 +958,7 @@
         }
       },
       "expect": "blocked:approval_declined",
-      "ms": 25.1,
+      "ms": 25.8,
       "note": "cancel chosen in the form",
       "result": {
         "data": {
@@ -983,7 +987,7 @@
           "next": "nothing to do; the database is unchanged",
           "warning": {
             "export_first": "Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).",
-            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).",
+            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).",
             "no_backup": "No backup of kp-del is made, and the deletion cannot be undone.",
             "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug)."
           }
@@ -1029,7 +1033,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 23.7,
+      "ms": 24.2,
       "note": "every refusal and every declined answer left the database in place",
       "result": {
         "data": {
@@ -1088,7 +1092,7 @@
         }
       },
       "elicitation": {
-        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
         "schema": {
           "properties": {
             "choice": {
@@ -1114,7 +1118,7 @@
         }
       },
       "expect": "blocked:approval_declined",
-      "ms": 26.5,
+      "ms": 24.8,
       "note": "the file is replaced (new inode) while the prompt is open: the approval was for the old file, so nothing is deleted",
       "result": {
         "data": {
@@ -1143,7 +1147,7 @@
           "next": "ask again; the new file needs its own approval",
           "warning": {
             "export_first": "Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).",
-            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).",
+            "kept": "Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).",
             "no_backup": "No backup of kp-del is made, and the deletion cannot be undone.",
             "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug)."
           }
@@ -1189,7 +1193,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 23.9,
+      "ms": 24.2,
       "note": "still in place after the replaced-file refusal",
       "result": {
         "data": {
@@ -1258,7 +1262,7 @@
         }
       },
       "elicitation": {
-        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+        "message": "Delete the JITK Ladybug database \"kp-del\"?\n\n1. No backup of kp-del is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-del\"},\"ids\":[\"ukc:v1:01ff72aa2ee5cb5c49c542178ecc9e52e702dc6abc281072c3b867518164bb37\",\"ukc:v1:94a6f2be9ebed57a1e4c86ad324ccbdde18f5b2e1a6d1c8378c3c059b8018e29\",\"ukc:v1:9dd69cf54a83c93ac1e2a27679b46acc2653b43c99839d57c42ff02a27126490\",\"ukc:v1:d2319185b8f17dcf1e6261266e3b18610a13d055bdae6b31c0bab1fd7d487b8a\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-del: 4 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals).\n\nChoose \"delete\" and type the database name kp-del exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
         "schema": {
           "properties": {
             "choice": {
@@ -1284,7 +1288,7 @@
         }
       },
       "expect": "completed",
-      "ms": 58.0,
+      "ms": 61.6,
       "note": "accept + matching typed name deletes the store files only; the earlier declined attempt with del-1 was never recorded",
       "result": {
         "data": {
@@ -1317,7 +1321,7 @@
       "args": {
         "expect": "completed",
         "fs": "hash",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals"
       },
       "asserts": [
         {
@@ -1346,7 +1350,7 @@
           "fs": {
             "expect": "completed",
             "fs": "hash",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals"
           },
           "sha": "8d81e3ed686b3ea57a1cbb35f7f6a0113014c22b3cc5a81131970fce3f912e34"
         },
@@ -1499,12 +1503,12 @@
       "asserts": [
         {
           "assert": "data.receipt.root ~ \"kp-src/sources\"",
-          "got": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/sources",
+          "got": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/sources",
           "ok": true
         }
       ],
       "expect": "completed",
-      "ms": 75.1,
+      "ms": 74.7,
       "note": "no root: originals live in the database's own sources/ folder",
       "result": {
         "data": {
@@ -1518,7 +1522,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/sources"
+            "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/sources"
           }
         },
         "destination": "ladybug",
@@ -1534,7 +1538,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/sources/note.md",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/sources/note.md",
         "text": "# Kept note\n\nAn original inside the database's sources/ folder.\n"
       },
       "expect": "completed",
@@ -1543,7 +1547,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/sources/note.md",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/sources/note.md",
             "text": "# Kept note\n\nAn original inside the database's sources/ folder.\n"
           }
         },
@@ -1561,7 +1565,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 33.5,
+      "ms": 33.0,
       "result": {
         "data": {
           "database": "kp-src.lbdb",
@@ -1581,6 +1585,7 @@
               {
                 "count": 7,
                 "key": "note.md",
+                "removed": 0,
                 "status": "admitted"
               }
             ],
@@ -1598,12 +1603,12 @@
         }
       },
       "tool": "scan_ladybug",
-      "wire_bytes": 629
+      "wire_bytes": 641
     },
     {
       "args": {
         "fs": "hash",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/sources"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/sources"
       },
       "asserts": [
         {
@@ -1626,7 +1631,7 @@
           "files": 1,
           "fs": {
             "fs": "hash",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/sources"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/sources"
           },
           "sha": "3497c3c08b3f6ca1f54493cbf3c6db39e0a6db741ff4da2ff40363b358bb1cc9"
         },
@@ -1649,7 +1654,7 @@
         "error": "this client cannot show approval prompts"
       },
       "elicitation": {
-        "message": "Delete the JITK Ladybug database \"kp-src\"?\n\n1. No backup of kp-src is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-src\"},\"ids\":[\"ukc:v1:e163b4ff3a21622a4edbeccde472cc2acd9297e1ae35b022483a173b47c5c022\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-src: 1 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/sources).\n\nChoose \"delete\" and type the database name kp-src exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+        "message": "Delete the JITK Ladybug database \"kp-src\"?\n\n1. No backup of kp-src is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-src\"},\"ids\":[\"ukc:v1:e163b4ff3a21622a4edbeccde472cc2acd9297e1ae35b022483a173b47c5c022\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-src: 1 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/sources).\n\nChoose \"delete\" and type the database name kp-src exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
         "schema": {
           "properties": {
             "choice": {
@@ -1675,7 +1680,7 @@
         }
       },
       "expect": "blocked:approval_unavailable",
-      "ms": 75.9,
+      "ms": 72.7,
       "note": "the client answers the prompt with an error: fail closed",
       "result": {
         "data": {
@@ -1701,7 +1706,7 @@
           "next": "nothing to do; the database is unchanged",
           "warning": {
             "export_first": "Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-src\"},\"ids\":[\"ukc:v1:e163b4ff3a21622a4edbeccde472cc2acd9297e1ae35b022483a173b47c5c022\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-src: 1 record(s).",
-            "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/sources).",
+            "kept": "Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/sources).",
             "no_backup": "No backup of kp-src is made, and the deletion cannot be undone.",
             "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug)."
           }
@@ -1724,7 +1729,7 @@
     {
       "args": {
         "fs": "lock",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/kp-src.lbdb.lock"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/kp-src.lbdb.lock"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -1733,7 +1738,7 @@
         "data": {
           "fs": {
             "fs": "lock",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/kp-src.lbdb.lock"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/kp-src.lbdb.lock"
           }
         },
         "outcome": "completed"
@@ -1776,7 +1781,7 @@
     {
       "args": {
         "fs": "unlock",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/kp-src.lbdb.lock"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/kp-src.lbdb.lock"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -1784,7 +1789,7 @@
         "data": {
           "fs": {
             "fs": "unlock",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/kp-src.lbdb.lock"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/kp-src.lbdb.lock"
           }
         },
         "outcome": "completed"
@@ -1807,7 +1812,7 @@
         }
       },
       "elicitation": {
-        "message": "Delete the JITK Ladybug database \"kp-src\"?\n\n1. No backup of kp-src is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-src\"},\"ids\":[\"ukc:v1:e163b4ff3a21622a4edbeccde472cc2acd9297e1ae35b022483a173b47c5c022\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-src: 1 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/sources).\n\nChoose \"delete\" and type the database name kp-src exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+        "message": "Delete the JITK Ladybug database \"kp-src\"?\n\n1. No backup of kp-src is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-src\"},\"ids\":[\"ukc:v1:e163b4ff3a21622a4edbeccde472cc2acd9297e1ae35b022483a173b47c5c022\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-src: 1 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/sources).\n\nChoose \"delete\" and type the database name kp-src exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
         "schema": {
           "properties": {
             "choice": {
@@ -1833,7 +1838,7 @@
         }
       },
       "expect": "failed:database_busy",
-      "ms": 25.7,
+      "ms": 25.6,
       "note": "another process takes the database while the prompt is open: approved, but nothing is deleted",
       "result": {
         "data": {
@@ -1857,7 +1862,7 @@
     {
       "args": {
         "fs": "unlock",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/kp-src.lbdb.lock"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/kp-src.lbdb.lock"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -1865,7 +1870,7 @@
         "data": {
           "fs": {
             "fs": "unlock",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/kp-src.lbdb.lock"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/kp-src.lbdb.lock"
           }
         },
         "outcome": "completed"
@@ -1901,7 +1906,7 @@
         }
       },
       "elicitation": {
-        "message": "Delete the JITK Ladybug database \"kp-src\"?\n\n1. No backup of kp-src is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-src\"},\"ids\":[\"ukc:v1:e163b4ff3a21622a4edbeccde472cc2acd9297e1ae35b022483a173b47c5c022\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-src: 1 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/sources).\n\nChoose \"delete\" and type the database name kp-src exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+        "message": "Delete the JITK Ladybug database \"kp-src\"?\n\n1. No backup of kp-src is made, and the deletion cannot be undone.\n2. Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs export_okf_ladybug {\"scope\":{\"project\":\"kp-src\"},\"ids\":[\"ukc:v1:e163b4ff3a21622a4edbeccde472cc2acd9297e1ae35b022483a173b47c5c022\"]}. Together the export calls cover every source record and every accepted discovery (touch 2+) in kp-src: 1 record(s).\n3. Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).\n4. Original source files are kept: they are never deleted (source root /var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/sources).\n\nChoose \"delete\" and type the database name kp-src exactly to delete it. Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
         "schema": {
           "properties": {
             "choice": {
@@ -1927,7 +1932,7 @@
         }
       },
       "expect": "completed",
-      "ms": 49.4,
+      "ms": 48.2,
       "note": "approved delete of a database whose originals are in its own sources/ folder",
       "result": {
         "data": {
@@ -1959,7 +1964,7 @@
     {
       "args": {
         "fs": "hash",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/sources"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/sources"
       },
       "asserts": [
         {
@@ -1987,7 +1992,7 @@
           "files": 1,
           "fs": {
             "fs": "hash",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/sources"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/sources"
           },
           "sha": "3497c3c08b3f6ca1f54493cbf3c6db39e0a6db741ff4da2ff40363b358bb1cc9"
         },
@@ -1998,7 +2003,7 @@
     {
       "args": {
         "fs": "hash",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals"
       },
       "asserts": [
         {
@@ -2016,7 +2021,7 @@
           "files": 4,
           "fs": {
             "fs": "hash",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/originals"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/originals"
           },
           "sha": "8d81e3ed686b3ea57a1cbb35f7f6a0113014c22b3cc5a81131970fce3f912e34"
         },
@@ -2037,7 +2042,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 73.5,
+      "ms": 81.4,
       "note": "the same name is created again over the kept sources/",
       "result": {
         "data": {
@@ -2051,7 +2056,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": true,
-            "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpl9sdnfom/databases/kp-src/sources"
+            "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjn6764y0/databases/kp-src/sources"
           }
         },
         "destination": "ladybug",
@@ -2104,8 +2109,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
-    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-delete/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

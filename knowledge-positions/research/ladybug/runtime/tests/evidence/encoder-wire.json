@@ -3,7 +3,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpvhs_ioan/originals/a.md",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpx3ntzj15/originals/a.md",
         "text": "# Same\n\nIdentical input yields identical vectors.\n"
       },
       "expect": "completed",
@@ -12,7 +12,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpvhs_ioan/originals/a.md",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpx3ntzj15/originals/a.md",
             "text": "# Same\n\nIdentical input yields identical vectors.\n"
           }
         },
@@ -23,7 +23,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpvhs_ioan/originals/b.md",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpx3ntzj15/originals/b.md",
         "text": "# Same\n\nIdentical input yields identical vectors.\n"
       },
       "expect": "completed",
@@ -32,7 +32,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpvhs_ioan/originals/b.md",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpx3ntzj15/originals/b.md",
             "text": "# Same\n\nIdentical input yields identical vectors.\n"
           }
         },
@@ -44,10 +44,10 @@
       "args": {
         "confirm": true,
         "name": "kp-enc",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpvhs_ioan/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpx3ntzj15/originals"
       },
       "expect": "completed",
-      "ms": 108.7,
+      "ms": 108.1,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -60,7 +60,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpvhs_ioan/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpx3ntzj15/originals"
           }
         },
         "destination": "ladybug",
@@ -84,7 +84,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 65.3,
+      "ms": 65.0,
       "result": {
         "data": {
           "database": "kp-enc.lbdb",
@@ -104,11 +104,13 @@
               {
                 "count": 7,
                 "key": "a.md",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 7,
                 "key": "b.md",
+                "removed": 0,
                 "status": "admitted"
               }
             ],
@@ -126,7 +128,7 @@
         }
       },
       "tool": "scan_ladybug",
-      "wire_bytes": 672
+      "wire_bytes": 696
     },
     {
       "args": {
@@ -135,7 +137,7 @@
         }
       },
       "expect": "completed",
-      "ms": 128.1,
+      "ms": 127.3,
       "result": {
         "data": {
           "database": "kp-enc.lbdb",
@@ -514,8 +516,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "aad8fa0cf0b21caa327a14e11c3cb4ce",
-            "observed_at": "2026-12-10T08:40:52Z",
+            "event_id": "eb9db9020793dfd1dde69fd07b342e1a",
+            "observed_at": "2026-12-10T23:25:15Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -548,7 +550,7 @@
         }
       },
       "expect": "completed",
-      "ms": 2.3,
+      "ms": 2.2,
       "result": {
         "data": {
           "context": {
@@ -812,8 +814,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "0867fc9eabf4b81607633452b7b722ca",
-            "observed_at": "2026-12-10T08:40:52Z",
+            "event_id": "81bffaa88bc3b2d53418cee94fdeec66",
+            "observed_at": "2026-12-10T23:25:15Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -852,7 +854,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.4,
+      "ms": 7.6,
       "result": {
         "data": {
           "active": true,
@@ -914,8 +916,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "bc9f11e3414b48cd6a84fb5bc1a227b1",
-            "observed_at": "2026-12-10T08:40:52Z",
+            "event_id": "f56cc5e9c830646a92b699185eb15e17",
+            "observed_at": "2026-12-10T23:25:15Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -3048,7 +3050,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.8,
+      "ms": 3.9,
       "note": "UKC-08: identical input text in two sources: the same encoder output for every profile (semantic and n-gram profiles: their input is the text; the lexical 'vector' profile's input also carries the source path, so a.md and b.md are not identical input for it; its reproduction is asserted by re-encoding below)",
       "result": {
         "data": {
@@ -3111,8 +3113,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "6d363566fc3fc237208547059f978e6f",
-            "observed_at": "2026-12-10T08:40:52Z",
+            "event_id": "55b5fdbabc5251bb8d5ab35ada32fc47",
+            "observed_at": "2026-12-10T23:25:15Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -4455,7 +4457,7 @@
         }
       },
       "expect": "completed",
-      "ms": 15.1,
+      "ms": 15.3,
       "result": {
         "data": {
           "database": "kp-enc.lbdb",
@@ -4581,8 +4583,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "6239b010ac091bc650c4d995e5cee983",
-            "observed_at": "2026-12-10T08:40:52Z",
+            "event_id": "164597fea3130e80be197c06d4c0d252",
+            "observed_at": "2026-12-10T23:25:15Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -4638,7 +4640,7 @@
         }
       },
       "expect": "completed",
-      "ms": 35.5,
+      "ms": 35.2,
       "result": {
         "data": {
           "database": "kp-enc.lbdb",
@@ -6071,7 +6073,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.7,
+      "ms": 4.8,
       "note": "UKC-08: re-encoding the same input reproduces the encoder output exactly",
       "result": {
         "data": {
@@ -6134,8 +6136,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "37827ac6f3e25246d4154261354bd1fa",
-            "observed_at": "2026-12-10T08:40:52Z",
+            "event_id": "a3a1bbb4ce41519c13661a9f7eef4184",
+            "observed_at": "2026-12-10T23:25:15Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -7510,8 +7512,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
-    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-encoder/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

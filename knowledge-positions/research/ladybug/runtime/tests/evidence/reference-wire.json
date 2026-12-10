@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-ref",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjw5vuw2s/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpsczd3nwb/originals"
       },
       "expect": "completed",
-      "ms": 108.6,
+      "ms": 109.1,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjw5vuw2s/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpsczd3nwb/originals"
           }
         },
         "destination": "ladybug",
@@ -51,7 +51,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 147.6,
+      "ms": 212.9,
       "result": {
         "data": {
           "database": "kp-ref.lbdb",
@@ -75,6 +75,7 @@
                 "count": 308,
                 "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
                 "mode": "reference",
+                "removed": 0,
                 "status": "admitted",
                 "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
               }
@@ -93,7 +94,7 @@
         }
       },
       "tool": "scan_ladybug",
-      "wire_bytes": 1015
+      "wire_bytes": 1027
     },
     {
       "args": {
@@ -107,7 +108,7 @@
         }
       },
       "expect": "completed",
-      "ms": 14.2,
+      "ms": 14.4,
       "result": {
         "data": {
           "context": {
@@ -6354,8 +6355,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "e7845016d8446cd9efa54a19dc21befc",
-            "observed_at": "2026-12-10T08:40:54Z",
+            "event_id": "f4f8af39f1429c0b0de8f685a208fada",
+            "observed_at": "2026-12-10T23:25:17Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -7001,7 +7002,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 32.3,
+      "ms": 32.4,
       "note": "R-3.1: the reference's recorded lexical values are searchable without reading the original",
       "result": {
         "data": {
@@ -7669,8 +7670,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "a024fe8e6673fdceb982628276678933",
-            "observed_at": "2026-12-10T08:40:54Z",
+            "event_id": "3aac33abafe20f8130e84f991a66a09f",
+            "observed_at": "2026-12-10T23:25:17Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -7763,7 +7764,7 @@
             "native": {
               "observation_id": "ukc:v1:f6f118d14c4bdd440233f14c48e9a1dcf9822191a18e33b76d664aa384ef2baf",
               "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
-              "storage": "external-reference-v1",
+              "storage": "native-typed-v1",
               "value": null,
               "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
             },
@@ -7788,8 +7789,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "9e04e5de305826ff019edb59c1c58347",
-            "observed_at": "2026-12-10T08:40:54Z",
+            "event_id": "2a01157b6b9ba37547d40e94cc150715",
+            "observed_at": "2026-12-10T23:25:17Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -7809,7 +7810,7 @@
         }
       },
       "tool": "get_ladybug",
-      "wire_bytes": 2324
+      "wire_bytes": 2318
     }
   ],
   "client": {
@@ -7851,8 +7852,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
-    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-reference/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

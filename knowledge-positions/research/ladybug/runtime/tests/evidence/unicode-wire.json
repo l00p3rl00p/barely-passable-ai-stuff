@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-uni",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1k9ukae3/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpktiekp0t/originals"
       },
       "expect": "completed",
-      "ms": 107.8,
+      "ms": 108.4,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp1k9ukae3/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpktiekp0t/originals"
           }
         },
         "destination": "ladybug",
@@ -45,7 +45,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 81.3,
+      "ms": 77.2,
       "result": {
         "data": {
           "database": "kp-uni.lbdb",
@@ -65,11 +65,13 @@
               {
                 "count": 57,
                 "key": "punct.py",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 47,
                 "key": "unicode.md",
+                "removed": 0,
                 "status": "admitted"
               }
             ],
@@ -87,7 +89,7 @@
         }
       },
       "tool": "scan_ladybug",
-      "wire_bytes": 685
+      "wire_bytes": 709
     },
     {
       "args": {
@@ -108,7 +110,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 37.3,
+      "ms": 37.1,
       "note": "Combining sits after ZWJ emoji and flags on the same paragraph: all 4 holders found (the grapheme-cut build found 3)",
       "result": {
         "data": {
@@ -280,8 +282,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "83738927e0d1f9f9f55398450a13fda4",
-            "observed_at": "2026-12-10T08:40:18Z",
+            "event_id": "a05c921cfe80792c79b9eefbe38eb385",
+            "observed_at": "2026-12-10T23:24:41Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -325,7 +327,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.2,
+      "ms": 5.9,
       "note": "Recorded value equals the original bytes 130..364 of unicode.md, cut by code point (selected by span: enumerable search order is the native order, review F4)",
       "result": {
         "data": {
@@ -384,8 +386,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "a3e19c39ca991eec109a3b14da984750",
-            "observed_at": "2026-12-10T08:40:18Z",
+            "event_id": "c5af907a7a9088c83c66754487d150fb",
+            "observed_at": "2026-12-10T23:24:41Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -426,7 +428,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.0,
+      "ms": 5.7,
       "result": {
         "data": {
           "context": {
@@ -597,8 +599,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "5945c41742ac3c474e6a673748c088b7",
-            "observed_at": "2026-12-10T08:40:18Z",
+            "event_id": "35a35b1b6b54aba738ebd160696b6d62",
+            "observed_at": "2026-12-10T23:24:41Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -665,8 +667,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "verified_answer",
-            "event_id": "739b58ab6e4bbfdd018823c3778db2a7",
-            "observed_at": "2026-12-10T08:40:18Z",
+            "event_id": "8a9421e99d12662f8943c09820656574",
+            "observed_at": "2026-12-10T23:24:41Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -701,7 +703,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 166.9,
+      "ms": 166.3,
       "result": {
         "data": {
           "database": "kp-uni.lbdb",
@@ -1273,7 +1275,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.5,
+      "ms": 3.4,
       "result": {
         "data": {
           "context": {
@@ -2777,8 +2779,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "e28486ef763a96721cafb869993e08e1",
-            "observed_at": "2026-12-10T08:40:19Z",
+            "event_id": "36239ea890422f5d2debac07e24e385b",
+            "observed_at": "2026-12-10T23:24:42Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2818,7 +2820,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.5,
+      "ms": 4.4,
       "note": "similarity candidates read code-point spans; the paragraph after ZWJ emoji and flags is a candidate",
       "result": {
         "data": {
@@ -2897,8 +2899,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "0e14e6cd644836bc1e7b861ae3bf32e8",
-            "observed_at": "2026-12-10T08:40:19Z",
+            "event_id": "804fd6906c5651f4dacced67aa61826d",
+            "observed_at": "2026-12-10T23:24:42Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2959,8 +2961,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
-    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-unicode/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

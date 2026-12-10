@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-fenv",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpppfkkj2p/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpm7j1p3w6/originals"
       },
       "expect": "completed",
-      "ms": 109.1,
+      "ms": 113.1,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpppfkkj2p/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpm7j1p3w6/originals"
           }
         },
         "destination": "ladybug",
@@ -60,7 +60,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 115.4,
+      "ms": 119.9,
       "result": {
         "data": {
           "database": "kp-fenv.lbdb",
@@ -80,21 +80,25 @@
               {
                 "count": 30,
                 "key": "config.json",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 17,
                 "key": "guide.md",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 33,
                 "key": "lib.rs",
+                "removed": 0,
                 "status": "admitted"
               },
               {
                 "count": 29,
                 "key": "tool.py",
+                "removed": 0,
                 "status": "admitted"
               }
             ],
@@ -112,7 +116,7 @@
         }
       },
       "tool": "scan_ladybug",
-      "wire_bytes": 785
+      "wire_bytes": 833
     },
     {
       "args": {
@@ -132,25 +136,17 @@
           "ok": true
         },
         {
-          "assert": "data.receipt.after.records > 0",
+          "assert": "data.receipt.rebuilt.records > 0",
           "got": 29,
           "ok": true
         }
       ],
       "expect": "completed",
-      "ms": 47.5,
+      "ms": 45.3,
       "result": {
         "data": {
           "database": "kp-fenv.lbdb",
           "receipt": {
-            "after": {
-              "learned_use": 0,
-              "native_observations": 1,
-              "receipts": 1,
-              "records": 29,
-              "relations": 28,
-              "retained_findings": 0
-            },
             "before": {
               "learned_use": 0,
               "native_observations": 1,
@@ -210,7 +206,7 @@
         }
       },
       "tool": "reset_knowledge_ladybug",
-      "wire_bytes": 1442
+      "wire_bytes": 1329
     }
   ],
   "client": {
@@ -252,8 +248,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "681347262d9d972ace6de4b3494861f815c5efad",
-    "binary_sha256": "e59a106d25eb84dc94c3d2822e56434a6bed5c4e2b8c7c8d7b2cee3642f5bfc3",
+    "commit": "70a62350a0c7243df7abe38cd4f24c8a2a75f8d5",
+    "binary_sha256": "fc5ab37a1b75948135a9185595ecc06d8e3fec58d5f271aeb9143fc07c028c55",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-faultenv/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
