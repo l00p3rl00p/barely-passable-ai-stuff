@@ -345,7 +345,9 @@ def ranked(k,query,options,*,collect_limit=None,collect_bytes=None):
     return {'results':results,'timings':{key:round(value,6) for key,value in timings.items()},'coverage':{'complete':not limitations,'limitations':sorted(set(limitations)),'sources_considered':considered,'batch_size':batch_size,'sources_searched':searched,'remote_attempted':remote_attempts,'matching_sources':len(set(h[2] for h in hits)),'matching_positions':len(hits),'returned_results':len(results),'results_truncated':len(hits)>limit or snapshot_bound},'rejected_leads':rejected,'graph':None}
 
 def search(k,query,method,options):
-    if method=='ranked': return ranked(k,query,options)
+    from jitk_ladybug import failure_phase
+    if method=='ranked':
+        with failure_phase('retrieval_ranked'): return ranked(k,query,options)
     limit=options.get('limit',50); prefix=options.get('source_prefix',''); kind=options.get('kind')
     threshold=options.get('threshold',0.72 if method=='fuzzy' else 0.1)
     limitations=[]; candidates={}; ranks={}; method_counts={}; ranked_coverage=None; profile_coverages={}; vector_signals={}; vector_diagnostics={}
@@ -386,8 +388,8 @@ def search(k,query,method,options):
         if m not in ('lexical','fuzzy','token_overlap'): return
         # These existing column-only methods cannot inspect non-persisted native
         # reference text. Ranked explicitly reads and verifies original content.
-        rows=k.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p RETURN n.sourceKey,s.sourceText",p=prefix)
-        if any(body is None for _,body in rows):
+        rows=k.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p AND s.sourceText IS NULL RETURN n.id LIMIT 1",p=prefix)
+        if rows:
             limitations.append(m+' native text not present in columns; use ranked')
     def base(m):
         nonlocal ranked_coverage
@@ -445,12 +447,15 @@ def search(k,query,method,options):
         if len(rows)>=cap: limitations.append(m+' candidate result bound reached')
         return [(r['id'],r.get('rank_score',r.get('score',1.0))) for r in rows]
     if method=='graph':
-        view=traverse(k,query,{**options,'limit':options.get('edge_limit',100),'hops':options.get('hops',3)})
+        with failure_phase('retrieval_graph'):
+            view=traverse(k,query,{**options,'limit':options.get('edge_limit',100),'hops':options.get('hops',3)})
         for i in view['ids']: accept(i,1.0,'graph')
         limitations+=view['coverage']['limitations']
     else:
         for m in methods:
-            hits=base(m); method_counts[m]=len(hits)
+            with failure_phase('retrieval_'+m):
+                hits=base(m)
+                method_counts[m]=len(hits)
             # Tied raw scores share equal reciprocal-rank weight: each tied
             # group receives the mean of its own 1/rank values, so equal
             # similarity never gets unequal weight from identity order (nine
@@ -470,7 +475,8 @@ def search(k,query,method,options):
             view=[]
             seed=sorted(candidates.values(),key=lambda r:(-r['score'],r['id']))[:min(limit,5)]
             for r in seed:
-                g=traverse(k,r['id'],{**options,'limit':options.get('edge_limit',100)})
+                with failure_phase('retrieval_graph_expansion'):
+                    g=traverse(k,r['id'],{**options,'limit':options.get('edge_limit',100)})
                 view.append(g)
                 limitations+=g['coverage']['limitations']
                 for i in g['ids'][1:]: accept(i,0.1,'graph')
