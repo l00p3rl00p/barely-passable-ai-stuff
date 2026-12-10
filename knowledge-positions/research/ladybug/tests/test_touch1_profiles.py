@@ -47,6 +47,13 @@ def main():
             hits=hybrid['context']['method_hits']
             assert set(hits)=={'ranked','structural','ngram_vector','semantic_vector','resonance'},hits
             assert hits['ngram_vector'] and hits['semantic_vector'],hits
+            assert any(row.get('evidence',{}).get('text') for row in hybrid['results']),hybrid
+            from mcp_seam import Seam, TOOL_DESCRIPTIONS
+            assert 'method=hybrid' in TOOL_DESCRIPTIONS['search']
+            reply=Seam(k).invoke('search',{'scope':{'project':'work'},'query':'financial budget','method':'hybrid','options':{'source_prefix':'z.md','limit':20}})
+            assert reply['outcome'] in ('completed','partial'),reply
+            assert set(reply['data']['context']['method_hits'])==set(hits),reply
+            assert reply['data']['context']['method_hits']['semantic_vector'] and reply['data']['context']['method_hits']['ngram_vector'],reply
             for method in ('vector','semantic_vector'):
                 explicit=k.search_context('financial budget',{'source_prefix':'z.md','methods':[method]})
                 assert set(explicit['context']['method_hits'])=={method},explicit
