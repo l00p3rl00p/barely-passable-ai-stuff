@@ -271,3 +271,24 @@ that file's top-level `changes` list.
   manufacture an edge (`core/lifecycle.md:65`: "Do not manufacture an edge or rewrite an accepted
   relationship"); re-submit it through `enrich_ladybug` after checking it still holds. (Policy as of
   2026-12-09; a change goes to the user.)
+
+## Update 2026-12-09 (later): export paging, stored vector values, skill resources
+
+- **`export_okf_ladybug` pages (defect 5).** The contract takes `ids` as an array without a bound
+  (`mcp-operations.md:38`), so 50 is now a page size, not a refusal. A page holds at most 50 assets.
+  `data.pagination` reports `offset`, `returned`, `total_ids`, `has_more` and `next_cursor`. Pass
+  `next_cursor` as `options.cursor` with the same ids. A page with more to come is `partial`. A cursor
+  is bound to a digest of the exact id list; any other list is `invalid_input`. Proof:
+  `tests/fixtures/paging-calls.json` (79 ids, 50 + 29).
+- **`get_ladybug` `options.include_vectors` (Req-11/40 vector clause).** Returns `data.vectors`, the
+  stored values of each profile, read-only, exactly as `export_okf` records them (`export::vectors`).
+  Without the option the answer is unchanged. Proof: `paging-calls.json`, and the conformance runner
+  (`conformance/targets/ladybug-rust.json` `vector_values`) checks that dimensions match the values and
+  that the values are identical after export/import.
+- **`jitk://skills` resources (defect 3).** The instructions named these resources, but none were
+  served. The embedded skill files are now served through MCP resources (`resources/list`,
+  `resources/read`). Proof: `tests/fixtures/resources-calls.json`.
+- **Malformed JSON line on stdio (defect 2): unchanged.** rmcp's stdio transport skips a line it cannot
+  parse, by design (rust-sdk issue #938, test `receive_ignores_parse_error`), and offers no hook. The
+  HTTP transport does answer -32700. Answering -32700 on stdio would mean replacing rmcp's transport.
+  That was not done.

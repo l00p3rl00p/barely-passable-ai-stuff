@@ -76,7 +76,7 @@ fn relations(db: &Db, id: &str, incoming: bool) -> Result<(Vec<J>, bool), Fault>
 /// Recorded vector descriptors: which spaces have values, their dimensions and input binding,
 /// the stored values and their digest, so import_okf can restore them and verify each one
 /// (values remain derived access, rebuildable from originals; SDF lifecycle "Native maintenance").
-fn vectors(db: &Db, id: &str) -> Result<J, Fault> {
+pub(crate) fn vectors(db: &Db, id: &str) -> Result<J, Fault> {
     let r = db.q("MATCH (n:JItem {id:$id}) RETURN n.vec, n.ngramVec, n.semanticVec, n.semanticSpace, n.candidateInput, n.deterministicAssessment", vec![("id", s(id))]).map_err(native)?;
     let r = r.into_iter().next().ok_or_else(|| fault("invalid_identity", "unknown_id"))?;
     let d = |v: &J, space: J, method: &str| match v.as_array() {
@@ -110,7 +110,22 @@ fn concept(front: &J, kind: &str, id: &str, out: &[J]) -> String {
 pub fn export_okf(db: &Db, a: &J) -> Done {
     let ids: Vec<String> = a["ids"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
     if ids.is_empty() { return Err(fault("invalid_input", "ids required")) }
-    if ids.len() > MAX_IDS { return Err(fault("invalid_input", format!("at most {MAX_IDS} ids per export"))) }
+    // Paging (defect 5): 50 is this runtime's page size, not an SDF/OKF limit (mcp-operations.md:38
+    // takes ids as an array without a bound). A page exports MAX_IDS ids; the cursor names the
+    // next offset and is bound to a digest of the exact id list, so it cannot be replayed with others.
+    let all = ids;
+    let digest = &sha_hex(dump(&json!(all)).as_bytes())[..16];
+    let offset = match a["options"]["cursor"].as_str() {
+        None => 0,
+        Some(c) => match c.strip_prefix("export:").and_then(|r| r.split_once(':')) {
+            Some((d, o)) if d == digest => o.parse::<usize>().ok().filter(|o| *o > 0 && *o < all.len())
+                .ok_or_else(|| fault("invalid_input", "options.cursor is not a page of this id list"))?,
+            _ => return Err(fault("invalid_input", "options.cursor does not belong to these ids; pass the same ids as the call that returned it")),
+        },
+    };
+    let end = (offset + MAX_IDS).min(all.len());
+    let ids: Vec<String> = all[offset..end].to_vec();
+    let next = (end < all.len()).then(|| format!("export:{digest}:{end}"));
     let mut assets = vec![];
     let mut files: BTreeMap<String, String> = BTreeMap::new();
     let mut payloads: HashMap<String, (String, usize)> = HashMap::new(); // observation id -> (path, bytes)
@@ -192,7 +207,11 @@ pub fn export_okf(db: &Db, a: &J) -> Done {
     files.insert("index.md".into(), format!("---\n{}\n---\n\n{index}", dump(&json!({"okf_version": OKF_VERSION, "title": format!("{} knowledge positions", db.authority)}))));
     limitations.sort(); limitations.dedup();
     let complete = limitations.is_empty();
-    Ok((if complete { "completed" } else { "partial" }, json!({
+    // A page with more ids to come is partial: the request asked for all of them.
+    let outcome = if complete && next.is_none() { "completed" } else { "partial" };
+    Ok((outcome, json!({
+        "pagination": {"page_size": MAX_IDS, "offset": offset, "returned": end - offset, "total_ids": all.len(), "has_more": next.is_some(), "next_cursor": next,
+            "continuation": "pass pagination.next_cursor as options.cursor with the same ids"},
         "assets": assets,
         "bundle": {"root": "index.md", "okf_version": OKF_VERSION, "spec": OKF_SPEC, "files": files},
         "coverage": {"complete": complete, "limitations": limitations, "basis": "recorded knowledge; originals not read (resolve_ladybug verifies an original)"},

@@ -98,3 +98,18 @@ Negative controls were run on 2026-12-09 on scratch copies, not committed:
   position. The final ordering enriches before export, so that case is not in the committed
   report.
 - `export_okf` takes at most 50 IDs per call. The adapter's `export_max_ids` handles this.
+
+## Update 2026-12-09: stored vector values and export paging
+
+- A target may declare `vector_values` (`tool`, `args`, `path`). When it does, the runner reads each
+  record's stored vector values (read-only) before export. It checks that each recorded profile's
+  `dimensions` equals the number of values, and that the values are identical after the
+  export / clear / import cycle. The report records both the runtime's `values_sha256` and the
+  runner's own sha256 of the canonical values. The runner does not re-run encoders.
+  `targets/ladybug-rust.json` reads them through `get_ladybug` `options.include_vectors`.
+- `export_okf` on ladybug-rust now pages instead of refusing more than 50 IDs (`pagination.next_cursor`
+  passed back as `options.cursor` with the same IDs). `export_max_ids: 50` stays as the batch size.
+- Frozen fixture expectations for `observations` were captured at f694b47 with parser identity
+  `jitk-extractor-0.1.0@619967b…`. After the extractor promotion (`@cf67020…`) that check fails on
+  every fixture. Swapping only the parser string back reproduces every frozen digest (fox 1/1,
+  woburn 1/1, unicode-link 2/2). The fixtures were not re-captured here; re-capturing is a human call.

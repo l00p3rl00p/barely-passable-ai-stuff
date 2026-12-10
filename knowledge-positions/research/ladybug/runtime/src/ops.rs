@@ -121,9 +121,13 @@ pub fn get(db: &Db, a: &J) -> Done {
     let rec = record(db, &row)?;
     let key = row[1].as_str().unwrap_or("").to_string();
     let mode = remote_meta(db, &key).and_then(|m| m["mode"].as_str().map(str::to_string)).unwrap_or_else(|| "ingest".into());
-    Ok(("completed", json!({"record": rec, "active": active,
+    let mut out = json!({"record": rec, "active": active,
         "source_status": "not_checked",
-        "source_access": {"mode": mode, "read": false, "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"}})))
+        "source_access": {"mode": mode, "read": false, "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"}});
+    // Req-11/40 vector clause: the stored vector values of each profile, read-only, exactly as
+    // export_okf records them (common-record proximity; no encoder runs here).
+    if a["options"]["include_vectors"] == true { out["vectors"] = crate::export::vectors(db, a["id"].as_str().unwrap_or(""))?; }
+    Ok(("completed", out))
 }
 
 /// Neighbors: native recorded relations only (spec §3.4); bounded traversal via `filters`.

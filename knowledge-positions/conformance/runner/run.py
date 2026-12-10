@@ -161,6 +161,27 @@ async def run_fixture(target, settings, fdir, work, capture):
             ck.add(f'resolved bytes equal the original: {rid}', got == want, None if got == want else r.get('errors'))
         out['resolved'] = resolved
 
+        # Stored vector values, when the adapter declares how to read them (Req-11/40 vector clause).
+        # Read-only; the runner compares values, not encoders: dimensions agree with the values,
+        # and the values survive export/import unchanged (checked after import below).
+        vv = target.get('vector_values')
+
+        async def read_vectors():
+            got = {}
+            for rid in sorted(records):
+                a = dict(fill(vv['args'], {}), id=rid)
+                r = await op(vv['tool'], a, 'stored vector values')
+                cur = r.get('data') or {}
+                for k in vv['path'].split('.'): cur = (cur or {}).get(k) if isinstance(cur, dict) else None
+                got[rid] = cur or []
+            return got
+        vectors_before = await read_vectors() if vv else None
+        if vv:
+            for rid, profs in vectors_before.items():
+                for pr in profs:
+                    if pr.get('status') == 'recorded':
+                        ck.add(f"vector dimensions match values: {rid} {pr.get('method')}", pr.get('dimensions') == len(pr.get('values') or []))
+
         # Export/import verification: export, clear projections, import, compare, repeat.
         ids = sorted(records)
         assets = []
@@ -177,6 +198,10 @@ async def run_fixture(target, settings, fdir, work, capture):
             r = await op('get', {'id': rid})
             same.append(((r.get('data') or {}).get('record')) == records[rid])
         ck.add('records identical after export/import', all(same), {'identical': sum(same), 'of': len(same)})
+        if vv:
+            vectors_after = await read_vectors()
+            ck.add('stored vector values identical after export/import', vectors_after == vectors_before,
+                   {'records': len(vectors_before), 'recorded_profiles': sum(1 for p in vectors_before.values() for x in p if x.get('status') == 'recorded')})
         r2 = await op('import_okf', {'assets': assets})
         ck.add('repeat import is a no_op', r2.get('outcome') == 'no_op', r2.get('errors'))
         r3 = await op('enrich_deterministic', None, 'imported records accept deterministic maintenance')
@@ -199,7 +224,12 @@ async def run_fixture(target, settings, fdir, work, capture):
             ck.add(f'encoder input hash recomputed: {rid}', p.get('input_sha256') == sha(vin.encode()))
         ck.add('at least one record has a known vector space', bool(vec))
         out['vector_space'] = {'declared_profiles': cd.get('profiles'), 'metrics': cd.get('vector_metrics'), 'records': vec,
-                               'limit': 'vector values are not exposed through MCP; the runner checks space, dimensions, encoder and input hash only'}
+                               'limit': ('vector values read through ' + vv['tool'] + '; the runner compares values across export/import and with declared dimensions; it does not re-run encoders')
+                               if vv else 'vector values are not exposed through MCP; the runner checks space, dimensions, encoder and input hash only'}
+        if vv:
+            out['vector_values'] = {rid: [{'method': x.get('method'), 'status': x.get('status'), 'dimensions': x.get('dimensions'),
+                                           'values_sha256_runtime': x.get('values_sha256'), 'values_sha256_runner': sha(canon(x.get('values')).encode()) if x.get('values') is not None else None}
+                                          for x in profs] for rid, profs in vectors_before.items()}
 
         # Compare with the fixture's frozen expectations (or capture them once).
         got = {'files': files, 'authority': authority,

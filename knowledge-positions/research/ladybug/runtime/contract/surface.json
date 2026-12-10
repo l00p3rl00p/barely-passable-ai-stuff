@@ -1316,7 +1316,7 @@
     "open_world_hint": false,
     "read_only_hint": true
    },
-   "description": "Ladybug canonical export_okf",
+   "description": "Ladybug canonical export_okf. Any number of ids; at most 50 assets per page: pass pagination.next_cursor as options.cursor with the same ids for the next page.",
    "input_schema": {
     "additionalProperties": false,
     "properties": {
@@ -1347,6 +1347,17 @@
        "project"
       ],
       "type": "object"
+     },
+     "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "cursor": {
+        "type": "string",
+        "minLength": 1,
+        "description": "pagination.next_cursor of the previous page, with the same ids"
+       }
+      }
      }
     },
     "required": [
@@ -1509,6 +1520,16 @@
        "project"
       ],
       "type": "object"
+     },
+     "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "include_vectors": {
+        "type": "boolean",
+        "description": "also return the stored vector values of each profile (read-only), as export_okf records them"
+       }
+      }
      }
     },
     "required": [
