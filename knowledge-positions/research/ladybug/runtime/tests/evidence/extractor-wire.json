@@ -3,7 +3,7 @@
     {
       "args": {
         "fs": "mkdir",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7cj9bpfb/ext"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -11,7 +11,7 @@
         "data": {
           "fs": {
             "fs": "mkdir",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7cj9bpfb/ext"
           }
         },
         "outcome": "completed"
@@ -21,7 +21,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/words.dic",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7cj9bpfb/ext/words.dic",
         "text": "sandpiper\nledger\n"
       },
       "expect": "completed",
@@ -30,7 +30,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/words.dic",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7cj9bpfb/ext/words.dic",
             "text": "sandpiper\nledger\n"
           }
         },
@@ -41,7 +41,7 @@
     {
       "args": {
         "fs": "write",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/note.custom",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7cj9bpfb/ext/note.custom",
         "text": "original note under an unknown extension\n"
       },
       "expect": "completed",
@@ -50,7 +50,7 @@
         "data": {
           "fs": {
             "fs": "write",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/note.custom",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7cj9bpfb/ext/note.custom",
             "text": "original note under an unknown extension\n"
           }
         },
@@ -62,7 +62,7 @@
       "args": {
         "fs": "write",
         "hex": "504b0304140000000000000021005ec6320c2700000027000000080000006d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874504b030414000000000008b1895de4eb107b6901000069010000150000004d4554412d494e462f6d616e69666573742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6d616e69666573743a6d616e696665737420786d6c6e733a6d616e69666573743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6d616e69666573743a312e3022206d616e69666573743a76657273696f6e3d22312e32223e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d222f22206d616e69666573743a6d656469612d747970653d226170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874222f3e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d22636f6e74656e742e786d6c22206d616e69666573743a6d656469612d747970653d22746578742f786d6c222f3e3c2f6d616e69666573743a6d616e69666573743e504b030414000000000008b1895d852be3b048010000480100000b000000636f6e74656e742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6f66666963653a646f63756d656e742d636f6e74656e7420786d6c6e733a6f66666963653d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6f66666963653a312e302220786d6c6e733a746578743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a746578743a312e3022206f66666963653a76657273696f6e3d22312e32223e3c6f66666963653a626f64793e3c6f66666963653a746578743e3c746578743a703e576f6275726e2073616e647069706572206c65646765723c2f746578743a703e3c2f6f66666963653a746578743e3c2f6f66666963653a626f64793e3c2f6f66666963653a646f63756d656e742d636f6e74656e743e504b01021403140000000000000021005ec6320c27000000270000000800000000000000000000008001000000006d696d6574797065504b0102140314000000000008b1895de4eb107b690100006901000015000000000000000000000080014d0000004d4554412d494e462f6d616e69666573742e786d6c504b0102140314000000000008b1895d852be3b048010000480100000b00000000000000000000008001e9010000636f6e74656e742e786d6c504b05060000000003000300b20000005a0300000000",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/minutes.odt"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7cj9bpfb/ext/minutes.odt"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -71,7 +71,7 @@
           "fs": {
             "fs": "write",
             "hex": "504b0304140000000000000021005ec6320c2700000027000000080000006d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874504b030414000000000008b1895de4eb107b6901000069010000150000004d4554412d494e462f6d616e69666573742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6d616e69666573743a6d616e696665737420786d6c6e733a6d616e69666573743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6d616e69666573743a312e3022206d616e69666573743a76657273696f6e3d22312e32223e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d222f22206d616e69666573743a6d656469612d747970653d226170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874222f3e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d22636f6e74656e742e786d6c22206d616e69666573743a6d656469612d747970653d22746578742f786d6c222f3e3c2f6d616e69666573743a6d616e69666573743e504b030414000000000008b1895d852be3b048010000480100000b000000636f6e74656e742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6f66666963653a646f63756d656e742d636f6e74656e7420786d6c6e733a6f66666963653d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6f66666963653a312e302220786d6c6e733a746578743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a746578743a312e3022206f66666963653a76657273696f6e3d22312e32223e3c6f66666963653a626f64793e3c6f66666963653a746578743e3c746578743a703e576f6275726e2073616e647069706572206c65646765723c2f746578743a703e3c2f6f66666963653a746578743e3c2f6f66666963653a626f64793e3c2f6f66666963653a646f63756d656e742d636f6e74656e743e504b01021403140000000000000021005ec6320c27000000270000000800000000000000000000008001000000006d696d6574797065504b0102140314000000000008b1895de4eb107b690100006901000015000000000000000000000080014d0000004d4554412d494e462f6d616e69666573742e786d6c504b0102140314000000000008b1895d852be3b048010000480100000b00000000000000000000008001e9010000636f6e74656e742e786d6c504b05060000000003000300b20000005a0300000000",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/minutes.odt"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7cj9bpfb/ext/minutes.odt"
           }
         },
         "outcome": "completed"
@@ -82,7 +82,7 @@
       "args": {
         "fs": "write",
         "hex": "00010203fffe00",
-        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/blob.xyz"
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7cj9bpfb/ext/blob.xyz"
       },
       "expect": "completed",
       "ms": 0.0,
@@ -91,7 +91,7 @@
           "fs": {
             "fs": "write",
             "hex": "00010203fffe00",
-            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext/blob.xyz"
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7cj9bpfb/ext/blob.xyz"
           }
         },
         "outcome": "completed"
@@ -102,10 +102,10 @@
       "args": {
         "confirm": true,
         "name": "kp-ext",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7cj9bpfb/ext"
       },
       "expect": "completed",
-      "ms": 128.7,
+      "ms": 118.4,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -118,7 +118,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5lzzwtnr/ext"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp7cj9bpfb/ext"
           }
         },
         "destination": "ladybug",
@@ -128,7 +128,8 @@
         "outcome": "completed",
         "scope": null
       },
-      "tool": "native_create_database_ladybug"
+      "tool": "native_create_database_ladybug",
+      "wire_bytes": 559
     },
     {
       "args": {
@@ -230,7 +231,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 102.4,
+      "ms": 101.4,
       "note": "promoted extractor (cf670206): .dic text, text under an unknown extension and an ODT package are parsed; unknown binary is recorded as an opaque source (its only positions are the source and the extractor's unsupported output), not text",
       "result": {
         "data": {
@@ -282,7 +283,8 @@
           "project": "kp-ext"
         }
       },
-      "tool": "scan_ladybug"
+      "tool": "scan_ladybug",
+      "wire_bytes": 786
     },
     {
       "args": {
@@ -304,6 +306,36 @@
         {
           "assert": "data.results ~ \"office_archive\"",
           "got": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  1058
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
             {
               "currency": "unverified",
               "id": "ukc:v1:1e6d5c48cd6128ae15d02bc7535d9355de557b86aaefd033a2ad6a8068f57b64",
@@ -365,36 +397,6 @@
               "location": {
                 "span": null,
                 "status": "unknown",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-ext",
-                "key": "minutes.odt",
-                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  1058
-                ],
-                "status": "known",
                 "unit": "utf8-byte"
               },
               "matched_methods": [
@@ -666,6 +668,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  1058
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:1e6d5c48cd6128ae15d02bc7535d9355de557b86aaefd033a2ad6a8068f57b64",
               "kind": "office_member",
               "location": {
@@ -725,36 +757,6 @@
               "location": {
                 "span": null,
                 "status": "unknown",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-ext",
-                "key": "minutes.odt",
-                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  1058
-                ],
-                "status": "known",
                 "unit": "utf8-byte"
               },
               "matched_methods": [
@@ -1023,7 +1025,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.7,
+      "ms": 9.9,
       "note": "the ODT package is parsed as an office package (archive, members, XML nodes)",
       "result": {
         "data": {
@@ -1037,10 +1039,10 @@
             "source_groups": [
               {
                 "ids": [
+                  "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
                   "ukc:v1:1e6d5c48cd6128ae15d02bc7535d9355de557b86aaefd033a2ad6a8068f57b64",
                   "ukc:v1:24754f88d9c2aad5c34c51c668dfdd816f12aa6e4c9fe88184fbd83583b36118",
                   "ukc:v1:29cf70d0793dc3a18eeb8461cb987c34c1f178f3a344bac9d042cea16d42c26e",
-                  "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
                   "ukc:v1:63e62120bf5000f5ae9ef6abe84009d73043990f76ae74cd0f5bbaa582672ab5",
                   "ukc:v1:7bd153bf6fe19c43de15fecaeb0a20b72e7dbe265586bc4c690751584d2fad49",
                   "ukc:v1:8aa3de4977a1769bd3f357334eb436bc2cc9bdd362e2f4dce0500e6c2f06f00a",
@@ -1075,12 +1077,42 @@
             "has_more": false,
             "limit": 200,
             "matching": 13,
-            "matching_basis": "fused candidates within the stated candidate bounds",
+            "matching_basis": "complete enumeration",
             "next_cursor": null,
-            "remaining": 0,
+            "offset": 0,
             "returned": 13
           },
           "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  1058
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
             {
               "currency": "unverified",
               "id": "ukc:v1:1e6d5c48cd6128ae15d02bc7535d9355de557b86aaefd033a2ad6a8068f57b64",
@@ -1142,36 +1174,6 @@
               "location": {
                 "span": null,
                 "status": "unknown",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-ext",
-                "key": "minutes.odt",
-                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  1058
-                ],
-                "status": "known",
                 "unit": "utf8-byte"
               },
               "matched_methods": [
@@ -1438,8 +1440,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "2eb2d7d5234d81708c1c268b25eb486d",
-            "observed_at": "2026-12-10T03:59:22Z",
+            "event_id": "0f3c20c81c086cc83bce315db81c1c4f",
+            "observed_at": "2026-12-10T08:15:39Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1457,11 +1459,12 @@
           "project": "kp-ext"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 8751
     },
     {
       "args": {
-        "id": "ukc:v1:1e6d5c48cd6128ae15d02bc7535d9355de557b86aaefd033a2ad6a8068f57b64",
+        "id": "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
         "scope": {
           "project": "kp-ext"
         }
@@ -1949,7 +1952,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.4,
+      "ms": 8.0,
       "note": "the content.xml paragraph text is in the recorded native observation, verified against its digest",
       "result": {
         "data": {
@@ -2437,13 +2440,16 @@
               "key": "minutes.odt",
               "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
             },
-            "span": null,
+            "span": [
+              0,
+              1058
+            ],
             "unit": "utf8-byte"
           },
           "retrieval_receipt": {
             "classification": "native_observation",
-            "event_id": "109c61e0103880430c0a266e74a434fd",
-            "observed_at": "2026-12-10T03:59:22Z",
+            "event_id": "6676bd30b85f4a8846bfd94891b0ae57",
+            "observed_at": "2026-12-10T08:15:39Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "use": "Compare the recorded position with the original through resolve_ladybug.",
@@ -2464,7 +2470,8 @@
           "project": "kp-ext"
         }
       },
-      "tool": "native_observation_ladybug"
+      "tool": "native_observation_ladybug",
+      "wire_bytes": 7852
     },
     {
       "args": {
@@ -2513,7 +2520,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 32.5,
+      "ms": 37.2,
       "note": "lexical hit = a text position exists (the old extractor recorded these as opaque, no text); partial: lexical coverage notes reference-only sources",
       "result": {
         "data": {
@@ -2555,9 +2562,9 @@
             "has_more": false,
             "limit": 50,
             "matching": 1,
-            "matching_basis": "fused candidates within the stated candidate bounds",
+            "matching_basis": "complete enumeration",
             "next_cursor": null,
-            "remaining": 0,
+            "offset": 0,
             "returned": 1
           },
           "results": [
@@ -2594,8 +2601,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "f87c188e4731748d36121426c9df71da",
-            "observed_at": "2026-12-10T03:59:22Z",
+            "event_id": "f43e9bbbb9222160f2ce1a3122108132",
+            "observed_at": "2026-12-10T08:15:39Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2613,7 +2620,8 @@
           "project": "kp-ext"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 2095
     },
     {
       "args": {
@@ -2662,7 +2670,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 5.2,
+      "ms": 6.3,
       "note": "lexical hit = a text position exists (the old extractor recorded these as opaque, no text); partial: lexical coverage notes reference-only sources",
       "result": {
         "data": {
@@ -2704,9 +2712,9 @@
             "has_more": false,
             "limit": 50,
             "matching": 1,
-            "matching_basis": "fused candidates within the stated candidate bounds",
+            "matching_basis": "complete enumeration",
             "next_cursor": null,
-            "remaining": 0,
+            "offset": 0,
             "returned": 1
           },
           "results": [
@@ -2743,8 +2751,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "09703bf27ba16b286d9f2c7c55423dde",
-            "observed_at": "2026-12-10T03:59:22Z",
+            "event_id": "d966c1283669625c1f197b92140e0561",
+            "observed_at": "2026-12-10T08:15:39Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2762,7 +2770,8 @@
           "project": "kp-ext"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 2091
     },
     {
       "args": {
@@ -2786,11 +2795,14 @@
           "got": [
             {
               "currency": "unverified",
-              "id": "ukc:v1:753a6692db656c8b5a6ca1eeff82005780f8eccd813a9e303161b3fb1c194134",
-              "kind": "unsupported",
+              "id": "ukc:v1:cc97ac7e0f8e80379073012251acda094a0788fe6556dab618ee09c8fef48d24",
+              "kind": "source",
               "location": {
-                "span": null,
-                "status": "unknown",
+                "span": [
+                  0,
+                  7
+                ],
+                "status": "known",
                 "unit": "utf8-byte"
               },
               "matched_methods": [
@@ -2813,14 +2825,11 @@
             },
             {
               "currency": "unverified",
-              "id": "ukc:v1:cc97ac7e0f8e80379073012251acda094a0788fe6556dab618ee09c8fef48d24",
-              "kind": "source",
+              "id": "ukc:v1:753a6692db656c8b5a6ca1eeff82005780f8eccd813a9e303161b3fb1c194134",
+              "kind": "unsupported",
               "location": {
-                "span": [
-                  0,
-                  7
-                ],
-                "status": "known",
+                "span": null,
+                "status": "unknown",
                 "unit": "utf8-byte"
               },
               "matched_methods": [
@@ -2846,7 +2855,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 1.6,
+      "ms": 2.4,
       "note": "unknown binary: no text position",
       "result": {
         "data": {
@@ -2860,8 +2869,8 @@
             "source_groups": [
               {
                 "ids": [
-                  "ukc:v1:753a6692db656c8b5a6ca1eeff82005780f8eccd813a9e303161b3fb1c194134",
-                  "ukc:v1:cc97ac7e0f8e80379073012251acda094a0788fe6556dab618ee09c8fef48d24"
+                  "ukc:v1:cc97ac7e0f8e80379073012251acda094a0788fe6556dab618ee09c8fef48d24",
+                  "ukc:v1:753a6692db656c8b5a6ca1eeff82005780f8eccd813a9e303161b3fb1c194134"
                 ],
                 "methods": [
                   "structural"
@@ -2887,39 +2896,12 @@
             "has_more": false,
             "limit": 200,
             "matching": 2,
-            "matching_basis": "fused candidates within the stated candidate bounds",
+            "matching_basis": "complete enumeration",
             "next_cursor": null,
-            "remaining": 0,
+            "offset": 0,
             "returned": 2
           },
           "results": [
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:753a6692db656c8b5a6ca1eeff82005780f8eccd813a9e303161b3fb1c194134",
-              "kind": "unsupported",
-              "location": {
-                "span": null,
-                "status": "unknown",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-ext",
-                "key": "blob.xyz",
-                "version": "sha256:21ae9ceeb2303b6080276598f220872ec76cc34b9f8cbc7ea418611df5ecdbbb"
-              },
-              "verification": "candidate"
-            },
             {
               "currency": "unverified",
               "id": "ukc:v1:cc97ac7e0f8e80379073012251acda094a0788fe6556dab618ee09c8fef48d24",
@@ -2949,12 +2931,39 @@
                 "version": "sha256:21ae9ceeb2303b6080276598f220872ec76cc34b9f8cbc7ea418611df5ecdbbb"
               },
               "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:753a6692db656c8b5a6ca1eeff82005780f8eccd813a9e303161b3fb1c194134",
+              "kind": "unsupported",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "blob.xyz",
+                "version": "sha256:21ae9ceeb2303b6080276598f220872ec76cc34b9f8cbc7ea418611df5ecdbbb"
+              },
+              "verification": "candidate"
             }
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "4835811ae6f1d6f099989701ffaf626e",
-            "observed_at": "2026-12-10T03:59:22Z",
+            "event_id": "bf5c36221799e6aa2c3e3d2bb72c044e",
+            "observed_at": "2026-12-10T08:15:39Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2972,7 +2981,8 @@
           "project": "kp-ext"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 2553
     }
   ],
   "client": {
@@ -3014,8 +3024,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
-    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
+    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
+    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-extractor/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

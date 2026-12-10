@@ -374,10 +374,10 @@
    "expect": "completed",
    "assert": [
     "len(data.results) == 2",
-    "data.results.1.kind == \"source\"",
-    "data.results.0.kind == \"unsupported\""
+    "data.results ~ \"\\\"kind\\\":\\\"source\\\"\"",
+    "data.results ~ \"\\\"kind\\\":\\\"unsupported\\\"\""
    ],
-   "note": "item 6, UKC-17 (requirements.md:30): an opaque binary keeps one source identity (source record + the extractor's own unsupported output); before: refused, 0 records. Order is by deterministic id."
+   "note": "item 6, UKC-17 (requirements.md:30): an opaque binary keeps one source identity (source record + the extractor's own unsupported output); before: refused, 0 records. Order is by deterministic id. (both kinds present; order is the native order, source first, review F4)"
   },
   {
    "tool": "get_ladybug",

@@ -1,0 +1,14 @@
+{
+  "check": "SDF-ID-01 identity vs repository",
+  "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
+  "expected": {
+    "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39",
+    "sdf_version": "1.7.1",
+    "implementation_version": "0.7.0-alpha.1"
+  },
+  "served": {
+    "capabilities": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39 1.7.1 0.7.0-alpha.1",
+    "serverInfo_version": "0.7.0-alpha.1"
+  },
+  "ok": true
+}

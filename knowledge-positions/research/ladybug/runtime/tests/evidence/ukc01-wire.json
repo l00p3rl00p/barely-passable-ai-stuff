@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-u1",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpuoa3se6r/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpbrlbxx6q/originals"
       },
       "expect": "completed",
-      "ms": 149.5,
+      "ms": 126.0,
       "note": "UKC-01 SAME ITEM: one admitted corpus; the unit is the guide.md heading '## Temporal retrieval' (bytes 60-82)",
       "result": {
         "data": {
@@ -21,7 +21,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpuoa3se6r/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpbrlbxx6q/originals"
           }
         },
         "destination": "ladybug",
@@ -31,7 +31,8 @@
         "outcome": "completed",
         "scope": null
       },
-      "tool": "native_create_database_ladybug"
+      "tool": "native_create_database_ladybug",
+      "wire_bytes": 562
     },
     {
       "args": {
@@ -43,7 +44,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 131.6,
+      "ms": 119.8,
       "result": {
         "data": {
           "database": "kp-u1.lbdb",
@@ -94,7 +95,8 @@
           "project": "kp-u1"
         }
       },
-      "tool": "scan_ladybug"
+      "tool": "scan_ladybug",
+      "wire_bytes": 781
     },
     {
       "args": {
@@ -103,7 +105,7 @@
         }
       },
       "expect": "completed",
-      "ms": 223.2,
+      "ms": 210.3,
       "note": "touch 1 computes the vectors the vector entry paths use",
       "result": {
         "data": {
@@ -679,7 +681,8 @@
           "project": "kp-u1"
         }
       },
-      "tool": "enrich_deterministic_ladybug"
+      "tool": "enrich_deterministic_ladybug",
+      "wire_bytes": 14503
     },
     {
       "args": {
@@ -713,7 +716,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 12.2,
+      "ms": 11.1,
       "note": "entry 1: available vector result (pinned Model2Vec)",
       "result": {
         "data": {
@@ -962,8 +965,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "9863cb1525b876efe14937f7c0cef551",
-            "observed_at": "2026-12-10T03:59:12Z",
+            "event_id": "0b388ddd5cbc33dc0339ee625fd5f4d9",
+            "observed_at": "2026-12-10T08:15:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -981,7 +984,8 @@
           "project": "kp-u1"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 5804
     },
     {
       "args": {
@@ -1029,7 +1033,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 8.1,
+      "ms": 7.2,
       "note": "exact identity: the record every path must agree with",
       "result": {
         "data": {
@@ -1092,8 +1096,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "05d3f148a11eb43e2de3273069d33173",
-            "observed_at": "2026-12-10T03:59:12Z",
+            "event_id": "c84308d0d12c1fa5115f4e005c771932",
+            "observed_at": "2026-12-10T08:15:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -1112,7 +1116,8 @@
           "project": "kp-u1"
         }
       },
-      "tool": "get_ladybug"
+      "tool": "get_ladybug",
+      "wire_bytes": 2295
     },
     {
       "args": {
@@ -1159,7 +1164,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.8,
+      "ms": 4.1,
       "note": "entry 2: character n-gram vector",
       "result": {
         "data": {
@@ -1408,8 +1413,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "060edb1b272024c5f39e3c7930ffcd10",
-            "observed_at": "2026-12-10T03:59:12Z",
+            "event_id": "42c0ae778c37d2d48ed4cc4fab9c5eb8",
+            "observed_at": "2026-12-10T08:15:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1427,7 +1432,8 @@
           "project": "kp-u1"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 5686
     },
     {
       "args": {
@@ -1446,12 +1452,12 @@
           "got": [
             {
               "currency": "unverified",
-              "id": "ukc:v1:1371d77b0534714f6efaa29bac2993d57740a470a16f26daae8a0b03f394a480",
-              "kind": "markdown_event",
+              "id": "ukc:v1:2bd2573e043b0452dc59b5608776da070e607ab17dbec535230b5127e20f18f2",
+              "kind": "source",
               "location": {
                 "span": [
-                  83,
-                  123
+                  0,
+                  124
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -1476,12 +1482,12 @@
             },
             {
               "currency": "unverified",
-              "id": "ukc:v1:2bd2573e043b0452dc59b5608776da070e607ab17dbec535230b5127e20f18f2",
-              "kind": "source",
+              "id": "ukc:v1:1371d77b0534714f6efaa29bac2993d57740a470a16f26daae8a0b03f394a480",
+              "kind": "markdown_event",
               "location": {
                 "span": [
-                  0,
-                  124
+                  83,
+                  123
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -1656,10 +1662,36 @@
             }
           ],
           "ok": true
+        },
+        {
+          "assert": "data.results.[id=${3:data.results.0.id}].location == ${4:data.record.location}",
+          "got": {
+            "span": [
+              60,
+              82
+            ],
+            "status": "known",
+            "unit": "utf8-byte"
+          },
+          "ok": true
+        },
+        {
+          "assert": "data.results.[id=${3:data.results.0.id}].source == ${4:data.record.source}",
+          "got": {
+            "authority": "kp-u1",
+            "key": "guide.md",
+            "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+          },
+          "ok": true
+        },
+        {
+          "assert": "data.results.[id=${3:data.results.0.id}].kind == ${4:data.record.kind}",
+          "got": "markdown_event",
+          "ok": true
         }
       ],
       "expect": "completed",
-      "ms": 29.8,
+      "ms": 28.5,
       "note": "entry 3: title/literal words",
       "result": {
         "data": {
@@ -1673,8 +1705,8 @@
             "source_groups": [
               {
                 "ids": [
-                  "ukc:v1:1371d77b0534714f6efaa29bac2993d57740a470a16f26daae8a0b03f394a480",
                   "ukc:v1:2bd2573e043b0452dc59b5608776da070e607ab17dbec535230b5127e20f18f2",
+                  "ukc:v1:1371d77b0534714f6efaa29bac2993d57740a470a16f26daae8a0b03f394a480",
                   "ukc:v1:4a311e99741a354f5478cb1780c80f1df3565d0ce09d9f522592b28b84a75507",
                   "ukc:v1:52e124219b73df5341e171c5e9b1c59efca7601b68d7e669ef68ed8cf5e885f0",
                   "ukc:v1:5fe5d1009369711a4786243df2728207f3905d6e8247aae88c7b115e7f34d749",
@@ -1705,20 +1737,20 @@
             "has_more": false,
             "limit": 50,
             "matching": 7,
-            "matching_basis": "fused candidates within the stated candidate bounds",
+            "matching_basis": "complete enumeration",
             "next_cursor": null,
-            "remaining": 0,
+            "offset": 0,
             "returned": 7
           },
           "results": [
             {
               "currency": "unverified",
-              "id": "ukc:v1:1371d77b0534714f6efaa29bac2993d57740a470a16f26daae8a0b03f394a480",
-              "kind": "markdown_event",
+              "id": "ukc:v1:2bd2573e043b0452dc59b5608776da070e607ab17dbec535230b5127e20f18f2",
+              "kind": "source",
               "location": {
                 "span": [
-                  83,
-                  123
+                  0,
+                  124
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -1743,12 +1775,12 @@
             },
             {
               "currency": "unverified",
-              "id": "ukc:v1:2bd2573e043b0452dc59b5608776da070e607ab17dbec535230b5127e20f18f2",
-              "kind": "source",
+              "id": "ukc:v1:1371d77b0534714f6efaa29bac2993d57740a470a16f26daae8a0b03f394a480",
+              "kind": "markdown_event",
               "location": {
                 "span": [
-                  0,
-                  124
+                  83,
+                  123
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -1924,8 +1956,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "f3e4b8efe14f74cf71d7f606ddf21d39",
-            "observed_at": "2026-12-10T03:59:12Z",
+            "event_id": "677254ed3981fcca93f073e889c34cd3",
+            "observed_at": "2026-12-10T08:15:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1943,7 +1975,8 @@
           "project": "kp-u1"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 5277
     },
     {
       "args": {
@@ -1960,6 +1993,36 @@
         {
           "assert": "data.results ~ ${3:data.results.0.id}",
           "got": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:2bd2573e043b0452dc59b5608776da070e607ab17dbec535230b5127e20f18f2",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  124
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-u1",
+                "key": "guide.md",
+                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "verification": "candidate"
+            },
             {
               "currency": "unverified",
               "id": "ukc:v1:0c5dfc04caad26a5b940335fde1420df7913ae6f6d47105341e4ee1d7d5a8885",
@@ -1998,36 +2061,6 @@
                 "span": [
                   83,
                   123
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-u1",
-                "key": "guide.md",
-                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:2bd2573e043b0452dc59b5608776da070e607ab17dbec535230b5127e20f18f2",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  124
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -2472,10 +2505,36 @@
             }
           ],
           "ok": true
+        },
+        {
+          "assert": "data.results.[id=${3:data.results.0.id}].location == ${4:data.record.location}",
+          "got": {
+            "span": [
+              60,
+              82
+            ],
+            "status": "known",
+            "unit": "utf8-byte"
+          },
+          "ok": true
+        },
+        {
+          "assert": "data.results.[id=${3:data.results.0.id}].source == ${4:data.record.source}",
+          "got": {
+            "authority": "kp-u1",
+            "key": "guide.md",
+            "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+          },
+          "ok": true
+        },
+        {
+          "assert": "data.results.[id=${3:data.results.0.id}].kind == ${4:data.record.kind}",
+          "got": "markdown_event",
+          "ok": true
         }
       ],
       "expect": "completed",
-      "ms": 2.3,
+      "ms": 2.8,
       "note": "entry 4: native structural selector (source key)",
       "result": {
         "data": {
@@ -2489,9 +2548,9 @@
             "source_groups": [
               {
                 "ids": [
+                  "ukc:v1:2bd2573e043b0452dc59b5608776da070e607ab17dbec535230b5127e20f18f2",
                   "ukc:v1:0c5dfc04caad26a5b940335fde1420df7913ae6f6d47105341e4ee1d7d5a8885",
                   "ukc:v1:1371d77b0534714f6efaa29bac2993d57740a470a16f26daae8a0b03f394a480",
-                  "ukc:v1:2bd2573e043b0452dc59b5608776da070e607ab17dbec535230b5127e20f18f2",
                   "ukc:v1:4a311e99741a354f5478cb1780c80f1df3565d0ce09d9f522592b28b84a75507",
                   "ukc:v1:4aa718157d0cd0ea92a3d30289ab25456333da6e5735e21a9739b8a09c5caa25",
                   "ukc:v1:52e124219b73df5341e171c5e9b1c59efca7601b68d7e669ef68ed8cf5e885f0",
@@ -2531,12 +2590,42 @@
             "has_more": false,
             "limit": 50,
             "matching": 17,
-            "matching_basis": "fused candidates within the stated candidate bounds",
+            "matching_basis": "complete enumeration",
             "next_cursor": null,
-            "remaining": 0,
+            "offset": 0,
             "returned": 17
           },
           "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:2bd2573e043b0452dc59b5608776da070e607ab17dbec535230b5127e20f18f2",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  124
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-u1",
+                "key": "guide.md",
+                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "verification": "candidate"
+            },
             {
               "currency": "unverified",
               "id": "ukc:v1:0c5dfc04caad26a5b940335fde1420df7913ae6f6d47105341e4ee1d7d5a8885",
@@ -2575,36 +2664,6 @@
                 "span": [
                   83,
                   123
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-u1",
-                "key": "guide.md",
-                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:2bd2573e043b0452dc59b5608776da070e607ab17dbec535230b5127e20f18f2",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  124
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -3050,8 +3109,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "d7ebfbede3b0fd499b7c196d7ce91d63",
-            "observed_at": "2026-12-10T03:59:12Z",
+            "event_id": "6a741e0b61551cd2f014157abccdef57",
+            "observed_at": "2026-12-10T08:15:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -3069,7 +3128,8 @@
           "project": "kp-u1"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 10926
     },
     {
       "args": {
@@ -3142,10 +3202,32 @@
             }
           ],
           "ok": true
+        },
+        {
+          "assert": "data.results.0.positions.[id=${3:data.results.0.id}].byte_span == ${4:data.record.location.span}",
+          "got": [
+            60,
+            82
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.results.0.positions.[id=${3:data.results.0.id}].kind == ${4:data.record.kind}",
+          "got": "markdown_event",
+          "ok": true
+        },
+        {
+          "assert": "data.results.0.source == ${4:data.record.source}",
+          "got": {
+            "authority": "kp-u1",
+            "key": "guide.md",
+            "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+          },
+          "ok": true
         }
       ],
       "expect": "completed",
-      "ms": 7.9,
+      "ms": 7.7,
       "note": "entry 5: ranked passage, positions overlapping the verified excerpt",
       "result": {
         "data": {
@@ -3177,7 +3259,7 @@
             "remaining_positions": 0,
             "requested_limit": 5,
             "snapshot_truncated": false,
-            "snapshot_verified_at": "2026-12-10T03:59:12.663690+00:00",
+            "snapshot_verified_at": "2026-12-10T08:15:29.992645+00:00",
             "state": "ready"
           },
           "rejected_leads": [],
@@ -3493,18 +3575,18 @@
           ],
           "retrieval_receipt": {
             "classification": "verified_passage",
-            "event_id": "e86b0e2a7fa692294102aebb0c711c08",
-            "observed_at": "2026-12-10T03:59:12Z",
+            "event_id": "3a070466ea927266a858a7065bc4673f",
+            "observed_at": "2026-12-10T08:15:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "timings": {
-            "evidence_seconds": 0.000022,
-            "position_map_seconds": 0.001998,
-            "projection_seconds": 0.000037,
+            "evidence_seconds": 0.00002,
+            "position_map_seconds": 0.002086,
+            "projection_seconds": 0.000031,
             "rank_seconds": 0.000011,
-            "source_query_seconds": 0.002056,
-            "source_read_seconds": 0.002024,
-            "total_seconds": 0.006188
+            "source_query_seconds": 0.00199,
+            "source_read_seconds": 0.001884,
+            "total_seconds": 0.006054
           }
         },
         "destination": "ladybug",
@@ -3516,7 +3598,8 @@
           "project": "kp-u1"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 6834
     },
     {
       "args": {
@@ -3546,10 +3629,15 @@
           "assert": "data.edges.0.origin == \"native-parser\"",
           "got": "native-parser",
           "ok": true
+        },
+        {
+          "assert": "data.edges.0.evidence.source_version == ${4:data.record.source.version}",
+          "got": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719",
+          "ok": true
         }
       ],
       "expect": "completed",
-      "ms": 6.0,
+      "ms": 6.1,
       "note": "the observed parent (native contains edge)",
       "result": {
         "data": {
@@ -3591,8 +3679,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "41447a2908b66b634bfa2b41633e7350",
-            "observed_at": "2026-12-10T03:59:12Z",
+            "event_id": "bd1f278cf69065cb528f7cf18b4ecc25",
+            "observed_at": "2026-12-10T08:15:29Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -3605,7 +3693,8 @@
           "project": "kp-u1"
         }
       },
-      "tool": "neighbors_ladybug"
+      "tool": "neighbors_ladybug",
+      "wire_bytes": 1368
     },
     {
       "args": {
@@ -3647,7 +3736,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 3.2,
+      "ms": 3.4,
       "note": "entry 6: observed graph link from the parent",
       "result": {
         "data": {
@@ -3884,8 +3973,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "d22813a637c1704fd0dfa9a5962e0bf6",
-            "observed_at": "2026-12-10T03:59:12Z",
+            "event_id": "dc94407391242bbe29b2d65f59148b99",
+            "observed_at": "2026-12-10T08:15:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -3898,7 +3987,8 @@
           "project": "kp-u1"
         }
       },
-      "tool": "neighbors_ladybug"
+      "tool": "neighbors_ladybug",
+      "wire_bytes": 8192
     },
     {
       "args": {
@@ -4428,10 +4518,36 @@
             }
           ],
           "ok": true
+        },
+        {
+          "assert": "data.results.[id=${3:data.results.0.id}].location == ${4:data.record.location}",
+          "got": {
+            "span": [
+              60,
+              82
+            ],
+            "status": "known",
+            "unit": "utf8-byte"
+          },
+          "ok": true
+        },
+        {
+          "assert": "data.results.[id=${3:data.results.0.id}].source == ${4:data.record.source}",
+          "got": {
+            "authority": "kp-u1",
+            "key": "guide.md",
+            "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+          },
+          "ok": true
+        },
+        {
+          "assert": "data.results.[id=${3:data.results.0.id}].kind == ${4:data.record.kind}",
+          "got": "markdown_event",
+          "ok": true
         }
       ],
       "expect": "completed",
-      "ms": 3.6,
+      "ms": 6.7,
       "note": "entry 7: graph method from the parent",
       "result": {
         "data": {
@@ -5004,8 +5120,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "af632d47b23e0f2725df6aa813fadadc",
-            "observed_at": "2026-12-10T03:59:12Z",
+            "event_id": "0c99ae80c29f8b8373e19a552dfbdd0d",
+            "observed_at": "2026-12-10T08:15:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -5023,7 +5139,8 @@
           "project": "kp-u1"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 10685
     },
     {
       "args": {
@@ -5045,15 +5162,15 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.6,
+      "ms": 13.6,
       "note": "original verification returns the same unit and the bytes get recorded",
       "result": {
         "data": {
           "database": "kp-u1.lbdb",
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "85b902114ea41a79902aeaa98853b81a",
-            "observed_at": "2026-12-10T03:59:12Z",
+            "event_id": "0a6f2557c2d3e2f7b80c2e4c8d05f20f",
+            "observed_at": "2026-12-10T08:15:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source": {
@@ -5067,7 +5184,7 @@
             "locator": {
               "authority": "kp-u1",
               "key": "guide.md",
-              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpuoa3se6r/originals/guide.md",
+              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpbrlbxx6q/originals/guide.md",
               "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
             },
             "retrieval_id": "<signed receipt redacted>",
@@ -5092,7 +5209,8 @@
           "project": "kp-u1"
         }
       },
-      "tool": "resolve_ladybug"
+      "tool": "resolve_ladybug",
+      "wire_bytes": 1409
     },
     {
       "args": {
@@ -5132,7 +5250,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.3,
+      "ms": 15.9,
       "note": "entry 8: deterministic answer lookup",
       "result": {
         "data": {
@@ -5209,8 +5327,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "6842126a7a175ec30111d34301311738",
-            "observed_at": "2026-12-10T03:59:12Z",
+            "event_id": "7250798bc1abfbbd9033783b233f8d81",
+            "observed_at": "2026-12-10T08:15:30Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -5223,7 +5341,8 @@
           "project": "kp-u1"
         }
       },
-      "tool": "answer_ladybug"
+      "tool": "answer_ladybug",
+      "wire_bytes": 2358
     }
   ],
   "client": {
@@ -5265,8 +5384,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
-    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
+    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
+    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-ukc01/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

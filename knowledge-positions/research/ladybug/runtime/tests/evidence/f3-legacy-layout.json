@@ -1,0 +1,69 @@
+{
+  "old_binary": "/private/tmp/claude-501/s/536559630717/scratchpad/legacy-target/release/jitk-ladybug",
+  "new_binary": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-target/release/jitk-ladybug",
+  "steps": [
+    {
+      "legacy_scan": "completed",
+      "current_scan": "failed",
+      "step": "built_both_layouts",
+      "ok": false
+    },
+    {
+      "hits": 200,
+      "step": "lexical_search_equal",
+      "ok": false
+    },
+    {
+      "hits": 200,
+      "step": "structural_search_equal",
+      "ok": false
+    },
+    {
+      "records": 200,
+      "differing": [
+        "ukc:v1:0125b89469d4a4ef7888c83622e163876e2b813a99387e394179ab05994dbcd9",
+        "ukc:v1:014d2c944effbecb556fc255f1d56a28d8f7383192bc19329a9b3e8f56961fc6",
+        "ukc:v1:01c1fad65f36d6b63810ef6d1fc18c34bbf623942a195330a9037b41a48da2eb"
+      ],
+      "step": "get_equal",
+      "ok": false
+    },
+    {
+      "resolved": 5,
+      "step": "resolve_equal",
+      "ok": false
+    },
+    {
+      "outcome": "completed",
+      "current_outcome": "failed",
+      "errors": [
+        null,
+        [
+          {
+            "code": "invalid_identity",
+            "message": "invalid arguments for export_okf_ladybug: /ids: [] has less than 1 item; see this tool's inputSchema"
+          }
+        ]
+      ],
+      "differing": [
+        ".data.assets",
+        ".data.bundle",
+        ".data.coverage",
+        ".data.database",
+        ".data.pagination",
+        ".errors",
+        ".outcome"
+      ],
+      "step": "export_equal",
+      "ok": false
+    }
+  ],
+  "legacy_commit": "55ea45ad438f50c4bde752da75e69ede75d89891",
+  "provenance": {
+    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
+    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-legacy/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

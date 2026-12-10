@@ -1,0 +1,92 @@
+{
+  "binary": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-target/release/jitk-ladybug",
+  "steps": [
+    {
+      "scan": "completed",
+      "step": "setup_kp_b",
+      "ok": true
+    },
+    {
+      "endpoint_mode": "0o600",
+      "step": "two_owners_running",
+      "ok": true
+    },
+    {
+      "ms": 63.2,
+      "database": "kp-b.lbdb",
+      "routed_via": {
+        "owner": "127.0.0.1:50164",
+        "basis": "the database is held by its own running owner; this call was forwarded to it and its binding verified"
+      },
+      "errors": [],
+      "step": "a_routes_read_to_b",
+      "ok": false
+    },
+    {
+      "ms": 9.2,
+      "database": "jitk-a2a.lbdb",
+      "errors": [],
+      "step": "b_routes_read_to_a",
+      "ok": true
+    },
+    {
+      "ms": 32.8,
+      "receipt": [
+        {
+          "key": "tool.py",
+          "status": "admitted",
+          "count": 29
+        }
+      ],
+      "step": "a_routes_mutation_to_b",
+      "ok": true
+    },
+    {
+      "step": "mutation_visible_at_b",
+      "ok": true
+    },
+    {
+      "outcomes": [
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed",
+        "completed"
+      ],
+      "step": "reciprocal_concurrent",
+      "ok": true
+    },
+    {
+      "replies_checked": 20,
+      "step": "no_token_in_any_result",
+      "ok": true
+    },
+    {
+      "step": "b_endpoint_removed_on_exit",
+      "ok": true
+    },
+    {
+      "database": "kp-b.lbdb",
+      "step": "a_opens_kp_b_when_no_owner",
+      "ok": true
+    }
+  ],
+  "provenance": {
+    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
+    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-cross/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

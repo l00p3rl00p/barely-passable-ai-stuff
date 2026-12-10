@@ -47,7 +47,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 93.4,
+      "ms": 84.2,
       "note": "UKC-08: the run declares a model digest the artifact does not have; the encoder is refused and no recorded semantic vector (another profile space) is compared",
       "result": {
         "data": {
@@ -103,8 +103,8 @@
           "results": [],
           "retrieval_receipt": {
             "classification": "no_evidence",
-            "event_id": "d7fbcce246f2cd588b0cea37dbb42bfd",
-            "observed_at": "2026-12-10T03:59:16Z",
+            "event_id": "3ec9fd48bda515c02042e572d562bf7e",
+            "observed_at": "2026-12-10T08:15:33Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -122,7 +122,8 @@
           "project": "jitk-a2a"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 1767
     },
     {
       "args": {
@@ -158,7 +159,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 44.7,
+      "ms": 43.3,
       "note": "UKC-08: vectors bound to a previous profile input are not mixed into the current profile; they are counted and ranked separately",
       "result": {
         "data": {
@@ -438,8 +439,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "017bc2f46f6ed44c1c74045e9a4c54ac",
-            "observed_at": "2026-12-10T03:59:16Z",
+            "event_id": "9c66ecf8a932de90fd497d5025da6077",
+            "observed_at": "2026-12-10T08:15:33Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -457,7 +458,8 @@
           "project": "jitk-a2a"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 7665
     }
   ],
   "client": {
@@ -491,8 +493,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
-    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
+    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
+    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-profile/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

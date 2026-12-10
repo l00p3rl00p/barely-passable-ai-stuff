@@ -1,0 +1,80 @@
+{
+  "binary": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-target/release/jitk-ladybug",
+  "corpus": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9/knowledge-positions/research/ladybug/runtime/src/touch1.rs:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9/knowledge-positions/research/ladybug/runtime/src/remote.rs:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9/knowledge-positions/research/ladybug/runtime/src/service.rs",
+  "steps": [
+    {
+      "step": "setup",
+      "ok": true
+    },
+    {
+      "admitted": 10708,
+      "worker": {
+        "state": "running",
+        "trigger": "scan",
+        "queued_at": 1796890257.040773,
+        "sources": 3,
+        "status": "status_ladybug mode:summary reports data.deterministic_enrichment",
+        "started_at": 1796890257.040823
+      },
+      "step": "touch1_running_before_sigterm",
+      "ok": true
+    },
+    {
+      "exit_code": 0,
+      "exit_seconds": 0.293,
+      "touch1_line": [
+        "JITK touch 1 at start: \"pending\"",
+        "JITK shutdown: touch 1 stopped at a transaction boundary"
+      ],
+      "step": "exit_within_drain_window",
+      "ok": true
+    },
+    {
+      "consistency": {
+        "active": 10708,
+        "pending": 10452,
+        "complete": 256,
+        "half_written": 0
+      },
+      "step": "no_partial_commit_after_stop",
+      "ok": true
+    },
+    {
+      "worker": {
+        "state": "completed",
+        "trigger": "owner_start",
+        "queued_at": 1796890289.165492,
+        "sources": null,
+        "status": "status_ladybug mode:summary reports data.deterministic_enrichment",
+        "started_at": 1796890289.166045,
+        "affected": 297,
+        "no_op": 10155,
+        "calls": 1,
+        "finished_at": 1796890295.099608,
+        "failures": [],
+        "limitations": [
+          "results listed for the first 200 positions only"
+        ]
+      },
+      "step": "touch1_resumes_after_restart",
+      "ok": true
+    },
+    {
+      "consistency": {
+        "active": 10708,
+        "pending": 0,
+        "complete": 10708,
+        "half_written": 0
+      },
+      "step": "complete_and_consistent_after_resume",
+      "ok": true
+    }
+  ],
+  "provenance": {
+    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
+    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-f5/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

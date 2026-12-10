@@ -21,18 +21,25 @@ evidence = {"binary": os.path.abspath(BIN), "steps": []}
 def step(name, ok, **kw):
     kw.update(step=name, ok=bool(ok)); evidence["steps"].append(kw); print(json.dumps(kw)[:400])
 
-def stdio(db, calls):
-    """A short-lived stdio owner (used once, to create kp-b before any service runs)."""
-    p = subprocess.run([BIN, "mcp"], env={**base, "JITK_DB": db}, capture_output=True, text=True, timeout=600,
-                       input="".join(json.dumps(m) + "\n" for m in calls))
-    return [json.loads(l) for l in p.stdout.splitlines() if l.strip()]
+def stdio_calls(binary, env, calls):
+    """One stdio session; requests are sent one at a time (the server handles stdio requests
+    concurrently, so a batch could run a later call before an earlier one finished)."""
+    p = subprocess.Popen([binary, "mcp"], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+    def send(m):
+        p.stdin.write(json.dumps(m) + "\n"); p.stdin.flush()
+        while True:
+            r = json.loads(p.stdout.readline())
+            if r.get("id") == m["id"]: return r
+    send({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}})
+    p.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"); p.stdin.flush()
+    out = [send({"jsonrpc": "2.0", "id": i + 1, "method": "tools/call", "params": {"name": t, "arguments": a}})["result"]["structuredContent"] for i, (t, a) in enumerate(calls)]
+    p.stdin.close(); p.wait(timeout=120)
+    return out
 
-init = {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "x", "version": "0"}}}
-def tc(i, name, args): return {"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": name, "arguments": args}}
-r = stdio(a_db, [init, tc(1, "native_create_database_ladybug", {"name": "kp-b", "confirm": True, "root": originals}),
-                 tc(2, "scan_ladybug", {"scope": {"project": "kp-b"}, "sources": ["guide.md"]})])
+r = stdio_calls(BIN, {**base, "JITK_DB": a_db}, [("native_create_database_ladybug", {"name": "kp-b", "confirm": True, "root": originals}),
+                                                  ("scan_ladybug", {"scope": {"project": "kp-b"}, "sources": ["guide.md"]})])
 b_db = os.path.join(home, "databases", "kp-b", "kp-b.lbdb")
-step("setup_kp_b", os.path.isfile(b_db) and not r[-1]["result"].get("isError"), scan=r[-1]["result"]["structuredContent"]["outcome"])
+step("setup_kp_b", os.path.isfile(b_db) and r[-1]["outcome"] == "completed", scan=r[-1]["outcome"])
 
 def free_port():
     s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
@@ -65,7 +72,7 @@ try:
     # A -> B: read
     env, ms = post(a_db, pa, "search_ladybug", {"scope": {"project": "kp-b"}, "method": "lexical", "query": "Temporal retrieval", "options": {"limit": 5}})
     step("a_routes_read_to_b", env["outcome"] == "completed" and env["data"]["database"] == "kp-b.lbdb" and env["data"]["database_binding"] == binding(b_db)
-         and "routed_via" in env["data"] and len(env["data"]["results"]) > 0, ms=ms, database=env["data"].get("database"), routed_via=env["data"].get("routed_via"), errors=env.get("errors"))
+         and "routed_via" in env["data"] and len(env["data"]["results"]) > 0, ms=ms, database=env["data"].get("database"), routed_via=env["data"].get("routed_via"), errors=env.get("errors"), outcome=env["outcome"], hits=len(env["data"].get("results") or []), limitations=env["data"].get("coverage", {}).get("limitations"))
     # B -> A: read
     env, ms = post(b_db, pb, "status_ladybug", {"scope": {"project": "jitk-a2a"}, "mode": "summary"})
     step("b_routes_read_to_a", env["outcome"] == "completed" and env["data"]["database"] == "jitk-a2a.lbdb" and env["data"]["database_binding"] == binding(a_db),

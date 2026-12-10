@@ -52,14 +52,14 @@
     "scope": {
      "project": "kp-uni"
     },
-    "id": "${2:data.results.0.id}"
+    "id": "${2:data.results.[location/span=[130,364]].id}"
    },
    "expect": "completed",
    "assert": [
     "data.record.location.span == [130, 364]",
     "data.record.values.lexical == \"Emoji 🐞🦀 and ZWJ family 👩‍👩‍👧, flags 🇫🇷🇯🇵.\\nCJK 漢字かなカナ, Korean 한국어, Arabic مرحبا بالعالم, Hebrew שלום.\\nCombining: é vs é, Å vs Å; NBSP here: [ ]; zero-width: [​].\\n\""
    ],
-   "note": "Recorded value equals the original bytes 130..364 of unicode.md, cut by code point"
+   "note": "Recorded value equals the original bytes 130..364 of unicode.md, cut by code point (selected by span: enumerable search order is the native order, review F4)"
   },
   {
    "tool": "search_ladybug",

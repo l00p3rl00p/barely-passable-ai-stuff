@@ -1,0 +1,2491 @@
+{
+  "calls": [
+    {
+      "args": {
+        "fs": "write",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppj9dwaxh/originals/links.md",
+        "text": "# Links\n\nSee [missing](absent.md) and [tool](tool.py).\n"
+      },
+      "expect": "completed",
+      "ms": 0.0,
+      "result": {
+        "data": {
+          "fs": {
+            "fs": "write",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppj9dwaxh/originals/links.md",
+            "text": "# Links\n\nSee [missing](absent.md) and [tool](tool.py).\n"
+          }
+        },
+        "outcome": "completed"
+      },
+      "tool": "fs:write"
+    },
+    {
+      "args": {
+        "confirm": true,
+        "name": "kp-honest",
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppj9dwaxh/originals"
+      },
+      "expect": "completed",
+      "ms": 126.3,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "authority": "kp-honest",
+            "created": true,
+            "database": "kp-honest.lbdb",
+            "default_changed": false,
+            "name": "kp-honest",
+            "next": "select it with scope.project; admit sources with scan",
+            "request_id": null,
+            "reused_retained_sources": false,
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmppj9dwaxh/originals"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_create_database",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_create_database_ladybug",
+      "wire_bytes": 574
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-honest"
+        },
+        "sources": [
+          "report.docx",
+          "links.md",
+          "tool.py"
+        ]
+      },
+      "expect": "completed",
+      "ms": 107.0,
+      "result": {
+        "data": {
+          "database": "kp-honest.lbdb",
+          "receipt": {
+            "admitted": 56,
+            "changed": 3,
+            "completion": true,
+            "deterministic_enrichment": {
+              "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope",
+              "state": "not_scheduled"
+            },
+            "emitted": 3,
+            "failures": [],
+            "observed_links": 1,
+            "removed": 0,
+            "sources": [
+              {
+                "count": 12,
+                "key": "report.docx",
+                "status": "admitted"
+              },
+              {
+                "count": 15,
+                "key": "links.md",
+                "status": "admitted"
+              },
+              {
+                "count": 29,
+                "key": "tool.py",
+                "status": "admitted"
+              }
+            ],
+            "sources_completed": 3,
+            "unchanged": 0
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "scan",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "tool": "scan_ladybug",
+      "wire_bytes": 740
+    },
+    {
+      "args": {
+        "method": "structural",
+        "options": {
+          "limit": 200
+        },
+        "query": "report.docx",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.results.[kind=office_archive].location.status == \"unknown\"",
+          "got": "unknown",
+          "ok": true
+        },
+        {
+          "assert": "data.results.[kind=office_archive].location.span == null",
+          "got": null,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 9.3,
+      "note": "UKC-04 unknown location: the office package member has no byte span in the source",
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "structural": 12
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:694c29fb0949e274fa69dfeacd25abf0c9fafb3a067af8720ce914423d635c1d",
+                  "ukc:v1:28050e56244ea91809a018d3dd194468ae94a045b6a9773421780582054c6bce",
+                  "ukc:v1:4e25aa67495a701e0a5419f1b64329a092ca2d6d03d0915af716a42b40974341",
+                  "ukc:v1:5e63d00cc1cc71012bb47ca85588bb1015eb86c65d3a58dbdf4cdcc0dc82b02d",
+                  "ukc:v1:76dd1b6ebe5d09f912461f9ba789a586eef2ebfc7f700ca0c4fb291e36d9bd0c",
+                  "ukc:v1:a3430f7532340c5208490cb0ecde8e6b63c7fd8151596f5c8ab1aa28fd71cedd",
+                  "ukc:v1:ba53f6418c01a83f75a95bdc9706a7445a92fdd9062cb18accfc3e355f083665",
+                  "ukc:v1:bda33ac3ea814663eb799962a9d71eb8b976a6391006f79e529d04d654e0b6c1",
+                  "ukc:v1:c75a3b9756b52acfa5feccf140ccedf383c639199e8022ec8b2e8c2905029af6",
+                  "ukc:v1:cb86a5de775df0453840868ad2b60743973245c58346b10af6e801826949b8c4",
+                  "ukc:v1:ec626fb1327ddfb153c7dd86610989a9ebe7feb7184f911ad352901eb73d0eb7",
+                  "ukc:v1:fe0218ebdcb96b68b3d4a5543f86e65274e45a0cc272257fee1e51f741ce646f"
+                ],
+                "methods": [
+                  "structural"
+                ],
+                "source": {
+                  "authority": "kp-honest",
+                  "key": "report.docx",
+                  "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": true,
+            "limitations": []
+          },
+          "database": "kp-honest.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "exhausted",
+            "has_more": false,
+            "limit": 200,
+            "matching": 12,
+            "matching_basis": "complete enumeration",
+            "next_cursor": null,
+            "offset": 0,
+            "returned": 12
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:694c29fb0949e274fa69dfeacd25abf0c9fafb3a067af8720ce914423d635c1d",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  527
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "report.docx",
+                "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:28050e56244ea91809a018d3dd194468ae94a045b6a9773421780582054c6bce",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "report.docx",
+                "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:4e25aa67495a701e0a5419f1b64329a092ca2d6d03d0915af716a42b40974341",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "report.docx",
+                "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:5e63d00cc1cc71012bb47ca85588bb1015eb86c65d3a58dbdf4cdcc0dc82b02d",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "report.docx",
+                "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:76dd1b6ebe5d09f912461f9ba789a586eef2ebfc7f700ca0c4fb291e36d9bd0c",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "report.docx",
+                "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:a3430f7532340c5208490cb0ecde8e6b63c7fd8151596f5c8ab1aa28fd71cedd",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "report.docx",
+                "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:ba53f6418c01a83f75a95bdc9706a7445a92fdd9062cb18accfc3e355f083665",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "report.docx",
+                "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:bda33ac3ea814663eb799962a9d71eb8b976a6391006f79e529d04d654e0b6c1",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "report.docx",
+                "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:c75a3b9756b52acfa5feccf140ccedf383c639199e8022ec8b2e8c2905029af6",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "report.docx",
+                "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:cb86a5de775df0453840868ad2b60743973245c58346b10af6e801826949b8c4",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "report.docx",
+                "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:ec626fb1327ddfb153c7dd86610989a9ebe7feb7184f911ad352901eb73d0eb7",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "report.docx",
+                "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:fe0218ebdcb96b68b3d4a5543f86e65274e45a0cc272257fee1e51f741ce646f",
+              "kind": "office_archive",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "report.docx",
+                "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "a942b6ab3162da716b1844d4048273aa",
+            "observed_at": "2026-12-10T08:15:54Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 8235
+    },
+    {
+      "args": {
+        "id": "ukc:v1:fe0218ebdcb96b68b3d4a5543f86e65274e45a0cc272257fee1e51f741ce646f",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.record.location.status == \"unknown\"",
+          "got": "unknown",
+          "ok": true
+        },
+        {
+          "assert": "data.record.location.span == null",
+          "got": null,
+          "ok": true
+        },
+        {
+          "assert": "data.record.proximity == {\"status\": \"unknown\"}",
+          "got": {
+            "status": "unknown"
+          },
+          "ok": true
+        },
+        {
+          "assert": "data.record.values.name == null",
+          "got": null,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 7.0,
+      "note": "the record keeps the location explicitly unknown (no invented span); missing vector and title stay unknown",
+      "result": {
+        "data": {
+          "active": true,
+          "database": "kp-honest.lbdb",
+          "record": {
+            "evidence": {
+              "source_sha256": "8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7",
+              "span_sha256": null
+            },
+            "evolution": {
+              "author_sha256": "77ea84e71508307d0facee94f79b47f57d95ea0a06cb5b71699f5240b350a3d7",
+              "logical_sha256": "5d93f9d8b26f415ecd8950a48012d8abd391322ec8f36fc561a138cbd48f4110",
+              "machine_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+              "profile": "ladybug-logical-v1"
+            },
+            "findings": [],
+            "id": "ukc:v1:fe0218ebdcb96b68b3d4a5543f86e65274e45a0cc272257fee1e51f741ce646f",
+            "kind": "office_archive",
+            "lifecycle": {
+              "touch": 0
+            },
+            "location": {
+              "span": null,
+              "status": "unknown",
+              "unit": "utf8-byte"
+            },
+            "native": {
+              "observation_id": "ukc:v1:45bbf9d846244f6c3fec82f76f9d98d3bff615a0675542811ad9dfb076e0d7e6",
+              "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
+              "storage": "native-typed-v1",
+              "value": null,
+              "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+            },
+            "normalization": "ladybug-universal-v1",
+            "proximity": {
+              "status": "unknown"
+            },
+            "relations": [],
+            "relations_truncated": false,
+            "schema": "ukc/1",
+            "source": {
+              "authority": "kp-honest",
+              "key": "report.docx",
+              "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7"
+            },
+            "unit_key": "0/output",
+            "values": {
+              "lexical": null,
+              "name": null
+            },
+            "values_status": "recorded"
+          },
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "949080cac28ed1aaa38116a6239bf1eb",
+            "observed_at": "2026-12-10T08:15:54Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "source_access": {
+            "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original",
+            "mode": "ingest",
+            "read": false
+          },
+          "source_status": "not_checked"
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "get",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "tool": "get_ladybug",
+      "wire_bytes": 2007
+    },
+    {
+      "args": {
+        "method": "structural",
+        "options": {
+          "limit": 50
+        },
+        "query": "links.md",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "expect": "completed",
+      "ms": 2.6,
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "structural": 15
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:186bae642d867e734904033b356f213c30b4bff57f0258c855f4e27a1b8ffa84",
+                  "ukc:v1:859ed92d8daafd5b264914a39099121b7219185a2f20d183b301f3ce2ed260f5",
+                  "ukc:v1:8b8fefcfae608c056a6262f46e333d8faf2da57e946cf61e75dd1cebf9844399",
+                  "ukc:v1:8f2023ac3cb3daaa98b479b4a05559589bc1bf052cfc175f6b6f7997e9565430",
+                  "ukc:v1:930dab7e33566f2d90f824848d0b8a14d80c0361f5391700c838a8a9c7fd0179",
+                  "ukc:v1:9c3e8869a8b91c65da011d6ad228a84a64103ffd4b311301db71532679ec93ea",
+                  "ukc:v1:9f8c35fd5c15c89ae890bda644f0cce61146b75f60f77294c279f4f46f5a5456",
+                  "ukc:v1:a485d29ce20d7f7d77180fe62a6341f126b9468b6ac9aaaafebc1d49ab73ccca",
+                  "ukc:v1:bcb3250d76008c81f3beaff881ed921a160c8f89cdb009e5fb00ad0462c12927",
+                  "ukc:v1:c5c8c3894f6eff72055391d2e6e95c5d74d9f73ddc1f99e007279cf5df06ca44",
+                  "ukc:v1:ccd99c5f45014460c69aca7f7490dd971b977a131f90284d501e8771fcec357d",
+                  "ukc:v1:d3ff8c8c1e594944ca45d1717285290e43e006d55f565a22f968e5ee19813e9d",
+                  "ukc:v1:d8b05532470c368f1c362b98a17ad064eb6d3fe9b14ce68c70d65c59e6d4e8bc",
+                  "ukc:v1:ea6345af2fd07df41427ce1c4fe3c2853b972ac47a70e35e247605cbdfcd2b14",
+                  "ukc:v1:fa8e6d3e756b2e26f82dd350f0523e2578aa5eebb3516d8563e390a2666236ee"
+                ],
+                "methods": [
+                  "structural"
+                ],
+                "source": {
+                  "authority": "kp-honest",
+                  "key": "links.md",
+                  "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": true,
+            "limitations": []
+          },
+          "database": "kp-honest.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "exhausted",
+            "has_more": false,
+            "limit": 50,
+            "matching": 15,
+            "matching_basis": "complete enumeration",
+            "next_cursor": null,
+            "offset": 0,
+            "returned": 15
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:186bae642d867e734904033b356f213c30b4bff57f0258c855f4e27a1b8ffa84",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  55
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:859ed92d8daafd5b264914a39099121b7219185a2f20d183b301f3ce2ed260f5",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  9,
+                  13
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:8b8fefcfae608c056a6262f46e333d8faf2da57e946cf61e75dd1cebf9844399",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  39,
+                  43
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:8f2023ac3cb3daaa98b479b4a05559589bc1bf052cfc175f6b6f7997e9565430",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  33,
+                  38
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:930dab7e33566f2d90f824848d0b8a14d80c0361f5391700c838a8a9c7fd0179",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  9,
+                  55
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:9c3e8869a8b91c65da011d6ad228a84a64103ffd4b311301db71532679ec93ea",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  0,
+                  8
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:9f8c35fd5c15c89ae890bda644f0cce61146b75f60f77294c279f4f46f5a5456",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  2,
+                  7
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:a485d29ce20d7f7d77180fe62a6341f126b9468b6ac9aaaafebc1d49ab73ccca",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  0,
+                  8
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:bcb3250d76008c81f3beaff881ed921a160c8f89cdb009e5fb00ad0462c12927",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  38,
+                  53
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:c5c8c3894f6eff72055391d2e6e95c5d74d9f73ddc1f99e007279cf5df06ca44",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  14,
+                  21
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:ccd99c5f45014460c69aca7f7490dd971b977a131f90284d501e8771fcec357d",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  9,
+                  55
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d3ff8c8c1e594944ca45d1717285290e43e006d55f565a22f968e5ee19813e9d",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  53,
+                  54
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d8b05532470c368f1c362b98a17ad064eb6d3fe9b14ce68c70d65c59e6d4e8bc",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  38,
+                  53
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:ea6345af2fd07df41427ce1c4fe3c2853b972ac47a70e35e247605cbdfcd2b14",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  13,
+                  33
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:fa8e6d3e756b2e26f82dd350f0523e2578aa5eebb3516d8563e390a2666236ee",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  13,
+                  33
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "links.md",
+                "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "07c769b23be805396a4f3eca44d06cab",
+            "observed_at": "2026-12-10T08:15:54Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 9872
+    },
+    {
+      "args": {
+        "id": "ukc:v1:ea6345af2fd07df41427ce1c4fe3c2853b972ac47a70e35e247605cbdfcd2b14",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.record.values.lexical == \"[missing](absent.md)\"",
+          "got": "[missing](absent.md)",
+          "ok": true
+        },
+        {
+          "assert": "data.record.relations !~ \"links_to\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "data.record.relations !~ \"absent.md\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 4.8,
+      "note": "UKC-04 unknown relation: a link whose target is not admitted keeps its text, and no relation is invented for it",
+      "result": {
+        "data": {
+          "active": true,
+          "database": "kp-honest.lbdb",
+          "record": {
+            "evidence": {
+              "source_sha256": "5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f",
+              "span_sha256": "a495d11e5d577dedb63825a466df7bddcf0c92522fff38379d452922f633f14e"
+            },
+            "evolution": {
+              "author_sha256": "0cf5ea3996942d13eddb11415c76053e2d49d1853b01b9bb6934346e890ddc91",
+              "logical_sha256": "59111e6d1e21ee04aa60afdc17652c221206a0751cd79d61c70caba181c2f49d",
+              "machine_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+              "profile": "ladybug-logical-v1"
+            },
+            "findings": [],
+            "id": "ukc:v1:ea6345af2fd07df41427ce1c4fe3c2853b972ac47a70e35e247605cbdfcd2b14",
+            "kind": "markdown_event",
+            "lifecycle": {
+              "touch": 0
+            },
+            "location": {
+              "span": [
+                13,
+                33
+              ],
+              "status": "known",
+              "unit": "utf8-byte"
+            },
+            "native": {
+              "observation_id": "ukc:v1:1ceb3f466f5918e1d8121f14e5021ef8d2b113394fe638c63f9b958f76d90705",
+              "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
+              "storage": "native-typed-v1",
+              "value": null,
+              "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+            },
+            "normalization": "ladybug-universal-v1",
+            "proximity": {
+              "status": "unknown"
+            },
+            "relations": [],
+            "relations_truncated": false,
+            "schema": "ukc/1",
+            "source": {
+              "authority": "kp-honest",
+              "key": "links.md",
+              "version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+            },
+            "unit_key": "7/event",
+            "values": {
+              "lexical": "[missing](absent.md)",
+              "name": null
+            },
+            "values_status": "recorded"
+          },
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "4e111775aeb013f49f4b4378437ca2e3",
+            "observed_at": "2026-12-10T08:15:54Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "source_access": {
+            "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original",
+            "mode": "ingest",
+            "read": false
+          },
+          "source_status": "not_checked"
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "get",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "tool": "get_ladybug",
+      "wire_bytes": 2084
+    },
+    {
+      "args": {
+        "filters": {
+          "direction": "outgoing",
+          "limit": 50,
+          "relation_types": [
+            "links_to"
+          ]
+        },
+        "id": "ukc:v1:ea6345af2fd07df41427ce1c4fe3c2853b972ac47a70e35e247605cbdfcd2b14",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "len(data.edges) == 0",
+          "got": 0,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 5.6,
+      "result": {
+        "data": {
+          "coverage": {
+            "basis": "recorded native relations; originals not read",
+            "complete": true,
+            "edge_limit": 50,
+            "hops": 1,
+            "limitations": [],
+            "node_limit": 100
+          },
+          "database": "kp-honest.lbdb",
+          "edges": [],
+          "ids": [
+            "ukc:v1:ea6345af2fd07df41427ce1c4fe3c2853b972ac47a70e35e247605cbdfcd2b14"
+          ],
+          "pagination": {
+            "continuation": "exhausted",
+            "edge_limit": 50,
+            "has_more": false,
+            "next_cursor": null,
+            "node_limit": 100,
+            "offset": 0,
+            "returned_edges": 0
+          },
+          "retrieval_receipt": {
+            "classification": "no_evidence",
+            "event_id": "cdf166c8f8be3c2c6c608d1b9794cee5",
+            "observed_at": "2026-12-10T08:15:54Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "neighbors",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "tool": "neighbors_ladybug",
+      "wire_bytes": 923
+    },
+    {
+      "args": {
+        "method": "structural",
+        "options": {
+          "limit": 50
+        },
+        "query": "tool.py",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "expect": "completed",
+      "ms": 3.0,
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "structural": 29
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:01066b8f13838086154fa28852511503d73ecbe2a6e331b3631d90ce89bf3259",
+                  "ukc:v1:056fb52ed3cf7ca09485187d5cc27463865ec0c6d22b044c25228e1b428a2d62",
+                  "ukc:v1:10d538cd4d70db399b19cad1f9683b8c06535062d13948e66518d2ffe435d295",
+                  "ukc:v1:125943aed1d1858d0540900e2641c5d6ae08821c58d8d22ef1244d601cbf061e",
+                  "ukc:v1:18b41f69b8480d663e8f7f4950d7f373addef43173f09eb5c73f20db06894088",
+                  "ukc:v1:24adccc25cc03e56d11459a82bbd908f7bb29eacd34e21e90cd160b9ab40f8e0",
+                  "ukc:v1:2d2cd9073db34e96de7e1878fa839b34268e0d22864a985d594ffe55991cd1f3",
+                  "ukc:v1:3d3ff412d797f5ae485c3fa633a3072ffc6fbcc42d745a324169360430a98f10",
+                  "ukc:v1:3ed7a299fde9d72ee4689cd8c18599d6d2e4da66063b48d7af3fd26d152d81d2",
+                  "ukc:v1:4cfe6cc2b7697ccab513e17f65a3f149872594e840d395a16c507a418ec05b76",
+                  "ukc:v1:5c67b56975b3e2f4f2b2f3e9a8d0d9c8e53505795d6936797d5818af15846d46",
+                  "ukc:v1:5f891023dc17446ab11c48cd4f38ff4df3492c8efe29807f70af9f78d5208a9a",
+                  "ukc:v1:68b959514994d070fcb7351db4abca2d84f0570f9879bb154046a4233c4e4b39",
+                  "ukc:v1:6b965b1b0b940cbc75dddbd2ba2128aa137588eac921466ec4fb3e5c47be1d23",
+                  "ukc:v1:6df48975e93254ae4404b54187a3a3b6e45395c30694867070785587bff09d1d",
+                  "ukc:v1:6e05b6d982452306f744d1b40d48dcc95fc419baa5c060c7b3cfa52723e0fa11",
+                  "ukc:v1:7222757722a792e83f775a3223ced07a3abbd8e8fcd74edc8ab205c8d89b3437",
+                  "ukc:v1:7982148d146424d807b59516e16674701981fd48275a446439795428119890a4",
+                  "ukc:v1:7b645be46f59139c359644eb626d7fc5580ae72df1c55526d9cd82069b2717a4",
+                  "ukc:v1:7d0801830ec9896e749e8296530a50b1a4f7e2f7fcc9678c1131578eb9a70758",
+                  "ukc:v1:83954f4c80ec754077e471e0d9ea59271e67c3bd5a95970d5426534c5b794ede",
+                  "ukc:v1:90585523a6badc936d75e8250b8664f0ae0f8c79deaac4288b99a81f8a0145eb",
+                  "ukc:v1:9090bce34ae98273754e2e7f99b1ea9bc6e14328dcfd431e6d1a5991011a99ce",
+                  "ukc:v1:96d16e6747c15ebd2e43288d374fb87f66e510bfd5644a5cf412e427223aa694",
+                  "ukc:v1:bad71b9ca7c442520cd5a89ae505c7f5ec03ac2b92d92d77f48a4eeff6764a3f",
+                  "ukc:v1:cfb1b71f5263ddeb038dc4b987e8cd863f6f3fc7702f3f05940cac3fb5eb5da7",
+                  "ukc:v1:d2d951c240d4ce63f77f3065b0014021f89814af88368524e04c18af7bbaa897",
+                  "ukc:v1:d4e5bacda8387f06381c3e8435b68b7f4a3ecc6c172afbca8db3afaf8ad6a350",
+                  "ukc:v1:dd58c8b1cb24e05416458a07295a96e08fb42c9e9a9edf4e1963d0c0debdc931"
+                ],
+                "methods": [
+                  "structural"
+                ],
+                "source": {
+                  "authority": "kp-honest",
+                  "key": "tool.py",
+                  "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": true,
+            "limitations": []
+          },
+          "database": "kp-honest.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "exhausted",
+            "has_more": false,
+            "limit": 50,
+            "matching": 29,
+            "matching_basis": "complete enumeration",
+            "next_cursor": null,
+            "offset": 0,
+            "returned": 29
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:01066b8f13838086154fa28852511503d73ecbe2a6e331b3631d90ce89bf3259",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  98
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:056fb52ed3cf7ca09485187d5cc27463865ec0c6d22b044c25228e1b428a2d62",
+              "kind": ":",
+              "location": {
+                "span": [
+                  87,
+                  88
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:10d538cd4d70db399b19cad1f9683b8c06535062d13948e66518d2ffe435d295",
+              "kind": "identifier",
+              "location": {
+                "span": [
+                  4,
+                  19
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:125943aed1d1858d0540900e2641c5d6ae08821c58d8d22ef1244d601cbf061e",
+              "kind": "identifier",
+              "location": {
+                "span": [
+                  20,
+                  24
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:18b41f69b8480d663e8f7f4950d7f373addef43173f09eb5c73f20db06894088",
+              "kind": "def",
+              "location": {
+                "span": [
+                  0,
+                  3
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:24adccc25cc03e56d11459a82bbd908f7bb29eacd34e21e90cd160b9ab40f8e0",
+              "kind": "string_start",
+              "location": {
+                "span": [
+                  31,
+                  34
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:2d2cd9073db34e96de7e1878fa839b34268e0d22864a985d594ffe55991cd1f3",
+              "kind": "string_content",
+              "location": {
+                "span": [
+                  34,
+                  50
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:3d3ff412d797f5ae485c3fa633a3072ffc6fbcc42d745a324169360430a98f10",
+              "kind": "integer",
+              "location": {
+                "span": [
+                  72,
+                  73
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:3ed7a299fde9d72ee4689cd8c18599d6d2e4da66063b48d7af3fd26d152d81d2",
+              "kind": "*",
+              "location": {
+                "span": [
+                  70,
+                  71
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:4cfe6cc2b7697ccab513e17f65a3f149872594e840d395a16c507a418ec05b76",
+              "kind": "pass",
+              "location": {
+                "span": [
+                  93,
+                  97
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:5c67b56975b3e2f4f2b2f3e9a8d0d9c8e53505795d6936797d5818af15846d46",
+              "kind": "block",
+              "location": {
+                "span": [
+                  31,
+                  73
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:5f891023dc17446ab11c48cd4f38ff4df3492c8efe29807f70af9f78d5208a9a",
+              "kind": "(",
+              "location": {
+                "span": [
+                  19,
+                  20
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:68b959514994d070fcb7351db4abca2d84f0570f9879bb154046a4233c4e4b39",
+              "kind": "pass_statement",
+              "location": {
+                "span": [
+                  93,
+                  97
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:6b965b1b0b940cbc75dddbd2ba2128aa137588eac921466ec4fb3e5c47be1d23",
+              "kind": "module",
+              "location": {
+                "span": [
+                  0,
+                  98
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:6df48975e93254ae4404b54187a3a3b6e45395c30694867070785587bff09d1d",
+              "kind": "return_statement",
+              "location": {
+                "span": [
+                  58,
+                  73
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:6e05b6d982452306f744d1b40d48dcc95fc419baa5c060c7b3cfa52723e0fa11",
+              "kind": ":",
+              "location": {
+                "span": [
+                  25,
+                  26
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:7222757722a792e83f775a3223ced07a3abbd8e8fcd74edc8ab205c8d89b3437",
+              "kind": "string",
+              "location": {
+                "span": [
+                  31,
+                  53
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:7982148d146424d807b59516e16674701981fd48275a446439795428119890a4",
+              "kind": "function_definition",
+              "location": {
+                "span": [
+                  0,
+                  73
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:7b645be46f59139c359644eb626d7fc5580ae72df1c55526d9cd82069b2717a4",
+              "kind": "parameters",
+              "location": {
+                "span": [
+                  19,
+                  25
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:7d0801830ec9896e749e8296530a50b1a4f7e2f7fcc9678c1131578eb9a70758",
+              "kind": "identifier",
+              "location": {
+                "span": [
+                  81,
+                  87
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:83954f4c80ec754077e471e0d9ea59271e67c3bd5a95970d5426534c5b794ede",
+              "kind": "identifier",
+              "location": {
+                "span": [
+                  65,
+                  69
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:90585523a6badc936d75e8250b8664f0ae0f8c79deaac4288b99a81f8a0145eb",
+              "kind": "expression_statement",
+              "location": {
+                "span": [
+                  31,
+                  53
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:9090bce34ae98273754e2e7f99b1ea9bc6e14328dcfd431e6d1a5991011a99ce",
+              "kind": "return",
+              "location": {
+                "span": [
+                  58,
+                  64
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:96d16e6747c15ebd2e43288d374fb87f66e510bfd5644a5cf412e427223aa694",
+              "kind": ")",
+              "location": {
+                "span": [
+                  24,
+                  25
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:bad71b9ca7c442520cd5a89ae505c7f5ec03ac2b92d92d77f48a4eeff6764a3f",
+              "kind": "class_definition",
+              "location": {
+                "span": [
+                  75,
+                  97
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:cfb1b71f5263ddeb038dc4b987e8cd863f6f3fc7702f3f05940cac3fb5eb5da7",
+              "kind": "block",
+              "location": {
+                "span": [
+                  93,
+                  97
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d2d951c240d4ce63f77f3065b0014021f89814af88368524e04c18af7bbaa897",
+              "kind": "class",
+              "location": {
+                "span": [
+                  75,
+                  80
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d4e5bacda8387f06381c3e8435b68b7f4a3ecc6c172afbca8db3afaf8ad6a350",
+              "kind": "binary_operator",
+              "location": {
+                "span": [
+                  65,
+                  73
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:dd58c8b1cb24e05416458a07295a96e08fb42c9e9a9edf4e1963d0c0debdc931",
+              "kind": "string_end",
+              "location": {
+                "span": [
+                  50,
+                  53
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-honest",
+                "key": "tool.py",
+                "version": "sha256:169c8cc12814fa5314f993ea027f7e02d0df960c7107902ebae734e453a6988f"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "87a19e1f27ced8ea1fca43b4d3b17e42",
+            "observed_at": "2026-12-10T08:15:54Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 17560
+    },
+    {
+      "args": {
+        "filters": {
+          "direction": "incoming",
+          "limit": 50,
+          "relation_types": [
+            "links_to"
+          ]
+        },
+        "id": "ukc:v1:01066b8f13838086154fa28852511503d73ecbe2a6e331b3631d90ce89bf3259",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "len(data.edges) == 1",
+          "got": 1,
+          "ok": true
+        },
+        {
+          "assert": "data.edges.0.evidence.href == \"tool.py\"",
+          "got": "tool.py",
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 2.9,
+      "note": "contrast: a link to an admitted source is recorded as an observed relation",
+      "result": {
+        "data": {
+          "coverage": {
+            "basis": "recorded native relations; originals not read",
+            "complete": true,
+            "edge_limit": 50,
+            "hops": 1,
+            "limitations": [],
+            "node_limit": 100
+          },
+          "database": "kp-honest.lbdb",
+          "edges": [
+            {
+              "evidence": {
+                "href": "tool.py",
+                "source_version": "sha256:5e1bc41cfafac2c6ab28309dbc0818786c8f28d8a021cde6c0cde12282cadc7f"
+              },
+              "origin": "native-parser",
+              "predicate": "links_to",
+              "qualification": "observed",
+              "subject": "ukc:v1:d8b05532470c368f1c362b98a17ad064eb6d3fe9b14ce68c70d65c59e6d4e8bc",
+              "target": "ukc:v1:01066b8f13838086154fa28852511503d73ecbe2a6e331b3631d90ce89bf3259"
+            }
+          ],
+          "ids": [
+            "ukc:v1:01066b8f13838086154fa28852511503d73ecbe2a6e331b3631d90ce89bf3259",
+            "ukc:v1:d8b05532470c368f1c362b98a17ad064eb6d3fe9b14ce68c70d65c59e6d4e8bc"
+          ],
+          "pagination": {
+            "continuation": "exhausted",
+            "edge_limit": 50,
+            "has_more": false,
+            "next_cursor": null,
+            "node_limit": 100,
+            "offset": 0,
+            "returned_edges": 1
+          },
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "8fc98959a598a6e2d9a656c878961de3",
+            "observed_at": "2026-12-10T08:15:54Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "neighbors",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-honest"
+        }
+      },
+      "tool": "neighbors_ladybug",
+      "wire_bytes": 1359
+    }
+  ],
+  "client": {
+    "elicitation_capability": true,
+    "owner": "stdio",
+    "protocol_version": "2025-11-25"
+  },
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_deterministic_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "import_okf_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_delete_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "rescan_ladybug",
+    "reset_all_ladybug",
+    "reset_enrichment_ladybug",
+    "reset_knowledge_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "scan_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
+    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-honest/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

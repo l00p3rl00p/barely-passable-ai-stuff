@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-fenv",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpxp14ejkz/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpuip8t3kg/originals"
       },
       "expect": "completed",
-      "ms": 136.7,
+      "ms": 140.0,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpxp14ejkz/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpuip8t3kg/originals"
           }
         },
         "destination": "ladybug",
@@ -30,7 +30,8 @@
         "outcome": "completed",
         "scope": null
       },
-      "tool": "native_create_database_ladybug"
+      "tool": "native_create_database_ladybug",
+      "wire_bytes": 568
     },
     {
       "args": {
@@ -59,7 +60,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 155.6,
+      "ms": 124.0,
       "result": {
         "data": {
           "database": "kp-fenv.lbdb",
@@ -110,7 +111,8 @@
           "project": "kp-fenv"
         }
       },
-      "tool": "scan_ladybug"
+      "tool": "scan_ladybug",
+      "wire_bytes": 785
     },
     {
       "args": {
@@ -136,7 +138,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 52.8,
+      "ms": 49.7,
       "result": {
         "data": {
           "database": "kp-fenv.lbdb",
@@ -176,6 +178,7 @@
               "transaction": "one native transaction: capture, clear, re-admission, links and reattachment"
             },
             "relinked_findings": [],
+            "remote_sources": [],
             "removed": {
               "native_observations": 1,
               "receipts": 1,
@@ -186,8 +189,7 @@
               "accepted_discoveries": 0,
               "learned_use": "unchanged (resonance is a separate domain; resonance_reset selects it)",
               "originals": "unchanged (never written)",
-              "other_databases": "unchanged",
-              "remote_sources_not_reset": []
+              "other_databases": "unchanged"
             },
             "scope": {
               "project": "kp-fenv"
@@ -207,7 +209,8 @@
           "project": "kp-fenv"
         }
       },
-      "tool": "reset_knowledge_ladybug"
+      "tool": "reset_knowledge_ladybug",
+      "wire_bytes": 1442
     }
   ],
   "client": {
@@ -249,8 +252,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
-    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
+    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
+    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-faultenv/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-woburn",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp97ve1kku/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpeypdhocy/originals"
       },
       "expect": "completed",
-      "ms": 132.7,
+      "ms": 131.2,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp97ve1kku/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpeypdhocy/originals"
           }
         },
         "destination": "ladybug",
@@ -30,7 +30,8 @@
         "outcome": "completed",
         "scope": null
       },
-      "tool": "native_create_database_ladybug"
+      "tool": "native_create_database_ladybug",
+      "wire_bytes": 574
     },
     {
       "args": {
@@ -39,7 +40,7 @@
         }
       },
       "expect": "completed",
-      "ms": 63.0,
+      "ms": 57.6,
       "result": {
         "data": {
           "database": "kp-woburn.lbdb",
@@ -75,7 +76,8 @@
           "project": "kp-woburn"
         }
       },
-      "tool": "scan_ladybug"
+      "tool": "scan_ladybug",
+      "wire_bytes": 639
     },
     {
       "args": {
@@ -92,6 +94,36 @@
         {
           "assert": "data.results ~ \"ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b\"",
           "got": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
             {
               "currency": "unverified",
               "id": "ukc:v1:3965b9b4166ef8c2288e7835855b4bf376ee9f927be78a81235b42066d5c4f50",
@@ -220,36 +252,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "lexical"
-              ],
-              "method": "lexical",
-              "score": 1.0,
-              "signals": {
-                "lexical": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -277,7 +279,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 39.7,
+      "ms": 38.3,
       "result": {
         "data": {
           "context": {
@@ -290,12 +292,12 @@
             "source_groups": [
               {
                 "ids": [
+                  "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
                   "ukc:v1:3965b9b4166ef8c2288e7835855b4bf376ee9f927be78a81235b42066d5c4f50",
                   "ukc:v1:3ce6e6ea2d45fb2fe08b42d1c9bf1563f9c0055460f44b3370ec49af0da485c1",
                   "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
                   "ukc:v1:b1347c963f89dbdb34e2b9c8103192ddbbbc9ea80277d0dacec6a4cf6ae8c390",
-                  "ukc:v1:b3e9bf285ba9efc05be27733d604cbac163b5fdc2af11500c62eccd46ff459ab",
-                  "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c"
+                  "ukc:v1:b3e9bf285ba9efc05be27733d604cbac163b5fdc2af11500c62eccd46ff459ab"
                 ],
                 "methods": [
                   "lexical"
@@ -321,12 +323,42 @@
             "has_more": false,
             "limit": 10,
             "matching": 6,
-            "matching_basis": "fused candidates within the stated candidate bounds",
+            "matching_basis": "complete enumeration",
             "next_cursor": null,
-            "remaining": 0,
+            "offset": 0,
             "returned": 6
           },
           "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
             {
               "currency": "unverified",
               "id": "ukc:v1:3965b9b4166ef8c2288e7835855b4bf376ee9f927be78a81235b42066d5c4f50",
@@ -476,42 +508,12 @@
                 "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
               },
               "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "lexical"
-              ],
-              "method": "lexical",
-              "score": 1.0,
-              "signals": {
-                "lexical": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
             }
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "87c2713870966764431b4e7745c4507e",
-            "observed_at": "2026-12-10T03:59:36Z",
+            "event_id": "479e18077e3ed98d0280d45d867b38b8",
+            "observed_at": "2026-12-10T08:15:53Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -529,7 +531,8 @@
           "project": "kp-woburn"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 4770
     },
     {
       "args": {
@@ -551,6 +554,36 @@
         {
           "assert": "data.results ~ \"ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea\"",
           "got": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
             {
               "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
@@ -799,36 +832,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -1009,6 +1012,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -1255,36 +1288,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -1465,6 +1468,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -1711,36 +1744,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -1921,6 +1924,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -2167,36 +2200,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -2377,6 +2380,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -2623,36 +2656,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -2833,6 +2836,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -3079,36 +3112,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -3289,6 +3292,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -3535,36 +3568,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -3745,6 +3748,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -3991,36 +4024,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -4201,6 +4204,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -4447,36 +4480,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -4657,6 +4660,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -4903,36 +4936,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -5113,6 +5116,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -5359,36 +5392,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -5569,6 +5572,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -5815,36 +5848,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -6025,6 +6028,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -6271,36 +6304,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -6481,6 +6484,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -6727,36 +6760,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -6937,6 +6940,36 @@
           "got": [
             {
               "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
               "kind": "markdown_event",
               "location": {
@@ -7183,36 +7216,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -7390,7 +7393,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.4,
+      "ms": 2.8,
       "note": "15 = the conformance woburn fixture record count; the 6 IDs the f694b47 receipt listed are all present",
       "result": {
         "data": {
@@ -7404,6 +7407,7 @@
             "source_groups": [
               {
                 "ids": [
+                  "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
                   "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
                   "ukc:v1:3965b9b4166ef8c2288e7835855b4bf376ee9f927be78a81235b42066d5c4f50",
                   "ukc:v1:3ce6e6ea2d45fb2fe08b42d1c9bf1563f9c0055460f44b3370ec49af0da485c1",
@@ -7413,7 +7417,6 @@
                   "ukc:v1:ae6facb683108acec496e5fe687e101f038587b06202677d67a77c7719226a19",
                   "ukc:v1:b1347c963f89dbdb34e2b9c8103192ddbbbc9ea80277d0dacec6a4cf6ae8c390",
                   "ukc:v1:b3e9bf285ba9efc05be27733d604cbac163b5fdc2af11500c62eccd46ff459ab",
-                  "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
                   "ukc:v1:d21d7c8a993a344855850ba80d15ec47579ba5beef6c5deca171d315e766f4b2",
                   "ukc:v1:dc14c421c18edba996538d9e592a0cde57a05f37cdb9090a1404091926a50759",
                   "ukc:v1:dd02cbf15214bc186e5640ddcd92d5e24f4e01061f737d7c7d9d13c369e0e7a7",
@@ -7444,12 +7447,42 @@
             "has_more": false,
             "limit": 50,
             "matching": 15,
-            "matching_basis": "fused candidates within the stated candidate bounds",
+            "matching_basis": "complete enumeration",
             "next_cursor": null,
-            "remaining": 0,
+            "offset": 0,
             "returned": 15
           },
           "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  143
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-woburn",
+                "key": "woburn.md",
+                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+              },
+              "verification": "candidate"
+            },
             {
               "currency": "unverified",
               "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
@@ -7698,36 +7731,6 @@
                 "span": [
                   24,
                   45
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-woburn",
-                "key": "woburn.md",
-                "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
-              },
-              "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  143
                 ],
                 "status": "known",
                 "unit": "utf8-byte"
@@ -7903,8 +7906,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "233c8e19df1e194bcd31f88c2cc0c2e1",
-            "observed_at": "2026-12-10T03:59:36Z",
+            "event_id": "4ac0fb75c4fee1a232c5970ebb604d53",
+            "observed_at": "2026-12-10T08:15:53Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -7922,7 +7925,8 @@
           "project": "kp-woburn"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 9900
     },
     {
       "args": {
@@ -7944,7 +7948,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.0,
+      "ms": 6.4,
       "result": {
         "data": {
           "active": true,
@@ -8171,8 +8175,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "6dafe8c059db8c727c104f2342f35b19",
-            "observed_at": "2026-12-10T03:59:36Z",
+            "event_id": "c75188dfe56793ed4f99f572c626263b",
+            "observed_at": "2026-12-10T08:15:53Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -8191,7 +8195,8 @@
           "project": "kp-woburn"
         }
       },
-      "tool": "get_ladybug"
+      "tool": "get_ladybug",
+      "wire_bytes": 7531
     },
     {
       "args": {
@@ -8259,8 +8264,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "0265c3ecf60d228a4ae6ac8de54d65a6",
-            "observed_at": "2026-12-10T03:59:36Z",
+            "event_id": "b782bdcfa1ae6b808b7dfd5d9f138809",
+            "observed_at": "2026-12-10T08:15:53Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -8279,7 +8284,8 @@
           "project": "kp-woburn"
         }
       },
-      "tool": "get_ladybug"
+      "tool": "get_ladybug",
+      "wire_bytes": 2099
     },
     {
       "args": {
@@ -8347,7 +8353,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 121.0,
+      "ms": 114.6,
       "note": "UKC-16: evidence-grounded enrichment of the same canonical ID, on touch",
       "result": {
         "data": {
@@ -8443,7 +8449,8 @@
           "project": "kp-woburn"
         }
       },
-      "tool": "enrich_ladybug"
+      "tool": "enrich_ladybug",
+      "wire_bytes": 2471
     },
     {
       "args": {
@@ -8495,7 +8502,7 @@
         }
       ],
       "expect": "no_op",
-      "ms": 2.2,
+      "ms": 1.2,
       "note": "same request_id replayed: no second finding",
       "result": {
         "data": {
@@ -8596,7 +8603,8 @@
           "project": "kp-woburn"
         }
       },
-      "tool": "enrich_ladybug"
+      "tool": "enrich_ladybug",
+      "wire_bytes": 2638
     },
     {
       "args": {
@@ -8628,7 +8636,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 9.2,
+      "ms": 5.4,
       "result": {
         "data": {
           "active": true,
@@ -8922,8 +8930,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "f54c01b280e01dbbef2a5f17ecc852cb",
-            "observed_at": "2026-12-10T03:59:36Z",
+            "event_id": "041ce1f290f3c3d34a19fc225d7943e2",
+            "observed_at": "2026-12-10T08:15:53Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -8942,7 +8950,8 @@
           "project": "kp-woburn"
         }
       },
-      "tool": "get_ladybug"
+      "tool": "get_ladybug",
+      "wire_bytes": 10422
     },
     {
       "args": {
@@ -8964,14 +8973,14 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.7,
+      "ms": 4.6,
       "result": {
         "data": {
           "database": "kp-woburn.lbdb",
           "retrieval_receipt": {
             "classification": "verified_source",
-            "event_id": "30360830a4a46c0a751a3e493bbcb0e8",
-            "observed_at": "2026-12-10T03:59:36Z",
+            "event_id": "fb542cc0310fb788fb33cacb60d830d0",
+            "observed_at": "2026-12-10T08:15:53Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source": {
@@ -8985,7 +8994,7 @@
             "locator": {
               "authority": "kp-woburn",
               "key": "woburn.md",
-              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp97ve1kku/originals/woburn.md",
+              "url": "file:///private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpeypdhocy/originals/woburn.md",
               "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
             },
             "retrieval_id": "<signed receipt redacted>",
@@ -9010,7 +9019,8 @@
           "project": "kp-woburn"
         }
       },
-      "tool": "resolve_ladybug"
+      "tool": "resolve_ladybug",
+      "wire_bytes": 1699
     },
     {
       "args": {
@@ -9045,7 +9055,7 @@
         }
       },
       "expect": "no_op",
-      "ms": 17.7,
+      "ms": 10.7,
       "note": "a new request_id with the same delta and evidence adds nothing (no duplicate finding)",
       "result": {
         "data": {
@@ -9075,7 +9085,8 @@
           "project": "kp-woburn"
         }
       },
-      "tool": "enrich_ladybug"
+      "tool": "enrich_ladybug",
+      "wire_bytes": 739
     },
     {
       "args": {
@@ -9092,7 +9103,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 4.1,
+      "ms": 3.6,
       "result": {
         "data": {
           "active": true,
@@ -9386,8 +9397,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "74b2342301b0962a73420b15c858a5a9",
-            "observed_at": "2026-12-10T03:59:36Z",
+            "event_id": "c25b5ae485dcc1d1d08c1bcc1b5bdaf4",
+            "observed_at": "2026-12-10T08:15:53Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -9406,7 +9417,8 @@
           "project": "kp-woburn"
         }
       },
-      "tool": "get_ladybug"
+      "tool": "get_ladybug",
+      "wire_bytes": 10422
     }
   ],
   "client": {
@@ -9448,8 +9460,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
-    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
+    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
+    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-ukc16-woburn/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

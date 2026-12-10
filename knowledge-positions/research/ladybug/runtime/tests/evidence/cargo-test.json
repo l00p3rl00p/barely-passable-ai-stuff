@@ -13,6 +13,14 @@
       "result": "ok"
     },
     {
+      "name": "admit::tests::storage_measure",
+      "result": "ignored"
+    },
+    {
+      "name": "admit::tests::touch1_consistency",
+      "result": "ignored"
+    },
+    {
       "name": "enrich::tests::enrich_on_copy",
       "result": "ok"
     },
@@ -165,11 +173,11 @@
       "result": "ok"
     }
   ],
-  "summary": "test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.81s",
+  "summary": "test result: ok. 41 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 6.70s",
   "exit_code": 0,
   "provenance": {
-    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
-    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
+    "commit": "08ab38f627b52394d9c890e98c5a0e6d1fdfb1c9",
+    "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
     "command": "cargo test --release -- --test-threads=1 (JITK_ADMIT_TEST_DIR set, model env from caller)"
   }
 }

@@ -585,7 +585,8 @@
      "remote/x"
     ]
    },
-   "expect": "unsupported:unsupported_operation"
+   "expect": "failed:invalid_input",
+   "note": "review F2: remote rescan is supported; a remote key that names no admitted source is refused as invalid input"
   },
   {
    "tool": "native_register_database_ladybug",

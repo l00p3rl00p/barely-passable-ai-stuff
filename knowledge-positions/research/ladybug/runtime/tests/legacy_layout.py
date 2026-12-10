@@ -17,13 +17,23 @@ KEY = "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A
 tmp = tempfile.mkdtemp(prefix="jitk-legacy-")
 init = {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "legacy", "version": "0"}}}
 
+def stdio_calls(binary, env, calls):
+    """One stdio session; requests are sent one at a time (the server handles stdio requests
+    concurrently, so a batch could run a later call before an earlier one finished)."""
+    p = subprocess.Popen([binary, "mcp"], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+    def send(m):
+        p.stdin.write(json.dumps(m) + "\n"); p.stdin.flush()
+        while True:
+            r = json.loads(p.stdout.readline())
+            if r.get("id") == m["id"]: return r
+    send({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}})
+    p.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"); p.stdin.flush()
+    out = [send({"jsonrpc": "2.0", "id": i + 1, "method": "tools/call", "params": {"name": t, "arguments": a}})["result"]["structuredContent"] for i, (t, a) in enumerate(calls)]
+    p.stdin.close(); p.wait(timeout=120)
+    return out
+
 def session(binary, home, db, calls):
-    """One stdio session; calls is a list of (tool, args); returns the envelopes in order."""
-    msgs = [init] + [{"jsonrpc": "2.0", "id": i + 1, "method": "tools/call", "params": {"name": t, "arguments": a}} for i, (t, a) in enumerate(calls)]
-    p = subprocess.run([binary, "mcp"], env={**os.environ, "JITK_HOME": home, "JITK_DB": db, "JITK_MCP_WORKSPACE": "1"},
-                       input="".join(json.dumps(m) + "\n" for m in msgs), capture_output=True, text=True, timeout=900)
-    replies = {r["id"]: r for r in map(json.loads, filter(str.strip, p.stdout.splitlines()))}
-    return [replies[i + 1]["result"]["structuredContent"] for i in range(len(calls))]
+    return stdio_calls(binary, {**os.environ, "JITK_HOME": home, "JITK_DB": db, "JITK_MCP_WORKSPACE": "1"}, calls)
 
 def build(binary, name):
     home = os.path.join(tmp, name); anchor = os.path.join(home, "databases", "jitk-a2a", "jitk-a2a.lbdb")

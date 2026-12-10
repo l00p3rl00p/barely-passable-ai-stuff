@@ -1,0 +1,14 @@
+{
+  "check": "R-1.14 linked libraries",
+  "binary_sha256": "d5ff4a9beebcc7a38527c04db856b829c8003f7a20686fcd01d762fb75a7b48b",
+  "libraries": [
+    "/usr/lib/libc++.1.dylib",
+    "/System/Library/Frameworks/Security.framework/Versions/A/Security",
+    "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+    "/opt/homebrew/opt/openssl@4/lib/libssl.4.dylib",
+    "/opt/homebrew/opt/openssl@4/lib/libcrypto.4.dylib",
+    "/usr/lib/libiconv.2.dylib",
+    "/usr/lib/libSystem.B.dylib"
+  ],
+  "ok": true
+}
