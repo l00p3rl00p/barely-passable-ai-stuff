@@ -34,6 +34,8 @@ a managed database file) may lie anywhere inside ${TMP}.
 A step occupies an index like a call, so ${N:...} stays aligned.
 
 {"list": "tools"} records the live tools/list as data.tools {name: {annotations, description}}
+{"list": "resources"} records resources/list as data.resources; {"read_resource": URI} records
+resources/read as data.contents (an MCP error reply is outcome failed, code mcp_error)
 (MCP-02: asserts can read the advertised annotations), also occupying one index.
 
 Human approval prompts (MCP elicitation/create, server -> client): the client declares the
@@ -185,12 +187,23 @@ async def run(calls, db_copy, command, env_extra, originals_src=None, elicitatio
                 out['tools'] = sorted(t.name for t in (await s.list_tools()).tools)
                 results = []
                 for c in calls:
-                    if c.get('list') == 'tools':
-                        listed = (await s.list_tools()).tools
-                        done = {'outcome': 'completed', 'data': {'tools': {t.name: {'annotations': t.annotations.model_dump(mode='json') if t.annotations else None,
-                                                                                    'description': t.description} for t in listed}}}
+                    if c.get('list') in ('tools', 'resources') or 'read_resource' in c:
+                        # SDK calls outside tools/call: tools/list, resources/list, resources/read.
+                        if c.get('list') == 'tools':
+                            listed = (await s.list_tools()).tools
+                            done = {'outcome': 'completed', 'data': {'tools': {t.name: {'annotations': t.annotations.model_dump(mode='json') if t.annotations else None,
+                                                                                        'description': t.description} for t in listed}}}
+                        elif c.get('list') == 'resources':
+                            done = {'outcome': 'completed', 'data': {'resources': [r.model_dump(mode='json') for r in (await s.list_resources()).resources]}}
+                        else:
+                            try:
+                                got = await s.read_resource(c['read_resource'])
+                                done = {'outcome': 'completed', 'data': {'contents': [x.model_dump(mode='json') for x in got.contents]}}
+                            except Exception as e:  # an MCP error reply (e.g. unknown URI) is the evidence
+                                done = {'outcome': 'failed', 'errors': [{'code': 'mcp_error', 'message': str(e)}], 'data': {}}
                         results.append(done)
-                        entry = {'tool': 'list:tools', 'args': {}, 'expect': 'completed', 'ms': 0.0, 'result': done}
+                        kind = 'list:' + c['list'] if 'list' in c else 'read:resource'
+                        entry = {'tool': kind, 'args': {'uri': c['read_resource']} if 'read_resource' in c else {}, 'expect': c.get('expect', 'completed'), 'ms': 0.0, 'result': done}
                         if c.get('note'): entry['note'] = c['note']
                         if c.get('assert'):
                             entry['asserts'] = [dict(zip(('ok', 'got'), check_assert(x, done, results)), assert_=x) for x in c['assert']]

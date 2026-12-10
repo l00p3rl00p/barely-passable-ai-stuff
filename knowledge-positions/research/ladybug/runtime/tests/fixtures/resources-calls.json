@@ -1,0 +1,11 @@
+{
+ "note": "Defect 3 (6675da1 investigation): the instructions name jitk://skills resources; they are served through rmcp's native Resources primitive (resources/list, resources/read) from the same embedded files native_skill_ladybug reports.",
+ "env": {"JITK_MCP_WORKSPACE": "1"},
+ "calls": [
+  {"list": "resources", "assert": ["len(data.resources) == 7", "data.resources ~ \"jitk://skills/jitk/SKILL.md\"", "data.resources ~ \"jitk://skills/jitk-ladybug/references/operations.md\""]},
+  {"read_resource": "jitk://skills/jitk/SKILL.md", "assert": ["data.contents.0.uri == \"jitk://skills/jitk/SKILL.md\"", "data.contents.0.mime_type == \"text/markdown\"", "len(data.contents) == 1"]},
+  {"tool": "native_skill_ladybug", "args": {"name": "jitk"}, "expect": "completed", "note": "the tool reports the same URI and digest as the served file",
+   "assert": ["data.skills.0.files ~ \"jitk://skills/jitk/SKILL.md\"", "data.skills.0.files ~ \"7c85f2b20077d39553bf48733421132d13b2f28e81b8d5f128364ab3c0b4121a\""]},
+  {"read_resource": "jitk://skills/nope/SKILL.md", "expect": "failed", "assert": ["errors ~ \"no resource jitk://skills/nope/SKILL.md\""]}
+ ]
+}

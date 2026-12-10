@@ -160,6 +160,13 @@ const JITK_LADYBUG: &[(&str, &str)] = &[
     ("SKILL.md", include_str!("../../skills/jitk-ladybug/SKILL.md")), ("references/capture.md", include_str!("../../skills/jitk-ladybug/references/capture.md")),
     ("references/operations.md", include_str!("../../skills/jitk-ladybug/references/operations.md"))];
 
+/// Every embedded skill file as (jitk:// URI, path, content), served as MCP resources
+/// (resources/list, resources/read) under the same URIs native_skill reports.
+pub fn skill_files() -> Vec<(String, &'static str, &'static str)> {
+    [("jitk", JITK), ("jitk-ladybug", JITK_LADYBUG)].iter()
+        .flat_map(|(n, fs)| fs.iter().map(move |(p, c)| (format!("jitk://skills/{n}/{p}"), *p, *c))).collect()
+}
+
 /// Manifest entry with files; digest chains the prerequisite's digest (skill_resources.skill_manifest).
 fn skill(name: &str, files: &[(&str, &str)], requires: &[&str], prior: &[String], content: bool) -> J {
     let fs: Vec<J> = files.iter().map(|(p, c)| {
