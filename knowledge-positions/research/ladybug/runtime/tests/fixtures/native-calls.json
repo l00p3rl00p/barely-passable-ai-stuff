@@ -58,7 +58,7 @@
      "limit": 5
     }
    },
-   "expect": "partial",
+   "expect": "completed",
    "note": "a position to traverse from"
   },
   {
@@ -135,12 +135,12 @@
      "limit": 2
     }
    },
-   "expect": "partial",
-   "note": "permitted bounded page: partial, names what remains and how to continue",
+   "expect": "completed",
+   "note": "permitted bounded page: partial, names what remains and how to continue (review F4: enumerable methods continue with a cursor)",
    "assert": [
     "data.pagination.has_more == true",
-    "data.pagination.remaining > 0",
-    "data.pagination.continuation ~ \"options.limit\""
+    "data.pagination.next_cursor != null",
+    "data.pagination.continuation ~ \"options.cursor\""
    ]
   }
  ]

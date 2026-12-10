@@ -3,7 +3,7 @@
     {
       "args": {},
       "expect": "completed",
-      "ms": 34.5,
+      "ms": 26.2,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -28,16 +28,17 @@
         "outcome": "completed",
         "scope": null
       },
-      "tool": "native_list_databases_ladybug"
+      "tool": "native_list_databases_ladybug",
+      "wire_bytes": 497
     },
     {
       "args": {
         "confirm": true,
         "name": "kp-del",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmphvjab8ie/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpltq0dskx/originals"
       },
       "expect": "completed",
-      "ms": 133.3,
+      "ms": 910.3,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -50,7 +51,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmphvjab8ie/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpltq0dskx/originals"
           }
         },
         "destination": "ladybug",
@@ -60,7 +61,8 @@
         "outcome": "completed",
         "scope": null
       },
-      "tool": "native_create_database_ladybug"
+      "tool": "native_create_database_ladybug",
+      "wire_bytes": 565
     },
     {
       "args": {
@@ -93,7 +95,7 @@
       },
       "elicitation": null,
       "expect": "blocked:approval_unavailable",
-      "ms": 66.7,
+      "ms": 29.7,
       "note": "the client declares elicitation, but the stateless HTTP owner cannot send it a prompt: fail closed, no bypass",
       "result": {
         "data": {
@@ -111,7 +113,8 @@
         "outcome": "blocked",
         "scope": null
       },
-      "tool": "native_delete_database_ladybug"
+      "tool": "native_delete_database_ladybug",
+      "wire_bytes": 619
     },
     {
       "args": {},
@@ -139,7 +142,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 41.9,
+      "ms": 25.8,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -171,7 +174,8 @@
         "outcome": "completed",
         "scope": null
       },
-      "tool": "native_list_databases_ladybug"
+      "tool": "native_list_databases_ladybug",
+      "wire_bytes": 604
     },
     {
       "args": {
@@ -179,7 +183,7 @@
         "request_id": "del-http"
       },
       "expect": "blocked:approval_unavailable",
-      "ms": 53.6,
+      "ms": 28.3,
       "note": "a blocked result is never recorded: the same request_id is refused again, not replayed as no_op",
       "result": {
         "data": {
@@ -197,14 +201,15 @@
         "outcome": "blocked",
         "scope": null
       },
-      "tool": "native_delete_database_ladybug"
+      "tool": "native_delete_database_ladybug",
+      "wire_bytes": 619
     },
     {
       "args": {
         "name": "jitk-a2a"
       },
       "expect": "failed:invalid_scope",
-      "ms": 1.1,
+      "ms": 0.7,
       "note": "anchor refused on the HTTP owner too",
       "result": {
         "data": {
@@ -222,7 +227,8 @@
         "outcome": "failed",
         "scope": null
       },
-      "tool": "native_delete_database_ladybug"
+      "tool": "native_delete_database_ladybug",
+      "wire_bytes": 401
     }
   ],
   "client": {
@@ -264,8 +270,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
-    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-delete-http/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

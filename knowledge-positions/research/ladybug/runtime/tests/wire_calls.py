@@ -33,6 +33,8 @@ move/delete/append paths must lie inside ${ORIGINALS}; write, mkdir, link, hash,
 a managed database file) may lie anywhere inside ${TMP}.
 A step occupies an index like a call, so ${N:...} stays aligned.
 
+A path segment [key=value] selects the first list element with that key value; ${N:path} may
+appear inside it (resolved before lookup), e.g. data.results.[id=${3:data.results.0.id}].location.
 {"list": "tools"} records the live tools/list as data.tools {name: {annotations, description}}
 {"list": "resources"} records resources/list as data.resources; {"read_resource": URI} records
 resources/read as data.contents (an MCP error reply is outcome failed, code mcp_error)
@@ -60,11 +62,24 @@ HELD = {}  # path -> open file holding an exclusive flock
 
 REF = re.compile(r"\$\{(TMP|ORIGINALS|(\d+):([^}]+))\}")
 WHOLE = re.compile(r"^\$\{(\d+):([^}]+)\}$")
-OPS = ['>=', '<=', '!=', '==', '!~', '~', '>', '<']
+OPS = ['same_ids', 'disjoint', '>=', '<=', '!=', '==', '!~', '~', '>', '<']
 
 def path_get(cur, path):
     """Dotted lookup; a missing key or index yields None (so `== null` asserts absence)."""
-    for k in path.split('.'):
+    # Segments split on '.', except inside [...] (selector values may contain dots, e.g. file names).
+    for k in re.findall(r"\[(?:[^\[\]]|\[[^\]]*\])*\]|[^.]+", path):
+        # [key=value] picks the first list element whose key equals value; key may be nested with
+        # '/' (e.g. [source/key=notes/a.md]).
+        if k.startswith('[') and k.endswith(']') and '=' in k:
+            # several conditions joined by '&' must all hold, e.g. [source/key=a.md&location/span=[10,55]]
+            conds = [c.split('=', 1) for c in k[1:-1].split('&')]
+            def at(x, key):
+                for part in key.split('/'): x = x.get(part) if isinstance(x, dict) else None
+                return x
+            # value compared as text, or as compact JSON (e.g. [location/span=[13,33]])
+            match = lambda v, want: str(v) == want or json.dumps(v, separators=(',', ':'), ensure_ascii=False) == want
+            cur = next((x for x in cur if isinstance(x, dict) and all(match(at(x, key), want) for key, want in conds)), None) if isinstance(cur, list) else None
+            continue
         if isinstance(cur, list):
             try: cur = cur[int(k)]
             except (ValueError, IndexError): return None
@@ -79,9 +94,24 @@ def check_assert(expr, result, results):
         if sep: break
     else: return False, 'unparsable assert'
     left, right = left.strip(), right.strip()
+    # ${N:path} inside the left path is replaced by that earlier result's value (used in [key=value]).
+    left = REF.sub(lambda m: str(path_get(results[int(m.group(2))], m.group(3))) if m.group(2) else m.group(0), left)
     got = len(path_get(result, left[4:-1]) or []) if left.startswith('len(') and left.endswith(')') else path_get(result, left)
     m = WHOLE.match(right)
-    want = path_get(results[int(m.group(1))], m.group(2)) if m else json.loads(right)
+    parts = right.split('+') if right.startswith('${') and '}+${' in right else None
+    if parts:  # ${a:path}+${b:path}+...: the concatenation of earlier lists (pages of one walk)
+        want = []
+        for p in parts:
+            pm = WHOLE.match(p.strip()); want += path_get(results[int(pm.group(1))], pm.group(2)) or []
+    else:
+        want = path_get(results[int(m.group(1))], m.group(2)) if m else json.loads(right)
+    if op == 'same_ids':  # same rows by id in the same order, no duplicates on either side
+        ids = lambda xs: [x.get('id') if isinstance(x, dict) else x for x in (xs or [])]
+        a, b = ids(got), ids(want)
+        return (bool(a) and a == b and len(set(b)) == len(b)), {'left': len(a), 'right': len(b), 'duplicates_right': len(b) - len(set(b))}
+    if op == 'disjoint':  # two lists of rows share no `id` (page walk without duplicates)
+        ids = lambda xs: {x.get('id') if isinstance(x, dict) else x for x in (xs or [])}
+        return (bool(got) and not (ids(got) & ids(want))), {'left': len(got or []), 'right': len(want or []), 'shared': sorted(ids(got) & ids(want))[:5]}
     if op in ('~', '!~'):
         has = (want if isinstance(want, str) else json.dumps(want)) in json.dumps(got, ensure_ascii=False)
         return (has if op == '~' else not has), got
@@ -135,13 +165,13 @@ def resolve(v, results, td, originals):
     whole = REF.fullmatch(v)
     if whole and whole.group(1) not in ('TMP', 'ORIGINALS'):
         cur = results[int(whole.group(2))]
-        for k in whole.group(3).split('.'): cur = cur[int(k)] if isinstance(cur, list) else cur[k]
+        cur = path_get(cur, whole.group(3))  # same lookup as asserts ([key=value] selectors included)
         if isinstance(cur, (dict, list)): return cur
     def one(m):
         if m.group(1) == 'TMP': return td
         if m.group(1) == 'ORIGINALS': return originals
-        cur = results[int(m.group(2))]
-        for k in m.group(3).split('.'): cur = cur[int(k)] if isinstance(cur, list) else cur[k]
+        cur = path_get(results[int(m.group(2))], m.group(3))
+        if cur is None: raise KeyError(f"reference {m.group(0)} resolves to nothing")  # fail fast, as before
         return str(cur)
     return REF.sub(one, v)
 
@@ -224,13 +254,21 @@ async def run(calls, db_copy, command, env_extra, originals_src=None, elicitatio
                             for e in entry['asserts']: e['assert'] = e.pop('assert_')
                         out['calls'].append(entry)
                         continue
-                    args = resolve(c.get('args', {}), results, td, originals)
+                    try:
+                        args = resolve(c.get('args', {}), results, td, originals)
+                    except KeyError as e:  # an unresolved reference is a recorded failure, not a crash
+                        done = {'outcome': 'harness_error', 'errors': [{'code': 'unresolved_reference', 'message': str(e)}], 'data': {}}
+                        results.append(done)
+                        out['calls'].append({'tool': c['tool'], 'args': c.get('args', {}), 'expect': c.get('expect'), 'ms': 0.0, 'result': done})
+                        continue
                     current.update(elicit=c.get('elicit'), seen=None, step=lambda st: resolve(st, results, td, originals))
                     t = time.monotonic()
                     res = await s.call_tool(c['tool'], args)
                     ms = round((time.monotonic() - t) * 1000, 1)
                     results.append(res.structured_content)
+                    # wire_bytes: the tool result's text content as returned on the wire (MCP-13 "returned bytes").
                     entry = {'tool': c['tool'], 'args': args, 'expect': c.get('expect'), 'ms': ms,
+                             'wire_bytes': sum(len(x.text.encode()) for x in res.content if getattr(x, 'text', None) is not None),
                              'result': res.structured_content if res.structured_content is not None else [x.model_dump(mode='json') for x in res.content]}
                     if c.get('note'): entry['note'] = c['note']
                     if c.get('elicit') or current['seen']: entry['elicit'] = c.get('elicit'); entry['elicitation'] = current['seen']

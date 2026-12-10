@@ -8,7 +8,7 @@
         }
       },
       "expect": "completed",
-      "ms": 37.2,
+      "ms": 32.4,
       "note": "state before the unsupported calls",
       "result": {
         "data": {
@@ -44,7 +44,7 @@
             "reported": 0,
             "retrieval_operations": 0,
             "returned": {},
-            "started_at": "2026-12-10T03:59:14Z",
+            "started_at": "2026-12-10T08:29:28Z",
             "unreported": 0
           },
           "status": {
@@ -77,7 +77,8 @@
           "project": "jitk-a2a"
         }
       },
-      "tool": "status_ladybug"
+      "tool": "status_ladybug",
+      "wire_bytes": 1611
     },
     {
       "args": {},
@@ -114,7 +115,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 11.4,
+      "ms": 11.7,
       "result": {
         "data": {
           "algorithms": {
@@ -819,7 +820,7 @@
             "kit_use": {
               "basis": "identifiers called inside the Cypher literals compiled into this binary, intersected with SHOW_FUNCTIONS",
               "called_but_not_offered": [],
-              "cypher_statements": 231,
+              "cypher_statements": 241,
               "named_for_dynamic_cypher": [
                 "array_cosine_similarity",
                 "array_distance",
@@ -1075,7 +1076,8 @@
         "outcome": "completed",
         "scope": null
       },
-      "tool": "capabilities_ladybug"
+      "tool": "capabilities_ladybug",
+      "wire_bytes": 18114
     },
     {
       "args": {
@@ -1122,7 +1124,8 @@
           "project": "jitk-a2a"
         }
       },
-      "tool": "admit_ladybug"
+      "tool": "admit_ladybug",
+      "wire_bytes": 352
     },
     {
       "args": {
@@ -1170,7 +1173,8 @@
           "project": "jitk-a2a"
         }
       },
-      "tool": "put_vector_ladybug"
+      "tool": "put_vector_ladybug",
+      "wire_bytes": 362
     },
     {
       "args": {
@@ -1219,7 +1223,8 @@
           "project": "jitk-a2a"
         }
       },
-      "tool": "rebuild_ladybug"
+      "tool": "rebuild_ladybug",
+      "wire_bytes": 356
     },
     {
       "args": {
@@ -1264,7 +1269,8 @@
           "project": "jitk-a2a"
         }
       },
-      "tool": "reset_schema_ladybug"
+      "tool": "reset_schema_ladybug",
+      "wire_bytes": 366
     },
     {
       "args": {
@@ -1311,7 +1317,8 @@
           "project": "jitk-a2a"
         }
       },
-      "tool": "upsert_relation_ladybug"
+      "tool": "upsert_relation_ladybug",
+      "wire_bytes": 372
     },
     {
       "args": {
@@ -1338,7 +1345,7 @@
         }
       ],
       "expect": "unsupported:unsupported_operation",
-      "ms": 0.3,
+      "ms": 0.2,
       "note": "SDF-MCP-01: canonical resonance_reset is declared unsupported; calling it answers the typed outcome, with no effect",
       "result": {
         "data": {},
@@ -1356,7 +1363,8 @@
           "project": "jitk-a2a"
         }
       },
-      "tool": "resonance_reset_ladybug"
+      "tool": "resonance_reset_ladybug",
+      "wire_bytes": 330
     },
     {
       "args": {
@@ -1385,7 +1393,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 2.6,
+      "ms": 2.3,
       "note": "no effect: records and relations unchanged",
       "result": {
         "data": {
@@ -1421,7 +1429,7 @@
             "reported": 0,
             "retrieval_operations": 0,
             "returned": {},
-            "started_at": "2026-12-10T03:59:14Z",
+            "started_at": "2026-12-10T08:29:28Z",
             "unreported": 0
           },
           "status": {
@@ -1454,7 +1462,8 @@
           "project": "jitk-a2a"
         }
       },
-      "tool": "status_ladybug"
+      "tool": "status_ladybug",
+      "wire_bytes": 1611
     }
   ],
   "client": {
@@ -1488,8 +1497,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
-    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-unsupported/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

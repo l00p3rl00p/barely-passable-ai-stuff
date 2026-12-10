@@ -368,7 +368,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 29.1,
+      "ms": 26.2,
       "note": "the tool reports the same URI and digest as the served file",
       "result": {
         "data": {
@@ -418,7 +418,8 @@
         "outcome": "completed",
         "scope": null
       },
-      "tool": "native_skill_ladybug"
+      "tool": "native_skill_ladybug",
+      "wire_bytes": 28515
     },
     {
       "args": {
@@ -490,8 +491,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
-    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-resources/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

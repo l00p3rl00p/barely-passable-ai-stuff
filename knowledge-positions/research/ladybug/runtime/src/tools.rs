@@ -379,8 +379,17 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     // Each selection must name admitted material: a source key or a folder holding admitted sources.
     let root = db.config("scope").map_err(native)?.and_then(|s| s["root"].as_str().map(PathBuf::from));
     let mut selected: Vec<&String> = vec![];
+    let mut local_sel: Vec<String> = vec![];
     for sel in &selections {
-        if sel.starts_with("remote/") || sel.contains("://") { return Err(crate::ops::unsupported("remote source rescan is not yet available in the Rust runtime; local sources only")) }
+        // A remote selection names its admitted key (remote/...) or its registered locator.
+        let sel_key = if crate::resolve::is_remote(sel) { crate::text::remote_key(sel).unwrap_or_else(|| sel.clone()) } else { sel.clone() };
+        if sel_key.starts_with("remote/") {
+            let hit: Vec<&String> = receipts.iter().map(|x| &x.0).filter(|k| **k == sel_key).collect();
+            if hit.is_empty() { return Err(fault("invalid_input", format!("{sel} has no admitted sources; use scan_ladybug to admit new sources"))) }
+            selected.extend(hit);
+            continue;
+        }
+        local_sel.push(sel.clone());
         let rel = match (&root, Path::new(sel).is_absolute()) {
             (Some(r), true) => Path::new(sel).strip_prefix(r).map(|p| p.to_string_lossy().replace('\\', "/")).map_err(|_| fault("invalid_scope", format!("Source escapes bound project: {sel} is outside this database's source root {}; rescan selects admitted sources under that root", r.display())))?,
             _ => sel.trim_end_matches('/').to_string(),
@@ -389,10 +398,44 @@ pub fn rescan(db: &Db, a: &J) -> Done {
         if hit.is_empty() { return Err(fault("invalid_input", format!("{sel} has no admitted sources; use scan_ladybug to admit new sources"))) }
         selected.extend(hit);
     }
-    if selected.iter().all(|k| k.starts_with("remote/")) { return Err(crate::ops::unsupported("remote source rescan is not yet available in the Rust runtime; local sources only")) }
     writable(db, "rescan")?;
     let before: HashMap<String, String> = receipts.iter().cloned().collect();
-    let (outcome, mut data) = crate::admit::scan(db, a)?;
+    // Local selections: the local scanner. Remote: each admitted remote source re-acquired from its
+    // registered locator in its registered mode (remote:<key> = {url, mode}) through the same
+    // remote admission path as scan_ladybug; a source needing a login is handed to the human and
+    // the others continue.
+    let remote: Vec<String> = { let mut r: Vec<String> = selected.iter().filter(|k| k.starts_with("remote/")).map(|k| k.to_string()).collect(); r.sort(); r.dedup(); r };
+    let (mut outcome, mut data) = if local_sel.is_empty() { ("no_op", json!({"receipt": {"emitted": 0, "admitted": 0, "sources_completed": 0, "failures": [], "sources": [], "changed": 0, "unchanged": 0, "removed": 0, "completion": true, "observed_links": 0}})) }
+        else { let mut la = a.clone(); la["sources"] = json!(local_sel); crate::admit::scan(db, &la)? };
+    let mut by_mode: std::collections::BTreeMap<String, Vec<String>> = Default::default();
+    for k in &remote {
+        match db.config(&format!("remote:{k}")).map_err(native)? {
+            Some(m) => by_mode.entry(m["mode"].as_str().unwrap_or("ingest").to_string()).or_default().push(m["url"].as_str().unwrap_or("").to_string()),
+            None => data["receipt"]["failures"].as_array_mut().unwrap().push(json!({"key": k, "status": "failed", "error": "remote source has no registered locator; re-admit it with scan_ladybug"})),
+        }
+    }
+    let rank = |o: &str| match o { "failed" => 4, "blocked" => 3, "partial" => 2, "completed" => 1, _ => 0 };
+    for (mode, urls) in by_mode {
+        let (o, d) = match crate::remote::scan(db, &json!({"source_mode": mode}), &urls) {
+            Ok(x) => x,
+            Err(f) => ("failed", json!({"receipt": {"failures": urls.iter().map(|u| json!({"url": u, "status": "failed", "error": format!("{}: {}", f.code, f.message)})).collect::<Vec<_>>()}})),
+        };
+        let (rc, r) = (data["receipt"].as_object_mut().unwrap(), &d["receipt"]);
+        for k in ["sources", "failures", "login_required"] {
+            let mut v = rc.get(k).and_then(J::as_array).cloned().unwrap_or_default();
+            v.extend(r[k].as_array().cloned().unwrap_or_default());
+            rc.insert(k.into(), json!(v));
+        }
+        for k in ["emitted", "admitted", "sources_completed", "changed", "unchanged"] {
+            let n = rc.get(k).and_then(J::as_i64).unwrap_or(0) + r[k].as_i64().unwrap_or(0);
+            rc.insert(k.into(), json!(n));
+        }
+        if r["completion"] == false { rc.insert("completion".into(), json!(false)); }
+        // Mixed results across groups: some work done and some not is partial, never a silent success.
+        outcome = if rank(o) > rank(outcome) { if (o == "failed" || o == "blocked") && rank(outcome) >= 1 { "partial" } else { o } }
+                  else if (outcome == "failed" || outcome == "blocked") && rank(o) >= 1 { "partial" } else { outcome };
+    }
+    if !data["receipt"]["failures"].as_array().is_none_or(|f| f.is_empty()) && outcome == "completed" { outcome = "partial" }
     // Sources whose version changed: positions with intelligence findings (touch >= 2) on the
     // superseded version are history; report them unresolved for explicit reconciliation.
     let changed: Vec<String> = data["receipt"]["sources"].as_array().into_iter().flatten()

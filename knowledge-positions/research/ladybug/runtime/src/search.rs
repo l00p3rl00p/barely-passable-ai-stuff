@@ -196,6 +196,30 @@ impl Fuse {
     }
 }
 
+/// Enumerable methods (exact, structural, lexical) page with a stateless cursor: the native order
+/// is total (kind, id), so page N is rows [offset, offset+limit) of the same ordered enumeration.
+/// The cursor binds the request (method, query, scope and every option except cursor) and the
+/// database state it enumerated (admitted source versions and the record count/touch sum), so a
+/// cursor from another request or from before a change is refused, never silently re-based.
+const ENUMERABLE: &[&str] = &["exact", "structural", "lexical"];
+fn page_binding(db: &Db, a: &J) -> Result<String, Fault> {
+    let mut req = a.clone();
+    if let Some(o) = req["options"].as_object_mut() { o.remove("cursor"); }
+    let state = db.q("MATCH (r:JReceipt) RETURN r.sourceKey, r.version ORDER BY r.sourceKey", vec![]).map_err(native)?;
+    let items = db.q("MATCH (n:JItem) RETURN count(n), sum(n.touch)", vec![]).map_err(native)?;
+    let body = crate::admit::dump(&json!([req["method"], req["query"], req["scope"], req["options"], state, items]));
+    Ok(text::sha_hex(body.as_bytes())[..32].to_string())
+}
+fn page_cursor(binding: &str, offset: usize) -> String { format!("e1.{offset}.{binding}") }
+fn page_offset(cursor: &str, binding: &str) -> Result<usize, Fault> {
+    let mut p = cursor.splitn(3, '.');
+    match (p.next(), p.next().and_then(|o| o.parse::<usize>().ok()), p.next()) {
+        (Some("e1"), Some(off), Some(b)) if b == binding => Ok(off),
+        (Some("e1"), Some(_), Some(_)) => Err(fault("retrieval_cursor_scope_mismatch", "This cursor belongs to another search, scope or options, or the database changed since; repeat the identical search from the first page.")),
+        _ => Err(fault("retrieval_cursor_expired", "Unknown search cursor; start a new search")),
+    }
+}
+
 /// retrieval.search. Ranked reads and verifies originals (crate::ranked) and pages with
 /// options.cursor; every other method answers from admitted knowledge without reading originals.
 pub fn search(db: &Db, a: &J) -> Done {
@@ -213,7 +237,10 @@ pub fn search(db: &Db, a: &J) -> Done {
         return Ok((if complete { "completed" } else { "partial" }, d));
     }
     if !METHODS.contains(&method) { return Err(fault("unsupported_method", "Unsupported retrieval method")) }
-    if oj.get("cursor").is_some() { return Err(fault("invalid_input", "cursor applies to ranked search only")) }
+    let enumerable = ENUMERABLE.contains(&method);
+    if oj.get("cursor").is_some() && !enumerable { return Err(fault("invalid_input", "cursor applies to ranked and to the enumerable methods (exact, structural, lexical); similarity and hybrid results are bounded")) }
+    let binding = if enumerable { Some(page_binding(db, a)?) } else { None };
+    let offset = match (oj["cursor"].as_str(), &binding) { (Some(c), Some(b)) => page_offset(c, b)?, _ => 0 };
     let sc = Scope { prefix: oj["source_prefix"].as_str().unwrap_or("").into(), kind: oj["kind"].as_str().map(str::to_string) };
     let metric = oj["vector_metric"].as_str().unwrap_or("cosine");
     let mut limitations: Vec<String> = vec![];
@@ -244,7 +271,8 @@ pub fn search(db: &Db, a: &J) -> Done {
                 let rows = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p AND s.sourceText IS NULL AND n.lexical IS NULL RETURN count(n)", vec![("p", s(&sc.prefix))]).map_err(native)?;
                 if rows.first().and_then(|r| r[0].as_i64()).unwrap_or(0) > 0 { limitations.push(format!("{m} native text not present in columns for reference-only sources; zero hits are not proof of absence")) }
             }
-            let cap = oj["candidate_limit"].as_i64().unwrap_or((limit * 3).max(10)).min(200);
+            // Enumerable alone: enumerate exactly through this page plus one row (has_more).
+            let cap = if enumerable { offset as i64 + limit + 1 } else { oj["candidate_limit"].as_i64().unwrap_or((limit * 3).max(10)).min(200) };
             let attempt: Result<Vec<(String, f64, Option<J>)>, Fault> = (|| Ok(match m.as_str() {
                 "exact" | "structural" | "lexical" => basic(db, query, m, cap, &sc)?.into_iter().map(|(i, x)| (i, x, None)).collect(),
                 "ranked" => {
@@ -284,7 +312,7 @@ pub fn search(db: &Db, a: &J) -> Done {
                 Err(e) if method == "hybrid" => { limitations.push(format!("{m} unavailable: {}", e.message)); method_hits.insert(m.clone(), J::Null); continue }
                 Err(e) => return Err(e),
             };
-            if !matches!(m.as_str(), "fuzzy" | "token_overlap" | "resonance") && hits.len() as i64 >= cap { limitations.push(format!("{m} candidate result bound reached")) }
+            if !enumerable && !matches!(m.as_str(), "fuzzy" | "token_overlap" | "resonance") && hits.len() as i64 >= cap { limitations.push(format!("{m} candidate result bound reached")) }
             method_hits.insert(m.clone(), json!(hits.len()));
             // Tie-aware reciprocal-rank weights for hybrid; raw scores otherwise.
             let mut w = vec![0.0; hits.len()];
@@ -328,7 +356,20 @@ pub fn search(db: &Db, a: &J) -> Done {
         }
         Some(c)
     }).collect();
-    results.sort_by(|a, b| b["score"].as_f64().partial_cmp(&a["score"].as_f64()).unwrap().then(a["id"].as_str().cmp(&b["id"].as_str())));
+    // Enumerable: keep the native enumeration order (equal scores; the order pages rely on).
+    if !enumerable { results.sort_by(|a, b| b["score"].as_f64().partial_cmp(&a["score"].as_f64()).unwrap().then(a["id"].as_str().cmp(&b["id"].as_str()))); }
+    if let Some(b) = &binding {
+        let seen = results.len();
+        let page: Vec<J> = results.into_iter().skip(offset).take(limit as usize).collect();
+        let more = seen > offset + page.len();
+        let pagination = json!({"limit": limit, "offset": offset, "returned": page.len(), "has_more": more,
+            "matching": if more { J::Null } else { json!(offset + page.len()) },
+            "matching_basis": if more { "enumerated in native order through this page; more exist (the total is known on the last page)" } else { "complete enumeration" },
+            "next_cursor": if more { json!(page_cursor(b, offset + page.len())) } else { J::Null },
+            "continuation": if more { "repeat the identical search with options.cursor = next_cursor" } else { "exhausted" }});
+        results = page;
+        return finish(db, results, pagination, limitations, ranked_cov, graph_view, method_hits, profile_cov, vector_diag);
+    }
     // Page truncation is not incomplete coverage (mcp-operations.md:105): coverage describes the
     // sources searched; the page limit is reported in pagination. Non-ranked search keeps no
     // snapshot, so there is no cursor (public-operations.md:39 "where enumerable"): a caller
@@ -339,6 +380,12 @@ pub fn search(db: &Db, a: &J) -> Done {
         "matching_basis": "fused candidates within the stated candidate bounds", "has_more": matching > results.len(),
         "remaining": matching - results.len(), "next_cursor": null,
         "continuation": if matching > results.len() { "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor" } else { "exhausted" }});
+    finish(db, results, pagination, limitations, ranked_cov, graph_view, method_hits, profile_cov, vector_diag)
+}
+
+/// Source groups, coverage and verification for a result page (shared by both pagination styles).
+#[allow(clippy::too_many_arguments)]
+fn finish(_db: &Db, results: Vec<J>, pagination: J, mut limitations: Vec<String>, ranked_cov: J, graph_view: J, method_hits: Map<String, J>, profile_cov: Map<String, J>, vector_diag: Map<String, J>) -> Done {
     let mut groups: Vec<J> = vec![];
     for r in &results {
         let key = r["source"]["key"].clone();

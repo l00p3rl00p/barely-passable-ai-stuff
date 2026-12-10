@@ -231,7 +231,7 @@ pub fn list_sources(db: &Db) -> Done {
         let k = r[0].as_str().unwrap_or("")["remote:".len()..].to_string();
         let m = decode(&r[1], None).unwrap_or(J::Null);
         let url = m["url"].as_str().unwrap_or("");
-        let kind = if url.starts_with("dropbox://") { "dropbox" } else { "https" };
+        let kind = crate::resolve::scheme(url).unwrap_or("https");
         let e = out.entry(k.clone()).or_insert_with(|| json!({"key": k, "version": null, "count": 0, "state": "registered_pending"}));
         e["locator"] = json!(url); e["mode"] = m["mode"].clone(); e["kind"] = json!(kind);
         if let Some(h) = m.get("parser_hint") { e["parser_hint"] = h.clone(); }

@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-uni",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp8iy7kru_/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpbxezs3ld/originals"
       },
       "expect": "completed",
-      "ms": 149.8,
+      "ms": 108.9,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp8iy7kru_/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpbxezs3ld/originals"
           }
         },
         "destination": "ladybug",
@@ -30,7 +30,8 @@
         "outcome": "completed",
         "scope": null
       },
-      "tool": "native_create_database_ladybug"
+      "tool": "native_create_database_ladybug",
+      "wire_bytes": 565
     },
     {
       "args": {
@@ -44,7 +45,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 141.3,
+      "ms": 80.8,
       "result": {
         "data": {
           "database": "kp-uni.lbdb",
@@ -85,7 +86,8 @@
           "project": "kp-uni"
         }
       },
-      "tool": "scan_ladybug"
+      "tool": "scan_ladybug",
+      "wire_bytes": 685
     },
     {
       "args": {
@@ -106,7 +108,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 60.8,
+      "ms": 36.8,
       "note": "Combining sits after ZWJ emoji and flags on the same paragraph: all 4 holders found (the grapheme-cut build found 3)",
       "result": {
         "data": {
@@ -120,10 +122,10 @@
             "source_groups": [
               {
                 "ids": [
+                  "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
                   "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
                   "ukc:v1:b6fb6f13c367e94e38a51995ba975168f192132fb2c1d3d0005f9e109fb71243",
-                  "ukc:v1:d9e1d0efec120dc1d304916d4150635431aaa3d52419854f222a821ebbff55fe",
-                  "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7"
+                  "ukc:v1:d9e1d0efec120dc1d304916d4150635431aaa3d52419854f222a821ebbff55fe"
                 ],
                 "methods": [
                   "lexical"
@@ -149,12 +151,42 @@
             "has_more": false,
             "limit": 10,
             "matching": 4,
-            "matching_basis": "fused candidates within the stated candidate bounds",
+            "matching_basis": "complete enumeration",
             "next_cursor": null,
-            "remaining": 0,
+            "offset": 0,
             "returned": 4
           },
           "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  630
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
             {
               "currency": "unverified",
               "id": "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
@@ -244,42 +276,12 @@
                 "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
               },
               "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  630
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "lexical"
-              ],
-              "method": "lexical",
-              "score": 1.0,
-              "signals": {
-                "lexical": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-uni",
-                "key": "unicode.md",
-                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-              },
-              "verification": "candidate"
             }
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "dd839a01c77074b2bc8b0ec691b58150",
-            "observed_at": "2026-12-10T03:59:01Z",
+            "event_id": "bcc498e3064be9bb6a8849286767ae7f",
+            "observed_at": "2026-12-10T08:29:16Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -297,7 +299,8 @@
           "project": "kp-uni"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 3650
     },
     {
       "args": {
@@ -322,8 +325,8 @@
         }
       ],
       "expect": "completed",
-      "ms": 8.4,
-      "note": "Recorded value equals the original bytes 130..364 of unicode.md, cut by code point",
+      "ms": 5.9,
+      "note": "Recorded value equals the original bytes 130..364 of unicode.md, cut by code point (selected by span: enumerable search order is the native order, review F4)",
       "result": {
         "data": {
           "active": true,
@@ -381,8 +384,8 @@
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "531ab30a847e1d69b12a5e4d4396dc83",
-            "observed_at": "2026-12-10T03:59:01Z",
+            "event_id": "e6fc6e2a60c0f7248e13dbaa5d9ee9fd",
+            "observed_at": "2026-12-10T08:29:16Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "source_access": {
@@ -401,7 +404,8 @@
           "project": "kp-uni"
         }
       },
-      "tool": "get_ladybug"
+      "tool": "get_ladybug",
+      "wire_bytes": 2297
     },
     {
       "args": {
@@ -422,7 +426,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 7.2,
+      "ms": 5.7,
       "result": {
         "data": {
           "context": {
@@ -435,10 +439,10 @@
             "source_groups": [
               {
                 "ids": [
+                  "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
                   "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
                   "ukc:v1:d8b9d512b9329ae94f71f06183a1a47e2562160546368749b7baca9c70731637",
-                  "ukc:v1:d9e1d0efec120dc1d304916d4150635431aaa3d52419854f222a821ebbff55fe",
-                  "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7"
+                  "ukc:v1:d9e1d0efec120dc1d304916d4150635431aaa3d52419854f222a821ebbff55fe"
                 ],
                 "methods": [
                   "lexical"
@@ -464,12 +468,42 @@
             "has_more": false,
             "limit": 10,
             "matching": 4,
-            "matching_basis": "fused candidates within the stated candidate bounds",
+            "matching_basis": "complete enumeration",
             "next_cursor": null,
-            "remaining": 0,
+            "offset": 0,
             "returned": 4
           },
           "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  630
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
             {
               "currency": "unverified",
               "id": "ukc:v1:512f2c090c0e56d44fae651358e8f959b9e82a8833e511b8ad1aecb24d102ead",
@@ -559,42 +593,12 @@
                 "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
               },
               "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  630
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "lexical"
-              ],
-              "method": "lexical",
-              "score": 1.0,
-              "signals": {
-                "lexical": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-uni",
-                "key": "unicode.md",
-                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-              },
-              "verification": "candidate"
             }
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "2f18fcc4290b0123234b95ca792d8bc5",
-            "observed_at": "2026-12-10T03:59:01Z",
+            "event_id": "62def39d09f592db3e3f3d02533e98e7",
+            "observed_at": "2026-12-10T08:29:16Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -612,7 +616,8 @@
           "project": "kp-uni"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 3650
     },
     {
       "args": {
@@ -633,7 +638,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 16.4,
+      "ms": 12.0,
       "result": {
         "data": {
           "answer": {
@@ -660,8 +665,8 @@
           "leads": [],
           "retrieval_receipt": {
             "classification": "verified_answer",
-            "event_id": "603a553342d199e0e8b8bfa0601972f1",
-            "observed_at": "2026-12-10T03:59:01Z",
+            "event_id": "07f8e83602135761f8e54ab421a800da",
+            "observed_at": "2026-12-10T08:29:16Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -674,7 +679,8 @@
           "project": "kp-uni"
         }
       },
-      "tool": "answer_ladybug"
+      "tool": "answer_ladybug",
+      "wire_bytes": 950
     },
     {
       "args": {
@@ -695,7 +701,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 203.9,
+      "ms": 166.7,
       "result": {
         "data": {
           "database": "kp-uni.lbdb",
@@ -1245,7 +1251,8 @@
           "project": "kp-uni"
         }
       },
-      "tool": "enrich_deterministic_ladybug"
+      "tool": "enrich_deterministic_ladybug",
+      "wire_bytes": 13626
     },
     {
       "args": {
@@ -1266,7 +1273,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 5.1,
+      "ms": 3.5,
       "result": {
         "data": {
           "context": {
@@ -1279,6 +1286,7 @@
             "source_groups": [
               {
                 "ids": [
+                  "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
                   "ukc:v1:023348b7a0c6dec130b09a49592023c5a5ce9a492df767a32421240ed2fde71c",
                   "ukc:v1:098b36ed417152a979f1406e60df154abf5f10bc9f949ce6744cad10bfb6ac45",
                   "ukc:v1:0cd871d6f69c132e7c402a73ce2636972edddf314335b74aebd643b8636ce082",
@@ -1324,8 +1332,7 @@
                   "ukc:v1:dc5b785eb9cce93139514b582708b74cafcf7f78f310b70f6756dd979046dac0",
                   "ukc:v1:ddcd91127f876556fc32eed134731d10f11703aefb28c29394f0b962da61605b",
                   "ukc:v1:df0ea51865ca2804fc047eb54458f873154208dd36b0175fdb6fd3e86dd52f38",
-                  "ukc:v1:e529703561bfdb9e4f484ae9357290c313dce2f20fcc4aa6bb7deffd1e16675d",
-                  "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7"
+                  "ukc:v1:e529703561bfdb9e4f484ae9357290c313dce2f20fcc4aa6bb7deffd1e16675d"
                 ],
                 "methods": [
                   "structural"
@@ -1351,12 +1358,42 @@
             "has_more": false,
             "limit": 50,
             "matching": 47,
-            "matching_basis": "fused candidates within the stated candidate bounds",
+            "matching_basis": "complete enumeration",
             "next_cursor": null,
-            "remaining": 0,
+            "offset": 0,
             "returned": 47
           },
           "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  630
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-uni",
+                "key": "unicode.md",
+                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
+              },
+              "verification": "candidate"
+            },
             {
               "currency": "unverified",
               "id": "ukc:v1:023348b7a0c6dec130b09a49592023c5a5ce9a492df767a32421240ed2fde71c",
@@ -2736,42 +2773,12 @@
                 "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
               },
               "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:ff45289bfe03cce4c9af06b6267acb2a6646ea725d4eb962e54b3f8307d814f7",
-              "kind": "source",
-              "location": {
-                "span": [
-                  0,
-                  630
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-uni",
-                "key": "unicode.md",
-                "version": "sha256:e81378a6ff20c9fb524818745aece4f952df4da9fbbc5e871d10fcbc972cd384"
-              },
-              "verification": "candidate"
             }
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "1b0b84f051e7211dd477be8636154292",
-            "observed_at": "2026-12-10T03:59:01Z",
+            "event_id": "759aa4eea0ffbe6f0dca27a895e13afc",
+            "observed_at": "2026-12-10T08:29:17Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2789,7 +2796,8 @@
           "project": "kp-uni"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 27892
     },
     {
       "args": {
@@ -2810,7 +2818,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 6.8,
+      "ms": 4.6,
       "note": "similarity candidates read code-point spans; the paragraph after ZWJ emoji and flags is a candidate",
       "result": {
         "data": {
@@ -2889,8 +2897,8 @@
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "f71cb1795d1f6fc4d15ccbc69eed7da5",
-            "observed_at": "2026-12-10T03:59:01Z",
+            "event_id": "29544bd0bab96d9ce08cc555cfcbee95",
+            "observed_at": "2026-12-10T08:29:17Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2908,7 +2916,8 @@
           "project": "kp-uni"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 2107
     }
   ],
   "client": {
@@ -2950,8 +2959,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
-    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-unicode/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

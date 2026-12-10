@@ -50,17 +50,50 @@ check() { # evidence file: compare every call's outcome (plus error code when fa
   if [ -n "$bad" ]; then echo "EXPECTATION MISMATCH in $(basename "$1"):" >&2; echo "$bad" >&2; mismatches=$((mismatches + 1)); fi
 }
 db=$(fresh lifecycle); python3 "$wt/$rel/tests/lifecycle.py" "$bin" "$db" "$out/lifecycle-gateway-independence.json"; stamp "$out/lifecycle-gateway-independence.json" "$db"
+# Lifecycle steps marked ok:false fail the run (ok:null steps are recorded observations).
+if [ -n "$(jq -r '.steps[] | select(.ok == false) | .step' "$out/lifecycle-gateway-independence.json")" ]; then echo "EXPECTATION MISMATCH in lifecycle-gateway-independence.json" >&2; jq -r '.steps[] | select(.ok == false) | .step' "$out/lifecycle-gateway-independence.json" >&2; mismatches=$((mismatches + 1)); fi
 # MCP 2026-07-28 (no initialize; delete approval by SEP-2322 multi round-trip; gateway headers).
 db=$(fresh mrtr); if ! python3 "$wt/$rel/tests/mrtr_delete.py" "$bin" "$db" "$out/delete-mrtr-wire.json"; then echo "EXPECTATION MISMATCH in delete-mrtr-wire.json" >&2; mismatches=$((mismatches + 1)); fi
 stamp "$out/delete-mrtr-wire.json" "$db"; check_steps "$out/delete-mrtr-wire.json"
 # MCP-01 protocol sections (the conformance-runs probe, repeatable with asserts).
+db=$(fresh cross); if ! "$py" "$wt/$rel/tests/cross_owner.py" "$bin" "$db" "$wt/$rel/tests/fixtures/write-originals" "$out/cross-owner-routing.json"; then echo "EXPECTATION MISMATCH in cross-owner-routing.json" >&2; mismatches=$((mismatches + 1)); fi; stamp "$out/cross-owner-routing.json" "$db"; check_steps "$out/cross-owner-routing.json"
+# Review F5: SIGTERM while background touch 1 runs, then restart (small Rust corpus, several batches).
+db=$(fresh f5); if ! "$py" "$wt/$rel/tests/shutdown_touch1.py" "$bin" "$db" "$wt/$rel/README.md:$wt/$rel/PHASE1-CONFORMANCE.md:$wt/$rel/src/touch1.rs:$wt/$rel/src/remote.rs:$wt/$rel/src/service.rs" "$wt/$rel" "$tgt" "$out/shutdown-touch1.json"; then echo "EXPECTATION MISMATCH in shutdown-touch1.json" >&2; mismatches=$((mismatches + 1)); fi; stamp "$out/shutdown-touch1.json" "$db"; check_steps "$out/shutdown-touch1.json"
+# Review F3: a reference database written by the last binary before the layout change (55ea45a,
+# built from its own clean worktree) reads exactly like the new layout with this binary.
+legacy_sha=55ea45a; lwt="$scratch/evidence-legacy-$legacy_sha"; rm -rf "$lwt"; git -C "$repo" worktree add -q --detach "$lwt" "$legacy_sha"
+(cd "$lwt/$rel" && CARGO_TARGET_DIR="$scratch/legacy-target" cargo build --release -q); git -C "$repo" worktree remove --force "$lwt"
+db=$(fresh legacy); if ! "$py" "$wt/$rel/tests/legacy_layout.py" "$scratch/legacy-target/release/jitk-ladybug" "$bin" "$db" "$wt/$rel/tests/fixtures/write-originals" "$out/f3-legacy-layout.json"; then echo "EXPECTATION MISMATCH in f3-legacy-layout.json" >&2; mismatches=$((mismatches + 1)); fi
+jq --arg l "$(git -C "$repo" rev-parse $legacy_sha)" '.legacy_commit = $l' "$out/f3-legacy-layout.json" > "$out/f3-legacy-layout.json.tmp" && mv "$out/f3-legacy-layout.json.tmp" "$out/f3-legacy-layout.json"; stamp "$out/f3-legacy-layout.json" "$db"; check_steps "$out/f3-legacy-layout.json"
+db=$(fresh f3storage); if ! "$py" "$wt/$rel/tests/f3_storage.py" "$scratch/legacy-target/release/jitk-ladybug" "$bin" "$db" "$wt/$rel/tests/fixtures/write-originals" "$wt/$rel" "$tgt" "$out/f3-reference-storage.json"; then echo "EXPECTATION MISMATCH in f3-reference-storage.json" >&2; mismatches=$((mismatches + 1)); fi
+jq --arg l "$(git -C "$repo" rev-parse $legacy_sha)" '.legacy_commit = $l' "$out/f3-reference-storage.json" > "$out/f3.tmp" && mv "$out/f3.tmp" "$out/f3-reference-storage.json"; stamp "$out/f3-reference-storage.json" "$db"; check_steps "$out/f3-reference-storage.json"
 db=$(fresh mcp01); if ! "$py" "$wt/$rel/tests/mcp01_protocol.py" "$bin" "$db" "$out/mcp01-protocol-wire.json"; then echo "EXPECTATION MISMATCH in mcp01-protocol-wire.json" >&2; mismatches=$((mismatches + 1)); fi
 stamp "$out/mcp01-protocol-wire.json" "$db"; check_steps "$out/mcp01-protocol-wire.json"
-for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count imported projects extractor faultenv resources paging ukc09-investigation ukc15-roundtrip ukc16-woburn; do
+for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count imported projects extractor faultenv resources paging ukc09-investigation ukc15-roundtrip ukc16-woburn honest retrieval encoder walk reference remote-maint; do
   db=$(fresh "$name"); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/$name-calls.json" "$db" "$out/$name-wire.json" -- "$bin" mcp || true  # expected refusals (e.g. unknown id) count as failed calls; content is the evidence
   stamp "$out/$name-wire.json" "$db"
   check "$out/$name-wire.json"
 done
+# SDF-ID-01: the identity the runtime serves, checked against the repository at the stamped commit
+# (computed here from git and the files, independently of the runtime).
+kp="$wt/${rel%/research/ladybug/runtime}"
+want_rev=$(git -C "$kp" log -1 --format=%H -- SDF contracts methods core ':(glob)conformance/*.md')
+want_sdf=$(sed -n 's/^## Framework release: \(.*\)$/\1/p' "$kp/SDF/README.md" | head -1)
+want_impl=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$wt/$rel/Cargo.toml" | head -1)
+idf="$out/phase1-wire.json"
+got=$(jq -r '[.calls[] | .result.data.identity? | select(. != null)][0] | "\(.spec_revision) \(.sdf_version) \(.implementation_version)"' "$idf")
+srv=$(jq -r '.sessions["2025-11-25"][0].reply.result.serverInfo.version' "$out/mcp01-protocol-wire.json")
+jq -n --arg wr "$want_rev" --arg ws "$want_sdf" --arg wi "$want_impl" --arg got "$got" --arg srv "$srv" --arg c "$sha" \
+  '{check: "SDF-ID-01 identity vs repository", commit: $c, expected: {spec_revision: $wr, sdf_version: $ws, implementation_version: $wi},
+    served: {capabilities: $got, serverInfo_version: $srv}, ok: ($got == ($wr + " " + $ws + " " + $wi) and $srv == $wi)}' > "$out/sdf-id-check.json"
+stamp "$out/sdf-id-check.json" "$(fresh sdfid)"
+if [ "$(jq -r .ok "$out/sdf-id-check.json")" != true ]; then echo "EXPECTATION MISMATCH in sdf-id-check.json" >&2; mismatches=$((mismatches + 1)); fi
+# R-1.14: the stamped binary links no Python library (otool on macOS, ldd elsewhere).
+libs=$( (otool -L "$bin" 2>/dev/null || ldd "$bin") | tail -n +2 | awk '{print $1}')
+jq -n --arg l "$libs" --arg b "$bin_sha" '{check: "R-1.14 linked libraries", binary_sha256: $b, libraries: ($l | split("\n") | map(select(length > 0))),
+  ok: ($l | test("python"; "i") | not)}' > "$out/linked-libraries.json"
+stamp "$out/linked-libraries.json" "$(fresh linked)"
+if [ "$(jq -r .ok "$out/linked-libraries.json")" != true ]; then echo "EXPECTATION MISMATCH in linked-libraries.json" >&2; mismatches=$((mismatches + 1)); fi
 # Fault-injection build of the same commit (cargo feature fault-injection; the release binary
 # above has no injection path). Its fixture forces later-step failures (scan observed links,
 # reset_knowledge after the clear) and asserts partial-with-receipt and full rollback.

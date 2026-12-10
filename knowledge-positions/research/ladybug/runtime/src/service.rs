@@ -88,10 +88,16 @@ async fn gate(State(g): State<Arc<Gate>>, req: axum::extract::Request, next: axu
 pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String> {
     use rmcp::transport::streamable_http_server::{session::never::NeverSessionManager, StreamableHttpServerConfig, StreamableHttpService};
     let name = server.ws.anchor().name();
+    let db_path = server.ws.anchor().path.clone();
+    let anchor = server.ws.anchor().clone();
     let g = Arc::new(Gate { token, binding: server.ws.anchor().binding.clone(), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
     let handler = Mcp { server: Arc::new(server), stdio: false };
     // Hosted owner: automatic touch 1 after intake runs on its single background worker (lifecycle.md:70).
     crate::touch1::start();
+    // Resume after a restart (review F5): positions a stopped or interrupted touch 1 left pending
+    // are selected again; with nothing pending this run is a no-op.
+    let resume = crate::touch1::schedule(&anchor, "owner_start", None);
+    eprintln!("JITK touch 1 at start: {}", resume["state"]);
     let mut cfg = StreamableHttpServerConfig::default();
     cfg.legacy_session_mode = false; // stateless: every POST is independent, no session survives an owner restart to go stale
     cfg.json_response = true;        // plain application/json for request/response tools
@@ -105,18 +111,106 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.map_err(|e| e.to_string())?;
         // The listener keeps running through the drain so new requests get an immediate 503.
         tokio::spawn(async move { let _ = axum::serve(listener, app).await; });
+        // Announce the endpoint so another workspace owner can route calls for this database here.
+        let announced = announce(&db_path, port)?;
         eprintln!("JITK owner ready: {name} on 127.0.0.1:{port}");
         tokio::select! { _ = term.recv() => {}, _ = int.recv() => {} }
         g.draining.store(true, Ordering::SeqCst);
         eprintln!("JITK shutdown: draining {} in-flight request(s), at most {DRAIN_SECONDS}s", g.inflight.load(Ordering::SeqCst));
         let deadline = Instant::now() + Duration::from_secs(DRAIN_SECONDS);
         while g.inflight.load(Ordering::SeqCst) > 0 && Instant::now() < deadline { tokio::time::sleep(Duration::from_millis(50)).await }
+        // Background touch 1 stops at its next transaction boundary inside the same window; the
+        // writer lock is then held until exit, so no write transaction starts after the drain.
+        let stopped = tokio::task::spawn_blocking(move || crate::touch1::stop(deadline)).await.unwrap_or(false);
+        eprintln!("JITK shutdown: touch 1 {}", if stopped { "stopped at a transaction boundary" } else { "still writing at the deadline; its uncommitted transaction is not applied" });
         let left = g.inflight.load(Ordering::SeqCst);
         if left > 0 { eprintln!("JITK shutdown: {left} request(s) did not finish within the drain window; exiting; work still in flight is abandoned and an uncommitted native transaction is not applied") }
+        let _ = std::fs::remove_file(&announced);
         eprintln!("JITK shutdown: listener closed; process exit releases the database and its lock");
         // Exit explicitly: open client connections and blocking-pool threads must not hold the process.
         std::process::exit(0)
     })
+}
+
+/// One JSON-RPC message POSTed to a loopback owner with its token, the database binding and the
+/// protocol headers (shared by the stdio proxy and cross-database routing). Any failure to reach
+/// the owner or a non-success HTTP status is Err(reason).
+pub fn owner_post(agent: &ureq::Agent, url: &str, db: &std::path::Path, binding: &str, msg: &J, line: &str, version: Option<&str>) -> Result<ureq::http::Response<ureq::Body>, String> {
+    token(db, false).and_then(|token| {
+        let mut req = agent.post(url)
+            .header("Authorization", &format!("Bearer {token}")).header("X-JITK-Database-Binding", binding)
+            .header("Content-Type", "application/json").header("Accept", "application/json, text/event-stream");
+        // 2026-07-28 clients send no initialize: the version is in each request's _meta, and
+        // the owner requires the SEP-2243 standard headers (Mcp-Method, Mcp-Name), as rmcp's
+        // own HTTP client sends them (rmcp transport/common/mcp_headers.rs; its builder is
+        // crate-private, so the same rule is written here).
+        let per_request = msg["params"]["_meta"]["io.modelcontextprotocol/protocolVersion"].as_str().map(str::to_string);
+        if let Some(v) = per_request.as_deref().or(version) { req = req.header("MCP-Protocol-Version", v) }
+        if per_request.as_deref().is_some_and(|v| v >= "2026-07-28") {
+            if let Some(m) = msg["method"].as_str() {
+                req = req.header("Mcp-Method", m);
+                let key = match m { "tools/call" | "prompts/get" => "name", "resources/read" | "resources/subscribe" | "resources/unsubscribe" => "uri",
+                    "tasks/get" | "tasks/update" | "tasks/cancel" => "taskId", _ => "" };
+                if let Some(n) = msg["params"].get(key).and_then(J::as_str) {
+                    // Plain when it is printable ASCII without edge whitespace, else the SEP-2243 base64 sentinel.
+                    let plain = !n.is_empty() && n.bytes().all(|b| (0x21..0x7f).contains(&b) || b == b' ') && !n.starts_with(' ') && !n.ends_with(' ');
+                    let value = if plain || n.is_empty() { n.to_string() } else { use base64::Engine; format!("=?base64?{}?=", base64::engine::general_purpose::STANDARD.encode(n)) };
+                    req = req.header("Mcp-Name", &value);
+                }
+            }
+        }
+        match req.send(line) {
+            Ok(r) if r.status().is_success() => Ok(r),
+            Ok(r) => Err(format!("HTTP {}", r.status().as_u16())),
+            Err(_) => Err("not listening".into()),
+        }
+    })
+}
+
+/// The loopback port a running owner of `db` announced (`<db>.mcp-endpoint`, owner-only, written
+/// after the listener is bound, removed on exit). A file left by a dead owner is harmless: the
+/// caller only uses it when the database lock is held, and verifies the binding in every answer.
+pub fn endpoint(db: &std::path::Path) -> Option<u16> {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let path = std::path::PathBuf::from(format!("{}.mcp-endpoint", db.display()));
+    let m = std::fs::symlink_metadata(&path).ok()?;
+    if !m.is_file() || m.uid() != unsafe { libc::getuid() } || m.permissions().mode() & 0o077 != 0 { return None }
+    std::fs::read_to_string(&path).ok()?.trim().parse().ok().filter(|p: &u16| *p > 0)
+}
+
+fn announce(db: &std::path::Path, port: u16) -> Result<std::path::PathBuf, String> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let path = std::path::PathBuf::from(format!("{}.mcp-endpoint", db.display()));
+    let staging = std::path::PathBuf::from(format!("{}.mcp-endpoint-{}", db.display(), std::process::id()));
+    let mut f = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&staging).map_err(|e| e.to_string())?;
+    f.write_all(format!("{port}\n").as_bytes()).and_then(|_| f.sync_all()).map_err(|e| e.to_string())?;
+    std::fs::rename(&staging, &path).map_err(|e| e.to_string())?;
+    Ok(path)
+}
+
+/// Cross-database routing (workspace mode): forward one tools/call to the owner that holds the
+/// target database, over the same authenticated loopback channel as the proxy. Called from a
+/// blocking-pool thread holding no database or registry lock, so two owners that route to each
+/// other cannot deadlock. Ok(envelope) only when the owner answered for exactly `db` (its
+/// reported database_binding equals ours for that file); Err((code, message, dispatched)).
+pub fn forward(db: &std::path::Path, port: u16, name: &str, args: &J) -> Result<J, (&'static str, String, bool)> {
+    let binding = crate::db::database_binding(db);
+    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_connect(Some(Duration::from_secs(2))).timeout_global(Some(Duration::from_secs(300)))
+        .http_status_as_error(false).build().into();
+    // The owner is stateless: one tools/call with the negotiated-version header needs no initialize.
+    let msg = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}});
+    let line = msg.to_string();
+    let r = owner_post(&agent, &format!("http://127.0.0.1:{port}/mcp"), db, &binding, &msg, &line, Some(rmcp::model::ProtocolVersion::V_2025_06_18.as_str()))
+        // Refused before dispatch (not listening, 401/409/503): nothing ran on the owner.
+        .map_err(|why| ("database_busy", format!("the owner holding this database did not accept the routed call ({why}); retry shortly"), false))?;
+    let body = r.into_body().into_with_config().limit(u64::MAX).read_to_string()
+        .map_err(|e| ("unknown_outcome", format!("the owner's answer was lost ({e}); the call may have run there; inspect status before retry"), true))?;
+    let reply: J = serde_json::from_str(&body).map_err(|_| ("unknown_outcome", "the owner's answer was unreadable; inspect status before retry".to_string(), true))?;
+    let env = reply["result"]["structuredContent"].clone();
+    if env["data"]["database_binding"].as_str() != Some(binding.as_str()) {
+        return Err(("database_unavailable", "the routed owner did not verify the requested database binding; its answer is not used".into(), true));
+    }
+    Ok(env)
 }
 
 /// stdio -> loopback owner, one independent POST per message; never opens the database.
@@ -139,35 +233,7 @@ pub fn proxy(port: u16, db: &std::path::Path, binding: String) -> std::io::Resul
         let msg: J = serde_json::from_str(&line).unwrap_or(J::Null);
         let id = msg.get("id").cloned();
         // Any failure to reach the owner (no token yet, not listening, refused) is "temporarily unavailable".
-        let sent: Result<ureq::http::Response<ureq::Body>, String> = token(db, false).and_then(|token| {
-            let mut req = agent.post(&url)
-                .header("Authorization", &format!("Bearer {token}")).header("X-JITK-Database-Binding", &binding)
-                .header("Content-Type", "application/json").header("Accept", "application/json, text/event-stream");
-            // 2026-07-28 clients send no initialize: the version is in each request's _meta, and
-            // the owner requires the SEP-2243 standard headers (Mcp-Method, Mcp-Name), as rmcp's
-            // own HTTP client sends them (rmcp transport/common/mcp_headers.rs; its builder is
-            // crate-private, so the same rule is written here).
-            let per_request = msg["params"]["_meta"]["io.modelcontextprotocol/protocolVersion"].as_str().map(str::to_string);
-            if let Some(v) = per_request.as_ref().or(version.as_ref()) { req = req.header("MCP-Protocol-Version", v) }
-            if per_request.as_deref().is_some_and(|v| v >= "2026-07-28") {
-                if let Some(m) = msg["method"].as_str() {
-                    req = req.header("Mcp-Method", m);
-                    let key = match m { "tools/call" | "prompts/get" => "name", "resources/read" | "resources/subscribe" | "resources/unsubscribe" => "uri",
-                        "tasks/get" | "tasks/update" | "tasks/cancel" => "taskId", _ => "" };
-                    if let Some(n) = msg["params"].get(key).and_then(J::as_str) {
-                        // Plain when it is printable ASCII without edge whitespace, else the SEP-2243 base64 sentinel.
-                        let plain = !n.is_empty() && n.bytes().all(|b| (0x21..0x7f).contains(&b) || b == b' ') && !n.starts_with(' ') && !n.ends_with(' ');
-                        let value = if plain || n.is_empty() { n.to_string() } else { use base64::Engine; format!("=?base64?{}?=", base64::engine::general_purpose::STANDARD.encode(n)) };
-                        req = req.header("Mcp-Name", &value);
-                    }
-                }
-            }
-            match req.send(&line) {
-                Ok(r) if r.status().is_success() => Ok(r),
-                Ok(r) => Err(format!("HTTP {}", r.status().as_u16())),
-                Err(_) => Err("not listening".into()),
-            }
-        });
+        let sent = owner_post(&agent, &url, db, &binding, &msg, &line, version.as_deref());
         let reply = match sent {
             Ok(r) if r.status() == 202 => None,
             Ok(r) => {

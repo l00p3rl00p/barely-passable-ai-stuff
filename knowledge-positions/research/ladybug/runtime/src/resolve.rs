@@ -6,8 +6,8 @@
 //! Remote access keeps the established safety rules (remote_sources.direct_https): https only,
 //! no query/fragment/userinfo, no redirects, public addresses only unless the owner approved
 //! the host (JITK_LADYBUG_REMOTE_HOSTS), a byte cap (JITK_LADYBUG_REMOTE_MAX_BYTES, default
-//! 8 MiB), a 20 s bound, and exact framing. Dropbox and owner-configured reader CLIs are not
-//! yet ported and answer source_inaccessible with an explicit access reason.
+//! 8 MiB), a 20 s bound, and exact framing. Any other locator scheme, and any HTTPS original
+//! answering 401/403, gets the generic login hand-off (`login`): no provider-specific code.
 use base64::Engine;
 use hmac::{Hmac, KeyInit, Mac};
 use serde_json::{json, Value as J};
@@ -160,6 +160,36 @@ fn read_local(p: &std::path::Path) -> Result<Vec<u8>, J> {
     Ok(raw)
 }
 
+/// The scheme of a source locator (`https`, `s3`, ...): letters, digits, `+ - .`, at least two
+/// characters (so a Windows drive letter is not a scheme). None = a local path.
+pub fn scheme(locator: &str) -> Option<&str> {
+    let (s, _) = locator.split_once(':')?;
+    (s.len() >= 2 && s.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) && s.chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))).then_some(s)
+}
+
+/// A remote locator: any scheme except `file`.
+pub fn is_remote(locator: &str) -> bool { scheme(locator).is_some_and(|s| !s.eq_ignore_ascii_case("file")) }
+
+/// A source that needs a login: any locator scheme this runtime cannot fetch (only public HTTPS
+/// is fetched), or an HTTPS original answering 401/403. The typed hand-off for the human; no
+/// provider adapter and no provider special case. The provider is the locator's HTTPS host, else
+/// its scheme. No credentials anywhere (locators, arguments, results, git): the human signs in
+/// with the provider and repeats the call. The runtime does not wait for it and never retries.
+pub fn login(locator: &str) -> J {
+    let https = locator.starts_with("https://");
+    let provider = if https { locator["https://".len()..].split('/').next().unwrap_or("").to_string() } else { scheme(locator).unwrap_or("").to_string() };
+    json!({"code": "login_required", "locator": locator, "provider": provider,
+        "sign_in": if https { json!(format!("https://{provider}/")) } else { J::Null }, "who": "human",
+        "automatic_retry": false, "blocking": false,
+        "next": "sign in with the provider in your own browser or client, make the original readable to this runtime by that provider's normal means, then repeat the call; other sources were not held up",
+        "credentials": "never accepted in locators, tool arguments, results or git"})
+}
+
+/// Whether a read failure means "needs a login" (then carries the hand-off), else None.
+pub fn needs_login(locator: &str, d: &J) -> Option<J> {
+    (!locator.starts_with("https://") || d["reason"] == "http_access_denied" || d["reason"] == "login_required").then(|| login(locator))
+}
+
 /// The original bytes of one admitted source and its locator: remote originals over hardened
 /// HTTPS, local originals from the admitted root (shared by resolve and verify). Err = the reason
 /// it could not be read; the caller decides whether that is a failure or unchecked coverage.
@@ -167,8 +197,8 @@ pub fn read_original(db: &Db, key: &str) -> Result<(Vec<u8>, String), J> {
     match db.config(&format!("remote:{key}")).map_err(|e| json!({"reason": e}))? {
         Some(meta) => {
             let url = meta["url"].as_str().unwrap_or("").to_string();
-            if url.starts_with("dropbox://") { return Err(json!({"reason": "dropbox access not yet available in the Rust runtime"})) }
-            Ok((fetch(&url)?, url))
+            if !url.starts_with("https://") { return Err(json!({"reason": "login_required", "login": login(&url)})) }
+            Ok((fetch(&url).map_err(|mut d| { if let Some(l) = needs_login(&url, &d) { d["login"] = l } d })?, url))
         }
         None => {
             let root = db.config("scope").map_err(|e| json!({"reason": e}))?.and_then(|s| s["root"].as_str().map(str::to_string));
@@ -188,7 +218,7 @@ pub fn resolve(db: &Db, a: &J) -> Done {
     let (key, version, kind) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""), r[6].as_str().unwrap_or(""));
     if crate::text::identity(&db.authority, key, version, kind, r[7].as_str().unwrap_or("")) != id { return Err(fault("corrupt_record", "identity does not match recorded position")) }
     let failed = |code: &'static str, access: Option<J>| { let mut f = fault(code, "Original span could not be resolved"); if let Some(x) = access { f.message = format!("Original span could not be resolved: {x}") } f };
-    let (raw, url) = read_original(db, key).map_err(|d| failed("source_inaccessible", Some(d)))?;
+    let (raw, url) = read_original(db, key).map_err(|d| failed(if d.get("login").is_some() { "login_required" } else { "source_inaccessible" }, Some(d)))?;
     let url = url.as_str();
     if format!("sha256:{}", sha(&raw)) != version { return Err(failed("source_changed", None)) }
     let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) else {

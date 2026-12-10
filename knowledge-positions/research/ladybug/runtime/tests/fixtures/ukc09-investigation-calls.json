@@ -148,7 +148,7 @@
      "limit": 5
     }
    },
-   "expect": "partial",
+   "expect": "completed",
    "note": "structural enumeration of the lead source",
    "assert": [
     "data.results.0.source.key == \"lifecycle.md\""

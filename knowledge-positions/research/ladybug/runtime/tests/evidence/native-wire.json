@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-nat",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpk4_lg0by/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5y_18345/originals"
       },
       "expect": "completed",
-      "ms": 129.6,
+      "ms": 108.6,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpk4_lg0by/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmp5y_18345/originals"
           }
         },
         "destination": "ladybug",
@@ -30,7 +30,8 @@
         "outcome": "completed",
         "scope": null
       },
-      "tool": "native_create_database_ladybug"
+      "tool": "native_create_database_ladybug",
+      "wire_bytes": 565
     },
     {
       "args": {
@@ -42,7 +43,7 @@
         ]
       },
       "expect": "completed",
-      "ms": 138.1,
+      "ms": 115.6,
       "result": {
         "data": {
           "database": "kp-nat.lbdb",
@@ -93,7 +94,8 @@
           "project": "kp-nat"
         }
       },
-      "tool": "scan_ladybug"
+      "tool": "scan_ladybug",
+      "wire_bytes": 783
     },
     {
       "args": {},
@@ -352,7 +354,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 11.6,
+      "ms": 10.8,
       "note": "SDF-NATIVE-01 inventory discovered from the running engine; MCP-06 algorithm inventory",
       "result": {
         "data": {
@@ -1089,7 +1091,7 @@
             "kit_use": {
               "basis": "identifiers called inside the Cypher literals compiled into this binary, intersected with SHOW_FUNCTIONS",
               "called_but_not_offered": [],
-              "cypher_statements": 231,
+              "cypher_statements": 241,
               "named_for_dynamic_cypher": [
                 "array_cosine_similarity",
                 "array_distance",
@@ -1345,7 +1347,8 @@
         "outcome": "completed",
         "scope": null
       },
-      "tool": "capabilities_ladybug"
+      "tool": "capabilities_ladybug",
+      "wire_bytes": 18897
     },
     {
       "args": {
@@ -1358,7 +1361,7 @@
           "project": "kp-nat"
         }
       },
-      "expect": "partial",
+      "expect": "completed",
       "ms": 8.6,
       "note": "a position to traverse from",
       "result": {
@@ -1366,18 +1369,18 @@
           "context": {
             "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
             "method_hits": {
-              "structural": 15
+              "structural": 6
             },
             "profile_coverage": {},
             "ranked_coverage": null,
             "source_groups": [
               {
                 "ids": [
+                  "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
                   "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
                   "ukc:v1:07412ba1ae0ef48f36463fdb2117c45f8a5a3005c28bffa3f4d52835d11245ce",
                   "ukc:v1:1eb2fa5658bdf02a2ae3e6ac51e3678a0761f80c0d22c187bbf41eef6eb47eca",
-                  "ukc:v1:2b667caeedefa5127e6cdc17ab1243be62597dc0f880a6d158b76e738d64b01b",
-                  "ukc:v1:3bba35db0bfbc4917e32ab1eb52b6f4c9e7e2d06b09910b670e6eed577e26671"
+                  "ukc:v1:2b667caeedefa5127e6cdc17ab1243be62597dc0f880a6d158b76e738d64b01b"
                 ],
                 "methods": [
                   "structural"
@@ -1393,24 +1396,52 @@
           },
           "coverage": {
             "basis": "admitted native knowledge; originals not read",
-            "complete": false,
-            "limitations": [
-              "structural candidate result bound reached"
-            ]
+            "complete": true,
+            "limitations": []
           },
           "database": "kp-nat.lbdb",
           "graph": null,
           "pagination": {
-            "continuation": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor",
+            "continuation": "repeat the identical search with options.cursor = next_cursor",
             "has_more": true,
             "limit": 5,
-            "matching": 15,
-            "matching_basis": "fused candidates within the stated candidate bounds",
-            "next_cursor": null,
-            "remaining": 10,
+            "matching": null,
+            "matching_basis": "enumerated in native order through this page; more exist (the total is known on the last page)",
+            "next_cursor": "e1.5.e1c7eec877819e3657a30931cd07ba60",
+            "offset": 0,
             "returned": 5
           },
           "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  124
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-nat",
+                "key": "guide.md",
+                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "verification": "candidate"
+            },
             {
               "currency": "unverified",
               "id": "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
@@ -1530,42 +1561,12 @@
                 "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
               },
               "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:3bba35db0bfbc4917e32ab1eb52b6f4c9e7e2d06b09910b670e6eed577e26671",
-              "kind": "markdown_event",
-              "location": {
-                "span": [
-                  0,
-                  18
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-nat",
-                "key": "guide.md",
-                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
-              },
-              "verification": "candidate"
             }
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "739814fae832e9f74242e5fb5627e8c6",
-            "observed_at": "2026-12-10T03:59:13Z",
+            "event_id": "9675d2fa70c9e32949f3d465e246576b",
+            "observed_at": "2026-12-10T08:29:27Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -1578,12 +1579,13 @@
         "errors": [],
         "operation": "search",
         "operation_id": null,
-        "outcome": "partial",
+        "outcome": "completed",
         "scope": {
           "project": "kp-nat"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 4399
     },
     {
       "args": {
@@ -1592,7 +1594,7 @@
           "limit": 100,
           "node_limit": 100
         },
-        "id": "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
+        "id": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
         "scope": {
           "project": "kp-nat"
         }
@@ -1605,7 +1607,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 32.5,
+      "ms": 30.6,
       "note": "restriction boundary: 3 hops permitted",
       "result": {
         "data": {
@@ -1619,18 +1621,6 @@
           },
           "database": "kp-nat.lbdb",
           "edges": [
-            {
-              "evidence": {
-                "child_key": "12/event",
-                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
-              },
-              "order": 13,
-              "origin": "native-parser",
-              "predicate": "contains",
-              "qualification": "observed",
-              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
-              "target": "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a"
-            },
             {
               "evidence": {
                 "child_key": "7/event",
@@ -1753,6 +1743,18 @@
             },
             {
               "evidence": {
+                "child_key": "12/event",
+                "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "order": 13,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "target": "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a"
+            },
+            {
+              "evidence": {
                 "child_key": "6/event",
                 "source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
               },
@@ -1821,10 +1823,21 @@
               "qualification": "observed",
               "subject": "ukc:v1:a1ca0ef9f48533f83b64b3f38a2adcde3a127564b124d0d3924ca99414fa233a",
               "target": "ukc:v1:836d51f51f76e3ac1ed5490cde2646fcad8e738d1851e9ba9fad3f486e7e41e1"
+            },
+            {
+              "evidence": {
+                "child_key": "0/node/0",
+                "source_version": "sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb"
+              },
+              "order": 1,
+              "origin": "native-parser",
+              "predicate": "contains",
+              "qualification": "observed",
+              "subject": "ukc:v1:836d51f51f76e3ac1ed5490cde2646fcad8e738d1851e9ba9fad3f486e7e41e1",
+              "target": "ukc:v1:0d890ab1f29a41aab684c617e39d002e2a9359d63d554ae0fda946474dafe348"
             }
           ],
           "ids": [
-            "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
             "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
             "ukc:v1:a02d2e19d27c02b2d98780ccde89131343d3c07f19261bceeb32d8a1b02448b3",
             "ukc:v1:fcf98af3d7daab2e3d789e3a9dcd01a972a7cf3cbf306d278c8209e6dcb2b32a",
@@ -1836,12 +1849,14 @@
             "ukc:v1:3bba35db0bfbc4917e32ab1eb52b6f4c9e7e2d06b09910b670e6eed577e26671",
             "ukc:v1:4df3096cdaeb707296d94785924a137f2bf512b4768c048be84f2d730cc4d680",
             "ukc:v1:640959e311d3c091d7fd04856218d7d71c255ee40d91366cfce6dfd0a7c01360",
+            "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
             "ukc:v1:8ad16788e0600da7062ff03e770b34053a4fa9f40c89180f88acbeb5ffef9670",
             "ukc:v1:65ebd27e9dbd760fac5e5fef9a0c59e3d2358dd40ae0220f3d75a8e911367ece",
             "ukc:v1:1eb2fa5658bdf02a2ae3e6ac51e3678a0761f80c0d22c187bbf41eef6eb47eca",
             "ukc:v1:44c49cfd6811550ba045f430e85b170c622df6b01ec3bc4dc0bef8df6147b4b7",
             "ukc:v1:07412ba1ae0ef48f36463fdb2117c45f8a5a3005c28bffa3f4d52835d11245ce",
-            "ukc:v1:836d51f51f76e3ac1ed5490cde2646fcad8e738d1851e9ba9fad3f486e7e41e1"
+            "ukc:v1:836d51f51f76e3ac1ed5490cde2646fcad8e738d1851e9ba9fad3f486e7e41e1",
+            "ukc:v1:0d890ab1f29a41aab684c617e39d002e2a9359d63d554ae0fda946474dafe348"
           ],
           "pagination": {
             "continuation": "exhausted",
@@ -1850,12 +1865,12 @@
             "next_cursor": null,
             "node_limit": 100,
             "offset": 0,
-            "returned_edges": 17
+            "returned_edges": 18
           },
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "7d6ba811b2e3a5214b3fdd5d211c0874",
-            "observed_at": "2026-12-10T03:59:13Z",
+            "event_id": "206125f232f89d998dcb52a6486de24e",
+            "observed_at": "2026-12-10T08:29:27Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           }
         },
@@ -1868,20 +1883,21 @@
           "project": "kp-nat"
         }
       },
-      "tool": "neighbors_ladybug"
+      "tool": "neighbors_ladybug",
+      "wire_bytes": 9088
     },
     {
       "args": {
         "filters": {
           "hops": 4
         },
-        "id": "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
+        "id": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
         "scope": {
           "project": "kp-nat"
         }
       },
       "expect": "failed:invalid_input",
-      "ms": 0.5,
+      "ms": 0.4,
       "note": "restriction boundary: 4 hops refused by the schema, nothing read",
       "result": {
         "data": {},
@@ -1899,20 +1915,21 @@
           "project": "kp-nat"
         }
       },
-      "tool": "neighbors_ladybug"
+      "tool": "neighbors_ladybug",
+      "wire_bytes": 295
     },
     {
       "args": {
         "filters": {
           "node_limit": 101
         },
-        "id": "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
+        "id": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
         "scope": {
           "project": "kp-nat"
         }
       },
       "expect": "failed:invalid_input",
-      "ms": 0.4,
+      "ms": 0.3,
       "note": "restriction boundary: node_limit above 100 refused",
       "result": {
         "data": {},
@@ -1930,7 +1947,8 @@
           "project": "kp-nat"
         }
       },
-      "tool": "neighbors_ladybug"
+      "tool": "neighbors_ladybug",
+      "wire_bytes": 305
     },
     {
       "args": {
@@ -1944,7 +1962,7 @@
         }
       },
       "expect": "failed:invalid_input",
-      "ms": 0.4,
+      "ms": 0.3,
       "note": "restriction boundary: page above 200 refused",
       "result": {
         "data": {},
@@ -1962,7 +1980,8 @@
           "project": "kp-nat"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 294
     },
     {
       "args": {
@@ -1982,33 +2001,33 @@
           "ok": true
         },
         {
-          "assert": "data.pagination.remaining > 0",
-          "got": 8,
+          "assert": "data.pagination.next_cursor != null",
+          "got": "e1.2.adec34c53fecfa0844273cfbba9edeb7",
           "ok": true
         },
         {
-          "assert": "data.pagination.continuation ~ \"options.limit\"",
-          "got": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor",
+          "assert": "data.pagination.continuation ~ \"options.cursor\"",
+          "got": "repeat the identical search with options.cursor = next_cursor",
           "ok": true
         }
       ],
-      "expect": "partial",
-      "ms": 20.1,
-      "note": "permitted bounded page: partial, names what remains and how to continue",
+      "expect": "completed",
+      "ms": 2.1,
+      "note": "permitted bounded page: partial, names what remains and how to continue (review F4: enumerable methods continue with a cursor)",
       "result": {
         "data": {
           "context": {
             "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
             "method_hits": {
-              "structural": 10
+              "structural": 3
             },
             "profile_coverage": {},
             "ranked_coverage": null,
             "source_groups": [
               {
                 "ids": [
-                  "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
-                  "ukc:v1:07412ba1ae0ef48f36463fdb2117c45f8a5a3005c28bffa3f4d52835d11245ce"
+                  "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+                  "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a"
                 ],
                 "methods": [
                   "structural"
@@ -2024,24 +2043,52 @@
           },
           "coverage": {
             "basis": "admitted native knowledge; originals not read",
-            "complete": false,
-            "limitations": [
-              "structural candidate result bound reached"
-            ]
+            "complete": true,
+            "limitations": []
           },
           "database": "kp-nat.lbdb",
           "graph": null,
           "pagination": {
-            "continuation": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor",
+            "continuation": "repeat the identical search with options.cursor = next_cursor",
             "has_more": true,
             "limit": 2,
-            "matching": 10,
-            "matching_basis": "fused candidates within the stated candidate bounds",
-            "next_cursor": null,
-            "remaining": 8,
+            "matching": null,
+            "matching_basis": "enumerated in native order through this page; more exist (the total is known on the last page)",
+            "next_cursor": "e1.2.adec34c53fecfa0844273cfbba9edeb7",
+            "offset": 0,
             "returned": 2
           },
           "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:c0a5a54e1bad9412ee948c179290d059b42b573f1dd5a9b3a4c748aa8ca0bb4a",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  124
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-nat",
+                "key": "guide.md",
+                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+              },
+              "verification": "candidate"
+            },
             {
               "currency": "unverified",
               "id": "ukc:v1:0129fef32fd4508d09824351278cb92fc1924dda9d925fadffa9d467eb9de34a",
@@ -2071,42 +2118,12 @@
                 "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
               },
               "verification": "candidate"
-            },
-            {
-              "currency": "unverified",
-              "id": "ukc:v1:07412ba1ae0ef48f36463fdb2117c45f8a5a3005c28bffa3f4d52835d11245ce",
-              "kind": "markdown_event",
-              "location": {
-                "span": [
-                  83,
-                  124
-                ],
-                "status": "known",
-                "unit": "utf8-byte"
-              },
-              "matched_methods": [
-                "structural"
-              ],
-              "method": "structural",
-              "score": 1.0,
-              "signals": {
-                "structural": {
-                  "fusion_contribution": 1.0,
-                  "score": 1.0
-                }
-              },
-              "source": {
-                "authority": "kp-nat",
-                "key": "guide.md",
-                "version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
-              },
-              "verification": "candidate"
             }
           ],
           "retrieval_receipt": {
             "classification": "lead_only",
-            "event_id": "2ea7541e43ce354ee27d60c4ce3ea46d",
-            "observed_at": "2026-12-10T03:59:13Z",
+            "event_id": "0139fdb92f103503932555493477a1cf",
+            "observed_at": "2026-12-10T08:29:27Z",
             "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
           },
           "verification": {
@@ -2119,12 +2136,13 @@
         "errors": [],
         "operation": "search",
         "operation_id": null,
-        "outcome": "partial",
+        "outcome": "completed",
         "scope": {
           "project": "kp-nat"
         }
       },
-      "tool": "search_ladybug"
+      "tool": "search_ladybug",
+      "wire_bytes": 2720
     }
   ],
   "client": {
@@ -2166,8 +2184,8 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
-    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-native/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"

@@ -374,10 +374,10 @@
    "expect": "completed",
    "assert": [
     "len(data.results) == 2",
-    "data.results.1.kind == \"source\"",
-    "data.results.0.kind == \"unsupported\""
+    "data.results.[kind=source].location.span == [0, 11]",
+    "data.results.[kind=unsupported].id != null"
    ],
-   "note": "item 6, UKC-17 (requirements.md:30): an opaque binary keeps one source identity (source record + the extractor's own unsupported output); before: refused, 0 records. Order is by deterministic id."
+   "note": "item 6, UKC-17 (requirements.md:30): an opaque binary keeps one source identity (source record + the extractor's own unsupported output); before: refused, 0 records. Order is by deterministic id. (both kinds present; order is the native order, source first, review F4)"
   },
   {
    "tool": "get_ladybug",
@@ -385,7 +385,7 @@
     "scope": {
      "project": "kp-parsers"
     },
-    "id": "${21:data.results.1.id}"
+    "id": "${21:data.results.[kind=source].id}"
    },
    "expect": "completed",
    "assert": [
@@ -401,7 +401,7 @@
     "scope": {
      "project": "kp-parsers"
     },
-    "id": "${21:data.results.1.id}"
+    "id": "${21:data.results.[kind=source].id}"
    },
    "expect": "completed",
    "assert": [
@@ -433,7 +433,7 @@
     "ids": [
      "${18:data.results.0.positions.0.id}",
      "${3:data.results.0.id}",
-     "${21:data.results.1.id}"
+     "${21:data.results.[kind=source].id}"
     ]
    },
    "expect": "completed",
@@ -462,8 +462,8 @@
      "project": "kp-parsers"
     },
     "ids": [
-     "${21:data.results.0.id}",
-     "${21:data.results.1.id}"
+     "${21:data.results.[kind=unsupported].id}",
+     "${21:data.results.[kind=source].id}"
     ]
    },
    "expect": "completed",

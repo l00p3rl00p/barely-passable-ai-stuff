@@ -12,8 +12,8 @@
      "limit": 200
     }
    },
-   "expect": "partial",
-   "note": "SDF-1.3: the selector matches more positions than one search page (200)",
+   "expect": "completed",
+   "note": "SDF-1.3: the selector matches more positions than one search page (200) (review F4: structural enumerates with a cursor, so a page limit is not incomplete coverage)",
    "assert": [
     "len(data.results) == 200",
     "data.pagination.limit == 200"

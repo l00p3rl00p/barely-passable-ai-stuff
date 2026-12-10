@@ -4,10 +4,10 @@
       "args": {
         "confirm": true,
         "name": "kp-flt",
-        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpp0v1gh3j/originals"
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpgwta522k/originals"
       },
       "expect": "completed",
-      "ms": 148.6,
+      "ms": 117.4,
       "result": {
         "data": {
           "database": "jitk-a2a.lbdb",
@@ -20,7 +20,7 @@
             "next": "select it with scope.project; admit sources with scan",
             "request_id": null,
             "reused_retained_sources": false,
-            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpp0v1gh3j/originals"
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpgwta522k/originals"
           }
         },
         "destination": "ladybug",
@@ -30,7 +30,8 @@
         "outcome": "completed",
         "scope": null
       },
-      "tool": "native_create_database_ladybug"
+      "tool": "native_create_database_ladybug",
+      "wire_bytes": 565
     },
     {
       "args": {
@@ -105,7 +106,7 @@
         }
       ],
       "expect": "partial",
-      "ms": 126.9,
+      "ms": 107.4,
       "note": "3eb567e: a step that fails after the sources were committed gives partial with the full receipt, never failed",
       "result": {
         "data": {
@@ -164,7 +165,8 @@
           "project": "kp-flt"
         }
       },
-      "tool": "scan_ladybug"
+      "tool": "scan_ladybug",
+      "wire_bytes": 996
     },
     {
       "args": {
@@ -180,7 +182,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 151.1,
+      "ms": 94.2,
       "note": "the committed sources are really there after the partial scan",
       "result": {
         "data": {
@@ -233,7 +235,7 @@
                 "missing": 0,
                 "unsupported": 0
               },
-              "checked_at_unix": 1796875232,
+              "checked_at_unix": 1796891431,
               "checks": {
                 "edge_endpoint_inactive": 0,
                 "edge_version_stale": 0,
@@ -252,7 +254,7 @@
                 "semantic_space_missing": 0,
                 "touch_record_missing": 0
               },
-              "elapsed_ms": 144,
+              "elapsed_ms": 90,
               "mode": "live audit; no writes; no touches consumed",
               "scope": {
                 "project": "kp-flt"
@@ -272,7 +274,8 @@
           "project": "kp-flt"
         }
       },
-      "tool": "status_ladybug"
+      "tool": "status_ladybug",
+      "wire_bytes": 2075
     },
     {
       "args": {
@@ -308,7 +311,7 @@
         }
       ],
       "expect": "failed:native_failure",
-      "ms": 32.1,
+      "ms": 21.2,
       "note": "R-6.1: a fault inside the staged rebuild (after the clear and re-admission) rolls the whole transaction back",
       "result": {
         "data": {
@@ -328,7 +331,8 @@
           "project": "kp-flt"
         }
       },
-      "tool": "reset_knowledge_ladybug"
+      "tool": "reset_knowledge_ladybug",
+      "wire_bytes": 408
     },
     {
       "args": {
@@ -366,7 +370,7 @@
         }
       ],
       "expect": "completed",
-      "ms": 23.5,
+      "ms": 16.0,
       "note": "R-6.1: record and relation counts identical before and after the failed rebuild",
       "result": {
         "data": {
@@ -419,7 +423,7 @@
                 "missing": 0,
                 "unsupported": 0
               },
-              "checked_at_unix": 1796875232,
+              "checked_at_unix": 1796891431,
               "checks": {
                 "edge_endpoint_inactive": 0,
                 "edge_version_stale": 0,
@@ -438,7 +442,7 @@
                 "semantic_space_missing": 0,
                 "touch_record_missing": 0
               },
-              "elapsed_ms": 22,
+              "elapsed_ms": 15,
               "mode": "live audit; no writes; no touches consumed",
               "scope": {
                 "project": "kp-flt"
@@ -458,7 +462,8 @@
           "project": "kp-flt"
         }
       },
-      "tool": "status_ladybug"
+      "tool": "status_ladybug",
+      "wire_bytes": 2075
     }
   ],
   "client": {
@@ -500,12 +505,12 @@
     "verify_ladybug"
   ],
   "provenance": {
-    "commit": "25ba7c97b5926a08f02dd8cc0f2507e3240599ad",
-    "binary_sha256": "1a4bfa47b5ff274925bc5d6e1c36872af5970f1669b8fb8148840c189dcf8850",
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
     "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-faults/jitk-a2a.lbdb",
     "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
     "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)",
-    "fault_injection_binary_sha256": "ced11b887f5565a5c68664c1c641d1aa7ed3a0bc764a99b16afe72a62eb8790c",
+    "fault_injection_binary_sha256": "d5a31e1c83f600b1ce807ab8a29ff2d9f40a505cf25327016d0909588f047071",
     "build": "cargo build --release --features fault-injection"
   }
 }

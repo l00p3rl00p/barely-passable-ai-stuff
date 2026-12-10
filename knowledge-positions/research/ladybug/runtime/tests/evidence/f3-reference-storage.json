@@ -1,0 +1,97 @@
+{
+  "check": "review F3 reference-mode storage, same corpus before and after",
+  "before": {
+    "file_bytes": {
+      "lbdb": 3055616,
+      "wal": 0
+    },
+    "per_source": [
+      [
+        "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+        308,
+        "76680",
+        "15633",
+        "0"
+      ]
+    ],
+    "stored_text": [
+      [
+        "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+        0
+      ]
+    ],
+    "scan_outcome": "completed",
+    "binary_sha256": "d271708096af87f9eb6c8ac83de513ea88f5b7c6ec789f4fb14fd7def4960b51"
+  },
+  "after": {
+    "file_bytes": {
+      "lbdb": 2990080,
+      "wal": 0
+    },
+    "per_source": [
+      [
+        "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+        308,
+        "0",
+        "0",
+        "308"
+      ]
+    ],
+    "stored_text": [
+      [
+        "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+        16190
+      ]
+    ],
+    "scan_outcome": "completed",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c"
+  },
+  "summary": {
+    "literal_text_bytes_on_positions": {
+      "before": 92313,
+      "after": 0
+    },
+    "stored_source_text_bytes": {
+      "before": 0,
+      "after": 16190
+    },
+    "total_text_bytes": {
+      "before": 92313,
+      "after": 16190
+    },
+    "lbdb_file_bytes": {
+      "before": 3055616,
+      "after": 2990080
+    },
+    "positions": {
+      "before": 308,
+      "after": 308
+    }
+  },
+  "steps": [
+    {
+      "step": "both_admitted",
+      "ok": true
+    },
+    {
+      "step": "same_positions",
+      "ok": true
+    },
+    {
+      "step": "text_stored_once",
+      "ok": true
+    },
+    {
+      "step": "total_text_smaller",
+      "ok": true
+    }
+  ],
+  "legacy_commit": "55ea45ad438f50c4bde752da75e69ede75d89891",
+  "provenance": {
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-f3storage/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

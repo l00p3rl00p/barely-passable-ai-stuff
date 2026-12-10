@@ -1,0 +1,86 @@
+{
+  "binary": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-target/release/jitk-ladybug",
+  "corpus": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-bb12792d23a8b52e064b89d4f81296f241ebcf66/knowledge-positions/research/ladybug/runtime/README.md:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-bb12792d23a8b52e064b89d4f81296f241ebcf66/knowledge-positions/research/ladybug/runtime/PHASE1-CONFORMANCE.md:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-bb12792d23a8b52e064b89d4f81296f241ebcf66/knowledge-positions/research/ladybug/runtime/src/touch1.rs:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-bb12792d23a8b52e064b89d4f81296f241ebcf66/knowledge-positions/research/ladybug/runtime/src/remote.rs:/private/tmp/claude-501/s/536559630717/scratchpad/evidence-bb12792d23a8b52e064b89d4f81296f241ebcf66/knowledge-positions/research/ladybug/runtime/src/service.rs",
+  "steps": [
+    {
+      "step": "setup",
+      "ok": true
+    },
+    {
+      "admitted": 15473,
+      "worker": {
+        "state": "running",
+        "trigger": "scan",
+        "queued_at": 1796891146.510661,
+        "sources": 5,
+        "status": "status_ladybug mode:summary reports data.deterministic_enrichment",
+        "started_at": 1796891146.510677
+      },
+      "step": "touch1_running_before_sigterm",
+      "ok": true
+    },
+    {
+      "exit_code": 0,
+      "exit_seconds": 9.127,
+      "touch1_line": [
+        "JITK touch 1 at start: \"pending\"",
+        "JITK shutdown: touch 1 stopped at a transaction boundary"
+      ],
+      "step": "exit_within_drain_window",
+      "ok": true
+    },
+    {
+      "consistency": {
+        "active": 15473,
+        "pending": 15217,
+        "complete": 256,
+        "half_written": 0,
+        "batch_size": 256,
+        "derived_edges": 253,
+        "derived_edges_on_pending": 0
+      },
+      "step": "no_partial_commit_after_stop",
+      "ok": true
+    },
+    {
+      "worker": {
+        "state": "completed",
+        "trigger": "owner_start",
+        "queued_at": 1796891179.151512,
+        "sources": null,
+        "status": "status_ladybug mode:summary reports data.deterministic_enrichment",
+        "started_at": 1796891179.151527,
+        "affected": 4806,
+        "no_op": 10411,
+        "calls": 1,
+        "finished_at": 1796891298.016376,
+        "failures": [],
+        "limitations": [
+          "results listed for the first 200 positions only"
+        ]
+      },
+      "step": "touch1_resumes_after_restart",
+      "ok": true
+    },
+    {
+      "consistency": {
+        "active": 15473,
+        "pending": 0,
+        "complete": 15473,
+        "half_written": 0,
+        "batch_size": 256,
+        "derived_edges": 4683,
+        "derived_edges_on_pending": 0
+      },
+      "step": "complete_and_consistent_after_resume",
+      "ok": true
+    }
+  ],
+  "provenance": {
+    "commit": "bb12792d23a8b52e064b89d4f81296f241ebcf66",
+    "binary_sha256": "abe0d89a1a82d4cd47266d3a33789a64ac93c3bf368188674324599d5195041c",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-f5/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

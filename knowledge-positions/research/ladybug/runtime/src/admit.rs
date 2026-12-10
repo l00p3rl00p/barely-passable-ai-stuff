@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use crate::db::Db;
-use crate::ops::{fault, unsupported, Done, Fault};
+use crate::ops::{fault, Done, Fault};
 use crate::text::{identity, sha_hex};
 
 /// Parser identity recorded in every observation (unchanged extractor source pin).
@@ -334,7 +334,7 @@ struct Item { id: String, kind: String, unit: String, span: Option<(usize, usize
 fn stable_unit(v: &J) -> J { match v { J::Object(m) if m.contains_key("native_id") => { let mut m = m.clone(); m.remove("native_id"); J::Object(m) } x => x.clone() } }
 
 /// Kit.make_records + the touch-0 evolution hashes + pack() column mapping.
-fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: bool) -> (Vec<Item>, Vec<J>) {
+fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, _reference: bool) -> (Vec<Item>, Vec<J>) {
     let us = units(obs, raw);
     let text_bytes = obs.has_text();
     let ids: Vec<String> = us.iter().map(|u| identity(authority, key, version, &u.kind, &u.key)).collect();
@@ -354,8 +354,10 @@ fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observat
         let lex: Option<String> = match body { Some(_) if whole => Some(full.iter().collect()), Some(b) if text_bytes => Some(String::from_utf8_lossy(b).into_owned()), _ => None };
         let author = sha(&dump(&json!({"kind": u.kind, "values": {"name": u.name, "lexical": lex}, "native": stable_unit(&u.native)})));
         let logical = sha(&dump(&json!([author, machine])));
-        // Character span into the stored source text: only for ingest storage (sourceText kept once).
-        let chars = if reference || lex.as_deref().map_or(true, str::is_empty) { None } else if whole { Some((0, full.len())) } else {
+        // Character span into the stored source text (sourceText kept once per source version), in
+        // both storage modes (review F3, OR-02): reference mode no longer repeats overlapping parent
+        // and child text literally on every position.
+        let chars = if lex.as_deref().map_or(true, str::is_empty) { None } else if whole { Some((0, full.len())) } else {
             u.span.and_then(|(a, b)| Some((*cmap.get(&a)?, *cmap.get(&b)?)))
                 .filter(|(a, b)| a <= b && *b <= full.len() && Some(full[*a..*b].iter().collect::<String>()) == lex)
         };
@@ -411,7 +413,11 @@ fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], ob
     tx.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c", vec![("id", s(id))])?;
     tx.q("MATCH (n:JNative) WHERE n.id=$id DELETE n", vec![("id", s(id))])?;
     let (meta, text) = if let Some(url) = reference {
-        (json!({"storage": "external-reference-v1", "url": url, "parser": obs.parser, "extractor": PARSER, "stable_sha256": obs.stable_digest()}), None)
+        // Reference storage keeps no native observation (it is re-derived from the verified
+        // original); the recognised text is stored once so positions reference spans of it
+        // instead of each carrying its own literal copy (review F3). Resolve still reads the original.
+        (json!({"storage": "external-reference-v1", "url": url, "parser": obs.parser, "extractor": PARSER, "stable_sha256": obs.stable_digest()}),
+         if obs.has_text() { Some(obs.text(raw)) } else { None })
     } else {
         let text = if obs.has_text() { Some(obs.text(raw)) } else { None };
         let mut supplied = obs.supplied();
@@ -725,28 +731,32 @@ pub(crate) type TxQuery<'a> = &'a dyn Fn(&str, Vec<(&str, Value)>) -> Result<Vec
 /// (the caller's reattachment). Any failure (read, parse, extraction, write, link, reattach)
 /// returns Err and the dropped transaction rolls everything back, the clear included: no
 /// destructive partial rebuild is ever published.
-pub(crate) fn rebuild(db: &Db, root: &Path, keys: &[String], pre: &mut dyn FnMut(TxQuery) -> Result<J, String>,
+pub(crate) fn rebuild(db: &Db, root: Option<&Path>, originals: &[crate::reset::Original], pre: &mut dyn FnMut(TxQuery) -> Result<J, String>,
                       post: &mut dyn FnMut(TxQuery) -> Result<J, String>) -> Result<(J, J, J), String> {
     let tx = Tx::begin(db)?;
     let q = |query: &str, params: Vec<(&str, Value)>| tx.q(query, params);
     let before = pre(&q)?;
     let mut sources = vec![]; let mut admitted = 0usize;
-    for key in keys {
-        let raw = std::fs::read(root.join(key)).map_err(|e| format!("{key}: {e}"))?;
-        let version = format!("sha256:{}", sha_hex(&raw));
-        let obs = parse(key, &raw).map_err(|e| format!("{key}: {e}"))?;
+    // Originals were read before the transaction (reset::originals): local bytes, or a remote
+    // source's bytes with its registered mode (Some(url) = reference mode, as scan admitted it).
+    for (key, raw, reference) in originals {
+        let (key, raw, reference) = (key, raw.as_slice(), reference.as_deref());
+        let version = format!("sha256:{}", sha_hex(raw));
+        let obs = parse(key, raw).map_err(|e| format!("{key}: {e}"))?;
         if let Err(e) = &obs.complete { return Err(format!("{key}: universal extraction incomplete: {e}")) }
         let native_id = identity(&db.authority, key, &version, "native", "source");
-        store_observation(&tx, &native_id, key, &version, &raw, &obs, None)?;
-        let n = admit_items(&tx, &db.authority, key, &version, &raw, &obs, None, &native_id)?;
+        store_observation(&tx, &native_id, key, &version, raw, &obs, reference)?;
+        let n = admit_items(&tx, &db.authority, key, &version, raw, &obs, reference, &native_id)?;
         admitted += n;
         sources.push(json!({"key": key, "status": "admitted", "count": n}));
     }
-    let (updates, edges) = link_plan(&tx, &db.authority, root, keys)?;
+    // Observed links are materialized for local sources (remote cross-document links are not, as in scan).
+    let local: Vec<String> = originals.iter().map(|o| o.0.clone()).filter(|k| !k.starts_with("remote/")).collect();
+    let (updates, edges) = match root { Some(r) => link_plan(&tx, &db.authority, r, &local)?, None => (vec![], vec![]) };
     link_write(&tx, &updates, &edges)?;
     let after = post(&q)?;
     tx.commit()?;
-    Ok((before, json!({"sources": sources, "sources_completed": keys.len(), "admitted": admitted, "observed_links": edges.len(), "failures": [],
+    Ok((before, json!({"sources": sources, "sources_completed": originals.len(), "admitted": admitted, "observed_links": edges.len(), "failures": [],
         "transaction": "one native transaction: capture, clear, re-admission, links and reattachment"}), after))
 }
 
@@ -786,11 +796,9 @@ fn active_count(db: &Db, keys: &[String], dirs: &[String]) -> Result<HashSet<Str
 /// scan_ladybug for local sources (Touch 0 admission).
 pub fn scan(db: &Db, a: &J) -> Done {
     let selections: Vec<String> = a["sources"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_else(|| vec![".".into()]);
-    if selections.iter().any(|x| x.starts_with("dropbox:")) {
-        return Err(unsupported("Dropbox source admission is not yet available in the Rust runtime; HTTPS and local sources only"));
-    }
     // Explicit remote sources (ingest or reference mode): crate::remote, same admission writer.
-    if selections.iter().any(|x| x.contains("://") && !x.starts_with("file:")) { return crate::remote::scan(db, a, &selections) }
+    // Any other scheme goes the same way and gets the generic login hand-off.
+    if selections.iter().any(|x| crate::resolve::is_remote(x)) { return crate::remote::scan(db, a, &selections) }
     if a["source_mode"] == "reference" { return Err(fault("invalid_input", "Reference mode requires explicit remote sources")) }
     let root = bound_root(db)?;
     let (mut keys, mut dirs) = (vec![], vec![]);
@@ -1002,4 +1010,47 @@ mod tests {
         }
         println!("ROUNDTRIP ok: every stored observation decodes to its recorded sha256");
     }
+
+    /// Storage measurement for one database (review F3): stored text bytes per source, literal
+    /// lexical/name bytes on positions, and file sizes. Read-only. Run explicitly:
+    /// JITK_MEASURE_DB=/path/x.lbdb cargo test --release storage_measure -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn storage_measure() {
+        let Ok(p) = std::env::var("JITK_MEASURE_DB") else { return };
+        let path = PathBuf::from(&p);
+        let db = Db::open(&path, false, true).unwrap();
+        let one = |q: &str| db.q(q, vec![]).unwrap();
+        let file = |x: &str| std::fs::metadata(x).map(|m| m.len()).unwrap_or(0);
+        let out = json!({
+            "database": p,
+            "file_bytes": {"lbdb": file(&p), "wal": file(&format!("{p}.wal"))},
+            "per_source": one("MATCH (n:JItem) WITH n.sourceKey AS k, count(n) AS c, sum(size(coalesce(n.lexical,''))) AS lex, sum(size(coalesce(n.name,''))) AS nm, sum(CASE WHEN n.startChar IS NOT NULL THEN 1 ELSE 0 END) AS spans RETURN k, c, lex, nm, spans ORDER BY k"),
+            "stored_text": one("MATCH (s:JNative) RETURN s.sourceKey, size(coalesce(s.sourceText,'')) ORDER BY s.sourceKey"),
+        });
+        println!("MEASURE {}", serde_json::to_string(&out).unwrap());
+    }
+
+
+    /// Touch-1 consistency of one database (review F5), read-only: every active position is either
+    /// pending (touch 0, no assessment, no profile binding) or complete (assessment and binding),
+    /// never half-written. JITK_MEASURE_DB=/path/x.lbdb cargo test --release touch1_consistency -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn touch1_consistency() {
+        let Ok(p) = std::env::var("JITK_MEASURE_DB") else { return };
+        let db = Db::open(Path::new(&p), false, true).unwrap();
+        let one = |q: &str| db.q(q, vec![]).unwrap().first().and_then(|r| r[0].as_i64()).unwrap_or(-1);
+        let out = json!({
+            "active": one("MATCH (n:JItem) WHERE n.active=true RETURN count(n)"),
+            "pending": one("MATCH (n:JItem) WHERE n.active=true AND n.touch=0 AND n.deterministicAssessment IS NULL AND n.candidateInput IS NULL RETURN count(n)"),
+            "complete": one("MATCH (n:JItem) WHERE n.active=true AND n.deterministicAssessment IS NOT NULL AND n.candidateInput IS NOT NULL RETURN count(n)"),
+            "half_written": one("MATCH (n:JItem) WHERE n.active=true AND ((n.deterministicAssessment IS NULL) <> (n.candidateInput IS NULL) OR (n.touch=1 AND n.deterministicAssessment IS NULL)) RETURN count(n)"),
+            "batch_size": crate::enrich::BATCH,
+            "derived_edges": one("MATCH (a:JItem)-[e:JEdge]->() WHERE e.origin='deterministic-enrichment' RETURN count(e)"),
+            "derived_edges_on_pending": one("MATCH (a:JItem)-[e:JEdge]->() WHERE e.origin='deterministic-enrichment' AND a.deterministicAssessment IS NULL RETURN count(e)"),
+        });
+        println!("CONSISTENCY {}", serde_json::to_string(&out).unwrap());
+    }
+
 }
