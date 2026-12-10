@@ -188,6 +188,17 @@ def redact(o):
 
 
 steps = redact(steps)
-json.dump({'protocol': V, 'steps': steps, 'ok': all(s['ok'] for s in steps)}, open(out_path, 'w'), indent=1)
+def scrub(o):
+    """Drop database_binding everywhere, including inside tool-result text (JSON in a string),
+    which evidence.sh's stamp cannot reach: it is a secret-shaped digest."""
+    if isinstance(o, dict): return {k: scrub(v) for k, v in o.items() if k != 'database_binding'}
+    if isinstance(o, list): return [scrub(x) for x in o]
+    if isinstance(o, str) and o.startswith('{') and 'database_binding' in o:
+        try: return json.dumps(scrub(json.loads(o)), ensure_ascii=False)
+        except ValueError: return o
+    return o
+
+
+json.dump({'protocol': V, 'steps': scrub(steps), 'ok': all(s['ok'] for s in steps)}, open(out_path, 'w'), indent=1)
 for s in steps: print(('PASS ' if s['ok'] else 'FAIL ') + s['step'])
 sys.exit(0 if all(s['ok'] for s in steps) else 1)
