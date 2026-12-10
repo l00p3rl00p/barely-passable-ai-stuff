@@ -656,18 +656,28 @@ fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String]) -> 
         .filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string())))
         .filter(|(k, _)| !k.starts_with("remote/"))
         .map(|(k, v)| { let id = identity(authority, &k, &v, "source", "source"); (k, id) }).collect();
-    let rows = db.rq("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.hasLink=true AND n.sourceKey IN $keys RETURN n.id,n.sourceKey,n.version,n.unitKey,s.sourceText",
+    // Linked events only (ids and coordinates): the source text is not repeated per row. Before,
+    // every row carried its whole source text, which filled the native buffer pool on a
+    // 146-file Markdown corpus at 256 MB (LESSONS:51-52: bound transient allocation).
+    let rows = db.rq("MATCH (n:JItem) WHERE n.active=true AND n.hasLink=true AND n.sourceKey IN $keys RETURN n.id,n.sourceKey,n.version,n.unitKey,n.nativeId ORDER BY n.sourceKey,n.version",
         vec![("keys", Value::List(T::String, keys.iter().map(|k| s(k)).collect()))])?;
     let mut edges = vec![]; let mut updates = vec![];
-    // Each source's observation is read and decoded once, not once per linked event (N+1).
-    let mut decoded: HashMap<(String, String), J> = HashMap::new();
+    // One source at a time: its text read once, its observation decoded once, then dropped
+    // before the next source (rows are ordered by source).
+    let mut current: Option<((String, String), J)> = None;
     for r in rows {
         let (id, key, version, unit) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""), r[2].as_str().unwrap_or(""), r[3].as_str().unwrap_or(""));
         // The event's native dest_url, read from the recorded observation chunk rows.
         let seq: usize = match unit.split('/').next().and_then(|x| x.parse().ok()) { Some(x) => x, None => continue };
         let ck = (key.to_string(), version.to_string());
-        if !decoded.contains_key(&ck) { decoded.insert(ck.clone(), recorded_observation(db, authority, key, version, r[4].as_str())?); }
-        let Some(href) = decoded[&ck]["payload"][seq]["payload"]["event"]["Start"]["Link"]["dest_url"].as_str().map(str::to_string) else { continue };
+        if current.as_ref().map(|c| &c.0) != Some(&ck) {
+            current = None; // drop the previous source's observation first
+            let text = db.rq("MATCH (s:JNative {id:$id}) RETURN s.sourceText", vec![("id", s(r[4].as_str().unwrap_or("")))])?;
+            let text = text.first().and_then(|t| t[0].as_str().map(str::to_string));
+            current = Some((ck.clone(), recorded_observation(db, authority, key, version, text.as_deref())?));
+        }
+        let obs = &current.as_ref().expect("current observation").1;
+        let Some(href) = obs["payload"][seq]["payload"]["event"]["Start"]["Link"]["dest_url"].as_str().map(str::to_string) else { continue };
         let Some(target_key) = link_target(root, key, &href) else { continue };
         let Some(target) = roots.get(&target_key) else { continue };
         let e = json!({"subject": id, "target": target, "predicate": "links_to", "origin": "native-parser", "qualification": "observed",
@@ -811,14 +821,21 @@ pub fn scan(db: &Db, a: &J) -> Done {
             rows.push(r);
         }
     }
-    let links = link_admitted(db, &root, &admitted_keys).map_err(|e| fault("native_error", e))?;
-    let after = active_count(db, &keys, &dirs).map_err(|e| fault("native_error", e))?;
-    let failures: Vec<J> = rows.iter().filter(|r| r["status"] == "failed").cloned().collect();
+    // Sources are committed one by one above. A failure in a later step must not turn the run
+    // into `failed` with no receipt: the receipt reports what was committed, and the failed step
+    // is a failure entry that makes the outcome partial (never report failed after work committed).
+    let mut step_failures: Vec<J> = vec![];
+    let links = link_admitted(db, &root, &admitted_keys).unwrap_or_else(|e| {
+        step_failures.push(json!({"step": "observed_links", "status": "failed", "error": e, "effect": "admitted sources stay committed; their observed links were not written (rescan retries them)"})); 0 });
+    let after = active_count(db, &keys, &dirs).unwrap_or_else(|e| {
+        step_failures.push(json!({"step": "removed_count", "status": "failed", "error": e, "effect": "the removed count is unknown"})); before.clone() });
+    let mut failures: Vec<J> = rows.iter().filter(|r| r["status"] == "failed").cloned().collect();
+    failures.extend(step_failures);
     let admitted: i64 = rows.iter().filter(|r| r["status"] == "admitted").map(|r| r["count"].as_i64().unwrap_or(0)).sum();
     let emitted = rows.iter().filter(|r| r["status"] == "admitted").count();
     let removed = before.difference(&after).count();
     let mut receipt = Map::new();
-    for (k, v) in [("emitted", json!(emitted)), ("admitted", json!(admitted)), ("sources_completed", json!(rows.len() - failures.len())),
+    for (k, v) in [("emitted", json!(emitted)), ("admitted", json!(admitted)), ("sources_completed", json!(rows.iter().filter(|r| r["status"] != "failed").count())),
         ("failures", json!(failures)), ("sources", json!(rows)), ("changed", json!(emitted)),
         ("unchanged", json!(rows.iter().filter(|r| r["status"] == "unchanged").count())), ("removed", json!(removed)),
         ("completion", json!(failures.is_empty())), ("observed_links", json!(links))] { receipt.insert(k.into(), v); }
