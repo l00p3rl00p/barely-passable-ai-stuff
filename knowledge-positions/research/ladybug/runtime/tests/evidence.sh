@@ -43,7 +43,7 @@ check() { # evidence file: compare every call's outcome (plus error code when fa
   if [ -n "$bad" ]; then echo "EXPECTATION MISMATCH in $(basename "$1"):" >&2; echo "$bad" >&2; mismatches=$((mismatches + 1)); fi
 }
 db=$(fresh lifecycle); python3 "$wt/$rel/tests/lifecycle.py" "$bin" "$db" "$out/lifecycle-gateway-independence.json"; stamp "$out/lifecycle-gateway-independence.json" "$db"
-for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count imported projects; do
+for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count imported projects extractor faultenv; do
   db=$(fresh "$name"); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/$name-calls.json" "$db" "$out/$name-wire.json" -- "$bin" mcp || true  # expected refusals (e.g. unknown id) count as failed calls; content is the evidence
   stamp "$out/$name-wire.json" "$db"
   check "$out/$name-wire.json"

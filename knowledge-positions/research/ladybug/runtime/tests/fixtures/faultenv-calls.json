@@ -1,0 +1,12 @@
+{
+ "note": "Watchdog #31: the RELEASE binary (no fault-injection feature) with JITK_LADYBUG_FAULT set to the same steps as faults-calls.json behaves normally: the variable is ignored outside the feature build.",
+ "originals": "write-originals",
+ "env": {"JITK_MCP_WORKSPACE": "1", "JITK_LADYBUG_FAULT": "observed_links,rebuild_after_clear"},
+ "calls": [
+  {"tool": "native_create_database_ladybug", "args": {"name": "kp-fenv", "confirm": true, "root": "${ORIGINALS}"}, "expect": "completed"},
+  {"tool": "scan_ladybug", "args": {"scope": {"project": "kp-fenv"}, "sources": ["."]}, "expect": "completed",
+   "assert": ["data.receipt.observed_links > 0", "len(data.receipt.failures) == 0", "data.receipt.failures !~ \"injected fault\""]},
+  {"tool": "reset_knowledge_ladybug", "args": {"scope": {"project": "kp-fenv"}, "confirm": true, "sources": ["tool.py"], "request_id": "faultenv-reset-1"}, "expect": "completed",
+   "assert": ["errors !~ \"injected fault\"", "data.receipt.after.records > 0"]}
+ ]
+}
