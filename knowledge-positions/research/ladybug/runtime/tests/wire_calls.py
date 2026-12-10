@@ -125,6 +125,8 @@ def fs_step(c, td, originals, binary):
 
 def resolve(v, results, td, originals):
     """Substitute ${...} references in every string of a call's arguments."""
+    # {"$concat": [ref, ref, ...]} joins referenced arrays (e.g. every export page into one import bundle).
+    if isinstance(v, dict) and list(v) == ['$concat']: return [x for part in v['$concat'] for x in resolve(part, results, td, originals)]
     if isinstance(v, dict): return {k: resolve(x, results, td, originals) for k, x in v.items()}
     if isinstance(v, list): return [resolve(x, results, td, originals) for x in v]
     if not isinstance(v, str): return v

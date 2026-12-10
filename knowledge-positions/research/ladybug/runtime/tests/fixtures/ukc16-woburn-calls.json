@@ -1,0 +1,262 @@
+{
+ "note": "UKC-16 Woburn (from conformance-runs/ukc16-woburn.json at f694b47, now repeatable with asserts). Originals: the in-repo conformance fixture byte copy (conformance/fixtures/woburn/source). Canonical IDs are asserted literally: they depend only on authority kp-woburn, key and bytes.",
+ "originals": "../../../../../conformance/fixtures/woburn/source",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-woburn",
+    "root": "${ORIGINALS}",
+    "confirm": true
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "method": "lexical",
+    "query": "01801",
+    "options": {
+     "limit": 10
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results ~ \"ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "method": "structural",
+    "query": "woburn.md",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 15",
+    "data.results ~ \"ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea\"",
+    "data.results ~ \"ukc:v1:3965b9b4166ef8c2288e7835855b4bf376ee9f927be78a81235b42066d5c4f50\"",
+    "data.results ~ \"ukc:v1:3ce6e6ea2d45fb2fe08b42d1c9bf1563f9c0055460f44b3370ec49af0da485c1\"",
+    "data.results ~ \"ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b\"",
+    "data.results ~ \"ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990\"",
+    "data.results ~ \"ukc:v1:655a23d3697579d4acab58982488fd3ecafef7facb2bc546ca10b2b38ca4664a\"",
+    "data.results ~ \"ukc:v1:ae6facb683108acec496e5fe687e101f038587b06202677d67a77c7719226a19\"",
+    "data.results ~ \"ukc:v1:b1347c963f89dbdb34e2b9c8103192ddbbbc9ea80277d0dacec6a4cf6ae8c390\"",
+    "data.results ~ \"ukc:v1:b3e9bf285ba9efc05be27733d604cbac163b5fdc2af11500c62eccd46ff459ab\"",
+    "data.results ~ \"ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c\"",
+    "data.results ~ \"ukc:v1:d21d7c8a993a344855850ba80d15ec47579ba5beef6c5deca171d315e766f4b2\"",
+    "data.results ~ \"ukc:v1:dc14c421c18edba996538d9e592a0cde57a05f37cdb9090a1404091926a50759\"",
+    "data.results ~ \"ukc:v1:dd02cbf15214bc186e5640ddcd92d5e24f4e01061f737d7c7d9d13c369e0e7a7\"",
+    "data.results ~ \"ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e\"",
+    "data.results ~ \"ukc:v1:ff1e81dc7f7c02d23c50ffe7554d8171974cc73a954cad460a9c329bab030dd5\""
+   ],
+   "note": "15 = the conformance woburn fixture record count; the 6 IDs the f694b47 receipt listed are all present"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.record.id == \"ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c\"",
+    "data.record.source.version == \"sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6\""
+   ]
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "id": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "request_id": "woburn-loc-1",
+    "target": {
+     "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+     "expected_source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Location facts recognised in the existing text: place label 'Woburn, Massachusetts'; postal code '01801' (string, leading zero kept); illustrative city point latitude 42.479261, longitude -71.152278. The original text is unchanged; the generic parser did not label these fields."
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+      "quote": "Postal code: 01801",
+      "qualification": "the literal postal-code line"
+     },
+     {
+      "id": "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+      "quote": "Latitude (illustrative city point): 42.479261",
+      "qualification": "the declared latitude of the illustrative point"
+     },
+     {
+      "id": "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+      "quote": "Longitude (illustrative city point): -71.152278",
+      "qualification": "the declared longitude of the illustrative point"
+     }
+    ]
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.status == \"accepted\"",
+    "len(data.receipt.evidence) == 3",
+    "data.receipt.links ~ \"derived_from\""
+   ],
+   "note": "UKC-16: evidence-grounded enrichment of the same canonical ID, on touch"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "request_id": "woburn-loc-1",
+    "target": {
+     "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+     "expected_source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Location facts recognised in the existing text: place label 'Woburn, Massachusetts'; postal code '01801' (string, leading zero kept); illustrative city point latitude 42.479261, longitude -71.152278. The original text is unchanged; the generic parser did not label these fields."
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+      "quote": "Postal code: 01801",
+      "qualification": "the literal postal-code line"
+     },
+     {
+      "id": "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+      "quote": "Latitude (illustrative city point): 42.479261",
+      "qualification": "the declared latitude of the illustrative point"
+     },
+     {
+      "id": "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+      "quote": "Longitude (illustrative city point): -71.152278",
+      "qualification": "the declared longitude of the illustrative point"
+     }
+    ]
+   },
+   "expect": "no_op",
+   "assert": [
+    "data.replay.original_outcome == \"completed\"",
+    "data.receipt.status == \"accepted\"",
+    "data.receipt.operation_id == \"woburn-loc-1\""
+   ],
+   "note": "same request_id replayed: no second finding"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c"
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.record.findings) == 1",
+    "data.record.findings.0.evidence_quote == \"Postal code: 01801\"",
+    "data.record.findings.0.operation_id == \"woburn-loc-1\"",
+    "data.record.id == \"ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c\""
+   ]
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.source.id == \"ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c\"",
+    "data.source.version == \"sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6\""
+   ]
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "request_id": "woburn-loc-2",
+    "target": {
+     "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+     "expected_source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Location facts recognised in the existing text: place label 'Woburn, Massachusetts'; postal code '01801' (string, leading zero kept); illustrative city point latitude 42.479261, longitude -71.152278. The original text is unchanged; the generic parser did not label these fields."
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+      "quote": "Postal code: 01801",
+      "qualification": "the literal postal-code line"
+     },
+     {
+      "id": "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+      "quote": "Latitude (illustrative city point): 42.479261",
+      "qualification": "the declared latitude of the illustrative point"
+     },
+     {
+      "id": "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+      "quote": "Longitude (illustrative city point): -71.152278",
+      "qualification": "the declared longitude of the illustrative point"
+     }
+    ]
+   },
+   "expect": "no_op",
+   "note": "a new request_id with the same delta and evidence adds nothing (no duplicate finding)"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c"
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.record.findings) == 1"
+   ]
+  }
+ ]
+}
