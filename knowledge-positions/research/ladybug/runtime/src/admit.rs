@@ -541,7 +541,11 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
                 let mut meta = crate::values::decode(&rows[0][0], None).map_err(str::to_string)?;
                 let was = meta["extractor"].clone();
                 meta["extractor"] = json!(PARSER);
-                db.q("MATCH (n:JNative {id:$id}) SET n.payload=$p", vec![("id", s(&native_id)), ("p", value_list(encode(&meta, None)))])?;
+                // An explicit transaction, so its COMMIT is classified (db::Tx::commit): an
+                // unacknowledged commit is reported unknown, never as a plain failure.
+                let tx = db.begin()?;
+                tx.q("MATCH (n:JNative {id:$id}) SET n.payload=$p", vec![("id", s(&native_id)), ("p", value_list(encode(&meta, None)))])?;
+                tx.commit()?;
                 return Ok(json!({"key": key, "status": "unchanged", "count": count,
                     "extractor_updated": {"from": was, "to": PARSER, "basis": "equal stable native observation digest; positions not rewritten"}}));
             }

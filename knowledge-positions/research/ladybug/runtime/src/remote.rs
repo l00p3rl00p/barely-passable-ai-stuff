@@ -44,8 +44,14 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
         };
         if prior.is_none() {
             let meta = json!({"url": url, "mode": mode});
-            db.q("MERGE (c:JConfig {id:$id}) SET c.value=$v", vec![("id", Value::String(format!("remote:{key}"))), ("v", crate::admit::value_list(crate::admit::encode(&meta, None)))])
-                .map_err(|e| fault("native_error", e))?;
+            // Explicit transaction: its COMMIT is classified (db::Tx::commit); an unacknowledged
+            // registration is unknown_outcome, not a plain failure. A repeat finds it registered.
+            let reg = || -> Result<(), String> {
+                let tx = db.begin()?;
+                tx.q("MERGE (c:JConfig {id:$id}) SET c.value=$v", vec![("id", Value::String(format!("remote:{key}"))), ("v", crate::admit::value_list(crate::admit::encode(&meta, None)))])?;
+                tx.commit()
+            };
+            reg().map_err(|e| crate::ops::write_fault("remote source registration", e))?;
         }
         let reference = if mode == "reference" { Some(url.as_str()) } else { None };
         let mut r = crate::admit::admit_one(db, &key, &raw, reference).unwrap_or_else(|e| crate::admit::error_row(&key, e));

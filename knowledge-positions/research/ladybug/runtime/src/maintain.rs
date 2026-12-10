@@ -266,7 +266,9 @@ pub fn maintain(db: &Db, a: &J) -> Done {
                     Err(e) => { let _ = conn.query("ROLLBACK"); return Err(native(format!("repair {} rolled back: {e}", c.name))) }
                 }
             }
-            conn.query("COMMIT").map_err(|e| native(e.to_string()))?;
+            // Same COMMIT classification as db::Tx::commit: only an engine-stated rollback is a
+            // known no-effect failure; any other COMMIT error is unknown_outcome (native-ingestion.md:48).
+            conn.query("COMMIT").map_err(|e| { let e = e.to_string(); if e.contains("was rolled back") { native(e) } else { crate::ops::write_fault("maintain apply", crate::db::uncertain(&e)) } })?;
         }
         let after = audit(db, &scope)?;
         let touch_after = touch_distribution(db)?;
