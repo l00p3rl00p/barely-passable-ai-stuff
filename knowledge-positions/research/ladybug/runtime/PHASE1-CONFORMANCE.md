@@ -312,3 +312,35 @@ component (cargo) test. Rows not listed had no new stamped evidence that changes
 - NOT MET: R-2, IND-REV.
 - BLOCKED: SDF-INSTALL-01.
 - Phase 1 is still **not established**.
+
+## Update 2026-12-10: wire fixtures for the cargo-only and retrieval rows, and review fixes F1-F5
+
+Proposed status (the coordinator re-scores). Evidence = the files under `tests/evidence/` from the stamp
+of this branch's final commit (`<file>#N` = call N). A row stays PARTIAL wherever closing it needs
+product code that was not in scope; that is named in the gap column.
+
+| Row | Proposed | Evidence | Remaining gap |
+|---|---|---|---|
+| UKC-01 | PARTIAL | ukc01-wire: location, source and kind asserted on the literal, structural, ranked and graph paths as well as get, resolve and answer (38 asserts) | search rows and neighbor edges carry no values, and edges carry no location or kind (needs product code) |
+| UKC-04 | PARTIAL | honest-wire: office record location unknown, span null, `proximity {status: unknown}`, name null; link to an absent file records no relation, while a link to an admitted file does | no explicit "unknown relation" marker (needs product code) |
+| UKC-08 | MET | encoder-wire: identical text in two sources gives identical semantic and n-gram vectors; reset, then enrich again, reproduces every vector exactly | the lexical `vector` profile's input includes the source path by design, so it is compared by re-encoding only |
+| SDF-ID-01 | MET | sdf-id-check.json: served spec_revision, sdf_version and implementation_version equal git, SDF README and Cargo.toml at the stamped commit; serverInfo agrees | none |
+| R-1.14 | MET | retrieval-wire run with PATH=/nonexistent (every call completes; observation from the linked extractor crate); linked-libraries.json: no Python library linked | none |
+| R-3.1 | MET | reference-wire#4: a reference-mode heading keeps name and lexical; f3-legacy-layout.json | none |
+| R-3.3 | MET | retrieval-wire#10-16: originals changed on disk; lexical, structural, get and count answer from recorded values; only resolve reports source_changed | none |
+| R-3.5 | MET | retrieval-wire#15: count unchanged, no mention of the changed or the unrelated source | none |
+| R-4.1 | MET | retrieval-wire#21-29: moved passage, stale ID refused, candidate found by recorded text at the new location and verified byte-equal | none |
+| R-4.2 | MET | retrieval-wire#30-35: deleted source, facts kept, resolve source_inaccessible, alternative found and verified | none |
+| SDF-1.3 | MET | lifecycle step sdf13_answer_during_background_enrichment (answer while touch 1 runs equals the answer after); retrieval-wire#36-41 (answer after a version change equals the listed population; repeat identical) | none |
+| MCP-08 | MET | retrieval-wire#17-20: hybrid without lexical adds no lexical match; no-match ranked returns nothing; ranked discloses matched terms and a verified excerpt | none |
+| MCP-13 | PARTIAL | walk-wire: 276 positions walked as 200 + 76, disjoint, matching 276 on the last page; bounds 0/201 refused; stale and foreign cursors refused; ms and wire bytes per call | the installed client is not exercised (needs an install) |
+
+Review of PR #22 (1d1cc4e):
+
+| Item | Fix | Evidence |
+|---|---|---|
+| F1 cross-database routing | A running owner announces its port in `<db>.mcp-endpoint` (owner-only, removed on exit); a call for a database held by another owner is forwarded with that database's token and binding, and the answer is used only if its binding matches | cross-owner-routing.json: reads and a mutation each way, 16 concurrent reciprocal calls, no token in any answer |
+| F2 remote maintenance | rescan, reset_all and reset_knowledge cover remote sources (registered locator and mode); every original is read before the reset transaction. A locator needing a login (any scheme other than https, or HTTPS 401/403) gets a generic `login_required` hand-off; other sources continue. No provider adapter | remote-maint-wire |
+| F3 reference duplication | reference mode stores the text once and positions reference spans | f3-reference-storage.json (text bytes 92,313 to 16,190; .lbdb 3,055,616 to 2,990,080); f3-legacy-layout.json (an old-layout database reads exactly like the new one) |
+| F4 continuation | cursor for exact, structural and lexical, bound to the request and the database state | walk-wire; retrieval-wire (three pages equal the single call; cursor refused after a rescan) |
+| F5 shutdown during touch 1 | stop at a batch boundary within the drain; resume at owner start | shutdown-touch1.json |
