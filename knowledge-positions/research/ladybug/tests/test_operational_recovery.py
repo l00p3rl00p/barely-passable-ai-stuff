@@ -277,7 +277,7 @@ def background_publication_gate(state):
 def background_routing():
     bg=Seam.background_search
     assert bg({'method':'ranked'})
-    assert bg({'method':'hybrid'})  # default methods include ranked
+    assert not bg({'method':'hybrid'})  # ordinary native discovery does not scan original roots
     assert bg({'method':'hybrid','options':{'methods':['ranked','exact']}})
     assert not bg({'method':'hybrid','options':{'methods':['exact','ngram_vector']}})
     assert not bg({'method':'hybrid','options':{'verification':'candidate'}})
