@@ -148,13 +148,18 @@ fn main() -> Result<()> {
     let path=args.next().context("source path required")?;
     if path=="--tree-query" {
         let source=args.next().context("source key required")?;
-        let pattern=args.next().and_then(|v|v.into_string().ok()).context("query required")?;
-        let limit=args.next().and_then(|v|v.into_string().ok()).context("limit required")?.parse::<usize>()?;
+        let mut stdin=io::BufReader::new(io::stdin().lock());
+        let mut header=String::new();
+        stdin.by_ref().take(65537).read_line(&mut header)?;
+        anyhow::ensure!(header.len()<=65536 && header.ends_with('\n'),"invalid query header");
+        let request: serde_json::Value=serde_json::from_str(&header)?;
+        let pattern=request["query"].as_str().context("query required")?;
+        let limit=request["limit"].as_u64().context("limit required")? as usize;
         anyhow::ensure!((1..=200).contains(&limit) && pattern.len()<=16384 && !pattern.is_empty(),"invalid query bounds");
         let mut bytes=Vec::new();
-        io::stdin().lock().take(64*1024*1024+1).read_to_end(&mut bytes)?;
+        stdin.take(64*1024*1024+1).read_to_end(&mut bytes)?;
         anyhow::ensure!(bytes.len()<=64*1024*1024,"source exceeds query byte bound");
-        let output=tree_query(Path::new(&source),&bytes,&pattern,limit)?;
+        let output=tree_query(Path::new(&source),&bytes,pattern,limit)?;
         serde_json::to_writer(io::stdout().lock(),&output)?;
         return Ok(());
     }
