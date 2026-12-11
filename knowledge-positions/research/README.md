@@ -8,7 +8,7 @@ title: "Just-in-Time Knowledge — research manuscripts"
 
 - [Paper I — Just-in-Time Knowledge: Beyond the Context Window](paper.md): the knowledge representation, source-grounded identity and selective access foundation.
 - [Paper II — From Knowledge Description to Value Enablement](paper-2.md): composable mathematical operations, the exploratory 16-combination experiment, cross-domain application and mission-alignment use, and proposed future SDF principles.
-- [Paper III — The Token Economics of Agentic Orchestration](paper-3.md): preliminary cost tags for 49 orchestration patterns, variants and capabilities, analytical model, research evidence and proposed controlled evaluation. No benchmark has been executed; this is not a change to the SDF.
+- [Paper III — The Token Economics of Agentic Orchestration](paper-3.md): token-cost hypotheses and independently evidence-coded effectiveness tags for 49 orchestration patterns, variants and capabilities, analytical model, comparative research and proposed controlled evaluation. No benchmark has been executed; this is not a change to the SDF.
 
 The navigation and replay artifacts below apply to Paper I only. Papers II and III are separate research manuscripts; neither revises Paper I, the current SDF or Release 1.
 - [Current section-scoped JIT index](jit-index.json) — derived navigation over the evolving paper; stable EKC identities, exact section spans/hashes, structural relationships
