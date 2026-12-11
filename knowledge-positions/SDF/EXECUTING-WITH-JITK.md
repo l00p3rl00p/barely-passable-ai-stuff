@@ -18,9 +18,10 @@ For work that benefits from deliberation, the following illustrates how an execu
 4. Reorganize the actual work and its dependencies, using appropriate existing orchestration and workflow capabilities. Consider total expenditure and eventual outcome, not merely immediate token use.
 5. **Return to Knowledge Positions against the revised plan.** Reconsider the positions already available in working context: the earlier inquiry addressed the earlier plan. Retrieve additional positions or original evidence when the revised dependencies or proposed method warrant it. No automatic source duplication or admission is implied.
 6. Reconsider the revised task and plan using both learned knowledge and applicable evidence. Retain a materially better feasible plan; if the next refinement provides no useful improvement, stop. The proposed external recursion described below allows at most three successive refinement levels per planning event, with earlier termination. It is a bound of this example, not an SDF-wide depth requirement.
-7. Execute the resulting plan, retaining the authority and acceptance boundaries. The task can be completed directly whenever a plan is already adequate; no minimum number of passes is required.
+7. **Final mission and outcome check.** Before execution, compare the entire resulting plan, including the critical path, other required work, retained decisions, proposed changes and omitted activities, with the authoritative mission and all intended outcomes. Ask how each material choice serves the mission, whether the complete outcomes are still achievable, and whether the plan includes work the mission does not require. Examine and surface any mismatch rather than silently changing the mission or accepting a locally efficient but misaligned plan.
+8. Execute the aligned plan, retaining the authority and acceptance boundaries. The task can be completed directly whenever a plan is already adequate; no minimum number of refinement passes is required.
 
-These are illustrative planning activities, not mandatory stages, agent roles, or a universal order of calls. An intelligence may interleave them with execution and investigation. A plan can include uncertainties to resolve during work rather than requiring exhaustive advance analysis.
+These are illustrative planning activities, not mandatory stages, agent roles, or a universal order of calls. An intelligence may interleave them with execution and investigation. A plan can include uncertainties to resolve during work rather than requiring exhaustive advance analysis. Within this bounded refinement method, the final mission check applies even when refinement stops early or reaches its depth limit. Its effort is proportionate to the task; a direct lookup does not require an additional planning ceremony.
 
 ## A bounded way to elicit and apply learned knowledge
 
@@ -39,7 +40,8 @@ An example instruction for an existing model invocation:
 An existing host can implement this as an external recursive refinement of the current task, using the model and JITK interfaces already available. For this example, the initial plan is not counted as a refinement; at most three further refinement levels are allowed. Direct work can bypass the loop. Each refinement level includes the revised-plan knowledge inquiry where relevant, rather than repeatedly searching for the original plan.
 
 ```text
-state = current outcome, initial feasible plan, relevant evidence, remaining budget
+state = authoritative mission, full intended outcomes, initial feasible plan,
+        relevant evidence, remaining budget
 if the work benefits from refinement:
     for at most 3 refinement levels:
         if another pass cannot be afforded: stop
@@ -53,7 +55,14 @@ if the work benefits from refinement:
         if evidence or authority is insufficient: resolve or expose the gap
         retain the best feasible plan, qualified evidence and remaining budget
         if further refinement has little value: stop
-execute toward the current outcome, or expose the trade-off/blocker
+check the entire resulting plan against the mission and all intended outcomes
+if material misalignment remains:
+    identify the discrepancy and why it arose
+    distinguish plan correction from a proposed mission/outcome change
+    resolve within existing authority and remaining bounds, or seek clarification
+    do not execute misaligned work as if it were aligned
+else:
+    execute toward the current outcome, or expose the trade-off/blocker
 ```
 
 A revised plan is not accepted merely because the model proposed it. The model may make several ordinary calls within a refinement level; the existing host maintains the total depth and resource boundary. If an operation cannot be completed safely or within remaining resources, return the limitation instead of substituting an unverified result. This control logic describes how to combine demonstrated mechanisms, not a claim of a newly deployed host.
@@ -66,9 +75,17 @@ The value of information is a familiar decision principle: a further inquiry is 
 
 Qualified convergence can bring a consequential pattern or overlooked assumption to attention. It is a reason to examine the original evidence or a promising correspondence, not proof of an explanation or a mandatory signal-processing step. Useful knowledge may have delayed or unexpected value, so do not equate immediate task relevance with all possible value. Conversely, having enough evidence and a feasible path to the outcome is a reason to act rather than fill the remaining recursion allowance. An unresolved material dependency, applicable lesson or meaningful contradiction can justify changing methods or spending more effort. An unavailable source or repeated result does not automatically justify another call.
 
+## The last check: mission and full outcomes
+
+The purpose of refinement is not to make a plan more elegant in isolation. It is to improve the way the mission is accomplished. At the end of the refinement cycle, examine the whole proposed path, not just the last change or the longest dependency path. Compare it with the original authoritative mission as updated only by an authorized decision, the complete intended outcomes and applicable acceptance criteria. Reconsider relevant settled positions against that purpose when new evidence warrants it; settled does not mean immune to challenge.
+
+If something is misaligned, identify what changed and why. The plan may be wrong; an unnecessary activity may have been introduced; an essential outcome may have been lost; a discovery may reveal a limitation or ambiguity in the mission itself. Correct the plan within the available authority and budget, or ask the mission owner whether the mission or outcomes should change. Preserve the existing decision until a change is authorized; do not reinterpret the mission merely to justify a preferred method. If correction is possible within the remaining refinement bound, recheck the resulting plan before execution. If not, expose the unresolved discrepancy and its implications. The depth ceiling is not permission to execute a known misaligned plan, nor does a mismatch automatically reset that ceiling.
+
+A concise final question is sufficient for straightforward work: **How does this plan accomplish the mission and its full intended outcomes?** A consequential departure merits examination and, where needed, a human decision. This planning check complements rather than replaces required independent mission assurance and verification of the actual delivered outcome.
+
 ## Agile change and the remaining critical path
 
-A change to the task or requested order can invalidate the assumptions of the previous plan. Apply a small bounded reconsideration to the affected work, including the knowledge relevant to the changed plan. Retain completed results that still apply, account for consumed resources, and reconstruct the remaining path toward the **current outcome**. Do not restart unaffected work or attempt to recover already consumed tokens.
+A change to the task or requested order can invalidate the assumptions of the previous plan. Apply a small bounded reconsideration to the affected work, including the knowledge relevant to the changed plan. Retain completed results that still apply, account for consumed resources, and reconstruct the remaining path toward the **current outcome**. Before executing the revised plan, check its entire remaining sequence, together with applicable completed work, against the mission and full authorized outcomes. Do not restart unaffected work or attempt to recover already consumed tokens.
 
 For example, with a 100-point capacity, 20 already consumed and a new 20-point request, 60 remain for other work. The available work may need to be reduced, re-ordered or accomplished differently; if the intended minimum outcome cannot fit, explain the trade-off to the human. Story points illustrate finite capacity, not a conversion to model tokens. Actual token counts, latency, costs and acceptance results are distinct measures. The critical path concerns the longest dependency path through the remaining work under estimated durations; total resource expenditure includes work outside that path. Knowledge can change the activities and dependencies themselves, not just their order. There is no required heavy/light inference profile. Optimize the remaining work for the changed outcome, not the old plan.
 
