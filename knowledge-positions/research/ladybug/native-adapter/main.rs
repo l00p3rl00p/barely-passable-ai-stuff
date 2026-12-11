@@ -122,11 +122,11 @@ fn tree_query(path: &Path, bytes: &[u8], pattern: &str, limit: usize) -> Result<
             {
                 let mut matches = cursor.matches(&query, tree.root_node(), bytes);
                 while let Some(m) = matches.next() {
-                    if rows.len() >= limit || count + m.captures.len() > 200 {
+                    if rows.len() >= limit || count + m.captures().len() > 200 {
                         truncated = true; break;
                     }
-                    count += m.captures.len();
-                    let captures: Vec<_> = m.captures.iter().map(|c| json!({
+                    count += m.captures().len();
+                    let captures: Vec<_> = m.captures().iter().map(|c| json!({
                         "capture":query.capture_names()[c.index as usize],
                         "kind":c.node.kind(),"node_index":preorder(c.node),
                         "byte_span":[c.node.start_byte(),c.node.end_byte()]
