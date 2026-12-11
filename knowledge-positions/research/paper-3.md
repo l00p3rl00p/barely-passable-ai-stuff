@@ -1,7 +1,7 @@
 ---
 type: MarkdownDocument
 title: "Just-in-Time Knowledge III: The Token Economics of Agentic Orchestration"
-tags: [jitk, paper-3, agentic-orchestration, token-economics, token-cost, workflow-control, deterministic-execution, value-enablement]
+tags: [jitk, paper-3, agentic-orchestration, token-economics, token-cost, empirical-effectiveness, outcome-quality, workflow-control, deterministic-execution, value-enablement]
 ---
 
 # Just-in-Time Knowledge III: The Token Economics of Agentic Orchestration
@@ -12,7 +12,7 @@ Companion to [Paper I — Beyond the Context Window](paper.md) and [Paper II —
 
 ## Abstract
 
-Agentic orchestration allocates intelligence, not merely work. The arrangement of model calls, dependency edges, state transitions, feedback loops and communication determines how often intelligence must read, reason, generate, verify and recover. This manuscript proposes a token-cost classification for the orchestration patterns collected in prior working research, distinguishing the topology of work from the cost of its realization. The hypothesis is that selective reuse of verified knowledge, deterministic control flow, bounded context transfer and evidence-driven escalation can reduce redundant model expenditure without sacrificing mission attainment. We present an initial qualitative catalogue, an analytical cost model and a falsifiable experimental design. The catalogue is a reasoned hypothesis, not a measured benchmark; external studies provide supporting evidence, not validation of these individual classifications.
+Agentic orchestration allocates intelligence, not merely work. The arrangement of model calls, dependency edges, state transitions, feedback loops and communication determines how often intelligence must read, reason, generate, verify and recover. This manuscript proposes a token-cost classification for the orchestration patterns collected in prior working research, distinguishing the topology of work from the cost of its realization. The hypothesis is that selective reuse of verified knowledge, deterministic control flow, bounded context transfer and evidence-driven escalation can reduce redundant model expenditure without sacrificing mission attainment. We present an initial qualitative catalogue, an analytical cost model, separately coded empirical effectiveness evidence, and a falsifiable experimental design. The catalogue is a reasoned hypothesis, not a measured benchmark; external studies provide supporting evidence, not validation of these individual classifications.
 
 ## 1. Research question
 
@@ -48,61 +48,63 @@ A two-stage cascade with early-stage cost T1, escalation probability p and incre
 
 For a population of runs, use tokens per accepted outcome = sum(all run tokens) / count(accepted outcomes), undefined when none accepted. Include retries, failures, cancelled model work already consumed, and orchestration calls. Report success, quality and latency distributions independently. Never use this ratio to hide severe defects or unacceptable risk.
 
-## 4. Initial flow-level token-cost tags
+## 4. Flow, token expenditure and empirical effectiveness
 
-These are qualitative, mechanism-based priors on incremental model expenditure relative to a competent direct realization of comparable work using the same model/harness, not absolute token thresholds or measured ratios. **L (low):** few additional model calls or deterministic control. **M (moderate):** bounded extra model work or context transfer. **H (high):** multiple complete attempts, substantial context duplication or iterative coordination. **VH (very high):** potentially expanding, dense or open-ended repeated reasoning. Ranges express genuine realization sensitivity. A deterministic implementation of a control step may add zero inference tokens regardless of overall task size. Every row has status HYPOTHESIS until measured for a specified workload and configuration. These tags guide investigation, not a hard selection rule or budget cap.
+These are qualitative, mechanism-based priors on incremental model expenditure relative to a competent direct realization of comparable work using the same model/harness, not absolute token thresholds or measured ratios. **L (low):** few additional model calls or deterministic control. **M (moderate):** bounded extra model work or context transfer. **H (high):** multiple complete attempts, substantial context duplication or iterative coordination. **VH (very high):** potentially expanding, dense or open-ended repeated reasoning. Ranges express genuine realization sensitivity. A deterministic implementation of a control step may add zero inference tokens regardless of overall task size. Every token-cost row has status HYPOTHESIS until measured for a specified workload and configuration. These tags guide investigation, not a hard selection rule or budget cap.
 
-| Flow ID | Pattern / capability | Token-cost tag | Main sensitivity | Rationale and condition |
-| --- | --- | --- | --- | --- |
-| F01 | Sequential chaining / pipeline | L–M | stages | Repeated handoffs; cheap when each step is distinct and context is compact. |
-| F02 | Routing / triage | L | router | One selected branch; deterministic routing can add no LM calls. |
-| F03 | Parallel fan-out / fan-in | M–H | width | All branches run; wall-clock speed is not token savings. |
-| F04 | Evaluator–optimizer / critic loop | H | rounds | Generator plus critique and revision; stop on acceptance. |
-| F05 | Skill loading | L | context | Capability, not a flow; inject only relevant skill text; deterministic dispatch adds no LM calls. |
-| F06 | Peer-to-peer handoff / handoff chain | M | handoffs | Repeated context transfer; scope packets to recipient. |
-| F07 | Blackboard / shared workspace | L–H | reads | Deterministic updates cheap; polling and rereading shared state expensive. |
-| F08 | Event-driven / pub-sub | L | events | No model work while idle if event-driven; filter irrelevant events. |
-| F09 | Swarm / emergent | VH | width, rounds, edges | Unbounded peer interactions and repeated exploration amplify cost. |
-| F10 | Group chat / debate | VH | width, rounds, transcript | Repeated shared transcript and synthesis; use when distinct judgments matter. |
-| F11 | Orchestrator–workers / supervisor | M–H | workers, replans | Root planning, dispatch, handoff, synthesis; preserve leaf scope. |
-| F12 | Ledger-driven | L | state reads | Deterministic state tracking is cheap; repeated LLM status interpretation is not. |
-| F13 | Hierarchical manager–worker | H–VH | depth, width | Repeated decomposition and aggregation at every level. |
-| F14 | Dual loop / actor–critic | H–VH | rounds | Two iterative roles; online learning can add further cost. |
-| F15 | Human-in-the-loop | L | escalations | Human wait is not LM tokens; avoid continuous reasoning during approval. |
-| F16 | Retrieval-augmented flow / RAG-net | L–M | context, retrieval rounds | Selective evidence reduces replay; iterative broad retrieval can inflate prompts. |
-| F17 | Reinforcement swarm | VH | episodes, width, rounds | Separate offline training/search cost from deployed inference cost. |
-| F18 | Memory-centric agent mesh | H | edges, context | Shared state may save replay; dense communication and broad reads cost tokens. |
-| F19 | Recursive decomposition | VH | depth, branching | Can grow geometrically; deterministic dependency batching limits duplication. |
-| F20 | Self-correcting / Reflexion | M–H | rounds | Repeated generation and review, sometimes full-history replay. |
-| F21 | Race / first valid completion | M–H | width, cancellation | Launch alternatives; cancellation saves only unfinished work. |
-| F22 | Quorum / partial join | M–H | width, quorum | Partial joins save cost only if residual work is avoided or cancelled. |
-| F23 | Deferred choice | L | events | Wait for real discriminating evidence rather than evaluate all branches. |
-| F24 | Interleaved execution | L | coordination | Mutual non-overlap is schedulable without LM deliberation. |
-| F25 | Milestone-activated flow | L | events | Deterministic state predicates activate only applicable work. |
-| F26 | Mutually exclusive subflows | L | locks | Serialize conflicting work with deterministic constraints; no model lock manager needed. |
-| F27 | Dynamic fan-out | M–H | discovered width | Create work only as needed; can expand rapidly without duplicate checks. |
-| F28 | Acceptance-driven cascade | L–M | escalation probability | Early acceptance avoids expensive branches; worst case runs entire cascade. |
-| F29 | Speculative execution | M–H | misprediction | May reduce latency, but discarded speculative work consumes tokens. |
-| F30 | Dependency-ready execution | L–M | planning | Deterministic ready queue; avoid phase barriers and repeated plans. |
-| F31 | Progressive agent elimination | M | pruning cost, residual width | Reduce later participants; pruning itself has cost; compare to fixed team. |
-| F32 | Runtime graph rewriting | M–H | replans | Local graph edits can avoid restarting; frequent LM replans can dominate. |
-| F33 | Graph-memory-directed flow | L–M | retrieval, adaptation | Reuse successful routing structure; validate current applicability. |
-| F34 | Stigmergic flow | L–H | events, reads | Artifact changes can trigger targeted action; polling all artifacts can be costly. |
-| F35 | Single-agent direct | L | base work | Comparison baseline; not inherently cheap if the task itself is large. |
-| F36 | ReAct | M–H | tool rounds, transcript | Repeated reason-act-observe calls and tool-output replay. |
-| F37 | Autonomous goal loop | H–VH | rounds, stopping | Open-ended actions, repeated deliberation and uncertain termination. |
-| F38 | Tree search / branch-and-evaluate | VH | depth, branching | Candidate expansion and evaluation grow rapidly; prune on evidence. |
-| F39 | Map-reduce | M–H | width, reducer context | Distinct partitions plus aggregation; deterministic map/reduce can be cheap. |
-| F40 | Voting / self-consistency / independent ensemble | H | samples | Multiple complete attempts; deterministic voting avoids a judge call. |
-| F41 | Peer mesh | H–VH | edges, rounds | Potentially all-to-all message traffic; restrict edges to actual dependencies. |
-| F42 | Auction / market allocation | M–H | bidders, rounds | Bids and allocation incur LM calls if not algorithmic. |
-| F43 | Generated / learned topology | H | search, replans | Separate expensive design/optimization from amortized execution. |
-| F44 | Mixture-of-agents | H–VH | models, layers | Multiple full proposals and aggregation layers; not MoE internal routing. |
-| F45 | DAG / state graph | L–M | scheduler, nodes | Graph is a representation; deterministic scheduling does not require model calls. |
-| F46 | Planner–executor | M | planning, replans | Bounded plan then execute; avoid replanning after every successful action. |
-| F47 | Tool use | L–H | tool output, rounds | Capability, not a flow; deterministic batches may require only one inference. |
-| F48 | Parallel agentic RAG | M–H | retrieval width, synthesis | Parallel search may save elapsed time; duplicated evidence and merges raise tokens. |
-| F49 | Critique/re-query agentic RAG | M–H | retrieval rounds | Repeated retrieval and evaluation; stop when evidence sufficient. |
+The third dimension is independently evidence-coded: FAVORABLE / BOUNDED means favorable measured outcome or maintained quality for a specific realization and comparator; UNFAVORABLE / BOUNDED means lower or no improved quality in a tested realization despite higher cost, not global inferiority; MIXED means outcomes vary by task, implementation or comparator (some evidence is adjacent rather than isolated, as stated); UNESTABLISHED means no sufficiently matched outcome study extracted in this review, not evidence of ineffectiveness. Numeric accuracy, success, F1 and Brier metrics are not interchangeable. Favorable tags do not imply significance unless explicitly supported. For adjacent evidence, the exact named variant is not independently validated.
+
+| Flow ID | Pattern / capability | Token-cost tag | Main sensitivity | Rationale and condition | Empirical effectiveness tag | Evidence and scope |
+| --- | --- | --- | --- | --- | --- | --- |
+| F01 | Sequential chaining / pipeline | L–M | stages | Repeated handoffs; cheap when each step is distinct and context is compact. | MIXED | [9] forecasting: best observed Brier 0.153, no significant pairwise differences; [10] financial extraction: lowest F1 among four tested flows. |
+| F02 | Routing / triage | L | router | One selected branch; deterministic routing can add no LM calls. | MIXED | [4] learned model selection supports conditional routing; [8] triage swarm outcomes depend on blueprint and task. Neither isolates generic routing. |
+| F03 | Parallel fan-out / fan-in | M–H | width | All branches run; wall-clock speed is not token savings. | MIXED | [2] independent agents vary sharply with decomposability; [10] parallel extraction improves on sequential; [9] independent ensemble is observed cost–quality frontier. |
+| F04 | Evaluator–optimizer / critic loop | H | rounds | Generator plus critique and revision; stop on acceptance. | FAVORABLE / BOUNDED | [10] reflexive extraction has highest F1; [11] isolated revision beats or matches unguided debate. Neither establishes superiority of every critic loop. |
+| F05 | Skill loading | L | context | Capability, not a flow; inject only relevant skill text; deterministic dispatch adds no LM calls. | MIXED | [8] high-quality skills 73.1%, degraded skills 59.8%, baseline 67.4% macro success; this is skill quality plus execution, not loading alone. |
+| F06 | Peer-to-peer handoff / handoff chain | M | handoffs | Repeated context transfer; scope packets to recipient. | MIXED | [8] triage swarm/handoff results depend on blueprint; [2] decentralized coordination task-dependent. Handoff mechanism not isolated. |
+| F07 | Blackboard / shared workspace | L–H | reads | Deterministic updates cheap; polling and rereading shared state expensive. | UNESTABLISHED | No isolated comparative blackboard result verified in this review. |
+| F08 | Event-driven / pub-sub | L | events | No model work while idle if event-driven; filter irrelevant events. | UNESTABLISHED | Formal event semantics [1], no isolated agentic effectiveness comparison verified. |
+| F09 | Swarm / emergent | VH | width, rounds, edges | Unbounded peer interactions and repeated exploration amplify cost. | MIXED | [8] triage swarm ranges 65.4–70.5% versus 67.4% baseline; narrower than unrestricted emergent swarm. |
+| F10 | Group chat / debate | VH | width, rounds, transcript | Repeated shared transcript and synthesis; use when distinct judgments matter. | UNFAVORABLE / BOUNDED | [11] unguided homogeneous debate matched or fell below isolated revision at 2.1–3.4× tokens; [9] peer debate observed dominated. Does not cover structured adversarial review. |
+| F11 | Orchestrator–workers / supervisor | M–H | workers, replans | Root planning, dispatch, handoff, synthesis; preserve leaf scope. | MIXED | [8] orchestrator-v1 58.2%, v2 75.6%, baseline 67.4%; [2] centralized positive on decomposable finance, negative on sequential planning; [9] observed dominated; [12] compact rover tasks no reliable aggregate improvement. |
+| F12 | Ledger-driven | L | state reads | Deterministic state tracking is cheap; repeated LLM status interpretation is not. | UNESTABLISHED | No controlled isolation of deterministic ledger effect on accepted outcomes. |
+| F13 | Hierarchical manager–worker | H–VH | depth, width | Repeated decomposition and aggregation at every level. | MIXED | [10] hierarchical extraction exceeds sequential and parallel but trails reflexive; [2] centralized topology task-sensitive (not a multi-level hierarchy test). |
+| F14 | Dual loop / actor–critic | H–VH | rounds | Two iterative roles; online learning can add further cost. | UNESTABLISHED | No isolated actor–critic workflow outcome comparison verified. |
+| F15 | Human-in-the-loop | L | escalations | Human wait is not LM tokens; avoid continuous reasoning during approval. | UNESTABLISHED | No comparable isolated human-gate outcome study verified; safety and human judgment not reducible to benchmark accuracy. |
+| F16 | Retrieval-augmented flow / RAG-net | L–M | context, retrieval rounds | Selective evidence reduces replay; iterative broad retrieval can inflate prompts. | UNESTABLISHED | Retrieval is a capability; no matched direct-versus-RAG flow effectiveness study verified for this classification. |
+| F17 | Reinforcement swarm | VH | episodes, width, rounds | Separate offline training/search cost from deployed inference cost. | UNESTABLISHED | No isolated reinforcement-swarm comparison verified; training and inference separate. |
+| F18 | Memory-centric agent mesh | H | edges, context | Shared state may save replay; dense communication and broad reads cost tokens. | UNESTABLISHED | Shared long-term memory plus mesh not isolated in verified studies. |
+| F19 | Recursive decomposition | VH | depth, branching | Can grow geometrically; deterministic dependency batching limits duplication. | UNESTABLISHED | No controlled recursive-decomposition comparison verified; do not infer poor quality from branching cost. |
+| F20 | Self-correcting / Reflexion | M–H | rounds | Repeated generation and review, sometimes full-history replay. | FAVORABLE / BOUNDED | [10] reflexive extraction leads F1; [11] isolated self-revision improves over zero-shot in tested models. |
+| F21 | Race / first valid completion | M–H | width, cancellation | Launch alternatives; cancellation saves only unfinished work. | UNESTABLISHED | [1] establishes control semantics, not LLM outcome effect. |
+| F22 | Quorum / partial join | M–H | width, quorum | Partial joins save cost only if residual work is avoided or cancelled. | UNESTABLISHED | [1] partial join formalism; no isolated comparative LLM outcome result verified. |
+| F23 | Deferred choice | L | events | Wait for real discriminating evidence rather than evaluate all branches. | UNESTABLISHED | [1] deferred-choice semantics; effectiveness depends on discriminating event. |
+| F24 | Interleaved execution | L | coordination | Mutual non-overlap is schedulable without LM deliberation. | UNESTABLISHED | [1] interleaving formalism, no isolated comparative LLM effectiveness. |
+| F25 | Milestone-activated flow | L | events | Deterministic state predicates activate only applicable work. | UNESTABLISHED | [1] milestone formalism, no isolated comparative LLM effectiveness. |
+| F26 | Mutually exclusive subflows | L | locks | Serialize conflicting work with deterministic constraints; no model lock manager needed. | UNESTABLISHED | [1] mutual exclusion formalism; correctness invariant distinct from task-success benchmark. |
+| F27 | Dynamic fan-out | M–H | discovered width | Create work only as needed; can expand rapidly without duplicate checks. | UNESTABLISHED | [1] dynamic instance semantics; no matched LLM dynamic-fan-out outcome result verified. |
+| F28 | Acceptance-driven cascade | L–M | escalation probability | Early acceptance avoids expensive branches; worst case runs entire cascade. | FAVORABLE / BOUNDED | [4] learned model cascades preserve or improve evaluated accuracy at lower monetary cost; deterministic-first agentic adaptation not tested. |
+| F29 | Speculative execution | M–H | misprediction | May reduce latency, but discarded speculative work consumes tokens. | UNESTABLISHED | Speculation sources in supplementary research; no verified task-quality comparison extracted for this review. |
+| F30 | Dependency-ready execution | L–M | planning | Deterministic ready queue; avoid phase barriers and repeated plans. | FAVORABLE / BOUNDED | [5] LLMCompiler maintains or improves accuracy on evaluated function-calling workloads while reducing latency/cost; not all dependency graphs. |
+| F31 | Progressive agent elimination | M | pruning cost, residual width | Reduce later participants; pruning itself has cost; compare to fixed team. | FAVORABLE / BOUNDED | [3] AgentDropout reports average task-score improvement of 1.14 with fewer prompt/completion tokens; no universal pruning guarantee. |
+| F32 | Runtime graph rewriting | M–H | replans | Local graph edits can avoid restarting; frequent LM replans can dominate. | UNESTABLISHED | Runtime graph rewriting identified in supplementary research; outcome comparison not verified here. |
+| F33 | Graph-memory-directed flow | L–M | retrieval, adaptation | Reuse successful routing structure; validate current applicability. | UNESTABLISHED | Graph-memory-directed flow identified in supplementary research; matched outcome result not verified here. |
+| F34 | Stigmergic flow | L–H | events, reads | Artifact changes can trigger targeted action; polling all artifacts can be costly. | UNESTABLISHED | Stigmergic coordination identified in supplementary research; no matched outcome result verified here. |
+| F35 | Single-agent direct | L | base work | Comparison baseline; not inherently cheap if the task itself is large. | MIXED | [2,8,12] strong baseline for coupled/sequential tasks; loses to some coordinated configurations on decomposable tasks. Not a universal ranking. |
+| F36 | ReAct | M–H | tool rounds, transcript | Repeated reason-act-observe calls and tool-output replay. | MIXED | [5] compiler improves over sequential ReAct function calling; [13] ReAct depends on agent architecture and model; no universal ReAct ranking. |
+| F37 | Autonomous goal loop | H–VH | rounds, stopping | Open-ended actions, repeated deliberation and uncertain termination. | UNESTABLISHED | No isolated autonomous-goal-loop outcome comparison verified. |
+| F38 | Tree search / branch-and-evaluate | VH | depth, branching | Candidate expansion and evaluation grow rapidly; prune on evidence. | UNESTABLISHED | No verified tree-search task outcome comparison extracted in this review. |
+| F39 | Map-reduce | M–H | width, reducer context | Distinct partitions plus aggregation; deterministic map/reduce can be cheap. | UNESTABLISHED | Map/reduce partition and aggregation not isolated from generic parallelism in verified studies. |
+| F40 | Voting / self-consistency / independent ensemble | H | samples | Multiple complete attempts; deterministic voting avoids a judge call. | MIXED | [9] independent ensemble favorable observed frontier; [11] plurality can discard correct candidate in debate; independent ensemble and consensus not equivalent. |
+| F41 | Peer mesh | H–VH | edges, rounds | Potentially all-to-all message traffic; restrict edges to actual dependencies. | MIXED | [2] decentralized coordination varies by benchmark; full peer mesh not separately isolated. |
+| F42 | Auction / market allocation | M–H | bidders, rounds | Bids and allocation incur LM calls if not algorithmic. | UNESTABLISHED | No matched market/auction allocation outcome result verified. |
+| F43 | Generated / learned topology | H | search, replans | Separate expensive design/optimization from amortized execution. | FAVORABLE / BOUNDED | [6] AFlow reports 5.7% average improvement across six evaluated benchmarks; workflow-search cost and transfer require separate evaluation. |
+| F44 | Mixture-of-agents | H–VH | models, layers | Multiple full proposals and aggregation layers; not MoE internal routing. | UNESTABLISHED | No matched mixture-of-agents outcome evidence extracted in this review. |
+| F45 | DAG / state graph | L–M | scheduler, nodes | Graph is a representation; deterministic scheduling does not require model calls. | FAVORABLE / BOUNDED | [5] compiler supports dependency-aware scheduling for tool tasks; graph representation itself has no intrinsic accuracy effect. |
+| F46 | Planner–executor | M | planning, replans | Bounded plan then execute; avoid replanning after every successful action. | FAVORABLE / BOUNDED | [5] separates planning from execution and evaluates the realized compiler; generic planner–executor not independently isolated. |
+| F47 | Tool use | L–H | tool output, rounds | Capability, not a flow; deterministic batches may require only one inference. | UNESTABLISHED | Tool use is a capability; no universal flow-quality score; measure relevant tool access against a matched control. |
+| F48 | Parallel agentic RAG | M–H | retrieval width, synthesis | Parallel search may save elapsed time; duplicated evidence and merges raise tokens. | UNESTABLISHED | No matched parallel agentic RAG accuracy comparison extracted; do not transfer general parallel research as direct RAG evidence. |
+| F49 | Critique/re-query agentic RAG | M–H | retrieval rounds | Repeated retrieval and evaluation; stop when evidence sufficient. | UNESTABLISHED | No matched critique/re-query RAG accuracy comparison extracted. |
 
 High and very-high ranges merit investigation before routine deployment; they are not prohibitions. A bounded red team, for instance, may be worthwhile where independent error discovery has high value. A low-tag flow may still perform badly if it loads huge context or repeats expensive tool calls. Conversely a high-tag flow may become cheap through deterministic scheduling, narrow packets, or effective pruning.
 
@@ -116,7 +118,26 @@ High and very-high ranges merit investigation before routine deployment; they ar
 - Bai et al. [7], a 2026 preprint, report strong input-token dominance and substantial run-to-run variability in agentic coding. Token counts and task difficulty alone do not predict success reliably.
 - Nandi et al. [8], a November 2026 preprint, report coordinated architectures consuming 1.4–4.7 times baseline tokens on their enterprise SOP benchmark. Their deterministic simulated tool environment isolates some architectural effects but is not evidence of live production tool behavior.
 
-The formal patterns supply control semantics, not token measurements. The primary studies use different workloads, models, baselines, prices and outcome metrics. Their numbers must not be pooled into a universal rank. All 49 tags in Section 4 remain hypotheses; no local execution trace or empirical result is fabricated.
+The formal patterns supply control semantics, not token measurements. The primary studies use different workloads, models, baselines, prices and outcome metrics. Their numbers must not be pooled into a universal rank. All 49 token-cost tags in Section 4 remain hypotheses; empirical effectiveness tags separately reflect the scoped research findings or explicitly unestablished evidence. No local execution trace or empirical result is fabricated.
+
+
+### 5.1 Empirical effectiveness: comparative architecture studies (December 11, 2026)
+
+**[9] Forecasting.** Nechepurenko and Shuvalov (May 2026), controlled 100-market study, Claude Opus 4.6, same information regime. Table 2 / Section 6.4: sequential pipeline Brier 0.153 ($0.36), independent ensemble 0.159 ($0.10), orchestrator-specialist 0.162 ($0.31), peer-critique debate 0.170 ($0.23), consensus alignment 0.181 ($0.10). Lower Brier is better. Ensemble dominates the latter three on observed means; no pairwise Brier comparison reached uncorrected p<0.05 (94 common markets). This is directional cost–quality evidence, not significant effectiveness ranking. It is a strong candidate for the previously recalled negative orchestrator comparison; exact historical identification unconfirmed.
+
+**[8] Enterprise SOPs.** Table 3, 13 SOPs with simulated deterministic tools, fixed model/tasks/tools across architecture arms. Macro success / tokens per task / latency: single agent 67.4% / 24.9k / 24.0s; orchestration-v1 58.2% / 35.8k / 62.4s; orchestration-v2 75.6% / 117.3k / 73.5s; swarm-none 65.4% / 52.8k / 104.4s; swarm-descriptive 70.4% / 47.3k / 100.0s; swarm-full 70.5% / 67.2k / 138.6s; CSE-low 59.8% / 58.5k / 62.8s; CSE-high 73.1% / 74.0k / 66.1s. Only v2 significantly exceeds baseline in the paired random-effects analysis (OR 1.72, p=0.007); full swarm blueprint adds 42% tokens versus descriptive with no resolved success advantage. The two orchestrator variants show implementation quality can reverse observed direction. Macro TSR and task-weighted mean resources are different aggregation grains; do not calculate pooled tokens per accepted task from these alone.
+
+**[2] Task structure.** In arXiv v2 of the scaling study, standardized budget comparisons report centralized coordination +80.9% relative performance on decomposable Finance Agent and −50.4% on PlanCraft; all tested multi-agent variants lose 39–70% on PlanCraft. Independent-agent gains cannot be assumed from parallel execution. The paper is evidence of task/architecture interaction, not a universal architecture ordering.
+
+**[10] Financial document extraction.** March 2026 preprint, 10,000 documents, four architectures and five models. With Claude 3.5 Sonnet, field-level micro-F1: sequential 0.903, parallel 0.914, hierarchical 0.929, reflexive 0.943. Strict document accuracy respectively 0.648, 0.672, 0.718, 0.758. These are task- and implementation-specific results, not generic effectiveness scores.
+
+**[11] Debate versus isolated revision.** April 2026 study, homogeneous 7–8B model teams, GSM-Hard and MMLU-Hard. Peer debate uses 2.1–3.4× tokens with comparable or lower accuracy than isolated correction; for Ministral-3-8B on GSM-Hard, 20.7% versus 48.3%. Not a test of heterogeneous expert debate or independent adversarial validation.
+
+**[12] Compact decision support.** Simulated Mars rover scenarios: GPT-5.5 single 97.4% decision accuracy versus multi-agent 93.4%, 548 vs 3,160 tokens. Scenario-level corrected accuracy difference not significant (p=0.238); token overhead significant. This cautions against forced decomposition when relevant context is already compact.
+
+**[14] Counterexample, vendor evidence.** Anthropic reports a 90.2% improvement for its multi-agent research design on an internal research evaluation; lead Opus 4 and Sonnet 4 subagents versus single Opus 4. This is not a matched-model causal comparison or independent benchmark. Preserve it as evidence that central orchestration can be useful for broad research, not as a general effectiveness rank.
+
+Research design implication: record each effectiveness observation as (flow realization, task family, model/harness, comparator, outcome metric, observed result, uncertainty, evidence). Assess task-conditioned effectiveness first, then cost and Pareto position. Do not pool scores from different benchmarks or assign fabricated grades to untested flows. A selection policy must be evaluated separately from a fixed orchestrator topology: selecting the flow is not the same activity as supervising every worker. The prior classification should guide investigation, not predetermine it.
 
 ## 6. JITK and proportionate intellectual work
 
@@ -147,3 +168,10 @@ The unit of optimization is useful, accepted work, not the number of agents or t
 6. Zhang, J., et al. (2025). [AFlow: Automating Agentic Workflow Generation](https://proceedings.iclr.cc/paper_files/paper/2025/hash/5492ecbce4439401798dcd2c90be94cd-Abstract-Conference.html). ICLR.
 7. Bai, L., et al. (2026). [How Do AI Agents Spend Your Money? Analyzing and Predicting Token Consumption in Agentic Coding Tasks](https://arxiv.org/abs/2604.22750). Preprint.
 8. Nandi, S., et al. (2026). [Agent Architecture Cost-Success Trade-offs: A Controlled Evaluation across Enterprise-Style SOPs](https://arxiv.org/abs/2611.12953). Preprint.
+
+9. Nechepurenko, M., & Shuvalov, P. (2026). [Coordination as an Architectural Layer for LLM-Based Multi-Agent Systems: An Information-Controlled Empirical Study on Prediction Markets](https://arxiv.org/abs/2605.03310). Preprint, Table 2 and Section 6.4.
+10. Kulkarni, S., & Kulkarni, Y. (2026). [Benchmarking Multi-Agent LLM Architectures for Financial Document Processing](https://arxiv.org/abs/2603.22651). Preprint, Table III.
+11. Bertalanič, B., & Fortuna, C. (2026). [The Cost of Consensus: Isolated Self-Correction Prevails Over Unguided Homogeneous Multi-Agent Debate](https://arxiv.org/abs/2605.00914). Sections 4.1 and 4.3.
+12. [OpenAI single-agent LLM architecture reduces computational overhead relative to multi-agent orchestration in a simulated Mars rover decision-support benchmark](https://doi.org/10.3389/frobt.2026.1877762). Frontiers in Robotics and AI, 2026, Sections 4–5.
+13. [Multi-agent tool-calling and routing evaluation](https://aclanthology.org/2026.aacl-long.44/). AACL 2026, multi-agent failures discussion. Contextual evidence only.
+14. Anthropic (2025). [How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system). Vendor-reported internal evaluation; separate evidence class.
