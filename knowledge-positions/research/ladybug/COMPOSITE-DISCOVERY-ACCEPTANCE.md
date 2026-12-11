@@ -49,3 +49,19 @@ The owner correctly rejected the unexplained fixed 512-row limit. Removed it and
 Corrected Tree-sitter 0.27 API and actual four native suites passed on revision 761c403281a0dbf798b0db8db55475d9597e5fdd, run 48811660418. Subsequent memory-policy changes require a new test; do not claim latest branch has passed based on this earlier revision.
 
 Remote execution: Q native connection succeeds, so host connectivity exists. Existing owner-private cdg-mac-execution plugin is not installed in the current ChatGPT account per permissions inspection, and its published capability is read-only status. The previous native transport acceptance established Mac-side status and denials, not phone-approved execution. The user's requested outcome is authorized bounded execution (including ordinary install/update), not a read-only service. Existing independent gateway, owner approval, deny rules and revocation must be preserved; do not bypass approval through the knowledge MCP or substitute another execution route. Current session has no callable authorized Mac execution operation; production install remains blocked until the existing approved route is available.
+
+### December 11 follow-up — green candidate and shared-buffer reproduction
+
+Actual native regression run [48814137563](https://github.com/l00p3rl00p/quatrus-scratchpad/actions/runs/48814137563) completed successfully for revision d44dc5494a7440e461db8ebe4557122a79433d2b: all five invoked suites passed, including the individual Tree-sitter query and per-owner buffer policy preservation. The managed service tests validate generated Darwin/Linux definitions with simulated service-manager calls; this is not a production Mac installation receipt.
+
+New read-only concurrency experiment on the same actual copied November 30 database, same full wide projection sorted by lexical, separate connections sharing one Ladybug 0.23.1 Database, synchronized READ ONLY transactions. Each successful query materialized all 196,819 records and committed. No source or database was sent outside the local test runtime.
+
+| Pool MiB | Concurrent queries | Completed | Peak process RSS MiB | Query elapsed seconds |
+|---:|---:|---:|---:|---|
+| 256 | 1 | 1/1 | 575.9 | 1.257 |
+| 256 | 2 | 1/2 | 581.0 | 1.336 success, 0.626 native buffer exhaustion |
+| 512 | 2 | 2/2 | 972.6 | 2.044–2.093 |
+| 1024 | 2 | 2/2 | 958.0 | 1.482–1.545 |
+| 1024 | 4 | 4/4 | 1523.8 | 3.392–3.516 |
+
+This reproduces the exact error through contention between individually valid requests, and verifies that the buffer-pool size is not the total process-memory cap. It does not establish the live 1024 MiB/default owner as undersized, a leak, or a requirement for a specific production pool or concurrency setting. Next diagnostic: establish actual production owner pool, active workload and native statement fingerprint; compare isolated versus overlapping execution before choosing a measured resource policy or query correction. The existing owner installation path remains authoritative; use Upgrade/KEEP and refresh the existing client's native catalog. No new execution channel, permissions expansion or automatic mutation replay.
