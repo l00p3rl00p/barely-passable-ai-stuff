@@ -1397,13 +1397,11 @@ class Kit:
             return hits
         if method not in ('lexical','exact','location'): raise ValueError('unsupported_method')
         if method=='exact':
-            if not verify:
-                # Use the same exact predicate and ordering, scoped and bounded
-                # in the native query. Unpacking full reference records here
-                # would acquire originals even before currency verification.
-                rows=self.q(self.EXACT_MATCH+filters+" RETURN n.id"+self.EXACT_ORDER+" LIMIT $l",q=query,l=limit,**params)
-                return [{'id':i,'method':method,'currency':'unverified'} for i, in rows]
-            return [{'id':r['id'],'method':method,'currency':self.resolve(r['id'])['status']} for r in [r for r in self.exact_matches(query) if r['source']['key'].startswith(source_prefix) and (kind is None or r['kind']==kind)][:limit]]
+            # Native scope, exact predicate, ordering and requested page size.
+            # Resolve only selected positions when original verification is requested.
+            # No full-record reconstruction is needed to select exact identities.
+            rows=self.q(self.EXACT_MATCH+filters+" RETURN n.id"+self.EXACT_ORDER+" LIMIT $l",q=query,l=limit,**params)
+            return [{'id':i,'method':method,'currency':self.resolve(i)['status'] if verify else 'unverified'} for i, in rows]
         rows=self.q(('MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId'+LEXICAL_WITH if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+('n.sourceKey=$q' if method=='location' else LEXICAL)+filters+" RETURN n.id ORDER BY CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l",q=query,l=limit,**params)
         return [{'id':i,'method':method,'currency':self.resolve(i)['status'] if verify else 'unverified'} for i, in rows]
     EXACT_MATCH="MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.sourceText,n.startChar+1,n.endChar-n.startChar)=$q))"
@@ -1430,7 +1428,7 @@ class Kit:
         return {'expected_sources':len(expected),'admitted_sources':len(common),'missing_sources':len(expected.keys()-admitted.keys()),'absent_sources':len(admitted.keys()-expected.keys()),'stale_sources':stale,'unavailable_sources':unavailable,'remote_freshness_unverified':remote_unverified,'count_mismatch_sources':sum(active_counts.get(k,0)!=admitted[k][1] for k in common)}
     def count_matches(self,query,method):
         if method=='exact':
-            return len(self.exact_matches(query))
+            return self.q(self.EXACT_MATCH+" RETURN count(DISTINCT n.id)",q=query)[0][0]
         if method=='vector':
             v=vector(query)
             if v is None: return 0
