@@ -71,6 +71,14 @@ Maintained finding aid for sources cited in the three manuscripts. The original 
 
 10. Silverberg, Jesse L.; Bierbaum, Matthew; Sethna, James P.; Cohen, Itai. (2013). [Collective Motion of Humans in Mosh and Circle Pits at Heavy Metal Concerts](https://doi.org/10.1103/PhysRevLett.110.228701). *Physical Review Letters* 110, 228701. [Author manuscript](https://arxiv.org/abs/1302.1886). Cross-domain collective-motion example; publisher citation verified. Original PDF not yet added to the private archive.
 
+### Paper III — organizational research precedents
+
+16. Woodward, J. (1965). [Industrial Organization: Theory and Practice](https://search.worldcat.org/title/Industrial-organization-%3A-theory-and-practice/oclc/271197). Oxford University Press. Bibliographic record.
+17. Lawrence, P. R., & Lorsch, J. W. (1967). [Differentiation and Integration in Complex Organizations](https://doi.org/10.2307/2391211). *Administrative Science Quarterly*, 12(1), 1–47.
+18. Hackman, J. R. (2002). [Leading Teams: Setting the Stage for Great Performances](https://store.hbr.org/product/leading-teams-setting-the-stage-for-great-performances/3332). Harvard Business Review Press.
+
+Bibliographic and publisher records checked December 11, 2026. These references establish relevant prior research, not empirical validation of agentic orchestration. Original full texts have not yet been archived.
+
 ## Version register — verified at official arXiv on 2026-12-11
 
 The versions below identify current available preprint editions, not necessarily the edition originally used by the manuscript. Preserve cited editions where established; never silently transfer results from one edition to another. Version-qualified scholarly URLs specify provenance, not software dependency pins.
