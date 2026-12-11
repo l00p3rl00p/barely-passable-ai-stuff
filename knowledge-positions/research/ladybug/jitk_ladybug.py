@@ -51,7 +51,6 @@ def failure_category(error):
 SPACE="ladybug-lexical-sha256-512-v1"
 # Largest group of records one audit step loads (a single bigger source still loads whole).
 AUDIT_BATCH_ROWS=20000
-AUDIT_PROJECTION_ROWS=512
 # Extractor output kinds (shared payload.rs kind()) whose positions are over source text bytes.
 TEXT_OUTPUT_KINDS={'tree_sitter','markdown','text','rendered_dom'}
 def vector(text):
@@ -1661,20 +1660,8 @@ class Kit:
             if len(named)<len(keys): parts.append(var+'.sourceKey IS NULL')
             return '('+' OR '.join(parts)+')'
         params={'keys':named} if named else {}
-        # A single source can exceed AUDIT_BATCH_ROWS. Keep its shared
-        # observation cache and audit semantics, but bound the wide native
-        # materialization (including three vector arrays) by canonical IDs.
-        identities=self.q('MATCH (n:JItem) WHERE n.active=true AND '+within('n')+' RETURN n.id,n.sourceKey',**params)
-        identities.sort(key=lambda row:(row[1] is None,row[1] or '',row[0]))
-        def wide_rows():
-            for start in range(0,len(identities),AUDIT_PROJECTION_ROWS):
-                ids=[row[0] for row in identities[start:start+AUDIT_PROJECTION_ROWS]]
-                with failure_phase('audit_record_projection'):
-                    page=self.q('MATCH (n:JItem) WHERE n.active=true AND n.id IN $ids RETURN '+SELECT+',n.vec,n.candidateInput,n.ngramVec,n.semanticVec,n.semanticSpace,n.deterministicAssessment',ids=ids)
-                if len(page)!=len(ids) or {row[0] for row in page}!=set(ids): raise RuntimeError('audit snapshot changed during record projection')
-                page.sort(key=lambda row:(row[1] is None,row[1] or '',row[0]))
-                yield from page
-        rows=wide_rows()
+        rows=self.q('MATCH (n:JItem) WHERE n.active=true AND '+within('n')+' RETURN '+SELECT+',n.vec,n.candidateInput,n.ngramVec,n.semanticVec,n.semanticSpace,n.deterministicAssessment',**params)
+        rows.sort(key=lambda row:(row[1] is None,row[1] or ''))
         records={}; vectors={}; profiles={}; problems=[]; source_keys={}
         cache={}; failed={}; native_ref=NAMES.index('nativeId')
         for row in rows:
