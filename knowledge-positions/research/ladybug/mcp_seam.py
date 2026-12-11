@@ -1395,8 +1395,8 @@ class Seam:
             receipt={'emitted':sum(r['status']=='admitted' for r in rows),'admitted':admitted,'sources_completed':len(rows)-len(failures),'failures':failures,'sources':rows,'changed':sum(r['status']=='admitted' for r in rows),'unchanged':sum(r['status']=='unchanged' for r in rows),'removed':len(before.keys()-after.keys()),'completion':not failures and not unresolved and not prune.get('prune_blocked_sources'),'relinked_findings':sorted(set(relinked)),'unresolved_findings':sorted(set(unresolved)),**prune}
             return ('partial' if failures or unresolved or prune.get('prune_blocked_sources') else no if not admitted and not receipt['removed'] and not relinked and not prune.get('pruned_records') and not prune.get('pruned_observations') else done),{'receipt':receipt}
         if op=='get':
-            record=self.get(a['id']); resolved=k.resolve(a['id'])
-            return done,{'record':record,'source_status':resolved['status'],'active':self.active(a['id']),**({'access':resolved['access']} if 'access' in resolved else {})}
+            record,limitations=k.recorded_get(a['id'])
+            return ('partial' if limitations else done),{'record':record,'source_status':'unverified','active':self.active(a['id']),'coverage':{'complete':not limitations,'limitations':limitations,'basis':'recorded native knowledge; original freshness not checked'}}
         if op=='resolve':
             rec=k.source_position(a['id']) or self.get(a['id']); out=k.resolve(a['id'])
             if out['status']!='exact': raise Fault(out['status'],'Original span could not be resolved',access=out.get('access'))
@@ -1412,7 +1412,7 @@ class Seam:
         if op=='answer':
             question=a['question']; kind=question['kind']; leads=[]; limitations=[]
             coverage=k.admission_coverage() if kind in ('count','list') else {}
-            if any(coverage.get(key) for key in ('missing_sources','absent_sources','stale_sources','unavailable_sources','count_mismatch_sources','remote_freshness_unverified')): limitations.append('Project admission incomplete or reconciliation required')
+            if any(coverage.get(key) for key in ('missing_sources','absent_sources','count_mismatch_sources')): limitations.append('Project admission incomplete or reconciliation required')
             if kind=='count':
                 method=question['method']; query=question['query']
                 if method in VECTOR_METHODS:
@@ -1440,11 +1440,6 @@ class Seam:
                     _,data=self.execute('search',{'query':query,'method':method,'options':question.get('options',{'limit':limit})},oid)
                 value=data['results']; leads=value
                 coverage['search_coverage']=data.get('coverage',{})
-                ranked_cov=data.get('coverage',{}) if method=='ranked' else data.get('context',{}).get('ranked_coverage')
-                if ranked_cov and ranked_cov.get('complete') and not question.get('options',{}).get('source_prefix') and ranked_cov.get('sources_searched')==coverage.get('admitted_sources') and ranked_cov.get('remote_attempted')==coverage.get('remote_freshness_unverified'):
-                    coverage['remote_freshness_unverified']=0
-                    if not any(coverage.get(key) for key in ('missing_sources','absent_sources','stale_sources','unavailable_sources','count_mismatch_sources')):
-                        limitations=[x for x in limitations if x!='Project admission incomplete or reconciliation required']
                 if data.get('context'): coverage['context']=data['context']
                 if data.get('graph'): coverage['graph']=data['graph']
                 if method in ('exact','structural','lexical') and not set(question.get('options',{}))-{'limit'} and k.count_matches(query,'location' if method=='structural' else method)>limit: limitations.append('Bounded list limit='+str(limit))
@@ -1457,20 +1452,13 @@ class Seam:
                 else:
                     _,data=self.execute(kind,{key:v for key,v in question.items() if key!='kind'},oid)
                     value=data[{'get':'record','neighbors':'edges'}[kind]]
+                    limitations.extend(data.get('coverage',{}).get('limitations',[]))
+                    if kind=='get': coverage['original_freshness']='not_checked'
                 if kind=='neighbors':
                     f=question.get('filters',{}); limit=f.get('limit',20); coverage['limit']=limit
                     if any(x in f for x in ('hops','algorithm','target','node_limit')):
-                        value=data['edges']; limitations.extend(data.get('coverage',{}).get('limitations',[])); return ('partial' if limitations else done),{'answer':{'kind':kind,'value':value},'evidence':[{'question':question,'algorithm':data.get('algorithm'),'result':data.get('result'),'view':data.get('view')}],'leads':[{'id':question['id'],'source':k.get(question['id'])['source']}],'coverage':{'complete':not limitations,'limitations':limitations,**coverage}}
-                    all_edges=[e for e in k.neighbors(question['id']) if (not f.get('relation_types') or e['predicate'] in f['relation_types']) and (f.get('direction','both')=='both' or (e['subject'] if f['direction']=='outgoing' else e['target'])==question['id'])]
-                    if len(all_edges)>limit: limitations.append('Bounded neighbors limit='+str(limit))
-                    expected=[]
-                    for edge in k.expected_observed_neighbors(question['id']):
-                        if f.get('relation_types') and edge['predicate'] not in f['relation_types']: continue
-                        if f.get('direction','both')!='both' and (edge['subject'] if f['direction']=='outgoing' else edge['target'])!=question['id']: continue
-                        expected.append(edge)
-                    if any(edge not in all_edges for edge in expected):
-                        limitations.append('Expected observed native relationships missing or stale; graph maintenance required')
-                leads=[{'id':question['id'],'source':k.get(question['id'])['source']}]
+                        value=data['edges']; limitations.extend(data.get('coverage',{}).get('limitations',[])); return ('partial' if limitations else done),{'answer':{'kind':kind,'value':value},'evidence':[{'question':question,'algorithm':data.get('algorithm'),'result':data.get('result'),'view':data.get('view')}],'leads':[{'id':question['id'],'source':k.source_position(question['id'])['source']}],'coverage':{'complete':not limitations,'limitations':limitations,**coverage}}
+                leads=[{'id':question['id'],'source':k.source_position(question['id'])['source']}]
             return ('partial' if limitations else done),{'answer':{'kind':kind,'value':value},'evidence':([] if kind=='list' and not value else [{'operation':kind,'question':question,'scope':self.project()}]),'leads':leads,'coverage':{'complete':not limitations,'limitations':limitations,**coverage}}
         if op=='search':
             method=a['method']; options={'limit':DEFAULT_ROWS,**a.get('options',{})}
