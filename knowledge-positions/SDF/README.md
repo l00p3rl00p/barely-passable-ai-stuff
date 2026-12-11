@@ -20,9 +20,9 @@ An implementation MUST NOT impose arbitrary restrictions on the capabilities of 
 
 - **Phase 1 — functional realization:** establish SDF behavior through the chosen target's ordinary native capabilities and reusable components.
 - **Phase 2 — specialization and optimization:** improve that realization using deliberate target-specific choices, without weakening the SDF.
-- **Phase 3 — application (working definition):** integrate JITK into real intellectual and operational work, using intelligence, deterministic computation and existing orchestration mechanisms to achieve the intended outcome. Orchestration is an implementation activity across all phases, not exclusively a Phase 3 activity.
+- **Phase 3 — definition pending:** acknowledge the prospective third technical implementation phase without assigning it a name, scope, or acceptance requirements before the owner establishes them. Orchestration is an implementation activity across phases, not a presumed definition of Phase 3.
 
-These are overlapping implementation emphases, not mandatory sequential release gates or additional conformance levels. Application and orchestration may begin during Phase 1; useful existing optimization may be retained; evidence from later work may motivate earlier corrections. Every applicable normative requirement still holds. Paper I's historical knowledge-adoption phases (Core/JIT foundation and enrichment/evolution) are related but are not the implementation-phase labels above. See [Orchestration using JITK](../docs/jitk-orchestration.md).
+The established phases are overlapping implementation emphases, not mandatory sequential release gates or additional conformance levels. Orchestration may begin during Phase 1; useful existing optimization may be retained; evidence from later work may motivate earlier corrections. Every applicable normative requirement still holds. Paper I's historical knowledge-adoption phases (Core/JIT foundation and enrichment/evolution) are related but are not the implementation-phase labels above. See [Orchestration using JITK](../docs/jitk-orchestration.md).
 
 ## Framework release: 1.7.1
 
