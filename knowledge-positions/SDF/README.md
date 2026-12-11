@@ -16,6 +16,14 @@ An implementation MUST NOT impose arbitrary restrictions on the capabilities of 
 
 **Generic does not mean avoiding native capabilities.** The framework's requirements are independent of the technology that fulfills them. In Phase 1, use the selected storage engine's ordinary native functionality to satisfy the SDF; do not execute, use or write generic substitutes for functionality it already provides that fulfills the same required behavior. Do not hobble or artificially constrain the target's capabilities for the sake of portability. The SDF neither requires nor approves that restriction. Avoid premature or excessive optimization until Phase 2, which is deliberate target specialization and optimization—not the first permission to use native functionality. See the [normative phase distinction under SDF-NATIVE-01](../docs/authority-and-evidence.md#10-native-capability-preservation-sdf-native-01).
 
+## Implementation phases — guidance, not hard boundaries
+
+- **Phase 1 — functional realization:** establish SDF behavior through the chosen target's ordinary native capabilities and reusable components.
+- **Phase 2 — specialization and optimization:** improve that realization using deliberate target-specific choices, without weakening the SDF.
+- **Phase 3 — application and orchestration:** integrate JITK into real intellectual and operational work, using intelligence, deterministic computation and existing orchestration mechanisms to achieve the intended outcome.
+
+These are overlapping implementation emphases, not mandatory sequential release gates or additional conformance levels. Application and orchestration may begin during Phase 1; useful existing optimization may be retained; evidence from later work may motivate earlier corrections. Every applicable normative requirement still holds. Paper I's historical knowledge-adoption phases (Core/JIT foundation and enrichment/evolution) are related but are not the implementation-phase labels above. See [Orchestration using JITK](../docs/jitk-orchestration.md).
+
 ## Framework release: 1.7.1
 
 SDF 1.7.1 clarifies the existing opportunistic Touch 2/3 principle: no enrichment objective, target or obligation to fill the budget. No change to the touch ceiling, evidence qualification, accepted-discovery durability, UKC record, native operations or implementation pins.
