@@ -160,6 +160,8 @@ The unit of optimization is useful, accepted work, not the number of agents or t
 
 ## References
 
+[Shared bibliography for Papers I–III](bibliography.md).
+
 1. Russell, N., ter Hofstede, A. H. M., van der Aalst, W. M. P., & Mulyar, N. (2006). [Workflow Control-Flow Patterns: A Revised View](https://research.tue.nl/p/en/research-outputs/workflow-control-flow-patterns-a-revised-view).
 2. Kim, Y., et al. (2025). [Towards a Science of Scaling Agent Systems](https://arxiv.org/abs/2512.08296).
 3. Wang, Z., et al. (2025). [AgentDropout: Dynamic Agent Elimination for Token-Efficient and High-Performance LLM-Based Multi-Agent Collaboration](https://aclanthology.org/2025.acl-long.1170/). ACL.
@@ -175,3 +177,5 @@ The unit of optimization is useful, accepted work, not the number of agents or t
 12. [OpenAI single-agent LLM architecture reduces computational overhead relative to multi-agent orchestration in a simulated Mars rover decision-support benchmark](https://doi.org/10.3389/frobt.2026.1877762). Frontiers in Robotics and AI, 2026, Sections 4–5.
 13. [Multi-agent tool-calling and routing evaluation](https://aclanthology.org/2026.aacl-long.44/). AACL 2026, multi-agent failures discussion. Contextual evidence only.
 14. Anthropic (2025). [How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system). Vendor-reported internal evaluation; separate evidence class.
+
+15. Zhang, A. L., Kraska, T., & Khattab, O. (2026). Recursive Language Models. [arXiv v2](https://arxiv.org/abs/2512.24601v2), 28 January 2026; [v3](https://arxiv.org/abs/2512.24601v3), 11 May 2026. Author-requested orchestration research reference. The two versions remain distinct; no RLM-specific token or effectiveness classification has yet been established in this manuscript.
