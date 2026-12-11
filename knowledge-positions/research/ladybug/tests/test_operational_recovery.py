@@ -54,6 +54,13 @@ def routing(state):
             rows={r['name']:r for r in ws.inventory()}
             assert rows['busy']['available'] is False and rows['busy']['error']=='database_busy',rows['busy']
             assert rows['plain']['available'] and rows['plain']['project']=='plain'
+            scoped=Seam(k,workspace=ws,workspace_local=True).invoke('list_projects',{})
+            assert scoped['outcome']=='completed',scoped
+            assert {'anchor','plain'} <= {p['project'] for p in scoped['data']['projects']},scoped
+            assert 'busy' not in {p['project'] for p in scoped['data']['projects']},scoped
+            assert not scoped['data']['coverage']['complete'],scoped
+            bound=Seam(k).invoke('list_projects',{})
+            assert bound['data']['projects']==[{'project':'anchor'}],bound
             # The busy domain itself is never substituted.
             try: ws.idle_kit(busy,blocking=False).__enter__()
             except WorkspaceError as e: assert e.code=='database_busy'
@@ -222,6 +229,10 @@ def candidate_verification(state):
     k=Kit(state/'cand.lbdb',root,'cand',True)
     try:
         assert k.scan()['status']=='complete'
+        ids=k.q("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey='notes.md' RETURN n.id")
+        root_id=k.q("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey='notes.md' AND n.kind='source' RETURN n.id")[0][0]
+        assert k.count_matches('notes.md','exact')==len(ids)
+        assert k.search('notes.md','exact',limit=1)[0]['id']==root_id
         doc.unlink()  # The original is now unreadable.
         seam=Seam(k); scope={'project':'cand'}
         # Advertised to consuming agents through live capabilities.
@@ -232,6 +243,10 @@ def candidate_verification(state):
         out=seam.invoke('search',{'scope':scope,'query':'gearbox','method':'hybrid',
                                   'options':{'methods':['lexical','exact'],'verification':'candidate','limit':10}})
         assert out['outcome']=='completed',out
+        # A missing original does not prevent native recorded neighbor lookup.
+        neighbors=seam.invoke('neighbors',{'scope':scope,'id':root_id})
+        assert neighbors['outcome'] in ('completed','partial') and neighbors['data']['edges'],neighbors
+        assert k.count_matches('notes.md','exact')==len(ids)
         data=out['data']
         assert data['verification']['mode']=='candidate' and data['verification']['originals_read'] is False,data['verification']
         results=data['results']; assert results,data
