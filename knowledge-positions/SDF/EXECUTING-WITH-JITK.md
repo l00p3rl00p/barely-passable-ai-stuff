@@ -1,6 +1,6 @@
-# Applying Intelligence with JITK
+# The Token Economics of Agentic Orchestration
 
-**Status:** non-normative application guidance within SDF 1.7.1. This chapter explains how an intelligence uses its learned knowledge and available JITK knowledge to accomplish work within its chosen orchestration. It does not specify an orchestration workflow, impose a new mandatory operation or change the UKC, lifecycle, or conformance contracts. The example below is an implementable option, not a certified runtime or a requirement for every task.
+**Status:** non-normative application guidance within SDF 1.7.1. This chapter explains the practical economics of organizing intelligent work: how learned knowledge, available JITK knowledge and accumulated experience can enable the intended outcome with proportionate inference, retrieval, coordination and execution expenditure within the chosen orchestration. It does not specify an orchestration workflow, impose a new mandatory operation or change the UKC, lifecycle, or conformance contracts. The example below is an implementable option, not a certified runtime or a requirement for every task.
 
 ## The work is the starting point
 

@@ -55,7 +55,7 @@ You do not need to read every Markdown file. Pick the task you want to complete 
 | Run a native deterministic enrichment/maintenance example | [Native lifecycle example](../examples/native-lifecycle/README.md) |
 | Run other examples | [Examples](../examples/README.md) |
 | Use JITK as an agent | [JITK skill](../skills/jitk/README.md) |
-| Apply intelligence to work within a chosen orchestration | [Applying Intelligence with JITK](EXECUTING-WITH-JITK.md) |
+| Organize intelligent work and its token expenditure toward the outcome | [The Token Economics of Agentic Orchestration](EXECUTING-WITH-JITK.md) |
 | Read the research | [The paper](../paper/README.md) |
 
 JITK is an approach to making knowledge available when needed. KP represents knowledge through Location, Relation, Proximity and Resonance (optional learned-use profile; [contract and fixture](../docs/resonance.md)). UKC is the common record contract; OKF is the external interoperability format; the SDF is the development framework; kits implement it against native targets. The paper is an independent research perspective.

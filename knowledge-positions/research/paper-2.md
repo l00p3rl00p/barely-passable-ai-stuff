@@ -1,4 +1,4 @@
-# Just-in-Time Knowledge II: From Knowledge Description to Value Enablement
+# Just-in-Time Knowledge II: Applying Intelligence with JITK
 
 **Albert Mowatt — Working research manuscript, December 3, 2026**  
 Research draft; not submitted or peer reviewed. Author review and approval required before submission.
@@ -7,7 +7,7 @@ Research draft; not submitted or peer reviewed. Author review and approval requi
 
 ## Abstract
 
-Knowing what a capability was designed to do does not exhaust knowing what it can do. This paper investigates applied intelligence and intuition: whether an artificial intelligence can actively recognize useful applications of available knowledge and capabilities beyond their learned or conventional purposes, rather than waiting for a human to identify the opportunity.
+Knowing what a capability was designed to do does not exhaust knowing what it can do. This paper investigates applying intelligence with JITK: whether an artificial intelligence can recognize, test and use knowledge and capabilities beyond their learned or conventional purposes, drawing on both its own learned knowledge and accessible accumulated experience rather than waiting for a human to identify the opportunity.
 
 The first Just-in-Time Knowledge (JITK) paper examined access to knowledge beyond the context window. Its Knowledge Positions supply common source-backed identities with complementary descriptions usable by structural, relational, lexical, proximity and other computations. Paper II investigates how those descriptions, composed mathematical methods and accumulated intellectual experience can support recognition, transfer and application. Exaptation through structural correspondence is a candidate mechanism for overcoming concept blindness; intuition is the recognition of a promising possibility before its application is fully articulated.
 

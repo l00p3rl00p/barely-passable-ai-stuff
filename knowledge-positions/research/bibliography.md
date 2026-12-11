@@ -31,7 +31,7 @@ Maintained finding aid for sources cited in the three manuscripts. The original 
 - Fallahpour et al. (2026), [Memorilla: Latent Semantic Memory for LLMs](https://arxiv.org/abs/2610.21375), [code](https://github.com/snap-stanford/memorilla).
 - [SQLite](https://www.sqlite.org/) and [LadybugDB documentation](https://docs.ladybugdb.com/).
 
-## Paper II — From Knowledge Description to Value Enablement
+## Paper II — Applying Intelligence with JITK
 
 1. Mowatt, Albert. (2026). [Just-in-Time Knowledge: Beyond the Context Window](paper.md). Working research manuscript. Foundation for the knowledge identity, positioning, lifecycle and intellectual value propositions.
 2. Larsen, Kasper Green; Pagh, Rasmus; Tětek, Jakub. (2021). [CountSketches, Feature Hashing and the Median of Three](https://arxiv.org/abs/2102.02193). arXiv:2102.02193. Mathematical motivation for the multi-sketch experiment, not a claim that its proof applies unchanged to the pilot's median cosine.
@@ -45,7 +45,7 @@ Maintained finding aid for sources cited in the three manuscripts. The original 
 
 9. OpenAI Cookbook (partner example). [Temporal Agents with Knowledge Graphs](https://developers.openai.com/cookbook/examples/partners/temporal_agents_with_knowledge_graphs/temporal_agents). Engineering precedent for temporal statement extraction, invalidation, task- and hypothesis-oriented retrieval planning, and multi-hop evidence aggregation; not a peer-reviewed result or an adopted JITK dependency.
 
-## Paper III — The Token Economics of Agentic Orchestration
+## Paper III — From Knowledge Description to Value Enablement
 
 1. Russell, N., ter Hofstede, A. H. M., van der Aalst, W. M. P., & Mulyar, N. (2006). [Workflow Control-Flow Patterns: A Revised View](https://research.tue.nl/p/en/research-outputs/workflow-control-flow-patterns-a-revised-view).
 2. Kim, Y., et al. (2025). [Towards a Science of Scaling Agent Systems](https://arxiv.org/abs/2512.08296).
