@@ -1076,9 +1076,14 @@ class Seam:
             from jitk_ladybug import failure_category
             failure={'phase':getattr(error,'jitk_phase',None) or 'unclassified','exception':type(error).__name__,
                      'category':failure_category(error)}
+            if failure['category']=='native_buffer_pool_exhausted':
+                failure['configured_buffer_pool_bytes']=getattr(self.k,'buffer_pool_bytes',None)
+                failure['query_sha256']=getattr(error,'jitk_query_sha256',None)
             import logging
             logging.getLogger(__name__).warning('JITK native operation failed: operation=%s phase=%s exception=%s category=%s',
                                                 op,failure['phase'],failure['exception'],failure['category'])
+            if failure['category']=='native_buffer_pool_exhausted':
+                logging.getLogger(__name__).warning('JITK native allocation: configured_buffer_pool_bytes=%s query_sha256=%s',failure['configured_buffer_pool_bytes'],failure['query_sha256'])
             result=self.fault_envelope(op,scope,Fault('unknown_outcome' if intent else 'native_failure',
                 f"Native operation failed during {failure['phase']} ({failure['category']}); inspect status and reconcile before retry",
                 'unknown' if intent else 'failed'),opid)
