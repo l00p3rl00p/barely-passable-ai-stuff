@@ -10,6 +10,8 @@ The objective is the simplest adequate way to complete the work. For a straightf
 
 ## Applying knowledge and intelligence to the work
 
+**Insertion, not host loop.** The method below may be invoked within an existing planning, implementation, research, verification, recovery or other work loop. It receives the current task or exploratory purpose, applicable mission and outcomes, current work state, relevant knowledge and remaining constraints. It returns to the point of invocation with a useful finding, an applicable plan or change, confirmation that no change is necessary, or an unresolved limitation. The host retains its own execution state and termination conditions. Ordinary JITK retrieval remains independently available while work proceeds. Do not automatically invoke the refinement method for each task, tool call, completed activity or host iteration. Planning asks whether the approach is adequate; execution uses it and learns through doing. A discovery only changes the remaining work where it matters. An exploratory assignment can begin with a concrete need or useful next action even when the larger outcome is not yet articulated; evaluate that work against the authorized exploratory purpose rather than invent a final objective.
+
 For work that benefits from deliberation, the following illustrates how an executable plan may develop inside the selected orchestration:
 
 1. Understand the task, intended outcome, applicable authority and acceptance criteria. Use JITK where useful to recover relevant knowledge, decisions, evidence and experience.
@@ -19,7 +21,7 @@ For work that benefits from deliberation, the following illustrates how an execu
 5. **Return to Knowledge Positions against the revised plan.** Reconsider the positions already available in working context: the earlier inquiry addressed the earlier plan. Retrieve additional positions or original evidence when the revised dependencies or proposed method warrant it. No automatic source duplication or admission is implied.
 6. Reconsider the revised task and plan using both learned knowledge and applicable evidence. Retain a materially better feasible plan; if the next refinement provides no useful improvement, stop. The proposed external recursion described below allows at most three successive refinement levels per planning event, with earlier termination. It is a bound of this example, not an SDF-wide depth requirement.
 7. **Final mission and outcome check.** Before execution, compare the entire resulting plan, including the critical path, other required work, retained decisions, proposed changes and omitted activities, with the authoritative mission and all intended outcomes. Ask how each material choice serves the mission, whether the complete outcomes are still achievable, and whether the plan includes work the mission does not require. Examine and surface any mismatch rather than silently changing the mission or accepting a locally efficient but misaligned plan.
-8. Execute the aligned plan, retaining the authority and acceptance boundaries. The task can be completed directly whenever a plan is already adequate; no minimum number of refinement passes is required.
+8. Return the aligned approach or finding to the calling work loop, which continues execution from its current state within existing authority and acceptance boundaries. If the current approach is already adequate, return immediately; no minimum number of refinement passes is required.
 
 These are illustrative planning activities, not mandatory stages, agent roles, or a universal order of calls. An intelligence may interleave them with execution and investigation. A plan can include uncertainties to resolve during work rather than requiring exhaustive advance analysis. Within this bounded refinement method, the final mission check applies even when refinement stops early or reaches its depth limit. Its effort is proportionate to the task; a direct lookup does not require an additional planning ceremony.
 
@@ -37,37 +39,64 @@ An example instruction for an existing model invocation:
 
 > Consider the current intended outcome and provisional plan. Draw on learned knowledge across disciplines, not just the subject of the assigned task. Identify useful associations, established methods, and lessons that could simplify the remaining work, improve the outcome or prevent a downstream problem. Investigate promising associations when justified. Reorganize the proposed work and dependencies if there is a useful alternative. Then reconsider existing knowledge positions **against that revised plan**, and recover additional relevant evidence when warranted. Reapply learned knowledge and the evidence to the revised work. Return the feasible plan or material plan delta, unresolved dependencies, evidence or qualified leads, estimated remaining effort and whether another refinement would be useful. Do not invent savings, discard required checks or continue merely to fill a recursion allowance.
 
-An existing host can implement this as an external recursive refinement of the current task, using the model and JITK interfaces already available. For this example, the initial plan is not counted as a refinement; at most three further refinement levels are allowed. Direct work can bypass the loop. Each refinement level includes the revised-plan knowledge inquiry where relevant, rather than repeatedly searching for the original plan.
+## Calling the method from an existing loop
+
+Use the available native code or orchestration facility (for example JavaScript, Python or an existing workflow runner). The host can decide whether to invoke a model at all. An ordinary function, tool invocation or small scoped agent can perform an unresolved inquiry and return a compact result. No additional supervising agent is required. Reuse already established results rather than replay the full conversation or redistribute the whole corpus.
+
+The following is a host-neutral reference procedure. A refinement level is one reconsideration of the current scoped work, possibly using existing tools or an additional inference call. The initial state is not counted as a refinement. At most three levels may be entered for this invocation, including delegated levels; the host owns that bound and remaining resource accounting. A child cannot create a fresh allowance. A second or third invocation receives the revised work and specific remaining question, not the original task repeated unchanged. A direct answer or established native operation may need zero additional model calls.
 
 ```text
-state = authoritative mission, full intended outcomes, initial feasible plan,
-        relevant evidence, remaining budget
-if the work benefits from refinement:
+apply_to_work(current_state, existing_host):
+    retain mission, full outcomes, current work, applicable KPs and budget
+    assess current approach using available evidence and existing rules
+
     for at most 3 refinement levels:
-        if another pass cannot be afforded: stop
-        elicit useful learned associations for the current work
-        investigate useful leads; propose revised work and dependencies
-        reapply existing knowledge positions to the proposed revised plan
-        recover additional relevant knowledge where warranted
-        reconsider the proposed plan using the learned associations and evidence
-        account for actual model and tool expenditure
-        if no useful improvement or necessary correction: stop
-        if evidence or authority is insufficient: resolve or expose the gap
-        retain the best feasible plan, qualified evidence and remaining budget
-        if further refinement has little value: stop
-check the entire resulting plan against the mission and all intended outcomes
-if material misalignment remains:
-    identify the discrepancy and why it arose
-    distinguish plan correction from a proposed mission/outcome change
-    resolve within existing authority and remaining bounds, or seek clarification
-    do not execute misaligned work as if it were aligned
-else:
-    execute toward the current outcome, or expose the trade-off/blocker
+        if current approach is adequate: break
+        if no useful inquiry remains or budget is insufficient: break
+        select the smallest useful unresolved question
+        use existing knowledge or deterministic computation if sufficient
+        otherwise invoke existing intelligence with the scoped question
+        consider learned cross-domain associations and investigate useful leads
+        propose changed work only where warranted
+        reapply relevant KPs to the revised work; resolve useful additional evidence
+        reconsider the revised approach with learned knowledge and evidence
+        account for actual work and expenditure
+        retain useful findings and the best supported feasible approach
+        if no further useful contribution: break
+
+    check the entire applicable plan against mission and full outcomes
+    if a material discrepancy or unresolved necessary condition remains:
+        return limitation, evidence and proposed correction/clarification
+    return applicable finding, unchanged approach or aligned plan delta
+
+calling work loop:
+    use the returned result at the current execution state
+    continue the existing work or handle the specific unresolved condition
 ```
 
-A revised plan is not accepted merely because the model proposed it. The model may make several ordinary calls within a refinement level; the existing host maintains the total depth and resource boundary. If an operation cannot be completed safely or within remaining resources, return the limitation instead of substituting an unverified result. This control logic describes how to combine demonstrated mechanisms, not a claim of a newly deployed host.
+### Deterministic stopping and delegation
 
-The caller enforces the count and budget rather than relying on the model to remember them. Three means at most three nested-in-purpose external refinement levels after the initial plan for this example, not three mandatory calls or three enrichment touches. Nested tool calls and other reasoning still consume the actual budget. Keep the scope of each pass proportionate; carry selected source identities, evidence and work state rather than automatically replaying all history. Do not accept a revised plan solely because the model says it is better: check known dependencies, authority, required quality, actual evidence, feasible execution and any material cost estimates. A cheaper plan that drops a necessary acceptance check is not an improvement. No requirement to produce a new plan, save an enrichment or call every retrieval method.
+Use existing objective conditions when available: required source identities and versions verified, prerequisites present, dependency and acceptance checks satisfied, operation output established, or an existing deterministic procedure demonstrably applicable. Known insufficient budget, exhausted depth, an unavailable required source or absence of any useful remaining inquiry can also terminate refinement, with the appropriate incomplete or blocked result rather than false success. A fulfilled query may be complete without requiring a further model judgment. Where the sufficiency condition cannot be established mechanically, the existing intelligence judges relevance and adequacy; confidence alone does not establish evidence. An inconclusive pass does not force another pass.
+
+For example, an existing host can express the dispatch decision in ordinary code:
+
+```javascript
+// Inputs are evaluated by existing task-specific checks, not invented scores.
+// "sufficient" includes applicable evidence and the required plan/mission checks.
+// null means the condition requires judgment rather than a deterministic verdict.
+function nextRefinement({ sufficient, depth, affordable, usefulInquiry }) {
+  if (sufficient === true) return "return-current";
+  if (depth >= 3 || affordable === false || usefulInquiry === false)
+    return "return-with-known-limitations";
+  if (sufficient === null || affordable == null || usefulInquiry == null)
+    return "resolve-specific-uncertainty";
+  return "run-scoped-refinement";
+}
+```
+
+This is a dispatch decision, not a universal definition of knowledge sufficiency. The caller accounts for every delegated refinement and the work it consumes, assesses returned evidence against the current question, and performs the final mission/outcome check before returning a changed approach for execution. If the available knowledge already establishes the next action, do not dispatch another inquiry. If the caller receives a useful result that resolves the uncertainty, return and continue. For small inquiries, aim for completion in seconds, not an obligatory planning ceremony; actual time depends on the operations and sources needed. No fixed latency promise or additional runtime dependency is implied.
+
+The host can implement the above using its existing call/return mechanism or bounded recursive function. Do not require a separate orchestration architecture, invoke a model to make a known deterministic decision, or treat every completed work item as a trigger to restart the method. If later evidence materially changes the plan, reconsider only the affected remaining work, reusing relevant prior evidence and completed results. A newly discovered possible task is not automatically authorized scope. The overall resource, authority and mission boundaries remain in force.
 
 ## When another operation is worth doing
 
@@ -89,7 +118,7 @@ A change to the task or requested order can invalidate the assumptions of the pr
 
 For example, with a 100-point capacity, 20 already consumed and a new 20-point request, 60 remain for other work. The available work may need to be reduced, re-ordered or accomplished differently; if the intended minimum outcome cannot fit, explain the trade-off to the human. Story points illustrate finite capacity, not a conversion to model tokens. Actual token counts, latency, costs and acceptance results are distinct measures. The critical path concerns the longest dependency path through the remaining work under estimated durations; total resource expenditure includes work outside that path. Knowledge can change the activities and dependencies themselves, not just their order. There is no required heavy/light inference profile. Optimize the remaining work for the changed outcome, not the old plan.
 
-A runtime change can trigger another small refinement episode when justified, but cannot reset the overall resource or authorization boundary. An inaccessible source is a blocker to diagnose, not a reason to repeatedly ask the model for the same evidence. Required independent review and conformance checks remain required.
+A material runtime change can trigger a scoped invocation of the refinement insertion when justified, but cannot reset the overall resource or authorization boundary. Completion of an ordinary operation is not itself a trigger. Continue unaffected work. An inaccessible source is a blocker to diagnose, not a reason to repeatedly ask the model for the same evidence. Required independent review and conformance checks remain required.
 
 ## Evidence and implementation verification
 
