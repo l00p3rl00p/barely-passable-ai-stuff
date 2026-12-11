@@ -928,6 +928,10 @@ class Seam:
             if op in TOUCH1_INTAKE and result['outcome'] in ('completed','partial','no_op'):
                 self.touch1_wake.set()
             return result
+        if op=='list_projects' and self.workspace is not None and self.workspace_authorized():
+            # Owner-authorized workspace discovery uses the existing native
+            # inventory. Ordinary bound-owner handshakes remain local.
+            return await to_thread.run_sync(self._invoke,op,args)
         if op in ('capabilities','list_projects'):
             # Owner handshake reads immutable identity/capability metadata and
             # does not access the native connection or mutable retrieval caches.
@@ -1317,7 +1321,15 @@ class Seam:
                     except (FileNotFoundError,NotADirectoryError,ValueError) as e: raise Fault('invalid_input',str(e)) from e
                 return (done if r['created'] else no),{'receipt':r}
             return done,{'receipt':dm.register_database(a['name'],a['client'],active=k.dbpath)}
-        if op=='list_projects': return done,{'projects':[self.project()]}
+        if op=='list_projects':
+            if self.workspace is not None and self.workspace_authorized():
+                rows=self.workspace.inventory()
+                projects={self.project()['project']}
+                projects.update(row['project'] for row in rows if row.get('available') and row.get('project'))
+                unavailable=[{'name':row['name'],'reason':row.get('error','database_unavailable')} for row in rows if not row.get('available')]
+                return done,{'projects':[{'project':name} for name in sorted(projects)],
+                             'coverage':{'complete':not unavailable,'unavailable':unavailable,'basis':'verified authorized native workspace scopes'}}
+            return done,{'projects':[self.project()]}
         if op=='list_sources': return done,{'sources':k.list_sources()}
         if op=='status':
             if a.get('operation_id'):
@@ -1391,12 +1403,12 @@ class Seam:
             retrieval_id=self.receipt(a['id'],rec['source']['version']) if self.active(a['id']) else None
             return done,{'source':{'id':a['id'],'kind':rec['kind'],'locator':{**rec['source'],**({'url':k.remote_meta(rec['source']['key'])['url']} if rec['source']['key'].startswith('remote/') and k.remote_meta(rec['source']['key']) else {})},'version':rec['source']['version'],'integrity':out.get('integrity',rec['evidence']),'span':out.get('location',rec['location']),'bytes_base64':out['bytes_base64'],'text':out['text'],'retrieval_id':retrieval_id}}
         if op=='neighbors':
-            self.get(a['id']); f=a.get('filters',{});
+            if not k.source_position(a['id']): raise ValueError('unknown_id')
+            f=a.get('filters',{})
             if any(x in f for x in ('hops','algorithm','target','node_limit')):
                 result=traverse(k,a['id'],f); return ('completed' if result['coverage']['complete'] else 'partial'),result
-            edges=k.neighbors(a['id'])
-            edges=[e for e in edges if (not f.get('relation_types') or e['predicate'] in f['relation_types']) and (f.get('direction','both')=='both' or (e['subject'] if f['direction']=='outgoing' else e['target'])==a['id'])]
-            return done,{'edges':edges[:f.get('limit',20)]}
+            edges,more=k.bounded_neighbors(a['id'],f.get('direction','both'),f.get('relation_types',[]),f.get('limit',20))
+            return ('partial' if more else done),{'edges':edges,'coverage':{'complete':not more,'limitations':['Bounded neighbors result limit reached'] if more else [],'basis':'recorded native relationships; original freshness not checked'}}
         if op=='answer':
             question=a['question']; kind=question['kind']; leads=[]; limitations=[]
             coverage=k.admission_coverage() if kind in ('count','list') else {}
@@ -1480,7 +1492,7 @@ class Seam:
                 if method=='lexical' and not set(options)-{'limit'}: result['coverage']['matching_records']=k.count_matches(a['query'],'lexical')
                 result['coverage']['basis']='admitted native knowledge; use answer/status for source admission completeness'; result['suggested_methods']=[{'method':m,'reason':SUGGESTIONS[m]} for m in SUGGESTIONS if m!=method] if not result['results'] else []; return ('completed' if result['coverage']['complete'] else 'partial'),result
             out=k.search(a['query'],'location' if method=='structural' else method,options.get('limit',20))
-            for row in out: row['method']=method; row['source']=self.get(row['id'])['source']
+            for row in out: row['method']=method; row['source']=k.source_position(row['id'])['source']
             return done,{'results':out,'coverage':{'complete':True,'basis':'admitted native knowledge; use answer/status for source admission completeness','matching_records':k.count_matches(a['query'],'location' if method=='structural' else method),'returned_results':len(out)},'suggested_methods':[{'method':m,'reason':SUGGESTIONS[m]} for m in SUGGESTIONS if m!=method] if not out else []}
         if op=='enrich_deterministic':
             records=self.selected(a.get('ids'),a.get('sources')); results=[]
