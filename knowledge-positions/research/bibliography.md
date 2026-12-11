@@ -94,6 +94,12 @@ The versions below identify current available preprint editions, not necessarily
 
 Non-arXiv references retain publisher/author URLs above until their edition and download eligibility are independently established.
 
+## Project evidence used in cross-paper synthesis (Papers II and III)
+
+- [Composable release-assurance utilities — acceptance evidence, December 3, 2026](https://github.com/l00p3rl00p/quatrus-scratchpad/blob/0b33bac459a7ac2805ea1154a069f3432cf1df96/jitk/release-assurance/EVIDENCE.md). Project engineering report of original-source recovery, deterministic composition, independent probes and corrective retesting. Not a peer-reviewed experiment or token benchmark.
+- [Portfolio operating rules — original recorded revision](https://github.com/l00p3rl00p/knowlegebase/blob/5cb1acbfb72ea28d90e9925de3456143c485ddf9/Portfolio/operating-rules.md). Project authority for distinguishing delivery-owned preventive assurance from independent challenge and justified reproduction. An operating policy, not an empirical effectiveness result.
+- Papers I and II's existing experimental records and Paper III's existing comparative-study references provide the other grounds for the synthesis. The proposed relationships across these cases are interpretations and research questions, not a new measured cross-domain result.
+
 ## Archive boundary
 
 The public manuscripts and this bibliography contain citation metadata only. Original copies are archived in the [private orchestration research collection](https://github.com/l00p3rl00p/quatrus-scratchpad/tree/main/references/orchestration/papers). Its acquisition receipts document the exact filenames, editions, content hashes and unresolved downloads. RLM v2 is the edition Albert knows, not a stated preference over v3.
