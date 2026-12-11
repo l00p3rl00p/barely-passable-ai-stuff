@@ -45,7 +45,7 @@ def main():
                     assert k.search('financial budget',method,source_prefix='z.md',vector_metric=metric),(method,metric)
             hybrid=k.search_context('financial budget',{'source_prefix':'z.md','limit':20})
             hits=hybrid['context']['method_hits']
-            assert set(hits)=={'ranked','structural','ngram_vector','semantic_vector','resonance'},hits
+            assert set(hits)=={'structural','ngram_vector','semantic_vector','resonance'},hits
             assert hits['ngram_vector'] and hits['semantic_vector'],hits
             assert any(row.get('evidence',{}).get('text') for row in hybrid['results']),hybrid
             from mcp_seam import Seam, TOOL_DESCRIPTIONS
