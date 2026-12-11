@@ -6,7 +6,7 @@
 
 An intelligence receives a task and an intended outcome. It already has learned knowledge and capabilities. Applicable experience and evidence from earlier work can be available through JITK. A specialist's assignment defines its objective and authority, not every discipline from which it may discover useful knowledge.
 
-The objective is the simplest adequate way to complete the work. Sometimes the right approach is direct native execution. Sometimes more initial reasoning eliminates unnecessary downstream work or reveals a problem that would otherwise appear much later. Neither a plan nor an orchestration flow is an end in itself. Do not introduce an additional orchestration framework simply to use JITK.
+The objective is the simplest adequate way to complete the work. For a straightforward lookup, such as retrieving a sports score, use the direct appropriate operation. Do not add statistical analysis, cross-domain inquiry or recursive planning merely because those capabilities exist. The Bayesian experiment in Paper III illustrates recognition and application in a particular research investigation; it is neither a runtime component nor an execution prerequisite. Sometimes the right approach is direct native execution. Sometimes more initial reasoning eliminates unnecessary downstream work or reveals a problem that would otherwise appear much later. Neither a plan nor an orchestration flow is an end in itself. Do not introduce an additional orchestration framework simply to use JITK.
 
 ## Applying knowledge and intelligence to the work
 
