@@ -40,6 +40,14 @@ Paper I's treatment of evolving knowledge, exaptation and intuition motivates th
 
 Consider an agent with access to a repository's implementation, its mission and the engineering methods applicable to it. The desired outcome is not a list of matching passages. It may be a determination that the application is off mission, an evidence-grounded account of why, a plan to repair it, and ultimately a better application. The knowledge provides the means; the consumer performs the work. A graph, vector or rank is not the outcome.
 
+### 1.1 What we are and are not claiming
+
+The broom example is deliberately simple. In engineering work, the corresponding distinction is whether an intelligence can recognize that an existing operation has another useful application, establish that the governing relationships transfer, and test the result. It is not enough to retrieve a description of the operation, or to perform the transfer after the human has already explained it.
+
+The contribution of this paper is an investigation of that distinction using ordinary computation over accessible knowledge. Feature hashing, rank fusion, graph traversal, provenance and temporal analysis are established methods. We do not claim to have invented them, or to have established a general theory of model cognition. The exploratory computations demonstrate feasibility and expose limitations; reported engineering cases illustrate potential application. Neither demonstrates that the intelligence consistently recognizes an opportunity without human direction.
+
+The measure of success must ultimately be the usefulness and correctness of the work, including unexpected discoveries, rather than the number of retrievals, available algorithms or stored relationships.
+
 ## 2. Intellectual agency and the five forms of value
 
 A knowledge worker may have a need to know, a right to access and an ability to apply knowledge. These are distinct conditions. Rights and legitimate source restrictions remain in force; a system should not introduce avoidable barriers by assuming in advance what an authorized person or application will find useful. Timely access matters because knowledge arriving after the opportunity to use it can have little practical value.
@@ -96,7 +104,7 @@ Native parse / emit --> source-backed KP admission (Touch 0)
                         inquiry, judgment, application
 ```
 
-This is a logical architectural view, not an additional obligatory process, database or service. Native emission and writing remain distinct from retrieval and interpretation. A query can invoke mathematics as soon as its needed data is available. Determinism is a property of a computation, not an instruction to execute it only at ingestion.
+**Figure 1.** The same knowledge can be addressed and used by different computations. A consumer may select and compose the operations that the work requires. This is a logical architectural view, not an additional obligatory process, database or service. Native emission and writing remain distinct from retrieval and interpretation. A query can invoke mathematics as soon as its needed data is available. Determinism is a property of a computation, not an instruction to execute it only at ingestion.
 
 A derived score is not a fact about the subject, and a graph edge inferred from similarity is not an observed relationship. Use source evidence and distinguish discovery, hypothesis, validation and accepted enrichment. Missing or unevaluated values are distinct from observed zero scores. Keep provenance and method configuration with outputs so a result can be verified, refined or rejected.
 
@@ -127,6 +135,8 @@ The proposed extension for a future SDF version is to make composable computatio
 A native operation or caller-side algorithm must not be represented as an available production feature until it is actually exposed and verified on that implementation.
 
 ## 4. Four candidate mathematical improvements
+
+Consider a search for an implementation requirement. A relevant passage, an earlier question repeating the same words, and a badge containing those words may all be close under a lexical representation. The distance is a legitimate computed value; the three passages are not therefore equally useful. A consumer can compare the candidates, inspect their evidence, remove repeated material from its working set, or follow a relationship to the implementation itself. The underlying knowledge does not need to be rewritten for any of these operations.
 
 The following interventions explore an enabling mechanism: composing ordinary retrieval mathematics to broaden the evidence available for applied intelligence. They are examples, not a canonical list or mandatory pipeline; improved ranking is neither the paper's objective nor evidence of intuition by itself.
 
@@ -167,6 +177,8 @@ Different selection or diversity measures can serve different purposes. Preserve
 On December 3, 2026, a live JITK hybrid query for "AST code graph deterministic relations calls imports semantic edge evidence" returned many repeated PyPI badges. In a read-only repeat, 14 of the 20 returned positions were badge positions, and lexical and token-overlap channels made no contribution. This motivated the experiment, not a claim that all searches exhibit the failure.
 
 A local Python replay used a frozen pool of 182 verified evidence passages across 63 sources, assembled from native hybrid retrieval for the queries below and additional passages within an already resolved, relevant original research note. The additional paragraphs are derived test passages, not newly admitted canonical KPs. Unresolved evidence was excluded rather than substituted. The experiment operated on an explicit evidence working set; it was not a full-corpus production search, and no database or release was modified.
+
+The question was whether the same evidence could yield more useful working knowledge through different combinations of existing mathematical operations. The controlled element was the shared pool and evaluation procedure, not a comparison between production search engines.
 
 The three inquiries were:
 
@@ -213,6 +225,8 @@ A vector-only diagnostic on the AST query also found 12 badge hits for the singl
 
 The AST ranking still placed passages repeating the wording of the earlier failed query above substantive AST evidence. This is an important counterexample: mathematically correct textual similarity may be intellectually unhelpful. The source-change question also ranked better under the baseline than the combined interventions. Thus mathematical improvement cannot be evaluated by one aggregate metric, by more methods, or by stronger scores alone.
 
+The contrast is more useful than a single winning score. The baseline performs best on the source-change inquiry, while the AST inquiry benefits from the selected interventions. Across the pool, the configuration with the highest ranking score is not the configuration with the fewest badge results. What constitutes a better result depends on what the intelligence is trying to accomplish.
+
 ### 5.3 Interpretation and limitations
 
 The exercise supports feasibility of independently composing different computations over existing evidence. It suggests non-additive interaction, diminishing returns and query-specific trade-offs; it does not prove these interventions improve native JITK generally. The sample is small, selected through prior retrieval, augmented with relevant passages, and judged by the same assistant involved in the investigation. Recall outside the pool is unknown. Two unresolved source results were not evaluated. The selection and judgment procedure may favor the tested queries and methods. No independent benchmark, production latency, disk amplification, network cost, semantic recall or comparative product result follows from it.
@@ -244,6 +258,8 @@ It also examined a separate collection containing a technology it judged insuffi
 The report identified the distinction between implemented interfaces and completed user outcomes and proposed bounded work packages against the current roadmap. It reported no changes to the application at that stage. Runtime acceptance and deployed configuration remained unverified; some sources had not been admitted or refreshed successfully. The human subsequently reported using this approach to direct repairs of another off-mission implementation, with the intelligence recognizing the problem. That subsequent work was ongoing when reported; its completed repairs and acceptance have not independently been verified here.
 
 The reported decision and plan constitute evidence of an applied workflow worth further testing, not an independent demonstration that JITK caused a better outcome than an unaided agent would achieve. Nor does it prove an entire application was autonomously repaired.
+
+The reported case can be read as three contributions to the same investigation rather than three mandatory stages: evidence about the application, prior knowledge about the mission, and engineering knowledge that can help correct a discrepancy. The ability to recognize when each is useful is the subject of the research. Merely providing all three collections to a model would not establish that ability.
 
 ### 6.3 Computational contribution and judgment
 
@@ -320,6 +336,22 @@ In a subsequent, small exploratory comparison, three broad natural-language inqu
 
 A future evaluation should compare matched query budgets, ordinary query reformulation and combined methods using independent task judgments, validated original identities where obtainable, measured costs and checks for feedback contamination. Record useful discoveries, overlap, noise, zero contributions, unverified relationships and diminishing returns. Multiple calls are justified only by realized value; no fixed count, mandatory combination, automated unbounded probing, new persistent records or claim of exhaustive recovery follows. The existing retrieval and evidence contracts remain authoritative.
 
+### 7.3 Relationship to existing work and open questions
+
+The preceding cases use established methods for different purposes. Their contribution to this investigation is not a claim of invention.
+
+| Work | Relevant contribution |
+|---|---|
+| CountSketches and feature hashing [2] | Candidate methods for reducing sensitivity to hash collisions. |
+| Hybrid retrieval fusion [3] | Alternative ways to combine rankings and scores over a common set of candidates. |
+| Citation-network analysis [5] | Investigating paths of intellectual development through recorded relationships. |
+| PROV-DM [6] | Distinguishing derivation, revision and invalidation. |
+| Design argumentation [7] | Distinguishing competing positions and the reasoning used to assess them. |
+| Diachronic word embeddings [8] | Motivating inquiry into changing meaning, without identifying similarity with influence. |
+| Temporal Agents example [9] | An engineering precedent for time-qualified retrieval and hypothesis-directed investigation. |
+
+What remains open is whether different methods improve work beyond the examples already examined, whether the consumer independently recognizes useful transfers, and what additional information and computation cost. In particular, the experiments do not establish that a successful transfer was caused by JITK rather than the model's prior knowledge or the human's direction. A future comparison must distinguish those explanations and report failed or misleading transfers alongside successful ones.
+
 ## 8. Proposed architectural requirements for future SDF work
 
 This paper is research, not a revision of the currently published SDF. A future SDF review can formalize the architectural behavior after evaluating the evidence:
@@ -343,6 +375,8 @@ The experiments progress from composable computations to their application in mi
 The research proposition is that an intelligence with access to composable, source-grounded knowledge can actively recognize, challenge and test applications beyond conventional purpose, supporting intuition and becoming a more useful intellectual partner at the moment of work, without requiring every discovery to be persisted, each computation to be performed by an LLM, or each storage system to become a universal engine. This remains a proposition to be evaluated by applied outcomes, costs and independent evidence, particularly opportunities recognized without an explicit human instruction to make the transfer.
 
 ## References and research boundaries
+
+[Shared bibliography for Papers I–III](bibliography.md).
 
 1. Mowatt, Albert. (2026). [Just-in-Time Knowledge: Beyond the Context Window](paper.md). Working research manuscript. Foundation for the knowledge identity, positioning, lifecycle and intellectual value propositions.
 2. Larsen, Kasper Green; Pagh, Rasmus; Tětek, Jakub. (2021). [CountSketches, Feature Hashing and the Median of Three](https://arxiv.org/abs/2102.02193). arXiv:2102.02193. Mathematical motivation for the multi-sketch experiment, not a claim that its proof applies unchanged to the pilot's median cosine.

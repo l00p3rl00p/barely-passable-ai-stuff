@@ -14,7 +14,14 @@ Companion to [Paper I — Beyond the Context Window](paper.md) and [Paper II —
 
 Orchestration organizes capabilities in service of a mission; intelligence recognizes and applies those capabilities when judgment is required. The arrangement of model calls, dependency edges, state transitions, feedback loops and communication influences how often intelligence must read, reason, generate, verify and recover. The allocation of intelligence is a property of realized execution and capability application, not a separate architectural layer that must be introduced. This manuscript proposes a token-cost classification for the orchestration patterns collected in prior working research, distinguishing the topology of work from the cost of its realization. The hypothesis is that selective reuse of verified knowledge, deterministic control flow, bounded context transfer and evidence-driven escalation can reduce redundant model expenditure without sacrificing mission attainment. We present an initial qualitative catalogue, an analytical cost model, separately coded empirical effectiveness evidence, and a falsifiable experimental design. The catalogue's token-cost estimates are hypotheses, not measured benchmarks; effectiveness evidence is independently qualified by the concrete realization, comparator and task. Structural correspondences across programmatic inference, external knowledge access and selective computation motivate investigation of how intelligence can recognize and combine capabilities without requiring an additional orchestrator.
 
-## 1. Research question
+**Keywords:** just-in-time knowledge, agentic orchestration, token economics, capability selection, process orchestration, agent coordination, empirical effectiveness.
+
+## 1. The problem we started with
+
+When an intelligence receives a task that can be completed through a known operation, it may instead begin by planning, delegating, restating instructions, reviewing a successful operation and reviewing its review. Some of these activities can be valuable. Others spend resources without contributing new evidence or advancing the task. Conversely, a difficult investigation may justify several independent lines of inquiry, and an inexpensive single attempt may miss something consequential.
+
+The question is not whether agents are good or bad, or how many agents a system should use. It is whether the way we organize work helps the intelligence accomplish the mission.
+
 
 Paper I studies how knowledge can be accessed without reconstructing the entire context; Paper II studies recognition and application of knowledge. Paper III investigates how organizations of capabilities, and decisions about their application during work, influence the expenditure and effectiveness of intelligence. The objective is proportionate intellectual work, not prescribing how intelligence must think.
 
@@ -22,7 +29,17 @@ What orchestration structure realizes an accepted outcome with the least unneces
 
 Token efficiency is not token minimization at any cost. A failed inexpensive attempt, a defective implementation, or a missed critical insight can be more costly than a carefully justified expensive flow. Compare outcomes at the same required quality, scope, and risk. Useful unexpected discoveries, justified exploration and independent judgment are potential value, not automatically overhead.
 
-### 1.1 Architecture, realization and allocation
+The proposition of this paper is therefore:
+
+> Organize the work around what must be accomplished, and evaluate the intelligence expended against the value of the result.
+
+### 1.1 What we are and are not claiming
+
+Sequential workflows, parallel execution, dependency scheduling, feedback, programmatic inference and model routing are established ideas. We do not claim to have invented them. This paper investigates their relationship to the economics and effectiveness of applying intelligence, using the collected research as evidence and a basis for subsequent experiments.
+
+The catalogue is a working comparison, not a new orchestration standard. Its cost classifications are hypotheses, and its effectiveness observations apply to particular studies and realizations. No experiment in this paper demonstrates a general advantage for JITK-enabled orchestration, nor is a local token-saving percentage claimed.
+
+### 1.2 Architecture, realization and allocation
 
 The originating orchestration research distinguishes three composable architectural decisions:
 
@@ -32,19 +49,55 @@ The originating orchestration research distinguishes three composable architectu
 
 These are distinct from the three analytical dimensions of this paper: (1) the flow, topology or capability being studied, (2) its expected or observed token expenditure, and (3) its empirically supported effectiveness. The latter describe and evaluate concrete realizations; they are not new components of an architecture.
 
-The initial investigation proposed the orchestration of intelligence itself as a missing fourth architectural dimension. On reconsideration, choosing when to reason, execute a deterministic operation, consult knowledge or obtain independent judgment is already capability selection and application during work. It does not require another supervising intelligence, fixed routing layer or mandatory method. The choice may be made by an intelligence, by an established deterministic rule, or by a composition of both.
+Choosing when to reason, execute a deterministic operation, consult knowledge or obtain independent judgment is already part of capability selection and application during work. It does not require another supervising intelligence, fixed routing layer or mandatory method. The choice may be made by an intelligence, by an established deterministic rule, or by a composition of both.
 
-There remains a distinct empirical question. Two realizations of the same flow and agent topology can examine different evidence, invoke different amounts of inference, transfer different context and stop at different times. Their expenditure and effectiveness can therefore differ. Allocation is an important property of how the architecture is realized, not a fourth architectural dimension.
+There remains a distinct empirical question. Two realizations of the same flow and agent topology can examine different evidence, invoke different amounts of inference, transfer different context and stop at different times. Their expenditure and effectiveness can therefore differ. Allocation is an important property of how the architecture is realized, not another architectural layer.
 
 This connects Papers I–III: knowledge is accessible beyond immediate context; intelligence can recognize, combine and apply available knowledge and capabilities; the realized application produces outcomes and consumes resources. The human supplies the mission and authority boundaries. Intelligence investigates and chooses useful means, including programmatic computation and unanticipated applications of existing capabilities. Deterministic mechanisms execute what does not require model judgment. Neither the architecture nor the research catalogue should become a prescribed sequence for intelligence.
 
-## 2. Scope and provenance
+## 2. Capabilities, flows and the organization of work
 
 The working corpus is the [nine orchestration visuals and tagged source index](https://github.com/l00p3rl00p/quatrus-scratchpad/tree/main/references/orchestration) and [additional control-flow research](https://github.com/l00p3rl00p/quatrus-scratchpad/blob/main/references/orchestration/additional-control-flows-research.md). F01–F20 follow the Top 20 Agentic Orchestration Methods visual; F21–F34 follow the supplementary research sequence. F35–F49 explicitly cover additional named patterns or capabilities in the wider atlas and RAG references. IDs are local manuscript anchors, not UKC identifiers. Aliases and specializations remain visible for recovery; they are not claims of 49 distinct primitive architectures. Sequential RAG and routed RAG are instances of F16 and F02; tool use, skill loading and state graph are annotated even though not standalone flows. No original image or source is altered.
 
 The formal workflow literature [1] distinguishes routing, synchronization, cancellation, state and multiple-instance semantics. The catalogue deliberately retains the original 49 identifiers but now identifies the kind of each concept so capabilities, flows, topologies, representations and policies are not treated as equivalent orchestration patterns. These may be realized deterministically or via models. Separately, distinguish (a) reusable workflow template, (b) actual execution graph, (c) observed run trace, (d) model/harness configuration, and (e) offline search or training.
 
-## 3. Cost model
+Consider checking whether an application meets an existing requirement. The intelligence can locate the relevant source and compare the implemented behavior against the requirement. It can use ordinary code to enumerate functions, invoke an existing test, or ask for independent judgment where evidence is ambiguous. These are different capabilities. Organizing their execution does not require a separate agent for each.
+
+```text
+                 HUMAN PURPOSE AND AUTHORITY
+                             |
+                      working intelligence
+                       /        |        \
+            source access   computation   judgment
+                       \        |        /
+                      evidence and action
+                             |
+                       accepted outcome
+```
+
+**Figure 1.** Illustrative application of available capabilities to a task. The lines are possible interactions, not a required sequence or a new control architecture. The same work may be accomplished by one intelligence or distributed among several.
+
+A process may also be executed in several different ways. For example, a deterministic dependency scheduler can release independent tasks as they become ready; an intelligence can instead examine the dependencies and repeatedly choose what to execute next. Both may follow the same dependency graph. Their use of inference is different.
+
+```text
+            same dependency graph
+
+                 A       B
+                  \     /
+                     C
+
+  deterministic scheduling       model-mediated scheduling
+     A and B become ready        model examines A and B
+     C follows completion        model checks readiness of C
+
+        same dependencies; different work of coordination
+```
+
+**Figure 2.** Conceptual comparison of two realizations of the same dependency structure. Actual model calls, correctness, latency and cost must be measured; this diagram is not an experimental result.
+
+The distinction is important for interpreting the catalogue. A capability such as tool use, a representation such as a dependency graph, and a coordination arrangement such as a supervisor and workers are not interchangeable alternatives. Each can be used in conjunction with the others.
+
+## 3. Evaluating the economics of orchestration
 
 For a run comprising actual model calls i = 1..N, define total logical model tokens:
 
@@ -69,6 +122,138 @@ For a population of runs, use tokens per accepted outcome = sum(all run tokens) 
 These are qualitative, mechanism-based priors on incremental model expenditure relative to a competent direct realization of comparable work using the same model/harness, not absolute token thresholds or measured ratios. **L (low):** few additional model calls or deterministic control. **M (moderate):** bounded extra model work or context transfer. **H (high):** multiple complete attempts, substantial context duplication or iterative coordination. **VH (very high):** potentially expanding, dense or open-ended repeated reasoning. Ranges express genuine realization sensitivity. A deterministic implementation of a control step may add zero inference tokens regardless of overall task size. Every token-cost row has status HYPOTHESIS until measured for a specified workload and configuration. These tags guide investigation, not a hard selection rule or budget cap.
 
 The third dimension is independently evidence-coded: FAVORABLE / BOUNDED means favorable measured outcome or maintained quality for a specific realization and comparator; UNFAVORABLE / BOUNDED means lower or no improved quality in a tested realization despite higher cost, not global inferiority; MIXED means outcomes vary by task, implementation or comparator (some evidence is adjacent rather than isolated, as stated); UNESTABLISHED means no sufficiently matched outcome study extracted in this review, not evidence of ineffectiveness. Numeric accuracy, success, F1 and Brier metrics are not interchangeable. Favorable tags do not imply significance unless explicitly supported. For adjacent evidence, the exact named variant is not independently validated. The concept-kind field distinguishes execution flows, topologies, capabilities, representations and policies; mixed kinds are retained where the original reference combines them. The evidence relationship is a provenance qualification, not another performance score: direct means a cited comparison includes a recognizable concrete realization of the pattern; adjacent means a related realization or mechanism is studied but the broader concept is not isolated; not established means no matched comparison has been extracted. Direct evidence remains task- and configuration-specific and does not imply causal isolation or statistical significance. A favorable tag supported only by adjacent evidence describes the related study, not demonstrated effectiveness of the broader concept. The original 49 catalogue IDs remain intact; no special architectural category is introduced.
+
+The full 49-entry catalogue is retained in [Appendix A](#appendix-a--orchestration-reference-catalogue), including each original identifier, kind of concept, cost hypothesis, sensitivity, empirical effectiveness tag and evidence relationship. The following examples illustrate why the cost and effectiveness distinctions matter.
+
+| Example | What determines additional model work | What must be established |
+|---|---|---|
+| Routing or event-driven execution (F02, F08) | Whether a decision requires inference or can follow available evidence and a deterministic rule. | Does the selected work achieve the required outcome? |
+| Parallel execution (F03) | Number of independent calls and duplication of their context. | Does parallel work improve the outcome or only elapsed time? |
+| Orchestrator–workers (F11) | Planning, delegation, communication and synthesis. | Does coordination contribute enough useful work to justify the expenditure? |
+| Recursive decomposition (F19) | Actual model subcalls, not the number of programmatic steps. | Does selective decomposition improve the result relative to an appropriate baseline? |
+| Acceptance-driven cascade (F28) | Cost of the initial attempt, validation and escalation. | Is early acceptance reliable enough to avoid unnecessary later work? |
+
+
+
+High and very-high ranges merit investigation before routine deployment; they are not prohibitions. A bounded red team, for instance, may be worthwhile where independent error discovery has high value. A low-tag flow may still perform badly if it loads huge context or repeats expensive tool calls. Conversely a high-tag flow may become cheap through deterministic scheduling, narrow packets, or effective pruning.
+
+## 5. Relationship to existing work and empirical findings
+
+- Kim et al. [2] evaluate five agent architectures across four benchmarks and 180 configurations at standardized budgets. Outcomes depend on task parallelizability and coordination; sequential reasoning degraded in their multi-agent configurations. The result supports task-conditioned selection, not universal superiority.
+- Wang et al. [3] report that dynamic agent elimination lowered prompt tokens by 21.6% and completion tokens by 18.4% on average against their selected baselines. This motivates pruning; it does not establish the absolute cost of F31.
+- Chen et al. [4] demonstrate model-cascade cost/quality tradeoffs. Their reported monetary savings are not equivalent to token savings and do not directly establish deterministic-first routing.
+- Kim et al. [5] report up to 3.7x latency speedup and 6.7x monetary cost savings for their parallel function-calling compiler relative to ReAct in evaluated workloads. This is evidence for separating planning and scheduling, not proof that every parallel run uses fewer tokens.
+- Zhang et al. [6] report automated workflow search and low inference prices on particular tasks. Offline workflow generation/search and online inference must be reported separately.
+- Bai et al. [7], a 2026 preprint, report strong input-token dominance and substantial run-to-run variability in agentic coding. Token counts and task difficulty alone do not predict success reliably.
+- Nandi et al. [8], a November 2026 preprint, report coordinated architectures consuming 1.4–4.7 times baseline tokens on their enterprise SOP benchmark. Their deterministic simulated tool environment isolates some architectural effects but is not evidence of live production tool behavior.
+
+- Zhang, Kraska and Khattab [15] demonstrate programmatic interaction with external context and optional model subcalls in an inference scaffold. Their v3 comparisons include configurations with no recursive subcalls as well as increasing recursion depth, with task- and model-dependent outcomes. In particular, the no-subcall configuration can outperform recursive alternatives on code-understanding tasks; other tasks benefit from recursive inference. These findings support investigating the allocation of actual inference, not assuming that greater recursion or more agents necessarily improve outcomes. The mechanism is an example of capabilities made available to capable models by their execution environment, not a new orchestration category.
+
+These studies examine different realizations of orchestration. The formal patterns supply control semantics, not token measurements. The primary studies use different workloads, models, baselines, prices and outcome metrics. Their numbers must not be pooled into a universal rank. All 49 token-cost tags in Section 4 remain hypotheses; empirical effectiveness tags separately reflect the scoped research findings or explicitly unestablished evidence. No local execution trace or empirical result is fabricated.
+
+
+### 5.1 Empirical effectiveness: comparative architecture studies (December 11, 2026)
+
+**[9] Forecasting.** Nechepurenko and Shuvalov (May 2026), controlled 100-market study, Claude Opus 4.6, same information regime. Table 2 / Section 6.4: sequential pipeline Brier 0.153 ($0.36), independent ensemble 0.159 ($0.10), orchestrator-specialist 0.162 ($0.31), peer-critique debate 0.170 ($0.23), consensus alignment 0.181 ($0.10). Lower Brier is better. Ensemble dominates the latter three on observed means; no pairwise Brier comparison reached uncorrected p<0.05 (94 common markets). This is directional cost–quality evidence, not significant effectiveness ranking. It is a strong candidate for the previously recalled negative orchestrator comparison; exact historical identification unconfirmed.
+
+**[8] Enterprise SOPs.** Table 3, 13 SOPs with simulated deterministic tools, fixed model/tasks/tools across architecture arms. Macro success / tokens per task / latency: single agent 67.4% / 24.9k / 24.0s; orchestration-v1 58.2% / 35.8k / 62.4s; orchestration-v2 75.6% / 117.3k / 73.5s; swarm-none 65.4% / 52.8k / 104.4s; swarm-descriptive 70.4% / 47.3k / 100.0s; swarm-full 70.5% / 67.2k / 138.6s; CSE-low 59.8% / 58.5k / 62.8s; CSE-high 73.1% / 74.0k / 66.1s. Only v2 significantly exceeds baseline in the paired random-effects analysis (OR 1.72, p=0.007); full swarm blueprint adds 42% tokens versus descriptive with no resolved success advantage. The two orchestrator variants show implementation quality can reverse observed direction. Macro TSR and task-weighted mean resources are different aggregation grains; do not calculate pooled tokens per accepted task from these alone.
+
+**[2] Task structure.** In arXiv v2 of the scaling study, standardized budget comparisons report centralized coordination +80.9% relative performance on decomposable Finance Agent and −50.4% on PlanCraft; all tested multi-agent variants lose 39–70% on PlanCraft. Independent-agent gains cannot be assumed from parallel execution. The paper is evidence of task/architecture interaction, not a universal architecture ordering.
+
+**[10] Financial document extraction.** March 2026 preprint, 10,000 documents, four architectures and five models. With Claude 3.5 Sonnet, field-level micro-F1: sequential 0.903, parallel 0.914, hierarchical 0.929, reflexive 0.943. Strict document accuracy respectively 0.648, 0.672, 0.718, 0.758. These are task- and implementation-specific results, not generic effectiveness scores.
+
+**[11] Debate versus isolated revision.** April 2026 study, homogeneous 7–8B model teams, GSM-Hard and MMLU-Hard. Peer debate uses 2.1–3.4× tokens with comparable or lower accuracy than isolated correction; for Ministral-3-8B on GSM-Hard, 20.7% versus 48.3%. Not a test of heterogeneous expert debate or independent adversarial validation.
+
+**[12] Compact decision support.** Simulated Mars rover scenarios: GPT-5.5 single 97.4% decision accuracy versus multi-agent 93.4%, 548 vs 3,160 tokens. Scenario-level corrected accuracy difference not significant (p=0.238); token overhead significant. This cautions against forced decomposition when relevant context is already compact.
+
+**[14] Counterexample, vendor evidence.** Anthropic reports a 90.2% improvement for its multi-agent research design on an internal research evaluation; lead Opus 4 and Sonnet 4 subagents versus single Opus 4. This is not a matched-model causal comparison or independent benchmark. Preserve it as evidence that central orchestration can be useful for broad research, not as a general effectiveness rank.
+
+The enterprise procedure study makes the central issue particularly clear:
+
+| Realization [8] | Macro success | Mean tokens per task |
+|---|---:|---:|
+| Single agent | 67.4% | 24,900 |
+| Orchestrator v1 | 58.2% | 35,800 |
+| Orchestrator v2 | 75.6% | 117,300 |
+
+The first orchestrator uses more tokens and achieves lower observed success than the single-agent baseline. The second achieves better success at much higher token expenditure. These are reported results from a particular simulated enterprise benchmark, not a local experiment or a general ranking of architectures. They illustrate why neither cost nor effectiveness can be inferred from the topology alone.
+
+Research design implication: record each effectiveness observation as (flow realization, task family, model/harness, comparator, outcome metric, observed result, uncertainty, evidence). Assess task-conditioned effectiveness first, then cost and Pareto position. Do not pool scores from different benchmarks or assign fabricated grades to untested flows. A selection policy must be evaluated separately from a fixed orchestrator topology: selecting the flow is not the same activity as supervising every worker. The prior classification should guide investigation, not predetermine it.
+
+## 6. JITK and proportionate intellectual work
+
+Proposed mechanism: separate knowledge discovery, deterministic operations and judgment. Retrieve relevant source-backed positions before repeating analysis; reuse settled decisions when evidence remains current. Resolve contradictions or changed assumptions, and reserve independent reasoning for uncertainty or material risk. Transfer source IDs and concise qualified handoffs rather than full transcripts by default; retain enough original evidence to verify. Native schedulers can enforce readiness, joins, state transitions, cancellation and ledger tracking. The human supplies the mission and authority boundary; intelligence interprets ambiguous evidence, chooses useful investigative means, selects or changes plans, and handles exceptional conditions. A model's ability to execute programs, inspect external state, use retrieval and invoke further inference when useful is part of the available capability set. The structural correspondence with external-context programmatic inference research [15] is that information need not all be brought into the immediate model context, and computation need not all be delegated to model inference. JITK supplies source-backed, navigable knowledge and composable operations across authorized domains; an inference scaffold supplies an execution mechanism through which intelligence may inspect information and selectively reason about it. These functions can complement one another, but the correspondence is a qualitative research observation, not statistical correlation, equivalence, an implemented integration, or evidence that either requires the other. No particular inference scaffold or model is privileged. The intelligence may recognize useful combinations of capabilities through work rather than being instructed to follow a specific retrieval or reasoning sequence.
+
+An orchestrator is itself a consumer of intelligence and must be measured. Avoid replacing agent overhead with an equally expensive root. Do not mandate a particular topology, model, step count, arbitrary context limit, or escalation threshold without task-specific evidence. Do not use the independent Session Recorder as a JITK bypass. This research does not amend SDF or any existing architecture.
+
+### 6.1 Independent critique and design reconciliation
+
+An independent review of the working research identified a distinction between concepts that describe a flow and concepts that describe capabilities or execution mechanisms. It also identified that evidence for a particular realization was sometimes used to describe the broader pattern. These are useful editorial and methodological corrections.
+
+| Critique | Reconciliation | Remaining research question |
+|---|---|---|
+| Catalogue combines flows and capabilities | Retain the original entries and distinguish their kinds. | Which combinations are appropriate to a given task? |
+| Adjacent evidence is not direct evidence | Qualify the relationship between the study and the broader concept. | Which comparisons isolate the mechanism of interest? |
+| Programmatic decomposition is not indiscriminate agent spawning | Account for actual inference separately from ordinary computation. | When does selective decomposition improve work and at what cost? |
+| Original-source access is incomplete | Retain the original publications and disclose unresolved native admission and retrieval. | Can the available knowledge be reliably recovered and applied? |
+
+The review of SDF alignment found no demonstrated conceptual need to change the framework; operational conformance was not established. Source access, version identity and native lifecycle behavior remain implementation and evidence questions. This manuscript does not revise SDF, prescribe an execution architecture, or treat successful archival as proof of retrieval.
+
+## 7. Evaluating the proposition — experimental design not yet executed
+
+H1: At equal accepted outcome quality, selective knowledge access reduces redundant input tokens relative to full context replay.
+H2: Deterministic control of dependency readiness, joins and state transitions reduces coordination tokens relative to LM-mediated control of the same flow.
+H3: Acceptance-driven escalation and pruning improve tokens per accepted outcome when early evidence reliably predicts sufficiency.
+H4: Dense communication, indiscriminate recursive model expansion and repeated re-verification can increase total token expenditure, with benefits conditional on task and independent information gain.
+H5: For a fixed available capability set and comparable flow/topology, differences in evidence selection, the use of deterministic computation versus inference, and stopping decisions can change accepted outcomes and resource expenditure. This is a hypothesis about realized capability application, not a requirement for an additional control layer.
+
+Use paired tasks with fixed mission, original sources, tools, model version, harness settings, temperature where supported, permissions, acceptance checks and repository start state. Stratify by task dependency structure, uncertainty and risk (simple known operation, independent batch, dependency-constrained coding, ambiguous discovery, and high-risk independent review). Compare direct, bounded sequential, centralized, parallel, debate, cascade, deterministic DAG and pruning realizations where each is appropriate. Then test JITK context selection versus equivalent authorized full-context input within the same topology. Where applicable, compare alternative realizations using the same available capabilities and mission, recording the actual information examined, deterministic computations, model calls, allocation decisions and stop reasons. Include a condition in which the intelligence can select and combine those capabilities without a prescribed method sequence; do not conflate an added capability with an extra orchestrator. Preserve unexpected useful discoveries and missed opportunities as separately evaluated outcomes rather than treating all non-immediate work as waste. Do not force unsuitable flows onto tasks just to fill a matrix. Capture actual native usage, source retrieval receipts, tool calls, retries, stop reasons, handoffs, cancellation, cache accounting and independent acceptance results. Use repeated paired runs; select sample size using pilot variability and a predeclared precision/power criterion, not an arbitrary universal number. Measure failed runs, median and tail cost, acceptance rate and confidence intervals; publish raw observations with provenance and analysis version. Prefer actual tools and real acceptance checks for the local engineering experiment; label simulations separately. Evaluate task-specific Pareto frontiers; report negative and null findings. Calibrate tags by observed distributions for a defined workload, retaining estimates and observed evidence separately. No tests have been conducted for this manuscript.
+
+### 7.1 Open questions
+
+The collected studies do not establish the most effective arrangement for every task. In particular, many catalogue entries lack a sufficiently matched outcome comparison. We leave these questions open intentionally:
+
+- When is a task sufficiently decomposable that independent work contributes more than the cost of coordination?
+- When can knowledge already established through work replace repeated analysis, and when must a conclusion be investigated again?
+- How does an intelligence recognize that an existing computation, source or capability can be used in a different way?
+- How should useful unexpected discoveries and independent error detection be evaluated alongside task success and token expenditure?
+- Can different realizations of the same flow be compared while preserving the mission, authorization and required quality?
+
+These are questions for investigation, not prerequisites for completing the next task or mandatory steps in an orchestration system.
+
+## 8. Conclusion
+
+We began by investigating orchestration patterns and their token expenditure, and found that the arrangement of work is not sufficient to explain its effectiveness. The unit of optimization is useful, accepted work, not the number of agents or token count in isolation. Orchestration organizes available capabilities; intelligence recognizes and applies them when judgment is required. The allocation of intelligence is consequently an important subject of effectiveness and resource evaluation, not a missing fourth architectural dimension. Knowledge access, programmatic computation, model inference and independent judgment are composable capabilities whose application should serve the mission rather than a prescribed orchestration scheme. The prospective contribution of Paper III is a source-backed, testable way to recognize when orchestration is spending intelligence on progress and when it is spending intelligence on orchestration itself. The initial classification is deliberately revisable; establish measured distributions before asserting cost classes as empirical facts or implementing a universal policy.
+
+## References
+
+[Shared bibliography for Papers I–III](bibliography.md).
+
+1. Russell, N., ter Hofstede, A. H. M., van der Aalst, W. M. P., & Mulyar, N. (2006). [Workflow Control-Flow Patterns: A Revised View](https://research.tue.nl/p/en/research-outputs/workflow-control-flow-patterns-a-revised-view).
+2. Kim, Y., et al. (2025). [Towards a Science of Scaling Agent Systems](https://arxiv.org/abs/2512.08296).
+3. Wang, Z., et al. (2025). [AgentDropout: Dynamic Agent Elimination for Token-Efficient and High-Performance LLM-Based Multi-Agent Collaboration](https://aclanthology.org/2025.acl-long.1170/). ACL.
+4. Chen, L., Zaharia, M., & Zou, J. (2023). [FrugalGPT](https://arxiv.org/abs/2305.05176).
+5. Kim, S., et al. (2024). [An LLM Compiler for Parallel Function Calling](https://proceedings.mlr.press/v235/kim24y.html). ICML.
+6. Zhang, J., et al. (2025). [AFlow: Automating Agentic Workflow Generation](https://proceedings.iclr.cc/paper_files/paper/2025/hash/5492ecbce4439401798dcd2c90be94cd-Abstract-Conference.html). ICLR.
+7. Bai, L., et al. (2026). [How Do AI Agents Spend Your Money? Analyzing and Predicting Token Consumption in Agentic Coding Tasks](https://arxiv.org/abs/2604.22750). Preprint.
+8. Nandi, S., et al. (2026). [Agent Architecture Cost-Success Trade-offs: A Controlled Evaluation across Enterprise-Style SOPs](https://arxiv.org/abs/2611.12953). Preprint.
+
+9. Nechepurenko, M., & Shuvalov, P. (2026). [Coordination as an Architectural Layer for LLM-Based Multi-Agent Systems: An Information-Controlled Empirical Study on Prediction Markets](https://arxiv.org/abs/2605.03310). Preprint, Table 2 and Section 6.4.
+10. Kulkarni, S., & Kulkarni, Y. (2026). [Benchmarking Multi-Agent LLM Architectures for Financial Document Processing](https://arxiv.org/abs/2603.22651). Preprint, Table III.
+11. Bertalanič, B., & Fortuna, C. (2026). [The Cost of Consensus: Isolated Self-Correction Prevails Over Unguided Homogeneous Multi-Agent Debate](https://arxiv.org/abs/2605.00914). Sections 4.1 and 4.3.
+12. [OpenAI single-agent LLM architecture reduces computational overhead relative to multi-agent orchestration in a simulated Mars rover decision-support benchmark](https://doi.org/10.3389/frobt.2026.1877762). Frontiers in Robotics and AI, 2026, Sections 4–5.
+13. [Multi-agent tool-calling and routing evaluation](https://aclanthology.org/2026.aacl-long.44/). AACL 2026, multi-agent failures discussion. Contextual evidence only.
+14. Anthropic (2025). [How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system). Vendor-reported internal evaluation; separate evidence class.
+
+15. Zhang, A. L., Kraska, T., & Khattab, O. (2026). Recursive Language Models. [arXiv v2](https://arxiv.org/abs/2512.24601v2), 28 January 2026; [v3](https://arxiv.org/abs/2512.24601v3), 11 May 2026. The two versions remain distinct; v2 is the edition familiar to the author, not a preference over v3. Evidence concerning programmatic context access and selective inference contributes to the general capability and execution discussion, without creating a separate orchestration category.
+
+## Artifact availability and research status
+
+The [shared bibliography](bibliography.md) identifies the research publications and their editions. The [private orchestration source collection](https://github.com/l00p3rl00p/quatrus-scratchpad/tree/main/references/orchestration) retains the visual references, original PDFs and acquisition records. The archive status identifies unresolved sources and native access failures. No local controlled orchestration benchmark has yet been conducted. This draft requires author review before submission.
+
+## Appendix A — Orchestration reference catalogue
+
+This catalogue supports the analysis in Section 4. The original 49 identifiers and classifications are retained, including mixed concepts and explicitly unestablished evidence. These are not 49 mutually exclusive architectures or required implementation choices. The cost tags are qualitative hypotheses; the evidence tags must be interpreted in the scope of the cited studies.
 
 | Flow ID | Pattern / capability | Concept kind | Token-cost tag | Main sensitivity | Rationale and condition | Empirical effectiveness tag | Evidence relationship | Evidence and scope |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -121,80 +306,3 @@ The third dimension is independently evidence-coded: FAVORABLE / BOUNDED means f
 | F47 | Tool use | Capability | L–H | tool output, rounds | Capability, not a flow; deterministic batches may require only one inference. | UNESTABLISHED | Not established | Tool use is a capability; no universal flow-quality score; measure relevant tool access against a matched control. |
 | F48 | Parallel agentic RAG | Retrieval-enabled flow | M–H | retrieval width, synthesis | Parallel search may save elapsed time; duplicated evidence and merges raise tokens. | UNESTABLISHED | Not established | No matched parallel agentic RAG accuracy comparison extracted; do not transfer general parallel research as direct RAG evidence. |
 | F49 | Critique/re-query agentic RAG | Retrieval-enabled feedback | M–H | retrieval rounds | Repeated retrieval and evaluation; stop when evidence sufficient. | UNESTABLISHED | Not established | No matched critique/re-query RAG accuracy comparison extracted. |
-
-High and very-high ranges merit investigation before routine deployment; they are not prohibitions. A bounded red team, for instance, may be worthwhile where independent error discovery has high value. A low-tag flow may still perform badly if it loads huge context or repeats expensive tool calls. Conversely a high-tag flow may become cheap through deterministic scheduling, narrow packets, or effective pruning.
-
-## 5. Empirical precedents and limitations
-
-- Kim et al. [2] evaluate five agent architectures across four benchmarks and 180 configurations at standardized budgets. Outcomes depend on task parallelizability and coordination; sequential reasoning degraded in their multi-agent configurations. The result supports task-conditioned selection, not universal superiority.
-- Wang et al. [3] report that dynamic agent elimination lowered prompt tokens by 21.6% and completion tokens by 18.4% on average against their selected baselines. This motivates pruning; it does not establish the absolute cost of F31.
-- Chen et al. [4] demonstrate model-cascade cost/quality tradeoffs. Their reported monetary savings are not equivalent to token savings and do not directly establish deterministic-first routing.
-- Kim et al. [5] report up to 3.7x latency speedup and 6.7x monetary cost savings for their parallel function-calling compiler relative to ReAct in evaluated workloads. This is evidence for separating planning and scheduling, not proof that every parallel run uses fewer tokens.
-- Zhang et al. [6] report automated workflow search and low inference prices on particular tasks. Offline workflow generation/search and online inference must be reported separately.
-- Bai et al. [7], a 2026 preprint, report strong input-token dominance and substantial run-to-run variability in agentic coding. Token counts and task difficulty alone do not predict success reliably.
-- Nandi et al. [8], a November 2026 preprint, report coordinated architectures consuming 1.4–4.7 times baseline tokens on their enterprise SOP benchmark. Their deterministic simulated tool environment isolates some architectural effects but is not evidence of live production tool behavior.
-
-- Zhang, Kraska and Khattab [15] demonstrate programmatic interaction with external context and optional model subcalls in an inference scaffold. Their v3 comparisons include configurations with no recursive subcalls as well as increasing recursion depth, with task- and model-dependent outcomes. In particular, the no-subcall configuration can outperform recursive alternatives on code-understanding tasks; other tasks benefit from recursive inference. These findings support investigating the allocation of actual inference, not assuming that greater recursion or more agents necessarily improve outcomes. The mechanism is an example of capabilities made available to capable models by their execution environment, not a new orchestration category.
-
-The formal patterns supply control semantics, not token measurements. The primary studies use different workloads, models, baselines, prices and outcome metrics. Their numbers must not be pooled into a universal rank. All 49 token-cost tags in Section 4 remain hypotheses; empirical effectiveness tags separately reflect the scoped research findings or explicitly unestablished evidence. No local execution trace or empirical result is fabricated.
-
-
-### 5.1 Empirical effectiveness: comparative architecture studies (December 11, 2026)
-
-**[9] Forecasting.** Nechepurenko and Shuvalov (May 2026), controlled 100-market study, Claude Opus 4.6, same information regime. Table 2 / Section 6.4: sequential pipeline Brier 0.153 ($0.36), independent ensemble 0.159 ($0.10), orchestrator-specialist 0.162 ($0.31), peer-critique debate 0.170 ($0.23), consensus alignment 0.181 ($0.10). Lower Brier is better. Ensemble dominates the latter three on observed means; no pairwise Brier comparison reached uncorrected p<0.05 (94 common markets). This is directional cost–quality evidence, not significant effectiveness ranking. It is a strong candidate for the previously recalled negative orchestrator comparison; exact historical identification unconfirmed.
-
-**[8] Enterprise SOPs.** Table 3, 13 SOPs with simulated deterministic tools, fixed model/tasks/tools across architecture arms. Macro success / tokens per task / latency: single agent 67.4% / 24.9k / 24.0s; orchestration-v1 58.2% / 35.8k / 62.4s; orchestration-v2 75.6% / 117.3k / 73.5s; swarm-none 65.4% / 52.8k / 104.4s; swarm-descriptive 70.4% / 47.3k / 100.0s; swarm-full 70.5% / 67.2k / 138.6s; CSE-low 59.8% / 58.5k / 62.8s; CSE-high 73.1% / 74.0k / 66.1s. Only v2 significantly exceeds baseline in the paired random-effects analysis (OR 1.72, p=0.007); full swarm blueprint adds 42% tokens versus descriptive with no resolved success advantage. The two orchestrator variants show implementation quality can reverse observed direction. Macro TSR and task-weighted mean resources are different aggregation grains; do not calculate pooled tokens per accepted task from these alone.
-
-**[2] Task structure.** In arXiv v2 of the scaling study, standardized budget comparisons report centralized coordination +80.9% relative performance on decomposable Finance Agent and −50.4% on PlanCraft; all tested multi-agent variants lose 39–70% on PlanCraft. Independent-agent gains cannot be assumed from parallel execution. The paper is evidence of task/architecture interaction, not a universal architecture ordering.
-
-**[10] Financial document extraction.** March 2026 preprint, 10,000 documents, four architectures and five models. With Claude 3.5 Sonnet, field-level micro-F1: sequential 0.903, parallel 0.914, hierarchical 0.929, reflexive 0.943. Strict document accuracy respectively 0.648, 0.672, 0.718, 0.758. These are task- and implementation-specific results, not generic effectiveness scores.
-
-**[11] Debate versus isolated revision.** April 2026 study, homogeneous 7–8B model teams, GSM-Hard and MMLU-Hard. Peer debate uses 2.1–3.4× tokens with comparable or lower accuracy than isolated correction; for Ministral-3-8B on GSM-Hard, 20.7% versus 48.3%. Not a test of heterogeneous expert debate or independent adversarial validation.
-
-**[12] Compact decision support.** Simulated Mars rover scenarios: GPT-5.5 single 97.4% decision accuracy versus multi-agent 93.4%, 548 vs 3,160 tokens. Scenario-level corrected accuracy difference not significant (p=0.238); token overhead significant. This cautions against forced decomposition when relevant context is already compact.
-
-**[14] Counterexample, vendor evidence.** Anthropic reports a 90.2% improvement for its multi-agent research design on an internal research evaluation; lead Opus 4 and Sonnet 4 subagents versus single Opus 4. This is not a matched-model causal comparison or independent benchmark. Preserve it as evidence that central orchestration can be useful for broad research, not as a general effectiveness rank.
-
-Research design implication: record each effectiveness observation as (flow realization, task family, model/harness, comparator, outcome metric, observed result, uncertainty, evidence). Assess task-conditioned effectiveness first, then cost and Pareto position. Do not pool scores from different benchmarks or assign fabricated grades to untested flows. A selection policy must be evaluated separately from a fixed orchestrator topology: selecting the flow is not the same activity as supervising every worker. The prior classification should guide investigation, not predetermine it.
-
-## 6. JITK and proportionate intellectual work
-
-Proposed mechanism: separate knowledge discovery, deterministic operations and judgment. Retrieve relevant source-backed positions before repeating analysis; reuse settled decisions when evidence remains current. Resolve contradictions or changed assumptions, and reserve independent reasoning for uncertainty or material risk. Transfer source IDs and concise qualified handoffs rather than full transcripts by default; retain enough original evidence to verify. Native schedulers can enforce readiness, joins, state transitions, cancellation and ledger tracking. The human supplies the mission and authority boundary; intelligence interprets ambiguous evidence, chooses useful investigative means, selects or changes plans, and handles exceptional conditions. A model's ability to execute programs, inspect external state, use retrieval and invoke further inference when useful is part of the available capability set. The structural correspondence with external-context programmatic inference research [15] is that information need not all be brought into the immediate model context, and computation need not all be delegated to model inference. JITK supplies source-backed, navigable knowledge and composable operations across authorized domains; an inference scaffold supplies an execution mechanism through which intelligence may inspect information and selectively reason about it. These functions can complement one another, but the correspondence is a qualitative research observation, not statistical correlation, equivalence, an implemented integration, or evidence that either requires the other. No particular inference scaffold or model is privileged. The intelligence may recognize useful combinations of capabilities through work rather than being instructed to follow a specific retrieval or reasoning sequence.
-
-An orchestrator is itself a consumer of intelligence and must be measured. Avoid replacing agent overhead with an equally expensive root. Do not mandate a particular topology, model, step count, arbitrary context limit, or escalation threshold without task-specific evidence. Do not use the independent Session Recorder as a JITK bypass. This research does not amend SDF or any existing architecture.
-
-## 7. Experimental design — not yet executed
-
-H1: At equal accepted outcome quality, selective knowledge access reduces redundant input tokens relative to full context replay.
-H2: Deterministic control of dependency readiness, joins and state transitions reduces coordination tokens relative to LM-mediated control of the same flow.
-H3: Acceptance-driven escalation and pruning improve tokens per accepted outcome when early evidence reliably predicts sufficiency.
-H4: Dense communication, indiscriminate recursive model expansion and repeated re-verification can increase total token expenditure, with benefits conditional on task and independent information gain.
-H5: For a fixed available capability set and comparable flow/topology, differences in evidence selection, the use of deterministic computation versus inference, and stopping decisions can change accepted outcomes and resource expenditure. This is a hypothesis about realized capability application, not a requirement for an additional control layer.
-
-Use paired tasks with fixed mission, original sources, tools, model version, harness settings, temperature where supported, permissions, acceptance checks and repository start state. Stratify by task dependency structure, uncertainty and risk (simple known operation, independent batch, dependency-constrained coding, ambiguous discovery, and high-risk independent review). Compare direct, bounded sequential, centralized, parallel, debate, cascade, deterministic DAG and pruning realizations where each is appropriate. Then test JITK context selection versus equivalent authorized full-context input within the same topology. Where applicable, compare alternative realizations using the same available capabilities and mission, recording the actual information examined, deterministic computations, model calls, allocation decisions and stop reasons. Include a condition in which the intelligence can select and combine those capabilities without a prescribed method sequence; do not conflate an added capability with an extra orchestrator. Preserve unexpected useful discoveries and missed opportunities as separately evaluated outcomes rather than treating all non-immediate work as waste. Do not force unsuitable flows onto tasks just to fill a matrix. Capture actual native usage, source retrieval receipts, tool calls, retries, stop reasons, handoffs, cancellation, cache accounting and independent acceptance results. Use repeated paired runs; select sample size using pilot variability and a predeclared precision/power criterion, not an arbitrary universal number. Measure failed runs, median and tail cost, acceptance rate and confidence intervals; publish raw observations with provenance and analysis version. Prefer actual tools and real acceptance checks for the local engineering experiment; label simulations separately. Evaluate task-specific Pareto frontiers; report negative and null findings. Calibrate tags by observed distributions for a defined workload, retaining estimates and observed evidence separately. No tests have been conducted for this manuscript.
-
-## 8. Conclusion
-
-The unit of optimization is useful, accepted work, not the number of agents or token count in isolation. Orchestration organizes available capabilities; intelligence recognizes and applies them when judgment is required. The allocation of intelligence is consequently an important subject of effectiveness and resource evaluation, not a missing fourth architectural dimension. Knowledge access, programmatic computation, model inference and independent judgment are composable capabilities whose application should serve the mission rather than a prescribed orchestration scheme. The prospective contribution of Paper III is a source-backed, testable way to recognize when orchestration is spending intelligence on progress and when it is spending intelligence on orchestration itself. The initial classification is deliberately revisable; establish measured distributions before asserting cost classes as empirical facts or implementing a universal policy.
-
-## References
-
-[Shared bibliography for Papers I–III](bibliography.md).
-
-1. Russell, N., ter Hofstede, A. H. M., van der Aalst, W. M. P., & Mulyar, N. (2006). [Workflow Control-Flow Patterns: A Revised View](https://research.tue.nl/p/en/research-outputs/workflow-control-flow-patterns-a-revised-view).
-2. Kim, Y., et al. (2025). [Towards a Science of Scaling Agent Systems](https://arxiv.org/abs/2512.08296).
-3. Wang, Z., et al. (2025). [AgentDropout: Dynamic Agent Elimination for Token-Efficient and High-Performance LLM-Based Multi-Agent Collaboration](https://aclanthology.org/2025.acl-long.1170/). ACL.
-4. Chen, L., Zaharia, M., & Zou, J. (2023). [FrugalGPT](https://arxiv.org/abs/2305.05176).
-5. Kim, S., et al. (2024). [An LLM Compiler for Parallel Function Calling](https://proceedings.mlr.press/v235/kim24y.html). ICML.
-6. Zhang, J., et al. (2025). [AFlow: Automating Agentic Workflow Generation](https://proceedings.iclr.cc/paper_files/paper/2025/hash/5492ecbce4439401798dcd2c90be94cd-Abstract-Conference.html). ICLR.
-7. Bai, L., et al. (2026). [How Do AI Agents Spend Your Money? Analyzing and Predicting Token Consumption in Agentic Coding Tasks](https://arxiv.org/abs/2604.22750). Preprint.
-8. Nandi, S., et al. (2026). [Agent Architecture Cost-Success Trade-offs: A Controlled Evaluation across Enterprise-Style SOPs](https://arxiv.org/abs/2611.12953). Preprint.
-
-9. Nechepurenko, M., & Shuvalov, P. (2026). [Coordination as an Architectural Layer for LLM-Based Multi-Agent Systems: An Information-Controlled Empirical Study on Prediction Markets](https://arxiv.org/abs/2605.03310). Preprint, Table 2 and Section 6.4.
-10. Kulkarni, S., & Kulkarni, Y. (2026). [Benchmarking Multi-Agent LLM Architectures for Financial Document Processing](https://arxiv.org/abs/2603.22651). Preprint, Table III.
-11. Bertalanič, B., & Fortuna, C. (2026). [The Cost of Consensus: Isolated Self-Correction Prevails Over Unguided Homogeneous Multi-Agent Debate](https://arxiv.org/abs/2605.00914). Sections 4.1 and 4.3.
-12. [OpenAI single-agent LLM architecture reduces computational overhead relative to multi-agent orchestration in a simulated Mars rover decision-support benchmark](https://doi.org/10.3389/frobt.2026.1877762). Frontiers in Robotics and AI, 2026, Sections 4–5.
-13. [Multi-agent tool-calling and routing evaluation](https://aclanthology.org/2026.aacl-long.44/). AACL 2026, multi-agent failures discussion. Contextual evidence only.
-14. Anthropic (2025). [How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system). Vendor-reported internal evaluation; separate evidence class.
-
-15. Zhang, A. L., Kraska, T., & Khattab, O. (2026). Recursive Language Models. [arXiv v2](https://arxiv.org/abs/2512.24601v2), 28 January 2026; [v3](https://arxiv.org/abs/2512.24601v3), 11 May 2026. The two versions remain distinct; v2 is the edition familiar to the author, not a preference over v3. Evidence concerning programmatic context access and selective inference contributes to the general capability and execution discussion, without creating a separate orchestration category.
