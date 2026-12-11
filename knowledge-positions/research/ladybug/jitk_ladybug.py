@@ -139,7 +139,8 @@ class Kit:
                 self.file_lock=os.open(self.dbpath,os.O_RDONLY|os.O_NOFOLLOW)
                 try: fcntl.flock(self.file_lock,fcntl.LOCK_EX | (0 if wait_lock else fcntl.LOCK_NB))
                 except BlockingIOError: raise ValueError('database_busy: native file already owned')
-            self.db=lb.Database(str(self.dbpath),buffer_pool_size=int(os.environ.get("JITK_LADYBUG_BUFFER_MB","1024"))*1024*1024,max_num_threads=2,checkpoint_threshold=128*1024*1024); self.c=lb.Connection(self.db)
+            self.buffer_pool_bytes=int(os.environ.get("JITK_LADYBUG_BUFFER_MB","1024"))*1024*1024
+            self.db=lb.Database(str(self.dbpath),buffer_pool_size=self.buffer_pool_bytes,max_num_threads=2,checkpoint_threshold=128*1024*1024); self.c=lb.Connection(self.db)
             if self.file_lock is None:
                 self.file_lock=os.open(self.dbpath,os.O_RDONLY|os.O_NOFOLLOW)
                 # Darwin Ladybug owns the native flock; a second open-file
