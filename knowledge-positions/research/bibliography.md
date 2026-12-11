@@ -67,6 +67,10 @@ Maintained finding aid for sources cited in the three manuscripts. The original 
 
 15. Zhang, Alex L.; Kraska, Tim; Khattab, Omar. (2026). Recursive Language Models. arXiv:2512.24601. [v2, 28 January 2026](https://arxiv.org/abs/2512.24601v2) (edition familiar to the author), [v3, 11 May 2026](https://arxiv.org/abs/2512.24601v3) (current as checked 11 December 2026). Tags: recursive inference, orchestration, external context, programmatic decomposition, selective subcalls, long-context, token economics. Added for subsequent investigation; no new result or architectural conclusion claimed.
 
+### Paper II additional cross-domain research example
+
+10. Silverberg, Jesse L.; Bierbaum, Matthew; Sethna, James P.; Cohen, Itai. (2013). [Collective Motion of Humans in Mosh and Circle Pits at Heavy Metal Concerts](https://doi.org/10.1103/PhysRevLett.110.228701). *Physical Review Letters* 110, 228701. [Author manuscript](https://arxiv.org/abs/1302.1886). Cross-domain collective-motion example; publisher citation verified. Original PDF not yet added to the private archive.
+
 ## Version register — verified at official arXiv on 2026-12-11
 
 The versions below identify current available preprint editions, not necessarily the edition originally used by the manuscript. Preserve cited editions where established; never silently transfer results from one edition to another. Version-qualified scholarly URLs specify provenance, not software dependency pins.
