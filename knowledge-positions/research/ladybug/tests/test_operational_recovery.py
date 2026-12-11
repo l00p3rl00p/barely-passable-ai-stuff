@@ -247,6 +247,16 @@ def candidate_verification(state):
         neighbors=seam.invoke('neighbors',{'scope':scope,'id':root_id})
         assert neighbors['outcome'] in ('completed','partial') and neighbors['data']['edges'],neighbors
         assert k.count_matches('notes.md','exact')==len(ids)
+        # Ordinary count queries report the admitted inventory, not source
+        # currency. An unregistered/absent source is still visible in coverage.
+        original_reads=[]
+        read=k.source_bytes
+        def counted(key): original_reads.append(key); return read(key)
+        k.source_bytes=counted
+        count=seam.invoke('answer',{'scope':scope,'question':{'kind':'count','method':'exact','query':'notes.md'}})
+        assert not original_reads,original_reads
+        assert count['data']['coverage']['original_freshness']=='not_checked',count
+        assert count['data']['coverage']['absent_sources']==1,count
         data=out['data']
         assert data['verification']['mode']=='candidate' and data['verification']['originals_read'] is False,data['verification']
         results=data['results']; assert results,data
