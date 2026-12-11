@@ -21,7 +21,7 @@ Authority: [SDF guide](../../SDF/README.md), [Public operations §8](../../contr
 
 ## 2. Component maturity
 
-Phase 1 and Phase 2 are binary: **YES** or **NO**. A component has reached Phase 1 when its applicable SDF conformance is established, not merely because it runs. Phase 2 requires a deliberate conforming target specialization. Existing specialized code does not prove Phase 2 maturity.
+The phase labels describe implementation emphases rather than hard sequential boundaries. The table records historical binary acceptance observations, not a prohibition on concurrent implementation, optimization or application/orchestration. Functional conformance still requires actual evidence; existing specialized code does not establish conformance by itself. Phase 3 applies JITK within actual work and may inform or accompany both earlier phases. See [Orchestration using JITK](../../docs/jitk-orchestration.md).
 
 | Actual implementation component | Phase 1 achieved | Phase 2 achieved |
 |---|---|---|
@@ -34,7 +34,7 @@ Phase 1 and Phase 2 are binary: **YES** or **NO**. A component has reached Phase
 | Interchange | NO | NO |
 | Operational interface / MCP | NO | NO |
 
-**Phase 1: 0/8 achieved. Phase 2: 0/7 applicable achieved.** Current acceptance disposition, not a claim that every component is broken. The [implementation manifest][manifest] does not establish complete conformance. Establish Phase 1 across all applicable components before advancing further into Phase 2. Do not undo working specialized mechanisms to satisfy that sequencing.
+**Phase 1: 0/8 achieved. Phase 2: 0/7 applicable achieved.** Current acceptance disposition, not a claim that every component is broken. The [implementation manifest][manifest] does not establish complete conformance. Prioritize unresolved Phase 1 conformance defects; do not treat the phase labels as a prohibition on concurrent useful optimization or orchestration. Do not undo working specialized mechanisms.
 
 ## 3. Required behavior and known violations
 
