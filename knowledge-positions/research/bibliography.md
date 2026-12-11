@@ -65,7 +65,7 @@ Maintained finding aid for sources cited in the three manuscripts. The original 
 
 ### Additional research reference — explicitly requested for the orchestration collection
 
-15. Zhang, Alex L.; Kraska, Tim; Khattab, Omar. (2026). Recursive Language Models. arXiv:2512.24601. [v2, 28 January 2026](https://arxiv.org/abs/2512.24601v2) (author-requested edition), [v3, 11 May 2026](https://arxiv.org/abs/2512.24601v3) (current as checked 11 December 2026). Tags: recursive inference, orchestration, external context, programmatic decomposition, selective subcalls, long-context, token economics. Added for subsequent investigation; no new result or architectural conclusion claimed.
+15. Zhang, Alex L.; Kraska, Tim; Khattab, Omar. (2026). Recursive Language Models. arXiv:2512.24601. [v2, 28 January 2026](https://arxiv.org/abs/2512.24601v2) (edition familiar to the author), [v3, 11 May 2026](https://arxiv.org/abs/2512.24601v3) (current as checked 11 December 2026). Tags: recursive inference, orchestration, external context, programmatic decomposition, selective subcalls, long-context, token economics. Added for subsequent investigation; no new result or architectural conclusion claimed.
 
 ## Version register — verified at official arXiv on 2026-12-11
 
@@ -90,10 +90,10 @@ The versions below identify current available preprint editions, not necessarily
 | III.11 | v1 | [PDF](https://arxiv.org/pdf/2605.00914v1) |
 | III.15 | v3 | [PDF](https://arxiv.org/pdf/2512.24601v3) |
 | III.2 cited edition | v2 | [PDF](https://arxiv.org/pdf/2512.08296v2) |
-| III.15 preferred edition | v2 | [PDF](https://arxiv.org/pdf/2512.24601v2) |
+| III.15 familiar edition | v2 | [PDF](https://arxiv.org/pdf/2512.24601v2) |
 
 Non-arXiv references retain publisher/author URLs above until their edition and download eligibility are independently established.
 
 ## Archive boundary
 
-The public manuscripts and this bibliography contain citation metadata only. Original copies belong in the existing private orchestration reference collection, with exact filenames and content hashes recorded by the archive operation. No downloaded PDF is claimed merely because a link appears here.
+The public manuscripts and this bibliography contain citation metadata only. Original copies are archived in the [private orchestration research collection](https://github.com/l00p3rl00p/quatrus-scratchpad/tree/main/references/orchestration/papers). Its acquisition receipts document the exact filenames, editions, content hashes and unresolved downloads. RLM v2 is the edition Albert knows, not a stated preference over v3.
