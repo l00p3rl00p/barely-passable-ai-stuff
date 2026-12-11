@@ -1,6 +1,6 @@
-# Executing with JITK within a chosen orchestration
+# Applying Intelligence with JITK
 
-**Status:** implementation guidance within SDF 1.7.1. This chapter explains how an existing intelligence and its execution environment can use JITK. It does not specify an orchestration workflow, impose a new mandatory operation or change the UKC, lifecycle, or conformance contracts. The example below is an implementable option, not a certified runtime or a requirement for every task.
+**Status:** non-normative application guidance within SDF 1.7.1. This chapter explains how an intelligence uses its learned knowledge and available JITK knowledge to accomplish work within its chosen orchestration. It does not specify an orchestration workflow, impose a new mandatory operation or change the UKC, lifecycle, or conformance contracts. The example below is an implementable option, not a certified runtime or a requirement for every task.
 
 ## The work is the starting point
 
@@ -8,7 +8,7 @@ An intelligence receives a task and an intended outcome. It already has learned 
 
 The objective is the simplest adequate way to complete the work. Sometimes the right approach is direct native execution. Sometimes more initial reasoning eliminates unnecessary downstream work or reveals a problem that would otherwise appear much later. Neither a plan nor an orchestration flow is an end in itself. Do not introduce an additional orchestration framework simply to use JITK.
 
-## Knowledge-informed planning and execution
+## Applying knowledge and intelligence to the work
 
 For work that benefits from deliberation, the following illustrates how an executable plan may develop inside the selected orchestration:
 
@@ -22,7 +22,7 @@ For work that benefits from deliberation, the following illustrates how an execu
 
 These are illustrative planning activities, not mandatory stages, agent roles, or a universal order of calls. An intelligence may interleave them with execution and investigation. A plan can include uncertainties to resolve during work rather than requiring exhaustive advance analysis.
 
-## Implementing the learned-knowledge opportunity
+## A bounded way to elicit and apply learned knowledge
 
 The implementation boundary matters. A model's learned knowledge is not a set of externally searchable registers, and an ordinary inference API cannot certify that it has examined all of that knowledge. Asking a model to "check internally" does not establish that an exhaustive internal search occurred. It is possible, however, to elicit relevant learned principles, examples or analogies as observable output, and provide the current revised task as input to another inference call.
 
@@ -32,35 +32,45 @@ The constituent mechanisms are already demonstrated. [Programmatic recursive mod
 
 A concrete implementation is an external, bounded feedback loop in the existing agent host, skill runner or orchestration framework. Its input on each refinement is the **current** task, current plan, useful knowledge identities and evidence already recovered, remaining resource budget, and unresolved dependencies. Its output is an actionable plan change or a reason to retain the current plan, not hidden reasoning. The next invocation receives the changed work, not just the original question and an instruction to try harder.
 
-An example instruction for the inference call:
+An example instruction for an existing model invocation:
 
-> Given the current task and plan, use what you already know to identify a relevant principle, experience, method or cross-domain correspondence that could materially improve the outcome, simplify the work or prevent a downstream failure. Identify how it would change the current plan and what evidence or capability is needed to test it. Use available JITK knowledge against the revised work, reusing relevant positions already recovered. Verify consequential claims against authoritative evidence. Return the proposed plan delta, applicable evidence or unresolved leads, dependency and budget implications, and whether any further refinement is useful. If no material change is warranted, retain the plan. Do not invent knowledge, sources, savings or additional work.
+> Consider the current intended outcome and provisional plan. Draw on learned knowledge across disciplines, not just the subject of the assigned task. Identify useful associations, established methods, and lessons that could simplify the remaining work, improve the outcome or prevent a downstream problem. Investigate promising associations when justified. Reorganize the proposed work and dependencies if there is a useful alternative. Then reconsider existing knowledge positions **against that revised plan**, and recover additional relevant evidence when warranted. Reapply learned knowledge and the evidence to the revised work. Return the feasible plan or material plan delta, unresolved dependencies, evidence or qualified leads, estimated remaining effort and whether another refinement would be useful. Do not invent savings, discard required checks or continue merely to fill a recursion allowance.
 
-The existing host can implement the following control logic. This is host-neutral pseudocode, not a new library or claim of an implemented runtime.
+An existing host can implement this as an external recursive refinement of the current task, using the model and JITK interfaces already available. For this example, the initial plan is not counted as a refinement; at most three further refinement levels are allowed. Direct work can bypass the loop. Each refinement level includes the revised-plan knowledge inquiry where relevant, rather than repeatedly searching for the original plan.
 
 ```text
-state = current task, feasible plan, working evidence, remaining budget
-if the work benefits from further planning:
-    for at most 3 successive refinement calls:
-        if insufficient budget for useful refinement: stop
-        result = existing model invocation(state, available authorized tools)
-        account for actual inference and tool expenditure
-        evaluate proposed change against the current outcome
-        if no material improvement or necessary correction: stop
-        if evidence or authority is insufficient: qualify or resolve the gap
-        retain useful evidence and the best applicable plan
-        state = revised task/plan, updated evidence, actual remaining budget
-        if no further useful refinement is identified: stop
-execute the feasible plan, or expose the unresolved trade-off/blocker
+state = current outcome, initial feasible plan, relevant evidence, remaining budget
+if the work benefits from refinement:
+    for at most 3 refinement levels:
+        if another pass cannot be afforded: stop
+        elicit useful learned associations for the current work
+        investigate useful leads; propose revised work and dependencies
+        reapply existing knowledge positions to the proposed revised plan
+        recover additional relevant knowledge where warranted
+        reconsider the proposed plan using the learned associations and evidence
+        account for actual model and tool expenditure
+        if no useful improvement or necessary correction: stop
+        if evidence or authority is insufficient: resolve or expose the gap
+        retain the best feasible plan, qualified evidence and remaining budget
+        if further refinement has little value: stop
+execute toward the current outcome, or expose the trade-off/blocker
 ```
 
+A revised plan is not accepted merely because the model proposed it. The model may make several ordinary calls within a refinement level; the existing host maintains the total depth and resource boundary. If an operation cannot be completed safely or within remaining resources, return the limitation instead of substituting an unverified result. This control logic describes how to combine demonstrated mechanisms, not a claim of a newly deployed host.
+
 The caller enforces the count and budget rather than relying on the model to remember them. Three means at most three nested-in-purpose external refinement levels after the initial plan for this example, not three mandatory calls or three enrichment touches. Nested tool calls and other reasoning still consume the actual budget. Keep the scope of each pass proportionate; carry selected source identities, evidence and work state rather than automatically replaying all history. Do not accept a revised plan solely because the model says it is better: check known dependencies, authority, required quality, actual evidence, feasible execution and any material cost estimates. A cheaper plan that drops a necessary acceptance check is not an improvement. No requirement to produce a new plan, save an enrichment or call every retrieval method.
+
+## When another operation is worth doing
+
+The value of information is a familiar decision principle: a further inquiry is useful insofar as it can improve a decision, expose a useful opportunity, prevent a downstream failure or establish that the present plan is adequate. The [Bayesian analysis in Paper III](../research/paper-3.md#71-exploratory-experiment-when-a-different-operation-may-be-useful) found that task mix materially changes conclusions about effectiveness, and that a higher retrieval ranking is not necessarily more useful knowledge. The purpose is not to assign every action a probability, force a calculation, or optimize an abstract score. It is to recognize what the additional operation could contribute to the current work.
+
+Qualified convergence can bring a consequential pattern or overlooked assumption to attention. It is a reason to examine the original evidence or a promising correspondence, not proof of an explanation or a mandatory signal-processing step. Useful knowledge may have delayed or unexpected value, so do not equate immediate task relevance with all possible value. Conversely, having enough evidence and a feasible path to the outcome is a reason to act rather than fill the remaining recursion allowance. An unresolved material dependency, applicable lesson or meaningful contradiction can justify changing methods or spending more effort. An unavailable source or repeated result does not automatically justify another call.
 
 ## Agile change and the remaining critical path
 
 A change to the task or requested order can invalidate the assumptions of the previous plan. Apply a small bounded reconsideration to the affected work, including the knowledge relevant to the changed plan. Retain completed results that still apply, account for consumed resources, and reconstruct the remaining path toward the **current outcome**. Do not restart unaffected work or attempt to recover already consumed tokens.
 
-For example, with a 100-point capacity, 20 already consumed and a new 20-point request, 60 remain for other work. The available work may need to be reduced, re-ordered or accomplished differently; if the intended minimum outcome cannot fit, explain the trade-off to the human. Story points illustrate finite capacity, not a conversion to model tokens. Actual token counts, latency, costs and acceptance results are distinct measures. The critical path concerns completion time through dependencies; total resource expenditure includes work outside that path. There is no required heavy/light inference profile. Optimize the remaining work for the changed outcome, not the old plan.
+For example, with a 100-point capacity, 20 already consumed and a new 20-point request, 60 remain for other work. The available work may need to be reduced, re-ordered or accomplished differently; if the intended minimum outcome cannot fit, explain the trade-off to the human. Story points illustrate finite capacity, not a conversion to model tokens. Actual token counts, latency, costs and acceptance results are distinct measures. The critical path concerns the longest dependency path through the remaining work under estimated durations; total resource expenditure includes work outside that path. Knowledge can change the activities and dependencies themselves, not just their order. There is no required heavy/light inference profile. Optimize the remaining work for the changed outcome, not the old plan.
 
 A runtime change can trigger another small refinement episode when justified, but cannot reset the overall resource or authorization boundary. An inaccessible source is a blocker to diagnose, not a reason to repeatedly ask the model for the same evidence. Required independent review and conformance checks remain required.
 
