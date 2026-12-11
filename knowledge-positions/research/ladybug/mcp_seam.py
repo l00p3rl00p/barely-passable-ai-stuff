@@ -192,6 +192,7 @@ EXTENSIONS={
  'guide':({'intent':{'enum':['help','find','connect','reset','replace']},'target':TEXT},['intent'],'Explain live intent choices and consequences; ask the human to select; never perform a mutation'),
  'native_skill':({'name':{'enum':['jitk','jitk-ladybug','ladybug-skill']}},['name'],'Return release-owned JITK skill files in prerequisite order, or the official ladybug-skill reference for authorized engine development; use only when relevant'),
  'native_observation':({'id':ID},['id'],'Read stored parser observation'),
+ 'native_tree_query':({'id':ID,'query':{'type':'string','minLength':1,'maxLength':16384},'limit':{'type':'integer','minimum':1,'maximum':200,'default':50}},['id','query'],'Invoke native Tree-sitter grammar queries against the current original source selected by an active canonical KP. Returns grouped native captures with verified canonical KP IDs, coordinates and evidence. Whole selected source; no new parser, source admission, mutation or inferred relationship. Bounds and unsupported host predicates are explicit.'),
  'native_working_set':({'ids':{**IDS,'maxItems':2000},'compare_ids':{**IDS,'maxItems':2000},
      'filters':obj({'source_prefix':TEXT,'kind':TEXT,'min_touch':{'type':'integer','minimum':0,'maximum':3},'max_touch':{'type':'integer','minimum':0,'maximum':3}}),
      'group_by':{'enum':['source','source_version','kind','touch']},'include_graph':BOOL,'relation_types':arr(TEXT),
@@ -216,7 +217,7 @@ UNSUPPORTED={'admit':'External scanner observation admission not wired', 'put_ve
 OUTCOMES=['completed','no_op','accepted','running','partial','failed','blocked','unsupported','unknown']
 ENVELOPE=obj({'operation':TEXT,'destination':{'const':DEST},'scope':{'anyOf':[SCOPE,{'type':'null'}]},'outcome':{'enum':OUTCOMES},'data':OBJ,'errors':{'type':'array','items':obj({'code':TEXT,'message':TEXT},['code','message'])},'operation_id':{'type':['string','null']}},['operation','destination','scope','outcome','data','errors','operation_id'])
 # Operation-specific successful data requirements.
-DATA_FIELDS={'guide':['guidance'],'native_skill':['skills'],'capabilities':['identity','operations','extensions','methods','profiles'],'list_projects':['projects'],'list_sources':['sources'],'status':['identity','status'],'maintain':['health','findings','repairs','verification'],'verify':['findings','valid'],'get':['record'],'resolve':['source'],'neighbors':['edges'],'search':['results'],'answer':['answer','evidence','leads','coverage'],'export_okf':['assets'],'resonance_activate':['results'],'native_observation':['observation'],'native_working_set':['results','groups','comparison','graph','coverage']}
+DATA_FIELDS={'guide':['guidance'],'native_skill':['skills'],'capabilities':['identity','operations','extensions','methods','profiles'],'list_projects':['projects'],'list_sources':['sources'],'status':['identity','status'],'maintain':['health','findings','repairs','verification'],'verify':['findings','valid'],'get':['record'],'resolve':['source'],'neighbors':['edges'],'search':['results'],'answer':['answer','evidence','leads','coverage'],'export_okf':['assets'],'resonance_activate':['results'],'native_observation':['observation'],'native_tree_query':['results','coverage'],'native_working_set':['results','groups','comparison','graph','coverage']}
 def schema(op):
     fields,required=(FIELDS.get(op) or EXTENSIONS[op][:2]); fields=dict(fields); required=list(required)
     if op not in UNSCOPED: fields['scope']=SCOPE; required.append('scope')
@@ -236,7 +237,7 @@ TOUCH1_INTAKE={'scan','rescan','import_okf','rebuild','reset_knowledge'}
 # inspection can overlap committed source intake. Multi-stage lifecycle
 # reconciliation, repair and signing-key reset remain exclusive.
 SNAPSHOT_READS={'get','resolve','search','answer','neighbors','list_sources',
-                'native_observation','native_working_set','export_okf','resonance_activate','verify'}
+                'native_observation','native_tree_query','native_working_set','export_okf','resonance_activate','verify'}
 
 # Most findings listed per maintenance result; counts always cover all of them.
 FINDING_LIMIT=500
@@ -1620,6 +1621,9 @@ class Seam:
             from working_set import analyze
             result=analyze(k,a)
             return ('completed' if result['coverage']['complete'] else 'partial'),result
+        if op=='native_tree_query':
+            from native_tree_query import execute as tree_query
+            return tree_query(k,a,Fault)
         if op=='native_observation': return done,{'observation':k.native_observation(a['id'])}
         raise Fault('unsupported_operation','Operation not implemented','unsupported')
 
