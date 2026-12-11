@@ -1,0 +1,2490 @@
+{
+  "baseline": {
+    "n": 91,
+    "strictCounts": [
+      36,
+      12,
+      10,
+      22
+    ],
+    "boundary": 11,
+    "meanMaxPosterior": 0.6043956043956044,
+    "hardAgreement": 0.5375,
+    "weakStrongTV": 0.3109035409035407,
+    "strongChainTV": 0.07545787545787547,
+    "strongOccupancy": [
+      0.5616849816849815,
+      0.15937728937728948,
+      0.11857142857142851,
+      0.16036630036630048
+    ],
+    "weakOccupancy": [
+      0.29297924297924344,
+      0.32658119658119683,
+      0.16970695970696012,
+      0.21073260073260092
+    ],
+    "unanchoredActive": 3.531111111111111,
+    "anchoredActive": 3.143333333333333,
+    "points": [
+      {
+        "label": "Aircraft / CSE-high",
+        "group": "CSE-high",
+        "x": 0.8073549220576042,
+        "y": 22,
+        "ratio": 3.5,
+        "hard": 1,
+        "posterior": [
+          0.74667,
+          0.10111,
+          0.05333,
+          0.09889
+        ],
+        "component": 1
+      },
+      {
+        "label": "Aircraft / CSE-low",
+        "group": "CSE-low",
+        "x": 0.26303440583379367,
+        "y": 27,
+        "ratio": 2.4,
+        "hard": 1,
+        "posterior": [
+          0.61111,
+          0.19778,
+          0.07333,
+          0.11778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Aircraft / Orch-1",
+        "group": "Orch-1",
+        "x": -0.5145731728297583,
+        "y": 30,
+        "ratio": 1.4,
+        "hard": 2,
+        "posterior": [
+          0.36,
+          0.42444,
+          0.09333,
+          0.12222
+        ],
+        "component": 2
+      },
+      {
+        "label": "Aircraft / Orch-2",
+        "group": "Orch-2",
+        "x": 1.1043366598147357,
+        "y": 24,
+        "ratio": 4.3,
+        "hard": 1,
+        "posterior": [
+          0.69222,
+          0.10222,
+          0.05222,
+          0.15333
+        ],
+        "component": 1
+      },
+      {
+        "label": "Aircraft / Swarm-none",
+        "group": "Swarm-none",
+        "x": 0.13750352374993513,
+        "y": 24,
+        "ratio": 2.2,
+        "hard": 1,
+        "posterior": [
+          0.65222,
+          0.20111,
+          0.05889,
+          0.08778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Aircraft / Swarm-desc",
+        "group": "Swarm-desc",
+        "x": 0.3785116232537298,
+        "y": 26,
+        "ratio": 2.6,
+        "hard": 1,
+        "posterior": [
+          0.66889,
+          0.15889,
+          0.05778,
+          0.11444
+        ],
+        "component": 1
+      },
+      {
+        "label": "Aircraft / Swarm-full",
+        "group": "Swarm-full",
+        "x": 0.26303440583379367,
+        "y": 26,
+        "ratio": 2.4,
+        "hard": 1,
+        "posterior": [
+          0.63667,
+          0.18333,
+          0.06556,
+          0.11444
+        ],
+        "component": 1
+      },
+      {
+        "label": "Content flag / CSE-high",
+        "group": "CSE-high",
+        "x": -0.07400058144377697,
+        "y": 8,
+        "ratio": 1.9,
+        "hard": 2,
+        "posterior": [
+          0.64556,
+          0.21889,
+          0.08222,
+          0.05333
+        ],
+        "component": 1
+      },
+      {
+        "label": "Content flag / CSE-low",
+        "group": "CSE-low",
+        "x": -0.3219280948873623,
+        "y": 9,
+        "ratio": 1.6,
+        "hard": 2,
+        "posterior": [
+          0.56667,
+          0.27333,
+          0.09444,
+          0.06556
+        ],
+        "component": 1
+      },
+      {
+        "label": "Content flag / Orch-1",
+        "group": "Orch-1",
+        "x": -1,
+        "y": 0,
+        "ratio": 1,
+        "hard": "boundary",
+        "posterior": [
+          0.40222,
+          0.28556,
+          0.23889,
+          0.07333
+        ],
+        "component": 1
+      },
+      {
+        "label": "Content flag / Orch-2",
+        "group": "Orch-2",
+        "x": 0.722466024471091,
+        "y": 4,
+        "ratio": 3.3,
+        "hard": 1,
+        "posterior": [
+          0.71778,
+          0.13,
+          0.05667,
+          0.09556
+        ],
+        "component": 1
+      },
+      {
+        "label": "Content flag / Swarm-none",
+        "group": "Swarm-none",
+        "x": 0,
+        "y": 2,
+        "ratio": 2,
+        "hard": "boundary",
+        "posterior": [
+          0.65556,
+          0.18889,
+          0.08222,
+          0.07333
+        ],
+        "component": 1
+      },
+      {
+        "label": "Content flag / Swarm-desc",
+        "group": "Swarm-desc",
+        "x": -0.3219280948873623,
+        "y": 6,
+        "ratio": 1.6,
+        "hard": 2,
+        "posterior": [
+          0.57111,
+          0.25,
+          0.11444,
+          0.06444
+        ],
+        "component": 1
+      },
+      {
+        "label": "Content flag / Swarm-full",
+        "group": "Swarm-full",
+        "x": 0,
+        "y": 9,
+        "ratio": 2,
+        "hard": "boundary",
+        "posterior": [
+          0.64778,
+          0.20889,
+          0.06667,
+          0.07667
+        ],
+        "component": 1
+      },
+      {
+        "label": "Customer service / CSE-high",
+        "group": "CSE-high",
+        "x": 0.26303440583379367,
+        "y": -7,
+        "ratio": 2.4,
+        "hard": 4,
+        "posterior": [
+          0.62,
+          0.13222,
+          0.13889,
+          0.10889
+        ],
+        "component": 1
+      },
+      {
+        "label": "Customer service / CSE-low",
+        "group": "CSE-low",
+        "x": 0.07038932789139807,
+        "y": -14,
+        "ratio": 2.1,
+        "hard": 4,
+        "posterior": [
+          0.48667,
+          0.08,
+          0.25222,
+          0.18111
+        ],
+        "component": 1
+      },
+      {
+        "label": "Customer service / Orch-1",
+        "group": "Orch-1",
+        "x": -0.6214883767462702,
+        "y": -14,
+        "ratio": 1.3,
+        "hard": 3,
+        "posterior": [
+          0.36778,
+          0.11556,
+          0.38889,
+          0.12778
+        ],
+        "component": 3
+      },
+      {
+        "label": "Customer service / Orch-2",
+        "group": "Orch-2",
+        "x": 1.4594316186372973,
+        "y": 2,
+        "ratio": 5.5,
+        "hard": 1,
+        "posterior": [
+          0.63111,
+          0.13556,
+          0.06333,
+          0.17
+        ],
+        "component": 1
+      },
+      {
+        "label": "Customer service / Swarm-none",
+        "group": "Swarm-none",
+        "x": -0.6214883767462702,
+        "y": 6,
+        "ratio": 1.3,
+        "hard": 2,
+        "posterior": [
+          0.49556,
+          0.30778,
+          0.12222,
+          0.07444
+        ],
+        "component": 1
+      },
+      {
+        "label": "Customer service / Swarm-desc",
+        "group": "Swarm-desc",
+        "x": -0.5145731728297583,
+        "y": 6,
+        "ratio": 1.4,
+        "hard": 2,
+        "posterior": [
+          0.52444,
+          0.29556,
+          0.11333,
+          0.06667
+        ],
+        "component": 1
+      },
+      {
+        "label": "Customer service / Swarm-full",
+        "group": "Swarm-full",
+        "x": -0.4150374992788438,
+        "y": 6,
+        "ratio": 1.5,
+        "hard": 2,
+        "posterior": [
+          0.52778,
+          0.29222,
+          0.11222,
+          0.06778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Dangerous goods / CSE-high",
+        "group": "CSE-high",
+        "x": -0.15200309344504992,
+        "y": -15,
+        "ratio": 1.8,
+        "hard": 3,
+        "posterior": [
+          0.42667,
+          0.08778,
+          0.30778,
+          0.17778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Dangerous goods / CSE-low",
+        "group": "CSE-low",
+        "x": 0.26303440583379367,
+        "y": -2,
+        "ratio": 2.4,
+        "hard": 4,
+        "posterior": [
+          0.66889,
+          0.16111,
+          0.08222,
+          0.08778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Dangerous goods / Orch-1",
+        "group": "Orch-1",
+        "x": -0.15200309344504992,
+        "y": -17,
+        "ratio": 1.8,
+        "hard": 3,
+        "posterior": [
+          0.4,
+          0.07556,
+          0.33222,
+          0.19222
+        ],
+        "component": 1
+      },
+      {
+        "label": "Dangerous goods / Orch-2",
+        "group": "Orch-2",
+        "x": 1.1375035237499351,
+        "y": -5,
+        "ratio": 4.4,
+        "hard": 4,
+        "posterior": [
+          0.60889,
+          0.11778,
+          0.06556,
+          0.20778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Dangerous goods / Swarm-none",
+        "group": "Swarm-none",
+        "x": 0.20163386116965043,
+        "y": -4,
+        "ratio": 2.3,
+        "hard": 4,
+        "posterior": [
+          0.63222,
+          0.13444,
+          0.13111,
+          0.10222
+        ],
+        "component": 1
+      },
+      {
+        "label": "Dangerous goods / Swarm-desc",
+        "group": "Swarm-desc",
+        "x": 0.20163386116965043,
+        "y": -1,
+        "ratio": 2.3,
+        "hard": 4,
+        "posterior": [
+          0.66222,
+          0.16667,
+          0.09222,
+          0.07889
+        ],
+        "component": 1
+      },
+      {
+        "label": "Dangerous goods / Swarm-full",
+        "group": "Swarm-full",
+        "x": 0.43295940727610627,
+        "y": -2,
+        "ratio": 2.7,
+        "hard": 4,
+        "posterior": [
+          0.66333,
+          0.15,
+          0.08111,
+          0.10556
+        ],
+        "component": 1
+      },
+      {
+        "label": "Email intent / CSE-high",
+        "group": "CSE-high",
+        "x": 2.786596361890807,
+        "y": 4,
+        "ratio": 13.8,
+        "hard": 1,
+        "posterior": [
+          0.34222,
+          0.10889,
+          0.06667,
+          0.48222
+        ],
+        "component": 4
+      },
+      {
+        "label": "Email intent / CSE-low",
+        "group": "CSE-low",
+        "x": 2.1210154009613658,
+        "y": -35,
+        "ratio": 8.7,
+        "hard": 4,
+        "posterior": [
+          0.07222,
+          0.03,
+          0.10889,
+          0.78889
+        ],
+        "component": 4
+      },
+      {
+        "label": "Email intent / Orch-1",
+        "group": "Orch-1",
+        "x": 0.43295940727610627,
+        "y": -11,
+        "ratio": 2.7,
+        "hard": 4,
+        "posterior": [
+          0.57333,
+          0.10778,
+          0.15,
+          0.16889
+        ],
+        "component": 1
+      },
+      {
+        "label": "Email intent / Orch-2",
+        "group": "Orch-2",
+        "x": 2.1538053360790355,
+        "y": 9,
+        "ratio": 8.9,
+        "hard": 1,
+        "posterior": [
+          0.46444,
+          0.11111,
+          0.06778,
+          0.35667
+        ],
+        "component": 1
+      },
+      {
+        "label": "Email intent / Swarm-none",
+        "group": "Swarm-none",
+        "x": 0.20163386116965043,
+        "y": 4,
+        "ratio": 2.3,
+        "hard": 1,
+        "posterior": [
+          0.68,
+          0.17889,
+          0.07556,
+          0.06556
+        ],
+        "component": 1
+      },
+      {
+        "label": "Email intent / Swarm-desc",
+        "group": "Swarm-desc",
+        "x": 0.26303440583379367,
+        "y": 3,
+        "ratio": 2.4,
+        "hard": 1,
+        "posterior": [
+          0.67333,
+          0.15444,
+          0.08444,
+          0.08778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Email intent / Swarm-full",
+        "group": "Swarm-full",
+        "x": 0.43295940727610627,
+        "y": 4,
+        "ratio": 2.7,
+        "hard": 1,
+        "posterior": [
+          0.69556,
+          0.15778,
+          0.06667,
+          0.08
+        ],
+        "component": 1
+      },
+      {
+        "label": "KYB / CSE-high",
+        "group": "CSE-high",
+        "x": 0.6780719051126378,
+        "y": 47,
+        "ratio": 3.2,
+        "hard": 1,
+        "posterior": [
+          0.31111,
+          0.16444,
+          0.10667,
+          0.41778
+        ],
+        "component": 4
+      },
+      {
+        "label": "KYB / CSE-low",
+        "group": "CSE-low",
+        "x": 0.48542682717024177,
+        "y": 1,
+        "ratio": 2.8,
+        "hard": 1,
+        "posterior": [
+          0.68111,
+          0.15,
+          0.07889,
+          0.09
+        ],
+        "component": 1
+      },
+      {
+        "label": "KYB / Orch-1",
+        "group": "Orch-1",
+        "x": -0.15200309344504992,
+        "y": -16,
+        "ratio": 1.8,
+        "hard": 3,
+        "posterior": [
+          0.4,
+          0.08444,
+          0.34778,
+          0.16778
+        ],
+        "component": 1
+      },
+      {
+        "label": "KYB / Orch-2",
+        "group": "Orch-2",
+        "x": 1,
+        "y": 21,
+        "ratio": 4,
+        "hard": 1,
+        "posterior": [
+          0.73444,
+          0.08667,
+          0.03556,
+          0.14333
+        ],
+        "component": 1
+      },
+      {
+        "label": "KYB / Swarm-none",
+        "group": "Swarm-none",
+        "x": 0.26303440583379367,
+        "y": 14,
+        "ratio": 2.4,
+        "hard": 1,
+        "posterior": [
+          0.70556,
+          0.17,
+          0.05222,
+          0.07222
+        ],
+        "component": 1
+      },
+      {
+        "label": "KYB / Swarm-desc",
+        "group": "Swarm-desc",
+        "x": 0,
+        "y": 18,
+        "ratio": 2,
+        "hard": "boundary",
+        "posterior": [
+          0.62778,
+          0.22111,
+          0.08,
+          0.07111
+        ],
+        "component": 1
+      },
+      {
+        "label": "KYB / Swarm-full",
+        "group": "Swarm-full",
+        "x": 0.8073549220576042,
+        "y": 18,
+        "ratio": 3.5,
+        "hard": 1,
+        "posterior": [
+          0.77111,
+          0.09111,
+          0.05,
+          0.08778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Patient intake / CSE-high",
+        "group": "CSE-high",
+        "x": 0.3219280948873624,
+        "y": 0,
+        "ratio": 2.5,
+        "hard": "boundary",
+        "posterior": [
+          0.66556,
+          0.15778,
+          0.09111,
+          0.08556
+        ],
+        "component": 1
+      },
+      {
+        "label": "Patient intake / CSE-low",
+        "group": "CSE-low",
+        "x": -0.23446525363702297,
+        "y": 0,
+        "ratio": 1.7,
+        "hard": "boundary",
+        "posterior": [
+          0.57889,
+          0.20111,
+          0.14111,
+          0.07889
+        ],
+        "component": 1
+      },
+      {
+        "label": "Patient intake / Orch-1",
+        "group": "Orch-1",
+        "x": -1,
+        "y": -80,
+        "ratio": 1,
+        "hard": 3,
+        "posterior": [
+          0.00778,
+          0.03667,
+          0.29222,
+          0.66333
+        ],
+        "component": 4
+      },
+      {
+        "label": "Patient intake / Orch-2",
+        "group": "Orch-2",
+        "x": 0.632268215499513,
+        "y": 4,
+        "ratio": 3.1,
+        "hard": 1,
+        "posterior": [
+          0.71444,
+          0.14778,
+          0.05667,
+          0.08111
+        ],
+        "component": 1
+      },
+      {
+        "label": "Patient intake / Swarm-none",
+        "group": "Swarm-none",
+        "x": 0.3219280948873624,
+        "y": -38,
+        "ratio": 2.5,
+        "hard": 4,
+        "posterior": [
+          0.06444,
+          0.04889,
+          0.21889,
+          0.66778
+        ],
+        "component": 4
+      },
+      {
+        "label": "Patient intake / Swarm-desc",
+        "group": "Swarm-desc",
+        "x": 0.26303440583379367,
+        "y": -20,
+        "ratio": 2.4,
+        "hard": 4,
+        "posterior": [
+          0.39556,
+          0.07333,
+          0.24333,
+          0.28778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Patient intake / Swarm-full",
+        "group": "Swarm-full",
+        "x": 0.5360529002402097,
+        "y": -15,
+        "ratio": 2.9,
+        "hard": 4,
+        "posterior": [
+          0.48778,
+          0.08778,
+          0.17111,
+          0.25333
+        ],
+        "component": 1
+      },
+      {
+        "label": "Referral v1 / CSE-high",
+        "group": "CSE-high",
+        "x": 0.13750352374993513,
+        "y": 13,
+        "ratio": 2.2,
+        "hard": 1,
+        "posterior": [
+          0.67444,
+          0.20556,
+          0.06111,
+          0.05889
+        ],
+        "component": 1
+      },
+      {
+        "label": "Referral v1 / CSE-low",
+        "group": "CSE-low",
+        "x": -0.23446525363702297,
+        "y": 12,
+        "ratio": 1.7,
+        "hard": 2,
+        "posterior": [
+          0.60889,
+          0.27222,
+          0.07444,
+          0.04444
+        ],
+        "component": 1
+      },
+      {
+        "label": "Referral v1 / Orch-1",
+        "group": "Orch-1",
+        "x": 0.07038932789139807,
+        "y": 12,
+        "ratio": 2.1,
+        "hard": 1,
+        "posterior": [
+          0.67778,
+          0.19111,
+          0.06667,
+          0.06444
+        ],
+        "component": 1
+      },
+      {
+        "label": "Referral v1 / Orch-2",
+        "group": "Orch-2",
+        "x": 1.1043366598147357,
+        "y": 11,
+        "ratio": 4.3,
+        "hard": 1,
+        "posterior": [
+          0.73667,
+          0.11444,
+          0.04,
+          0.10889
+        ],
+        "component": 1
+      },
+      {
+        "label": "Referral v1 / Swarm-none",
+        "group": "Swarm-none",
+        "x": 0.20163386116965043,
+        "y": 9,
+        "ratio": 2.3,
+        "hard": 1,
+        "posterior": [
+          0.69778,
+          0.16667,
+          0.05889,
+          0.07667
+        ],
+        "component": 1
+      },
+      {
+        "label": "Referral v1 / Swarm-desc",
+        "group": "Swarm-desc",
+        "x": 0.07038932789139807,
+        "y": 9,
+        "ratio": 2.1,
+        "hard": 1,
+        "posterior": [
+          0.66889,
+          0.19667,
+          0.08222,
+          0.05222
+        ],
+        "component": 1
+      },
+      {
+        "label": "Referral v1 / Swarm-full",
+        "group": "Swarm-full",
+        "x": 0.3785116232537298,
+        "y": 9,
+        "ratio": 2.6,
+        "hard": 1,
+        "posterior": [
+          0.73,
+          0.14778,
+          0.05111,
+          0.07111
+        ],
+        "component": 1
+      },
+      {
+        "label": "Referral v2 / CSE-high",
+        "group": "CSE-high",
+        "x": 1.1699250014423122,
+        "y": -6,
+        "ratio": 4.5,
+        "hard": 4,
+        "posterior": [
+          0.62,
+          0.11778,
+          0.05778,
+          0.20444
+        ],
+        "component": 1
+      },
+      {
+        "label": "Referral v2 / CSE-low",
+        "group": "CSE-low",
+        "x": 0.925999418556223,
+        "y": -98,
+        "ratio": 3.8,
+        "hard": 4,
+        "posterior": [
+          0.00889,
+          0.04111,
+          0.24,
+          0.71
+        ],
+        "component": 4
+      },
+      {
+        "label": "Referral v2 / Orch-1",
+        "group": "Orch-1",
+        "x": 0.13750352374993513,
+        "y": -1,
+        "ratio": 2.2,
+        "hard": 4,
+        "posterior": [
+          0.64889,
+          0.17667,
+          0.09667,
+          0.07778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Referral v2 / Orch-2",
+        "group": "Orch-2",
+        "x": 1.765534746362977,
+        "y": 0,
+        "ratio": 6.8,
+        "hard": "boundary",
+        "posterior": [
+          0.53111,
+          0.14333,
+          0.04889,
+          0.27667
+        ],
+        "component": 1
+      },
+      {
+        "label": "Referral v2 / Swarm-none",
+        "group": "Swarm-none",
+        "x": 1,
+        "y": -28,
+        "ratio": 4,
+        "hard": 4,
+        "posterior": [
+          0.15556,
+          0.04111,
+          0.11222,
+          0.69111
+        ],
+        "component": 4
+      },
+      {
+        "label": "Referral v2 / Swarm-desc",
+        "group": "Swarm-desc",
+        "x": 1,
+        "y": -2,
+        "ratio": 4,
+        "hard": 4,
+        "posterior": [
+          0.66444,
+          0.14222,
+          0.06111,
+          0.13222
+        ],
+        "component": 1
+      },
+      {
+        "label": "Referral v2 / Swarm-full",
+        "group": "Swarm-full",
+        "x": 2.1538053360790355,
+        "y": -1,
+        "ratio": 8.9,
+        "hard": 4,
+        "posterior": [
+          0.41333,
+          0.11667,
+          0.05556,
+          0.41444
+        ],
+        "component": 4
+      },
+      {
+        "label": "Traffic spoof / CSE-high",
+        "group": "CSE-high",
+        "x": 1,
+        "y": 2,
+        "ratio": 4,
+        "hard": 1,
+        "posterior": [
+          0.67333,
+          0.14667,
+          0.05667,
+          0.12333
+        ],
+        "component": 1
+      },
+      {
+        "label": "Traffic spoof / CSE-low",
+        "group": "CSE-low",
+        "x": 0.48542682717024177,
+        "y": 2,
+        "ratio": 2.8,
+        "hard": 1,
+        "posterior": [
+          0.67667,
+          0.16556,
+          0.06889,
+          0.08889
+        ],
+        "component": 1
+      },
+      {
+        "label": "Traffic spoof / Orch-1",
+        "group": "Orch-1",
+        "x": 0.26303440583379367,
+        "y": 4,
+        "ratio": 2.4,
+        "hard": 1,
+        "posterior": [
+          0.68,
+          0.16333,
+          0.07222,
+          0.08444
+        ],
+        "component": 1
+      },
+      {
+        "label": "Traffic spoof / Orch-2",
+        "group": "Orch-2",
+        "x": 1.1699250014423122,
+        "y": 4,
+        "ratio": 4.5,
+        "hard": 1,
+        "posterior": [
+          0.69111,
+          0.11556,
+          0.05333,
+          0.14
+        ],
+        "component": 1
+      },
+      {
+        "label": "Traffic spoof / Swarm-none",
+        "group": "Swarm-none",
+        "x": 0.8073549220576042,
+        "y": 2,
+        "ratio": 3.5,
+        "hard": 1,
+        "posterior": [
+          0.70778,
+          0.12778,
+          0.06444,
+          0.1
+        ],
+        "component": 1
+      },
+      {
+        "label": "Traffic spoof / Swarm-desc",
+        "group": "Swarm-desc",
+        "x": 0.6780719051126378,
+        "y": 1,
+        "ratio": 3.2,
+        "hard": 1,
+        "posterior": [
+          0.7,
+          0.13222,
+          0.06667,
+          0.10111
+        ],
+        "component": 1
+      },
+      {
+        "label": "Traffic spoof / Swarm-full",
+        "group": "Swarm-full",
+        "x": 0.9634741239748859,
+        "y": 0,
+        "ratio": 3.9,
+        "hard": "boundary",
+        "posterior": [
+          0.68444,
+          0.13444,
+          0.06444,
+          0.11667
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video annotation / CSE-high",
+        "group": "CSE-high",
+        "x": -0.6214883767462702,
+        "y": 4,
+        "ratio": 1.3,
+        "hard": 2,
+        "posterior": [
+          0.49667,
+          0.31556,
+          0.12222,
+          0.06556
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video annotation / CSE-low",
+        "group": "CSE-low",
+        "x": -1,
+        "y": 0,
+        "ratio": 1,
+        "hard": "boundary",
+        "posterior": [
+          0.42111,
+          0.30333,
+          0.20778,
+          0.06778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video annotation / Orch-1",
+        "group": "Orch-1",
+        "x": -1,
+        "y": -3,
+        "ratio": 1,
+        "hard": 3,
+        "posterior": [
+          0.40111,
+          0.27444,
+          0.25333,
+          0.07111
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video annotation / Orch-2",
+        "group": "Orch-2",
+        "x": 1.7224660244710912,
+        "y": 28,
+        "ratio": 6.6,
+        "hard": 1,
+        "posterior": [
+          0.54222,
+          0.06333,
+          0.04889,
+          0.34556
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video annotation / Swarm-none",
+        "group": "Swarm-none",
+        "x": -0.3219280948873623,
+        "y": 0,
+        "ratio": 1.6,
+        "hard": "boundary",
+        "posterior": [
+          0.55222,
+          0.22667,
+          0.14889,
+          0.07222
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video annotation / Swarm-desc",
+        "group": "Swarm-desc",
+        "x": -1.15200309344505,
+        "y": 3,
+        "ratio": 0.9,
+        "hard": 2,
+        "posterior": [
+          0.39333,
+          0.36778,
+          0.17444,
+          0.06444
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video annotation / Swarm-full",
+        "group": "Swarm-full",
+        "x": 0,
+        "y": 1,
+        "ratio": 2,
+        "hard": "boundary",
+        "posterior": [
+          0.62444,
+          0.18556,
+          0.1,
+          0.09
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video class / CSE-high",
+        "group": "CSE-high",
+        "x": 0.925999418556223,
+        "y": 6,
+        "ratio": 3.8,
+        "hard": 1,
+        "posterior": [
+          0.71889,
+          0.14222,
+          0.05111,
+          0.08778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video class / CSE-low",
+        "group": "CSE-low",
+        "x": 0.8073549220576042,
+        "y": 1,
+        "ratio": 3.5,
+        "hard": 1,
+        "posterior": [
+          0.67111,
+          0.13333,
+          0.06889,
+          0.12667
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video class / Orch-1",
+        "group": "Orch-1",
+        "x": -1,
+        "y": -21,
+        "ratio": 1,
+        "hard": 3,
+        "posterior": [
+          0.22,
+          0.08667,
+          0.54,
+          0.15333
+        ],
+        "component": 3
+      },
+      {
+        "label": "Video class / Orch-2",
+        "group": "Orch-2",
+        "x": 0.722466024471091,
+        "y": 6,
+        "ratio": 3.3,
+        "hard": 1,
+        "posterior": [
+          0.71111,
+          0.13222,
+          0.06,
+          0.09667
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video class / Swarm-none",
+        "group": "Swarm-none",
+        "x": -0.07400058144377697,
+        "y": 5,
+        "ratio": 1.9,
+        "hard": 2,
+        "posterior": [
+          0.63,
+          0.21889,
+          0.08778,
+          0.06333
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video class / Swarm-desc",
+        "group": "Swarm-desc",
+        "x": -0.23446525363702297,
+        "y": 3,
+        "ratio": 1.7,
+        "hard": 2,
+        "posterior": [
+          0.61667,
+          0.2,
+          0.11556,
+          0.06778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video class / Swarm-full",
+        "group": "Swarm-full",
+        "x": 0.07038932789139807,
+        "y": 3,
+        "ratio": 2.1,
+        "hard": 1,
+        "posterior": [
+          0.64556,
+          0.19556,
+          0.09222,
+          0.06667
+        ],
+        "component": 1
+      },
+      {
+        "label": "Warehouse / CSE-high",
+        "group": "CSE-high",
+        "x": 1.2927817492278462,
+        "y": -2,
+        "ratio": 4.9,
+        "hard": 4,
+        "posterior": [
+          0.63111,
+          0.12778,
+          0.04778,
+          0.19333
+        ],
+        "component": 1
+      },
+      {
+        "label": "Warehouse / CSE-low",
+        "group": "CSE-low",
+        "x": 0.632268215499513,
+        "y": -1,
+        "ratio": 3.1,
+        "hard": 4,
+        "posterior": [
+          0.68889,
+          0.13111,
+          0.06444,
+          0.11556
+        ],
+        "component": 1
+      },
+      {
+        "label": "Warehouse / Orch-1",
+        "group": "Orch-1",
+        "x": -0.15200309344504992,
+        "y": -1,
+        "ratio": 1.8,
+        "hard": 3,
+        "posterior": [
+          0.6,
+          0.19778,
+          0.12222,
+          0.08
+        ],
+        "component": 1
+      },
+      {
+        "label": "Warehouse / Orch-2",
+        "group": "Orch-2",
+        "x": 1.2016338611696504,
+        "y": -2,
+        "ratio": 4.6,
+        "hard": 4,
+        "posterior": [
+          0.63778,
+          0.14,
+          0.06333,
+          0.15889
+        ],
+        "component": 1
+      },
+      {
+        "label": "Warehouse / Swarm-none",
+        "group": "Swarm-none",
+        "x": -0.07400058144377697,
+        "y": -22,
+        "ratio": 1.9,
+        "hard": 3,
+        "posterior": [
+          0.33333,
+          0.06667,
+          0.35444,
+          0.24556
+        ],
+        "component": 3
+      },
+      {
+        "label": "Warehouse / Swarm-desc",
+        "group": "Swarm-desc",
+        "x": -0.07400058144377697,
+        "y": -11,
+        "ratio": 1.9,
+        "hard": 3,
+        "posterior": [
+          0.52778,
+          0.10889,
+          0.22444,
+          0.13889
+        ],
+        "component": 1
+      },
+      {
+        "label": "Warehouse / Swarm-full",
+        "group": "Swarm-full",
+        "x": 0.20163386116965043,
+        "y": -17,
+        "ratio": 2.3,
+        "hard": 4,
+        "posterior": [
+          0.46333,
+          0.08,
+          0.23,
+          0.22667
+        ],
+        "component": 1
+      }
+    ]
+  },
+  "architectureChanges": {
+    "n": 39,
+    "strictCounts": [
+      20,
+      0,
+      1,
+      10
+    ],
+    "boundary": 8,
+    "meanMaxPosterior": 0.5900000000000001,
+    "hardAgreement": 0.6451612903225806,
+    "weakStrongTV": 0.4239601139601139,
+    "strongChainTV": 0.20404558404558404,
+    "strongOccupancy": [
+      0.36381766381766395,
+      0.04222222222222213,
+      0.13860398860398873,
+      0.4553561253561253
+    ],
+    "weakOccupancy": [
+      0.1366096866096866,
+      0.11837606837606852,
+      0.4632478632478634,
+      0.2817663817663816
+    ],
+    "unanchoredActive": 3.15,
+    "anchoredActive": 2.4388888888888887,
+    "points": [
+      {
+        "label": "Aircraft / CSE-low → CSE-high",
+        "group": "CSE-low → CSE-high",
+        "x": 0.5443205162238104,
+        "y": -5,
+        "ratio": 1.4583333333333335,
+        "hard": 4,
+        "posterior": [
+          0.23,
+          0.00111,
+          0.15778,
+          0.61111
+        ],
+        "component": 4
+      },
+      {
+        "label": "Aircraft / Orch-1 → Orch-2",
+        "group": "Orch-1 → Orch-2",
+        "x": 1.618909832644494,
+        "y": -6,
+        "ratio": 3.0714285714285716,
+        "hard": 4,
+        "posterior": [
+          0.34111,
+          0.01111,
+          0.11444,
+          0.53333
+        ],
+        "component": 4
+      },
+      {
+        "label": "Aircraft / Swarm-desc → Swarm-full",
+        "group": "Swarm-desc → Swarm-full",
+        "x": -0.11547721741993608,
+        "y": 0,
+        "ratio": 0.923076923076923,
+        "hard": "boundary",
+        "posterior": [
+          0.24,
+          0.01667,
+          0.17111,
+          0.57222
+        ],
+        "component": 4
+      },
+      {
+        "label": "Content flag / CSE-low → CSE-high",
+        "group": "CSE-low → CSE-high",
+        "x": 0.2479275134435852,
+        "y": -1,
+        "ratio": 1.1874999999999998,
+        "hard": 4,
+        "posterior": [
+          0.23,
+          0.00444,
+          0.16889,
+          0.59667
+        ],
+        "component": 4
+      },
+      {
+        "label": "Content flag / Orch-1 → Orch-2",
+        "group": "Orch-1 → Orch-2",
+        "x": 1.722466024471091,
+        "y": 4,
+        "ratio": 3.3,
+        "hard": 1,
+        "posterior": [
+          0.42111,
+          0.00556,
+          0.14444,
+          0.42889
+        ],
+        "component": 4
+      },
+      {
+        "label": "Content flag / Swarm-desc → Swarm-full",
+        "group": "Swarm-desc → Swarm-full",
+        "x": 0.32192809488736235,
+        "y": 3,
+        "ratio": 1.25,
+        "hard": 1,
+        "posterior": [
+          0.26667,
+          0.01444,
+          0.15556,
+          0.56333
+        ],
+        "component": 4
+      },
+      {
+        "label": "Customer service / CSE-low → CSE-high",
+        "group": "CSE-low → CSE-high",
+        "x": 0.19264507794239583,
+        "y": 7,
+        "ratio": 1.1428571428571428,
+        "hard": 1,
+        "posterior": [
+          0.27667,
+          0.01111,
+          0.16111,
+          0.55111
+        ],
+        "component": 4
+      },
+      {
+        "label": "Customer service / Orch-1 → Orch-2",
+        "group": "Orch-1 → Orch-2",
+        "x": 2.0809199953835673,
+        "y": 16,
+        "ratio": 4.230769230769231,
+        "hard": 1,
+        "posterior": [
+          0.66444,
+          0.01556,
+          0.14556,
+          0.17444
+        ],
+        "component": 1
+      },
+      {
+        "label": "Customer service / Swarm-desc → Swarm-full",
+        "group": "Swarm-desc → Swarm-full",
+        "x": 0.09953567355091437,
+        "y": 0,
+        "ratio": 1.0714285714285714,
+        "hard": "boundary",
+        "posterior": [
+          0.24,
+          0.01,
+          0.16222,
+          0.58778
+        ],
+        "component": 4
+      },
+      {
+        "label": "Dangerous goods / CSE-low → CSE-high",
+        "group": "CSE-low → CSE-high",
+        "x": -0.4150374992788438,
+        "y": -13,
+        "ratio": 0.75,
+        "hard": 3,
+        "posterior": [
+          0.21778,
+          0.03333,
+          0.28556,
+          0.46333
+        ],
+        "component": 4
+      },
+      {
+        "label": "Dangerous goods / Orch-1 → Orch-2",
+        "group": "Orch-1 → Orch-2",
+        "x": 1.289506617194985,
+        "y": 12,
+        "ratio": 2.4444444444444446,
+        "hard": 1,
+        "posterior": [
+          0.49,
+          0.01,
+          0.13889,
+          0.36111
+        ],
+        "component": 1
+      },
+      {
+        "label": "Dangerous goods / Swarm-desc → Swarm-full",
+        "group": "Swarm-desc → Swarm-full",
+        "x": 0.2313255461064558,
+        "y": -1,
+        "ratio": 1.173913043478261,
+        "hard": 4,
+        "posterior": [
+          0.23556,
+          0.00667,
+          0.16778,
+          0.59
+        ],
+        "component": 4
+      },
+      {
+        "label": "Email intent / CSE-low → CSE-high",
+        "group": "CSE-low → CSE-high",
+        "x": 0.665580960929441,
+        "y": 39,
+        "ratio": 1.5862068965517244,
+        "hard": 1,
+        "posterior": [
+          0.68667,
+          0.20222,
+          0.02222,
+          0.08889
+        ],
+        "component": 1
+      },
+      {
+        "label": "Email intent / Orch-1 → Orch-2",
+        "group": "Orch-1 → Orch-2",
+        "x": 1.7208459288029292,
+        "y": 20,
+        "ratio": 3.2962962962962963,
+        "hard": 1,
+        "posterior": [
+          0.71333,
+          0.01444,
+          0.12778,
+          0.14444
+        ],
+        "component": 1
+      },
+      {
+        "label": "Email intent / Swarm-desc → Swarm-full",
+        "group": "Swarm-desc → Swarm-full",
+        "x": 0.16992500144231265,
+        "y": 1,
+        "ratio": 1.1250000000000002,
+        "hard": 1,
+        "posterior": [
+          0.24444,
+          0.00667,
+          0.16556,
+          0.58333
+        ],
+        "component": 4
+      },
+      {
+        "label": "KYB / CSE-low → CSE-high",
+        "group": "CSE-low → CSE-high",
+        "x": 0.1926450779423961,
+        "y": 46,
+        "ratio": 1.142857142857143,
+        "hard": 1,
+        "posterior": [
+          0.58778,
+          0.31889,
+          0.02556,
+          0.06778
+        ],
+        "component": 1
+      },
+      {
+        "label": "KYB / Orch-1 → Orch-2",
+        "group": "Orch-1 → Orch-2",
+        "x": 1.15200309344505,
+        "y": 37,
+        "ratio": 2.2222222222222223,
+        "hard": 1,
+        "posterior": [
+          0.78556,
+          0.11444,
+          0.01667,
+          0.08333
+        ],
+        "component": 1
+      },
+      {
+        "label": "KYB / Swarm-desc → Swarm-full",
+        "group": "Swarm-desc → Swarm-full",
+        "x": 0.8073549220576041,
+        "y": 0,
+        "ratio": 1.75,
+        "hard": "boundary",
+        "posterior": [
+          0.24444,
+          0.00556,
+          0.15667,
+          0.59333
+        ],
+        "component": 4
+      },
+      {
+        "label": "Patient intake / CSE-low → CSE-high",
+        "group": "CSE-low → CSE-high",
+        "x": 0.5563933485243854,
+        "y": 0,
+        "ratio": 1.4705882352941178,
+        "hard": "boundary",
+        "posterior": [
+          0.24111,
+          0.00333,
+          0.15333,
+          0.60222
+        ],
+        "component": 4
+      },
+      {
+        "label": "Patient intake / Orch-1 → Orch-2",
+        "group": "Orch-1 → Orch-2",
+        "x": 1.632268215499513,
+        "y": 84,
+        "ratio": 3.1,
+        "hard": 1,
+        "posterior": [
+          0.56778,
+          0.32111,
+          0.03111,
+          0.08
+        ],
+        "component": 1
+      },
+      {
+        "label": "Patient intake / Swarm-desc → Swarm-full",
+        "group": "Swarm-desc → Swarm-full",
+        "x": 0.27301849440641585,
+        "y": 5,
+        "ratio": 1.2083333333333333,
+        "hard": 1,
+        "posterior": [
+          0.25889,
+          0.01222,
+          0.15111,
+          0.57778
+        ],
+        "component": 4
+      },
+      {
+        "label": "Referral v1 / CSE-low → CSE-high",
+        "group": "CSE-low → CSE-high",
+        "x": 0.37196877738695794,
+        "y": 1,
+        "ratio": 1.2941176470588236,
+        "hard": 1,
+        "posterior": [
+          0.23222,
+          0.00667,
+          0.15889,
+          0.60222
+        ],
+        "component": 4
+      },
+      {
+        "label": "Referral v1 / Orch-1 → Orch-2",
+        "group": "Orch-1 → Orch-2",
+        "x": 1.0339473319233374,
+        "y": -1,
+        "ratio": 2.0476190476190474,
+        "hard": 4,
+        "posterior": [
+          0.25667,
+          0,
+          0.14556,
+          0.59778
+        ],
+        "component": 4
+      },
+      {
+        "label": "Referral v1 / Swarm-desc → Swarm-full",
+        "group": "Swarm-desc → Swarm-full",
+        "x": 0.30812229536233193,
+        "y": 0,
+        "ratio": 1.2380952380952381,
+        "hard": "boundary",
+        "posterior": [
+          0.23,
+          0.01,
+          0.17111,
+          0.58889
+        ],
+        "component": 4
+      },
+      {
+        "label": "Referral v2 / CSE-low → CSE-high",
+        "group": "CSE-low → CSE-high",
+        "x": 0.24392558288608937,
+        "y": 92,
+        "ratio": 1.1842105263157896,
+        "hard": 1,
+        "posterior": [
+          0.54556,
+          0.34444,
+          0.03556,
+          0.07444
+        ],
+        "component": 1
+      },
+      {
+        "label": "Referral v2 / Orch-1 → Orch-2",
+        "group": "Orch-1 → Orch-2",
+        "x": 1.628031222613042,
+        "y": 1,
+        "ratio": 3.0909090909090904,
+        "hard": 1,
+        "posterior": [
+          0.40333,
+          0.00667,
+          0.14333,
+          0.44667
+        ],
+        "component": 4
+      },
+      {
+        "label": "Referral v2 / Swarm-desc → Swarm-full",
+        "group": "Swarm-desc → Swarm-full",
+        "x": 1.1538053360790355,
+        "y": 1,
+        "ratio": 2.225,
+        "hard": 1,
+        "posterior": [
+          0.29667,
+          0.00444,
+          0.14889,
+          0.55
+        ],
+        "component": 4
+      },
+      {
+        "label": "Traffic spoof / CSE-low → CSE-high",
+        "group": "CSE-low → CSE-high",
+        "x": 0.5145731728297582,
+        "y": 0,
+        "ratio": 1.4285714285714286,
+        "hard": "boundary",
+        "posterior": [
+          0.24667,
+          0.00556,
+          0.15889,
+          0.58889
+        ],
+        "component": 4
+      },
+      {
+        "label": "Traffic spoof / Orch-1 → Orch-2",
+        "group": "Orch-1 → Orch-2",
+        "x": 0.9068905956085185,
+        "y": 0,
+        "ratio": 1.875,
+        "hard": "boundary",
+        "posterior": [
+          0.26333,
+          0.00667,
+          0.15111,
+          0.57889
+        ],
+        "component": 4
+      },
+      {
+        "label": "Traffic spoof / Swarm-desc → Swarm-full",
+        "group": "Swarm-desc → Swarm-full",
+        "x": 0.28540221886224837,
+        "y": -1,
+        "ratio": 1.21875,
+        "hard": 4,
+        "posterior": [
+          0.24333,
+          0.00556,
+          0.16778,
+          0.58333
+        ],
+        "component": 4
+      },
+      {
+        "label": "Video annotation / CSE-low → CSE-high",
+        "group": "CSE-low → CSE-high",
+        "x": 0.37851162325372983,
+        "y": 4,
+        "ratio": 1.3,
+        "hard": 1,
+        "posterior": [
+          0.24889,
+          0.00444,
+          0.15556,
+          0.59111
+        ],
+        "component": 4
+      },
+      {
+        "label": "Video annotation / Orch-1 → Orch-2",
+        "group": "Orch-1 → Orch-2",
+        "x": 2.722466024471091,
+        "y": 31,
+        "ratio": 6.6,
+        "hard": 1,
+        "posterior": [
+          0.73222,
+          0.04111,
+          0.11889,
+          0.10778
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video annotation / Swarm-desc → Swarm-full",
+        "group": "Swarm-desc → Swarm-full",
+        "x": 1.15200309344505,
+        "y": -2,
+        "ratio": 2.2222222222222223,
+        "hard": 4,
+        "posterior": [
+          0.26,
+          0.00111,
+          0.14222,
+          0.59667
+        ],
+        "component": 4
+      },
+      {
+        "label": "Video class / CSE-low → CSE-high",
+        "group": "CSE-low → CSE-high",
+        "x": 0.11864449649861893,
+        "y": 5,
+        "ratio": 1.0857142857142856,
+        "hard": 1,
+        "posterior": [
+          0.25778,
+          0.02556,
+          0.15444,
+          0.56222
+        ],
+        "component": 4
+      },
+      {
+        "label": "Video class / Orch-1 → Orch-2",
+        "group": "Orch-1 → Orch-2",
+        "x": 1.722466024471091,
+        "y": 27,
+        "ratio": 3.3,
+        "hard": 1,
+        "posterior": [
+          0.77222,
+          0.01889,
+          0.09667,
+          0.11222
+        ],
+        "component": 1
+      },
+      {
+        "label": "Video class / Swarm-desc → Swarm-full",
+        "group": "Swarm-desc → Swarm-full",
+        "x": 0.30485458152842093,
+        "y": 0,
+        "ratio": 1.2352941176470589,
+        "hard": "boundary",
+        "posterior": [
+          0.23778,
+          0.00778,
+          0.16444,
+          0.59
+        ],
+        "component": 4
+      },
+      {
+        "label": "Warehouse / CSE-low → CSE-high",
+        "group": "CSE-low → CSE-high",
+        "x": 0.6605135337283331,
+        "y": -1,
+        "ratio": 1.5806451612903227,
+        "hard": 4,
+        "posterior": [
+          0.25333,
+          0.00444,
+          0.16111,
+          0.58111
+        ],
+        "component": 4
+      },
+      {
+        "label": "Warehouse / Orch-1 → Orch-2",
+        "group": "Orch-1 → Orch-2",
+        "x": 1.3536369546147005,
+        "y": -1,
+        "ratio": 2.5555555555555554,
+        "hard": 4,
+        "posterior": [
+          0.30444,
+          0.00778,
+          0.13889,
+          0.54889
+        ],
+        "component": 4
+      },
+      {
+        "label": "Warehouse / Swarm-desc → Swarm-full",
+        "group": "Swarm-desc → Swarm-full",
+        "x": 0.27563444261342734,
+        "y": -6,
+        "ratio": 1.2105263157894737,
+        "hard": 4,
+        "posterior": [
+          0.22111,
+          0.00667,
+          0.16889,
+          0.60333
+        ],
+        "component": 4
+      }
+    ]
+  },
+  "retrievalChanges": {
+    "n": 32,
+    "strictCounts": [
+      18,
+      4,
+      2,
+      1
+    ],
+    "boundary": 7,
+    "meanMaxPosterior": 0.7233333333333334,
+    "hardAgreement": 0.88,
+    "weakStrongTV": 0.2918055555555555,
+    "strongChainTV": 0.035937500000000004,
+    "strongOccupancy": [
+      0.6384722222222222,
+      0.21232638888888888,
+      0.07010416666666666,
+      0.07909722222222222
+    ],
+    "weakOccupancy": [
+      0.39652777777777776,
+      0.2627083333333333,
+      0.17493055555555556,
+      0.16583333333333333
+    ],
+    "unanchoredActive": 3.3588888888888886,
+    "anchoredActive": 2.925555555555556,
+    "points": [
+      {
+        "label": "None → A",
+        "group": "A",
+        "x": 0.0642,
+        "y": 0,
+        "hard": "boundary",
+        "posterior": [
+          0.79556,
+          0.01444,
+          0.01667,
+          0.17333
+        ],
+        "component": 1
+      },
+      {
+        "label": "None → B",
+        "group": "B",
+        "x": 0.0438,
+        "y": 2,
+        "hard": 1,
+        "posterior": [
+          0.90333,
+          0.03333,
+          0.01222,
+          0.05111
+        ],
+        "component": 1
+      },
+      {
+        "label": "None → C",
+        "group": "C",
+        "x": 0.022,
+        "y": 3,
+        "hard": 1,
+        "posterior": [
+          0.88111,
+          0.08444,
+          0.01111,
+          0.02333
+        ],
+        "component": 1
+      },
+      {
+        "label": "None → D",
+        "group": "D",
+        "x": 0.0008,
+        "y": 3,
+        "hard": 1,
+        "posterior": [
+          0.82556,
+          0.15667,
+          0.01222,
+          0.00556
+        ],
+        "component": 1
+      },
+      {
+        "label": "D → AD",
+        "group": "A",
+        "x": 0.0639,
+        "y": -1,
+        "hard": 4,
+        "posterior": [
+          0.76,
+          0.01556,
+          0.01444,
+          0.21
+        ],
+        "component": 1
+      },
+      {
+        "label": "D → BD",
+        "group": "B",
+        "x": 0.0446,
+        "y": 1,
+        "hard": 1,
+        "posterior": [
+          0.90111,
+          0.02889,
+          0.01444,
+          0.05556
+        ],
+        "component": 1
+      },
+      {
+        "label": "D → CD",
+        "group": "C",
+        "x": 0.0221,
+        "y": 2,
+        "hard": 1,
+        "posterior": [
+          0.92222,
+          0.05222,
+          0.01,
+          0.01556
+        ],
+        "component": 1
+      },
+      {
+        "label": "C → AC",
+        "group": "A",
+        "x": 0.0185,
+        "y": 0,
+        "hard": "boundary",
+        "posterior": [
+          0.60444,
+          0.11333,
+          0.05222,
+          0.23
+        ],
+        "component": 1
+      },
+      {
+        "label": "C → BC",
+        "group": "B",
+        "x": -0.0023,
+        "y": -1,
+        "hard": 3,
+        "posterior": [
+          0.06333,
+          0.24111,
+          0.38333,
+          0.31222
+        ],
+        "component": 3
+      },
+      {
+        "label": "C → CD",
+        "group": "D",
+        "x": 0.0009,
+        "y": 2,
+        "hard": 1,
+        "posterior": [
+          0.79,
+          0.18778,
+          0.00778,
+          0.01444
+        ],
+        "component": 1
+      },
+      {
+        "label": "CD → ACD",
+        "group": "A",
+        "x": 0.0186,
+        "y": 1,
+        "hard": 1,
+        "posterior": [
+          0.86,
+          0.07556,
+          0.01778,
+          0.04667
+        ],
+        "component": 1
+      },
+      {
+        "label": "CD → BCD",
+        "group": "B",
+        "x": -0.0023,
+        "y": -1,
+        "hard": 3,
+        "posterior": [
+          0.06,
+          0.28,
+          0.35667,
+          0.30333
+        ],
+        "component": 3
+      },
+      {
+        "label": "B → AB",
+        "group": "A",
+        "x": 0.021,
+        "y": 0,
+        "hard": "boundary",
+        "posterior": [
+          0.64222,
+          0.08333,
+          0.06667,
+          0.20778
+        ],
+        "component": 1
+      },
+      {
+        "label": "B → BC",
+        "group": "C",
+        "x": -0.0241,
+        "y": 0,
+        "hard": "boundary",
+        "posterior": [
+          0.06556,
+          0.58111,
+          0.28556,
+          0.06778
+        ],
+        "component": 2
+      },
+      {
+        "label": "B → BD",
+        "group": "D",
+        "x": 0.0016,
+        "y": 2,
+        "hard": 1,
+        "posterior": [
+          0.79778,
+          0.17778,
+          0.01222,
+          0.01222
+        ],
+        "component": 1
+      },
+      {
+        "label": "BD → ABD",
+        "group": "A",
+        "x": 0.0207,
+        "y": 1,
+        "hard": 1,
+        "posterior": [
+          0.87444,
+          0.06889,
+          0.01556,
+          0.04111
+        ],
+        "component": 1
+      },
+      {
+        "label": "BD → BCD",
+        "group": "C",
+        "x": -0.0248,
+        "y": 0,
+        "hard": "boundary",
+        "posterior": [
+          0.04222,
+          0.56778,
+          0.31556,
+          0.07444
+        ],
+        "component": 2
+      },
+      {
+        "label": "BC → ABC",
+        "group": "A",
+        "x": 0.0254,
+        "y": 1,
+        "hard": 1,
+        "posterior": [
+          0.91,
+          0.04333,
+          0.00667,
+          0.04
+        ],
+        "component": 1
+      },
+      {
+        "label": "BC → BCD",
+        "group": "D",
+        "x": 0.0009,
+        "y": 2,
+        "hard": 1,
+        "posterior": [
+          0.75667,
+          0.21667,
+          0.01444,
+          0.01222
+        ],
+        "component": 1
+      },
+      {
+        "label": "BCD → ABCD",
+        "group": "A",
+        "x": 0.0255,
+        "y": 2,
+        "hard": 1,
+        "posterior": [
+          0.92778,
+          0.04778,
+          0.00667,
+          0.01778
+        ],
+        "component": 1
+      },
+      {
+        "label": "A → AB",
+        "group": "B",
+        "x": 0.0006,
+        "y": 2,
+        "hard": 1,
+        "posterior": [
+          0.76667,
+          0.21333,
+          0.00889,
+          0.01111
+        ],
+        "component": 1
+      },
+      {
+        "label": "A → AC",
+        "group": "C",
+        "x": -0.0237,
+        "y": 3,
+        "hard": 2,
+        "posterior": [
+          0.59889,
+          0.37778,
+          0.01444,
+          0.00889
+        ],
+        "component": 1
+      },
+      {
+        "label": "A → AD",
+        "group": "D",
+        "x": 0.0005,
+        "y": 2,
+        "hard": 1,
+        "posterior": [
+          0.76667,
+          0.20222,
+          0.01667,
+          0.01444
+        ],
+        "component": 1
+      },
+      {
+        "label": "AD → ABD",
+        "group": "B",
+        "x": 0.0014,
+        "y": 3,
+        "hard": 1,
+        "posterior": [
+          0.80556,
+          0.17111,
+          0.01111,
+          0.01222
+        ],
+        "component": 1
+      },
+      {
+        "label": "AD → ACD",
+        "group": "C",
+        "x": -0.0232,
+        "y": 4,
+        "hard": 2,
+        "posterior": [
+          0.70889,
+          0.26889,
+          0.01222,
+          0.01
+        ],
+        "component": 1
+      },
+      {
+        "label": "AC → ABC",
+        "group": "B",
+        "x": 0.0046,
+        "y": 0,
+        "hard": "boundary",
+        "posterior": [
+          0.34,
+          0.29333,
+          0.14,
+          0.22667
+        ],
+        "component": 1
+      },
+      {
+        "label": "AC → ACD",
+        "group": "D",
+        "x": 0.001,
+        "y": 3,
+        "hard": 1,
+        "posterior": [
+          0.79556,
+          0.18889,
+          0.00667,
+          0.00889
+        ],
+        "component": 1
+      },
+      {
+        "label": "ACD → ABCD",
+        "group": "B",
+        "x": 0.0046,
+        "y": 0,
+        "hard": "boundary",
+        "posterior": [
+          0.32,
+          0.28,
+          0.17111,
+          0.22889
+        ],
+        "component": 1
+      },
+      {
+        "label": "AB → ABC",
+        "group": "C",
+        "x": -0.0197,
+        "y": 1,
+        "hard": 2,
+        "posterior": [
+          0.16778,
+          0.68778,
+          0.10778,
+          0.03667
+        ],
+        "component": 2
+      },
+      {
+        "label": "AB → ABD",
+        "group": "D",
+        "x": 0.0013,
+        "y": 3,
+        "hard": 1,
+        "posterior": [
+          0.81333,
+          0.17111,
+          0.00889,
+          0.00667
+        ],
+        "component": 1
+      },
+      {
+        "label": "ABD → ABCD",
+        "group": "C",
+        "x": -0.02,
+        "y": 1,
+        "hard": 2,
+        "posterior": [
+          0.15556,
+          0.69333,
+          0.10889,
+          0.04222
+        ],
+        "component": 2
+      },
+      {
+        "label": "ABC → ABCD",
+        "group": "D",
+        "x": 0.001,
+        "y": 3,
+        "hard": 1,
+        "posterior": [
+          0.80889,
+          0.17667,
+          0.00444,
+          0.01
+        ],
+        "component": 1
+      }
+    ]
+  }
+}
