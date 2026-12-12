@@ -1,17 +1,16 @@
 """Call stock Semble over admitted KP spans, without a new persistent index.
 
-The optional engine has its own dependency environment because the existing
-semantic vector profile requires Model2Vec 0.11.0. Runtime uses local models
-provisioned by the ordinary installer; it never downloads a replacement model.
+Semble and semantic_vector share the installed Model2Vec package and native
+owner process. Their distinct trained models remain independent computational
+signals. Model loading uses local provisioned paths; no runtime downloads.
 """
 import hashlib
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 from bisect import bisect_right
-import tempfile
+from importlib.metadata import version
 
 
 def state_path():
@@ -20,7 +19,11 @@ def state_path():
 
 def available():
     state=state_path()
-    return (state/'semble-engine/bin/python').is_file() and (state/'models/semble-config.json').is_file()
+    try:
+        config=json.loads((state/'models/semble-config.json').read_text())
+        return (version('semble')==config['version'] and version('model2vec')==config['model2vec']
+                and all(Path(config[key]).is_dir() for key in ('dense','sparse')))
+    except (OSError,ValueError,KeyError,ImportError): return False
 
 
 def provision(state):
@@ -47,7 +50,7 @@ def provision(state):
     print('Semble',config['version'],'ready')
 
 
-def worker(config_path):
+def rank_chunks(config_path,request,rows):
     config=json.loads(Path(config_path).read_text())
     from importlib.metadata import version
     if version('semble')!=config['version'] or version('model2vec')!=config['model2vec']:
@@ -62,10 +65,8 @@ def worker(config_path):
     from semble.index.files import detect_language,get_extensions
     from semble.search import search
     from vicinity.backends.basic import BasicArgs
-    request=json.loads(sys.stdin.readline())
     by_chunk={}
-    for line in sys.stdin:
-        row=json.loads(line)
+    for row in rows:
         chunk=Chunk(row['text'],row['key'],row['start_line'],row['end_line'],
                     detect_language(Path(row['key'])))
         by_chunk.setdefault(chunk,[]).append(row['id'])
@@ -86,8 +87,8 @@ def worker(config_path):
                              top_k=min(request['limit'],len(chunks)),rerank=rerank):
             hits.extend((id,float(result.score)) for id in by_chunk[result.chunk])
         hits=sorted(hits,key=lambda x:(-x[1],x[0]))[:request['limit']]
-    print(json.dumps({'hits':hits,'unique_chunks':len(chunks),'version':config['version'],
-                      'dense_model':Path(config['dense']).name,'sparse_model':Path(config['sparse']).name}))
+    return {'hits':hits,'unique_chunks':len(chunks),'version':config['version'],
+            'dense_model':Path(config['dense']).name,'sparse_model':Path(config['sparse']).name}
 
 
 def discover(k,query,options,limit):
@@ -97,10 +98,11 @@ def discover(k,query,options,limit):
     state=state_path(); prefix=options.get('source_prefix',''); kind=options.get('kind')
     indexed=0; unavailable=0; invalid=0
     roots=k.q("MATCH (n:JItem) WHERE n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p RETURN n.sourceKey,n.nativeId ORDER BY n.sourceKey",p=prefix)
-    # Anonymous transient IPC, not a durable second representation or index.
-    # Read each admitted source text only once; never fetch an original here.
-    with tempfile.TemporaryFile(mode='w+t',encoding='utf8') as request:
-        request.write(json.dumps({'query':query,'limit':limit})+'\n')
+    # Read each admitted source text only once; no second store, worker
+    # process or original acquisition. The upstream library constructs its
+    # transient in-memory search data from these admitted spans.
+    def admitted_rows():
+        nonlocal indexed,unavailable,invalid
         for key,ref in roots:
             row=k.q('MATCH (s:JNative {id:$ref}) RETURN s.sourceText',ref=ref)
             body=row[0][0] if row else None
@@ -120,26 +122,23 @@ def discover(k,query,options,limit):
                 if not text.strip(): continue
                 if hashlib.sha256(text.encode('utf8')).hexdigest()!=digest:
                     invalid+=1; continue
-                request.write(json.dumps({'id':id,'key':key,'text':text,
-                    'start_line':bisect_right(newlines,a-1)+1,
-                    'end_line':bisect_right(newlines,b-2)+1},ensure_ascii=False)+'\n')
                 indexed+=1
-        request.seek(0)
-        proc=subprocess.run([str(state/'semble-engine/bin/python'),str(Path(__file__).resolve()),
-                             'worker',str(state/'models/semble-config.json')],
-                            stdin=request,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,
-                            env={**os.environ,'HF_HUB_OFFLINE':'1'},check=False)
+                yield {'id':id,'key':key,'text':text,
+                       'start_line':bisect_right(newlines,a-1)+1,
+                       'end_line':bisect_right(newlines,b-2)+1}
+    try:
+        data=rank_chunks(state/'models/semble-config.json',
+                         {'query':query,'limit':limit},admitted_rows())
+    except (ImportError,OSError,ValueError,RuntimeError,KeyError):
+        return [],{'indexed_positions':indexed,'limitations':['Semble engine execution failed; no substitute used']}
     limitations=[]
     if unavailable: limitations.append(f'{unavailable} positions have no admitted text span for Semble')
     if invalid: limitations.append(f'{invalid} admitted spans failed integrity checks')
-    if proc.returncode:
-        return [],{'indexed_positions':indexed,'limitations':limitations+['Semble engine execution failed; no substitute used']}
-    data=json.loads(proc.stdout); hits=data.pop('hits')
+    hits=data.pop('hits')
     if len(hits)>=limit: limitations.append('semble candidate result bound reached')
     return hits,{**data,'indexed_positions':indexed,'limitations':limitations}
 
 
 if __name__=='__main__':
     if sys.argv[1]=='provision': provision(sys.argv[2])
-    elif sys.argv[1]=='worker': worker(sys.argv[2])
     else: raise SystemExit('unknown Semble engine operation')
