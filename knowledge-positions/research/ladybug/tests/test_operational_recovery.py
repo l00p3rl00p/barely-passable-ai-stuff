@@ -317,7 +317,7 @@ def hybrid_continuation(state):
         def counted_resolve(id):
             resolved.append(id); return original_resolve(id)
         k.search=counted_search; k.resolve=counted_resolve
-        args={'scope':scope,'query':'page-','method':'hybrid',
+        args={'scope':scope,'query':'page-00.md','method':'hybrid',
               'options':{'methods':['structural'],'candidate_limit':100,'limit':3}}
         first=seam.invoke('search',args)
         assert first['outcome'] in ('completed','partial'),first
