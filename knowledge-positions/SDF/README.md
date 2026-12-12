@@ -16,6 +16,12 @@ A checklist is the executable verification expression of its governing requireme
 
 Use the [checklist and test authoring guidance](../conformance/README.md#creating-checklists-and-executable-tests). Mandatory checks belong in the existing register; non-normative application reviews are explicitly scoped and do not create universal implementation obligations.
 
+### Implementation phases
+
+**Phase 1 — general implementation:** implement the applicable SDF requirements and establish acceptance through the existing conformance checks.
+
+**Phase 2 — native specialization:** pick up the accepted Phase 1 implementation and improve it using relevant native capabilities while maintaining SDF conformance. Apply the [general Phase 2 implementation checklist](../conformance/phase-2-specialization-checklist.md). Do not rerun Phase 1; fix any actual missing or defective prerequisite, retest affected behavior and continue. Both phases are target-, language- and engine-independent. Target-specific choices belong to the implementation, not the framework checklist.
+
 ## Rule 2 — Native Capability Preservation
 
 An implementation MUST NOT impose arbitrary restrictions on the capabilities of its underlying native components. Discover what the native component can do; expose and use that capability where relevant. Retain justified security, integrity and resource safeguards; document and verify any additional restriction. This is a whole-framework obligation, not a parser-specific rule. See the [normative rule](../docs/authority-and-evidence.md#10-native-capability-preservation-sdf-native-01) and [mandatory conformance check SDF-NATIVE-01](../conformance/requirements.md#native-capability-preservation-sdf-native-01).

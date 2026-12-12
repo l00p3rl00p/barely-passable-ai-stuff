@@ -50,7 +50,7 @@ A checklist item should be sufficiently clear that an independent implementer ca
 These references are not new mandatory SDF requirements or substitutes for the register above.
 
 - [Applying intelligence and orchestration — application verification](../SDF/EXECUTING-WITH-JITK.md#application-verification-checklist): for consumers implementing the chapter's proposed method.
-- [Ladybug Phase 2 specialization — execution review](../research/ladybug/JITK-Ladybug-SDF-Conformance-Review.md#phase-2-specialization-execution-review): a concise view of the existing applicable conformance obligations, not an additional certification framework.
+- [Phase 2 — Native specialization checklist](phase-2-specialization-checklist.md): general implementation checklist for any SDF target undertaking specialization, using the existing mandatory conformance obligations.
 
 ## Independent MCP red-team users
 
