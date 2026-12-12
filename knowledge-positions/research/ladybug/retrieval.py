@@ -344,7 +344,7 @@ def ranked(k,query,options,*,collect_limit=None,collect_bytes=None):
     timings['total_seconds']=monotonic()-started
     return {'results':results,'timings':{key:round(value,6) for key,value in timings.items()},'coverage':{'complete':not limitations,'limitations':sorted(set(limitations)),'sources_considered':considered,'batch_size':batch_size,'sources_searched':searched,'remote_attempted':remote_attempts,'matching_sources':len(set(h[2] for h in hits)),'matching_positions':len(hits),'returned_results':len(results),'results_truncated':len(hits)>limit or snapshot_bound},'rejected_leads':rejected,'graph':None}
 
-def search(k,query,method,options):
+def search(k,query,method,options,*,collect=False):
     from jitk_ladybug import failure_phase
     if method=='ranked':
         with failure_phase('retrieval_ranked'): return ranked(k,query,options)
@@ -374,7 +374,7 @@ def search(k,query,method,options):
         if not r: return
         if prefix and not r['source']['key'].startswith(prefix) or kind and r['kind']!=kind: return
         if i not in candidates:
-            candidates[i]={'id':i,'source':r['source'],'method':method,'currency':ranks[i]['currency'] if i in ranks else ('unverified' if candidate or deferred_verification else k.resolve(i)['status']),'score':0,'matched_methods':[],'signals':{}}
+            candidates[i]={'id':i,'source':r['source'],'kind':r['kind'],'method':method,'currency':ranks[i]['currency'] if i in ranks else ('unverified' if candidate or deferred_verification else k.resolve(i)['status']),'score':0,'matched_methods':[],'signals':{}}
             if candidate:
                 meta=k.remote_meta(r['source']['key']) if r['source']['key'].startswith('remote/') else None
                 candidates[i].update(verification='candidate',kind=r.get('kind'),location=r.get('location'),
@@ -485,14 +485,33 @@ def search(k,query,method,options):
                 limitations+=g['coverage']['limitations']
                 for i in g['ids'][1:]: accept(i,0.1,'graph')
     results=sorted(candidates.values(),key=lambda r:(-r['score'],r['id']))
+    out={'results':results,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations)),
+         'matching_positions':len(results),'enumeration_basis':'fused candidates within advertised method bounds'},
+         'graph':view,'context':{'ranked_coverage':ranked_coverage,'method_hits':method_counts,
+         'profile_coverage':profile_coverages,'vector_diagnostics':vector_diagnostics,
+         'interpretation':'Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.'}}
+    out['verification']=({'mode':'candidate','originals_read':False,
+                          'meaning':'recorded identities, scores, metadata and locators; resolve an ID to verify its original'}
+                         if candidate else {'mode':'original'})
+    if collect:
+        # Keep the already enumerated, ordered rows for the existing transient
+        # continuation store. Do not resolve unreturned candidates.
+        return out
     if len(results)>limit: limitations.append('result limit reached')
-    selected=results[:limit]
+    return materialize_page(k,out,results[:limit],limitations,
+                            resolve=deferred_verification and not candidate)
+
+def materialize_page(k,result,selected,limitations=None,*,resolve=True):
+    """Assemble page-local context and evidence, without repeating fusion."""
+    from copy import deepcopy
+    selected=deepcopy(selected)
+    limitations=list(result['coverage']['limitations'] if limitations is None else limitations)
     groups={}
     for row in selected:
         group=groups.setdefault(row['source']['key'],{'source':row['source'],'ids':[],'methods':[]})
         group['ids'].append(row['id'])
         group['methods']=sorted(set(group['methods'])|set(row['matched_methods']))
-        if deferred_verification and not candidate and row.get('evidence') is None:
+        if resolve and row.get('evidence') is None:
             try:
                 resolved=k.resolve(row['id'])
                 row['currency']=resolved['status']
@@ -506,9 +525,6 @@ def search(k,query,method,options):
             except (ValueError,OSError):
                 row['currency']='unverified'
                 limitations.append('Some contextual evidence unavailable')
-    out={'results':selected,'coverage':{'complete':not limitations,'limitations':sorted(set(limitations))},'graph':view,'context':{'ranked_coverage':ranked_coverage,'method_hits':method_counts,'profile_coverage':profile_coverages,'vector_diagnostics':vector_diagnostics,'source_groups':list(groups.values()),'interpretation':'Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.'}}
-    # Explicit, machine-readable distinction between leads and evidence.
-    out['verification']=({'mode':'candidate','originals_read':False,
-                          'meaning':'recorded identities, scores, metadata and locators; resolve an ID to verify its original'}
-                         if candidate else {'mode':'original'})
-    return out
+    return {**result,'results':selected,
+            'coverage':{**result['coverage'],'complete':not limitations,'limitations':sorted(set(limitations))},
+            'context':{**result['context'],'source_groups':list(groups.values())}}
