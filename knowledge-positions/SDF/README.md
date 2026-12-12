@@ -18,9 +18,11 @@ Use the [checklist and test authoring guidance](../conformance/README.md#creatin
 
 ### Implementation phases
 
-**Phase 1 — general implementation:** implement the applicable SDF requirements and establish acceptance through the existing conformance checks.
+**Phase 1 — general implementation:** implement the applicable SDF requirements and establish acceptance through the existing conformance checks. Emit work events per SDF-MEASURE-01 from the first session, because later phases can only show improvement against a captured baseline.
 
-**Phase 2 — native specialization:** pick up the accepted Phase 1 implementation and improve it using relevant native capabilities while maintaining SDF conformance. Apply the [general Phase 2 implementation checklist](../conformance/phase-2-specialization-checklist.md). Do not rerun Phase 1; fix any actual missing or defective prerequisite, retest affected behavior and continue. Both phases are target-, language- and engine-independent. Target-specific choices belong to the implementation, not the framework checklist.
+**Phase 2 — native specialization:** pick up the accepted Phase 1 implementation and improve it using relevant native capabilities while maintaining SDF conformance. Apply the [general Phase 2 implementation checklist](../conformance/phase-2-specialization-checklist.md). Do not rerun Phase 1; fix any actual missing or defective prerequisite, retest affected behavior and continue. The phases are target-, language- and engine-independent. Target-specific choices belong to the implementation, not the framework checklist.
+
+**Phase 3 — applying intelligence and orchestration:** apply knowledge and intelligence to real work through the intended consumer, using the [application verification checklist](EXECUTING-WITH-JITK.md#application-verification-checklist-phase-3). Phase 3 is application verification, not a new mandatory SDF requirement.
 
 ## Rule 2 — Native Capability Preservation
 

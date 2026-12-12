@@ -112,22 +112,55 @@ JITK: available throughout
 
 The two activities may interleave but are not the same loop. The execution mechanism does not need to be replaced. For example, with 100 points of capacity, 20 consumed and a new 20-point request, 60 remain for other work. Story points illustrate remaining capacity, not a conversion to tokens. A changed order can be handled by ordinary scheduling; a changed architecture may warrant targeted investigation. Optimize the remaining JITK critical path toward the current authorized outcome, not the obsolete plan. Already spent resources are sunk. Where required outcomes cannot be achieved, expose the trade-off or blocker. Native work produces evidence and knowledge; reporting can be a view of those artifacts rather than a compulsory additional workflow.
 
+## The economics of information and improvement
+
+**Work produces information.** Code changes, commits, test results, execution receipts, decisions, errors and knowledge discoveries are natural outputs of performing work. Information should be captured through the natural execution of work and independently consumed by those who require it. Do not introduce additional work to reproduce information that already exists. A verification statement identifies the evidence needed; it does not instruct the implementer to produce another document. This also strengthens independent verification: a reviewer examines the actual artifacts of execution rather than the implementer's account of its own work.
+
+**Work should improve subsequent work.** Intelligent work should improve the capacity to perform subsequent work through the application of accumulated knowledge, experience and enablement. Improvement is demonstrated through subsequent execution, not through the production of lessons learned. A new agent inherits relevant experience at the moment it becomes useful, through retrieval and, where advertised, resonance, without inheriting its predecessor's whole context. The burden of proof is on the work: show improvement against comparable earlier work from emitted events (SDF-MEASURE-01). Examine accumulated economics at each PI, not after every task.
+
 ## Evidence and implementation verification
 
 The [retrieval contract](../methods/retrieval.md#evolving-knowledge-and-result-continuation) already supports reusing positions and changing or combining available methods as investigations evolve. The [Paper III experiment](../research/experiments/orchestration-quadrants/README.md) provides motivation for task-conditioned selection and switching, not a controlled demonstration that this external loop reduces tokens. Verify the actual integration by observing model and tool receipts, changed-plan inquiries, plan deltas and outcome acceptance. Separately account for the cost of the refinement itself and of execution and local realignment. Compare ordinary JITK use with the deliberate cross-domain question, not simply a greater number of calls. This is verification of the combined behavior, not a demand to re-establish that recursive invocation or iterative refinement is possible. Compare direct work, an initial knowledge-informed plan, and bounded refinement on comparable tasks; preserve failures and unnecessary passes as well as useful discoveries. Measure whether the additional inference avoids more work than it introduces, while maintaining required quality. Report missing internal attribution and unmeasured quantities explicitly. No separate model, new control plane, mandatory recursion, persistent reasoning trace, or model-weight access is implied.
 
 The [lifecycle](../core/lifecycle.md), [public operations](../contracts/public-operations.md) and [conformance requirements](../conformance/requirements.md) continue to govern source access, authority, accepted enrichment and implementation claims. This guidance is not a modification of those requirements.
 
-## Application verification checklist
+<a name="application-verification-checklist"></a>
 
-**Scope:** Consumers implementing the applied-intelligence method in this chapter. Evaluate observable work and accepted outcomes through the actual host. This is application verification, not a new mandatory SDF requirement or a prescribed architecture. Use the existing [checklist and test authoring guidance](../conformance/README.md#creating-checklists-and-executable-tests); existing normative conformance remains authoritative.
+## Application verification checklist (Phase 3)
 
-- [ ] **Measure the entire checklist first.** Before running any checks, establish the mission, acceptance criteria, applicable comparison baseline and measurement boundaries. Begin measurement of the complete evaluation, covering every applicable check, planning, retrieval, model and tool execution, coordination, refinement, interruption, realignment, verification, review, retries and recovery. Record actual tokens, elapsed time, monetary and other resource expenditure, human intervention and accepted outcomes as available. Attribute measurements to individual checks and the whole journey; distinguish work from verification overhead, avoid double counting, and record unknowns honestly. Compare at equivalent required outcomes and quality. Keep measurement proportionate; do not create another costly process to measure efficiency.
-- [ ] Execute a real task through the intended consumer. Verify the mission, full intended outcomes and enabling dependencies, including time-sensitive capabilities; demonstrate that completing intermediate activities does not substitute for delivering the intended outcome.
-- [ ] Demonstrate deliberate application of internal cross-domain knowledge using the current task or plan. Investigate and verify useful discoveries through JITK or other authorized capabilities. Record useful transfer, no useful change or a rejected correspondence; do not force discovery or claim exhaustive internal access.
-- [ ] Execute revised-plan inquiries against the changed work. Verify the proposed three-level refinement ceiling, early stopping, deterministic sufficiency decisions where supported, and direct execution without unnecessary refinement. Check local changes against the plan and the whole approach against mission and outcomes. An unresolved essential condition must not be reported as ready.
-- [ ] Demonstrate selection and composition of actual execution methods according to the work, whether one method is sufficient or several methods contribute across individual activities or groups. Verify their contribution and coordination costs against the intended outcome; do not require switching, agent spawning or a particular topology as proof.
-- [ ] Interrupt execution with a changed requirement, discovered dependency or missing required outcome. Verify that the remaining JITK critical path is realigned toward the current authorized mission, valid completed work is retained, and unaffected work is not unnecessarily repeated. Ordinary reordering need not invoke intellectual refinement.
-- [ ] Independently verify the complete actual outcome. Record the execution evidence and measurements from the first check for every applicable item and the full evaluation, including failures, limitations, corrections and affected retests. Distinguish observed benefits from estimates; an unexecuted or blocked application check does not establish successful application.
+**Scope:** Consumers implementing the applied-intelligence method in this chapter. Evaluate observable work and accepted outcomes through the actual host. This is application verification, not a new mandatory SDF requirement or a prescribed architecture. Existing normative conformance remains authoritative. Items follow the [checklist and test authoring guidance](../conformance/README.md#creating-checklists-and-executable-tests).
+
+**Rules for using this checklist**
+
+- Record each item as pass, fail, blocked, unsupported, unverified or justified non-applicability. An unexecuted or blocked check does not establish successful application.
+- Measurement comes from events emitted per [SDF-MEASURE-01](../conformance/requirements.md#work-event-emission-sdf-measure-01), not from separate reports. Unknown is unknown, not zero. Keep measurement proportionate.
+- Separate work from verification overhead, and compare at equivalent required outcomes and quality.
+- Distinguish observed benefits from estimates.
+
+### Setup
+
+- [ ] **P3-01 Define the mission:** State the mission, acceptance criteria and work type before execution. *(Verify: the task's mission and criteria as written before the first work event.)*
+- [ ] **P3-02 Emit work events:** Confirm events are emitted per SDF-MEASURE-01 for every planning, retrieval, model and tool call, verification and retry. *(Verify: the operational log for the run.)*
+- [ ] **P3-03 Retrieve prior comparable work:** Retrieve knowledge from earlier work of the same work type, and resonance where advertised, before planning. *(Verify: retrieval events and returned knowledge identities.)*
+
+### Execution
+
+- [ ] **P3-04 Deliver the outcome:** Execute a real task through the intended consumer. *(Verify: the accepted outcome itself. Completed intermediate activities are not the outcome.)*
+- [ ] **P3-05 Confirm enabling dependencies:** Exercise the dependencies the outcome needs, including time-sensitive capabilities. *(Verify: events and outputs showing each dependency used.)*
+- [ ] **P3-06 Apply cross-domain knowledge:** Apply internal knowledge from another domain to the current task or plan, and verify it through JITK or another authorized capability. *(Verify: the retrieved knowledge and the decision it changed, or a justified no-change or rejected correspondence.)*
+- [ ] **P3-07 Refine within the ceiling:** Run revised-plan inquiries against changed work, within the proposed three-level refinement ceiling. *(Verify: refinement events show early stopping or direct execution where refinement was unnecessary.)*
+- [ ] **P3-08 Check the plan against the mission:** Check local changes against the plan and the whole approach against mission and outcomes. *(Verify: no unresolved essential condition is reported as ready.)*
+- [ ] **P3-09 Choose execution methods:** Select one or more execution methods according to the work. *(Verify: each method's contribution and coordination cost in the emitted events. No particular topology is required.)*
+
+### Interruption
+
+- [ ] **P3-10 Realign after a change:** Interrupt execution with a changed requirement, discovered dependency or missing outcome. *(Verify: the remaining critical path targets the current authorized mission.)*
+- [ ] **P3-11 Keep valid work:** After the interruption, confirm completed valid work is retained. *(Verify: no repeated events for unaffected work.)*
+
+### Acceptance
+
+- [ ] **P3-12 Verify independently:** Have the complete actual outcome verified by someone other than the implementer. *(Verify: the reviewer's observed results, including failures, corrections and affected retests.)*
+- [ ] **P3-13 Derive the measures:** Derive lead, active and wait time, cost per accepted unit, rework and human interventions from the emitted events. *(Verify: values reproduce from the log alone.)*
+- [ ] **P3-14 Show improvement:** Compare with the prior comparable run of the same work type. *(Verify: derived measures for both runs and the inherited knowledge used, or unverified when no comparable baseline exists. Do not claim the knowledge caused the difference without further evidence.)*
 
 No claim of a globally optimal plan, a required improvement percentage, universal orchestration method or certified runtime follows from this checklist. A direct approach or unchanged plan can be the correct result.
