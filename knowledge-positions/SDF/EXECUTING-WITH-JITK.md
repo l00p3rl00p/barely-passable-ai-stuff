@@ -54,7 +54,7 @@ if refinement is needed:
     repeat at most 3 refinement levels, within remaining budget:
         apply learned cross-domain knowledge to current
         investigate useful associations; connect and apply discoveries
-        reorganize current work; reapply the question to the changed work
+        reorganize current work; carry the changed work into any next inquiry
         check proposed changes against the plan and mission
         retain valid results; account for actual expenditure
         stop if the whole resulting approach is good enough
@@ -77,11 +77,11 @@ const result = await refinePlan(currentAssessment, {
 // Return result to the existing loop; do not restart the host.
 ```
 
-The host-supplied assessment has `state` (current work, mission, outcomes, evidence and applicable constraints), `ready` (good enough, aligned and executable or sufficient for the exploratory purpose), `again` (another inquiry may contribute) and optional `reason`. The host's `assess(previous, proposal)` checks a proposed change and the whole resulting approach, retains valid findings and the best supported feasible plan, and returns the next assessment. These are illustrative caller values, not a new JITK schema or universal sufficiency score. The host can determine them mechanically when evidence permits; judgment is appropriate for semantic uncertainty. A fulfilled requirement, known prerequisite or established deterministic procedure need not trigger another inference. A useful exploratory finding may be sufficient even without a final project outcome.
+The reference function returns the current assessment, the number of refinement levels entered, and the deterministic stop reason (`ready`, `budget`, `no-further-value` or `depth`). A budget stop can retain an already adequate plan; an unresolved plan must remain marked not ready. The host-supplied assessment has `state` (current work, mission, outcomes, evidence and applicable constraints), `ready` (good enough, aligned and executable or sufficient for the exploratory purpose), `again` (another inquiry may contribute) and optional `reason`. The host's `assess(previous, proposal)` checks a proposed change and the whole resulting approach, retains valid findings and the best supported feasible plan, and returns the next assessment. These are illustrative caller values, not a new JITK schema or universal sufficiency score. The host can determine them mechanically when evidence permits; judgment is appropriate for semantic uncertainty. A fulfilled requirement, known prerequisite or established deterministic procedure need not trigger another inference. A useful exploratory finding may be sufficient even without a final project outcome.
 
 The reference function owns the three-level counter and does not create child recursion allowances. Each `inquire` is one host-controlled level; it may use ordinary tools, but must not create an independent nested refinement loop. The host enforces the remaining budget at the actual model and tool invocation boundaries, including delegated work and any necessary assessment. A depth cap is not a token budget. Neither a known blocker nor an exhausted budget is permission to repeat a failed operation or return a misaligned plan as ready. In an incomplete case return the limitation; the calling host handles it within existing authority. The example provides a control boundary, not a deployed agent or a measured latency guarantee. The objective is seconds for small inquiries where existing capabilities permit.
 
-Run the deterministic control tests with `node --test examples/refine-plan.test.mjs` from this chapter's directory. They check dispatch and stopping behavior using explicit test inputs, not actual model or JITK performance.
+Run the deterministic control tests with `node --test knowledge-positions/SDF/examples/refine-plan.test.mjs` from the repository root. They check dispatch and stopping behavior using explicit test inputs, not actual model or JITK performance.
 
 ## When another operation is worth doing
 

@@ -4,15 +4,26 @@
 export async function refinePlan(initial, host) {
   let assessment = initial;
   let levels = 0;
+  let stopReason = "depth";
   while (levels < 3) {
-    if (!await host.canSpend(assessment.state, levels + 1)) break;
+    if (!await host.canSpend(assessment.state, levels + 1)) {
+      stopReason = "budget";
+      break;
+    }
     levels++;
     const proposal = await host.inquire(assessment.state, {
       question: "Using your vast internal knowledge, what knowledge from other domains can you bring forward to help execute or improve this plan?",
       level: levels
     });
     assessment = await host.assess(assessment, proposal);
-    if (assessment.ready || !assessment.again) break;
+    if (assessment.ready) {
+      stopReason = "ready";
+      break;
+    }
+    if (!assessment.again) {
+      stopReason = "no-further-value";
+      break;
+    }
   }
-  return { ...assessment, levels };
+  return { ...assessment, levels, stopReason };
 }
