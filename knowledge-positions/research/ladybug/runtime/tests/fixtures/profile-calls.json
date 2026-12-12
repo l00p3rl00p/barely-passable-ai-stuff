@@ -1,0 +1,51 @@
+{
+ "env": {
+  "JITK_LADYBUG_MODEL_DIGEST": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ "note": "declared model digest deliberately wrong (all zeros); the model path is the caller's pinned artifact",
+ "calls": [
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "temporal retrieval",
+    "method": "semantic_vector",
+    "options": {
+     "limit": 5
+    }
+   },
+   "expect": "partial",
+   "note": "UKC-08: the run declares a model digest the artifact does not have; the encoder is refused and no recorded semantic vector (another profile space) is compared",
+   "assert": [
+    "len(data.results) == 0",
+    "data.coverage.complete == false",
+    "data.coverage.limitations ~ \"semantic model unavailable\"",
+    "data.context.vector_diagnostics.semantic_vector.unavailable == true",
+    "data.context.profile_coverage.semantic_vector.available == 0",
+    "data.context.profile_coverage.semantic_vector.unavailable > 0"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "query": "temporal retrieval",
+    "method": "ngram_vector",
+    "options": {
+     "limit": 5
+    }
+   },
+   "expect": "partial",
+   "note": "UKC-08: vectors bound to a previous profile input are not mixed into the current profile; they are counted and ranked separately",
+   "assert": [
+    "data.context.profile_coverage.ngram_vector.stale_profiles > 0",
+    "data.coverage.limitations ~ \"bound to a previous profile input\"",
+    "data.context.profile_coverage.ngram_vector.profile_input == \"ladybug-profile-input-v2-without-source-key\""
+   ]
+  }
+ ]
+}

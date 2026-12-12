@@ -1,0 +1,34 @@
+{
+ "target": "ladybug-rust",
+ "about": "Ladybug Rust runtime (knowledge-positions/research/ladybug/runtime), driven only through its MCP stdio entry point. Everything destination-specific lives in this file; the runner and fixtures name SDF operations.",
+ "required_settings": {
+  "binary": "path to the built jitk-ladybug binary",
+  "anchor": "path to an existing Ladybug database to copy as the owner's anchor (the binary will not start without one; never a live database under ~/jitk)"
+ },
+ "prepare": [{"copy": "{anchor}", "to": "{home}/databases/anchor/anchor.lbdb"}],
+ "command": "{binary}",
+ "args": ["mcp"],
+ "env": {"HOME": "{home}", "JITK_HOME": "{home}", "JITK_DB": "{home}/databases/anchor/anchor.lbdb", "JITK_MCP_WORKSPACE": "1"},
+ "tools": {
+  "create": "native_create_database_ladybug",
+  "scan": "scan_ladybug",
+  "get": "get_ladybug",
+  "search": "search_ladybug",
+  "resolve": "resolve_ladybug",
+  "observation": "native_observation_ladybug",
+  "capabilities": "capabilities_ladybug",
+  "enrich_deterministic": "enrich_deterministic_ladybug",
+  "export_okf": "export_okf_ladybug",
+  "reset_all": "reset_all_ladybug",
+  "import_okf": "import_okf_ladybug"
+ },
+ "create_args": {"name": "{authority}", "root": "{root}", "confirm": true},
+ "scope": {"project": "{authority}"},
+ "enumerate_by_source": {"tool": "search", "args": {"method": "structural", "query": "{source_key}", "options": {"limit": 200}}},
+ "export_max_ids": 50,
+ "export_max_ids_note": "Page size. The runtime pages larger id lists (pagination.next_cursor as options.cursor) instead of refusing; the runner batches at this size.",
+ "vector_values": {"tool": "get", "args": {"options": {"include_vectors": true}}, "path": "vectors.profiles"},
+ "vector_values_note": "get_ladybug options.include_vectors returns each profile's stored values read-only (runtime src/ops.rs get, src/export.rs vectors).",
+ "vector_input": "{key} {name} {lexical}",
+ "vector_input_note": "Ladybug's lexical profile hashes '<source key> <name> <lexical>' (runtime/src/enrich.rs); the runner checks the reported input_sha256 against that recomputed input."
+}

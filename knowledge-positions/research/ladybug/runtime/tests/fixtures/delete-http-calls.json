@@ -1,0 +1,70 @@
+{
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "originals": "write-originals",
+ "owner": "shared-service",
+ "note": "native_delete_database through the HTTP owner (shared-service) via shared-proxy, from a client that DOES declare elicitation.",
+ "calls": [
+  {
+   "tool": "native_list_databases_ladybug",
+   "args": {},
+   "expect": "completed"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-del",
+    "root": "${ORIGINALS}",
+    "confirm": true
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-del",
+    "request_id": "del-http"
+   },
+   "elicit": {
+    "action": "accept",
+    "content": {
+     "choice": "delete",
+     "confirm_name": "kp-del"
+    }
+   },
+   "expect": "blocked:approval_unavailable",
+   "note": "the client declares elicitation, but the stateless HTTP owner cannot send it a prompt: fail closed, no bypass",
+   "assert": [
+    "errors.0.message ~ \"stateless HTTP\"",
+    "errors.0.message ~ \"direct stdio connection\"",
+    "elicitation == null"
+   ]
+  },
+  {
+   "tool": "native_list_databases_ladybug",
+   "args": {},
+   "expect": "completed",
+   "assert": [
+    "data.receipt.databases ~ \"kp-del\""
+   ]
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "kp-del",
+    "request_id": "del-http"
+   },
+   "expect": "blocked:approval_unavailable",
+   "note": "a blocked result is never recorded: the same request_id is refused again, not replayed as no_op"
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "${0:data.receipt.databases.0.name}"
+   },
+   "expect": "failed:invalid_scope",
+   "note": "anchor refused on the HTTP owner too"
+  }
+ ]
+}

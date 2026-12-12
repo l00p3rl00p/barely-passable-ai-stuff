@@ -1,0 +1,524 @@
+{
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "originals": "parsers-originals",
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-parsers",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    }
+   },
+   "expect": "partial",
+   "note": "latin1.txt stays refused (no SDF rule to guess an 8-bit encoding; native-ingestion.md:32 forbids interpreting); blob.bin is admitted as an opaque source (item 6)",
+   "assert": [
+    "len(data.receipt.failures) == 1",
+    "data.receipt.failures.0.key == \"latin1.txt\"",
+    "data.receipt.sources ~ \"blob.bin\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "Second paragraph about temporal retrieval",
+    "method": "ranked",
+    "options": {
+     "limit": 10
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "data.results ~ \"notes.txt\"",
+    "data.coverage.limitations !~ \"source_inaccessible\"",
+    "data.coverage.sources_searched == 8"
+   ],
+   "note": "item 1: ranked reads local originals through resolve::read_original (ranked.rs); before: 0 of N searched, source_inaccessible. 8 = the 10 admitted sources minus pixel.png and the opaque blob.bin, which have no native text (native_output_has_no_searchable_text, the partial)"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "Docx paragraph",
+    "method": "ranked",
+    "options": {
+     "limit": 10,
+     "source_prefix": "report.docx"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.kind == \"office_xml_node\"",
+    "data.results.0.evidence.text == \"Docx paragraph about temporal retrieval.\"",
+    "data.results.0.evidence.location.part == \"word/document.xml\"",
+    "data.results.0.evidence.byte_span == null"
+   ],
+   "note": "item 2: a w:p paragraph's runs joined from the stored native observation (LESSONS-LEARNED-AND-APPLIED.md:139); parser coordinates, no source byte span"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "Slide text",
+    "method": "ranked",
+    "options": {
+     "limit": 10,
+     "source_prefix": "deck.pptx"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.kind == \"office_xml_node\"",
+    "data.results.0.evidence.text == \"Slide text\"",
+    "data.results.0.evidence.location.part == \"ppt/slides/slide1.xml\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "Cell text",
+    "method": "ranked",
+    "options": {
+     "limit": 10,
+     "source_prefix": "sheet.xlsx"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.kind == \"office_xml_node\"",
+    "data.results.0.evidence.text == \"Cell text\"",
+    "data.results.0.evidence.location.part == \"xl/sharedStrings.xml\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "PDF page about retrieval",
+    "method": "ranked",
+    "options": {
+     "limit": 10,
+     "source_prefix": "paper.pdf"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.kind == \"pdf_page_text\"",
+    "data.results.0.evidence.text ~ \"PDF page about retrieval\"",
+    "data.results.0.evidence.location.page == 1"
+   ],
+   "note": "needs JITK_PDFIUM_LIB (evidence.sh defaults it to the installed PDFium)"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${3:data.results.0.id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.source.text == \"Docx paragraph about temporal retrieval.\"",
+    "data.source.span.unit == \"office_xml_part_utf8_byte\"",
+    "data.source.integrity.text_sha256 != null"
+   ],
+   "note": "resolve answers an Office position against the verified original and its stable parser observation"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${6:data.results.0.id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.source.text ~ \"PDF page about retrieval\"",
+    "data.source.span.page == 1"
+   ]
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "sources": [
+     "report.docx",
+     "deck.pptx",
+     "sheet.xlsx"
+    ]
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.affected == 9",
+    "data.receipt.failures == []",
+    "data.receipt.limitations ~ \"office-block-v1\""
+   ],
+   "note": "item 4: touch-1 Office block grouping (lifecycle.md:100-102): 3 docx + 4 pptx + 2 xlsx members get part_of to their nearest native block, in one set-based MERGE per batch"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "sources": [
+     "report.docx",
+     "deck.pptx",
+     "sheet.xlsx"
+    ]
+   },
+   "expect": "no_op",
+   "assert": [
+    "data.receipt.affected == 0"
+   ],
+   "note": "rerun changes nothing (no duplicate edges)"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${3:data.results.0.id}",
+    "filters": {
+     "direction": "incoming",
+     "relation_types": [
+      "part_of"
+     ]
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data ~ \"office-block-v1\"",
+    "len(data.edges) == 3"
+   ],
+   "note": "the docx w:p paragraph has its run, text run and text node as part_of members"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${4:data.results.0.id}",
+    "filters": {
+     "direction": "outgoing",
+     "relation_types": [
+      "part_of"
+     ]
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.edges.0.evidence.block == \"slide\"",
+    "len(data.edges) == 1"
+   ],
+   "note": "the pptx a:p paragraph is part_of its p:sld slide"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "sources": [
+     "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
+    ],
+    "source_mode": "reference"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.sources.0.status == \"admitted\"",
+    "data.receipt.sources.0.mode == \"reference\"",
+    "data.receipt.admitted > 0"
+   ],
+   "note": "item 5: explicit HTTPS source admitted in reference mode (resolve::fetch safety rules, JConfig remote:<key> registration, same admission writer); before: unsupported_operation"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "sources": [
+     "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/temporal.py"
+    ]
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.sources.0.mode == \"ingest\""
+   ],
+   "note": "default mode ingest (capabilities remote_sources.default)"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "sources": [
+     "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
+    ],
+    "source_mode": "reference"
+   },
+   "expect": "no_op",
+   "note": "re-scan of the same pinned locator changes nothing"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "sources": [
+     "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/temporal.py"
+    ],
+    "source_mode": "reference"
+   },
+   "expect": "failed:duplicate_conflict",
+   "note": "an existing source never silently changes mode"
+  },
+  {
+   "tool": "native_list_sources_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.sources ~ \"reference\"",
+    "data.sources ~ \"A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "temporal implementation",
+    "method": "ranked",
+    "options": {
+     "limit": 3,
+     "source_prefix": "remote/"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.source.url ~ \"raw.githubusercontent.com\"",
+    "data.coverage.sources_searched == 2"
+   ]
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${18:data.results.0.positions.0.id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.source.locator.url ~ \"raw.githubusercontent.com\""
+   ],
+   "note": "resolve verifies the remote original against the recorded version"
+  },
+  {
+   "tool": "verify_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "ids": [
+     "${18:data.results.0.positions.0.id}"
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "blob.bin",
+    "method": "exact"
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 2",
+    "data.results.[kind=source].location.span == [0, 11]",
+    "data.results.[kind=unsupported].id != null"
+   ],
+   "note": "item 6, UKC-17 (requirements.md:30): an opaque binary keeps one source identity (source record + the extractor's own unsupported output); before: refused, 0 records. Order is by deterministic id. (both kinds present; order is the native order, source first, review F4)"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${21:data.results.[kind=source].id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.record.evidence.span_sha256 == \"b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f\"",
+    "data.record.location.span.1 == 11",
+    "data.record.values.lexical == null"
+   ],
+   "note": "source record keeps exact byte span and digest, no lexical"
+  },
+  {
+   "tool": "native_observation_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "id": "${21:data.results.[kind=source].id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data ~ \"opaque\""
+   ],
+   "note": "the recorded observation names parser opaque (no content parser applies)"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "query": "UTF-16 text sample",
+    "method": "lexical"
+   },
+   "expect": "partial",
+   "assert": [
+    "data.results ~ \"utf16.txt\""
+   ],
+   "note": "item 6: UTF-16 lexical is the transcoded text (before: replacement-decoded bytes, 0 hits); partial = Office/PDF body text is not in lexical columns"
+  },
+  {
+   "tool": "export_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "ids": [
+     "${18:data.results.0.positions.0.id}",
+     "${3:data.results.0.id}",
+     "${21:data.results.[kind=source].id}"
+    ]
+   },
+   "expect": "completed",
+   "note": "item 7: export a remote reference position, a docx paragraph and the opaque source for the batched import checks"
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "assets": "${25:data.assets}"
+   },
+   "expect": "no_op",
+   "assert": [
+    "data.receipt.native_observations.admitted == 0",
+    "data.receipt.native_observations.preserved == 3",
+    "data.receipt.preserved ~ \"ukc:v1\""
+   ],
+   "note": "import into the same database: observations and source registrations are compared through the batched IN reads (before: one query per observation and per registration), all preserved"
+  },
+  {
+   "tool": "export_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "ids": [
+     "${21:data.results.[kind=unsupported].id}",
+     "${21:data.results.[kind=source].id}"
+    ]
+   },
+   "expect": "completed",
+   "note": "a closed set: the opaque source record and its unsupported child (one observation)"
+  },
+  {
+   "tool": "reset_all_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "confirm": true
+   },
+   "expect": "completed",
+   "note": "clears the local sources' projections; the remote registration stays"
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "assets": "${25:data.assets}"
+   },
+   "expect": "failed:unqualified_relation",
+   "note": "relation endpoints cleared by reset_all are refused before any write (batched endpoint lookup)"
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "assets": "${27:data.assets}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.native_observations.admitted == 1",
+    "len(data.receipt.admitted) == 2"
+   ],
+   "note": "the cleared observation is not found by the batched IN read and is written once"
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-parsers"
+    },
+    "assets": "${27:data.assets}"
+   },
+   "expect": "no_op",
+   "assert": [
+    "data.receipt.native_observations.preserved == 1"
+   ],
+   "note": "repeat import changes nothing"
+  }
+ ]
+}

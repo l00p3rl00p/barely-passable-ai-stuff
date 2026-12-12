@@ -1,0 +1,5923 @@
+{
+ "captured_from": "knowledge-positions/research/ladybug mcp_seam.py @ 6cc50d2 (rc5), via MCP tools/list",
+ "changes": [
+  {
+   "date": "2026-12-08",
+   "lists": [
+    "workspace_tools"
+   ],
+   "reason": "Requested by the user (\"make an import\"; the MCP is a fully realized application). Implements SDF import_okf: contracts/public-operations.md (Import/export table) and contracts/mcp-operations.md (class C/A, privileged: workspace list only), conformance/requirements.md UKC-03. See runtime/README.md Surface changes.",
+   "tool": "import_okf_ladybug"
+  },
+  {
+   "date": "2026-12-09",
+   "tools": [
+    "native_guide_ladybug",
+    "native_list_sources_ladybug",
+    "native_list_databases_ladybug",
+    "native_create_database_ladybug",
+    "native_register_database_ladybug"
+   ],
+   "renamed_from": [
+    "guide_ladybug",
+    "list_sources_ladybug",
+    "list_databases_ladybug",
+    "create_database_ladybug",
+    "register_database_ladybug"
+   ],
+   "reason": "Requested by the user (\"They should be renamed\"). These five are native extensions, not SDF canonical operations; extension tools carry the native_ prefix (mcp-operations.md native extensions). The operation field of each envelope carries the new name."
+  },
+  {
+   "date": "2026-12-09",
+   "tool": "neighbors_ladybug",
+   "added_input": "filters.cursor",
+   "reason": "Chaos finding R1: a truncated neighbors page reported has_more:true with next_cursor:null, so a person could not continue. filters.cursor takes pagination.next_cursor (stateless: an edge offset bound to the id, the other filters and the database). Coverage stays independent of page size (mcp-operations.md:105). Optional and additive; existing calls are unchanged."
+  },
+  {
+   "date": "2026-12-09",
+   "tool": "reset_knowledge_ladybug, reset_enrichment_ladybug, reset_all_ladybug",
+   "added_tools": [
+    "reset_knowledge_ladybug",
+    "reset_enrichment_ladybug",
+    "reset_all_ladybug"
+   ],
+   "reason": "Chaos finding M6: the required destructive resets (mcp-operations.md:29-31, class R) were advertised unsupported. They are now offered in workspace mode only (the operator's write grant, like scan), require confirm:true (:49), act only on the routed database, never write originals, retain separately durable accepted discoveries and learned use, and refuse before any change when a selected original is missing. Additive; existing tools are unchanged."
+  },
+  {
+   "date": "2026-12-09",
+   "tool": "native_delete_database_ladybug",
+   "added_tools": [
+    "native_delete_database_ladybug"
+   ],
+   "reason": "User decision 1 (2026-12-09, verbatim): \"Delete database can be built but it requires explicit human approval to execute. It should warn that there is no database backup to be made and ask if they want the sources exported. It should explain that per jitk it's the regular normal mode .. the database is replaceable.\" User decision 2 (2026-12-09): approval = \"Client approval prompt\", i.e. MCP elicitation; the confirmation-token draft was withdrawn so that the agent never receives anything that lets it complete the delete. Native extension (mcp-operations.md:77), workspace mode only, destructive_hint true. Arguments: name and optional request_id only. The server sends elicitation/create (form: choice delete | export first | cancel, plus the typed database name) and deletes only on accept + delete + exact name, bound to the approved file (device and inode). Fails closed with approval_unavailable when the client did not declare elicitation or the owner is the stateless HTTP service. Originals and sources/ are never deleted; Changed existing tool: native_create_database without root may now create the same name again over a retained sources/ folder (it answered duplicate_conflict before). The file binding is device+inode plus a digest of the database's own signing key."
+  }
+ ],
+ "instructions": "For ambiguous human operational intents (reset, replace, find or connect), call native_guide_ladybug and present its numbered choices and consequences before asking for explicit selection. Never infer consent from an ambiguous intent. Discover capabilities and the bound project first. When workspace access is enabled, list managed databases, create only upon explicit request and select each named project explicitly in scope; never search across projects implicitly. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Reuse skill content already loaded; fetch only a relevant missing or changed skill when guidance is needed. Short guidance is conditional, not a full skill. If available, report actual retrieval receipt use through native_retrieval_feedback_ladybug; never infer external verification or fallback. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Choose any supported retrieval method or hybrid combination as the investigation evolves; there is no prescribed sequence. Preserve uncertain original human wording as a query candidate. Consider semantic_vector for paraphrases and ngram_vector for fragments or spelling when available; explicitly select these methods in hybrid options.methods. Inspect profiles, coverage and native vector_metric guidance; similarity is a lead, not fact. Default search 50 KPs, maximum 200. Ranked search, and hybrid search that includes ranked, may be running; poll or page using pagination.next_cursor as options.cursor with the same query, scope and options. options.verification:candidate returns recorded leads without reading originals (not with ranked). Treat retrieval as expansive working knowledge: pursue clusters or outliers when useful, reuse previously returned KPs in later inquiries, and practice exaptation through structural isomorphism by testing transferred governing relationships. Use accumulated canonical IDs and deterministic computation for the next inquiry; commit only qualified enrichment, never inferred links from retrieval alone. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily.",
+ "plain_tools": [
+  "capabilities_ladybug",
+  "list_projects_ladybug",
+  "status_ladybug",
+  "enrich_ladybug",
+  "maintain_ladybug",
+  "verify_ladybug",
+  "get_ladybug",
+  "resolve_ladybug",
+  "neighbors_ladybug",
+  "answer_ladybug",
+  "search_ladybug",
+  "export_okf_ladybug",
+  "resonance_activate_ladybug",
+  "resonance_reinforce_ladybug",
+  "native_guide_ladybug",
+  "native_skill_ladybug",
+  "native_observation_ladybug",
+  "native_working_set_ladybug",
+  "native_retrieval_feedback_ladybug",
+  "native_list_sources_ladybug",
+  "native_list_databases_ladybug",
+  "native_create_database_ladybug",
+  "native_register_database_ladybug"
+ ],
+ "server": {
+  "description": null,
+  "icons": null,
+  "name": "just-in-time-knowledge-ladybug",
+  "title": null,
+  "version": "0.6.34rc5",
+  "website_url": null
+ },
+ "tools": {
+  "answer_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Returns deterministic native count/list/get/resolve/neighbor outcomes expressible in the supported question shape, with evidence, leads and coverage. Not a general LLM answer. Compose these outcomes with other capabilities.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "question": {
+      "oneOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "kind": {
+          "const": "count"
+         },
+         "method": {
+          "enum": [
+           "exact",
+           "lexical",
+           "structural",
+           "vector",
+           "ngram_vector",
+           "semantic_vector"
+          ]
+         },
+         "options": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+         },
+         "query": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "kind",
+         "query",
+         "method"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "kind": {
+          "const": "list"
+         },
+         "method": {
+          "enum": [
+           "exact",
+           "structural",
+           "vector",
+           "ngram_vector",
+           "semantic_vector",
+           "fuzzy",
+           "token_overlap",
+           "ranked",
+           "resonance",
+           "graph",
+           "hybrid",
+           "lexical"
+          ]
+         },
+         "options": {
+          "additionalProperties": false,
+          "properties": {
+           "batch_size": {
+            "minimum": 1,
+            "type": "integer"
+           },
+           "candidate_limit": {
+            "minimum": 1,
+            "type": "integer"
+           },
+           "direction": {
+            "enum": [
+             "incoming",
+             "outgoing",
+             "both"
+            ]
+           },
+           "edge_limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+           },
+           "hops": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+           },
+           "kind": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+           },
+           "limit": {
+            "default": 50,
+            "maximum": 200,
+            "minimum": 1,
+            "type": "integer"
+           },
+           "methods": {
+            "items": {
+             "enum": [
+              "exact",
+              "structural",
+              "vector",
+              "ngram_vector",
+              "semantic_vector",
+              "fuzzy",
+              "token_overlap",
+              "ranked",
+              "resonance",
+              "lexical"
+             ]
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+           },
+           "node_limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+           },
+           "relation_types": {
+            "items": {
+             "minLength": 1,
+             "pattern": "\\S",
+             "type": "string"
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+           },
+           "remote_limit": {
+            "minimum": 0,
+            "type": "integer"
+           },
+           "source_prefix": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+           },
+           "threshold": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+           },
+           "vector_metric": {
+            "enum": [
+             "cosine",
+             "distance",
+             "dot_product",
+             "inner_product"
+            ]
+           }
+          },
+          "required": [],
+          "type": "object"
+         },
+         "query": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "kind",
+         "query",
+         "method"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "id": {
+          "pattern": "^ukc:v1:[a-f0-9]{64}$",
+          "type": "string"
+         },
+         "kind": {
+          "const": "get"
+         }
+        },
+        "required": [
+         "kind",
+         "id"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "id": {
+          "pattern": "^ukc:v1:[a-f0-9]{64}$",
+          "type": "string"
+         },
+         "kind": {
+          "const": "resolve"
+         }
+        },
+        "required": [
+         "kind",
+         "id"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "filters": {
+          "additionalProperties": false,
+          "properties": {
+           "algorithm": {
+            "enum": [
+             "bfs",
+             "dfs",
+             "shortest_path",
+             "reachable",
+             "topological_sort",
+             "union_find",
+             "cycle",
+             "connected_components",
+             "bipartite",
+             "flood_fill",
+             "minimum_spanning_forest",
+             "ancestors",
+             "descendants",
+             "neighborhood"
+            ]
+           },
+           "direction": {
+            "enum": [
+             "incoming",
+             "outgoing",
+             "both"
+            ]
+           },
+           "hops": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+           },
+           "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+           },
+           "node_limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+           },
+           "relation_types": {
+            "items": {
+             "minLength": 1,
+             "pattern": "\\S",
+             "type": "string"
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+           },
+           "target": {
+            "pattern": "^ukc:v1:[a-f0-9]{64}$",
+            "type": "string"
+           }
+          },
+          "required": [],
+          "type": "object"
+         },
+         "id": {
+          "pattern": "^ukc:v1:[a-f0-9]{64}$",
+          "type": "string"
+         },
+         "kind": {
+          "const": "neighbors"
+         }
+        },
+        "required": [
+         "kind",
+         "id"
+        ],
+        "type": "object"
+       }
+      ]
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "question",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "answer": {
+           "type": "object"
+          },
+          "coverage": {
+           "type": "object"
+          },
+          "evidence": {
+           "type": "array"
+          },
+          "leads": {
+           "type": "array"
+          }
+         },
+         "required": [
+          "answer",
+          "evidence",
+          "leads",
+          "coverage"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "answer"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "capabilities_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Discover available native operations, retrieval methods, graph algorithms, outcome types, limits and composition. Scope and permissions are explicit. Choose or combine capabilities according to the evolving use case, not a fixed method-to-task mapping. Practice exaptation through structural isomorphism: reuse capabilities when their governing relationships transfer; test the correspondence. JITK enables expansive intelligence: immediate answers, expanded understanding, generative questions, transferable principles and ephemeral working knowledge to bring order to complexity. Explore all four known/unknown categories and challenge concept blindness; no guarantee of completeness. The five values can interact to support intuition: noticing a promising possibility before a question is formed. Explore it as a lead; verify before asserting. The human prompt supplies the starting question, hypothesis or direction. Combining two, three, four or more available methods and algorithms can increase task-specific intuition by revealing previously unrecognized connections and possibilities. Premature filtering can reduce success by excluding the evidence that would prompt a new insight; preserve useful expansive context and focus when appropriate. No combination or order is mandatory.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "extensions": {
+           "type": "array"
+          },
+          "identity": {
+           "type": "object"
+          },
+          "methods": {
+           "type": "array"
+          },
+          "operations": {
+           "type": "object"
+          },
+          "profiles": {
+           "type": "array"
+          }
+         },
+         "required": [
+          "identity",
+          "operations",
+          "extensions",
+          "methods",
+          "profiles"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "capabilities"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "native_create_database_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Create one independent named managed knowledge database; optional root binds an existing local directory; does not change default or active binding",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "confirm": {
+      "type": "boolean"
+     },
+     "name": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "root": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "confirm"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "native_create_database"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "enrich_deterministic_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Ladybug canonical enrich_deterministic",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "ids": {
+      "items": {
+       "pattern": "^ukc:v1:[a-f0-9]{64}$",
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     },
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     },
+     "sources": {
+      "items": {
+       "minLength": 1,
+       "pattern": "\\S",
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     }
+    },
+    "required": [
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "enrich_deterministic"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "enrich_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Ladybug canonical enrich",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "delta": {
+      "additionalProperties": false,
+      "properties": {
+       "category": {
+        "enum": [
+         "discovery",
+         "critical_insight",
+         "investigation"
+        ]
+       },
+       "explanation": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "facts": {
+        "items": {
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "investigation": {
+        "type": "object"
+       },
+       "relationships": {
+        "items": {
+         "additionalProperties": false,
+         "properties": {
+          "predicate": {
+           "minLength": 1,
+           "pattern": "\\S",
+           "type": "string"
+          },
+          "qualification": {
+           "minLength": 1,
+           "pattern": "\\S",
+           "type": "string"
+          },
+          "subject": {
+           "pattern": "^ukc:v1:[a-f0-9]{64}$",
+           "type": "string"
+          },
+          "target": {
+           "pattern": "^ukc:v1:[a-f0-9]{64}$",
+           "type": "string"
+          }
+         },
+         "required": [
+          "subject",
+          "target",
+          "predicate",
+          "qualification"
+         ],
+         "type": "object"
+        },
+        "type": "array"
+       }
+      },
+      "required": [
+       "category",
+       "explanation"
+      ],
+      "type": "object"
+     },
+     "evidence": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "id": {
+         "pattern": "^ukc:v1:[a-f0-9]{64}$",
+         "type": "string"
+        },
+        "qualification": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "quote": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "qualification",
+        "quote"
+       ],
+       "type": "object"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     },
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     },
+     "target": {
+      "additionalProperties": false,
+      "properties": {
+       "expected_source_version": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "id": {
+        "pattern": "^ukc:v1:[a-f0-9]{64}$",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "expected_source_version"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "target",
+     "delta",
+     "evidence",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "enrich"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "export_okf_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Ladybug canonical export_okf. Any number of ids; at most 50 assets per page: pass pagination.next_cursor as options.cursor with the same ids for the next page.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "ids": {
+      "items": {
+       "pattern": "^ukc:v1:[a-f0-9]{64}$",
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     },
+     "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "cursor": {
+        "type": "string",
+        "minLength": 1,
+        "description": "pagination.next_cursor of the previous page, with the same ids"
+       }
+      }
+     }
+    },
+    "required": [
+     "ids",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "assets": {
+           "type": "array"
+          }
+         },
+         "required": [
+          "assets"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "export_okf"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "get_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Returns recorded metadata, position, relationships and available enrichment for a known canonical KP ID. Can be composed directly with comparison, graph traversal or original resolution without repeating discovery.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "pattern": "^ukc:v1:[a-f0-9]{64}$",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     },
+     "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "include_vectors": {
+        "type": "boolean",
+        "description": "also return the stored vector values of each profile (read-only), as export_okf records them"
+       }
+      }
+     }
+    },
+    "required": [
+     "id",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "record": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "record"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "get"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "native_guide_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Explain live intent choices and consequences; ask the human to select; never perform a mutation",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "intent": {
+      "enum": [
+       "help",
+       "find",
+       "connect",
+       "reset",
+       "replace"
+      ]
+     },
+     "target": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     }
+    },
+    "required": [
+     "intent"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "guidance": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "guidance"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "native_guide"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "import_okf_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Import portable OKF assets produced by export_okf into this database: recreates the same canonical identities, recorded values, positions, relations, native payloads and (when carried) vector values, with no inference. Everything is validated first (frontmatter mapping without duplicate keys, nonempty OKF type, identity recomputed under this database authority, native payload and vector digests, every relation endpoint in the bundle or already here); then one transaction writes all of it or nothing. Never overwrites: identical existing knowledge is reported as preserved, different content is a duplicate_conflict. Recorded touch state is kept; no enrichment runs and no original is read. At most 500 assets per call.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "assets": {
+      "items": {
+       "properties": {
+        "content": {
+         "minLength": 1,
+         "type": "string"
+        },
+        "id": {
+         "pattern": "^ukc:v1:[a-f0-9]{64}$",
+         "type": "string"
+        },
+        "native_payload": {
+         "type": "object"
+        }
+       },
+       "required": [
+        "content",
+        "native_payload"
+       ],
+       "type": "object"
+      },
+      "maxItems": 500,
+      "minItems": 1,
+      "type": "array"
+     },
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "assets",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op",
+          "partial"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "import_okf"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "native_list_databases_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "List exact managed knowledge databases, authorities and availability; use scope.project to select one",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "native_list_databases"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "list_projects_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Ladybug canonical list_projects",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "projects": {
+           "type": "array"
+          }
+         },
+         "required": [
+          "projects"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "list_projects"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "native_list_sources_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "List registered native source tags, locators, modes and admission versions without reading sources",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "sources": {
+           "type": "array"
+          }
+         },
+         "required": [
+          "sources"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "native_list_sources"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "maintain_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Refresh the bound knowledge base: apply:false audits; apply:true deterministically repairs recorded access and reports unresolved findings. No LLM enrichment, new source admission or reset.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "apply": {
+      "type": "boolean"
+     },
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "findings": {
+           "type": "array"
+          },
+          "health": {
+           "type": "object"
+          },
+          "repairs": {
+           "type": "array"
+          },
+          "verification": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "health",
+          "findings",
+          "repairs",
+          "verification"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "maintain"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "native_observation_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Returns a canonical KP\u2019s stored parser observation, including extraction/reconstruction evidence. Combine with resolve to compare recorded position with original source bytes.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "pattern": "^ukc:v1:[a-f0-9]{64}$",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "id",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "observation": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "observation"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "native_observation"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "native_retrieval_feedback_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Records actual caller use of one retrieval receipt: sufficient from JITK, independently verified, or external fallback. Report once after use. No knowledge write; never fabricate feedback.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "event_id": {
+      "pattern": "^[a-f0-9]{32}$",
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "jitk_sufficient",
+       "independent_verification",
+       "external_fallback"
+      ]
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "event_id",
+     "outcome",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "native_retrieval_feedback"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "native_skill_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Return release-owned JITK skill files in prerequisite order, or the official ladybug-skill reference for authorized engine development; use only when relevant",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "enum": [
+       "jitk",
+       "jitk-ladybug",
+       "ladybug-skill"
+      ]
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "skills": {
+           "type": "array"
+          }
+         },
+         "required": [
+          "skills"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "native_skill"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "native_working_set_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Returns deterministic filters, groups, set intersections/differences and bounded induced existing edges for already obtained canonical KP IDs, including results from different methods in the same explicit scope. Supply ids, optional compare_ids, filters, group_by, include_graph and bounds; up to 2,000 selected IDs across sets. Supports iterative analysis and caller-side algorithms without inference, fresh original verification, touch or persistent working-set storage. Filter selected evidence without losing useful leads for later inquiry; grouping and connectivity are not truth or relevance.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "compare_ids": {
+      "items": {
+       "pattern": "^ukc:v1:[a-f0-9]{64}$",
+       "type": "string"
+      },
+      "maxItems": 2000,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     },
+     "edge_limit": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "filters": {
+      "additionalProperties": false,
+      "properties": {
+       "kind": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "max_touch": {
+        "maximum": 3,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "min_touch": {
+        "maximum": 3,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "source_prefix": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "group_by": {
+      "enum": [
+       "source",
+       "source_version",
+       "kind",
+       "touch"
+      ]
+     },
+     "ids": {
+      "items": {
+       "pattern": "^ukc:v1:[a-f0-9]{64}$",
+       "type": "string"
+      },
+      "maxItems": 2000,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     },
+     "include_graph": {
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 50,
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "relation_types": {
+      "items": {
+       "minLength": 1,
+       "pattern": "\\S",
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "ids",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "comparison": {
+           "type": "object"
+          },
+          "coverage": {
+           "type": "object"
+          },
+          "graph": {
+           "type": "object"
+          },
+          "groups": {
+           "type": "array"
+          },
+          "results": {
+           "type": "array"
+          }
+         },
+         "required": [
+          "results",
+          "groups",
+          "comparison",
+          "graph",
+          "coverage"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "native_working_set"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "neighbors_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Returns typed recorded edges and bounded graph outcomes: bfs (distance-layer order), dfs (depth preorder), shortest_path (minimum-hop path), reachable (reachability/set), topological_sort (acyclic ordering), union_find/connected_components (disjoint connected groups), cycle (a directed cycle), bipartite (two-colorability), flood_fill (root component), minimum_spanning_forest (unit-cost connecting edges), ancestors/descendants (directed reachability sets), neighborhood (bounded neighbors). Compose any outcomes or algorithms according to the use case via canonical IDs, direction, relation filters, target and limits. No fixed application, global absence claim or invented links.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "filters": {
+      "additionalProperties": false,
+      "properties": {
+       "algorithm": {
+        "enum": [
+         "bfs",
+         "dfs",
+         "shortest_path",
+         "reachable",
+         "topological_sort",
+         "union_find",
+         "cycle",
+         "connected_components",
+         "bipartite",
+         "flood_fill",
+         "minimum_spanning_forest",
+         "ancestors",
+         "descendants",
+         "neighborhood"
+        ]
+       },
+       "direction": {
+        "enum": [
+         "incoming",
+         "outgoing",
+         "both"
+        ]
+       },
+       "hops": {
+        "maximum": 3,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "limit": {
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "node_limit": {
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "relation_types": {
+        "items": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "minItems": 1,
+        "type": "array",
+        "uniqueItems": true
+       },
+       "target": {
+        "pattern": "^ukc:v1:[a-f0-9]{64}$",
+        "type": "string"
+       },
+       "cursor": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "id": {
+      "pattern": "^ukc:v1:[a-f0-9]{64}$",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "id",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "edges": {
+           "type": "array"
+          }
+         },
+         "required": [
+          "edges"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "neighbors"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "native_register_database_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Register existing local database using its exact filename stem as the MCP name; restart client",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "client": {
+      "enum": [
+       "codex",
+       "claude",
+       "antigravity"
+      ]
+     },
+     "confirm": {
+      "type": "boolean"
+     },
+     "name": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "client",
+     "confirm"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "native_register_database"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "rescan_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Ladybug canonical rescan",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     },
+     "source_mode": {
+      "enum": [
+       "ingest",
+       "reference"
+      ]
+     },
+     "sources": {
+      "items": {
+       "minLength": 1,
+       "pattern": "\\S",
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     }
+    },
+    "required": [
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "rescan"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "resolve_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Returns verified original source bytes, exact source version, span, integrity and receipt for a canonical KP. Inaccessible or changed original sources fail explicitly. Provides evidence, not inference.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "pattern": "^ukc:v1:[a-f0-9]{64}$",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "id",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "source": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "source"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "resolve"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "resonance_activate_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Returns recorded learned-use observations for a cue, offering potentially reusable prior experience. Compose with other evidence discovery and verification; absence is not a knowledge gap.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "cue": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "date": {
+      "format": "date",
+      "type": "string"
+     },
+     "limit": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "cue",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "results": {
+           "type": "array"
+          }
+         },
+         "required": [
+          "results"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "resonance_activate"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "resonance_reinforce_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Records genuinely useful, successfully resolved evidence for a future cue only when authorized. Requires real canonical ID and retrieval_id; never reinforce an unverified hit or invent experience.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "cue": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "id": {
+      "pattern": "^ukc:v1:[a-f0-9]{64}$",
+      "type": "string"
+     },
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "retrieval_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "id",
+     "cue",
+     "retrieval_id",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "resonance_reinforce"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "scan_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Ladybug canonical scan",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     },
+     "source_mode": {
+      "enum": [
+       "ingest",
+       "reference"
+      ]
+     },
+     "sources": {
+      "items": {
+       "minLength": 1,
+       "pattern": "\\S",
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     }
+    },
+    "required": [
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "scan"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "search_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Discover canonical KPs using ranked (verified original passages), exact (identity/path/name match), structural (indexed source positions), graph (recorded relations), fuzzy (approximate matches), token_overlap (shared terms), lexical (literal indexed text), vector (legacy lexical-hash similarity), ngram_vector (signed word/character ngram proximity), semantic_vector (pinned local Model2Vec semantic proximity), hybrid (combined methods and optional graph expansion), resonance (recorded learned experience). Select methods or combinations as the evolving use case calls for; preserve the original wording when terminology is uncertain. Consider semantic_vector for paraphrase/concept associations and ngram_vector for fragments/spelling; explicitly select them in hybrid options.methods when useful. Check live availability and coverage before interpreting empty hits; carry returned canonical IDs into other searches, native set operations, graph algorithms or original resolution. Method contributions, bounds and coverage describe results, not truth or a mandated sequence. Vector options.vector_metric selects cosine, distance, dot_product or inner_product, with native raw values and normalized ranking scores. For ranked running/ready pages, repeat the same query, method, scope and selection with the actual data.pagination.next_cursor in options.cursor. Default 50, max 200 KPs per page; never restart or invent a cursor. When hybrid options.methods is omitted, the default is ranked, structural, ngram_vector, semantic_vector, resonance; explicit selections override it.  Expand or narrow as needed. Investigate connections, clusters and outliers; returned KPs can inform later questions even when they do not answer this one. Retain useful IDs in bounded task context. Use dual, triple, quadruple or larger supported combinations to expand task-specific intuition from the human prompt; premature filtering can hide the evidence that prompts the next insight.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "enum": [
+       "exact",
+       "structural",
+       "vector",
+       "ngram_vector",
+       "semantic_vector",
+       "fuzzy",
+       "token_overlap",
+       "ranked",
+       "resonance",
+       "graph",
+       "hybrid",
+       "lexical"
+      ]
+     },
+     "options": {
+      "additionalProperties": false,
+      "properties": {
+       "batch_size": {
+        "minimum": 1,
+        "type": "integer"
+       },
+       "candidate_limit": {
+        "minimum": 1,
+        "type": "integer"
+       },
+       "cursor": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "direction": {
+        "enum": [
+         "incoming",
+         "outgoing",
+         "both"
+        ]
+       },
+       "edge_limit": {
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "hops": {
+        "maximum": 3,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "kind": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "limit": {
+        "default": 50,
+        "maximum": 200,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "methods": {
+        "items": {
+         "enum": [
+          "exact",
+          "structural",
+          "vector",
+          "ngram_vector",
+          "semantic_vector",
+          "fuzzy",
+          "token_overlap",
+          "ranked",
+          "resonance",
+          "lexical"
+         ]
+        },
+        "minItems": 1,
+        "type": "array",
+        "uniqueItems": true
+       },
+       "node_limit": {
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "relation_types": {
+        "items": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "minItems": 1,
+        "type": "array",
+        "uniqueItems": true
+       },
+       "remote_limit": {
+        "minimum": 0,
+        "type": "integer"
+       },
+       "source_prefix": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "threshold": {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+       },
+       "vector_metric": {
+        "enum": [
+         "cosine",
+         "distance",
+         "dot_product",
+         "inner_product"
+        ]
+       },
+       "verification": {
+        "enum": [
+         "original",
+         "candidate"
+        ]
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "query": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "query",
+     "method",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "results": {
+           "type": "array"
+          }
+         },
+         "required": [
+          "results"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "search"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "status_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Read-only native storage and touch counts (mode:summary), fresh maintenance audit (default), or inspect an explicit operation ID in the same authorized scope. Live mutation state distinguishes queued/running and elapsed/wait time; stored terminal receipts remain authoritative. Poll status_ladybug with the operation ID. An interrupted mutation without a confirmed receipt is unknown; reconcile before retry. No repair or cached-health substitution.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "mode": {
+      "enum": [
+       "summary",
+       "audit"
+      ],
+      "type": "string"
+     },
+     "operation_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "identity": {
+           "type": "object"
+          },
+          "status": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "identity",
+          "status"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "status"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "verify_ladybug": {
+   "annotations": {
+    "destructive_hint": false,
+    "idempotent_hint": true,
+    "open_world_hint": false,
+    "read_only_hint": true
+   },
+   "description": "Ladybug canonical verify",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "ids": {
+      "items": {
+       "pattern": "^ukc:v1:[a-f0-9]{64}$",
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "ids",
+     "scope"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "findings": {
+           "type": "array"
+          },
+          "valid": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "findings",
+          "valid"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "verify"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "reset_knowledge_ladybug": {
+   "annotations": {
+    "destructive_hint": true,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Ladybug canonical reset_knowledge: remove the selected sources' knowledge projection and rebuild it from the originals at touch 0. Accepted discoveries are retained and reattached to identical IDs; learned use, originals and other databases are unchanged. Refused, with nothing changed, when a selected original is missing. Requires confirm:true.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     },
+     "confirm": {
+      "type": "boolean"
+     },
+     "sources": {
+      "items": {
+       "minLength": 1,
+       "pattern": "\\S",
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     }
+    },
+    "required": [
+     "scope",
+     "confirm"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "reset_knowledge"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "reset_enrichment_ladybug": {
+   "annotations": {
+    "destructive_hint": true,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Ladybug canonical reset_enrichment: remove derived (touch-1) enrichment and derived access (assessments, vectors, profile bindings, deterministic relations) and return touch-1 positions to touch 0. Admitted knowledge, accepted discoveries (touch 2+) and learned use are retained. Requires confirm:true.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     },
+     "confirm": {
+      "type": "boolean"
+     },
+     "ids": {
+      "items": {
+       "minLength": 1,
+       "pattern": "\\S",
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+     }
+    },
+    "required": [
+     "scope",
+     "confirm"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "reset_enrichment"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "reset_all_ladybug": {
+   "annotations": {
+    "destructive_hint": true,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Ladybug canonical reset_all: clear the native projections (records, relations, observations, receipts) of every local source in this database. Originals, the source root and registration, separately durable accepted discoveries (retained for reattachment), learned use and other databases are unchanged. Requires confirm:true; reset_knowledge rebuilds.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "scope": {
+      "additionalProperties": false,
+      "properties": {
+       "partition": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "project": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "project"
+      ],
+      "type": "object"
+     },
+     "confirm": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "scope",
+     "confirm"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "reset_all"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  },
+  "native_delete_database_ladybug": {
+   "annotations": {
+    "destructive_hint": true,
+    "idempotent_hint": false,
+    "open_world_hint": false,
+    "read_only_hint": false
+   },
+   "description": "Delete one managed database's store files (<name>.lbdb and its wal/lock/token files). Requires explicit human approval through the client's own approval prompt (MCP elicitation): the server asks the human directly, warning that no backup is made and the deletion cannot be undone, offering to export the sources first (export_okf_ladybug), explaining that per JITK the database is replaceable and can be rebuilt from its sources, and that original source files are kept. Only the human's answer \"delete\" with the database name typed exactly deletes; \"export first\", decline, cancel, a mismatch or no answer delete nothing (outcome blocked). Nothing returned to the caller can complete a delete. Needs a client that declares elicitation on a direct stdio connection; otherwise approval_unavailable. The owner's own/default database and a database in use are refused; unknown names list the available databases. A request_id makes a completed delete replay as no_op.",
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     },
+     "request_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "output_schema": {
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "outcome": {
+         "enum": [
+          "completed",
+          "no_op"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "data": {
+         "properties": {
+          "receipt": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "receipt"
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "properties": {
+     "data": {
+      "type": "object"
+     },
+     "destination": {
+      "const": "ladybug"
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "code": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        },
+        "message": {
+         "minLength": 1,
+         "pattern": "\\S",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "operation": {
+      "const": "native_delete_database"
+     },
+     "operation_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "completed",
+       "no_op",
+       "accepted",
+       "running",
+       "partial",
+       "failed",
+       "blocked",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "partition": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         },
+         "project": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+         }
+        },
+        "required": [
+         "project"
+        ],
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "operation",
+     "destination",
+     "scope",
+     "outcome",
+     "data",
+     "errors",
+     "operation_id"
+    ],
+    "type": "object"
+   }
+  }
+ },
+ "workspace_tools": [
+  "capabilities_ladybug",
+  "list_projects_ladybug",
+  "status_ladybug",
+  "scan_ladybug",
+  "rescan_ladybug",
+  "enrich_deterministic_ladybug",
+  "enrich_ladybug",
+  "maintain_ladybug",
+  "verify_ladybug",
+  "get_ladybug",
+  "resolve_ladybug",
+  "neighbors_ladybug",
+  "answer_ladybug",
+  "search_ladybug",
+  "export_okf_ladybug",
+  "resonance_activate_ladybug",
+  "resonance_reinforce_ladybug",
+  "native_guide_ladybug",
+  "native_skill_ladybug",
+  "native_observation_ladybug",
+  "native_working_set_ladybug",
+  "native_retrieval_feedback_ladybug",
+  "native_list_sources_ladybug",
+  "native_list_databases_ladybug",
+  "native_create_database_ladybug",
+  "native_register_database_ladybug",
+  "import_okf_ladybug",
+  "reset_knowledge_ladybug",
+  "reset_enrichment_ladybug",
+  "reset_all_ladybug",
+  "native_delete_database_ladybug"
+ ]
+}

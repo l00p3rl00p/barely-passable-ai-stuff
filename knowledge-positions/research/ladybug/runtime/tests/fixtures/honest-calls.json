@@ -1,0 +1,159 @@
+{
+ "note": "UKC-04 HONEST UNKNOWN (requirements.md:18): unknown location and unknown relation stay explicitly unknown; no defaults invented as facts.",
+ "originals": "parsers-originals",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "calls": [
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/links.md",
+   "text": "# Links\n\nSee [missing](absent.md) and [tool](tool.py).\n"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-honest",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-honest"
+    },
+    "sources": [
+     "report.docx",
+     "links.md",
+     "tool.py"
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-honest"
+    },
+    "method": "structural",
+    "query": "report.docx",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed",
+   "note": "UKC-04 unknown location: the office package member has no byte span in the source",
+   "assert": [
+    "data.results.[kind=office_archive].location.status == \"unknown\"",
+    "data.results.[kind=office_archive].location.span == null"
+   ]
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-honest"
+    },
+    "id": "${3:data.results.[kind=office_archive].id}"
+   },
+   "expect": "completed",
+   "note": "the record keeps the location explicitly unknown (no invented span); missing vector and title stay unknown",
+   "assert": [
+    "data.record.location.status == \"unknown\"",
+    "data.record.location.span == null",
+    "data.record.proximity == {\"status\": \"unknown\"}",
+    "data.record.values.name == null"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-honest"
+    },
+    "method": "structural",
+    "query": "links.md",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-honest"
+    },
+    "id": "${5:data.results.[location/span=[13,33]].id}"
+   },
+   "expect": "completed",
+   "note": "UKC-04 unknown relation: a link whose target is not admitted keeps its text, and no relation is invented for it",
+   "assert": [
+    "data.record.values.lexical == \"[missing](absent.md)\"",
+    "data.record.relations !~ \"links_to\"",
+    "data.record.relations !~ \"absent.md\""
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-honest"
+    },
+    "id": "${5:data.results.[location/span=[13,33]].id}",
+    "filters": {
+     "direction": "outgoing",
+     "relation_types": [
+      "links_to"
+     ],
+     "limit": 50
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.edges) == 0"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-honest"
+    },
+    "method": "structural",
+    "query": "tool.py",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-honest"
+    },
+    "id": "${8:data.results.[kind=source].id}",
+    "filters": {
+     "direction": "incoming",
+     "relation_types": [
+      "links_to"
+     ],
+     "limit": 50
+    }
+   },
+   "expect": "completed",
+   "note": "contrast: a link to an admitted source is recorded as an observed relation",
+   "assert": [
+    "len(data.edges) == 1",
+    "data.edges.0.evidence.href == \"tool.py\""
+   ]
+  }
+ ]
+}

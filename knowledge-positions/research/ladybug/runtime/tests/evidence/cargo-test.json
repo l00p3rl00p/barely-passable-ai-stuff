@@ -1,0 +1,191 @@
+{
+  "tests": [
+    {
+      "name": "admit::tests::admit_local_fixtures",
+      "result": "ok"
+    },
+    {
+      "name": "admit::tests::dump_matches_python_canonical_json",
+      "result": "ok"
+    },
+    {
+      "name": "admit::tests::extractor_change_readmits_unchanged_source",
+      "result": "ok"
+    },
+    {
+      "name": "admit::tests::reference_observation_digest",
+      "result": "ignored"
+    },
+    {
+      "name": "admit::tests::storage_measure",
+      "result": "ignored"
+    },
+    {
+      "name": "admit::tests::touch1_consistency",
+      "result": "ignored"
+    },
+    {
+      "name": "enrich::tests::enrich_on_copy",
+      "result": "ok"
+    },
+    {
+      "name": "enrich::tests::markdown_groups_match_enclosing_start",
+      "result": "ok"
+    },
+    {
+      "name": "enrich::tests::read_only_refused",
+      "result": "ok"
+    },
+    {
+      "name": "enrich::tests::rollback_on_copy",
+      "result": "ok"
+    },
+    {
+      "name": "enrich::tests::tampered_machine_hash_refused",
+      "result": "ok"
+    },
+    {
+      "name": "export::tests::export_import_byte_round_trip",
+      "result": "ok"
+    },
+    {
+      "name": "fault_wire::fault_wire",
+      "result": "ignored"
+    },
+    {
+      "name": "graph::tests::networkx_parity",
+      "result": "ok"
+    },
+    {
+      "name": "maintain::tests::audit_writes_nothing",
+      "result": "ok"
+    },
+    {
+      "name": "maintain::tests::defects_detected_repaired_and_reaudited",
+      "result": "ok"
+    },
+    {
+      "name": "maintain::tests::identity_expression_shape",
+      "result": "ok"
+    },
+    {
+      "name": "mcp::identity_tests::spec_revision_matches_repository",
+      "result": "ok"
+    },
+    {
+      "name": "native_inventory::tests::scans_cypher_calls_only",
+      "result": "ok"
+    },
+    {
+      "name": "native_text::tests::groups_point_to_nearest_block",
+      "result": "ok"
+    },
+    {
+      "name": "native_text::tests::paragraph_runs_join_and_field_text_is_excluded",
+      "result": "ok"
+    },
+    {
+      "name": "native_text::tests::resolve_one_unit_or_text_node",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::canonical_sorts_keys",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::live_ranked_on_copy",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::long_passage_windows_slice_characters",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::passage_offsets_and_scoring",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::splitlines_matches_python",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::stem_rules",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::tokens_rules",
+      "result": "ok"
+    },
+    {
+      "name": "ranked::tests::utc_format",
+      "result": "ok"
+    },
+    {
+      "name": "reset::tests::rebuild_rolls_back_in_full",
+      "result": "ok"
+    },
+    {
+      "name": "resolve::tests::address_policy",
+      "result": "ok"
+    },
+    {
+      "name": "resolve::tests::local_paths_stay_inside_root",
+      "result": "ok"
+    },
+    {
+      "name": "resolve::tests::locator_rules",
+      "result": "ok"
+    },
+    {
+      "name": "resolve::tests::unapproved_private_address_is_refused_by_the_resolver",
+      "result": "ok"
+    },
+    {
+      "name": "resonance::tests::dates_round_trip",
+      "result": "ok"
+    },
+    {
+      "name": "resonance::tests::portable_reference_checks",
+      "result": "ok"
+    },
+    {
+      "name": "schema::tests::matches_reference_store",
+      "result": "ok"
+    },
+    {
+      "name": "similarity::tests::db_dump_for_python_parity",
+      "result": "ok"
+    },
+    {
+      "name": "similarity::tests::ratio_matches_python_difflib_exactly",
+      "result": "ok"
+    },
+    {
+      "name": "similarity::tests::semantic_query_matches_python_float32",
+      "result": "ok"
+    },
+    {
+      "name": "similarity::tests::similarity_matches_python_exactly",
+      "result": "ok"
+    },
+    {
+      "name": "text::ngram_hash_tests::ngram_hash_is_blake2b_8",
+      "result": "ok"
+    },
+    {
+      "name": "tools::tests::read_only_refusals",
+      "result": "ok"
+    },
+    {
+      "name": "tools::tests::skill_digest_chains_prerequisite",
+      "result": "ok"
+    }
+  ],
+  "summary": "test result: ok. 41 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 5.52s",
+  "exit_code": 0,
+  "provenance": {
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
+    "command": "cargo test --release -- --test-threads=1 (JITK_ADMIT_TEST_DIR set, model env from caller)"
+  }
+}

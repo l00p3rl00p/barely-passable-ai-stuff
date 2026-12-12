@@ -1,0 +1,46 @@
+[package]
+name = "jitk-ladybug-runtime"
+version = "0.7.0-alpha.1"
+edition = "2021"
+description = "Rust Ladybug JITK MCP runtime (replaces the Python runtime; same public MCP surface)"
+license = "MIT"
+
+[[bin]]
+name = "jitk-ladybug"
+path = "src/main.rs"
+
+[dependencies]
+# Newest released lbug (user rule: always the newest version; no exact pins).
+lbug = "0.23.1"
+# float_roundtrip: exported vector values re-import bit-exact (values_sha256 is checked on import).
+serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip"] }
+serde = "1.0.230"
+sha2 = "0.11.3"
+blake2 = "0.11.0"
+hex = "0.4.3"
+# MCP layer: the official Rust MCP SDK. Server handler, stdio transport, Streamable HTTP server (stateless, JSON).
+rmcp = { version = "3.13.0", default-features = false, features = ["server", "transport-io", "transport-streamable-http-server", "elicitation", "request-state"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "signal", "net", "time"] }
+# HTTP host for rmcp's tower service on the loopback owner, plus the token/binding/drain middleware.
+axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "json"] }
+# Synchronous client for the stateless stdio proxy and for resolve's https fetch.
+ureq = { version = "3.6.0", default-features = false, features = ["json", "rustls"] } # rustls: resolve fetches https originals
+libc = "0.2.191"
+# Tool-argument validation against the advertised inputSchema (MCP-02/MCP-05): one library, no hand-rolled validator.
+jsonschema = { version = "0.65.0", default-features = false }
+# Same Rust encoder the pinned Python model2vec 0.11.0 uses internally (float32-exact, verified).
+model2vec-rs = { version = "0.6.0", default-features = false, features = ["onig"] } # default minus hf-hub: local files only, never downloads
+# Resolve: base64 for verified span bytes, hmac for signed retrieval receipts.
+base64 = "0.23.1"
+hmac = "0.13.0"
+# Admission: the existing universal extractor and native serializer, linked in-process (no adapter subprocess).
+jitk-extractor = { path = "../../../languages/rust/extractor" }
+jitk-native-serialization = { path = "../../../languages/rust/serialization" }
+
+[features]
+# Test-only: wire fault injection (src/ops.rs injected). Never part of the release binary.
+fault-injection = []
+
+[profile.release]
+lto = "thin"
+codegen-units = 4

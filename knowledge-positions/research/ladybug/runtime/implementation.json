@@ -1,0 +1,8 @@
+{
+  "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+  "implementation_version": "0.7.0-alpha.1",
+  "implementation_language": "Rust",
+  "destination": "ladybug",
+  "native_destination": "lbug==0.23.1",
+  "conformance": {"status": "in_progress", "evidence": "README.md"}
+}

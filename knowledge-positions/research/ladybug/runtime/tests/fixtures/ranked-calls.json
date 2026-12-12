@@ -1,0 +1,115 @@
+{
+ "calls": [
+  {
+   "tool": "capabilities_ladybug",
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "query": "temporal computation",
+    "method": "ranked",
+    "options": {
+     "limit": 3
+    },
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "query": "temporal computation",
+    "method": "hybrid",
+    "options": {
+     "limit": 5,
+     "methods": [
+      "ranked",
+      "ngram_vector",
+      "structural"
+     ]
+    },
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "expect": "partial"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "query": "temporal computation",
+    "method": "ranked",
+    "options": {
+     "verification": "candidate"
+    },
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "query": "temporal computation",
+    "method": "ranked",
+    "options": {
+     "limit": 3,
+     "cursor": "${1:data.pagination.next_cursor}"
+    },
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.id != ${1:data.results.0.id}"
+   ],
+   "note": "4: cursor continuation gives the next page"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "query": "different query",
+    "method": "ranked",
+    "options": {
+     "limit": 3,
+     "cursor": "${1:data.pagination.next_cursor}"
+    },
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "expect": "failed:retrieval_cursor_scope_mismatch"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "query": "temporal computation",
+    "method": "ranked",
+    "options": {
+     "limit": 3,
+     "cursor": "stale-or-unknown-cursor"
+    },
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "expect": "failed:retrieval_cursor_expired"
+  },
+  {
+   "tool": "maintain_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "apply": true
+   },
+   "expect": "failed:unauthorized",
+   "note": "7: apply without the operator's grant is refused (mcp-operations.md:49)"
+  }
+ ]
+}

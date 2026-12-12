@@ -1,0 +1,18 @@
+{
+ "note": "contracts/native-ingestion.md:32: reference mode stores the COMPLETE native parser observation once (network: raw.githubusercontent.com, pinned commit, as reference-calls.json). native_observation_ladybug serves it from storage (original_read false) and verifies it against the digest recorded from the extractor's own output at admission; evidence.sh then compares it by digest with an independent extractor run over the same original (reference-observation-digest.json).",
+ "originals": "write-originals",
+ "env": {"JITK_MCP_WORKSPACE": "1"},
+ "calls": [
+  {"tool": "native_create_database_ladybug", "args": {"name": "kp-robs", "confirm": true, "root": "${ORIGINALS}"}, "expect": "completed"},
+  {"tool": "scan_ladybug", "args": {"scope": {"project": "kp-robs"}, "source_mode": "reference",
+    "sources": ["https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"]},
+   "expect": "completed", "assert": ["data.receipt.sources.0.mode == \"reference\"", "data.receipt.sources.0.status == \"admitted\""]},
+  {"tool": "search_ladybug", "args": {"scope": {"project": "kp-robs"}, "method": "structural",
+    "query": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md", "options": {"limit": 1}},
+   "expect": "completed", "assert": ["len(data.results) == 1"]},
+  {"tool": "native_observation_ladybug", "args": {"scope": {"project": "kp-robs"}, "id": "${2:data.results.0.id}"}, "expect": "completed",
+   "note": "served from the stored observation, not re-derived from the original",
+   "assert": ["data.verification.storage == \"native-typed-v1\"", "data.verification.matches_recorded == true", "data.verification.original_read == false",
+              "data.coverage.complete == true", "len(data.observation.payload) > 0"]}
+ ]
+}

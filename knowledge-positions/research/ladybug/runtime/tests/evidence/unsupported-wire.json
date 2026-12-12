@@ -1,0 +1,1506 @@
+{
+  "calls": [
+    {
+      "args": {
+        "mode": "summary",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "expect": "completed",
+      "ms": 32.3,
+      "note": "state before the unsupported calls",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "deterministic_enrichment": {
+            "reason": "automatic touch 1 runs on the hosted owner (shared-service) only",
+            "state": "not_hosted"
+          },
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
+          },
+          "retrieval_metrics": {
+            "basis": "operation counts since this owner process started; feedback is caller-reported, never inferred",
+            "by_operation": {},
+            "caller_reported": {},
+            "feedback_window": 0,
+            "feedback_window_limit": 4096,
+            "reported": 0,
+            "retrieval_operations": 0,
+            "returned": {},
+            "started_at": "2026-12-10T23:40:39Z",
+            "unreported": 0
+          },
+          "status": {
+            "health": "not_audited",
+            "meaning": "service availability and native counts; integrity is a separate audit, source accessibility is not checked",
+            "mode": "summary",
+            "records": {
+              "active": 23222,
+              "by_touch": {
+                "0": 22139,
+                "1": 1083
+              },
+              "total": 23222
+            },
+            "relations": 24012,
+            "service": "available",
+            "sources": 14,
+            "storage": {
+              "database_bytes": 48066560,
+              "wal_bytes": 0
+            }
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "status",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "status_ladybug",
+      "wire_bytes": 1611
+    },
+    {
+      "args": {},
+      "asserts": [
+        {
+          "assert": "data.operations.admit.availability == \"unsupported\"",
+          "got": "unsupported",
+          "ok": true
+        },
+        {
+          "assert": "data.operations.put_vector.availability == \"unsupported\"",
+          "got": "unsupported",
+          "ok": true
+        },
+        {
+          "assert": "data.operations.rebuild.availability == \"unsupported\"",
+          "got": "unsupported",
+          "ok": true
+        },
+        {
+          "assert": "data.operations.reset_schema.availability == \"unsupported\"",
+          "got": "unsupported",
+          "ok": true
+        },
+        {
+          "assert": "data.operations.upsert_relation.availability == \"unsupported\"",
+          "got": "unsupported",
+          "ok": true
+        },
+        {
+          "assert": "data.operations.resonance_reset.availability == \"unsupported\"",
+          "got": "unsupported",
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 11.1,
+      "result": {
+        "data": {
+          "algorithms": {
+            "graph_algorithms": {
+              "bounds": {
+                "edge_limit": 100,
+                "hops": 3,
+                "node_limit": 100
+              },
+              "execution": "in-kit Rust over the bounded recorded JEdge view returned by native reads (no persisted second graph); networkx parity tested by graph::tests::networkx_parity",
+              "names": [
+                "bfs",
+                "dfs",
+                "shortest_path",
+                "reachable",
+                "topological_sort",
+                "union_find",
+                "cycle",
+                "connected_components",
+                "bipartite",
+                "flood_fill",
+                "minimum_spanning_forest",
+                "ancestors",
+                "descendants",
+                "neighborhood"
+              ],
+              "tool": "neighbors_ladybug filters.algorithm (+ filters.target for shortest_path/reachable)"
+            },
+            "native_graph_algorithms": {
+              "algo_extension_loaded": false,
+              "note": "the engine's official algo extension is listed under native_inventory.extensions.official; it is not loaded (see restrictions)"
+            },
+            "search_methods": [
+              "exact",
+              "structural",
+              "vector",
+              "ngram_vector",
+              "semantic_vector",
+              "fuzzy",
+              "token_overlap",
+              "resonance",
+              "graph",
+              "hybrid",
+              "lexical",
+              "ranked"
+            ],
+            "vector_metrics": {
+              "native_functions": [
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product"
+              ]
+            }
+          },
+          "answer_kinds": {
+            "count_methods": [
+              "exact",
+              "lexical",
+              "structural"
+            ],
+            "list_methods": "any advertised search method",
+            "neighbors": "same filters as neighbors_ladybug; a bounded page is partial and names its cursor",
+            "supported": [
+              "count",
+              "list",
+              "get",
+              "resolve",
+              "neighbors"
+            ]
+          },
+          "database": "jitk-a2a.lbdb",
+          "extensions": [
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "intent": {
+                    "enum": [
+                      "help",
+                      "find",
+                      "connect",
+                      "reset",
+                      "replace"
+                    ]
+                  },
+                  "target": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "intent"
+                ],
+                "type": "object"
+              },
+              "name": "native_guide",
+              "purpose": "Explain live intent choices and consequences; ask the human to select; never perform a mutation",
+              "tool": "native_guide_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "jitk",
+                      "jitk-ladybug",
+                      "ladybug-skill"
+                    ]
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "name": "native_skill",
+              "purpose": "Return release-owned JITK skill files in prerequisite order, or the official ladybug-skill reference for authorized engine development; use only when relevant",
+              "tool": "native_skill_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^ukc:v1:[a-f0-9]{64}$",
+                    "type": "string"
+                  },
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "id",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_observation",
+              "purpose": "Returns a canonical KP’s stored parser observation, including extraction/reconstruction evidence. Combine with resolve to compare recorded position with original source bytes.",
+              "tool": "native_observation_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "compare_ids": {
+                    "items": {
+                      "pattern": "^ukc:v1:[a-f0-9]{64}$",
+                      "type": "string"
+                    },
+                    "maxItems": 2000,
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "edge_limit": {
+                    "maximum": 100,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "filters": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "max_touch": {
+                        "maximum": 3,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "min_touch": {
+                        "maximum": 3,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "source_prefix": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [],
+                    "type": "object"
+                  },
+                  "group_by": {
+                    "enum": [
+                      "source",
+                      "source_version",
+                      "kind",
+                      "touch"
+                    ]
+                  },
+                  "ids": {
+                    "items": {
+                      "pattern": "^ukc:v1:[a-f0-9]{64}$",
+                      "type": "string"
+                    },
+                    "maxItems": 2000,
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "include_graph": {
+                    "type": "boolean"
+                  },
+                  "limit": {
+                    "default": 50,
+                    "maximum": 200,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "relation_types": {
+                    "items": {
+                      "minLength": 1,
+                      "pattern": "\\S",
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "ids",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_working_set",
+              "purpose": "Returns deterministic filters, groups, set intersections/differences and bounded induced existing edges for already obtained canonical KP IDs, including results from different methods in the same explicit scope. Supply ids, optional compare_ids, filters, group_by, include_graph and bounds; up to 2,000 selected IDs across sets. Supports iterative analysis and caller-side algorithms without inference, fresh original verification, touch or persistent working-set storage. Filter selected evidence without losing useful leads for later inquiry; grouping and connectivity are not truth or relevance.",
+              "tool": "native_working_set_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "event_id": {
+                    "pattern": "^[a-f0-9]{32}$",
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "jitk_sufficient",
+                      "independent_verification",
+                      "external_fallback"
+                    ]
+                  },
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "event_id",
+                  "outcome",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_retrieval_feedback",
+              "purpose": "Records actual caller use of one retrieval receipt: sufficient from JITK, independently verified, or external fallback. Report once after use. No knowledge write; never fabricate feedback.",
+              "tool": "native_retrieval_feedback_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_list_sources",
+              "purpose": "List registered native source tags, locators, modes and admission versions without reading sources",
+              "tool": "native_list_sources_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "native_list_databases",
+              "purpose": "List exact managed knowledge databases, authorities and availability; use scope.project to select one",
+              "tool": "native_list_databases_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": false,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "root": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "confirm"
+                ],
+                "type": "object"
+              },
+              "name": "native_create_database",
+              "purpose": "Create one independent named managed knowledge database; optional root binds an existing local directory; does not change default or active binding",
+              "tool": "native_create_database_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": false,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "client": {
+                    "enum": [
+                      "codex",
+                      "claude",
+                      "antigravity"
+                    ]
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "client",
+                  "confirm"
+                ],
+                "type": "object"
+              },
+              "name": "native_register_database",
+              "purpose": "Register existing local database using its exact filename stem as the MCP name; restart client",
+              "tool": "native_register_database_ladybug"
+            }
+          ],
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
+          },
+          "method_guidance": {
+            "exact": "Identity, exact source key or recorded name; admitted values only.",
+            "hybrid": "Reciprocal-rank fusion of selected methods (default structural, ngram_vector, semantic_vector, resonance). Ranked original reads only when explicitly selected.",
+            "lexical": "Literal recorded values (names, lexical text, ingest-mode native text); reference-only text not indexed.",
+            "ngram_vector": "Signed n-gram proximity over current-binding recorded profiles; a lead, not evidence.",
+            "ranked": "Reads and verifies originals at query time; pages with options.cursor.",
+            "structural": "Recorded source/unit location structure; admitted values only.",
+            "vector": "Legacy lexical-hash proximity over recorded profiles; a lead, not evidence."
+          },
+          "methods": [
+            "exact",
+            "structural",
+            "vector",
+            "ngram_vector",
+            "semantic_vector",
+            "fuzzy",
+            "token_overlap",
+            "resonance",
+            "graph",
+            "hybrid",
+            "lexical",
+            "ranked"
+          ],
+          "native_inventory": {
+            "discovery": "native calls DB_VERSION, SHOW_FUNCTIONS, SHOW_LOADED_EXTENSIONS, SHOW_OFFICIAL_EXTENSIONS, SHOW_INDEXES, CURRENT_SETTING on this database",
+            "engine": {
+              "buffer_pool_mb": "256",
+              "crate": "lbug",
+              "crate_version": "0.23.1",
+              "db_version": "0.23.1",
+              "settings": {
+                "checkpoint_threshold": "16777216",
+                "enable_semi_mask": "True",
+                "spill_to_disk": "True",
+                "threads": "8",
+                "timeout": "60000",
+                "var_length_extend_max_depth": "30"
+              }
+            },
+            "extensions": {
+              "loaded": [],
+              "official": [
+                [
+                  "ADBC",
+                  "Adds support for reading from ADBC data sources"
+                ],
+                [
+                  "ALGO",
+                  "Adds support for graph algorithms"
+                ],
+                [
+                  "AZURE",
+                  "Adds support for reading from azure blob storage"
+                ],
+                [
+                  "DELTA",
+                  "Adds support for reading from delta tables"
+                ],
+                [
+                  "DUCKDB",
+                  "Adds support for reading from duckdb tables"
+                ],
+                [
+                  "FTS",
+                  "Adds support for full-text search indexes"
+                ],
+                [
+                  "HTTPFS",
+                  "Adds support for reading and writing files over a HTTP(S)/S3 filesystem"
+                ],
+                [
+                  "ICEBERG",
+                  "Adds support for reading from iceberg tables"
+                ],
+                [
+                  "JSON",
+                  "Adds support for JSON operations"
+                ],
+                [
+                  "LANCE",
+                  "Adds support for reading from lance tables"
+                ],
+                [
+                  "LLM",
+                  "Adds support for LLM operations"
+                ],
+                [
+                  "NEO4J",
+                  "Adds support for migrating nodes and rels from neo4j to lbug"
+                ],
+                [
+                  "POSTGRES",
+                  "Adds support for reading from POSTGRES tables"
+                ],
+                [
+                  "SQLITE",
+                  "Adds support for reading from SQLITE tables"
+                ],
+                [
+                  "UNITY_CATALOG",
+                  "Adds support for scanning delta tables registered in unity catalog"
+                ],
+                [
+                  "VECTOR",
+                  "Adds support for vector indexes"
+                ]
+              ]
+            },
+            "functions": {
+              "by_type": {
+                "AGGREGATE FUNCTION": 349,
+                "COPY FUNCTION": 2,
+                "REWRITE FUNCTION": 51,
+                "SCALAR FUNCTION": 896,
+                "STANDALONE TABLE FUNCTION": 6,
+                "TABLE FUNCTION": 29
+              },
+              "error": null,
+              "offered": 282
+            },
+            "indexes": [
+              [
+                "JItem",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JConfig",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JNativeChunk",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JNative",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JRetainedFinding",
+                "_PK",
+                "HASH",
+                [
+                  "operationId"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JReceipt",
+                "_PK",
+                "HASH",
+                [
+                  "sourceKey"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JUse",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ]
+            ],
+            "kit_use": {
+              "basis": "identifiers called inside the Cypher literals compiled into this binary, intersected with SHOW_FUNCTIONS",
+              "called_but_not_offered": [],
+              "cypher_statements": 241,
+              "named_for_dynamic_cypher": [
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product"
+              ],
+              "native_functions_used": [
+                "any",
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product",
+                "cast",
+                "coalesce",
+                "collect",
+                "concat",
+                "count",
+                "list_contains",
+                "list_filter",
+                "list_transform",
+                "lower",
+                "regexp_matches",
+                "sha256",
+                "show_tables",
+                "size",
+                "struct_extract",
+                "substring",
+                "sum",
+                "table_info"
+              ],
+              "used_count": 22
+            },
+            "restrictions": [
+              {
+                "alternative_considered": "a read-only Cypher tool: rejected, it would bypass project scope and identity checks",
+                "mechanism": "tool dispatch with JSON-schema validation",
+                "purpose": "authorization, scope isolation and the UKC record contract (mcp-operations.md:13-17)",
+                "restriction": "no raw Cypher from clients; only typed operations"
+              },
+              {
+                "knob": null,
+                "mechanism": "exclusive flock on <db>.lock",
+                "purpose": "integrity: one writer (lbug is single-writer per file)",
+                "restriction": "one native owner per database file"
+              },
+              {
+                "knob": "JITK_LADYBUG_QUERY_TIMEOUT_MS (default 60000)",
+                "mechanism": "Connection::set_query_timeout",
+                "purpose": "bounded latency for shared owners",
+                "restriction": "native query timeout"
+              },
+              {
+                "knob": "JITK_LADYBUG_BUFFER_MB (engine default when unset)",
+                "mechanism": "SystemConfig::buffer_pool_size",
+                "purpose": "bounded memory",
+                "restriction": "buffer pool size"
+              },
+              {
+                "continuation": "options.cursor / pagination",
+                "mechanism": "input schema",
+                "purpose": "response bound (SDF 1.6.0 retrieval contract)",
+                "restriction": "search page at most 200, default 50"
+              },
+              {
+                "continuation": "filters.cursor",
+                "mechanism": "input schema",
+                "purpose": "bounded traversal (MCP-07 default of three hops)",
+                "restriction": "traversal at most 3 hops, 100 nodes, 100 edges per page"
+              },
+              {
+                "knob": "JITK_LADYBUG_MAX_POSITIONED_BYTES (default 256 MiB)",
+                "mechanism": "admit::parse bound",
+                "purpose": "bounded admission memory for pathological nesting",
+                "restriction": "per-source positioned bytes"
+              },
+              {
+                "alternative_considered": "loading the official algo extension: would need a network install; graph algorithms run in-kit on bounded recorded edges instead",
+                "mechanism": "no INSTALL/LOAD issued",
+                "purpose": "no network at admission or query time (UKC-05)",
+                "restriction": "native extensions are not installed or loaded by the runtime"
+              }
+            ]
+          },
+          "operations": {
+            "admit": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "answer": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "answer_ladybug"
+            },
+            "capabilities": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "capabilities_ladybug"
+            },
+            "enrich": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "enrich_ladybug"
+            },
+            "enrich_deterministic": {
+              "availability": "unsupported",
+              "class": "R",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "export_okf": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "export_okf_ladybug"
+            },
+            "get": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "get_ladybug"
+            },
+            "import_okf": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "list_projects": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "list_projects_ladybug"
+            },
+            "maintain": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "maintain_ladybug"
+            },
+            "neighbors": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "neighbors_ladybug"
+            },
+            "put_vector": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "rebuild": {
+              "availability": "unsupported",
+              "class": "R/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "rescan": {
+              "availability": "unsupported",
+              "class": "R",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "reset_all": {
+              "availability": "unsupported",
+              "class": "R",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "reset_enrichment": {
+              "availability": "unsupported",
+              "class": "R",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "reset_knowledge": {
+              "availability": "unsupported",
+              "class": "R",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "reset_schema": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "resolve": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "resolve_ladybug"
+            },
+            "resonance_activate": {
+              "availability": "supported",
+              "class": "C",
+              "tool": "resonance_activate_ladybug"
+            },
+            "resonance_reinforce": {
+              "availability": "supported",
+              "class": "C",
+              "tool": "resonance_reinforce_ladybug"
+            },
+            "resonance_reset": {
+              "availability": "unsupported",
+              "class": "C",
+              "reason": "not implemented in the Rust runtime and not exposed as a tool"
+            },
+            "scan": {
+              "availability": "unsupported",
+              "class": "R",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "search": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "search_ladybug"
+            },
+            "status": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "status_ladybug"
+            },
+            "upsert_relation": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "verify": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "verify_ladybug"
+            }
+          },
+          "profiles": [
+            {
+              "available": true,
+              "dimensions": 512,
+              "method": "vector",
+              "space": "ladybug-lexical-sha256-512-v1"
+            },
+            {
+              "available": true,
+              "dimensions": 512,
+              "method": "ngram_vector",
+              "space": "ladybug-lexical-ngram-blake2b-512-v1"
+            }
+          ],
+          "ranked_continuation": {
+            "cursor": "pagination.next_cursor, passed back as options.cursor with the same query, scope and options",
+            "default_rows": 50,
+            "page_rows": 200,
+            "ttl_seconds": 900
+          },
+          "retrieval_boundary": "get, neighbors, answer and every search method except ranked read admitted knowledge only; ranked search and resolve read and verify originals",
+          "vector_metrics": [
+            "cosine",
+            "distance",
+            "dot_product",
+            "inner_product"
+          ]
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "capabilities",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "capabilities_ladybug",
+      "wire_bytes": 18114
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "jitk-a2a"
+        },
+        "sources": [
+          "x.md"
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "errors.0.message ~ \"canonical operation\"",
+          "got": "admit is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)",
+          "ok": true
+        },
+        {
+          "assert": "operation == \"admit\"",
+          "got": "admit",
+          "ok": true
+        },
+        {
+          "assert": "errors.0.message ~ ${1:data.operations.admit.reason}",
+          "got": "admit is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)",
+          "ok": true
+        }
+      ],
+      "expect": "unsupported:unsupported_operation",
+      "ms": 0.4,
+      "note": "SDF-MCP-01: canonical admit is declared unsupported; calling it answers the typed outcome, with no effect",
+      "result": {
+        "data": {},
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "unsupported_operation",
+            "message": "admit is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+          }
+        ],
+        "operation": "admit",
+        "operation_id": null,
+        "outcome": "unsupported",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "admit_ladybug",
+      "wire_bytes": 352
+    },
+    {
+      "args": {
+        "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+        "scope": {
+          "project": "jitk-a2a"
+        },
+        "vector": [
+          0.1
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "errors.0.message ~ \"canonical operation\"",
+          "got": "put_vector is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)",
+          "ok": true
+        },
+        {
+          "assert": "operation == \"put_vector\"",
+          "got": "put_vector",
+          "ok": true
+        },
+        {
+          "assert": "errors.0.message ~ ${1:data.operations.put_vector.reason}",
+          "got": "put_vector is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)",
+          "ok": true
+        }
+      ],
+      "expect": "unsupported:unsupported_operation",
+      "ms": 0.3,
+      "note": "SDF-MCP-01: canonical put_vector is declared unsupported; calling it answers the typed outcome, with no effect",
+      "result": {
+        "data": {},
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "unsupported_operation",
+            "message": "put_vector is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+          }
+        ],
+        "operation": "put_vector",
+        "operation_id": null,
+        "outcome": "unsupported",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "put_vector_ladybug",
+      "wire_bytes": 362
+    },
+    {
+      "args": {
+        "accepted_findings": [],
+        "confirm": true,
+        "scope": {
+          "project": "jitk-a2a"
+        },
+        "sources": [
+          "x.md"
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "errors.0.message ~ \"canonical operation\"",
+          "got": "rebuild is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)",
+          "ok": true
+        },
+        {
+          "assert": "operation == \"rebuild\"",
+          "got": "rebuild",
+          "ok": true
+        },
+        {
+          "assert": "errors.0.message ~ ${1:data.operations.rebuild.reason}",
+          "got": "rebuild is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)",
+          "ok": true
+        }
+      ],
+      "expect": "unsupported:unsupported_operation",
+      "ms": 0.3,
+      "note": "SDF-MCP-01: canonical rebuild is declared unsupported; calling it answers the typed outcome, with no effect",
+      "result": {
+        "data": {},
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "unsupported_operation",
+            "message": "rebuild is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+          }
+        ],
+        "operation": "rebuild",
+        "operation_id": null,
+        "outcome": "unsupported",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "rebuild_ladybug",
+      "wire_bytes": 356
+    },
+    {
+      "args": {
+        "confirm": true,
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors.0.message ~ \"canonical operation\"",
+          "got": "reset_schema is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)",
+          "ok": true
+        },
+        {
+          "assert": "operation == \"reset_schema\"",
+          "got": "reset_schema",
+          "ok": true
+        },
+        {
+          "assert": "errors.0.message ~ ${1:data.operations.reset_schema.reason}",
+          "got": "reset_schema is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)",
+          "ok": true
+        }
+      ],
+      "expect": "unsupported:unsupported_operation",
+      "ms": 0.3,
+      "note": "SDF-MCP-01: canonical reset_schema is declared unsupported; calling it answers the typed outcome, with no effect",
+      "result": {
+        "data": {},
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "unsupported_operation",
+            "message": "reset_schema is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+          }
+        ],
+        "operation": "reset_schema",
+        "operation_id": null,
+        "outcome": "unsupported",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "reset_schema_ladybug",
+      "wire_bytes": 366
+    },
+    {
+      "args": {
+        "predicate": "related_to",
+        "scope": {
+          "project": "jitk-a2a"
+        },
+        "subject": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+        "target": "ukc:v1:1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "asserts": [
+        {
+          "assert": "errors.0.message ~ \"canonical operation\"",
+          "got": "upsert_relation is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)",
+          "ok": true
+        },
+        {
+          "assert": "operation == \"upsert_relation\"",
+          "got": "upsert_relation",
+          "ok": true
+        },
+        {
+          "assert": "errors.0.message ~ ${1:data.operations.upsert_relation.reason}",
+          "got": "upsert_relation is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)",
+          "ok": true
+        }
+      ],
+      "expect": "unsupported:unsupported_operation",
+      "ms": 0.3,
+      "note": "SDF-MCP-01: canonical upsert_relation is declared unsupported; calling it answers the typed outcome, with no effect",
+      "result": {
+        "data": {},
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "unsupported_operation",
+            "message": "upsert_relation is a canonical operation this runtime does not support: privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+          }
+        ],
+        "operation": "upsert_relation",
+        "operation_id": null,
+        "outcome": "unsupported",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "upsert_relation_ladybug",
+      "wire_bytes": 372
+    },
+    {
+      "args": {
+        "confirm": true,
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors.0.message ~ \"canonical operation\"",
+          "got": "resonance_reset is a canonical operation this runtime does not support: not implemented in the Rust runtime and not exposed as a tool",
+          "ok": true
+        },
+        {
+          "assert": "operation == \"resonance_reset\"",
+          "got": "resonance_reset",
+          "ok": true
+        },
+        {
+          "assert": "errors.0.message ~ ${1:data.operations.resonance_reset.reason}",
+          "got": "resonance_reset is a canonical operation this runtime does not support: not implemented in the Rust runtime and not exposed as a tool",
+          "ok": true
+        }
+      ],
+      "expect": "unsupported:unsupported_operation",
+      "ms": 0.3,
+      "note": "SDF-MCP-01: canonical resonance_reset is declared unsupported; calling it answers the typed outcome, with no effect",
+      "result": {
+        "data": {},
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "unsupported_operation",
+            "message": "resonance_reset is a canonical operation this runtime does not support: not implemented in the Rust runtime and not exposed as a tool"
+          }
+        ],
+        "operation": "resonance_reset",
+        "operation_id": null,
+        "outcome": "unsupported",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "resonance_reset_ladybug",
+      "wire_bytes": 330
+    },
+    {
+      "args": {
+        "mode": "summary",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.status.records == ${0:data.status.records}",
+          "got": {
+            "active": 23222,
+            "by_touch": {
+              "0": 22139,
+              "1": 1083
+            },
+            "total": 23222
+          },
+          "ok": true
+        },
+        {
+          "assert": "data.status.relations == ${0:data.status.relations}",
+          "got": 24012,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 2.3,
+      "note": "no effect: records and relations unchanged",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "deterministic_enrichment": {
+            "reason": "automatic touch 1 runs on the hosted owner (shared-service) only",
+            "state": "not_hosted"
+          },
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
+          },
+          "retrieval_metrics": {
+            "basis": "operation counts since this owner process started; feedback is caller-reported, never inferred",
+            "by_operation": {},
+            "caller_reported": {},
+            "feedback_window": 0,
+            "feedback_window_limit": 4096,
+            "reported": 0,
+            "retrieval_operations": 0,
+            "returned": {},
+            "started_at": "2026-12-10T23:40:39Z",
+            "unreported": 0
+          },
+          "status": {
+            "health": "not_audited",
+            "meaning": "service availability and native counts; integrity is a separate audit, source accessibility is not checked",
+            "mode": "summary",
+            "records": {
+              "active": 23222,
+              "by_touch": {
+                "0": 22139,
+                "1": 1083
+              },
+              "total": 23222
+            },
+            "relations": 24012,
+            "service": "available",
+            "sources": 14,
+            "storage": {
+              "database_bytes": 48066560,
+              "wal_bytes": 0
+            }
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "status",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "status_ladybug",
+      "wire_bytes": 1611
+    }
+  ],
+  "client": {
+    "elicitation_capability": true,
+    "owner": "stdio",
+    "protocol_version": "2025-11-25"
+  },
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-unsupported/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

@@ -1,0 +1,165 @@
+{
+ "note": "Coordinator defect (a): import_okf then enrich_deterministic completes.",
+ "originals": "write-originals",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-twin",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed",
+   "note": "scanned twin: the same source admitted by scan"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-twin"
+    },
+    "sources": [
+     "config.json"
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-twin"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-imp",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-imp"
+    },
+    "sources": [
+     "."
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-imp"
+    },
+    "method": "structural",
+    "query": "config.json",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed",
+   "note": "every position of config.json (30): export needs the whole observation's positions for a complete import",
+   "assert": [
+    "len(data.results) == 30"
+   ]
+  },
+  {
+   "tool": "export_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-imp"
+    },
+    "ids": [
+     "${5:data.results.0.id}",
+     "${5:data.results.1.id}",
+     "${5:data.results.2.id}",
+     "${5:data.results.3.id}",
+     "${5:data.results.4.id}",
+     "${5:data.results.5.id}",
+     "${5:data.results.6.id}",
+     "${5:data.results.7.id}",
+     "${5:data.results.8.id}",
+     "${5:data.results.9.id}",
+     "${5:data.results.10.id}",
+     "${5:data.results.11.id}",
+     "${5:data.results.12.id}",
+     "${5:data.results.13.id}",
+     "${5:data.results.14.id}",
+     "${5:data.results.15.id}",
+     "${5:data.results.16.id}",
+     "${5:data.results.17.id}",
+     "${5:data.results.18.id}",
+     "${5:data.results.19.id}",
+     "${5:data.results.20.id}",
+     "${5:data.results.21.id}",
+     "${5:data.results.22.id}",
+     "${5:data.results.23.id}",
+     "${5:data.results.24.id}",
+     "${5:data.results.25.id}",
+     "${5:data.results.26.id}",
+     "${5:data.results.27.id}",
+     "${5:data.results.28.id}",
+     "${5:data.results.29.id}"
+    ]
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.assets) == 30"
+   ]
+  },
+  {
+   "tool": "reset_all_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-imp"
+    },
+    "confirm": true
+   },
+   "expect": "completed",
+   "note": "removes positions, observations and source receipts; originals untouched"
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-imp"
+    },
+    "assets": "${6:data.assets}"
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.receipt.admitted) == 30",
+    "data.receipt.not_carried ~ \"source receipts (JReceipt)\""
+   ]
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-imp"
+    }
+   },
+   "expect": "completed",
+   "note": "coordinator defect (a): imported, never-enriched records are enrichable like scanned ones (before: partial, incomplete_admission for every record); parity: the same counts as a scanned twin of the same source (calls 0-2)",
+   "assert": [
+    "data.receipt.affected == ${2:data.receipt.affected}",
+    "data.receipt.no_op == ${2:data.receipt.no_op}",
+    "data.receipt.affected > 0",
+    "len(data.receipt.failures) == 0",
+    "data.receipt.failures !~ \"incomplete_admission\""
+   ]
+  }
+ ]
+}

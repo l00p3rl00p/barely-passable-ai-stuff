@@ -1,0 +1,530 @@
+{
+ "fixture": "woburn",
+ "authority": "ukc-fx-woburn",
+ "about": "The Woburn fixture, byte-for-byte from docs/authority-and-evidence.md:111-114 (the referenced conformance/fixtures/woburn-gps.md is not present). Generic Markdown parser; postal code and coordinates are not labeled.",
+ "files": [
+  {
+   "source_key": "woburn.md",
+   "sha256": "5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+   "bytes": 143
+  }
+ ],
+ "expected": {
+  "files": [
+   {
+    "source_key": "woburn.md",
+    "sha256": "5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+    "bytes": 143
+   }
+  ],
+  "authority": "ukc-fx-woburn",
+  "records": {
+   "ukc:v1:10054aaa342da5c97f25c07777e793160f5ff9d49f2bf721f3549ac69f7601b2": {
+    "kind": "markdown_event",
+    "unit_key": "0/event",
+    "span": [
+     0,
+     24
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "0/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c22302f6576656e74225d",
+    "id_input_sha256": "10054aaa342da5c97f25c07777e793160f5ff9d49f2bf721f3549ac69f7601b2"
+   },
+   "ukc:v1:1ee3b7a8e2f8b018729cd12d81ad7b9f16d74b31ce85fff3f167fda489874f42": {
+    "kind": "markdown_event",
+    "unit_key": "11/event",
+    "span": [
+     95,
+     142
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "11/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c2231312f6576656e74225d",
+    "id_input_sha256": "1ee3b7a8e2f8b018729cd12d81ad7b9f16d74b31ce85fff3f167fda489874f42"
+   },
+   "ukc:v1:34d4f58e7f0938e104abcbd7a455e3ceb75c523d924fade3404e96194a3ed290": {
+    "kind": "markdown_event",
+    "unit_key": "3/event",
+    "span": [
+     24,
+     143
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "3/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c22332f6576656e74225d",
+    "id_input_sha256": "34d4f58e7f0938e104abcbd7a455e3ceb75c523d924fade3404e96194a3ed290"
+   },
+   "ukc:v1:36ed3ffc31e91ce991e6a6696086f9a2dcbc2be6487fd50e5867b8587cd67dd6": {
+    "kind": "markdown_event",
+    "unit_key": "6/event",
+    "span": [
+     24,
+     45
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "6/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c22362f6576656e74225d",
+    "id_input_sha256": "36ed3ffc31e91ce991e6a6696086f9a2dcbc2be6487fd50e5867b8587cd67dd6"
+   },
+   "ukc:v1:508a7519b6468e50a3882be5227c09fab009448c693b6bdd40453b1ffc03fdf9": {
+    "kind": "markdown_event",
+    "unit_key": "8/event",
+    "span": [
+     47,
+     92
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "8/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c22382f6576656e74225d",
+    "id_input_sha256": "508a7519b6468e50a3882be5227c09fab009448c693b6bdd40453b1ffc03fdf9"
+   },
+   "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392": {
+    "kind": "source",
+    "unit_key": "source",
+    "span": [
+     0,
+     143
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "source",
+     "source"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c22736f75726365222c22736f75726365225d",
+    "id_input_sha256": "69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392"
+   },
+   "ukc:v1:7078fedb5caf4984b6541f9bdfa4edbd3d98ca158f14d92c09ff44d2fe5dc97c": {
+    "kind": "markdown_event",
+    "unit_key": "1/event",
+    "span": [
+     2,
+     23
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "1/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c22312f6576656e74225d",
+    "id_input_sha256": "7078fedb5caf4984b6541f9bdfa4edbd3d98ca158f14d92c09ff44d2fe5dc97c"
+   },
+   "ukc:v1:71b1fea1b572b53a7c1e426942deaa74d5f4373c2a4843cb712d223d7f6b0e77": {
+    "kind": "markdown_event",
+    "unit_key": "7/event",
+    "span": [
+     45,
+     93
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "7/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c22372f6576656e74225d",
+    "id_input_sha256": "71b1fea1b572b53a7c1e426942deaa74d5f4373c2a4843cb712d223d7f6b0e77"
+   },
+   "ukc:v1:802bb7da3b0ec36220a11b3add37d552307ff74bc1407c5e2c97bd313049c87b": {
+    "kind": "markdown_event",
+    "unit_key": "9/event",
+    "span": [
+     45,
+     93
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "9/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c22392f6576656e74225d",
+    "id_input_sha256": "802bb7da3b0ec36220a11b3add37d552307ff74bc1407c5e2c97bd313049c87b"
+   },
+   "ukc:v1:8dcc5969a252885f1d07ca7729790a23a4cc6695b408ab1f88485025ba5c0976": {
+    "kind": "markdown_event",
+    "unit_key": "13/event",
+    "span": [
+     24,
+     143
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "13/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c2231332f6576656e74225d",
+    "id_input_sha256": "8dcc5969a252885f1d07ca7729790a23a4cc6695b408ab1f88485025ba5c0976"
+   },
+   "ukc:v1:bc50d033411055d2c01e2930614d3f92a835ea7433433f2950d169b14b9d9461": {
+    "kind": "markdown_event",
+    "unit_key": "2/event",
+    "span": [
+     0,
+     24
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "2/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c22322f6576656e74225d",
+    "id_input_sha256": "bc50d033411055d2c01e2930614d3f92a835ea7433433f2950d169b14b9d9461"
+   },
+   "ukc:v1:d8bf88c9167c09b87e4ad9750586dad9022cf72cc613e3d392bdee257b679b98": {
+    "kind": "markdown_event",
+    "unit_key": "12/event",
+    "span": [
+     93,
+     143
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "12/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c2231322f6576656e74225d",
+    "id_input_sha256": "d8bf88c9167c09b87e4ad9750586dad9022cf72cc613e3d392bdee257b679b98"
+   },
+   "ukc:v1:dd5edaa27b82a6a559d67b2b31324d3c20d4c9fc36383abb030bee640c0fed57": {
+    "kind": "markdown_event",
+    "unit_key": "5/event",
+    "span": [
+     26,
+     44
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "5/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c22352f6576656e74225d",
+    "id_input_sha256": "dd5edaa27b82a6a559d67b2b31324d3c20d4c9fc36383abb030bee640c0fed57"
+   },
+   "ukc:v1:e1128b0fbbb885e05ab9e0c58464eeb00c5a99d4a10a67c339b48f3f6d4fccf7": {
+    "kind": "markdown_event",
+    "unit_key": "10/event",
+    "span": [
+     93,
+     143
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "10/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c2231302f6576656e74225d",
+    "id_input_sha256": "e1128b0fbbb885e05ab9e0c58464eeb00c5a99d4a10a67c339b48f3f6d4fccf7"
+   },
+   "ukc:v1:f7eaa39a726a00c19e48b17f6a8ffa4ec901aaae874d3b4a0bc61bc3cd2d3498": {
+    "kind": "markdown_event",
+    "unit_key": "4/event",
+    "span": [
+     24,
+     45
+    ],
+    "id_input": [
+     "ukc/1",
+     "ukc-fx-woburn",
+     "woburn.md",
+     "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+     "markdown_event",
+     "4/event"
+    ],
+    "id_input_utf8_hex": "5b22756b632f31222c22756b632d66782d776f6275726e222c22776f6275726e2e6d64222c227368613235363a35643162626133636665663136616462623462386630656434636466646131643532373335653539316135356239663434363334623765663236393630316536222c226d61726b646f776e5f6576656e74222c22342f6576656e74225d",
+    "id_input_sha256": "f7eaa39a726a00c19e48b17f6a8ffa4ec901aaae874d3b4a0bc61bc3cd2d3498"
+   }
+  },
+  "relations": [
+   {
+    "subject": "ukc:v1:1ee3b7a8e2f8b018729cd12d81ad7b9f16d74b31ce85fff3f167fda489874f42",
+    "predicate": "part_of",
+    "target": "ukc:v1:e1128b0fbbb885e05ab9e0c58464eeb00c5a99d4a10a67c339b48f3f6d4fccf7",
+    "origin": "deterministic-enrichment",
+    "qualification": "derived",
+    "order": null
+   },
+   {
+    "subject": "ukc:v1:36ed3ffc31e91ce991e6a6696086f9a2dcbc2be6487fd50e5867b8587cd67dd6",
+    "predicate": "part_of",
+    "target": "ukc:v1:f7eaa39a726a00c19e48b17f6a8ffa4ec901aaae874d3b4a0bc61bc3cd2d3498",
+    "origin": "deterministic-enrichment",
+    "qualification": "derived",
+    "order": null
+   },
+   {
+    "subject": "ukc:v1:508a7519b6468e50a3882be5227c09fab009448c693b6bdd40453b1ffc03fdf9",
+    "predicate": "part_of",
+    "target": "ukc:v1:71b1fea1b572b53a7c1e426942deaa74d5f4373c2a4843cb712d223d7f6b0e77",
+    "origin": "deterministic-enrichment",
+    "qualification": "derived",
+    "order": null
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:10054aaa342da5c97f25c07777e793160f5ff9d49f2bf721f3549ac69f7601b2",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 1
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:1ee3b7a8e2f8b018729cd12d81ad7b9f16d74b31ce85fff3f167fda489874f42",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 12
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:34d4f58e7f0938e104abcbd7a455e3ceb75c523d924fade3404e96194a3ed290",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 4
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:36ed3ffc31e91ce991e6a6696086f9a2dcbc2be6487fd50e5867b8587cd67dd6",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 7
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:508a7519b6468e50a3882be5227c09fab009448c693b6bdd40453b1ffc03fdf9",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 9
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:7078fedb5caf4984b6541f9bdfa4edbd3d98ca158f14d92c09ff44d2fe5dc97c",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 2
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:71b1fea1b572b53a7c1e426942deaa74d5f4373c2a4843cb712d223d7f6b0e77",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 8
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:802bb7da3b0ec36220a11b3add37d552307ff74bc1407c5e2c97bd313049c87b",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 10
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:8dcc5969a252885f1d07ca7729790a23a4cc6695b408ab1f88485025ba5c0976",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 14
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:bc50d033411055d2c01e2930614d3f92a835ea7433433f2950d169b14b9d9461",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 3
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:d8bf88c9167c09b87e4ad9750586dad9022cf72cc613e3d392bdee257b679b98",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 13
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:dd5edaa27b82a6a559d67b2b31324d3c20d4c9fc36383abb030bee640c0fed57",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 6
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:e1128b0fbbb885e05ab9e0c58464eeb00c5a99d4a10a67c339b48f3f6d4fccf7",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 11
+   },
+   {
+    "subject": "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392",
+    "predicate": "contains",
+    "target": "ukc:v1:f7eaa39a726a00c19e48b17f6a8ffa4ec901aaae874d3b4a0bc61bc3cd2d3498",
+    "origin": "native-parser",
+    "qualification": "observed",
+    "order": 5
+   },
+   {
+    "subject": "ukc:v1:7078fedb5caf4984b6541f9bdfa4edbd3d98ca158f14d92c09ff44d2fe5dc97c",
+    "predicate": "part_of",
+    "target": "ukc:v1:10054aaa342da5c97f25c07777e793160f5ff9d49f2bf721f3549ac69f7601b2",
+    "origin": "deterministic-enrichment",
+    "qualification": "derived",
+    "order": null
+   },
+   {
+    "subject": "ukc:v1:71b1fea1b572b53a7c1e426942deaa74d5f4373c2a4843cb712d223d7f6b0e77",
+    "predicate": "part_of",
+    "target": "ukc:v1:34d4f58e7f0938e104abcbd7a455e3ceb75c523d924fade3404e96194a3ed290",
+    "origin": "deterministic-enrichment",
+    "qualification": "derived",
+    "order": null
+   },
+   {
+    "subject": "ukc:v1:802bb7da3b0ec36220a11b3add37d552307ff74bc1407c5e2c97bd313049c87b",
+    "predicate": "part_of",
+    "target": "ukc:v1:71b1fea1b572b53a7c1e426942deaa74d5f4373c2a4843cb712d223d7f6b0e77",
+    "origin": "deterministic-enrichment",
+    "qualification": "derived",
+    "order": null
+   },
+   {
+    "subject": "ukc:v1:8dcc5969a252885f1d07ca7729790a23a4cc6695b408ab1f88485025ba5c0976",
+    "predicate": "part_of",
+    "target": "ukc:v1:34d4f58e7f0938e104abcbd7a455e3ceb75c523d924fade3404e96194a3ed290",
+    "origin": "deterministic-enrichment",
+    "qualification": "derived",
+    "order": null
+   },
+   {
+    "subject": "ukc:v1:bc50d033411055d2c01e2930614d3f92a835ea7433433f2950d169b14b9d9461",
+    "predicate": "part_of",
+    "target": "ukc:v1:10054aaa342da5c97f25c07777e793160f5ff9d49f2bf721f3549ac69f7601b2",
+    "origin": "deterministic-enrichment",
+    "qualification": "derived",
+    "order": null
+   },
+   {
+    "subject": "ukc:v1:d8bf88c9167c09b87e4ad9750586dad9022cf72cc613e3d392bdee257b679b98",
+    "predicate": "part_of",
+    "target": "ukc:v1:e1128b0fbbb885e05ab9e0c58464eeb00c5a99d4a10a67c339b48f3f6d4fccf7",
+    "origin": "deterministic-enrichment",
+    "qualification": "derived",
+    "order": null
+   },
+   {
+    "subject": "ukc:v1:dd5edaa27b82a6a559d67b2b31324d3c20d4c9fc36383abb030bee640c0fed57",
+    "predicate": "part_of",
+    "target": "ukc:v1:f7eaa39a726a00c19e48b17f6a8ffa4ec901aaae874d3b4a0bc61bc3cd2d3498",
+    "origin": "deterministic-enrichment",
+    "qualification": "derived",
+    "order": null
+   },
+   {
+    "subject": "ukc:v1:e1128b0fbbb885e05ab9e0c58464eeb00c5a99d4a10a67c339b48f3f6d4fccf7",
+    "predicate": "part_of",
+    "target": "ukc:v1:34d4f58e7f0938e104abcbd7a455e3ceb75c523d924fade3404e96194a3ed290",
+    "origin": "deterministic-enrichment",
+    "qualification": "derived",
+    "order": null
+   },
+   {
+    "subject": "ukc:v1:f7eaa39a726a00c19e48b17f6a8ffa4ec901aaae874d3b4a0bc61bc3cd2d3498",
+    "predicate": "part_of",
+    "target": "ukc:v1:34d4f58e7f0938e104abcbd7a455e3ceb75c523d924fade3404e96194a3ed290",
+    "origin": "deterministic-enrichment",
+    "qualification": "derived",
+    "order": null
+   }
+  ],
+  "observations": {
+   "ukc:v1:d0d2038220793a929127c2f510d6a4e21963a629d8a1c20cc1df2ba4f66cda09": "bcee98f31fb40c8cc2db605e49f9a70b6fcbaaf9af908c97e9c541f1e5411dd7"
+  },
+  "resolved_sha256": {
+   "ukc:v1:10054aaa342da5c97f25c07777e793160f5ff9d49f2bf721f3549ac69f7601b2": "fd8d1a7cb6215bd259c68d51c83d32a87727242722f5d2437d82aee64e06daed",
+   "ukc:v1:1ee3b7a8e2f8b018729cd12d81ad7b9f16d74b31ce85fff3f167fda489874f42": "91e8bf35f1e8b02f7dff1f32e924a614afe4e5fe32c5ed14cf58f53005e8f581",
+   "ukc:v1:34d4f58e7f0938e104abcbd7a455e3ceb75c523d924fade3404e96194a3ed290": "4907aebd3b131b85228b8902df15fed477ed1c3c4f8c00a14dab6f733c5bb2cf",
+   "ukc:v1:36ed3ffc31e91ce991e6a6696086f9a2dcbc2be6487fd50e5867b8587cd67dd6": "918a16bea7a14da9eae00923d6d8596964f9dad66ec9a048da8dd34a4e28bf7d",
+   "ukc:v1:508a7519b6468e50a3882be5227c09fab009448c693b6bdd40453b1ffc03fdf9": "e12fcba51d816291ade10fde9f7f782bfb57a31b5f468cf9876e489c8e237238",
+   "ukc:v1:69997bc40f4b3931da8d8a8b4cddf2a7759ddabe2cf875d47b21d3a189042392": "5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+   "ukc:v1:7078fedb5caf4984b6541f9bdfa4edbd3d98ca158f14d92c09ff44d2fe5dc97c": "54a3500840a7d05f112bfcff4a3abdb8e37fe5d222b16be144ec122fca9623ad",
+   "ukc:v1:71b1fea1b572b53a7c1e426942deaa74d5f4373c2a4843cb712d223d7f6b0e77": "684ef83d901a6a4103c0c5688344ae98bb6c2566dd47d476e4a07655f0b0f0b4",
+   "ukc:v1:802bb7da3b0ec36220a11b3add37d552307ff74bc1407c5e2c97bd313049c87b": "684ef83d901a6a4103c0c5688344ae98bb6c2566dd47d476e4a07655f0b0f0b4",
+   "ukc:v1:8dcc5969a252885f1d07ca7729790a23a4cc6695b408ab1f88485025ba5c0976": "4907aebd3b131b85228b8902df15fed477ed1c3c4f8c00a14dab6f733c5bb2cf",
+   "ukc:v1:bc50d033411055d2c01e2930614d3f92a835ea7433433f2950d169b14b9d9461": "fd8d1a7cb6215bd259c68d51c83d32a87727242722f5d2437d82aee64e06daed",
+   "ukc:v1:d8bf88c9167c09b87e4ad9750586dad9022cf72cc613e3d392bdee257b679b98": "cc38f4d7c062cb37b4f30dfaf839156b80dfc59e1b7cacd36933471e90484301",
+   "ukc:v1:dd5edaa27b82a6a559d67b2b31324d3c20d4c9fc36383abb030bee640c0fed57": "9733234a98594ab99c517c9ffa9677c6bab4c9e2b00b59636e6282a48b56fa46",
+   "ukc:v1:e1128b0fbbb885e05ab9e0c58464eeb00c5a99d4a10a67c339b48f3f6d4fccf7": "cc38f4d7c062cb37b4f30dfaf839156b80dfc59e1b7cacd36933471e90484301",
+   "ukc:v1:f7eaa39a726a00c19e48b17f6a8ffa4ec901aaae874d3b4a0bc61bc3cd2d3498": "918a16bea7a14da9eae00923d6d8596964f9dad66ec9a048da8dd34a4e28bf7d"
+  }
+ },
+ "expected_provenance": {
+  "captured_from": "ladybug-rust",
+  "binary_sha256": "84aa445c5e8600e4aad6559ce14a0f73a4ae4588eb92741c61f5a23a2e0d7f0d",
+  "commit": "4d5df01",
+  "note": "IDs are checked by the runner from their six input strings; kind and unit_key are the shared extractor contract as observed"
+ }
+}

@@ -1,0 +1,2468 @@
+{
+  "calls": [
+    {
+      "args": {},
+      "expect": "completed",
+      "ms": 34.9,
+      "result": {
+        "data": {
+          "algorithms": {
+            "graph_algorithms": {
+              "bounds": {
+                "edge_limit": 100,
+                "hops": 3,
+                "node_limit": 100
+              },
+              "execution": "in-kit Rust over the bounded recorded JEdge view returned by native reads (no persisted second graph); networkx parity tested by graph::tests::networkx_parity",
+              "names": [
+                "bfs",
+                "dfs",
+                "shortest_path",
+                "reachable",
+                "topological_sort",
+                "union_find",
+                "cycle",
+                "connected_components",
+                "bipartite",
+                "flood_fill",
+                "minimum_spanning_forest",
+                "ancestors",
+                "descendants",
+                "neighborhood"
+              ],
+              "tool": "neighbors_ladybug filters.algorithm (+ filters.target for shortest_path/reachable)"
+            },
+            "native_graph_algorithms": {
+              "algo_extension_loaded": false,
+              "note": "the engine's official algo extension is listed under native_inventory.extensions.official; it is not loaded (see restrictions)"
+            },
+            "search_methods": [
+              "exact",
+              "structural",
+              "vector",
+              "ngram_vector",
+              "semantic_vector",
+              "fuzzy",
+              "token_overlap",
+              "resonance",
+              "graph",
+              "hybrid",
+              "lexical",
+              "ranked"
+            ],
+            "vector_metrics": {
+              "native_functions": [
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product"
+              ]
+            }
+          },
+          "answer_kinds": {
+            "count_methods": [
+              "exact",
+              "lexical",
+              "structural"
+            ],
+            "list_methods": "any advertised search method",
+            "neighbors": "same filters as neighbors_ladybug; a bounded page is partial and names its cursor",
+            "supported": [
+              "count",
+              "list",
+              "get",
+              "resolve",
+              "neighbors"
+            ]
+          },
+          "database": "jitk-a2a.lbdb",
+          "extensions": [
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "intent": {
+                    "enum": [
+                      "help",
+                      "find",
+                      "connect",
+                      "reset",
+                      "replace"
+                    ]
+                  },
+                  "target": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "intent"
+                ],
+                "type": "object"
+              },
+              "name": "native_guide",
+              "purpose": "Explain live intent choices and consequences; ask the human to select; never perform a mutation",
+              "tool": "native_guide_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "jitk",
+                      "jitk-ladybug",
+                      "ladybug-skill"
+                    ]
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "name": "native_skill",
+              "purpose": "Return release-owned JITK skill files in prerequisite order, or the official ladybug-skill reference for authorized engine development; use only when relevant",
+              "tool": "native_skill_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^ukc:v1:[a-f0-9]{64}$",
+                    "type": "string"
+                  },
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "id",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_observation",
+              "purpose": "Returns a canonical KP’s stored parser observation, including extraction/reconstruction evidence. Combine with resolve to compare recorded position with original source bytes.",
+              "tool": "native_observation_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "compare_ids": {
+                    "items": {
+                      "pattern": "^ukc:v1:[a-f0-9]{64}$",
+                      "type": "string"
+                    },
+                    "maxItems": 2000,
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "edge_limit": {
+                    "maximum": 100,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "filters": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "max_touch": {
+                        "maximum": 3,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "min_touch": {
+                        "maximum": 3,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "source_prefix": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [],
+                    "type": "object"
+                  },
+                  "group_by": {
+                    "enum": [
+                      "source",
+                      "source_version",
+                      "kind",
+                      "touch"
+                    ]
+                  },
+                  "ids": {
+                    "items": {
+                      "pattern": "^ukc:v1:[a-f0-9]{64}$",
+                      "type": "string"
+                    },
+                    "maxItems": 2000,
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "include_graph": {
+                    "type": "boolean"
+                  },
+                  "limit": {
+                    "default": 50,
+                    "maximum": 200,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "relation_types": {
+                    "items": {
+                      "minLength": 1,
+                      "pattern": "\\S",
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "ids",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_working_set",
+              "purpose": "Returns deterministic filters, groups, set intersections/differences and bounded induced existing edges for already obtained canonical KP IDs, including results from different methods in the same explicit scope. Supply ids, optional compare_ids, filters, group_by, include_graph and bounds; up to 2,000 selected IDs across sets. Supports iterative analysis and caller-side algorithms without inference, fresh original verification, touch or persistent working-set storage. Filter selected evidence without losing useful leads for later inquiry; grouping and connectivity are not truth or relevance.",
+              "tool": "native_working_set_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "event_id": {
+                    "pattern": "^[a-f0-9]{32}$",
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "jitk_sufficient",
+                      "independent_verification",
+                      "external_fallback"
+                    ]
+                  },
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "event_id",
+                  "outcome",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_retrieval_feedback",
+              "purpose": "Records actual caller use of one retrieval receipt: sufficient from JITK, independently verified, or external fallback. Report once after use. No knowledge write; never fabricate feedback.",
+              "tool": "native_retrieval_feedback_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_list_sources",
+              "purpose": "List registered native source tags, locators, modes and admission versions without reading sources",
+              "tool": "native_list_sources_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "native_list_databases",
+              "purpose": "List exact managed knowledge databases, authorities and availability; use scope.project to select one",
+              "tool": "native_list_databases_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": false,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "root": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "confirm"
+                ],
+                "type": "object"
+              },
+              "name": "native_create_database",
+              "purpose": "Create one independent named managed knowledge database; optional root binds an existing local directory; does not change default or active binding",
+              "tool": "native_create_database_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": false,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "client": {
+                    "enum": [
+                      "codex",
+                      "claude",
+                      "antigravity"
+                    ]
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "client",
+                  "confirm"
+                ],
+                "type": "object"
+              },
+              "name": "native_register_database",
+              "purpose": "Register existing local database using its exact filename stem as the MCP name; restart client",
+              "tool": "native_register_database_ladybug"
+            }
+          ],
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
+          },
+          "method_guidance": {
+            "exact": "Identity, exact source key or recorded name; admitted values only.",
+            "hybrid": "Reciprocal-rank fusion of selected methods (default structural, ngram_vector, semantic_vector, resonance). Ranked original reads only when explicitly selected.",
+            "lexical": "Literal recorded values (names, lexical text, ingest-mode native text); reference-only text not indexed.",
+            "ngram_vector": "Signed n-gram proximity over current-binding recorded profiles; a lead, not evidence.",
+            "ranked": "Reads and verifies originals at query time; pages with options.cursor.",
+            "structural": "Recorded source/unit location structure; admitted values only.",
+            "vector": "Legacy lexical-hash proximity over recorded profiles; a lead, not evidence."
+          },
+          "methods": [
+            "exact",
+            "structural",
+            "vector",
+            "ngram_vector",
+            "semantic_vector",
+            "fuzzy",
+            "token_overlap",
+            "resonance",
+            "graph",
+            "hybrid",
+            "lexical",
+            "ranked"
+          ],
+          "native_inventory": {
+            "discovery": "native calls DB_VERSION, SHOW_FUNCTIONS, SHOW_LOADED_EXTENSIONS, SHOW_OFFICIAL_EXTENSIONS, SHOW_INDEXES, CURRENT_SETTING on this database",
+            "engine": {
+              "buffer_pool_mb": "256",
+              "crate": "lbug",
+              "crate_version": "0.23.1",
+              "db_version": "0.23.1",
+              "settings": {
+                "checkpoint_threshold": "16777216",
+                "enable_semi_mask": "True",
+                "spill_to_disk": "True",
+                "threads": "8",
+                "timeout": "60000",
+                "var_length_extend_max_depth": "30"
+              }
+            },
+            "extensions": {
+              "loaded": [],
+              "official": [
+                [
+                  "ADBC",
+                  "Adds support for reading from ADBC data sources"
+                ],
+                [
+                  "ALGO",
+                  "Adds support for graph algorithms"
+                ],
+                [
+                  "AZURE",
+                  "Adds support for reading from azure blob storage"
+                ],
+                [
+                  "DELTA",
+                  "Adds support for reading from delta tables"
+                ],
+                [
+                  "DUCKDB",
+                  "Adds support for reading from duckdb tables"
+                ],
+                [
+                  "FTS",
+                  "Adds support for full-text search indexes"
+                ],
+                [
+                  "HTTPFS",
+                  "Adds support for reading and writing files over a HTTP(S)/S3 filesystem"
+                ],
+                [
+                  "ICEBERG",
+                  "Adds support for reading from iceberg tables"
+                ],
+                [
+                  "JSON",
+                  "Adds support for JSON operations"
+                ],
+                [
+                  "LANCE",
+                  "Adds support for reading from lance tables"
+                ],
+                [
+                  "LLM",
+                  "Adds support for LLM operations"
+                ],
+                [
+                  "NEO4J",
+                  "Adds support for migrating nodes and rels from neo4j to lbug"
+                ],
+                [
+                  "POSTGRES",
+                  "Adds support for reading from POSTGRES tables"
+                ],
+                [
+                  "SQLITE",
+                  "Adds support for reading from SQLITE tables"
+                ],
+                [
+                  "UNITY_CATALOG",
+                  "Adds support for scanning delta tables registered in unity catalog"
+                ],
+                [
+                  "VECTOR",
+                  "Adds support for vector indexes"
+                ]
+              ]
+            },
+            "functions": {
+              "by_type": {
+                "AGGREGATE FUNCTION": 349,
+                "COPY FUNCTION": 2,
+                "REWRITE FUNCTION": 51,
+                "SCALAR FUNCTION": 896,
+                "STANDALONE TABLE FUNCTION": 6,
+                "TABLE FUNCTION": 29
+              },
+              "error": null,
+              "offered": 282
+            },
+            "indexes": [
+              [
+                "JItem",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JConfig",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JNativeChunk",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JNative",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JRetainedFinding",
+                "_PK",
+                "HASH",
+                [
+                  "operationId"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JReceipt",
+                "_PK",
+                "HASH",
+                [
+                  "sourceKey"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JUse",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ]
+            ],
+            "kit_use": {
+              "basis": "identifiers called inside the Cypher literals compiled into this binary, intersected with SHOW_FUNCTIONS",
+              "called_but_not_offered": [],
+              "cypher_statements": 241,
+              "named_for_dynamic_cypher": [
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product"
+              ],
+              "native_functions_used": [
+                "any",
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product",
+                "cast",
+                "coalesce",
+                "collect",
+                "concat",
+                "count",
+                "list_contains",
+                "list_filter",
+                "list_transform",
+                "lower",
+                "regexp_matches",
+                "sha256",
+                "show_tables",
+                "size",
+                "struct_extract",
+                "substring",
+                "sum",
+                "table_info"
+              ],
+              "used_count": 22
+            },
+            "restrictions": [
+              {
+                "alternative_considered": "a read-only Cypher tool: rejected, it would bypass project scope and identity checks",
+                "mechanism": "tool dispatch with JSON-schema validation",
+                "purpose": "authorization, scope isolation and the UKC record contract (mcp-operations.md:13-17)",
+                "restriction": "no raw Cypher from clients; only typed operations"
+              },
+              {
+                "knob": null,
+                "mechanism": "exclusive flock on <db>.lock",
+                "purpose": "integrity: one writer (lbug is single-writer per file)",
+                "restriction": "one native owner per database file"
+              },
+              {
+                "knob": "JITK_LADYBUG_QUERY_TIMEOUT_MS (default 60000)",
+                "mechanism": "Connection::set_query_timeout",
+                "purpose": "bounded latency for shared owners",
+                "restriction": "native query timeout"
+              },
+              {
+                "knob": "JITK_LADYBUG_BUFFER_MB (engine default when unset)",
+                "mechanism": "SystemConfig::buffer_pool_size",
+                "purpose": "bounded memory",
+                "restriction": "buffer pool size"
+              },
+              {
+                "continuation": "options.cursor / pagination",
+                "mechanism": "input schema",
+                "purpose": "response bound (SDF 1.6.0 retrieval contract)",
+                "restriction": "search page at most 200, default 50"
+              },
+              {
+                "continuation": "filters.cursor",
+                "mechanism": "input schema",
+                "purpose": "bounded traversal (MCP-07 default of three hops)",
+                "restriction": "traversal at most 3 hops, 100 nodes, 100 edges per page"
+              },
+              {
+                "knob": "JITK_LADYBUG_MAX_POSITIONED_BYTES (default 256 MiB)",
+                "mechanism": "admit::parse bound",
+                "purpose": "bounded admission memory for pathological nesting",
+                "restriction": "per-source positioned bytes"
+              },
+              {
+                "alternative_considered": "loading the official algo extension: would need a network install; graph algorithms run in-kit on bounded recorded edges instead",
+                "mechanism": "no INSTALL/LOAD issued",
+                "purpose": "no network at admission or query time (UKC-05)",
+                "restriction": "native extensions are not installed or loaded by the runtime"
+              }
+            ]
+          },
+          "operations": {
+            "admit": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "answer": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "answer_ladybug"
+            },
+            "capabilities": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "capabilities_ladybug"
+            },
+            "enrich": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "enrich_ladybug"
+            },
+            "enrich_deterministic": {
+              "availability": "unsupported",
+              "class": "R",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "export_okf": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "export_okf_ladybug"
+            },
+            "get": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "get_ladybug"
+            },
+            "import_okf": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "list_projects": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "list_projects_ladybug"
+            },
+            "maintain": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "maintain_ladybug"
+            },
+            "neighbors": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "neighbors_ladybug"
+            },
+            "put_vector": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "rebuild": {
+              "availability": "unsupported",
+              "class": "R/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "rescan": {
+              "availability": "unsupported",
+              "class": "R",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "reset_all": {
+              "availability": "unsupported",
+              "class": "R",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "reset_enrichment": {
+              "availability": "unsupported",
+              "class": "R",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "reset_knowledge": {
+              "availability": "unsupported",
+              "class": "R",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "reset_schema": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "resolve": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "resolve_ladybug"
+            },
+            "resonance_activate": {
+              "availability": "supported",
+              "class": "C",
+              "tool": "resonance_activate_ladybug"
+            },
+            "resonance_reinforce": {
+              "availability": "supported",
+              "class": "C",
+              "tool": "resonance_reinforce_ladybug"
+            },
+            "resonance_reset": {
+              "availability": "unsupported",
+              "class": "C",
+              "reason": "not implemented in the Rust runtime and not exposed as a tool"
+            },
+            "scan": {
+              "availability": "unsupported",
+              "class": "R",
+              "reason": "exposed only when the owner runs in workspace mode (JITK_MCP_WORKSPACE=1, the operator's write grant)"
+            },
+            "search": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "search_ladybug"
+            },
+            "status": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "status_ladybug"
+            },
+            "upsert_relation": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "verify": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "verify_ladybug"
+            }
+          },
+          "profiles": [
+            {
+              "available": true,
+              "dimensions": 512,
+              "method": "vector",
+              "space": "ladybug-lexical-sha256-512-v1"
+            },
+            {
+              "available": true,
+              "dimensions": 512,
+              "method": "ngram_vector",
+              "space": "ladybug-lexical-ngram-blake2b-512-v1"
+            }
+          ],
+          "ranked_continuation": {
+            "cursor": "pagination.next_cursor, passed back as options.cursor with the same query, scope and options",
+            "default_rows": 50,
+            "page_rows": 200,
+            "ttl_seconds": 900
+          },
+          "retrieval_boundary": "get, neighbors, answer and every search method except ranked read admitted knowledge only; ranked search and resolve read and verify originals",
+          "vector_metrics": [
+            "cosine",
+            "distance",
+            "dot_product",
+            "inner_product"
+          ]
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "capabilities",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "capabilities_ladybug",
+      "wire_bytes": 18114
+    },
+    {
+      "args": {
+        "method": "ranked",
+        "options": {
+          "limit": 3
+        },
+        "query": "temporal computation",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "expect": "completed",
+      "ms": 284.6,
+      "result": {
+        "data": {
+          "coverage": {
+            "batch_size": 20,
+            "complete": true,
+            "limitations": [],
+            "matching_positions": 8,
+            "matching_sources": 8,
+            "rejected_positions": 0,
+            "remote_attempted": 14,
+            "results_truncated": true,
+            "returned_results": 3,
+            "sources_considered": 14,
+            "sources_searched": 14
+          },
+          "database": "jitk-a2a.lbdb",
+          "graph": null,
+          "pagination": {
+            "available_positions": 8,
+            "currency_basis": "original verified at snapshot creation; continuation checks admitted source versions and identities, not renewed provider access",
+            "cursor_ttl_seconds": 900,
+            "has_more": true,
+            "matching_positions": 8,
+            "next_cursor": "b636b5502d51df0f478ef7814d0ac52c",
+            "offset": 0,
+            "page_limit": 3,
+            "page_result_bytes": 7495,
+            "remaining_positions": 5,
+            "requested_limit": 3,
+            "snapshot_truncated": false,
+            "snapshot_verified_at": "2026-12-10T23:40:21.920311+00:00",
+            "state": "ready"
+          },
+          "rejected_leads": [],
+          "results": [
+            {
+              "currency": "exact",
+              "evidence": {
+                "byte_span": [
+                  2505,
+                  2837
+                ],
+                "extent": "source_span",
+                "span_sha256": "8181d9dcbbde05cc36a8a67f28f820225fe0dfbdf24843dd5238d7121f515a8b",
+                "text": "\n## 2. Architectural decision to investigate first\n\nTreat temporal computation as an optional **read-time capability over existing descriptions and source history**, not a new universal storage type, event capture service, ingestion stage, permanent historical graph, compulsory time index or new touch.\n\nUse the current contracts:\n"
+              },
+              "excerpt_matches": [
+                "comput",
+                "temporal"
+              ],
+              "expanded_terms": [],
+              "id": "ukc:v1:5a7a11235860729d67e9d8eee1c9da8c37a3e868179738f1be0c4c39175cf377",
+              "kind": "source",
+              "matched_methods": [
+                "ranked"
+              ],
+              "matched_terms": [
+                "comput",
+                "temporal"
+              ],
+              "method": "ranked",
+              "positions": [
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:152268d9b442312ee1149d058423c441f9aa1ed72c0dc6a7bb8189eb1367f754",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:c418c442ecdf9208a25a4be10006f1587d1d1f4ca10660b6c852c0e9dd3ec6bf",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2509,
+                    2555
+                  ],
+                  "id": "ukc:v1:450762830fb729f0c40f1fdf6a43958a08871c3ddc1832a332a2c290eda14d11",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2599
+                  ],
+                  "id": "ukc:v1:98c2fcf2d62f0091b045df21085bd33bcbf8bbec51d316624637fae5d48abd7a",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:40d8ebf389dc93c0ba2e8a688026efb7b8361fcce7c4ced56e74d7f220e51466",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:ab56c2a134f7845577959e7eac88e13cdbe864b8ab0652750a4ca55ca663ae73",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:522328ba3a2c6c01077bcdd6a126b270fd7b3488d437b13c0f8e577b5a6ae5c4",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:8074ce75af8f403acd1c5955814a9b84389227b646c243e5ef9c0375a3ca1b71",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                }
+              ],
+              "score": 4.003015447691096,
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/19b6144ec244dde2aeb19cdc8ec30d346ebc720f531412b3107f98a9392414cf/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "mode": "reference",
+                "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/7267ab442c5e0186c0f56e7542cdaaa35480bc0c/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:029dbc402459d28718c7c3eb295762d1074b2958ddb38fafbff5d256f082d1ed"
+              },
+              "title_matches": [
+                "temporal"
+              ]
+            },
+            {
+              "currency": "exact",
+              "evidence": {
+                "byte_span": [
+                  2505,
+                  2837
+                ],
+                "extent": "source_span",
+                "span_sha256": "8181d9dcbbde05cc36a8a67f28f820225fe0dfbdf24843dd5238d7121f515a8b",
+                "text": "\n## 2. Architectural decision to investigate first\n\nTreat temporal computation as an optional **read-time capability over existing descriptions and source history**, not a new universal storage type, event capture service, ingestion stage, permanent historical graph, compulsory time index or new touch.\n\nUse the current contracts:\n"
+              },
+              "excerpt_matches": [
+                "comput",
+                "temporal"
+              ],
+              "expanded_terms": [],
+              "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+              "kind": "source",
+              "matched_methods": [
+                "ranked"
+              ],
+              "matched_terms": [
+                "comput",
+                "temporal"
+              ],
+              "method": "ranked",
+              "positions": [
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:6a4d3f773efef001bdd96438d2c5ac4164d022bd70f029c4c1427927800fd999",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:e8b7ff499f4756edca322315e2605db7c2874f236cbfd8bd4cedae3a45352f63",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2509,
+                    2555
+                  ],
+                  "id": "ukc:v1:54c07fbbe854f99de103ce7eba667558e98a9e94e623a59ee7d3601861d9b6ff",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2599
+                  ],
+                  "id": "ukc:v1:4be9a0c299c98bbc94ec479d80f69a6b686a73e12e92f164eb68e7f77b607fee",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:3ac92fd7b7f68ba1efb1b6a16875bcbd8cda3dd068e5bf7b1dcdf7edf803ce1f",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:f6b94a7db4b970f52c3e039037d6551c1bdb62347005be402f0b6a91fcd5b499",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:0aabbc73fda6a5bf606c1b2817bd978d8fdd4d1f9def8414f08246ae494177f8",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:2c8855c20b71d2c8eb386ed2e615fe706d90f8e7b83af53136bf2464a6e009b8",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                }
+              ],
+              "score": 4.003015447691096,
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "mode": "reference",
+                "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+              },
+              "title_matches": [
+                "temporal"
+              ]
+            },
+            {
+              "currency": "exact",
+              "evidence": {
+                "byte_span": [
+                  541,
+                  846
+                ],
+                "extent": "source_span",
+                "span_sha256": "eda4f5162ad4d64fa447b31be662ab7dfd83cbfe371eb1904d8df6fe40c22cc0",
+                "text": "    \"source_sha256\": \"a572a454d56ea697d013bddd8d4acefebe70aa7e37a9e8a2f2828c4ca535635b\"\n  },\n  \"use\": \"Keep member identity distinct from duplicate-text grouping; record selected evidence and reuse identities across retrieval and temporal computation. Provisional rendered line IDs are not native KPs.\"\n}\n"
+              },
+              "excerpt_matches": [
+                "comput",
+                "temporal"
+              ],
+              "expanded_terms": [],
+              "id": "ukc:v1:0f27b7d33baafcad5af4e9ffed776e00057f2cdfe74a3bfa4866b11dcab20e98",
+              "kind": "source",
+              "matched_methods": [
+                "ranked"
+              ],
+              "matched_terms": [
+                "comput",
+                "temporal"
+              ],
+              "method": "ranked",
+              "positions": [
+                {
+                  "byte_span": [
+                    0,
+                    846
+                  ],
+                  "id": "ukc:v1:1cf335dc868c31a5d0c794ee53558cacd2d229a5c8391e502db8cf6b8a96f4ba",
+                  "kind": "document",
+                  "relation": "contains_evidence"
+                },
+                {
+                  "byte_span": [
+                    0,
+                    845
+                  ],
+                  "id": "ukc:v1:f59dc215bf375f71861e858dca1c5625038b44e239b47185ded3fa7a9654be68",
+                  "kind": "object",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    439,
+                    632
+                  ],
+                  "id": "ukc:v1:3dd8eb3ed583a114d1c19f51dcfb39f1c70b5f2fc4a7fce9d0e1f49a409d4b76",
+                  "kind": "pair",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    452,
+                    632
+                  ],
+                  "id": "ukc:v1:9c55369befd7edbc33eb235bb29386ff6f19103e8a8c571ac00926f0d3c61d1f",
+                  "kind": "object",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    545,
+                    546
+                  ],
+                  "id": "ukc:v1:dc08f6904a31fdff4cdb16f40a7e23de51b22dd0686a068eefcfbd24d31faba2",
+                  "kind": "\"",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    545,
+                    560
+                  ],
+                  "id": "ukc:v1:4a0ddd1f1537ee2f2477b62cba3d1d262a89c3529e6d5c09290ba6f6bbb42194",
+                  "kind": "string",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    545,
+                    628
+                  ],
+                  "id": "ukc:v1:80b1df17c8fc96d6c71391065a57ce8936d1d372f33d2ef17e7352fe90f4759e",
+                  "kind": "pair",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    546,
+                    559
+                  ],
+                  "id": "ukc:v1:dd959df174dac70859d93a64694176532d70de5235a1abc2b066dbdd903f3764",
+                  "kind": "string_content",
+                  "relation": "overlaps_evidence"
+                }
+              ],
+              "score": 2.9713423923626197,
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/5f38a7299e69c5d12fdf6639138734d6160244668c87777dd6e4a13512e2b8ff/paper1_evidence.json",
+                "mode": "reference",
+                "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/paper1_evidence.json",
+                "version": "sha256:6612d0589cf228fd499877889481dd6fdf35f0e3252c6dee0f54045e8fb0247e"
+              },
+              "title_matches": []
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "verified_passage",
+            "event_id": "6dd00019ae2d531145941949669b04a5",
+            "observed_at": "2026-12-10T23:40:21Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "timings": {
+            "evidence_seconds": 0.000112,
+            "position_map_seconds": 0.00834,
+            "projection_seconds": 0.009446,
+            "rank_seconds": 0.001789,
+            "source_query_seconds": 0.008633,
+            "source_read_seconds": 0.24397,
+            "total_seconds": 0.276336
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 9039
+    },
+    {
+      "args": {
+        "method": "hybrid",
+        "options": {
+          "limit": 5,
+          "methods": [
+            "ranked",
+            "ngram_vector",
+            "structural"
+          ]
+        },
+        "query": "temporal computation",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "expect": "partial",
+      "ms": 193.8,
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "ngram_vector": 15,
+              "ranked": 5,
+              "structural": 0
+            },
+            "profile_coverage": {
+              "ngram_vector": {
+                "assessed_no_vector": 5261,
+                "available": 278,
+                "deferred": 0,
+                "legacy_available": 165,
+                "limitations": [
+                  "17683 active scoped positions stale_profiles for ngram_vector",
+                  "17683 active scoped positions bound to a previous profile input for ngram_vector; 165 have usable previous-version vectors, ranked separately until backfill re-derives them as ladybug-profile-input-v2-without-source-key"
+                ],
+                "pending": 0,
+                "profile_input": "ladybug-profile-input-v2-without-source-key",
+                "stale_input_version": 17683,
+                "stale_profiles": 17683,
+                "unavailable": 0
+              }
+            },
+            "ranked_coverage": {
+              "batch_size": 20,
+              "complete": true,
+              "limitations": [],
+              "matching_positions": 8,
+              "matching_sources": 8,
+              "remote_attempted": 14,
+              "results_truncated": true,
+              "returned_results": 5,
+              "sources_considered": 14,
+              "sources_searched": 14
+            },
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:a71f09c57e920264c4bb989e199e98cbd75c42f8ddd1befad4b535ed6d51c871"
+                ],
+                "methods": [
+                  "ngram_vector"
+                ],
+                "source": {
+                  "authority": "jitk-a2a",
+                  "key": "remote/755f8da622d4634e3505cb831e4938f40c9380aa17aa649b729b2c38417205f2/run_replay.py",
+                  "version": "sha256:9349a162cb2879f4aa34fcee63a7e3a33ad1f4f57fab76e74dd4bd0f9bd813c4"
+                }
+              },
+              {
+                "ids": [
+                  "ukc:v1:5a7a11235860729d67e9d8eee1c9da8c37a3e868179738f1be0c4c39175cf377",
+                  "ukc:v1:a8363ca5ee64228c64d1179068b0bf33cf1b7c36c12a811cf10f3e84d9380356"
+                ],
+                "methods": [
+                  "ngram_vector",
+                  "ranked"
+                ],
+                "source": {
+                  "authority": "jitk-a2a",
+                  "key": "remote/19b6144ec244dde2aeb19cdc8ec30d346ebc720f531412b3107f98a9392414cf/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                  "version": "sha256:029dbc402459d28718c7c3eb295762d1074b2958ddb38fafbff5d256f082d1ed"
+                }
+              },
+              {
+                "ids": [
+                  "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+                  "ukc:v1:df60833bfcda6b7a16160211a0b33bd241c4e67723f98243177f448b03415508"
+                ],
+                "methods": [
+                  "ngram_vector",
+                  "ranked"
+                ],
+                "source": {
+                  "authority": "jitk-a2a",
+                  "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                  "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+                }
+              }
+            ],
+            "vector_diagnostics": {
+              "ngram_vector": {
+                "candidate_bound_reached": true,
+                "invalid_excluded": 0,
+                "metric": "cosine",
+                "migration_rank_fusion": true
+              }
+            }
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; ranked hits verified against originals",
+            "complete": false,
+            "limitations": [
+              "17683 active scoped positions bound to a previous profile input for ngram_vector; 165 have usable previous-version vectors, ranked separately until backfill re-derives them as ladybug-profile-input-v2-without-source-key",
+              "17683 active scoped positions stale_profiles for ngram_vector",
+              "ngram_vector candidate result bound reached",
+              "ngram_vector native candidate verification bound reached"
+            ]
+          },
+          "database": "jitk-a2a.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor",
+            "has_more": true,
+            "limit": 5,
+            "matching": 20,
+            "matching_basis": "fused candidates within the stated candidate bounds",
+            "next_cursor": null,
+            "remaining": 15,
+            "returned": 5
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:a71f09c57e920264c4bb989e199e98cbd75c42f8ddd1befad4b535ed6d51c871",
+              "kind": "keyword_argument",
+              "location": {
+                "span": [
+                  2491,
+                  2501
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ngram_vector"
+              ],
+              "method": "hybrid",
+              "score": 1.0,
+              "signals": {
+                "ngram_vector": {
+                  "fusion_contribution": 1.0,
+                  "migration_rank_score": 1.0,
+                  "native_normalized_score": 0.38216644525527954,
+                  "native_raw_score": 0.38216644525527954,
+                  "profile_input": "ladybug-profile-input-v1-with-source-key",
+                  "score": 1.0,
+                  "vector_metric": "cosine"
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/755f8da622d4634e3505cb831e4938f40c9380aa17aa649b729b2c38417205f2/run_replay.py",
+                "version": "sha256:9349a162cb2879f4aa34fcee63a7e3a33ad1f4f57fab76e74dd4bd0f9bd813c4"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "exact",
+              "evidence": {
+                "byte_span": [
+                  2505,
+                  2837
+                ],
+                "extent": "source_span",
+                "span_sha256": "8181d9dcbbde05cc36a8a67f28f820225fe0dfbdf24843dd5238d7121f515a8b",
+                "text": "\n## 2. Architectural decision to investigate first\n\nTreat temporal computation as an optional **read-time capability over existing descriptions and source history**, not a new universal storage type, event capture service, ingestion stage, permanent historical graph, compulsory time index or new touch.\n\nUse the current contracts:\n"
+              },
+              "id": "ukc:v1:5a7a11235860729d67e9d8eee1c9da8c37a3e868179738f1be0c4c39175cf377",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  27834
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ranked"
+              ],
+              "matched_terms": [
+                "comput",
+                "temporal"
+              ],
+              "method": "hybrid",
+              "positions": [
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:152268d9b442312ee1149d058423c441f9aa1ed72c0dc6a7bb8189eb1367f754",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:c418c442ecdf9208a25a4be10006f1587d1d1f4ca10660b6c852c0e9dd3ec6bf",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2509,
+                    2555
+                  ],
+                  "id": "ukc:v1:450762830fb729f0c40f1fdf6a43958a08871c3ddc1832a332a2c290eda14d11",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2599
+                  ],
+                  "id": "ukc:v1:98c2fcf2d62f0091b045df21085bd33bcbf8bbec51d316624637fae5d48abd7a",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:40d8ebf389dc93c0ba2e8a688026efb7b8361fcce7c4ced56e74d7f220e51466",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:ab56c2a134f7845577959e7eac88e13cdbe864b8ab0652750a4ca55ca663ae73",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:522328ba3a2c6c01077bcdd6a126b270fd7b3488d437b13c0f8e577b5a6ae5c4",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:8074ce75af8f403acd1c5955814a9b84389227b646c243e5ef9c0375a3ca1b71",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                }
+              ],
+              "score": 0.75,
+              "signals": {
+                "ranked": {
+                  "fusion_contribution": 0.75,
+                  "score": 4.003015447691096
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/19b6144ec244dde2aeb19cdc8ec30d346ebc720f531412b3107f98a9392414cf/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:029dbc402459d28718c7c3eb295762d1074b2958ddb38fafbff5d256f082d1ed"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "exact",
+              "evidence": {
+                "byte_span": [
+                  2505,
+                  2837
+                ],
+                "extent": "source_span",
+                "span_sha256": "8181d9dcbbde05cc36a8a67f28f820225fe0dfbdf24843dd5238d7121f515a8b",
+                "text": "\n## 2. Architectural decision to investigate first\n\nTreat temporal computation as an optional **read-time capability over existing descriptions and source history**, not a new universal storage type, event capture service, ingestion stage, permanent historical graph, compulsory time index or new touch.\n\nUse the current contracts:\n"
+              },
+              "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  16200
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ranked"
+              ],
+              "matched_terms": [
+                "comput",
+                "temporal"
+              ],
+              "method": "hybrid",
+              "positions": [
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:6a4d3f773efef001bdd96438d2c5ac4164d022bd70f029c4c1427927800fd999",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2506,
+                    2556
+                  ],
+                  "id": "ukc:v1:e8b7ff499f4756edca322315e2605db7c2874f236cbfd8bd4cedae3a45352f63",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2509,
+                    2555
+                  ],
+                  "id": "ukc:v1:54c07fbbe854f99de103ce7eba667558e98a9e94e623a59ee7d3601861d9b6ff",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2599
+                  ],
+                  "id": "ukc:v1:4be9a0c299c98bbc94ec479d80f69a6b686a73e12e92f164eb68e7f77b607fee",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:3ac92fd7b7f68ba1efb1b6a16875bcbd8cda3dd068e5bf7b1dcdf7edf803ce1f",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2557,
+                    2809
+                  ],
+                  "id": "ukc:v1:f6b94a7db4b970f52c3e039037d6551c1bdb62347005be402f0b6a91fcd5b499",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:0aabbc73fda6a5bf606c1b2817bd978d8fdd4d1f9def8414f08246ae494177f8",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    2599,
+                    2669
+                  ],
+                  "id": "ukc:v1:2c8855c20b71d2c8eb386ed2e615fe706d90f8e7b83af53136bf2464a6e009b8",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                }
+              ],
+              "score": 0.75,
+              "signals": {
+                "ranked": {
+                  "fusion_contribution": 0.75,
+                  "score": 4.003015447691096
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:a8363ca5ee64228c64d1179068b0bf33cf1b7c36c12a811cf10f3e84d9380356",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  5921,
+                  5934
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ngram_vector"
+              ],
+              "method": "hybrid",
+              "score": 0.41666666666666663,
+              "signals": {
+                "ngram_vector": {
+                  "fusion_contribution": 0.41666666666666663,
+                  "migration_rank_score": 0.75,
+                  "native_normalized_score": 0.6456497311592102,
+                  "native_raw_score": 0.6456497311592102,
+                  "profile_input": "ladybug-profile-input-v2-without-source-key",
+                  "score": 0.75,
+                  "vector_metric": "cosine"
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/19b6144ec244dde2aeb19cdc8ec30d346ebc720f531412b3107f98a9392414cf/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:029dbc402459d28718c7c3eb295762d1074b2958ddb38fafbff5d256f082d1ed"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:df60833bfcda6b7a16160211a0b33bd241c4e67723f98243177f448b03415508",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  5921,
+                  5934
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ngram_vector"
+              ],
+              "method": "hybrid",
+              "score": 0.41666666666666663,
+              "signals": {
+                "ngram_vector": {
+                  "fusion_contribution": 0.41666666666666663,
+                  "migration_rank_score": 0.75,
+                  "native_normalized_score": 0.6456497311592102,
+                  "native_raw_score": 0.6456497311592102,
+                  "profile_input": "ladybug-profile-input-v2-without-source-key",
+                  "score": 0.75,
+                  "vector_metric": "cosine"
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "verified_passage",
+            "event_id": "1e9adc5db0a71e89a6eafd22c93481a1",
+            "observed_at": "2026-12-10T23:40:22Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "ranked hits carry verified original evidence (currency exact); other hits are candidate leads; resolve an ID to verify its original",
+            "mode": "mixed",
+            "originals_read": true
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "partial",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 11174
+    },
+    {
+      "args": {
+        "method": "ranked",
+        "options": {
+          "verification": "candidate"
+        },
+        "query": "temporal computation",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "expect": "failed:invalid_input",
+      "ms": 0.4,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_input",
+            "message": "candidate verification excludes ranked, which reads originals"
+          }
+        ],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 348
+    },
+    {
+      "args": {
+        "method": "ranked",
+        "options": {
+          "cursor": "b636b5502d51df0f478ef7814d0ac52c",
+          "limit": 3
+        },
+        "query": "temporal computation",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.results.0.id != ${1:data.results.0.id}",
+          "got": "ukc:v1:64197a32ca480bda188a5bdf49c525e7cc9ef904ba7004535cc973bdf4a532e6",
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 1.8,
+      "note": "4: cursor continuation gives the next page",
+      "result": {
+        "data": {
+          "coverage": {
+            "batch_size": 20,
+            "complete": true,
+            "limitations": [],
+            "matching_positions": 8,
+            "matching_sources": 8,
+            "rejected_positions": 0,
+            "remote_attempted": 14,
+            "results_truncated": true,
+            "returned_results": 3,
+            "sources_considered": 14,
+            "sources_searched": 14
+          },
+          "database": "jitk-a2a.lbdb",
+          "graph": null,
+          "pagination": {
+            "available_positions": 8,
+            "currency_basis": "original verified at snapshot creation; continuation checks admitted source versions and identities, not renewed provider access",
+            "cursor_ttl_seconds": 900,
+            "has_more": true,
+            "matching_positions": 8,
+            "next_cursor": "7d6104c962107c6307e28f57e51c59ce",
+            "offset": 3,
+            "page_limit": 3,
+            "page_result_bytes": 7472,
+            "remaining_positions": 2,
+            "requested_limit": 3,
+            "snapshot_truncated": false,
+            "snapshot_verified_at": "2026-12-10T23:40:21.920311+00:00",
+            "state": "ready"
+          },
+          "rejected_leads": [],
+          "results": [
+            {
+              "currency": "exact",
+              "evidence": {
+                "byte_span": [
+                  297,
+                  667
+                ],
+                "extent": "source_span",
+                "span_sha256": "54ac7a0a1d3a4b7a655c9cfd3ba672c8acba35920d53a6ea8e9462f036db4a28",
+                "text": "SHA-256 48627bd0bc2d3998919c3fbbff270815fcde86dd18795773fc078a08775b4cd0)\nand JITK Purpose chat's four retrieval interventions. It uses plain Python 3\nwith no model or storage dependency. All computation occurs at read/use time,\nnot emission or Touch 1. The inputs are selected original evidence positions\nand typed temporal observations. They are not a new KP schema.\n\n"
+              },
+              "excerpt_matches": [
+                "comput",
+                "temporal"
+              ],
+              "expanded_terms": [],
+              "id": "ukc:v1:64197a32ca480bda188a5bdf49c525e7cc9ef904ba7004535cc973bdf4a532e6",
+              "kind": "source",
+              "matched_methods": [
+                "ranked"
+              ],
+              "matched_terms": [
+                "comput",
+                "temporal"
+              ],
+              "method": "ranked",
+              "positions": [
+                {
+                  "byte_span": [
+                    219,
+                    666
+                  ],
+                  "id": "ukc:v1:4bbcc1204d9145676b381fdf2b39a488eeb0ffc4a68e3fa061218aff5ea2a4c2",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    219,
+                    666
+                  ],
+                  "id": "ukc:v1:ec2154ff437ed83fb9ee700ac4ab082387379c376026f641b66609ffdd1a5534",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    297,
+                    370
+                  ],
+                  "id": "ukc:v1:fce4154d321d5715ded2a416aeddbaf67a8b1af4ac7ddc1396dd5e17c2e2688f",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    370,
+                    371
+                  ],
+                  "id": "ukc:v1:ca5231d57863665c6f5955586cd8e91af4ebe7d1270669feaae0677d60c9cc09",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    371,
+                    447
+                  ],
+                  "id": "ukc:v1:5315811fb51e8b5f156e02216cdbcaba1ca57e2a87fdc24b7987c2d58a29fa81",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    447,
+                    448
+                  ],
+                  "id": "ukc:v1:2c6c2de9db3dfafd82ebac5eed9cd18cc6969ded2fa2e9cdbb8f9d0976622422",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    448,
+                    525
+                  ],
+                  "id": "ukc:v1:202c859cce6a9326d9ea844da90b1a184de32021bb7be9dad566af0ab956a538",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    525,
+                    526
+                  ],
+                  "id": "ukc:v1:1bd0f2af5cc2df6352074ea9ddfc01aaa3ec34e25a6999115c6230b8f002de3b",
+                  "kind": "markdown_event",
+                  "relation": "overlaps_evidence"
+                }
+              ],
+              "score": 0.9659545982395846,
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/769c19aaac4bc2a53ca74a612f4c8d9e950834119b052088d8696417139e46cb/README.md",
+                "mode": "reference",
+                "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/README.md",
+                "version": "sha256:f106798bdc5bf3554a79232b4f537f7f1580fdd9fdef3be41de656240bf50bb5"
+              },
+              "title_matches": []
+            },
+            {
+              "currency": "exact",
+              "evidence": {
+                "byte_span": [
+                  5241,
+                  5891
+                ],
+                "extent": "source_span",
+                "span_sha256": "8b7d15e0aae439bd39665d69c2c74da761f486f32f605f1874aca39f04febbb0",
+                "text": "\nif __name__==\"__main__\":\n    root=pathlib.Path(__file__).parent\n    snaps=[json.loads((root/f\"{i}.json\").read_text()) for i in [\"R0\",\"R1\",\"R2\",\"L0\",\"L1\",\"L2\",\"MR2\"]]\n    cs=json.loads((root/\"compares.json\").read_text())\n    watches=[(\"ROADMAP.md\",\"Temporal position, not temporal priority\"),(\"ROADMAP.md\",\"admission + two later semantic passes\"),(\"core/lifecycle.md\",\"| Intelligence enrichment | 2, 3 |\"),(\"core/lifecycle.md\",\"| Opportunistic intelligence enrichment | 2, 3 (one phase) |\"),(\"core/lifecycle.md\",\"after 3 freeze payload and grow outward\"),(\"core/lifecycle.md\",\"| Writer | 0 |\"),(\"core/lifecycle.md\",\"| Deterministic enricher | 1 |\")]\n"
+              },
+              "excerpt_matches": [
+                "temporal"
+              ],
+              "expanded_terms": [],
+              "id": "ukc:v1:cf348f9a0da8a5b87e37dcc56193525fc7ebaf1c5ad5e72fe11500553a83b156",
+              "kind": "source",
+              "matched_methods": [
+                "ranked"
+              ],
+              "matched_terms": [
+                "temporal"
+              ],
+              "method": "ranked",
+              "positions": [
+                {
+                  "byte_span": [
+                    0,
+                    9917
+                  ],
+                  "id": "ukc:v1:e6b4e18b5940a082323f84905254c472af7c83d24f5b5edf7b695638c072d309",
+                  "kind": "module",
+                  "relation": "contains_evidence"
+                },
+                {
+                  "byte_span": [
+                    5242,
+                    5244
+                  ],
+                  "id": "ukc:v1:f601ec5a267cde5d4c75af239cf0a9de6d0299d2728703194eeb3f45471a10ea",
+                  "kind": "if",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    5242,
+                    9915
+                  ],
+                  "id": "ukc:v1:5737bc66497c75a35ec12577fb7997c25035341cda20c59e05d029c0c4b82eba",
+                  "kind": "if_statement",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    5245,
+                    5253
+                  ],
+                  "id": "ukc:v1:a24a64f0a3fc5a38615aecfc5b0e14806b38c912890045dc11e62218f527f246",
+                  "kind": "identifier",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    5245,
+                    5265
+                  ],
+                  "id": "ukc:v1:da01302c9c9258e990437ecec2010b551638d6f7bf00f46e2631578d0e409596",
+                  "kind": "comparison_operator",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    5253,
+                    5255
+                  ],
+                  "id": "ukc:v1:efca4f9d86fb913b2f7773223cda481d829881404e9cab78860aaefad4df1c3c",
+                  "kind": "==",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    5255,
+                    5256
+                  ],
+                  "id": "ukc:v1:c11a9a2bb84f2549cdb68dfca1cbabf558969068024d7926f0fe60945eaa5d1f",
+                  "kind": "string_start",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    5255,
+                    5265
+                  ],
+                  "id": "ukc:v1:0351e8e9837b456768651a952c6c94c8d5c8352159baa28d5f5940208dc02df9",
+                  "kind": "string",
+                  "relation": "overlaps_evidence"
+                }
+              ],
+              "score": 0.5995654930076277,
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/364643a4590fbfc6c67350335644b8f526ef066e1a6894afbf52ddea155ec128/temporal.py",
+                "mode": "reference",
+                "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/temporal.py",
+                "version": "sha256:48627bd0bc2d3998919c3fbbff270815fcde86dd18795773fc078a08775b4cd0"
+              },
+              "title_matches": [
+                "temporal"
+              ]
+            },
+            {
+              "currency": "exact",
+              "evidence": {
+                "byte_span": [
+                  0,
+                  84
+                ],
+                "extent": "source_span",
+                "span_sha256": "f18fb47eccc7e1c93db81f7a2d8a67d1c72b11fd1bd3ef3a3748276e964d2ded",
+                "text": "{\n  \"hashes_verified\": 7,\n  \"deltas\": [\n    {\n      \"from\": \"R0\",\n      \"to\": \"R1\",\n"
+              },
+              "excerpt_matches": [],
+              "expanded_terms": [],
+              "id": "ukc:v1:c07e0678170fd6c59aaca1ce804936ffc1dadf82baa03e9540913015cfe952e8",
+              "kind": "source",
+              "matched_methods": [
+                "ranked"
+              ],
+              "matched_terms": [
+                "temporal"
+              ],
+              "method": "ranked",
+              "positions": [
+                {
+                  "byte_span": [
+                    0,
+                    1933
+                  ],
+                  "id": "ukc:v1:4057f48c3e33c5e342ba6fea545f4cb16379871c4fc930d3bd2276a31673acd3",
+                  "kind": "object",
+                  "relation": "contains_evidence"
+                },
+                {
+                  "byte_span": [
+                    0,
+                    1934
+                  ],
+                  "id": "ukc:v1:dc9ad024e71b1423cb365b3dfefc4d10dd734060649593f19fb94307a4734306",
+                  "kind": "document",
+                  "relation": "contains_evidence"
+                },
+                {
+                  "byte_span": [
+                    0,
+                    1
+                  ],
+                  "id": "ukc:v1:bb875c43ebc22d9037da96a0a66eeba2d2e541ea458ec12dd438805d8b27d360",
+                  "kind": "{",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    4,
+                    5
+                  ],
+                  "id": "ukc:v1:2159667e86f273f5d50408c88c992d4ff98408c435b5e04e5f25be6bd7f722cc",
+                  "kind": "\"",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    4,
+                    21
+                  ],
+                  "id": "ukc:v1:e7c178c7269555277c9608ae4a1857da9c6850db73c6aa2d5e76b28ec2a8a7b8",
+                  "kind": "string",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    4,
+                    24
+                  ],
+                  "id": "ukc:v1:7d5c440560ff0f7f5bd2e8cd7f0e53e73d62591cd1f63f9ac44fbc9fbee636ae",
+                  "kind": "pair",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    5,
+                    20
+                  ],
+                  "id": "ukc:v1:f16c2d0bd9346de5c5c0f7c9b96e9c9c474895b4d34fa47c5b034232f97b3189",
+                  "kind": "string_content",
+                  "relation": "overlaps_evidence"
+                },
+                {
+                  "byte_span": [
+                    20,
+                    21
+                  ],
+                  "id": "ukc:v1:803a0ad81b75c9e24d89f8d1f37762420f534388443aab68112d4e58ef92d853",
+                  "kind": "\"",
+                  "relation": "overlaps_evidence"
+                }
+              ],
+              "score": 0.42598802820445447,
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/9c6f4c20539358ce67b3d900466b3d3e9b9ed41a452aebe87dc4f0ae2a6fb7b8/temporal_results.json",
+                "mode": "reference",
+                "url": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/temporal_results.json",
+                "version": "sha256:ee723f8960cea966e0b6632e32975b2318d82ec2554061c1169279c896236377"
+              },
+              "title_matches": [
+                "temporal"
+              ]
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "verified_passage",
+            "event_id": "d99d2c89b27a16de2d8b9d3c05ae19d7",
+            "observed_at": "2026-12-10T23:40:22Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "timings": {
+            "continuation_seconds": 0.001057,
+            "snapshot_search": {
+              "evidence_seconds": 0.000112,
+              "position_map_seconds": 0.00834,
+              "projection_seconds": 0.009446,
+              "rank_seconds": 0.001789,
+              "source_query_seconds": 0.008633,
+              "source_read_seconds": 0.24397,
+              "total_seconds": 0.276336
+            }
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 9068
+    },
+    {
+      "args": {
+        "method": "ranked",
+        "options": {
+          "cursor": "b636b5502d51df0f478ef7814d0ac52c",
+          "limit": 3
+        },
+        "query": "different query",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "expect": "failed:retrieval_cursor_scope_mismatch",
+      "ms": 0.8,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "retrieval_cursor_scope_mismatch",
+            "message": "Poll the identical search, scope and options."
+          }
+        ],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 350
+    },
+    {
+      "args": {
+        "method": "ranked",
+        "options": {
+          "cursor": "stale-or-unknown-cursor",
+          "limit": 3
+        },
+        "query": "temporal computation",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "expect": "failed:retrieval_cursor_expired",
+      "ms": 0.3,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "retrieval_cursor_expired",
+            "message": "Ranked page cursor expired or unknown; start a new search"
+          }
+        ],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 355
+    },
+    {
+      "args": {
+        "apply": true,
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "expect": "failed:unauthorized",
+      "ms": 0.3,
+      "note": "7: apply without the operator's grant is refused (mcp-operations.md:49)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "unauthorized",
+            "message": "maintain apply:true requires operator authorization (owner started with JITK_MCP_WORKSPACE=1); audit with apply:false is available"
+          }
+        ],
+        "operation": "maintain",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "maintain_ladybug",
+      "wire_bytes": 418
+    }
+  ],
+  "client": {
+    "elicitation_capability": true,
+    "owner": "stdio",
+    "protocol_version": "2025-11-25"
+  },
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-ranked/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}
