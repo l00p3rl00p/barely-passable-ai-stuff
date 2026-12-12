@@ -31,19 +31,21 @@ Phase 1 and Phase 2 are binary: **YES** or **NO**. A component has reached Phase
 | Interchange | NO | NO |
 | Operational interface / MCP | NO | NO |
 
-**Phase 1: 0/8 achieved. Phase 2: 0/7 applicable achieved.** Current acceptance disposition, not a claim that every component is broken. The [implementation manifest][manifest] does not establish complete conformance. Establish Phase 1 across all applicable components before advancing further into Phase 2. Do not undo working specialized mechanisms to satisfy that sequencing.
+**Recorded review baseline: Phase 1: 0/8 achieved. Phase 2: 0/7 applicable achieved.** This is the disposition of the review at the evidence revision below, not a current live assessment or a claim that every component is broken. Use subsequent verified acceptance results where available. Phase 1 acceptance across all applicable components remains the prerequisite for advancing further into Phase 2; reuse valid evidence and resolve outstanding checks only. Do not undo working specialized mechanisms to satisfy that sequencing.
 
 ### Phase 2 specialization execution review
 
-This is a review view of the existing SDF obligations for each applicable component, not a separate acceptance framework. Use the [mandatory checklist register](../../conformance/README.md#mandatory-checklist-register) and its [test authoring guidance](../../conformance/README.md#creating-checklists-and-executable-tests). Rust conversion is part of the authorized Phase 1 implementation direction; it does not establish Phase 2 maturity by itself.
+**Purpose:** improve the existing conforming Ladybug implementation through native capabilities. The [existing SDF checks](../../conformance/README.md#mandatory-checklist-register) remain the acceptance authority. This is an execution checklist for specialization, not a repeat of Phase 1.
 
-- [ ] Establish Phase 1 conformance across applicable components before advancing further into specialization. Preserve existing successful specializations.
-- [ ] Identify and exercise relevant native capabilities and actual limitations against the implementation; use existing SDF-NATIVE-01 evidence and tests.
-- [ ] Demonstrate target-specific specialization using real native operations. Verify the intended benefit and absence of unnecessary portability or translation overhead; do not require specialization of the universal scanner or unrelated components.
-- [ ] Execute the specialized behavior through the intended consumer interface. Verify applicable canonical identity, source evidence, lifecycle, authorization and public operation semantics using the existing checks.
-- [ ] Establish a representative comparison baseline and measure actual behavior, capability and resource expenditure before and after the specialization, including relevant verification costs. Record benefits, regressions, limitations and trade-offs; obtain the human's decision for any actual SDF exception, without reporting an exception as conformance.
-- [ ] Independently execute applicable existing SDF conformance and regression checks. Record exact revisions, commands, observed results and unresolved failures; correct and retest affected behavior without unnecessarily repeating valid work.
-- [ ] Record Phase 2 maturity as YES or NO for each applicable component with supporting execution evidence and Phase 1 status. The universal scanner is N/A for Phase 2. Do not infer maturity from code presence, a language conversion or a successful isolated fixture.
+- [ ] **Read the accepted Phase 1 results.** Reuse valid evidence for the current implementation. Identify only missing, invalidated or failed checks. Do not rerun Phase 1. If acceptance is incomplete, complete the outstanding checks or corrections before advancing specialization.
+- [ ] **Measure.** Record the existing behavior, elapsed time, resource use and applicable token expenditure. Begin measuring the entire specialization and verification effort; reuse comparable baseline measurements where available.
+- [ ] **Find the opportunity.** Inspect each applicable component's actual code and native capabilities. Identify generic processing, repeated calls or work that a native operation can improve. Retain working specializations. If no worthwhile change is found, record that result and move on.
+- [ ] **Implement the improvement.** Use the relevant native Ladybug operation or Cypher capability in the existing execution path. Reuse existing code and remove only the superseded work. Do not rewrite unrelated components or add portability layers.
+- [ ] **Run the changed operation.** Through the intended consumer, compare the actual result and measured cost with the baseline. Verify the existing SDF requirements affected by the change, including relevant dependent operations. Reuse valid results for unaffected checks.
+- [ ] **Correct discovered nonconformance.** Identify the exact SDF clause, affected component and observed failure; mark its acceptance NO. Correct the implementation and rerun only failed, missing or invalidated checks and affected regressions. Retain valid work. Resume specialization when the existing Phase 1 acceptance gate is satisfied. If correction needs an unauthorized design change or a genuine SDF exception, obtain the human's decision; do not claim conformance for an exception.
+- [ ] **Accept the component.** Independently verify the changed behavior, applicable regression results and actual benefit. Record Phase 2 YES or NO with evidence, unresolved issues and measured costs for each applicable component. Universal scanner: N/A. Rust conversion or code presence alone is not Phase 2 evidence.
+
+Do not repeat a successful check merely because another phase has begun. Existing required independent verification remains applicable; use targeted tests wherever prior evidence remains valid.
 
 ## 3. Required behavior and known violations
 
