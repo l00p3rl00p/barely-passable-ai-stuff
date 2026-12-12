@@ -299,12 +299,71 @@ def background_publication_gate(state):
         k.close()
 
 
+def hybrid_continuation(state):
+    root=state/'pages'; root.mkdir()
+    for n in range(12):
+        (root/f'page-{n:02d}.md').write_text(f'# Page {n}\n\nTurbine evidence number {n}.\n')
+    k=Kit(state/'pages.lbdb',root,'pages',True)
+    try:
+        assert k.scan()['status']=='complete'
+        seam=Seam(k); scope={'project':'pages'}
+        # Real native candidates; instrument invocation counts, not retrieval.
+        import retrieval
+        from ranked_pages import RankedPages
+        discovery=[]; resolved=[]
+        original_search=k.search; original_resolve=k.resolve
+        def counted_search(*args,**kwargs):
+            discovery.append(args[1]); return original_search(*args,**kwargs)
+        def counted_resolve(id):
+            resolved.append(id); return original_resolve(id)
+        k.search=counted_search; k.resolve=counted_resolve
+        args={'scope':scope,'query':'page-','method':'hybrid',
+              'options':{'methods':['structural'],'candidate_limit':100,'limit':3}}
+        first=seam.invoke('search',args)
+        assert first['outcome'] in ('completed','partial'),first
+        data=first['data']; assert data['pagination']['has_more'],data
+        assert len(data['results'])==3 and len(resolved)==3,resolved
+        assert discovery==['location'],discovery
+        assert 'ranked' not in data['context']['method_hits']
+        seen=[r['id'] for r in data['results']]
+        total=data['pagination']['available_positions']
+        cursor=data['pagination']['next_cursor']
+        wrong=seam.invoke('search',{**args,'query':'other','options':{**args['options'],'cursor':cursor}})
+        assert wrong['errors'][0]['code']=='retrieval_cursor_scope_mismatch',wrong
+        wrong=seam.invoke('search',{**args,'method':'ranked','options':{**args['options'],'cursor':cursor}})
+        assert wrong['errors'][0]['code']=='retrieval_cursor_scope_mismatch',wrong
+        while cursor:
+            nxt=seam.invoke('search',{**args,'options':{**args['options'],'limit':5,'cursor':cursor}})
+            assert nxt['outcome'] in ('completed','partial'),nxt
+            d=nxt['data']; assert d['pagination']['offset']==len(seen),d
+            assert set(seen).isdisjoint(r['id'] for r in d['results']),d
+            seen.extend(r['id'] for r in d['results'])
+            assert set(i for g in d['context']['source_groups'] for i in g['ids'])=={r['id'] for r in d['results']},d
+            cursor=d['pagination']['next_cursor']
+        assert len(seen)==total==len(resolved) and len(discovery)==1,(seen,resolved,discovery)
+        # Candidate-only continuation must never acquire originals.
+        resolved.clear()
+        cand={**args,'options':{**args['options'],'verification':'candidate'}}
+        a=seam.invoke('search',cand); assert a['data']['pagination']['has_more'],a
+        c=a['data']['pagination']['next_cursor']
+        b=seam.invoke('search',{**cand,'options':{**cand['options'],'cursor':c}})
+        assert b['data']['results'] and not resolved,b
+        assert all(r['currency']=='unverified' for r in b['data']['results']),b
+        # Invalidated admission snapshot cannot silently restart or serve old candidates.
+        (root/'page-00.md').write_text('# Changed\n\nChanged source.\n')
+        assert k.scan()['status']=='complete'
+        changed=seam.invoke('search',{**cand,'options':{**cand['options'],'cursor':c}})
+        assert changed['errors'][0]['code']=='retrieval_snapshot_changed',changed
+    finally:
+        k.close()
+
+
 def background_routing():
     bg=Seam.background_search
     assert bg({'method':'ranked'})
-    assert not bg({'method':'hybrid'})  # ordinary native discovery does not scan original roots
+    assert bg({'method':'hybrid'})  # use existing bounded job/poll path, without compulsory ranked
     assert bg({'method':'hybrid','options':{'methods':['ranked','exact']}})
-    assert not bg({'method':'hybrid','options':{'methods':['exact','ngram_vector']}})
+    assert bg({'method':'hybrid','options':{'methods':['exact','ngram_vector']}})
     assert not bg({'method':'hybrid','options':{'verification':'candidate'}})
     assert not bg({'method':'exact'})
 
@@ -328,6 +387,7 @@ def main():
         os.environ['JITK_HOME']=str(state); os.environ['HOME']=str(state)
         try:
             background_routing(); failure_tagging()
+            hybrid_continuation(state)
             candidate_verification(state)
             background_publication_gate(state)
             blocked_source(state)
