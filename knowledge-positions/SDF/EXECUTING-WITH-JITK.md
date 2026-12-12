@@ -161,6 +161,6 @@ The [lifecycle](../core/lifecycle.md), [public operations](../contracts/public-o
 
 - [ ] **P3-12 Verify independently:** Have the complete actual outcome verified by someone other than the implementer. *(Verify: the reviewer's observed results, including failures, corrections and affected retests.)*
 - [ ] **P3-13 Derive the measures:** Derive lead, active and wait time, cost per accepted unit, rework and human interventions from the emitted events. *(Verify: values reproduce from the log alone.)*
-- [ ] **P3-14 Show improvement:** Compare with the prior comparable run of the same work type. *(Verify: derived measures for both runs and the inherited knowledge that made the difference, or unverified when no comparable baseline exists.)*
+- [ ] **P3-14 Show improvement:** Compare with the prior comparable run of the same work type. *(Verify: derived measures for both runs and the inherited knowledge used, or unverified when no comparable baseline exists. Do not claim the knowledge caused the difference without further evidence.)*
 
 No claim of a globally optimal plan, a required improvement percentage, universal orchestration method or certified runtime follows from this checklist. A direct approach or unchanged plan can be the correct result.

@@ -113,7 +113,7 @@ Use the implementation's existing capability matrix and evidence reports; no sec
 
 Mandatory for every SDF implementation from Phase 1, so that every later phase has a comparable baseline. Work produces information: these facts are emitted by the execution itself, through the implementation's existing operational log. No second store, report or reporting step is required. Measurement and analysis happen afterward, from the emitted events.
 
-**Event:** one bounded unit of execution. At minimum: each tool call, each knowledge retrieval, each test run, and each session start and resume.
+**Event:** one bounded unit of execution. At minimum: each tool call, each knowledge retrieval, each test run, each session start and resume, and each work-item acceptance or rejection.
 
 **Minimum fields per event:**
 
@@ -121,23 +121,24 @@ Mandatory for every SDF implementation from Phase 1, so that every later phase h
 |---|---|
 | Start time | UTC timestamp when the event began |
 | End time | UTC timestamp when it ended |
-| Event kind | Tool call, retrieval, test, session start or resume |
+| Event kind | Tool call, retrieval, test, session start, resume, or work-item decision |
 | Work item | Identifier of the unit of work the event serves |
 | Work type | Label naming the kind of work, so comparable work can be compared |
-| Outcome | Accepted, rejected, rework, failed or unknown |
+| Outcome | Accepted, rejected, rework, failed or unknown. An event's outcome is not the work item's outcome; only a work-item decision event sets that |
 | Cost | Tokens and calls where applicable; unknown if unavailable, never zero |
 | Human intervention | Whether a human had to act for the event to complete |
 | Retrieved knowledge | For retrievals, the returned knowledge identities |
 
-**Derived, not emitted:** lead time, active time, wait time (gaps between events, including time the human was away), flow efficiency, throughput, first-pass yield, rework rate, cost per accepted unit, work in progress and intervention rate.
+**Derived, not emitted:** lead time, active time (the union of event intervals, so overlapping events count once), wait time (gaps between events, including time the human was away), flow efficiency, throughput, first-pass yield, rework rate, cost per accepted unit, work in progress and intervention rate.
 
 - [ ] MEASURE-01 Execute a real unit of work through the intended consumer. *(Verify: every tool call, retrieval and test in the run has an emitted event with all minimum fields, in the existing operational log.)*
 - [ ] MEASURE-02 Interrupt and resume the work. *(Verify: the resume emits its own event, and wait time is derivable from the gap.)*
 - [ ] MEASURE-03 Make a cost unavailable. *(Verify: the event shows cost as unknown, not zero.)*
-- [ ] MEASURE-04 Derive lead time, active time, wait time and cost per accepted unit from the emitted events alone. *(Verify: values reproduced from the log without the implementer's account.)*
-- [ ] MEASURE-05 Inspect the write paths. *(Verify: no separate timing file or auxiliary store, per OR-09.)*
+- [ ] MEASURE-04 Run two overlapping events. *(Verify: derived active time counts the overlap once and cost is not double counted.)*
+- [ ] MEASURE-05 Derive lead time, active time, wait time and cost per accepted unit from the emitted events alone. *(Verify: values reproduced from the log without the implementer's account.)*
+- [ ] MEASURE-06 Inspect the write paths. *(Verify: no separate timing file or auxiliary store, per OR-09.)*
 
-Comparison across phases or PIs uses events with the same work type. An improvement claim needs a comparable earlier baseline; without one, record the claim as unverified.
+Comparison across phases or PIs uses events with the same work type. An improvement claim needs a comparable earlier baseline; without one, record the claim as unverified. A measured difference shows a performance difference; it does not by itself establish that retrieved knowledge caused it.
 
 ### Whole-framework acceptance checklist
 

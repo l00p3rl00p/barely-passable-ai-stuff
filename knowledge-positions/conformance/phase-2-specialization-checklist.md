@@ -28,7 +28,7 @@ title: "Phase 2 — Native specialization checklist"
 
 ### Baseline
 
-- [ ] **P2-05 Capture baseline behavior:** Run the operations in scope through the intended consumer interface and record observed results. *(Verify: commands or call receipts and observed outputs.)*
+- [ ] **P2-05 Capture baseline behavior:** Reuse valid prior results for the operations in scope where they apply to the exact components and configuration; otherwise run them through the intended consumer interface. *(Verify: the reused evidence, or commands or call receipts and observed outputs.)*
 - [ ] **P2-06 Capture baseline cost:** Record resource use for the same operations, reusing comparable prior measurements where they apply to the exact components and configuration. *(Verify: emitted events from the Phase 1 or prior comparable run, same work type.)*
 
 ### Opportunity (SDF-NATIVE-01)
@@ -61,4 +61,4 @@ title: "Phase 2 — Native specialization checklist"
 - [ ] **P2-20 Verify independently:** Have the changed behavior, applicable regression results and benefit verified by someone other than the implementer. *(Verify: independent review record with observed outputs.)*
 - [ ] **P2-21 Record the component verdict:** Record each applicable component's Phase 2 outcome using the README's verdicts, with evidence and measured costs. *(Verify: per-component outcome. Code presence or a language conversion alone is not a pass.)*
 - [ ] **P2-22 Derive total effort:** Derive implementation and verification expenditure from handoff through acceptance from the emitted events. *(Verify: totals reproduce from the log, with unknowns marked.)*
-- [ ] **P2-23 Show improvement:** Compare this run with the prior comparable run. *(Verify: derived measures for both runs and the inherited knowledge that made the difference, or unverified when no comparable baseline exists.)*
+- [ ] **P2-23 Show improvement:** Compare this run with the prior comparable run. *(Verify: derived measures for both runs and the inherited knowledge used, or unverified when no comparable baseline exists. Do not claim the knowledge caused the difference without further evidence.)*
