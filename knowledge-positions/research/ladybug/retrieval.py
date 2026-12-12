@@ -12,7 +12,7 @@ import remote_sources as remote_url
 
 # Web originals read at once by ranked search.
 REMOTE_READERS=8
-METHODS=('exact','structural','vector','ngram_vector','semantic_vector','fuzzy','token_overlap','ranked','resonance','graph','hybrid','lexical')
+METHODS=('exact','structural','vector','ngram_vector','semantic_vector','fuzzy','token_overlap','ranked','resonance','graph','hybrid','lexical','semble')
 ALGORITHMS=('bfs','dfs','shortest_path','reachable','topological_sort','union_find','cycle','connected_components','bipartite','flood_fill','minimum_spanning_forest','ancestors','descendants','neighborhood')
 VECTOR_METHODS=('vector','ngram_vector','semantic_vector')
 VECTOR_METRICS=('cosine','distance','dot_product','inner_product')
@@ -22,7 +22,7 @@ VECTOR_METRIC_GUIDANCE={
     'dot_product':'Native dot product, higher is closer; positive-only scores for unit vectors.',
     'inner_product':'Native inner product, higher is closer; positive-only scores for unit vectors.'}
 DEFAULT_HYBRID_METHODS=('structural','ngram_vector','semantic_vector','resonance')
-BASE=('exact','structural','vector','ngram_vector','semantic_vector','fuzzy','token_overlap','ranked','resonance','lexical')
+BASE=('exact','structural','vector','ngram_vector','semantic_vector','fuzzy','token_overlap','ranked','resonance','lexical','semble')
 def terms(s): return set(re.findall(r'\w+',str(s).casefold()))
 def similarity(query, candidate, method):
     q=terms(query); c=terms(candidate)
@@ -358,7 +358,7 @@ def search(k,query,method,options,*,collect=False):
     candidate=options.get('verification','original')=='candidate'
     # Fuse recorded candidates first; only the selected results need original
     # resolution. Explicit ranked remains an independent original-content search.
-    deferred_verification=method in ('hybrid','graph')
+    deferred_verification=method in ('hybrid','graph','semble')
     if candidate:
         if 'ranked' in methods:
             if method=='ranked': raise ValueError('candidate verification excludes ranked, which reads originals')
@@ -398,6 +398,13 @@ def search(k,query,method,options,*,collect=False):
     def base(m):
         nonlocal ranked_coverage
         check_native_text_coverage(m)
+        if m=='semble':
+            from semble_retrieval import discover
+            cap=min(200,options.get('candidate_limit',max(limit*3,10)))
+            hits,coverage=discover(k,query,options,cap)
+            profile_coverages[m]=coverage
+            limitations.extend(coverage.get('limitations',[]))
+            return hits
         if m=='resonance':
             requested=options.get('candidate_limit',limit)
             if requested>100: limitations.append('resonance candidate retrieval limited to 100 observations')
