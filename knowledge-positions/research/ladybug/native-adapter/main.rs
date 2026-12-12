@@ -84,9 +84,85 @@ fn source_access(url: &str, cap: usize) -> Result<()> {
     Ok(())
 }
 
+// Invoke the actual Tree-sitter query engine on the universal extractor's
+// native tree. No replacement grammar, parser or persistent representation.
+fn tree_query(path: &Path, bytes: &[u8], pattern: &str, limit: usize) -> Result<serde_json::Value> {
+    use tree_sitter::{Query, QueryCursor, StreamingIterator, Node};
+    fn preorder(mut node: Node<'_>) -> usize {
+        let mut index = 0;
+        while let Some(parent) = node.parent() {
+            index += 1;
+            let mut sibling = node.prev_sibling();
+            while let Some(n) = sibling {
+                index += n.descendant_count();
+                sibling = n.prev_sibling();
+            }
+            node = parent;
+        }
+        index
+    }
+    let mut result = None;
+    let completion = jitk_extractor::extract(path, bytes, |out| {
+        if let jitk_extractor::NativeOutput::TreeSitter(tree) = out {
+            let query = match Query::new(&tree.language(), pattern) {
+                Ok(q) => q,
+                Err(e) => { result = Some(json!({"status":"invalid_query","detail":e.to_string()})); return Ok(()); }
+            };
+            // The Rust binding evaluates native text predicates. Host-defined
+            // predicates need a host implementation; never silently ignore them.
+            if (0..query.pattern_count()).any(|i| !query.general_predicates(i).is_empty()
+                || !query.property_predicates(i).is_empty() || !query.property_settings(i).is_empty()) {
+                result = Some(json!({"status":"unsupported_predicate"})); return Ok(());
+            }
+            let mut cursor = QueryCursor::new();
+            cursor.set_match_limit(8192);
+            let mut rows = Vec::new();
+            let mut count = 0usize;
+            let mut truncated = false;
+            {
+                let mut matches = cursor.matches(&query, tree.root_node(), bytes);
+                while let Some(m) = matches.next() {
+                    if rows.len() >= limit || count + m.captures().len() > 200 {
+                        truncated = true; break;
+                    }
+                    count += m.captures().len();
+                    let captures: Vec<_> = m.captures().iter().map(|c| json!({
+                        "capture":query.capture_names()[c.index as usize],
+                        "kind":c.node.kind(),"node_index":preorder(c.node),
+                        "byte_span":[c.node.start_byte(),c.node.end_byte()]
+                    })).collect();
+                    rows.push(json!({"pattern_index":m.pattern_index,"captures":captures}));
+                }
+            }
+            result = Some(json!({"status":"ok","matches":rows,"has_syntax_errors":tree.root_node().has_error(),
+                "truncated":truncated,"match_limit_exceeded":cursor.did_exceed_match_limit()}));
+        }
+        Ok(())
+    })?;
+    anyhow::ensure!(completion == jitk_extractor::Completion::Complete, "partial extraction");
+    Ok(result.unwrap_or_else(|| json!({"status":"unsupported_source"})))
+}
+
 fn main() -> Result<()> {
     let mut args=std::env::args_os().skip(1);
     let path=args.next().context("source path required")?;
+    if path=="--tree-query" {
+        let source=args.next().context("source key required")?;
+        let mut stdin=io::BufReader::new(io::stdin().lock());
+        let mut header=String::new();
+        stdin.by_ref().take(65537).read_line(&mut header)?;
+        anyhow::ensure!(header.len()<=65536 && header.ends_with('\n'),"invalid query header");
+        let request: serde_json::Value=serde_json::from_str(&header)?;
+        let pattern=request["query"].as_str().context("query required")?;
+        let limit=request["limit"].as_u64().context("limit required")? as usize;
+        anyhow::ensure!((1..=200).contains(&limit) && pattern.len()<=16384 && !pattern.is_empty(),"invalid query bounds");
+        let mut bytes=Vec::new();
+        stdin.take(64*1024*1024+1).read_to_end(&mut bytes)?;
+        anyhow::ensure!(bytes.len()<=64*1024*1024,"source exceeds query byte bound");
+        let output=tree_query(Path::new(&source),&bytes,pattern,limit)?;
+        serde_json::to_writer(io::stdout().lock(),&output)?;
+        return Ok(());
+    }
     if path=="--source-access" {
         let url=args.next().and_then(|v|v.into_string().ok()).context("source locator required")?;
         let cap=args.next().and_then(|v|v.into_string().ok()).context("source byte limit required")?.parse::<usize>()?;

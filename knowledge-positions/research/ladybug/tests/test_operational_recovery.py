@@ -54,6 +54,13 @@ def routing(state):
             rows={r['name']:r for r in ws.inventory()}
             assert rows['busy']['available'] is False and rows['busy']['error']=='database_busy',rows['busy']
             assert rows['plain']['available'] and rows['plain']['project']=='plain'
+            scoped=Seam(k,workspace=ws,workspace_local=True).invoke('list_projects',{})
+            assert scoped['outcome']=='completed',scoped
+            assert {'anchor','plain'} <= {p['project'] for p in scoped['data']['projects']},scoped
+            assert 'busy' not in {p['project'] for p in scoped['data']['projects']},scoped
+            assert not scoped['data']['coverage']['complete'],scoped
+            bound=Seam(k).invoke('list_projects',{})
+            assert bound['data']['projects']==[{'project':'anchor'}],bound
             # The busy domain itself is never substituted.
             try: ws.idle_kit(busy,blocking=False).__enter__()
             except WorkspaceError as e: assert e.code=='database_busy'
@@ -222,6 +229,10 @@ def candidate_verification(state):
     k=Kit(state/'cand.lbdb',root,'cand',True)
     try:
         assert k.scan()['status']=='complete'
+        ids=k.q("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey='notes.md' RETURN n.id")
+        root_id=k.q("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey='notes.md' AND n.kind='source' RETURN n.id")[0][0]
+        assert k.count_matches('notes.md','exact')==len(ids)
+        assert k.search('notes.md','exact',limit=1)[0]['id']==root_id
         doc.unlink()  # The original is now unreadable.
         seam=Seam(k); scope={'project':'cand'}
         # Advertised to consuming agents through live capabilities.
@@ -232,6 +243,20 @@ def candidate_verification(state):
         out=seam.invoke('search',{'scope':scope,'query':'gearbox','method':'hybrid',
                                   'options':{'methods':['lexical','exact'],'verification':'candidate','limit':10}})
         assert out['outcome']=='completed',out
+        # A missing original does not prevent native recorded neighbor lookup.
+        neighbors=seam.invoke('neighbors',{'scope':scope,'id':root_id})
+        assert neighbors['outcome'] in ('completed','partial') and neighbors['data']['edges'],neighbors
+        assert k.count_matches('notes.md','exact')==len(ids)
+        # Ordinary count queries report the admitted inventory, not source
+        # currency. An unregistered/absent source is still visible in coverage.
+        original_reads=[]
+        read=k.source_bytes
+        def counted(key): original_reads.append(key); return read(key)
+        k.source_bytes=counted
+        count=seam.invoke('answer',{'scope':scope,'question':{'kind':'count','method':'exact','query':'notes.md'}})
+        assert not original_reads,original_reads
+        assert count['data']['coverage']['original_freshness']=='not_checked',count
+        assert count['data']['coverage']['absent_sources']==1,count
         data=out['data']
         assert data['verification']['mode']=='candidate' and data['verification']['originals_read'] is False,data['verification']
         results=data['results']; assert results,data
@@ -277,7 +302,7 @@ def background_publication_gate(state):
 def background_routing():
     bg=Seam.background_search
     assert bg({'method':'ranked'})
-    assert bg({'method':'hybrid'})  # default methods include ranked
+    assert not bg({'method':'hybrid'})  # ordinary native discovery does not scan original roots
     assert bg({'method':'hybrid','options':{'methods':['ranked','exact']}})
     assert not bg({'method':'hybrid','options':{'methods':['exact','ngram_vector']}})
     assert not bg({'method':'hybrid','options':{'verification':'candidate'}})

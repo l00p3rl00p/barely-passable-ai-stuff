@@ -116,8 +116,12 @@ async def main():
                         assert 'source' not in denied['data'] and 'bytes_base64' not in denied['data'],denied
                         assert 'fixture-password' not in json.dumps(denied),denied
                         got=await call('get',{'scope':scope,'id':kp})
-                        assert got['outcome']=='completed' and got['data']['source_status']=='source_inaccessible',got
-                        assert got['data']['access']['reason']=='source_reader_failed',got
+                        assert got['outcome']=='partial' and got['data']['source_status']=='unverified',got
+                        assert got['data']['record']['id']==kp and got['data']['record']['source']['version']==expected,got
+                        assert not got['data']['coverage']['complete'],got
+                        assert got['data']['record']['native']['value'] is None,got
+                        count=await call('answer',{'scope':scope,'question':{'kind':'count','method':'exact','query':kp}})
+                        assert count['data']['answer']['value']==1 and count['data']['coverage']['original_freshness']=='not_checked',count
                         answer=await call('answer',{'scope':scope,'question':{'kind':'resolve','id':kp}})
                         assert answer['outcome']=='failed' and answer['errors'][0]['code']=='source_inaccessible',answer
                         assert answer['data']['access']['reason']=='source_reader_failed',answer
