@@ -55,7 +55,7 @@ class RankedPages:
         # operation. The source/observation caches are cleared by Seam.invoke.
         rows=result.pop('results')
         rejected=result.pop('rejected_leads',[])
-        if method=='hybrid':
+        if method!='ranked':
             # Apply the existing snapshot bounds, not a new method limit.
             # Preserve the full enumerated count even if the transient store
             # cannot retain every row. No original resolution here.
