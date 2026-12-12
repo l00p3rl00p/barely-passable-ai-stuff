@@ -113,6 +113,8 @@ Use the implementation's existing capability matrix and evidence reports; no sec
 
 Mandatory for every SDF implementation from Phase 1, so that every later phase has a comparable baseline. Work produces information: these facts are emitted by the execution itself, through the implementation's existing operational log. No second store, report or reporting step is required. Measurement and analysis happen afterward, from the emitted events.
 
+**Format is fixed by the framework, not chosen by the worker.** Events are OpenTelemetry spans: one span per event, one trace per work item, session start and resume as span events, cost through the OpenTelemetry GenAI semantic conventions, and the remaining fields as span attributes under one JITK namespace. Any export of events satisfies the pinned OKF version, as every SDF export already must. The implementation emits through its existing instrumentation; the worker does not design, reformat or annotate events.
+
 **Event:** one bounded unit of execution. At minimum: each tool call, each knowledge retrieval, each test run, each session start and resume, and each work-item acceptance or rejection.
 
 **Minimum fields per event:**
@@ -131,7 +133,7 @@ Mandatory for every SDF implementation from Phase 1, so that every later phase h
 
 **Derived, not emitted:** lead time, active time (the union of event intervals, so overlapping events count once), wait time (gaps between events, including time the human was away), flow efficiency, throughput, first-pass yield, rework rate, cost per accepted unit, work in progress and intervention rate.
 
-- [ ] MEASURE-01 Execute a real unit of work through the intended consumer. *(Verify: every tool call, retrieval and test in the run has an emitted event with all minimum fields, in the existing operational log.)*
+- [ ] MEASURE-01 Execute a real unit of work through the intended consumer. *(Verify: every tool call, retrieval and test in the run has an emitted OpenTelemetry span with all minimum fields, in the existing operational log.)*
 - [ ] MEASURE-02 Interrupt and resume the work. *(Verify: the resume emits its own event, and wait time is derivable from the gap.)*
 - [ ] MEASURE-03 Make a cost unavailable. *(Verify: the event shows cost as unknown, not zero.)*
 - [ ] MEASURE-04 Run two overlapping events. *(Verify: derived active time counts the overlap once and cost is not double counted.)*
