@@ -6,4 +6,5 @@ jsonschema==4.26.0
 
 networkx==3.7
 
-model2vec==0.11.0
+model2vec[sparse]>=0.12.1
+semble
