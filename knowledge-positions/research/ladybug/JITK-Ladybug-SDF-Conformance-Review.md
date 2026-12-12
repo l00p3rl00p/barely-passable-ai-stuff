@@ -33,6 +33,18 @@ Phase 1 and Phase 2 are binary: **YES** or **NO**. A component has reached Phase
 
 **Phase 1: 0/8 achieved. Phase 2: 0/7 applicable achieved.** Current acceptance disposition, not a claim that every component is broken. The [implementation manifest][manifest] does not establish complete conformance. Establish Phase 1 across all applicable components before advancing further into Phase 2. Do not undo working specialized mechanisms to satisfy that sequencing.
 
+### Phase 2 specialization execution review
+
+This is a review view of the existing SDF obligations for each applicable component, not a separate acceptance framework. Use the [mandatory checklist register](../../conformance/README.md#mandatory-checklist-register) and its [test authoring guidance](../../conformance/README.md#creating-checklists-and-executable-tests). Rust conversion is part of the authorized Phase 1 implementation direction; it does not establish Phase 2 maturity by itself.
+
+- [ ] Establish Phase 1 conformance across applicable components before advancing further into specialization. Preserve existing successful specializations.
+- [ ] Identify and exercise relevant native capabilities and actual limitations against the implementation; use existing SDF-NATIVE-01 evidence and tests.
+- [ ] Demonstrate target-specific specialization using real native operations. Verify the intended benefit and absence of unnecessary portability or translation overhead; do not require specialization of the universal scanner or unrelated components.
+- [ ] Execute the specialized behavior through the intended consumer interface. Verify applicable canonical identity, source evidence, lifecycle, authorization and public operation semantics using the existing checks.
+- [ ] Establish a representative comparison baseline and measure actual behavior, capability and resource expenditure before and after the specialization, including relevant verification costs. Record benefits, regressions, limitations and trade-offs; obtain the human's decision for any actual SDF exception, without reporting an exception as conformance.
+- [ ] Independently execute applicable existing SDF conformance and regression checks. Record exact revisions, commands, observed results and unresolved failures; correct and retest affected behavior without unnecessarily repeating valid work.
+- [ ] Record Phase 2 maturity as YES or NO for each applicable component with supporting execution evidence and Phase 1 status. The universal scanner is N/A for Phase 2. Do not infer maturity from code presence, a language conversion or a successful isolated fixture.
+
 ## 3. Required behavior and known violations
 
 Evidence revision: `4c2ea1a533b6d30b2c583c20bceb13e08a73de39` (main, rc5 application). Links below identify the reviewed code and exact SDF clauses, not a runtime version pin. Live client evidence was observed on rc3 on December 8, 2026; rc5 deployment is not established.

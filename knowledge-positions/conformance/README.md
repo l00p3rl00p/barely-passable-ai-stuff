@@ -33,6 +33,25 @@ Every implementation accounts for every entry; conditional non-applicability req
 | [Comparative reporting](../SDF/COMPARATIVE-REPORTING.md) | Representative corpus comparison |
 | [Installation and update](install-update-checklist.md) | Every distributed kit |
 
+## Creating checklists and executable tests
+
+This guidance makes Rule 1 operational. It applies when creating, revising or converting a checklist into conformance tests; it does not add a new acceptance framework or change an existing requirement's meaning.
+
+1. **Derive the check.** Identify the governing requirement, clause or approved application objective and its applicability. Reuse an existing check or extend its coverage when sufficient. Do not introduce a design choice, implementation language, threshold or obligation that is not supported by the governing authority.
+2. **Make it executable.** State the action in implementation terms: starting conditions and real fixture or input, actual consumer entry point and operation, expected observable result, and what establishes pass or fail. Include relevant boundary, negative and regression cases. A check may map to existing executable tests, native commands or an independently executed journey; it need not create a new test program.
+3. **Define measurement before execution.** Establish the scope, relevant metrics, units, comparable baseline where a comparison is claimed, and evidence capture. Measure individual checks and the complete evaluated journey where meaningful, including test, review, retry and recovery overhead. Distinguish implementation expenditure from verification expenditure; report totals without double counting overlapping work. Record unavailable measurements as unknown, not zero. Do not invent numerical acceptance thresholds.
+4. **Execute and record.** Use the actual intended implementation and authorized environment; isolate destructive or disruptive tests. Record source, specification and implementation revisions, inputs, commands or actual call receipts, observed results, measurements and evidence location. Use deterministic assertions wherever sufficient; apply independent judgment to semantic and mission outcomes. Mocks and source inspection may support development but do not substitute for required real execution.
+5. **Decide and retain.** Record pass, fail, blocked, unsupported, unverified or justified non-applicability under the existing acceptance rules. Required unresolved checks are no-go; independent verification and affected-path retesting remain applicable. Preserve useful tests and evidence, including failures; avoid repeating unaffected work without justification. Report limitations and any authorized exceptions explicitly.
+
+A checklist item should be sufficiently clear that an independent implementer can derive a real test without inventing requirements. Maintain the connection from requirement to check to test to evidence using existing documentation, tests and receipts; no new registry, schema, service or reporting system is required. Keep the mandatory register current when mandatory checks are introduced. Application-specific guidance can use the same test-authoring method without becoming a mandatory SDF conformance gate.
+
+### Scoped implementation review views
+
+These references are not new mandatory SDF requirements or substitutes for the register above.
+
+- [Applying intelligence and orchestration — application verification](../SDF/EXECUTING-WITH-JITK.md#application-verification-checklist): for consumers implementing the chapter's proposed method.
+- [Ladybug Phase 2 specialization — execution review](../research/ladybug/JITK-Ladybug-SDF-Conformance-Review.md#phase-2-specialization-execution-review): a concise view of the existing applicable conformance obligations, not an additional certification framework.
+
 ## Independent MCP red-team users
 
 [Reusable MCP test personas](mcp-test-personas.md) define independent human/agent behavior and evaluation oracles. Execute Ladybug regression from the implementation directory: `JITK_TEST_EXECUTABLE=/absolute/path/to/jitk-ladybug python tests/test_mcp_personas.py`. Run against a disposable corpus, never stable data.

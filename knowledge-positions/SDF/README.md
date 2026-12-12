@@ -10,6 +10,12 @@ title: "Knowledge Positions — Software Development Framework (SDF)"
 
 All normative SDF requirements and every applicable checklist MUST be executed and accounted for. The [mandatory checklist register](../conformance/README.md#mandatory-checklist-register) is the single starting point for acceptance. A conditional check requires documented evidence of non-applicability; failure, blocked or unverified required checks are no-go. Do not certify by selective testing or by reading only one document. New requirements must have acceptance checks; if a relevant checklist is missing, add it before claiming completion.
 
+### Creating checklists and conformance tests
+
+A checklist is the executable verification expression of its governing requirements, not a second specification or an architectural design. Derive each applicable check from the authoritative requirement and intended behavior. Write checks that can be executed against the actual implementation, with observable expected results and evidence sufficient for an independent acceptance decision. Define the measurement boundary before execution; measure the checks and the complete journey, including the cost of verification itself, where relevant to the requirement. Reuse existing checks and tests before introducing new ones. Add or change a check when a requirement, uncovered behavior or demonstrated regression warrants it, not merely because a new implementation or research idea exists.
+
+Use the [checklist and test authoring guidance](../conformance/README.md#creating-checklists-and-executable-tests). Mandatory checks belong in the existing register; non-normative application reviews are explicitly scoped and do not create universal implementation obligations.
+
 ## Rule 2 — Native Capability Preservation
 
 An implementation MUST NOT impose arbitrary restrictions on the capabilities of its underlying native components. Discover what the native component can do; expose and use that capability where relevant. Retain justified security, integrity and resource safeguards; document and verify any additional restriction. This is a whole-framework obligation, not a parser-specific rule. See the [normative rule](../docs/authority-and-evidence.md#10-native-capability-preservation-sdf-native-01) and [mandatory conformance check SDF-NATIVE-01](../conformance/requirements.md#native-capability-preservation-sdf-native-01).
