@@ -93,52 +93,58 @@ class RankedPages:
             self.expire()
             s=self.snapshots.get(key)
             if s is None: raise ValueError('retrieval_cursor_expired')
-            if s['binding']!=binding(k) or s['fingerprint']!=fingerprint(query,options,method):
-                raise ValueError('retrieval_cursor_scope_mismatch')
-            if not first and registry(k,s['prefix'])!=s['registry']:
-                del self.snapshots[key]
-                raise ValueError('retrieval_snapshot_changed')
-            requested=options.get('limit',DEFAULT_ROWS); limit=min(requested,PAGE_ROWS)
-            selected=s['rows'][offset:offset+limit]
-            if not first:
-                # All hybrid candidates are bound to their admitted identity,
-                # including unverified leads. Ranked preserves its prior rule.
-                check=[r for r in selected if method=='hybrid' or r['currency']=='exact']
-                verified=admitted_positions(k,list(dict.fromkeys(r['id'] for r in check)))
-                for r in check:
-                    current=verified.get(r['id'])
-                    if current is None or current[2:]!=[r['kind'],r['source']['key'],r['source']['version']]:
-                        del self.snapshots[key]
-                        raise ValueError('retrieval_snapshot_changed')
-            # Keep the existing owner-local snapshot immutable. Only the
-            # requested page gets original resolution, never later pages.
-            page_data=(materialize_page(k,s['result'],selected,
-                        resolve=options.get('verification','original')!='candidate')
-                       if method=='hybrid' else None)
-            rows=[]; nbytes=0
-            for row in page_data['results'] if page_data is not None else selected:
-                count=size(row)
-                if count>PAGE_BYTES: raise ValueError('retrieval_page_item_too_large')
-                if nbytes+count>PAGE_BYTES: break
-                rows.append(row); nbytes+=count
-            end=offset+len(rows); more=end<len(s['rows']); cursor=None
+        # Native identity checks and original resolution must not hold the
+        # shared cursor-store lock across I/O or unrelated domain work.
+        if s['binding']!=binding(k) or s['fingerprint']!=fingerprint(query,options,method):
+            raise ValueError('retrieval_cursor_scope_mismatch')
+        def invalidate():
+            with self.lock:
+                if self.snapshots.get(key) is s: del self.snapshots[key]
+            raise ValueError('retrieval_snapshot_changed')
+        if not first and registry(k,s['prefix'])!=s['registry']:
+            invalidate()
+        requested=options.get('limit',DEFAULT_ROWS); limit=min(requested,PAGE_ROWS)
+        selected=s['rows'][offset:offset+limit]
+        composite=method!='ranked'
+        if not first:
+            check=[r for r in selected if composite or r['currency']=='exact']
+            verified=admitted_positions(k,list(dict.fromkeys(r['id'] for r in check)))
+            for r in check:
+                current=verified.get(r['id'])
+                if current is None or current[2:]!=[r['kind'],r['source']['key'],r['source']['version']]:
+                    invalidate()
+        candidate_only=options.get('verification')=='candidate'
+        page_data=(materialize_page(k,s['result'],selected,resolve=not candidate_only)
+                   if composite else None)
+        rows=[]; nbytes=0
+        for row in page_data['results'] if page_data is not None else selected:
+            count=size(row)
+            if count>PAGE_BYTES: raise ValueError('retrieval_page_item_too_large')
+            if nbytes+count>PAGE_BYTES: break
+            rows.append(row); nbytes+=count
+        end=offset+len(rows); more=end<len(s['rows']); cursor=None
+        with self.lock:
+            self.expire()
+            if self.snapshots.get(key) is not s: raise ValueError('retrieval_cursor_expired')
             if more:
                 cursor=next((token for token,index in s['cursors'].items() if index==end),None)
                 if cursor is None:
                     cursor=uuid4().hex; s['cursors'][cursor]=end
-            data=(materialize_page(k,page_data,rows,resolve=False) if method=='hybrid' else
-                  {**s['result'],'results':rows,'coverage':dict(s['result']['coverage']),
-                   'rejected_leads':[r for r in rows if r['currency']!='exact']})
-            total=data['coverage'].get('matching_positions',0)
-            data['coverage'].update(returned_results=len(rows),results_truncated=end<total,
-                                    rejected_positions=(sum(r['currency']!='exact' for r in rows) if method=='hybrid' else s['rejected_count']))
-            data['pagination']={'state':'ready','offset':offset,'requested_limit':requested,'page_limit':limit,
-                'matching_positions':total,'available_positions':len(s['rows']),'page_result_bytes':nbytes,
-                'remaining_positions':len(s['rows'])-end,'has_more':more,'next_cursor':cursor,
-                'snapshot_truncated':bool(s['result']['coverage'].get('results_truncated')) or len(s['rows'])<total,
-                'snapshot_verified_at':s['at'],'cursor_ttl_seconds':TTL_SECONDS,
-                'currency_basis':('recorded candidates; no original reads' if options.get('verification')=='candidate' else
-                    'hybrid: evidence verified for returned page; explicitly ranked evidence verified at snapshot creation' if method=='hybrid' else
-                    'original verified at snapshot creation; continuation checks admitted source versions and identities, not renewed provider access')}
-            if not first: data['timings']={'snapshot_search':s['result'].get('timings',{}),'continuation_seconds':round(monotonic()-t,6)}
-            return data
+        data=(materialize_page(k,page_data,rows,resolve=False) if composite else
+              {**s['result'],'results':rows,'coverage':dict(s['result']['coverage']),
+               'rejected_leads':[r for r in rows if r['currency']!='exact']})
+        total=data['coverage'].get('matching_positions',0)
+        data['coverage'].update(returned_results=len(rows),results_truncated=end<total,
+                                rejected_positions=(0 if candidate_only else sum(r['currency']!='exact' for r in rows)) if composite else s['rejected_count'])
+        data['pagination']={'state':'ready','offset':offset,'requested_limit':requested,'page_limit':limit,
+            'matching_positions':total,'available_positions':len(s['rows']),'page_result_bytes':nbytes,
+            'remaining_positions':len(s['rows'])-end,'has_more':more,'next_cursor':cursor,
+            'snapshot_truncated':bool(s['result']['coverage'].get('results_truncated')) or len(s['rows'])<total,
+            'cursor_ttl_seconds':TTL_SECONDS,
+            'currency_basis':('recorded candidates; no original reads' if candidate_only else
+                'selected evidence verified on each page; explicitly ranked evidence verified at snapshot creation' if composite else
+                'original verified at snapshot creation; continuation checks admitted source versions and identities, not renewed provider access')}
+        if composite: data['pagination']['snapshot_created_at']=s['at']
+        else: data['pagination']['snapshot_verified_at']=s['at']
+        if not first: data['timings']={'snapshot_search':s['result'].get('timings',{}),'continuation_seconds':round(monotonic()-t,6)}
+        return data
