@@ -109,10 +109,41 @@ Mandatory for every SDF implementation and each applicable native component boun
 
 Use the implementation's existing capability matrix and evidence reports; no second registry, runtime metadata field, operation, or architecture is required. Prior verified evidence may be reused only when it applies to the exact tested components/configuration and the new requirement. This gate does not retroactively certify previously released implementations.
 
+### Work Event Emission (SDF-MEASURE-01)
+
+Mandatory for every SDF implementation from Phase 1, so that every later phase has a comparable baseline. Work produces information: these facts are emitted by the execution itself, through the implementation's existing operational log. No second store, report or reporting step is required. Measurement and analysis happen afterward, from the emitted events.
+
+**Event:** one bounded unit of execution. At minimum: each tool call, each knowledge retrieval, each test run, and each session start and resume.
+
+**Minimum fields per event:**
+
+| Field | Meaning |
+|---|---|
+| Start time | UTC timestamp when the event began |
+| End time | UTC timestamp when it ended |
+| Event kind | Tool call, retrieval, test, session start or resume |
+| Work item | Identifier of the unit of work the event serves |
+| Work type | Label naming the kind of work, so comparable work can be compared |
+| Outcome | Accepted, rejected, rework, failed or unknown |
+| Cost | Tokens and calls where applicable; unknown if unavailable, never zero |
+| Human intervention | Whether a human had to act for the event to complete |
+| Retrieved knowledge | For retrievals, the returned knowledge identities |
+
+**Derived, not emitted:** lead time, active time, wait time (gaps between events, including time the human was away), flow efficiency, throughput, first-pass yield, rework rate, cost per accepted unit, work in progress and intervention rate.
+
+- [ ] MEASURE-01 Execute a real unit of work through the intended consumer. *(Verify: every tool call, retrieval and test in the run has an emitted event with all minimum fields, in the existing operational log.)*
+- [ ] MEASURE-02 Interrupt and resume the work. *(Verify: the resume emits its own event, and wait time is derivable from the gap.)*
+- [ ] MEASURE-03 Make a cost unavailable. *(Verify: the event shows cost as unknown, not zero.)*
+- [ ] MEASURE-04 Derive lead time, active time, wait time and cost per accepted unit from the emitted events alone. *(Verify: values reproduced from the log without the implementer's account.)*
+- [ ] MEASURE-05 Inspect the write paths. *(Verify: no separate timing file or auxiliary store, per OR-09.)*
+
+Comparison across phases or PIs uses events with the same work type. An improvement claim needs a comparable earlier baseline; without one, record the claim as unverified.
+
 ### Whole-framework acceptance checklist
 
 Use the normative contracts, not example fidelity or implementation labels, as the acceptance authority. Account for each applicable requirement ID and each of the following mission areas with actual execution evidence, including failures and justified non-applicability:
 
+- Work event emission from the start of Phase 1, so later phases have a comparable baseline (SDF-MEASURE-01).
 - Framework identity and exact SDF/record/profile revision; roles and actual conformance (SDF-ID-01).
 - Native Capability Preservation at every applicable implementation boundary, justified restrictions and actual execution evidence (SDF-NATIVE-01).
 - Native parser and emitter preservation, immediate touch-0 KP, same identity through usable methods, no compulsory LLM (UKC-01–06, 14, 19, 20).

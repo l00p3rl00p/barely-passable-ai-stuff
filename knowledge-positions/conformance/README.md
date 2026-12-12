@@ -23,6 +23,7 @@ Every implementation accounts for every entry; conditional non-applicability req
 | [UKC normative requirements](requirements.md) | All core, lifecycle, native boundaries, evolution, identity, MCP, answer, optional-profile and continuous-write checks |
 | [Whole framework acceptance](requirements.md#whole-framework-acceptance-checklist) | Every implementation |
 | [Native Capability Preservation (SDF-NATIVE-01)](requirements.md#native-capability-preservation-sdf-native-01) | Every implementation; all applicable native component boundaries |
+| [Work Event Emission (SDF-MEASURE-01)](requirements.md#work-event-emission-sdf-measure-01) | Every implementation, from Phase 1 |
 | [Scanner/emitter](scanner-emitter-checklist.md) | Native ingestion |
 | [Independent review](sdf-independent-review.md) | Independent evidence and discoverability |
 | [Single-source architecture](single-source-checklist.md) | Every native implementation |
@@ -49,7 +50,7 @@ A checklist item should be sufficiently clear that an independent implementer ca
 
 These references are not new mandatory SDF requirements or substitutes for the register above.
 
-- [Applying intelligence and orchestration — application verification](../SDF/EXECUTING-WITH-JITK.md#application-verification-checklist): for consumers implementing the chapter's proposed method.
+- [Applying intelligence and orchestration — application verification](../SDF/EXECUTING-WITH-JITK.md#application-verification-checklist-phase-3): for consumers implementing the chapter's proposed method.
 - [Phase 2 — Native specialization checklist](phase-2-specialization-checklist.md): general implementation checklist for any SDF target undertaking specialization, using the existing mandatory conformance obligations.
 
 ## Independent MCP red-team users
