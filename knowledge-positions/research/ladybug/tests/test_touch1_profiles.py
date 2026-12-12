@@ -54,6 +54,15 @@ def main():
             assert reply['outcome'] in ('completed','partial'),reply
             assert set(reply['data']['context']['method_hits'])==set(hits),reply
             assert reply['data']['context']['method_hits']['semantic_vector'] and reply['data']['context']['method_hits']['ngram_vector'],reply
+            # Default composite results must continue without rerunning any method.
+            seam=Seam(k)
+            req={'scope':{'project':'work'},'query':'z.md','method':'hybrid','options':{'source_prefix':'z.md','limit':1}}
+            first=seam.invoke('search',req)
+            assert first['data']['pagination']['has_more'],first
+            assert set(first['data']['context']['method_hits'])=={'structural','ngram_vector','semantic_vector','resonance'},first
+            second=seam.invoke('search',{**req,'options':{**req['options'],'cursor':first['data']['pagination']['next_cursor']}})
+            assert second['data']['pagination']['offset']==1,second
+            assert first['data']['results'][0]['id']!=second['data']['results'][0]['id'],second
             for method in ('vector','semantic_vector'):
                 explicit=k.search_context('financial budget',{'source_prefix':'z.md','methods':[method]})
                 assert set(explicit['context']['method_hits'])=={method},explicit
