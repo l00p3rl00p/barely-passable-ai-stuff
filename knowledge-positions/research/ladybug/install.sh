@@ -179,6 +179,20 @@ if [ -f "$kit/model_artifact.py" ]; then
   export JITK_LADYBUG_MODEL_PATH JITK_LADYBUG_MODEL_DIGEST
   echo "Static semantic model verified: $JITK_LADYBUG_MODEL_DIGEST"
 fi
+# Semble is an independent computational capability. Keep its newer
+# Model2Vec dependency separate from the installed semantic vector space.
+# Provision before stopping existing owners; optional failure never replaces
+# the original encoder or prevents the current MCP repair from installing.
+semble_install() {
+  if [ ! -x "$state/semble-engine/bin/python" ]; then
+    uv venv --python 3.12 "$state/semble-engine" || return
+  fi
+  uv pip install --upgrade --python "$state/semble-engine/bin/python" semble || return
+  "$state/semble-engine/bin/python" "$kit/semble_retrieval.py" provision "$state"
+}
+if ! semble_install; then
+  echo "Semble provisioning failed; existing retrieval methods remain available. Retry ordinary upgrade to enable Semble." >&2
+fi
 if "${service_python[@]}" available "$state" "$JITK_DB"; then
   "${service_python[@]}" stop-others "$state" "$JITK_DB" "$others"
 fi
