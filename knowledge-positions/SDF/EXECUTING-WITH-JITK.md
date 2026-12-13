@@ -16,6 +16,8 @@ Conventional critical-path scheduling remains available where useful. It compute
 
 ## Applying knowledge and intelligence to the work
 
+**Continue from the highest verified state of knowledge.** For an extension, correction or upgrade, recover the applicable existing implementation, established decisions and evidence of what already works before choosing the approach. Use that verified state as the baseline: identify the intended outcome and necessary delta; retain working architecture, interfaces, controls and valid completed work. Do not redesign a working architecture merely because the task or agent is new. Reconsider an established decision only when new evidence demonstrates a material limitation or the human explicitly authorizes reconsideration. If a redesign would exceed the requested component change, present the evidence, reuse and redesign options, and their consequences to the authorized decision owner before proceeding. Verify the changed behavior and affected existing behavior; do not repeat proof of unchanged mechanisms without a reason. Retrieval alone is not application: the inherited knowledge must affect the execution decision.
+
 **Insertion, not host loop.** Begin with a task, question, need or conversation. Organize the work or thoughts. JITK is available throughout, not a separate stage. Deliberately elicit the model's learned cross-domain knowledge:
 
 > Using your vast internal knowledge, what knowledge from other domains can you bring forward to help execute or improve this plan?
@@ -142,6 +144,7 @@ The [lifecycle](../core/lifecycle.md), [public operations](../contracts/public-o
 - [ ] **P3-01 Define the mission:** State the mission, acceptance criteria and work type before execution. *(Verify: the task's mission and criteria as written before the first work event.)*
 - [ ] **P3-02 Emit work events:** Confirm events are emitted per SDF-MEASURE-01 for every planning, retrieval, model and tool call, verification and retry. *(Verify: the operational log for the run.)*
 - [ ] **P3-03 Retrieve prior comparable work:** Retrieve knowledge from earlier work of the same work type, and resonance where advertised, before planning. *(Verify: retrieval events and returned knowledge identities.)*
+- [ ] **P3-03a Apply the verified baseline:** For changes to existing work, retain verified architecture, decisions, interfaces and controls; implement the necessary delta or obtain authorization for a justified redesign. *(Verify: prior implementation evidence, the actual change set, any authorized architectural decision, and affected acceptance checks.)*
 
 ### Execution
 
