@@ -116,7 +116,6 @@ import os
 @lru_cache(maxsize=1)
 def _model(path,digest):
     model=StaticSemantic(path,digest)
-    if model.library_version!='0.11.0': raise ValueError('unsupported Model2Vec version')
     probe=model.encode(['semantic model dimensional validation'])[0]
     if probe['dimensions']!=256 or probe['vector'] is None: raise ValueError('unsupported Model2Vec dimensions')
     return model

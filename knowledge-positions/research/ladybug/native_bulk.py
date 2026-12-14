@@ -4,11 +4,22 @@ No parsing, KP classification, receipts, verification queries, or retries.
 Caller supplies a completed bounded transport batch and owns transaction policy.
 """
 from time import monotonic
+from hashlib import sha256
 import pyarrow as pa
 from native_query import active_session
 from native_values import VALUE_TYPE, VALUE_DDL
 
 def execute(connection, query, parameters=None):
+    # Stable fingerprint of the failing internal statement, without source
+    # content, parameters or provider credentials in the error report.
+    try:
+        return _execute(connection, query, parameters)
+    except RuntimeError as error:
+        if 'Buffer manager exception' in str(error):
+            error.jitk_query_sha256=sha256(query.encode()).hexdigest()
+        raise
+
+def _execute(connection, query, parameters=None):
     session = active_session()
     if session is None:
         result = connection.execute(query, parameters)

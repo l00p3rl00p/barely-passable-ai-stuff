@@ -25,6 +25,22 @@ def main():
             assert k.q('MATCH (n:JItem) WHERE n.active=true RETURN sum(n.touch)')==[[0]]
             settle(k)
             assert {r['id'] for r in k.records()}==ids
+            # Simulate an admitted derived profile produced by the prior
+            # library version. The existing backfill must refresh the space
+            # without changing a KP or advancing its logical lifecycle.
+            from proximity_candidates import configured_model
+            model=configured_model()
+            assert model is not None
+            before={r['id']:r['evolution'] for r in k.records()}
+            previous='ladybug-model2vec-0.11.0-'+model.digest
+            assert model.space!=previous
+            with k.tx():
+                k.q('MATCH (n:JItem) WHERE n.active=true AND n.semanticSpace=$space SET n.semanticSpace=$previous',space=model.space,previous=previous)
+            assert k.q('MATCH (n:JItem) WHERE n.active=true AND n.semanticSpace=$space RETURN count(n)',space=previous)[0][0]>0
+            settle(k)
+            assert k.q('MATCH (n:JItem) WHERE n.active=true AND n.semanticSpace=$space RETURN count(n)',space=previous)==[[0]]
+            assert {r['id']:r['evolution'] for r in k.records()}==before
+
             b=root/'z.md'; b.write_text('# Budget\n\nFinancial forecasting and annual revenue.')
             a.write_text('Stale original')
             assert k.scan('z.md')['status']=='complete'
@@ -45,8 +61,24 @@ def main():
                     assert k.search('financial budget',method,source_prefix='z.md',vector_metric=metric),(method,metric)
             hybrid=k.search_context('financial budget',{'source_prefix':'z.md','limit':20})
             hits=hybrid['context']['method_hits']
-            assert set(hits)=={'ranked','structural','ngram_vector','semantic_vector','resonance'},hits
+            assert set(hits)=={'structural','ngram_vector','semantic_vector','resonance'},hits
             assert hits['ngram_vector'] and hits['semantic_vector'],hits
+            assert any(row.get('evidence',{}).get('text') for row in hybrid['results']),hybrid
+            from mcp_seam import Seam, TOOL_DESCRIPTIONS
+            assert 'method=hybrid' in TOOL_DESCRIPTIONS['search']
+            reply=Seam(k).invoke('search',{'scope':{'project':'work'},'query':'financial budget','method':'hybrid','options':{'source_prefix':'z.md','limit':20}})
+            assert reply['outcome'] in ('completed','partial'),reply
+            assert set(reply['data']['context']['method_hits'])==set(hits),reply
+            assert reply['data']['context']['method_hits']['semantic_vector'] and reply['data']['context']['method_hits']['ngram_vector'],reply
+            # Default composite results must continue without rerunning any method.
+            seam=Seam(k)
+            req={'scope':{'project':'work'},'query':'z.md','method':'hybrid','options':{'source_prefix':'z.md','limit':1}}
+            first=seam.invoke('search',req)
+            assert first['data']['pagination']['has_more'],first
+            assert set(first['data']['context']['method_hits'])=={'structural','ngram_vector','semantic_vector','resonance'},first
+            second=seam.invoke('search',{**req,'options':{**req['options'],'cursor':first['data']['pagination']['next_cursor']}})
+            assert second['data']['pagination']['offset']==1,second
+            assert first['data']['results'][0]['id']!=second['data']['results'][0]['id'],second
             for method in ('vector','semantic_vector'):
                 explicit=k.search_context('financial budget',{'source_prefix':'z.md','methods':[method]})
                 assert set(explicit['context']['method_hits'])=={method},explicit

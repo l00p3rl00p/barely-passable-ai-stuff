@@ -139,7 +139,8 @@ class Kit:
                 self.file_lock=os.open(self.dbpath,os.O_RDONLY|os.O_NOFOLLOW)
                 try: fcntl.flock(self.file_lock,fcntl.LOCK_EX | (0 if wait_lock else fcntl.LOCK_NB))
                 except BlockingIOError: raise ValueError('database_busy: native file already owned')
-            self.db=lb.Database(str(self.dbpath),buffer_pool_size=int(os.environ.get("JITK_LADYBUG_BUFFER_MB","1024"))*1024*1024,max_num_threads=2,checkpoint_threshold=128*1024*1024); self.c=lb.Connection(self.db)
+            self.buffer_pool_bytes=int(os.environ.get("JITK_LADYBUG_BUFFER_MB","1024"))*1024*1024
+            self.db=lb.Database(str(self.dbpath),buffer_pool_size=self.buffer_pool_bytes,max_num_threads=2,checkpoint_threshold=128*1024*1024); self.c=lb.Connection(self.db)
             if self.file_lock is None:
                 self.file_lock=os.open(self.dbpath,os.O_RDONLY|os.O_NOFOLLOW)
                 # Darwin Ladybug owns the native flock; a second open-file
@@ -452,6 +453,30 @@ class Kit:
         rows=self.q('MATCH (n:JItem {id:$id}) WHERE n.touch IS NOT NULL RETURN '+SELECT,id=id)
         if not rows: raise ValueError('unknown_id')
         r=self.unpack_row(rows[0],{}); self.path(r['source']['key']); return r
+    def recorded_get(self,id):
+        """Read admitted values, never acquire a reference-mode original."""
+        rows=self.q('MATCH (n:JItem {id:$id}) WHERE n.touch IS NOT NULL RETURN '+SELECT+',n.vec',id=id)
+        if not rows: raise ValueError('unknown_id')
+        row=rows[0][:-1]; v=dict(zip(NAMES,row))
+        if identity(self.authority,v['sourceKey'],v['version'],v['kind'],v['unitKey'])!=id:
+            raise ValueError('corrupt_record')
+        self.path(v['sourceKey'])
+        meta=self.remote_meta(v['sourceKey']) if v['sourceKey'].startswith('remote/') else None
+        if not meta or meta['mode']!='reference':
+            return self.unpack_row(row,{}),[]
+        native=self.q('MATCH (s:JNative {id:$ref}) RETURN s.payload',ref=v['nativeId'])
+        if not native: raise ValueError('incomplete_native_payload')
+        descriptor=decode(native[0][0])
+        if descriptor.get('storage')!='external-reference-v1': raise ValueError('corrupt_record')
+        # Native parser output and lexical body were deliberately referenced,
+        # not retained by this admission mode. Return actual recorded values
+        # and relationships, not a fabricated reconstructed native payload.
+        edges=[unpack_edge(e,dump,sha,self.edge_references) for e in self.q(
+            'MATCH (a:JItem {id:$id})-[e:JEdge]->(b:JItem) RETURN '+EDGE_SELECT,id=id)]
+        record=unpack(row,self.authority,{'parser':descriptor['parser'],'value':None},edges)
+        if record['proximity'].get('status')=='known':
+            record['proximity']['vector']=rows[0][-1]
+        return record,['Reference-mode native payload and body require explicit original resolution; only recorded values returned']
     def records(self,scope='.',active=True):
         scope=self.key(self.path(scope))
         predicate='n.active=$active'
@@ -1396,13 +1421,11 @@ class Kit:
             return hits
         if method not in ('lexical','exact','location'): raise ValueError('unsupported_method')
         if method=='exact':
-            if not verify:
-                # Use the same exact predicate and ordering, scoped and bounded
-                # in the native query. Unpacking full reference records here
-                # would acquire originals even before currency verification.
-                rows=self.q(self.EXACT_MATCH+filters+" RETURN n.id"+self.EXACT_ORDER+" LIMIT $l",q=query,l=limit,**params)
-                return [{'id':i,'method':method,'currency':'unverified'} for i, in rows]
-            return [{'id':r['id'],'method':method,'currency':self.resolve(r['id'])['status']} for r in [r for r in self.exact_matches(query) if r['source']['key'].startswith(source_prefix) and (kind is None or r['kind']==kind)][:limit]]
+            # Native scope, exact predicate, ordering and requested page size.
+            # Resolve only selected positions when original verification is requested.
+            # No full-record reconstruction is needed to select exact identities.
+            rows=self.q(self.EXACT_MATCH+filters+" RETURN n.id"+self.EXACT_ORDER+" LIMIT $l",q=query,l=limit,**params)
+            return [{'id':i,'method':method,'currency':self.resolve(i)['status'] if verify else 'unverified'} for i, in rows]
         rows=self.q(('MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId'+LEXICAL_WITH if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+('n.sourceKey=$q' if method=='location' else LEXICAL)+filters+" RETURN n.id ORDER BY CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l",q=query,l=limit,**params)
         return [{'id':i,'method':method,'currency':self.resolve(i)['status'] if verify else 'unverified'} for i, in rows]
     EXACT_MATCH="MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.sourceText,n.startChar+1,n.endChar-n.startChar)=$q))"
@@ -1420,16 +1443,16 @@ class Kit:
         admitted={k:(v,n) for k,v,n in self.q('MATCH (r:JReceipt) RETURN r.sourceKey,r.version,r.count')}
         active_counts=dict(self.q('MATCH (n:JItem) WHERE n.active=true RETURN n.sourceKey,count(n)'))
         common=expected.keys() & admitted.keys()
-        stale=unavailable=0; remote_unverified=0
-        for key in common:
-            if key.startswith('remote/') and self.remote_meta(key):
-                remote_unverified+=1; continue
-            try: stale+=('sha256:'+sha(self.source_bytes(key))!=admitted[key][0])
-            except (OSError,ValueError): unavailable+=1
-        return {'expected_sources':len(expected),'admitted_sources':len(common),'missing_sources':len(expected.keys()-admitted.keys()),'absent_sources':len(admitted.keys()-expected.keys()),'stale_sources':stale,'unavailable_sources':unavailable,'remote_freshness_unverified':remote_unverified,'count_mismatch_sources':sum(active_counts.get(k,0)!=admitted[k][1] for k in common)}
+        # This is admission coverage, not an original-source audit. Counts
+        # describe admitted records; maintenance and resolve check currency.
+        return {'expected_sources':len(expected),'admitted_sources':len(common),
+                'missing_sources':len(expected.keys()-admitted.keys()),
+                'absent_sources':len(admitted.keys()-expected.keys()),
+                'original_freshness':'not_checked',
+                'count_mismatch_sources':sum(active_counts.get(k,0)!=admitted[k][1] for k in common)}
     def count_matches(self,query,method):
         if method=='exact':
-            return len(self.exact_matches(query))
+            return self.q(self.EXACT_MATCH+" RETURN count(DISTINCT n.id)",q=query)[0][0]
         if method=='vector':
             v=vector(query)
             if v is None: return 0

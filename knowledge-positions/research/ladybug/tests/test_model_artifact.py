@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from model_artifact import (MODEL_DIGEST, MODEL_FILES, MODEL_SPACE, configure_runtime,
+from model_artifact import (MODEL_DIGEST, MODEL_FILES, model_space, configure_runtime,
                             model_path, provision, verify)
 
 
@@ -40,7 +40,7 @@ class ModelArtifactTest(unittest.TestCase):
                 self.assertEqual(os.environ[keys[1]], MODEL_DIGEST)
                 from proximity_candidates import configured_model
                 model = configured_model()
-                self.assertEqual(model.space, MODEL_SPACE)
+                self.assertEqual(model.space, model_space())
                 result = model.encode(["network switch address"])[0]
                 self.assertEqual(result["status"], "known")
                 self.assertEqual(result["dimensions"], 256)

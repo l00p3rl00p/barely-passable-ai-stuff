@@ -194,6 +194,10 @@ if [ -z "$explicit_extractor" ]; then
   mv -f "$adapter_dir/.jitk-ladybug-native-adapter.new" "$adapter_dir/jitk-ladybug-native-adapter"
 fi
 uv tool install --force --python 3.12 --from "$kit" jitk-ladybug
+# Same installed interpreter and Model2Vec package; no separate environment.
+if ! "$UV_TOOL_DIR/jitk-ladybug/bin/python" "$kit/semble_retrieval.py" provision "$state"; then
+  echo "Semble model provisioning failed; existing retrieval remains available. Retry ordinary upgrade to enable Semble." >&2
+fi
 "$UV_TOOL_DIR/jitk-ladybug/bin/python" - "$kit/implementation.json" <<'PY_VERSION'
 from importlib.metadata import version
 import json, pathlib, sys
@@ -209,7 +213,8 @@ import sys
 from pathlib import Path
 import jitk_ladybug_runtime
 sys.path.insert(0, str(Path(jitk_ladybug_runtime.__file__).parent))
-from model_artifact import MODEL_SPACE
+from model_artifact import model_space
+MODEL_SPACE=model_space()
 from proximity_candidates import configured_model
 model=configured_model()
 if model is None or model.space != MODEL_SPACE:

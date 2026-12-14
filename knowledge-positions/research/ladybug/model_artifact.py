@@ -19,7 +19,9 @@ MODEL_FILES = (
     "README.md", "config.json", "model.safetensors", "modules.json",
     "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json",
 )
-MODEL_SPACE = "ladybug-model2vec-0.11.0-" + MODEL_DIGEST
+def model_space():
+    from importlib.metadata import version
+    return "ladybug-model2vec-" + version("model2vec") + "-" + MODEL_DIGEST
 
 
 def model_path(state):

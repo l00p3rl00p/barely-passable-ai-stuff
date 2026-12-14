@@ -11,6 +11,8 @@ Start with [the implementation cookbook](implementer-guide.md) if building or im
 
 - [Architecture and ingestion](jitk-architecture-and-ingestion.md) — understand the scanner, emitter and independent KP components.
 - [Authority and evidence](authority-and-evidence.md) — what is normative versus historical evidence.
+- [Orchestration using JITK](jitk-orchestration.md) — technical guidance across implementation phases.
+- [Operational MCP and target substitution](operational-mcp-template.md#target-substitution--mcp-operation-migration-map) — native execution boundaries and migration map.
 - [Component and capability map](component-and-capability-map.md) — what exists and what remains unverified.
 - [Python reference guide](python-library-guide.md) — historical implementation usage.
 - [Resonance](resonance.md) — reserved extension.

@@ -75,9 +75,9 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
             owner=Service(state,a); other=Service(state,b)
             readers_a='{"one.example":{"argv":["curl","{url}"]}}'
             readers_b='{"other.example":{"argv":["curl","{url}"]}}'
-            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'0','JITK_LADYBUG_REMOTE_HOSTS':'other.example','JITK_LADYBUG_SOURCE_READERS':readers_b,'JITK_LADYBUG_QUERY_TIMEOUT_MS':'80000','JITK_LADYBUG_QUERY_PROFILE':'0'}):
+            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'0','JITK_LADYBUG_REMOTE_HOSTS':'other.example','JITK_LADYBUG_SOURCE_READERS':readers_b,'JITK_LADYBUG_QUERY_TIMEOUT_MS':'80000','JITK_LADYBUG_QUERY_PROFILE':'0','JITK_LADYBUG_BUFFER_MB':'1536'}):
                 other.start(p)
-            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'1','JITK_LADYBUG_REMOTE_HOSTS':'one.example,two.example','JITK_LADYBUG_SOURCE_READERS':readers_a,'JITK_LADYBUG_QUERY_TIMEOUT_MS':'45000','JITK_LADYBUG_QUERY_PROFILE':'1','JITK_LADYBUG_MODEL_PATH':str(model_path(state)),'JITK_LADYBUG_MODEL_DIGEST':MODEL_DIGEST}):
+            with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'1','JITK_LADYBUG_REMOTE_HOSTS':'one.example,two.example','JITK_LADYBUG_SOURCE_READERS':readers_a,'JITK_LADYBUG_QUERY_TIMEOUT_MS':'45000','JITK_LADYBUG_QUERY_PROFILE':'1','JITK_LADYBUG_BUFFER_MB':'2048','JITK_LADYBUG_MODEL_PATH':str(model_path(state)),'JITK_LADYBUG_MODEL_DIGEST':MODEL_DIGEST}):
                 owner.start(p)
                 other.start(p,inherit_policy=False)
             assert configured_environment(other.path,other.mac)['JITK_MCP_WORKSPACE']=='0'
@@ -87,6 +87,8 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
             assert configured_environment(other.path,other.mac)['JITK_LADYBUG_QUERY_PROFILE']=='0'
             assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_QUERY_TIMEOUT_MS']=='45000'
             assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_QUERY_PROFILE']=='1'
+            assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_BUFFER_MB']=='2048'
+            assert configured_environment(other.path,other.mac)['JITK_LADYBUG_BUFFER_MB']=='1536'
             for service in (owner,other):
                 env=configured_environment(service.path,service.mac)
                 assert env['JITK_LADYBUG_MODEL_PATH']==str(model_path(state))
@@ -96,6 +98,7 @@ with tempfile.TemporaryDirectory() as t, patch.dict(os.environ,{'HOME':t}):
             assert configured_environment(owner.path,owner.mac)['JITK_MCP_WORKSPACE']=='1'
             assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_REMOTE_HOSTS']=='one.example,two.example'
             assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_SOURCE_READERS']==readers_a
+            assert configured_environment(owner.path,owner.mac)['JITK_LADYBUG_BUFFER_MB']=='2048'
             with patch.dict(os.environ,{'JITK_MCP_WORKSPACE':'0','JITK_LADYBUG_REMOTE_HOSTS':'','JITK_LADYBUG_SOURCE_READERS':''}):
                 owner.start(p)
             assert configured_environment(owner.path,owner.mac)['JITK_MCP_WORKSPACE']=='0'
