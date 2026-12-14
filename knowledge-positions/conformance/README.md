@@ -23,6 +23,7 @@ Every implementation accounts for every entry; conditional non-applicability req
 | [UKC normative requirements](requirements.md) | All core, lifecycle, native boundaries, evolution, identity, MCP, answer, optional-profile and continuous-write checks |
 | [Whole framework acceptance](requirements.md#whole-framework-acceptance-checklist) | Every implementation |
 | [Native Capability Preservation (SDF-NATIVE-01)](requirements.md#native-capability-preservation-sdf-native-01) | Every implementation; all applicable native component boundaries |
+| [Work Event Emission (SDF-MEASURE-01)](requirements.md#work-event-emission-sdf-measure-01) | Every implementation, from Phase 1 |
 | [Scanner/emitter](scanner-emitter-checklist.md) | Native ingestion |
 | [Independent review](sdf-independent-review.md) | Independent evidence and discoverability |
 | [Single-source architecture](single-source-checklist.md) | Every native implementation |
@@ -32,6 +33,25 @@ Every implementation accounts for every entry; conditional non-applicability req
 | [Verification and lessons](../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md) | Current implementation evidence and regression reporting |
 | [Comparative reporting](../SDF/COMPARATIVE-REPORTING.md) | Representative corpus comparison |
 | [Installation and update](install-update-checklist.md) | Every distributed kit |
+
+## Creating checklists and executable tests
+
+This guidance makes Rule 1 operational. It applies when creating, revising or converting a checklist into conformance tests; it does not add a new acceptance framework or change an existing requirement's meaning.
+
+1. **Derive the check.** Identify the governing requirement, clause or approved application objective and its applicability. Reuse an existing check or extend its coverage when sufficient. Do not introduce a design choice, implementation language, threshold or obligation that is not supported by the governing authority.
+2. **Make it executable.** State the action in implementation terms: starting conditions and real fixture or input, actual consumer entry point and operation, expected observable result, and what establishes pass or fail. Include relevant boundary, negative and regression cases. A check may map to existing executable tests, native commands or an independently executed journey; it need not create a new test program.
+3. **Define measurement before execution.** Establish the scope, relevant metrics, units, comparable baseline where a comparison is claimed, and evidence capture. Measure individual checks and the complete evaluated journey where meaningful, including test, review, retry and recovery overhead. Distinguish implementation expenditure from verification expenditure; report totals without double counting overlapping work. Record unavailable measurements as unknown, not zero. Do not invent numerical acceptance thresholds.
+4. **Execute and record.** Use the actual intended implementation and authorized environment; isolate destructive or disruptive tests. Record source, specification and implementation revisions, inputs, commands or actual call receipts, observed results, measurements and evidence location. Use deterministic assertions wherever sufficient; apply independent judgment to semantic and mission outcomes. Mocks and source inspection may support development but do not substitute for required real execution.
+5. **Decide and retain.** Record pass, fail, blocked, unsupported, unverified or justified non-applicability under the existing acceptance rules. Required unresolved checks are no-go; independent verification and affected-path retesting remain applicable. Preserve useful tests and evidence, including failures; avoid repeating unaffected work without justification. Report limitations and any authorized exceptions explicitly.
+
+A checklist item should be sufficiently clear that an independent implementer can derive a real test without inventing requirements. Maintain the connection from requirement to check to test to evidence using existing documentation, tests and receipts; no new registry, schema, service or reporting system is required. Keep the mandatory register current when mandatory checks are introduced. Application-specific guidance can use the same test-authoring method without becoming a mandatory SDF conformance gate.
+
+### Scoped implementation review views
+
+These references are not new mandatory SDF requirements or substitutes for the register above.
+
+- [Applying intelligence and orchestration — application verification](../SDF/EXECUTING-WITH-JITK.md#application-verification-checklist-phase-3): for consumers implementing the chapter's proposed method.
+- [Phase 2 — Native specialization checklist](phase-2-specialization-checklist.md): general implementation checklist for any SDF target undertaking specialization, using the existing mandatory conformance obligations.
 
 ## Independent MCP red-team users
 

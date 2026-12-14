@@ -102,10 +102,10 @@ Apply UKC-05, UKC-09 and UKC-18 plus SDF-MCP-01 when exposed through MCP. On act
 Mandatory for every SDF implementation and each applicable native component boundary, independent of target, language, MCP or selected optional profile. Verify the [normative Native Capability Preservation rule](../docs/authority-and-evidence.md#10-native-capability-preservation-sdf-native-01).
 
 - [ ] Inventory the actual native components, exact versions/configuration, relevant supported capabilities and native limitations; compare them with the behavior exposed by the implementation. Review actual dispatch, allowlists, explicit limits, validation, queues, transport and wrappers wherever applicable. Identify gaps and distinguish native limitations from implementation restrictions.
+
 - [ ] Review Phase 1 implementation choices against ordinary native storage and computational capabilities. Where an applicable native facility fulfills the required behavior, use it; identify and remove unnecessary generic substitutes or artificial restrictions introduced for portability. Demonstrate equivalent required behavior, canonical identity and evidence through the actual implementation path. Distinguish justified complementary algorithms and genuine capability gaps from redundant substitutes. Do not require deeper target-specific performance optimization for Phase 1 acceptance, defer necessary correctness or ordinary native use to Phase 2, or remove existing useful native specializations. Phase 2 optimization remains subject to the same SDF contracts.
 
 - [ ] Where independent knowledge domains are applicable, verify the required scope and independent lifecycle using the target's own ordinary native boundary (for example separate database files or native graph scopes), not another target's physical layout. Demonstrate that operations on one domain do not unintentionally affect another and that actual authorization and required recovery semantics hold. Do not treat different native execution as optimization or require replacing an established conforming computational component solely for performance in Phase 1.
-
 - [ ] Demonstrate supported native behavior through both the real native mechanism and the real implementation path using representative cases, including cases outside convenience defaults or implementation-maintained lists. Where available, exercise native capability discovery/detection. Relevant examples include valid content with unfamiliar/misleading file extensions, native read/write concurrency, bulk ingestion, retrieval/algorithm combinations and result continuation; select cases appropriate to the actual component, not a prescribed technology stack.
 - [ ] For every additional implementation-imposed restriction on relevant native capability, record the actual purpose, scope, governing contract or measured operational constraint, why the control is proportionate, the chosen native/implementation mechanism, and its evidence. Demonstrate that a less restrictive valid alternative was considered where it matters. Preserve required security, authorization, integrity, compatibility and resource protection.
 - [ ] Execute permitted and prohibited boundary cases and genuine unsupported inputs/operations. Verify valid native capabilities remain usable, restrictions fail honestly without unauthorized effects, and supported alternatives/continuations preserve evidence, scope, identity and lifecycle. Record exact reproducible commands/fixtures and observed outcomes; no documentation-only, mock or uncompiled pass.
@@ -113,10 +113,42 @@ Mandatory for every SDF implementation and each applicable native component boun
 
 Use the implementation's existing capability matrix and evidence reports; no second registry, runtime metadata field, operation, or architecture is required. Prior verified evidence may be reused only when it applies to the exact tested components/configuration and the new requirement. This gate does not retroactively certify previously released implementations.
 
+### Work Event Emission (SDF-MEASURE-01)
+
+Mandatory for every SDF implementation from Phase 1, so that every later phase has a comparable baseline. Work produces information: these facts are emitted by the execution itself, through the implementation's existing operational log. No second store, report or reporting step is required. Measurement and analysis happen afterward, from the emitted events.
+
+**Event:** one bounded unit of execution. At minimum: each tool call, each knowledge retrieval, each test run, each session start and resume, and each work-item acceptance or rejection.
+
+**Minimum fields per event:**
+
+| Field | Meaning |
+|---|---|
+| Start time | UTC timestamp when the event began |
+| End time | UTC timestamp when it ended |
+| Event kind | Tool call, retrieval, test, session start, resume, or work-item decision |
+| Work item | Identifier of the unit of work the event serves |
+| Work type | Label naming the kind of work, so comparable work can be compared |
+| Outcome | Accepted, rejected, rework, failed or unknown. An event's outcome is not the work item's outcome; only a work-item decision event sets that |
+| Cost | Tokens and calls where applicable; unknown if unavailable, never zero |
+| Human intervention | Whether a human had to act for the event to complete |
+| Retrieved knowledge | For retrievals, the returned knowledge identities |
+
+**Derived, not emitted:** lead time, active time (the union of event intervals, so overlapping events count once), wait time (gaps between events, including time the human was away), flow efficiency, throughput, first-pass yield, rework rate, cost per accepted unit, work in progress and intervention rate.
+
+- [ ] MEASURE-01 Execute a real unit of work through the intended consumer. *(Verify: every tool call, retrieval and test in the run has an emitted event with all minimum fields, in the existing operational log.)*
+- [ ] MEASURE-02 Interrupt and resume the work. *(Verify: the resume emits its own event, and wait time is derivable from the gap.)*
+- [ ] MEASURE-03 Make a cost unavailable. *(Verify: the event shows cost as unknown, not zero.)*
+- [ ] MEASURE-04 Run two overlapping events. *(Verify: derived active time counts the overlap once and cost is not double counted.)*
+- [ ] MEASURE-05 Derive lead time, active time, wait time and cost per accepted unit from the emitted events alone. *(Verify: values reproduced from the log without the implementer's account.)*
+- [ ] MEASURE-06 Inspect the write paths. *(Verify: no separate timing file or auxiliary store, per OR-09.)*
+
+Comparison across phases or PIs uses events with the same work type. An improvement claim needs a comparable earlier baseline; without one, record the claim as unverified. A measured difference shows a performance difference; it does not by itself establish that retrieved knowledge caused it.
+
 ### Whole-framework acceptance checklist
 
 Use the normative contracts, not example fidelity or implementation labels, as the acceptance authority. Account for each applicable requirement ID and each of the following mission areas with actual execution evidence, including failures and justified non-applicability:
 
+- Work event emission from the start of Phase 1, so later phases have a comparable baseline (SDF-MEASURE-01).
 - Framework identity and exact SDF/record/profile revision; roles and actual conformance (SDF-ID-01).
 - Native Capability Preservation at every applicable implementation boundary, justified restrictions and actual execution evidence (SDF-NATIVE-01).
 - Native parser and emitter preservation, immediate touch-0 KP, same identity through usable methods, no compulsory LLM (UKC-01–06, 14, 19, 20).

@@ -1,0 +1,540 @@
+{
+  "baseline": {
+    "n": 91,
+    "improved": 52,
+    "worse": 32,
+    "unchanged": 7,
+    "meanDelta": 0.24175824175824176,
+    "medianDelta": 2,
+    "meanRatio": 2.9747252747252753,
+    "taskRows": [
+      {
+        "task": "Aircraft",
+        "n": 7,
+        "improved": 7,
+        "worse": 0,
+        "unchanged": 0,
+        "meanDelta": 25.571428571428573,
+        "medianDelta": 26,
+        "meanRatio": 2.685714285714286
+      },
+      {
+        "task": "Content flag",
+        "n": 7,
+        "improved": 6,
+        "worse": 0,
+        "unchanged": 1,
+        "meanDelta": 5.428571428571429,
+        "medianDelta": 6,
+        "meanRatio": 1.9142857142857144
+      },
+      {
+        "task": "Customer service",
+        "n": 7,
+        "improved": 4,
+        "worse": 3,
+        "unchanged": 0,
+        "meanDelta": -2.142857142857143,
+        "medianDelta": 2,
+        "meanRatio": 2.2142857142857144
+      },
+      {
+        "task": "Dangerous goods",
+        "n": 7,
+        "improved": 0,
+        "worse": 7,
+        "unchanged": 0,
+        "meanDelta": -6.571428571428571,
+        "medianDelta": -4,
+        "meanRatio": 2.5285714285714285
+      },
+      {
+        "task": "Email intent",
+        "n": 7,
+        "improved": 5,
+        "worse": 2,
+        "unchanged": 0,
+        "meanDelta": -3.142857142857143,
+        "medianDelta": 4,
+        "meanRatio": 5.928571428571429
+      },
+      {
+        "task": "KYB",
+        "n": 7,
+        "improved": 6,
+        "worse": 1,
+        "unchanged": 0,
+        "meanDelta": 14.714285714285714,
+        "medianDelta": 18,
+        "meanRatio": 2.8142857142857145
+      },
+      {
+        "task": "Patient intake",
+        "n": 7,
+        "improved": 1,
+        "worse": 4,
+        "unchanged": 2,
+        "meanDelta": -21.285714285714285,
+        "medianDelta": -15,
+        "meanRatio": 2.3000000000000003
+      },
+      {
+        "task": "Referral v1",
+        "n": 7,
+        "improved": 7,
+        "worse": 0,
+        "unchanged": 0,
+        "meanDelta": 10.714285714285714,
+        "medianDelta": 11,
+        "meanRatio": 2.4714285714285715
+      },
+      {
+        "task": "Referral v2",
+        "n": 7,
+        "improved": 0,
+        "worse": 6,
+        "unchanged": 1,
+        "meanDelta": -19.428571428571427,
+        "medianDelta": -2,
+        "meanRatio": 4.885714285714286
+      },
+      {
+        "task": "Traffic spoof",
+        "n": 7,
+        "improved": 6,
+        "worse": 0,
+        "unchanged": 1,
+        "meanDelta": 2.142857142857143,
+        "medianDelta": 2,
+        "meanRatio": 3.471428571428571
+      },
+      {
+        "task": "Video annotation",
+        "n": 7,
+        "improved": 4,
+        "worse": 1,
+        "unchanged": 2,
+        "meanDelta": 4.714285714285714,
+        "medianDelta": 1,
+        "meanRatio": 2.057142857142857
+      },
+      {
+        "task": "Video class",
+        "n": 7,
+        "improved": 6,
+        "worse": 1,
+        "unchanged": 0,
+        "meanDelta": 0.42857142857142855,
+        "medianDelta": 3,
+        "meanRatio": 2.4714285714285715
+      },
+      {
+        "task": "Warehouse",
+        "n": 7,
+        "improved": 0,
+        "worse": 7,
+        "unchanged": 0,
+        "meanDelta": -8,
+        "medianDelta": -2,
+        "meanRatio": 2.9285714285714284
+      }
+    ],
+    "groups": [
+      {
+        "group": "CSE-high",
+        "n": 13,
+        "improved": 8,
+        "worse": 4,
+        "unchanged": 1,
+        "meanDelta": 5.846153846153846,
+        "medianDelta": 4,
+        "meanRatio": 3.83076923076923,
+        "bayesianTaskReweighting": {
+          "q025": -0.7355338882215575,
+          "median": 5.364679278953877,
+          "q975": 15.048689696265985,
+          "fractionPositive": 0.9558
+        }
+      },
+      {
+        "group": "CSE-low",
+        "n": 13,
+        "improved": 6,
+        "worse": 5,
+        "unchanged": 2,
+        "meanDelta": -7.538461538461538,
+        "medianDelta": 0,
+        "meanRatio": 2.8923076923076922,
+        "bayesianTaskReweighting": {
+          "q025": -26.928101543440253,
+          "median": -6.147883446578193,
+          "q975": 3.9545564918025327,
+          "fractionPositive": 0.1402
+        }
+      },
+      {
+        "group": "Orch-1",
+        "n": 13,
+        "improved": 3,
+        "worse": 9,
+        "unchanged": 1,
+        "meanDelta": -9.076923076923077,
+        "medianDelta": -3,
+        "meanRatio": 1.6538461538461537,
+        "bayesianTaskReweighting": {
+          "q025": -24.65721433496555,
+          "median": -8.318216102701523,
+          "q975": 1.919351094813734,
+          "fractionPositive": 0.0527
+        }
+      },
+      {
+        "group": "Orch-2",
+        "n": 13,
+        "improved": 10,
+        "worse": 2,
+        "unchanged": 1,
+        "meanDelta": 8.153846153846153,
+        "medianDelta": 4,
+        "meanRatio": 4.892307692307692,
+        "bayesianTaskReweighting": {
+          "q025": 3.563426623424819,
+          "median": 7.944890399995494,
+          "q975": 13.84321232504417,
+          "fractionPositive": 1
+        }
+      },
+      {
+        "group": "Swarm-none",
+        "n": 13,
+        "improved": 8,
+        "worse": 4,
+        "unchanged": 1,
+        "meanDelta": -2,
+        "medianDelta": 2,
+        "meanRatio": 2.323076923076923,
+        "bayesianTaskReweighting": {
+          "q025": -11.723249211811154,
+          "median": -1.7224456826414494,
+          "q975": 5.919118435605018,
+          "fractionPositive": 0.3439
+        }
+      },
+      {
+        "group": "Swarm-desc",
+        "n": 13,
+        "improved": 9,
+        "worse": 4,
+        "unchanged": 0,
+        "meanDelta": 3.1538461538461537,
+        "medianDelta": 3,
+        "meanRatio": 2.192307692307692,
+        "bayesianTaskReweighting": {
+          "q025": -2.8099740028363756,
+          "median": 3.142148343798352,
+          "q975": 9.173696723184236,
+          "fractionPositive": 0.86695
+        }
+      },
+      {
+        "group": "Swarm-full",
+        "n": 13,
+        "improved": 8,
+        "worse": 4,
+        "unchanged": 1,
+        "meanDelta": 3.1538461538461537,
+        "medianDelta": 3,
+        "meanRatio": 3.0384615384615383,
+        "bayesianTaskReweighting": {
+          "q025": -2.8166914828820597,
+          "median": 3.1322315008288246,
+          "q975": 9.099018404858509,
+          "fractionPositive": 0.85825
+        }
+      }
+    ],
+    "bayesianTaskReweighting": {
+      "q025": -6.292363062690391,
+      "median": 0.22640926050173882,
+      "q975": 6.887824532595481,
+      "fractionPositive": 0.5274
+    },
+    "leaveOneTaskOut": {
+      "min": -1.8690476190476193,
+      "max": 2.035714285714286
+    },
+    "higherTokens": 85,
+    "lowerTokens": 1,
+    "equalTokens": 5
+  },
+  "architectureChanges": {
+    "n": 39,
+    "improved": 20,
+    "worse": 11,
+    "unchanged": 8,
+    "meanDelta": 10.205128205128204,
+    "medianDelta": 1,
+    "meanRatio": 1.9383970775425559,
+    "taskRows": [
+      {
+        "task": "Aircraft",
+        "n": 3,
+        "improved": 0,
+        "worse": 2,
+        "unchanged": 1,
+        "meanDelta": -3.6666666666666665,
+        "medianDelta": -5,
+        "meanRatio": 1.8176129426129428
+      },
+      {
+        "task": "Content flag",
+        "n": 3,
+        "improved": 2,
+        "worse": 1,
+        "unchanged": 0,
+        "meanDelta": 2,
+        "medianDelta": 3,
+        "meanRatio": 1.9124999999999999
+      },
+      {
+        "task": "Customer service",
+        "n": 3,
+        "improved": 2,
+        "worse": 0,
+        "unchanged": 1,
+        "meanDelta": 7.666666666666667,
+        "medianDelta": 7,
+        "meanRatio": 2.1483516483516483
+      },
+      {
+        "task": "Dangerous goods",
+        "n": 3,
+        "improved": 1,
+        "worse": 2,
+        "unchanged": 0,
+        "meanDelta": -0.6666666666666666,
+        "medianDelta": -1,
+        "meanRatio": 1.4561191626409018
+      },
+      {
+        "task": "Email intent",
+        "n": 3,
+        "improved": 3,
+        "worse": 0,
+        "unchanged": 0,
+        "meanDelta": 20,
+        "medianDelta": 20,
+        "meanRatio": 2.0025010642826735
+      },
+      {
+        "task": "KYB",
+        "n": 3,
+        "improved": 2,
+        "worse": 0,
+        "unchanged": 1,
+        "meanDelta": 27.666666666666668,
+        "medianDelta": 37,
+        "meanRatio": 1.7050264550264551
+      },
+      {
+        "task": "Patient intake",
+        "n": 3,
+        "improved": 2,
+        "worse": 0,
+        "unchanged": 1,
+        "meanDelta": 29.666666666666668,
+        "medianDelta": 5,
+        "meanRatio": 1.9263071895424835
+      },
+      {
+        "task": "Referral v1",
+        "n": 3,
+        "improved": 1,
+        "worse": 1,
+        "unchanged": 1,
+        "meanDelta": 0,
+        "medianDelta": 0,
+        "meanRatio": 1.526610644257703
+      },
+      {
+        "task": "Referral v2",
+        "n": 3,
+        "improved": 3,
+        "worse": 0,
+        "unchanged": 0,
+        "meanDelta": 31.333333333333332,
+        "medianDelta": 1,
+        "meanRatio": 2.1667065390749602
+      },
+      {
+        "task": "Traffic spoof",
+        "n": 3,
+        "improved": 0,
+        "worse": 1,
+        "unchanged": 2,
+        "meanDelta": -0.3333333333333333,
+        "medianDelta": 0,
+        "meanRatio": 1.5074404761904763
+      },
+      {
+        "task": "Video annotation",
+        "n": 3,
+        "improved": 2,
+        "worse": 1,
+        "unchanged": 0,
+        "meanDelta": 11,
+        "medianDelta": 4,
+        "meanRatio": 3.374074074074074
+      },
+      {
+        "task": "Video class",
+        "n": 3,
+        "improved": 2,
+        "worse": 0,
+        "unchanged": 1,
+        "meanDelta": 10.666666666666666,
+        "medianDelta": 5,
+        "meanRatio": 1.8736694677871146
+      },
+      {
+        "task": "Warehouse",
+        "n": 3,
+        "improved": 0,
+        "worse": 3,
+        "unchanged": 0,
+        "meanDelta": -2.6666666666666665,
+        "medianDelta": -1,
+        "meanRatio": 1.7822423442117838
+      }
+    ],
+    "groups": [
+      {
+        "group": "CSE-low → CSE-high",
+        "n": 13,
+        "improved": 7,
+        "worse": 4,
+        "unchanged": 2,
+        "meanDelta": 13.384615384615385,
+        "medianDelta": 1,
+        "meanRatio": 1.2778155230649317,
+        "bayesianTaskReweighting": {
+          "q025": 2.319805212592508,
+          "median": 12.309264307387282,
+          "q975": 30.55600338335355,
+          "fractionPositive": 0.99625
+        }
+      },
+      {
+        "group": "Orch-1 → Orch-2",
+        "n": 13,
+        "improved": 9,
+        "worse": 3,
+        "unchanged": 1,
+        "meanDelta": 17.23076923076923,
+        "medianDelta": 12,
+        "meanRatio": 3.164172650711112,
+        "bayesianTaskReweighting": {
+          "q025": 7.265767518005622,
+          "median": 16.45360874316297,
+          "q975": 32.28118237455943,
+          "fractionPositive": 1
+        }
+      },
+      {
+        "group": "Swarm-desc → Swarm-full",
+        "n": 13,
+        "improved": 4,
+        "worse": 4,
+        "unchanged": 5,
+        "meanDelta": 0,
+        "medianDelta": 0,
+        "meanRatio": 1.3732030588516215,
+        "bayesianTaskReweighting": {
+          "q025": -1.3705823216192892,
+          "median": 0.014948253764631849,
+          "q975": 1.2770933761579597,
+          "fractionPositive": 0.5117
+        }
+      }
+    ],
+    "bayesianTaskReweighting": {
+      "q025": 4.308056747453145,
+      "median": 10.030565227281137,
+      "q975": 17.10917529692108,
+      "fractionPositive": 1
+    },
+    "leaveOneTaskOut": {
+      "min": 8.444444444444445,
+      "max": 11.361111111111112
+    },
+    "higherTokens": 37,
+    "lowerTokens": 2,
+    "equalTokens": 0
+  },
+  "retrievalChanges": {
+    "n": 32,
+    "improved": 22,
+    "worse": 3,
+    "unchanged": 7,
+    "meanDelta": 1.375,
+    "medianDelta": 1.5,
+    "meanRatio": null,
+    "meanRankingDelta": 0.00841875,
+    "rankImproves": 24,
+    "rankWorsens": 8,
+    "groups": [
+      {
+        "group": "A",
+        "n": 8,
+        "improved": 4,
+        "worse": 1,
+        "unchanged": 3,
+        "meanDelta": 0.5,
+        "medianDelta": 0.5,
+        "meanRatio": null,
+        "meanRankingDelta": 0.032225,
+        "rankImproves": 8,
+        "rankWorsens": 0
+      },
+      {
+        "group": "B",
+        "n": 8,
+        "improved": 4,
+        "worse": 2,
+        "unchanged": 2,
+        "meanDelta": 0.75,
+        "medianDelta": 0.5,
+        "meanRatio": null,
+        "meanRankingDelta": 0.011875,
+        "rankImproves": 6,
+        "rankWorsens": 2
+      },
+      {
+        "group": "C",
+        "n": 8,
+        "improved": 6,
+        "worse": 0,
+        "unchanged": 2,
+        "meanDelta": 1.75,
+        "medianDelta": 1.5,
+        "meanRatio": null,
+        "meanRankingDelta": -0.011425,
+        "rankImproves": 2,
+        "rankWorsens": 6
+      },
+      {
+        "group": "D",
+        "n": 8,
+        "improved": 8,
+        "worse": 0,
+        "unchanged": 0,
+        "meanDelta": 2.5,
+        "medianDelta": 2.5,
+        "meanRatio": null,
+        "meanRankingDelta": 0.001,
+        "rankImproves": 8,
+        "rankWorsens": 0
+      }
+    ]
+  }
+}

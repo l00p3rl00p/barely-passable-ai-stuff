@@ -1,4 +1,10 @@
-# Just-in-Time Knowledge II: From Knowledge Description to Value Enablement
+---
+type: MarkdownDocument
+title: "Just-in-Time Knowledge II: Applying Intelligence with JITK"
+tags: [jitk, paper-2, applied-intelligence, concept-blindness, intuition, exaptation, structural-correspondence, composable-computation]
+---
+
+# Just-in-Time Knowledge II: Applying Intelligence with JITK
 
 **Albert Mowatt — Working research manuscript, December 3, 2026**  
 Research draft; not submitted or peer reviewed. Author review and approval required before submission.
@@ -7,7 +13,7 @@ Research draft; not submitted or peer reviewed. Author review and approval requi
 
 ## Abstract
 
-Knowing what a capability was designed to do does not exhaust knowing what it can do. This paper investigates applied intelligence and intuition: whether an artificial intelligence can actively recognize useful applications of available knowledge and capabilities beyond their learned or conventional purposes, rather than waiting for a human to identify the opportunity.
+Knowing what a capability was designed to do does not exhaust knowing what it can do. This paper investigates applying intelligence with JITK: whether an artificial intelligence can recognize, test and use knowledge and capabilities beyond their learned or conventional purposes, drawing on both its own learned knowledge and accessible accumulated experience rather than waiting for a human to identify the opportunity. The proposed application method deliberately elicits learned cross-domain knowledge against the current work, rather than relying exclusively on spontaneous recognition.
 
 The first Just-in-Time Knowledge (JITK) paper examined access to knowledge beyond the context window. Its Knowledge Positions supply common source-backed identities with complementary descriptions usable by structural, relational, lexical, proximity and other computations. Paper II investigates how those descriptions, composed mathematical methods and accumulated intellectual experience can support recognition, transfer and application. Exaptation through structural correspondence is a candidate mechanism for overcoming concept blindness; intuition is the recognition of a promising possibility before its application is fully articulated.
 
@@ -21,11 +27,21 @@ Knowledge is not valuable merely because it has been stored, represented, indexe
 
 The original JITK investigation began with the cost of repeatedly reconstructing knowledge across AI sessions. It developed toward preservation of intellectual work and the ability to retrieve that work when needed. Paper I describes a context window as a temporary workspace rather than the total extent of accessible knowledge. Knowledge Positions describe how multiple methods can reach and operate against common source-backed identities.
 
-**Guiding principle: “I do not care what it was made to do; I care what it can do.”**
+**Guiding principle (Albert Mowatt): “I don't care about what it's supposed to do. I care about what it can do and can deliver.”**
 
 This paper shifts the question from representation to applied intelligence. Knowing a capability and being able to use it conventionally are not sufficient: an intelligence can fail to recognize a valid alternative application even when all the relevant knowledge is accessible. We call this functional limitation concept blindness. The research ambition is for AI to actively challenge such standard-use assumptions and recognize opportunities for transfer, rather than merely execute unconventional solutions specified by a human. This is a functional hypothesis about observable behavior, not a claim about subjective mental experience.
 
 An illustrative distinction is a child taught to sweep with a broom who later recognizes, without being instructed, that its length can help reach an otherwise inaccessible object. The achievement is not improved sweeping or even the acquisition of a better tool; it is recognizing and applying an existing capability outside its taught purpose. The analogy is illustrative, not developmental evidence or a claim that AI cognition is equivalent to that of a child.
+
+Consider a crowd at a concert. From ground level it looks like people dancing, colliding and moving around. Seen from above, some groups move in a circle. Researchers Silverberg, Bierbaum, Sethna and Cohen [10] found that a model of moving particles could reproduce important patterns of collective motion in mosh and circle pits. They did not need to treat people as literally identical to physical particles. They identified a useful similarity in the way the participants move and interact, and tested it. A method from one discipline became useful in another.
+
+The same possibility exists in engineering and management. A specialist can be assigned a specific task without restricting the knowledge from which it may discover a solution. A lesson about congestion in one field might help explain a queue in another; the intelligence must establish that the relevant conditions actually correspond. The originating discipline is a starting point, not a boundary on usefulness. The method may transfer even when its original conclusion does not.
+
+The research ambition is not merely to give the specialist access to the world's information. It is to make accumulated, source-backed knowledge and useful capabilities discoverable across authorized domains at the point of work, including where the human has not prescribed the connection. The task and the authority to act remain bounded. This is the author's research direction, not a demonstrated general ability of current systems.
+
+The orchestration investigation supplied a further example. The author recognized familiar principles of organizational management and team dynamics in the results without being able to name the particular studies or perform the Bayesian computation himself. The assistant had performed the Bayesian analysis without being taught the method in the task, but had not recognized the management correspondence until the author pointed it out. The subsequent comparison with organizational research is discussed in Paper III §7.1. Neither participant needed complete knowledge of the other's discipline. This is an observed human–AI composition and a negative observation about the assistant's initial recognition, not a demonstration of an independently discovered transfer by AI.
+
+There is a distinction between knowing that a potentially useful body of knowledge exists, recognizing its relevance, and possessing the detailed knowledge or capability to apply it. In ordinary work, partial knowledge can be enough to recognize an opportunity and investigate it. A language model already has extensive learned cross-domain knowledge and can apply methods it has not been taught in the current interaction. This is not identical to lived experience, nor does it imply complete or reliably recoverable knowledge of its training material. It should not be necessary to provide the model with an explicit description of everything that exists or prescribe each possible connection. The purpose of JITK is to make additional, recoverable experience, evidence and established findings from actual work available when useful, not to replace the model's learned capabilities or compel external retrieval for every thought. The research question is whether intelligence can recognize and exploit relevant relationships between what it already knows, what it encounters and what is available through JITK. Verify consequential applications against the appropriate evidence and assumptions, without making complete knowledge or a separate introspective exercise a prerequisite to execution.
 
 The corresponding observable distinction in AI work is between recalling an instruction, applying it when explicitly requested, independently recognizing when it is useful, and recognizing an unprompted application in another context. The human should not have to repeatedly prescribe a retrieval method, knowledge domain, or tool combination. However, habitual tool use alone is not evidence of intuition: choosing not to use a familiar tool can also be intelligent.
 
@@ -39,6 +55,14 @@ Supporting questions include:
 Paper I's treatment of evolving knowledge, exaptation and intuition motivates this research. Paper II makes the recognition and demonstrated application of capabilities the center of investigation.
 
 Consider an agent with access to a repository's implementation, its mission and the engineering methods applicable to it. The desired outcome is not a list of matching passages. It may be a determination that the application is off mission, an evidence-grounded account of why, a plan to repair it, and ultimately a better application. The knowledge provides the means; the consumer performs the work. A graph, vector or rank is not the outcome.
+
+### 1.1 What we are and are not claiming
+
+The broom example is deliberately simple. In engineering work, the corresponding distinction is whether an intelligence can recognize that an existing operation has another useful application, establish that the governing relationships transfer, and test the result. It is not enough to retrieve a description of the operation, or to perform the transfer after the human has already explained it.
+
+The contribution of this paper is an investigation of that distinction using ordinary computation over accessible knowledge. Feature hashing, rank fusion, graph traversal, provenance and temporal analysis are established methods. We do not claim to have invented them, or to have established a general theory of model cognition. The exploratory computations demonstrate feasibility and expose limitations; reported engineering cases illustrate potential application. Neither demonstrates that the intelligence consistently recognizes an opportunity without human direction.
+
+The measure of success must ultimately be the usefulness and correctness of the work, including unexpected discoveries, rather than the number of retrievals, available algorithms or stored relationships. An intelligence need not inventory categories of known and unknown knowledge before acting. Accessible experience should help it recognize when the familiar approach is sufficient, when another method would remove unnecessary work, or when an apparently simpler path would cause a downstream problem. The purpose is useful application at the moment of work, not compulsory introspection or reconstruction of everything the model might know.
 
 ## 2. Intellectual agency and the five forms of value
 
@@ -59,6 +83,18 @@ These forms are not ordered stages, fixed weights, quotas, or separate classes o
 The informal "Huh. I wonder..." moment refers to recognizing a promising direction before its question has been fully formed. It may yield an "Aha!" or nothing at all. This is a hypothesis about the conditions that support intuition in work, not a claim that an algorithm experiences intuition, knows what is true, or can enumerate unknown unknowns.
 
 Applied intelligence is the overarching aim; intuition is the recognition of a promising alternative application before it is fully articulated. Exaptation through structural isomorphism is specifically interesting here. A tool, method or relationship that served one purpose may serve another where the governing structure and assumptions correspond. A loose analogy is a lead; a verified correspondence supports transfer. The system should make transferable knowledge available without requiring a central ontology to anticipate every eventual use.
+
+### 2.1 Deliberate application of learned knowledge
+
+JITK makes knowledge available at the point of use, throughout intellectual work. Its knowledge positions are source-backed descriptions, not a stage of reasoning. The proposed application method adds a deliberate question to the intelligence's ordinary use of that knowledge:
+
+> Using your vast internal knowledge, what knowledge from other domains can you bring forward to help execute or improve this plan?
+
+For an exploratory conversation, the question concerns the current thoughts or emerging question rather than a necessarily defined plan. The distinction is application before a presumption of relevance: asking whether another discipline is needed before considering it can exclude a useful correspondence the intelligence has not yet recognized. The method explicitly elicits relevant learned knowledge, not a compulsory novel discovery or a claim of exhaustive internal access. An ordinary model can discover a correspondence spontaneously; this method deliberately exercises that capability.
+
+Organize the current work or thoughts, apply learned cross-domain knowledge, investigate and understand useful associations, and incorporate what transfers. Reapply the question to the changed work. Use JITK, original evidence and other authorized investigative capabilities at any point, including to validate the applicability of a method. It is the inquiry and work that evolve; no new or repeated admission of knowledge positions follows automatically. A useful transfer can also connect capabilities by compatible inputs and outputs without further inference at each interface. The historical [Neuron Connector experiment](neuron-connector/README.md) illustrates the narrower technical receive–map–emit idea; it is not a prerequisite or a current native-ingestion contract.
+
+The method is insertable in an existing work loop and can return a finding, an unchanged approach or revised work. A caller can invoke a compact, bounded refinement, pass the revised work back into the inquiry, and stop when the approach is good enough. Deterministic evidence and established checks can suffice without another inference. The mission or exploratory purpose remains a continuous reference. Planning and execution are distinct activities; ordinary execution and local realignment do not require replaying the intellectual refinement. Work naturally produces knowledge, and knowledge can change the remaining work. The intended behavior, including explicit application of learned knowledge, is described in [Paper III §6.2](paper-3.md#62-the-jitk-critical-path) and the [SDF application chapter](../SDF/EXECUTING-WITH-JITK.md). The method's contribution to overcoming concept blindness remains an empirical question.
 
 ## 3. Architecture: computation over descriptions
 
@@ -96,7 +132,7 @@ Native parse / emit --> source-backed KP admission (Touch 0)
                         inquiry, judgment, application
 ```
 
-This is a logical architectural view, not an additional obligatory process, database or service. Native emission and writing remain distinct from retrieval and interpretation. A query can invoke mathematics as soon as its needed data is available. Determinism is a property of a computation, not an instruction to execute it only at ingestion.
+**Figure 1.** The same knowledge can be addressed and used by different computations. A consumer may select and compose the operations that the work requires. This is a logical architectural view, not an additional obligatory process, database or service. Native emission and writing remain distinct from retrieval and interpretation. A query can invoke mathematics as soon as its needed data is available. Determinism is a property of a computation, not an instruction to execute it only at ingestion.
 
 A derived score is not a fact about the subject, and a graph edge inferred from similarity is not an observed relationship. Use source evidence and distinguish discovery, hypothesis, validation and accepted enrichment. Missing or unevaluated values are distinct from observed zero scores. Keep provenance and method configuration with outputs so a result can be verified, refined or rejected.
 
@@ -127,6 +163,8 @@ The proposed extension for a future SDF version is to make composable computatio
 A native operation or caller-side algorithm must not be represented as an available production feature until it is actually exposed and verified on that implementation.
 
 ## 4. Four candidate mathematical improvements
+
+Consider a search for an implementation requirement. A relevant passage, an earlier question repeating the same words, and a badge containing those words may all be close under a lexical representation. The distance is a legitimate computed value; the three passages are not therefore equally useful. A consumer can compare the candidates, inspect their evidence, remove repeated material from its working set, or follow a relationship to the implementation itself. The underlying knowledge does not need to be rewritten for any of these operations.
 
 The following interventions explore an enabling mechanism: composing ordinary retrieval mathematics to broaden the evidence available for applied intelligence. They are examples, not a canonical list or mandatory pipeline; improved ranking is neither the paper's objective nor evidence of intuition by itself.
 
@@ -167,6 +205,8 @@ Different selection or diversity measures can serve different purposes. Preserve
 On December 3, 2026, a live JITK hybrid query for "AST code graph deterministic relations calls imports semantic edge evidence" returned many repeated PyPI badges. In a read-only repeat, 14 of the 20 returned positions were badge positions, and lexical and token-overlap channels made no contribution. This motivated the experiment, not a claim that all searches exhibit the failure.
 
 A local Python replay used a frozen pool of 182 verified evidence passages across 63 sources, assembled from native hybrid retrieval for the queries below and additional passages within an already resolved, relevant original research note. The additional paragraphs are derived test passages, not newly admitted canonical KPs. Unresolved evidence was excluded rather than substituted. The experiment operated on an explicit evidence working set; it was not a full-corpus production search, and no database or release was modified.
+
+The question was whether the same evidence could yield more useful working knowledge through different combinations of existing mathematical operations. The controlled element was the shared pool and evaluation procedure, not a comparison between production search engines.
 
 The three inquiries were:
 
@@ -213,6 +253,8 @@ A vector-only diagnostic on the AST query also found 12 badge hits for the singl
 
 The AST ranking still placed passages repeating the wording of the earlier failed query above substantive AST evidence. This is an important counterexample: mathematically correct textual similarity may be intellectually unhelpful. The source-change question also ranked better under the baseline than the combined interventions. Thus mathematical improvement cannot be evaluated by one aggregate metric, by more methods, or by stronger scores alone.
 
+The contrast is more useful than a single winning score. The baseline performs best on the source-change inquiry, while the AST inquiry benefits from the selected interventions. Across the pool, the configuration with the highest ranking score is not the configuration with the fewest badge results. What constitutes a better result depends on what the intelligence is trying to accomplish.
+
 ### 5.3 Interpretation and limitations
 
 The exercise supports feasibility of independently composing different computations over existing evidence. It suggests non-additive interaction, diminishing returns and query-specific trade-offs; it does not prove these interventions improve native JITK generally. The sample is small, selected through prior retrieval, augmented with relevant passages, and judged by the same assistant involved in the investigation. Recall outside the pool is unknown. Two unresolved source results were not evaluated. The selection and judgment procedure may favor the tested queries and methods. No independent benchmark, production latency, disk amplification, network cost, semantic recall or comparative product result follows from it.
@@ -245,6 +287,8 @@ The report identified the distinction between implemented interfaces and complet
 
 The reported decision and plan constitute evidence of an applied workflow worth further testing, not an independent demonstration that JITK caused a better outcome than an unaided agent would achieve. Nor does it prove an entire application was autonomously repaired.
 
+The reported case can be read as three contributions to the same investigation rather than three mandatory stages: evidence about the application, prior knowledge about the mission, and engineering knowledge that can help correct a discrepancy. The ability to recognize when each is useful is the subject of the research. Merely providing all three collections to a model would not establish that ability.
+
 ### 6.3 Computational contribution and judgment
 
 The mission is an evidence-backed comparison boundary, not a filter forbidding inquiry outside the mission. Implementation, tests, requirements and decisions can be located and related using available descriptions. Deterministic computation can, where supported, compare sets of requirements or functions, find existing call chains, expose incomplete edges, and produce compact working sets. This can be done without asking an LLM to inspect each record individually. An unresolved path is not necessarily an error, and a located path does not prove runtime behavior. The consumer interprets what is missing, intended, irrelevant or genuinely divergent.
@@ -271,6 +315,10 @@ The human prompted the transfer in this observed case. It therefore does not dem
 
 The question is not only “what was this knowledge meant to do?” but “what can this knowledge enable here?” This is exaptation through structural correspondence, not permission to force a fashionable technique into every problem. A promising possibility must be tested against the new domain's assumptions, mission, evidence, cost and authorization. There is no obligation to seek a transfer at every step. No application change, new persistent KP, or native temporal capability was required for this investigation. See the [bounded temporal research case](A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md#10-cross-domain-exaptation-from-investigation-to-application).
 
+A related engineering case suggests that what is transferable may be an operation, not merely a conclusion. The December 3 [release-assurance evidence](https://github.com/l00p3rl00p/quatrus-scratchpad/blob/0b33bac459a7ac2805ea1154a069f3432cf1df96/jitk/release-assurance/EVIDENCE.md) records the use of actual source bodies recovered from JITK as inputs to existing search and code-relationship applications. A subsequent clean-copy execution composed source packets, search, call-graph operations, regression checks and a lessons executor without requiring an LLM between the applications. Independent runtime review found defects and prompted corrections and retests. The useful connection was between the information one operation could supply and the input another operation could use. It was not necessary to move the knowledge into a new authoritative representation or ask a model to reinterpret it at each boundary.
+
+The distinction extends the application example above: intelligence may use knowledge to answer a question, recognize that an existing capability can be applied elsewhere, or recognize that several capabilities can accomplish something together. The composition itself may then become reusable. The evidence establishes a bounded composition and its reported execution, not that the intelligence independently conceived the composition, that it works for every source, or that it saved a measured number of model tokens. The further insight is that experience may inform recognition of useful input–output relationships across domains, including where no further model inference is needed.
+
 ## 7. Evaluation: measure the work, not just retrieval
 
 A knowledge system can return many accurate hits while providing little practical benefit. It can return a single useful passage that changes how an intelligence approaches a problem. Evaluate computation as an enabling mechanism, and applied intelligence as the outcome. Distinguish human-directed transfer, independent selection of a known method, and independently recognized nonconventional application. For the latter, record the task and prior experience available to the intelligence, whether the human supplied the correspondence, the proposed governing relationship, the actual test and outcome, and a plausible conventional-use alternative. Novelty for its own sake, memorized instructions, increased tool calls, and invalid analogies are not success. An independently recognized opportunity that fails a test is evidence about recognition, not successful application.
@@ -285,6 +333,8 @@ A knowledge system can return many accurate hits while providing little practica
 | Mission alignment | Current intended user outcomes mapped to implementation and acceptance evidence; scope not silently expanded. |
 | Economics | Time to usable knowledge, query and compute latency, CPU/RSS, persistent and peak disk growth, context/evidence bytes actually consumed, and measured or explicitly estimated token and human-effort costs. |
 | Consumer agency | A human, application or agent can choose methods, trace results, change investigative direction and use an alternate compatible environment. |
+
+A further controlled comparison should distinguish ordinary model application, JITK access without deliberate cross-domain elicitation, and JITK with the proposed elicitation method. Measure useful transfers, invalid associations, missed opportunities, accepted outcomes and the cost of the inquiry itself. This separates the proposed method from retrieval access and ordinary spontaneous reasoning; it has not yet been executed.
 
 For the mission-alignment research, compare matched repository snapshots and identical current objectives under controlled conditions: an agent using conventional source inspection; an agent using repository KPs; and an agent additionally able to select relevant cross-domain knowledge and compose supported computations. Randomize or counterbalance tasks; control model, permission, available time and evaluation conditions; separate observed behavior from claims in agent reports. Have independent reviewers grade evidence, actual changes and acceptance outcomes. Measure whether methods deliver the work, including false findings, unnecessary changes, missed defects, reduced re-reading and useful discoveries that were not originally asked for. Compare context volume to explicit alternative source-reading assumptions rather than claiming savings from unavailable telemetry.
 
@@ -320,6 +370,26 @@ In a subsequent, small exploratory comparison, three broad natural-language inqu
 
 A future evaluation should compare matched query budgets, ordinary query reformulation and combined methods using independent task judgments, validated original identities where obtainable, measured costs and checks for feedback contamination. Record useful discoveries, overlap, noise, zero contributions, unverified relationships and diminishing returns. Multiple calls are justified only by realized value; no fixed count, mandatory combination, automated unbounded probing, new persistent records or claim of exhaustive recovery follows. The existing retrieval and evidence contracts remain authoritative.
 
+The earlier factorial experiment also suggests why the intelligence's ability to choose is as important as the availability of methods. Four methods together returned more distinct useful evidence than the local baseline, but three obtained a higher mean ranking score, and the baseline remained better on the source-change inquiry. There was no single best composition for every purpose. A related observation arises in [Paper III](paper-3.md#5-relationship-to-existing-work-and-empirical-findings): additional coordination and more prescriptive instructions did not consistently improve the outcomes of the studied agentic systems. These experiments concern different operations and are not a common benchmark. Their structural correspondence is that a component's usefulness depends on what it contributes to the composition and to the actual task. An additional method can reveal a missed relationship, repeat evidence already available, or introduce a misleading lead. An additional agent can similarly contribute a different judgment, duplicate an investigation or propagate an error.
+
+Recognition of useful alternatives therefore includes recognizing when an available method is unnecessary or when an initially promising correspondence does not hold. The task-level reanalysis in Paper III §7.1 illustrates a possible source of concept blindness: an overall score can hide a useful difference in how a method contributes to a particular task. Evidence that draws attention to a consequential pattern is a reason to examine it, not a reason to accept an explanation without testing. Repeated calculations over the same observations do not produce independent corroboration. This is not a new form of knowledge or a rule to minimize discovery. It is part of applied intelligence: select, combine, reject or revisit capabilities in light of what the work reveals. Evaluate whether the choice improved the work, including discoveries that were not anticipated at the outset.
+
+### 7.3 Relationship to existing work and open questions
+
+The preceding cases use established methods for different purposes. Their contribution to this investigation is not a claim of invention.
+
+| Work | Relevant contribution |
+|---|---|
+| CountSketches and feature hashing [2] | Candidate methods for reducing sensitivity to hash collisions. |
+| Hybrid retrieval fusion [3] | Alternative ways to combine rankings and scores over a common set of candidates. |
+| Citation-network analysis [5] | Investigating paths of intellectual development through recorded relationships. |
+| PROV-DM [6] | Distinguishing derivation, revision and invalidation. |
+| Design argumentation [7] | Distinguishing competing positions and the reasoning used to assess them. |
+| Diachronic word embeddings [8] | Motivating inquiry into changing meaning, without identifying similarity with influence. |
+| Temporal Agents example [9] | An engineering precedent for time-qualified retrieval and hypothesis-directed investigation. |
+
+What remains open is whether different methods improve work beyond the examples already examined, whether the consumer independently recognizes useful transfers, and what additional information and computation cost. In particular, the experiments do not establish that a successful transfer was caused by JITK rather than the model's prior knowledge or the human's direction. A future comparison must distinguish those explanations and report failed or misleading transfers alongside successful ones.
+
 ## 8. Proposed architectural requirements for future SDF work
 
 This paper is research, not a revision of the currently published SDF. A future SDF review can formalize the architectural behavior after evaluating the evidence:
@@ -340,9 +410,11 @@ The purpose of describing knowledge is to enable its use. The purpose of mathema
 
 The experiments progress from composable computations to their application in mission alignment, temporal understanding and external discovery. They show that an ordinary capability can become useful in a context other than its conventional use, while also exposing the limits of similarity, evidence coverage and human-directed transfer. The research ambition is not to make an intelligence retrieve more, but to help it recognize what it could do that neither its initial problem framing nor a prescribed tool workflow makes obvious. The five interacting forms of knowledge value support that ambition.
 
-The research proposition is that an intelligence with access to composable, source-grounded knowledge can actively recognize, challenge and test applications beyond conventional purpose, supporting intuition and becoming a more useful intellectual partner at the moment of work, without requiring every discovery to be persisted, each computation to be performed by an LLM, or each storage system to become a universal engine. This remains a proposition to be evaluated by applied outcomes, costs and independent evidence, particularly opportunities recognized without an explicit human instruction to make the transfer.
+Deliberately eliciting and reapplying learned cross-domain knowledge against changing work is a proposed means of exercising intelligence already available, not a new form of intelligence or a requirement to find a novel connection. The research proposition is that an intelligence with access to composable, source-grounded knowledge can actively recognize, challenge and test applications beyond conventional purpose, supporting intuition and becoming a more useful intellectual partner at the moment of work, without requiring every discovery to be persisted, each computation to be performed by an LLM, or each storage system to become a universal engine. This remains a proposition to be evaluated by applied outcomes, costs and independent evidence, particularly opportunities recognized without an explicit human instruction to make the transfer.
 
 ## References and research boundaries
+
+[Shared bibliography for Papers I–III](bibliography.md).
 
 1. Mowatt, Albert. (2026). [Just-in-Time Knowledge: Beyond the Context Window](paper.md). Working research manuscript. Foundation for the knowledge identity, positioning, lifecycle and intellectual value propositions.
 2. Larsen, Kasper Green; Pagh, Rasmus; Tětek, Jakub. (2021). [CountSketches, Feature Hashing and the Median of Three](https://arxiv.org/abs/2102.02193). arXiv:2102.02193. Mathematical motivation for the multi-sketch experiment, not a claim that its proof applies unchanged to the pilot's median cosine.
@@ -355,5 +427,7 @@ The research proposition is that an intelligence with access to composable, sour
 8. Hamilton, William L.; Leskovec, Jure; Jurafsky, Dan. (2016). [Diachronic Word Embeddings Reveal Statistical Laws of Semantic Change](https://web.stanford.edu/~jurafsky/pubs/paper-hist_vec.pdf). Motivation for investigating semantic drift; no claim that the present lexical-hash profiles measure semantic change.
 
 9. OpenAI Cookbook (partner example). [Temporal Agents with Knowledge Graphs](https://developers.openai.com/cookbook/examples/partners/temporal_agents_with_knowledge_graphs/temporal_agents). Engineering precedent for temporal statement extraction, invalidation, task- and hypothesis-oriented retrieval planning, and multi-hop evidence aggregation; not a peer-reviewed result or an adopted JITK dependency.
+
+10. Silverberg, Jesse L.; Bierbaum, Matthew; Sethna, James P.; Cohen, Itai. (2013). [Collective Motion of Humans in Mosh and Circle Pits at Heavy Metal Concerts](https://doi.org/10.1103/PhysRevLett.110.228701). *Physical Review Letters* 110, 228701. Published May 29, 2013. Example of tested cross-domain modeling; not a demonstration of autonomous AI transfer.
 
 **Artifact and authorship note:** This manuscript records author-directed research, assistant-executed exploratory computations and an author-reported application scenario. The aggregate experimental data and methodology are present above. Underlying private project evidence is not reproduced. No independent peer review, published benchmark, implementation conformance change or completed repair outcome is claimed. This draft was prepared with AI assistance and requires author review before submission.

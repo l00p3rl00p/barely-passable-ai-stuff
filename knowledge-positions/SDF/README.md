@@ -10,19 +10,27 @@ title: "Knowledge Positions — Software Development Framework (SDF)"
 
 All normative SDF requirements and every applicable checklist MUST be executed and accounted for. The [mandatory checklist register](../conformance/README.md#mandatory-checklist-register) is the single starting point for acceptance. A conditional check requires documented evidence of non-applicability; failure, blocked or unverified required checks are no-go. Do not certify by selective testing or by reading only one document. New requirements must have acceptance checks; if a relevant checklist is missing, add it before claiming completion.
 
+### Creating checklists and conformance tests
+
+A checklist is the executable verification expression of its governing requirements, not a second specification or an architectural design. Derive each applicable check from the authoritative requirement and intended behavior. Write checks that can be executed against the actual implementation, with observable expected results and evidence sufficient for an independent acceptance decision. Define the measurement boundary before execution; measure the checks and the complete journey, including the cost of verification itself, where relevant to the requirement. Reuse existing checks and tests before introducing new ones. Add or change a check when a requirement, uncovered behavior or demonstrated regression warrants it, not merely because a new implementation or research idea exists.
+
+Use the [checklist and test authoring guidance](../conformance/README.md#creating-checklists-and-executable-tests). Mandatory checks belong in the existing register; non-normative application reviews are explicitly scoped and do not create universal implementation obligations.
+
+### Implementation phases
+
+**Phase 1 — general implementation:** implement the applicable SDF requirements and establish acceptance through the existing conformance checks. Emit work events per SDF-MEASURE-01 from the first session, because later phases can only show improvement against a captured baseline.
+
+**Phase 2 — native specialization:** pick up the accepted Phase 1 implementation and improve it using relevant native capabilities while maintaining SDF conformance. Apply the [general Phase 2 implementation checklist](../conformance/phase-2-specialization-checklist.md). Do not rerun Phase 1; fix any actual missing or defective prerequisite, retest affected behavior and continue. The phases are target-, language- and engine-independent. Target-specific choices belong to the implementation, not the framework checklist.
+
+**Phase 3 — applying intelligence and orchestration:** apply knowledge and intelligence to real work through the intended consumer, using the [application verification checklist](EXECUTING-WITH-JITK.md#application-verification-checklist-phase-3). Phase 3 is application verification, not a new mandatory SDF requirement.
+
 ## Rule 2 — Native Capability Preservation
 
 An implementation MUST NOT impose arbitrary restrictions on the capabilities of its underlying native components. Discover what the native component can do; expose and use that capability where relevant. Retain justified security, integrity and resource safeguards; document and verify any additional restriction. This is a whole-framework obligation, not a parser-specific rule. See the [normative rule](../docs/authority-and-evidence.md#10-native-capability-preservation-sdf-native-01) and [mandatory conformance check SDF-NATIVE-01](../conformance/requirements.md#native-capability-preservation-sdf-native-01).
 
 **Generic does not mean avoiding native capabilities.** The framework's requirements are independent of the technology that fulfills them. In Phase 1, use the selected storage engine's ordinary native functionality to satisfy the SDF; do not execute, use or write generic substitutes for functionality it already provides that fulfills the same required behavior. Do not hobble or artificially constrain the target's capabilities for the sake of portability. The SDF neither requires nor approves that restriction. Avoid premature or excessive optimization until Phase 2, which is deliberate target specialization and optimization—not the first permission to use native functionality. See the [normative phase distinction under SDF-NATIVE-01](../docs/authority-and-evidence.md#10-native-capability-preservation-sdf-native-01).
 
-## Implementation phases — guidance, not hard boundaries
-
-- **Phase 1 — functional realization:** establish SDF behavior through the chosen target's ordinary native capabilities and reusable components.
-- **Phase 2 — specialization and optimization:** improve that realization using deliberate target-specific choices, without weakening the SDF.
-- **Phase 3 — definition pending:** acknowledge the prospective third technical implementation phase without assigning it a name, scope, or acceptance requirements before the owner establishes them. Orchestration is an implementation activity across phases, not a presumed definition of Phase 3.
-
-The established phases are overlapping implementation emphases, not mandatory sequential release gates or additional conformance levels. Orchestration may begin during Phase 1; useful existing optimization may be retained; evidence from later work may motivate earlier corrections. Every applicable normative requirement still holds. Paper I's historical knowledge-adoption phases (Core/JIT foundation and enrichment/evolution) are related but are not the implementation-phase labels above. See [Orchestration using JITK](../docs/jitk-orchestration.md).
+Paper I's historical knowledge-adoption phases (Core/JIT foundation and enrichment/evolution) are related but are not the implementation-phase labels above. Orchestration can accompany implementation throughout the phases; see [Orchestration using JITK](../docs/jitk-orchestration.md).
 
 ## Framework release: 1.7.1
 
@@ -67,6 +75,7 @@ You do not need to read every Markdown file. Pick the task you want to complete 
 | Run a native deterministic enrichment/maintenance example | [Native lifecycle example](../examples/native-lifecycle/README.md) |
 | Run other examples | [Examples](../examples/README.md) |
 | Use JITK as an agent | [JITK skill](../skills/jitk/README.md) |
+| Organize intelligent work and its token expenditure toward the outcome | [The Token Economics of Agentic Orchestration](EXECUTING-WITH-JITK.md) |
 | Read the research | [The paper](../paper/README.md) |
 
 JITK is an approach to making knowledge available when needed. KP represents knowledge through Location, Relation, Proximity and Resonance (optional learned-use profile; [contract and fixture](../docs/resonance.md)). UKC is the common record contract; OKF is the external interoperability format; the SDF is the development framework; kits implement it against native targets. The paper is an independent research perspective.

@@ -9,11 +9,10 @@ This document records **KNOWN violations and defects; more likely exist.** The c
 ## 1. Architecture and authorized scope
 
 - **SDF:** language-, engine- and implementation-agnostic. It defines identity, common records, positions, relations, access methods, lifecycle, interchange and public operations. It does not prescribe Rust, Python or Cypher.
-- **Phase 1 — general implementation:** the original general Ladybug application implements the SDF. Every component must satisfy all applicable SDF responsibilities; phase labels do not impose rigid sequencing.
-- **Phase 2 — deliberate specialization:** subsequent Ladybug-specific Cypher, native algorithms and the specialized operational gateway intentionally depart from general implementation portability. They need not transfer to other targets, but must still satisfy the SDF. Preserve successful existing specializations; do not introduce generic translation layers to make them portable.
+- **Phase 1 — general implementation:** apply the [general SDF implementation phases](../../SDF/README.md#implementation-phases) to Ladybug. Every component must satisfy its applicable SDF responsibilities.
+- **Phase 2 — deliberate specialization:** apply the [general Phase 2 checklist](../../conformance/phase-2-specialization-checklist.md). Ladybug-specific Cypher, native algorithms and the specialized operational gateway need not transfer to other targets, but must satisfy the SDF. Preserve successful existing specializations; do not introduce generic translation layers to make them portable.
 - **Phase boundary clarification:** Generic conformance refers to technology-independent SDF requirements, not a portable internal implementation. Ordinary native Ladybug storage and computational facilities belong in Phase 1 whenever they satisfy the required behavior. Do not execute, use or write generic substitutes for equivalent native functionality or artificially restrict Ladybug to preserve portability. Deeper target-specific optimization belongs in Phase 2; ordinary native use and necessary correctness fixes do not. Retain complementary algorithms and useful existing specializations. Apply the normative [SDF-NATIVE-01 phase distinction](../../docs/authority-and-evidence.md#10-native-capability-preservation-sdf-native-01).
 - **Installation versus optimization:** Separate Ladybug database files are an ordinary Phase 1 realization of independent knowledge domains, just as independently scoped native graphs may be for OmniGraph. Retain the common domain contract rather than a common storage layout. Using native operations for new required behavior is Phase 1; replacing a settled conforming NetworkX or vector retrieval path solely for speed or resource efficiency is Phase 2. Fix actual nonconformance in Phase 1 without prematurely eliminating complementary methods.
-
 - **Rust is the authorized implementation direction for this Ladybug MCP/kit runtime.** Convert the substantive Python execution paths behind its public operations, including affected record handling, admission, retrieval, enrichment, maintenance, routing and interchange. No Python runtime dependency or Python subprocess implementing the MCP's operational logic. Reuse the existing Rust extraction and serialization components and native adapter under `languages/rust/` and `research/ladybug/native-adapter/`. Use native LadybugDB and Cypher where appropriate; retain existing engine capabilities. Build/install shell scripts are not the MCP runtime. Do not rewrite the shared SDF, storage engine, unrelated tools or settled components unnecessarily.
 - Maintain one logical knowledge record and canonical identity across methods. No parallel knowledge store, duplicate engine, compulsory method pipeline, or new gateway solely to mask an existing defect. Preserve public MCP semantics, authorization and scope boundaries, existing database ownership and integrations.
 
@@ -21,7 +20,7 @@ Authority: [SDF guide](../../SDF/README.md), [Public operations §8](../../contr
 
 ## 2. Component maturity
 
-The phase labels describe implementation emphases rather than hard sequential boundaries. The table records historical binary acceptance observations, not a prohibition on concurrent implementation, optimization or application/orchestration. Functional conformance still requires actual evidence; existing specialized code does not establish conformance by itself. Phase 3 is acknowledged but remains undefined; orchestration may inform or accompany the established phases. See [Orchestration using JITK](../../docs/jitk-orchestration.md).
+The historical binary acceptance observations record whether the applicable requirements have been demonstrated, not a prohibition on concurrent useful optimization or orchestration. Functional conformance requires actual evidence; existing specialized code does not establish conformance by itself. Follow the current general SDF phase definitions and handoff checks. See [Orchestration using JITK](../../docs/jitk-orchestration.md).
 
 | Actual implementation component | Phase 1 achieved | Phase 2 achieved |
 |---|---|---|
@@ -34,7 +33,11 @@ The phase labels describe implementation emphases rather than hard sequential bo
 | Interchange | NO | NO |
 | Operational interface / MCP | NO | NO |
 
-**Phase 1: 0/8 achieved. Phase 2: 0/7 applicable achieved.** Current acceptance disposition, not a claim that every component is broken. The [implementation manifest][manifest] does not establish complete conformance. Prioritize unresolved Phase 1 conformance defects; do not treat the phase labels as a prohibition on concurrent useful optimization or orchestration. Do not undo working specialized mechanisms.
+**Recorded review baseline: Phase 1: 0/8 achieved. Phase 2: 0/7 applicable achieved.** This is the disposition of the review at the evidence revision below, not a current live assessment or a claim that every component is broken. Use subsequent verified acceptance results where available. Phase 1 acceptance across all applicable components is the handoff prerequisite for Phase 2. A valid handoff starts Phase 2 immediately. If the handoff fails, correct the specific missing or defective prerequisite, verify the repair and continue. Do not restart Phase 1. Do not undo working specialized mechanisms to satisfy that sequencing.
+
+### Phase 2 specialization execution review
+
+Use the [general SDF Phase 2 native specialization checklist](../../conformance/phase-2-specialization-checklist.md) as the authoritative implementation checklist. Ladybug applies that checklist through its actual native engine, Cypher operations and existing authorized Rust runtime. The language conversion belongs to the Phase 1 implementation direction and is not by itself Phase 2 specialization. The target-specific scope and known defects in this document remain applicable; do not duplicate the general checklist here.
 
 ## 3. Required behavior and known violations
 
