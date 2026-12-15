@@ -1,0 +1,71 @@
+name: Verified native binaries
+on:
+  push:
+    branches: [fix/beasts-document-parsers]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            platform: Darwin-arm64
+          - runner: macos-15-intel
+            platform: Darwin-x86_64
+          - runner: ubuntu-24.04
+            platform: Linux-x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Native prerequisites
+        run: |
+          if [ "$(uname -s)" = Linux ]; then sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config rsync; fi
+          test "$(uname -s)-$(uname -m)" = "${{ matrix.platform }}"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/native-build
+          key: native-${{ matrix.platform }}-${{ hashFiles('knowledge-positions/research/ladybug/native-adapter/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            native-${{ matrix.platform }}-${{ hashFiles('knowledge-positions/research/ladybug/native-adapter/Cargo.lock') }}-
+      - name: Compile and verify native executable
+        shell: bash
+        run: |
+          kit=knowledge-positions/research/ladybug
+          bash "$kit/native-adapter/build.sh" "$RUNNER_TEMP/native-build"
+          bin="$RUNNER_TEMP/native-build/target/release/jitk-ladybug-native-adapter"
+          if [ "$(uname -s)" = Darwin ]; then python3 "$kit/tests/document_parser_smoke.py" "$bin"; fi
+          printf 'native smoke test' | "$bin" smoke.txt | python3 -c 'import json,sys; r=json.load(sys.stdin); assert json.loads(r["payload"])=="native smoke test"'
+          mkdir -p dist
+          name="jitk-native-${{ matrix.platform }}"
+          cp "$bin" "dist/$name"
+          fingerprint="$(bash "$kit/native-adapter/build.sh" "$RUNNER_TEMP/native-build" --fingerprint)"
+          digest="$(shasum -a 256 "dist/$name" | cut -d " " -f 1)"
+          printf '%s %s\n' "$fingerprint" "$digest" > "dist/$name.receipt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.platform }}
+          path: dist/*
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: dist
+      - name: Publish exact-revision assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="native-$GITHUB_SHA"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes "Native executables built and smoke-tested at the exact revision." --prerelease
+          gh release upload "$tag" dist/* --clobber
