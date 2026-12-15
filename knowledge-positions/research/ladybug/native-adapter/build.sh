@@ -16,12 +16,35 @@ verify_blob serialization/payload.rs 27ae9ff59179e502cb87f07c4c0b9f68bf10ae79
 if [ "${2:-}" = --verify-only ]; then
   exit 0
 fi
+# Fingerprint the actual tracked native build inputs, independent of Python.
+# Git tree identities include all extractor and serialization source files.
+if [ "${2:-}" = --fingerprint ]; then
+  {
+    git -C "$here" rev-parse HEAD:knowledge-positions/research/ladybug/native-adapter
+    git -C "$here" rev-parse HEAD:knowledge-positions/languages/rust/extractor
+    git -C "$here" rev-parse HEAD:knowledge-positions/languages/rust/serialization
+    uname -s
+    uname -m
+  } | git hash-object --stdin
+  exit 0
+fi
+# Use a stable local source path for Cargo dependency fingerprints across
+# staged release checkouts. Copy only changed source bytes.
+mkdir -p "$build_dir/upstream/extractor" "$build_dir/src"
+sync_file() {
+  if ! cmp -s "$1" "$2"; then cp "$1" "$2"; fi
+}
+# The native extractor crate is self-contained in this tracked directory.
+# rsync removes obsolete source files, while its unchanged files retain mtimes.
+rsync -a --checksum --delete --exclude target/ --exclude .git/ "$upstream/extractor/" "$build_dir/upstream/extractor/"
+upstream_source="$upstream"
+upstream="$build_dir/upstream"
 mkdir -p "$build_dir/src"
-cp "$here/Cargo.lock" "$build_dir/Cargo.lock"
-cp "$here/main.rs" "$build_dir/src/main.rs"
-cp "$here/source_access.rs" "$build_dir/src/source_access.rs"
-cp "$upstream/serialization/payload.rs" "$build_dir/src/shared_payload.rs"
-cat > "$build_dir/Cargo.toml" <<EOF
+sync_file "$here/Cargo.lock" "$build_dir/Cargo.lock"
+sync_file "$here/main.rs" "$build_dir/src/main.rs"
+sync_file "$here/source_access.rs" "$build_dir/src/source_access.rs"
+sync_file "$upstream_source/serialization/payload.rs" "$build_dir/src/shared_payload.rs"
+cat > "$build_dir/Cargo.toml.new" <<EOF
 [package]
 name = "jitk-ladybug-native-adapter"
 version = "0.1.0"
@@ -37,4 +60,6 @@ serde_json = "1"
 tree-sitter = "0.27"
 zip = "=9.8.2"
 EOF
-cargo build --locked --release --manifest-path "$build_dir/Cargo.toml"
+sync_file "$build_dir/Cargo.toml.new" "$build_dir/Cargo.toml"
+rm -f "$build_dir/Cargo.toml.new"
+CARGO_TARGET_DIR="$build_dir/target" cargo build --locked --release --manifest-path "$build_dir/Cargo.toml"
