@@ -115,12 +115,30 @@ else
   installed_adapter="$adapter_dir/jitk-ladybug-native-adapter"
   adapter_receipt="$adapter_dir/native-build.receipt"
   native_fingerprint="$(bash "$kit/native-adapter/build.sh" "$build_dir" --fingerprint)"
-  native_sha() { git hash-object "$1"; }
+  native_sha() { shasum -a 256 "$1" | cut -d " " -f 1; }
   reuse_adapter=0
+  adopted_adapter=0
   if [ "$choice" != 4 ] && [ -x "$installed_adapter" ] && [ -f "$adapter_receipt" ]; then
     if [ "$(cat "$adapter_receipt")" = "$(printf '%s %s' "$native_fingerprint" "$(native_sha "$installed_adapter")")" ]; then
       reuse_adapter=1
       echo 'Native adapter unchanged and checksum verified; skipping Rust compilation.'
+    fi
+  fi
+  # Existing releases did not write a native build receipt. Adopt only on
+  # explicit operator attestation of the installed revision, after checking
+  # that every native source input and the old build recipe match.
+  if [ "$reuse_adapter" = 0 ] && [ "$choice" != 4 ] && [ -x "$installed_adapter" ] && [ ! -e "$adapter_receipt" ] && [ -n "${JITK_ADOPT_NATIVE_REVISION:-}" ]; then
+    prior="$JITK_ADOPT_NATIVE_REVISION"
+    [[ "$prior" =~ ^[0-9a-f]{40}$ ]] || { echo 'Expected exact previous installed revision.' >&2; exit 1; }
+    git -C "$stage/release" fetch --quiet --depth 1 --no-tags -- "$repo" "$prior"
+    test "$(git -C "$stage/release" rev-parse FETCH_HEAD)" = "$prior"
+    old_recipe="$(git -C "$stage/release" rev-parse "$prior:knowledge-positions/research/ladybug/native-adapter/build.sh")"
+    if [ "$old_recipe" = cb79862a9a0c9acc9ae43167cc8eea1cb8b10284 ] && git -C "$stage/release" diff --quiet "$prior" "$revision" -- knowledge-positions/languages/rust/extractor knowledge-positions/languages/rust/serialization knowledge-positions/research/ladybug/native-adapter ':!knowledge-positions/research/ladybug/native-adapter/build.sh'; then
+      reuse_adapter=1
+      adopted_adapter=1
+      echo "Reusing existing adapter from operator-attested revision $prior; native inputs match."
+    else
+      echo 'Previous native build inputs differ; compiling instead.'
     fi
   fi
   if [ "$reuse_adapter" = 0 ]; then
@@ -211,6 +229,8 @@ if [ -z "$explicit_extractor" ]; then
     cp "$build_dir/target/release/jitk-ladybug-native-adapter" "$adapter_dir/.jitk-ladybug-native-adapter.new"
     chmod 755 "$adapter_dir/.jitk-ladybug-native-adapter.new"
     mv -f "$adapter_dir/.jitk-ladybug-native-adapter.new" "$adapter_dir/jitk-ladybug-native-adapter"
+  fi
+  if [ "$reuse_adapter" = 0 ] || [ "$adopted_adapter" = 1 ]; then
     printf '%s %s\n' "$native_fingerprint" "$(native_sha "$adapter_dir/jitk-ladybug-native-adapter")" > "$adapter_dir/.native-build.receipt.new"
     mv -f "$adapter_dir/.native-build.receipt.new" "$adapter_dir/native-build.receipt"
   fi
