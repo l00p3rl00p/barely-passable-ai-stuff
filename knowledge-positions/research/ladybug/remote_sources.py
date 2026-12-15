@@ -484,47 +484,6 @@ def _write_dropbox_config_file(target,config,replace,identity):
             'access_scope':config.get('access_scope','files'),
             'allowed_file_count':None if config.get('access_scope')=='account' else len(set(config['allowed_file_ids'])),'configured':True}
 
-def authorize_dropbox_installation(state,replace=False):
-    """Mac clipboard + official offline OAuth, local operator only."""
-    import subprocess
-    from urllib.error import HTTPError
-    if not os.isatty(0): raise ValueError('Run authorization in a local interactive terminal')
-    state=Path(state).expanduser().resolve(strict=True)
-    target=state/'dropbox-read.json'
-    if os.path.lexists(target) and not replace:
-        raise ValueError('Installation Dropbox authorization already exists; use --replace explicitly')
-    def clipboard(prompt):
-        input(prompt+' Copy in the browser, then press Return here: ')
-        try:
-            value=subprocess.check_output(['pbpaste'],text=True).strip()
-        finally:
-            subprocess.run(['pbcopy'],input=b'',check=True)
-        if not value or any(ord(c)<33 or ord(c)>126 for c in value):
-            raise ValueError('Invalid or empty clipboard credential')
-        return value
-    key=clipboard('Dropbox App key.')
-    secret=clipboard('Dropbox App secret.')
-    url='https://www.dropbox.com/oauth2/authorize?'+urlencode({
-        'client_id':key,'response_type':'code','token_access_type':'offline','scope':'files.content.read'})
-    subprocess.run(['open',url],check=True)
-    code=clipboard('Authorize Dropbox and copy the authorization code.')
-    request=Request('https://api.dropboxapi.com/oauth2/token',data=urlencode({
-        'code':code,'grant_type':'authorization_code','client_id':key,'client_secret':secret}).encode(),
-        headers={'Content-Type':'application/x-www-form-urlencoded'},method='POST')
-    try:
-        with build_opener(NoRedirect()).open(request,timeout=30) as response:
-            result=json.loads(response.read(16385))
-        config=validate_dropbox_config({'access_scope':'account','app_key':key,
-            'app_secret':secret,'refresh_token':result['refresh_token']})
-        # Prove refresh before replacing any existing authorization.
-        access_token(config)
-    except HTTPError as error:
-        raise ValueError('Dropbox authorization failed: HTTP '+str(error.code)) from None
-    except (OSError,ValueError,KeyError,TypeError):
-        raise ValueError('Dropbox offline authorization or refresh failed') from None
-    receipt=write_dropbox_installation_credentials(state,config,replace)
-    return {**receipt,'refresh_verified':True,'access_token_lifetime_seconds':result.get('expires_in')}
-
 def configure_dropbox(db,replace=False):
     """Interactive local entry point: no secrets in arguments or output."""
     import getpass

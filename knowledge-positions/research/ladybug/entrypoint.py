@@ -39,13 +39,13 @@ def main():
         from rebuild_recovery import cli
         return cli(state, sys.argv[2:])
     if sys.argv[1] == 'dropbox-read':
-        from remote_sources import configure_dropbox, authorize_dropbox_installation
+        # Legacy per-database configuration remains for existing operators.
+        # General provider login is an external standalone tool.
+        from remote_sources import configure_dropbox
         if sys.argv[2:] in (['authorize'], ['authorize','--replace']):
-            try: print(json.dumps(authorize_dropbox_installation(state,'--replace' in sys.argv[2:])))
-            except ValueError as error: raise SystemExit(str(error)) from None
-            return
+            raise SystemExit('Dropbox login is external: run knowledge-positions/tools/dropbox-authorize.py')
         if sys.argv[2:] not in (['configure'], ['configure','--replace']):
-            raise SystemExit('Usage: jitk-ladybug dropbox-read authorize|configure [--replace]')
+            raise SystemExit('Usage: jitk-ladybug dropbox-read configure [--replace]')
         try: print(json.dumps(configure_dropbox(selected_database(state),'--replace' in sys.argv[2:])))
         except ValueError as error: raise SystemExit(str(error)) from None
         return
