@@ -352,6 +352,8 @@ def search(k,query,method,options,*,collect=False):
     threshold=options.get('threshold',0.72 if method=='fuzzy' else 0.1)
     limitations=[]; candidates={}; ranks={}; method_counts={}; ranked_coverage=None; profile_coverages={}; vector_signals={}; vector_diagnostics={}
     methods=options.get('methods',list(DEFAULT_HYBRID_METHODS)) if method=='hybrid' else [method]
+    if method=='hybrid' and 'lexical' in methods:
+        methods=[m for m in methods if m!='lexical']+['lexical']
     # Candidate verification: discover recorded identities, scores, metadata
     # and method contributions without acquiring any original. Results are
     # leads (currency 'unverified'), never evidence; resolve to verify.
@@ -397,6 +399,19 @@ def search(k,query,method,options,*,collect=False):
             limitations.append(m+' native text not present in columns; use ranked')
     def base(m):
         nonlocal ranked_coverage
+        if m=='lexical':
+            cap=min(200,options.get('candidate_limit',max(limit*3,10)))
+            diagnostics={}
+            scope_ids=None
+            if method=='hybrid':
+                scope_ids=[r['id'] for r in sorted(candidates.values(),key=lambda r:(-r['score'],r['id']))[:cap]]
+                if not scope_ids:
+                    limitations.append('lexical skipped: no preceding candidates')
+                    return []
+            ids=k.lexical_ids(query,cap,prefix,kind,candidate_ids=scope_ids,diagnostics=diagnostics)
+            limitations.extend(diagnostics.get('limitations',[]))
+            if diagnostics.get('candidate_bound_reached'): limitations.append('lexical candidate result bound reached')
+            return [(i,1.0) for i in ids]
         check_native_text_coverage(m)
         if m=='semble':
             from semble_retrieval import discover
