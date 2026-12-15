@@ -208,3 +208,35 @@ Actual scoped engineering investigations through the installed Ladybug MCP combi
 **Classification: UNIVERSAL operational verification lesson; Ladybug-specific implementation correction.** A successful service handshake is not proof of the requested operation. In the actual Ladybug PR #23 incident, owner-to-owner identity verification called workspace-wide project discovery, which could reenter the requesting owner and returned multiple authorities where one was expected. The installer also selected the first catalog item instead of the intended bound authority. Separately, a dependency tested at one version was installed unpinned and failed provisioning. Corrected implementation [8077896](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/8077896d3fb0866bc5e193d2e711918c655be934) verifies the actual bound authority through capabilities, keeps catalog enumeration separate, and probes the selected owner; tested Semble version is pinned. Actual owner upgrade and intended gateway retrieval of all 251 admitted source registrations verified the correction. See [native lessons and evidence](../research/ladybug/LESSONS-LEARNED-AND-APPLIED.md#2026-12-14--pr-23-installation-recovery-exact-owner-exact-dependencies-actual-user-journey).
 
 Apply within existing release verification, not as a new SDF contract: test the resolved installed dependencies and actual target workflow; distinguish installation, owner identity, scope, remote routing, original evidence and corpus integrity. A bound-owner handshake must be local in scope and nonrecursive; catalog order is not identity. Exercise reciprocal concurrent owner routing when applicable and prove the requested operation on the intended populated domain. Preserve the prior working service and authoritative data through updates, verify recovery on failure, report bounded actionable diagnostics, and package necessary owner-local execution coherently. Do not rebuild data, substitute a corpus or change architecture to fix an unverified routing problem. The observed fix does not prove automated rollback or every target's conformance. No new normative requirements or independent acceptance framework.
+
+#### Concrete transfer from the Ladybug recovery — 2026-12-14
+
+The implementation failure and fix must remain inspectable, not merely restated as policy. The exact native [recovery code, logs and regression](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/research/ladybug/LESSONS-LEARNED-AND-APPLIED.md#actual-code-and-engineering-mechanisms-not-a-checklist) show:
+
+
+
+```python
+# Failing mechanism (excerpt, Python Ladybug):
+projects=call('list_projects',{})
+rows=projects.get('data',{}).get('projects',[])
+# The actual old code demanded len(rows)==1.
+
+# Corrected bound-owner mechanism (excerpt):
+project=caps.get('data',{}).get('owner_project')
+# The actual code validates type, nonempty authority and native binding;
+# only explicitly non-workspace legacy owners may use local discovery.
+```
+
+The target advertised the verified bound native authority rather than reentering workspace discovery. Installation separately selected that same authority for original-backed ranked retrieval. The actual Mac upgrade produced five exact excerpts from 246/251 sources, and the explicit Handar-to-Knowledge route returned all 251 registrations in 0.249 s. The actual dependency correction was `semble` → `semble==0.9.0`; the previously failing import subsequently provisioned successfully.
+
+**Trace to existing SDF, not new normative requirements:**
+
+| Actual correction | Existing SDF application |
+| --- | --- |
+| Bound authority is not catalog discovery; preserve exact file/contract binding and scope | [SDF-MCP-01 public contract and scope isolation](../conformance/requirements.md#framework-identity-verification), [MCP identity and discovery](../contracts/mcp-operations.md#identity-and-discovery) |
+| Probe the actual selected domain and return original evidence, not a different catalog member or synthetic data | [SDF 1.5.0 mandatory installation acceptance](../conformance/requirements.md#sdf-150-mandatory-installation-acceptance); existing UKC-05/09/10/11/18 evaluation guidance in this document |
+| Preserve native operations and independent retrieval signals; correct the dependency or routing boundary rather than restrict the database | [SDF-NATIVE-01](../conformance/requirements.md#native-capability-preservation-sdf-native-01) |
+| Report real operation outcome/errors and verify actual target execution | [SDF-MCP-01](../conformance/requirements.md#framework-identity-verification); existing implementation reporting guidance |
+
+The same record also includes actual code for scoped COPY transaction connections, MVCC readers, cancellation draining, versioned proximity input and native existence queries. These demonstrate implementation-specific solutions; transfer their causal mechanism where applicable, not the Python syntax, library-specific workaround, arbitrary limits or identical design. For future applied lessons in this guide, retain the exact failing mechanism and implemented correction or immutable source/diff, actual observed result and unresolved qualification; link the specific existing SDF obligation where it genuinely applies. A generic principle or an unexecuted proposal is not an applied correction. No change to normative SDF is established by this incident.
+

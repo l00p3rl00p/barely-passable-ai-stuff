@@ -1,22 +1,17 @@
 # Ladybug — lessons learned and applied
 
-## Start here — current applied lessons
+## Engineering solutions — start with the actual failure and code
 
-This is the practical reading layer for Release 1. The detailed dated observations below are the evidence and correction history, not a second operating manual. Use the current [Release 1 record](../../RELEASE-1.md), [roadmap](../../ROADMAP.md), pinned SDF and installed version for actual operating boundaries. The [portable implementation lessons](../../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md) cover other targets as well; do not mistake a Ladybug constraint for a universal requirement.
+This file records concrete engineering experience, not an operating checklist. For each new lesson preserve the observed symptom, exact failing code or causal boundary, actual corrected code/diff or precise immutable source, why it works, real before/after evidence and remaining uncertainty. A design principle without a demonstrated correction is context or a hypothesis, not an applied lesson. A historical claim with missing evidence remains qualified; never invent a before/after example. Use [Release 1](../../RELEASE-1.md), [runbook](RUNBOOK.md) and the [SDF implementation lessons](../../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md) for their respective purposes.
 
-| Lesson | Apply it in current work |
-| --- | --- |
-| Mission and intellectual partnership | Respect settled decisions; surface mission-boundary conflicts before evaluating alternatives. Check current work against the current roadmap and intended user outcomes; do not reopen architecture by default. |
-| Transfer knowledge, not just search hits | Select relevant domains, verify source evidence and use it to improve a decision, plan, investigation or action. Declining an irrelevant technology is a valid decision. The [cross-domain lesson](../../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#cross-target-lesson-recognize-and-apply-knowledge-across-domains-2026-12-03) and existing MCP-14 checkpoint distinguish retrieval from actual application and verified effect. |
-| Authority and reconstructibility | Keep original sources and canonical identities authoritative. Derived representations can be rebuilt; retain qualified non-reproducible discoveries and useful experience where appropriate. Verify original currency and preserve domain ownership. |
-| Intake and economy | Use the most useful native parser structure without discarding source content; group supported structures before emitting unnecessary positions wherever applicable. Exploit native bulk writes independently of knowledge grouping. Measure speed, memory, disk footprint, fidelity and reconstruction on representative inputs. |
-| Expansive discovery | Combine available methods when useful; keep evidence, leads and interpretations distinct. Evaluate immediate, expanded, generative, transferable and ephemeral value, not hit counts. Touch 0 remains immediately usable, Touch 1 is deterministic, and later enrichment follows genuine discoveries rather than quotas. |
-| Operational reality | Exercise the actual installer, runtime and user journey with real sources, current scope and independent reviews. Candidate/fixture success is not the same as target installation or live acceptance. Check lifecycle and call chains, not just isolated functions. |
-| Reliable concurrent use | Treat transport timeouts as unknown outcomes until native receipts or inventory establish state. Check exact database, source identity, permissions and readiness before retrying writes. Do not infer a root cause from concurrent activity alone. |
-| Installation and owner identity (2026-12-14) | Pin the dependencies actually exercised; verify the exact bound owner authority without recursive catalog discovery. Prove populated selected-domain retrieval and the real gateway route after ordinary keep upgrade; never rebuild knowledge for a routing failure. See the dated PR #23 recovery below. |
-| Useful documentation | Keep current release, roadmap, implementation and installed-runtime claims distinct. Reference the exact current originals in the knowledge domain; source admission and successful retrieval require verification independently of a Git commit. Apply lessons in work and report what actually changed. |
+- [Latest: dependency, recursive routing, selected owner, diagnostic and regression code](#actual-code-and-engineering-mechanisms-not-a-checklist).
+- [Native Arrow transaction/connection lifetime](#native-arrow-transaction-lifetime-0630--2026-12-01).
+- [Owner stop/restart and inactive registrations](#managed-owner-recovery-and-readiness-0629--2026-12-01).
+- [Exact installer source revision](#installer-release-selection--ort-correction-2026-12-01).
+- [Native read concurrency and interruption](#native-request-concurrency-0631--2026-12-01).
+- [Proximity profile path-token correction](#0634rc4--proximity-profile-input-without-the-source-path-2026-12-07).
 
----
+Historical narrative below is retained as evidence, including rejected experiments and unverified findings. Concrete source excerpts are added alongside the applicable incidents; do not infer that every historical claim has been independently reconstructed.
 
 ## Detailed chronological evidence
 
@@ -160,17 +155,126 @@ Many legitimate parser positions are not a number of LLM calls, passages to retu
 
 ### Post-upgrade Touch 1 eligibility and knowledge integrity — 2026-12-01
 
+**Retained implementation example (2026-12-14).** A filename-only vector for an empty native text position incorrectly advanced Touch 1. Explicit and worker paths reuse the same original-text eligibility function. Actual code — [deterministic_enrichment.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/deterministic_enrichment.py):
+
+```python
+def vector_candidate(unit, values, text_output):
+    # A file/key/name can supply useful context to a real text vector, but may
+    # not be its only token source. Use the actual encoder's token vocabulary.
+    from jitk_ladybug import words
+    span=unit['span']
+    if not text_output or not span or not 0<span[1]-span[0]<=MAX_VECTOR_BYTES:
+        return False
+    if unit['kind']=='source':
+        eligible=True
+    elif unit['kind']=='markdown_event':
+        event=unit['native'].get('event')
+        eligible=isinstance(event,dict) and 'Start' in event
+    # Tree-sitter name comes only from the exact observed field-name relationship.
+    else:
+        eligible=bool(isinstance(unit['native'],dict) and 'native_id' in unit['native'] and unit['native'].get('named') and values['name'])
+    return eligible and any(token.strip('_') for token in words(values['lexical']))
+
+def record_vector_candidate(record):
+    unit={'kind':record['kind'],'span':record['location']['span'],'native':record['native']['value']}
+    return vector_candidate(unit,record['values'],bool(record['values']['lexical']) and record['native']['parser']!='opaque')
+```
+
+Historical fixture evidence is above; eligibility is an implementation choice, not a universal SDF byte limit.
+
 - **Observed:** The 0.6.27 live five-agent investigation found two separate issues. In a disposable native fixture, explicit deterministic enrichment manufactured a vector from a misleading source filename on an empty native text KP, advanced Touch 1 and outranked its verified textual root. The automatic worker properly left that unit at Touch 0. A separate actual Touch 2 experiment refused an invented quote but accepted an irrelevant genuine quote as support for a false agent claim; provenance and deterministic integrity are not semantic entailment. No production writes were made.
 - **Applied (0.6.28):** Use the same vector-candidate rule for explicit and autonomous deterministic assessment. Require actual original lexical tokens, preserve group-only access, and never advance Touch 1 for no useful delta. Do not recreate a historical no-op touch during source reconciliation. Existing accepted findings and historical projections are not implicitly removed; semantic poisoning requires a distinct trust/evidence policy. No new model call, parser/emitter, database schema, or service.
 
 
 ### Managed owner recovery and readiness (0.6.29 — 2026-12-01)
 
+**Retained implementation example (2026-12-14).** Inactive configured owners disappeared from the upgrade's active-service selection; the retained implementation enumerates configurations, including inactive owners, then verifies each independently. Actual code — [managed_service.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/managed_service.py):
+
+```python
+def other_services(state, selected):
+    """Enumerate configured owners, including inactive/failed services."""
+    state, selected = Path(state).resolve(), Path(selected).resolve()
+    mac=sys.platform=='darwin'
+    if mac:
+        files=(Path.home()/'Library/LaunchAgents').glob('org.jitk.jitk-ladybug-*.plist')
+    else:
+        files=(Path.home()/'.config/systemd/user').glob('jitk-ladybug-*.service')
+    configs=[configured_environment(p,mac) for p in sorted(files)]
+    owners=[]
+    for env in configs:
+        if not env.get('JITK_DB') or not env.get('JITK_HOME') or Path(env['JITK_HOME']).resolve()!=state: continue
+        db=Path(env['JITK_DB']).resolve()
+        if db==selected: continue
+        owner=Service(state,db)
+        if any(existing.db == db for existing in owners):
+            raise ValueError('Multiple managed services bind this database; resolve duplicates before proceeding')
+        owners.append(owner)
+    return owners
+
+
+def verify_owners(state, selected):
+    """Report every configured owner independently; an unhealthy one cannot hide others."""
+    owners = other_services(state, selected)
+    current = Service(state, selected)
+    if current.path.is_file() or current.db.is_file():
+        owners.insert(0, current)
+    return [owner.status() for owner in owners]
+```
+
+The prior 0.6.29 verification scope is recorded above; the Dec 14 Mac report additionally shows both configured owners restored and ready.
+
 - **Observed in code:** The shared installer selected only currently active other owners. A failed or interrupted earlier upgrade could leave a configured owner inactive and a subsequent successful selected-domain upgrade would never restore it. It probed only the selected owner, so a healthy installation result did not prove all configured domains ready.
 - **Applied:** Enumerate configured owners for the exact installation, not a hard-coded service/domain list. Stop through the existing supervisor; wait for unload, lock release and port release. Preserve database files, credentials, lock inodes, port and per-owner access policy. Restart inactive owners as well as active ones; try remaining owners even if one fails. At the end of install wait five seconds, run the existing authenticated readiness check for each owner and print individual JSON outcomes. Fail the installation verdict if any owner or probe failed. Do not delete PIDs or force-kill an unrelated listener; report the exact blocker.
 - **Verified:** Darwin and Linux generated-unit regression with inactive owners, mixed status, a real held loopback socket, isolated failure, preserved lock inode and foreign installation. Built and installed the actual 0.6.29 wheel in a disposable Linux environment; existing install verdict, clean-install, shared MCP (two clients and owner restart) and reciprocal-workspace tests passed. Actual macOS launchd and the private upstream gateway still require live acceptance. The correction does not prove the cause of a remote HTTP 502, and does not change the KP contract, scanner, emitter, writer, enrichment or query semantics.
 
 ### Native Arrow transaction lifetime (0.6.30 — 2026-12-01)
+
+**Retained implementation example (2026-12-14).** Native Python driver cached prepared plans per Arrow scan-object identity, retaining resources on a long-lived connection. The repair scopes the entire COPY-bearing transaction to a connection and closes it only at the terminal boundary; one native Database/file owner is preserved. Actual code — [jitk_ladybug.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/jitk_ladybug.py):
+
+```python
+    def tx(self, *, bulk=False):
+        # Ladybug Python 0.23.1 caches prepared plans by scan-object identity.
+        # A long-lived connection retains every distinct Arrow COPY batch.
+        # Close the entire COPY-bearing transaction's public connection at
+        # its terminal boundary, never between BEGIN and COMMIT/ROLLBACK.
+        # The request-local facade owns this temporary binding; all
+        # connections still use the same native Database and file owner.
+        if self._tx_active: raise RuntimeError('nested transaction is not supported')
+        previous=self.c
+        if bulk: self.c=lb.Connection(self.db)
+        self._tx_active=True
+        primary=None
+        try:
+            self.q('BEGIN TRANSACTION')
+            try: yield
+            except BaseException:
+                try: self.q('ROLLBACK')
+                except Exception: pass
+                raise
+            # A failed commit may already be durable. Never rollback/replay an
+            # unknown outcome. Follow the native explicit checkpoint-only remedy.
+            try: self.q('COMMIT')
+            except RuntimeError as error:
+                if 'Transaction committed successfully, but the checkpoint it requires failed' not in str(error):
+                    raise
+                self.q('CHECKPOINT')
+        except BaseException as error:
+            primary=error
+            raise
+        finally:
+            self._tx_active=False
+            if bulk:
+                scoped=self.c
+                self.c=previous
+                # A cleanup exception must not hide the original transaction
+                # failure (in particular an indeterminate commit result).
+                try: scoped.close()
+                except Exception as cleanup_error:
+                    if primary is None: raise
+                    primary.add_note('Scoped native connection cleanup failed: '+type(cleanup_error).__name__)
+```
+
+The historical 75,000-row test and rollback/reopen evidence are recorded above; the December 14 routing repair does not establish a new buffer-exhaustion regression result.
 
 - **Observed:** Read the installed Ladybug Python 0.23.1 driver and the [upstream fix](https://github.com/LadybugDB/ladybug-python/commit/6c736715698d61d7f3053a5aa15ebfc0cfbd2dba) for [issue 1676](https://github.com/LadybugDB/ladybug/issues/1676). New Arrow objects create distinct cached prepared plans; each pins resource allocations until connection closure. Our actual native COPY seam reproduced buffer-pool exhaustion, not just theoretical retention. On Linux with a 256 MiB buffer pool, 50 equal 500-row typed batches committed 25,000 rows with persistent-connection RSS 895.24 MiB peak versus scoped 154.52 MiB peak; both databases had identical 8,089,600-byte checkpointed allocation. Native runtime elapsed 1.782 versus 1.182 s in this one paired run. A separate old-connection run failed after batch 50 and before 100; scoped run committed all 150 batches (75,000 rows) at 178.11 MiB peak. RSS is process memory, not database allocation; these are typed physical test rows, not a canonical KP count or production workload forecast.
 - **Applied:** Scope the public connection over the *whole* existing COPY-bearing native transaction, including DELETE, reservation, writer updates, edges, receipts, COMMIT/ROLLBACK and the known committed-checkpoint remedy. Release it at the terminal boundary; restore the existing owner connection. Retain one Database/file owner, serialization, source/version checks, native COPY, parser/emitter/writer boundaries, and all canonical/storage contracts. Reject nested transactions before switching. Do not clear private driver caches, split transactions, retry an unknown commit, add a store, or deploy unverified upstream main. Preserve primary failures if scoped cleanup also fails. This limits retention between transactions, not within a single enormous batch. No automatic reset, reingestion, knowledge mutation, or touch change on upgrade.
@@ -179,6 +283,33 @@ Many legitimate parser positions are not a number of LLM calls, passages to retu
 
 
 ## Installer release selection — ORT correction (2026-12-01)
+
+**Retained implementation example (2026-12-14).** Downloading an installer from a candidate ref formerly still cloned main. The repaired entry point fetches the selected ref, resolves the commit and validates it before mutating installation state. Actual source excerpt — [install.sh](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/install.sh):
+
+```bash
+release_ref="${JITK_RELEASE_REF-refs/heads/main}"
+if [ -z "$release_ref" ] || [[ "$release_ref" = [-+]* ]] || ! git check-ref-format --allow-onelevel "$release_ref"; then
+  echo "Invalid JITK_RELEASE_REF; no installation changes made." >&2
+  exit 1
+fi
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+git init --quiet "$stage/release"
+git -C "$stage/release" fetch --quiet --depth 1 --no-tags -- "$repo" "$release_ref"
+revision="$(git -C "$stage/release" rev-parse --verify 'FETCH_HEAD^{commit}')"
+if [[ "$release_ref" =~ ^[0-9a-f]{40}$ ]] && [ "$revision" != "$release_ref" ]; then
+  echo "Fetched revision does not match the explicitly requested commit; no installation changes made." >&2
+  exit 1
+fi
+git -C "$stage/release" checkout --quiet --detach "$revision"
+if [ -n "${JITK_EXPECTED_RELEASE_REVISION:-}" ] && [ "$revision" != "$JITK_EXPECTED_RELEASE_REVISION" ]; then
+  echo "Release revision does not match the explicitly expected revision; no installation changes made." >&2
+  exit 1
+fi
+echo "Selected release: $revision ($release_ref)"
+```
+
+The December 14 owner log independently shows the exact requested 8077896 revision selected.
 
 The release team tested a directly installed wheel and real runtime workflows but missed the complete public installer journey. The old installer always cloned main, even when obtained from the candidate branch; JITK_EXPECTED_RELEASE_REVISION merely rejected mismatch. This was a real release-blocking usability defect, not a database defect. The single existing installer now fetches the explicitly selected JITK_RELEASE_REF (default refs/heads/main) once, detaches at its commit, rejects malformed/missing refs and mismatched expected revisions before installation state changes, reports the chosen revision, and verifies the installed distribution/runtime version. No database selection, schema, extractor, service policy or release promotion change.
 
@@ -196,6 +327,32 @@ The human prompt supplies the initial question or hypothesis. Combining any supp
 
 ### Native request concurrency (0.6.31 — 2026-12-01)
 
+**Retained implementation example (2026-12-14).** Long acquisitions previously blocked eligible retrieval. The actual reader borrows the existing Database with an isolated read-only MVCC connection, request caches and closure, rather than sharing the writer connection. Actual code — [jitk_ladybug.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/jitk_ladybug.py):
+
+```python
+    def read_snapshot(self):
+        """Borrow the existing Database, never its connection or request state.
+
+        Native read-only MVCC keeps all queries in a retrieval on one snapshot;
+        the original source still has to pass its ordinary version/span checks.
+        This facade does not acquire or release ownership of the database file.
+        """
+        reader=copy(self)
+        reader.c=lb.Connection(self.db)
+        reader._tx_active=False
+        reader.remote_cache={}; reader.remote_observation_cache={}
+        reader.remote_fetch_budget=None; reader.remote_fetches=0; reader.retrieved=set()
+        try:
+            reader.q('BEGIN TRANSACTION READ ONLY')
+            yield reader
+        finally:
+            # Closing the public connection releases its read transaction even
+            # when a failed query has already terminated it.
+            reader.c.close()
+```
+
+The historical paired 38 ms evidence above applies to that earlier test, not all workloads.
+
 - **Observed:** The SDF requires deterministic identity for an observed knowledge position (authority, source key, version, native kind and native unit), not one global semantic fact, one writer, one database connection, or a globally serialized request path. Concurrent writers may use native transactions or coherent serialization. An actual native read-only transaction on a second connection retained seven admitted positions while the unchanged Arrow emitter and KP writer committed seven more; the next snapshot saw fourteen and the audit was clean. Preserve the portable algorithm baseline; newly discovered native abilities are opportunities, not retrospective architecture mistakes.
 - **Applied:** Use two bounded native read-only request snapshots within the existing file owner. Isolate connection, source/observation caches, fetch budget and retrieved-pair state. Existing mutations remain serialized with durable receipt identity and native publication semantics. Initial scan and fresh audit no longer block eligible source retrieval. This is not a grant of concurrent same-domain writes, new storage, a different adapter, or a new identity rule.
 - **Chaos discoveries and corrections:** A transactional snapshot can be coherent yet catch the interval after KP publication but before cross-source link finalization. Graph/coverage/export operations therefore wait at the established finalization boundary; exact retrieval of admitted originals continues. A second cancellation had released a reader permit while its actual worker was still executing; retain permits until native thread exit through repeated direct cancellation and AnyIO level cancellation. Tests pause the real native phases and actual HTTPS original delivery, not fabricated database results.
@@ -204,6 +361,30 @@ The human prompt supplies the initial question or hypothesis. Combining any supp
 - **Operational lesson from six human workflows:** Correctness alone and a schema-valid response do not mean the user can finish. Concurrent exact reads worked, but a real steward verification timed out after 45 s and a writer waited 41.31 s. Separate graph/fidelity finalization from the full-audit lane, allow per-ID verification on a bounded native snapshot, and let readers see either side of the atomic Touch 1 batch. Actual identical journeys then verified in 3.13/4.09 s. Repeated six actors × two windows × three native domains produced 101 genuine calls, peak 12 outstanding, five distinct admissions, six correct wrong-project ID refusals and three clean audits (167 positions). Preserve evidence from unsuccessful or partial journeys, not merely exit codes. See the release ORT report. Long rank/replay queues, user-facing diagnostics, live installation qualification and data cleanup are separate release realities. Never infer total knowledge or enrichment completion from one successful retrieval.
 
 ### Concurrent intake, interruption, diagnostics and receipt boundaries (0.6.32 — 2026-12-01)
+
+**Retained implementation example (2026-12-14).** Cancellation had released a reader permit while the native worker still ran. The existing worker shields execution and drains it before propagating cancellation. Actual code — [mcp_seam.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/mcp_seam.py):
+
+```python
+async def native_worker(fn,*args,interrupt_read=False):
+    """Do not release an owner/reader permit while its thread is still native."""
+    from anyio import CancelScope, to_thread
+    cancellation=QueryCancellation() if interrupt_read else None
+    task=asyncio.create_task(to_thread.run_sync(native_call,fn,args,cancellation))
+    try: return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        if cancellation is not None: cancellation.cancel()
+        # AnyIO uses level cancellation; asyncio.cancel() can also be issued
+        # repeatedly. Neither may cancel the worker or release its permit.
+        with CancelScope(shield=True):
+            while not task.done():
+                try: await asyncio.shield(task)
+                except asyncio.CancelledError: continue
+                except Exception: break
+        if task.done() and not task.cancelled(): task.exception()
+        raise
+```
+
+This is a concrete worker-lifetime correction, not a claim that all native calls are cancellable.
 
 - Canonical identity does not prescribe one writer. Proven independent ordinary transactions are usable; bulk COPY/checkpoint conflicts are a separate pinned-engine property. Overlap source preparation, protect actual source/version/request identity, and serialize only the measured publication conflict. Revalidate canonical source after waiting for a lease (symlink retarget race). Do not publish incomplete graph or Touch 1.
 - Query interruption is cooperative and local to its connection; a deadline is not a transaction outcome. Never interrupt transaction control merely to satisfy a client deadline. Separate source, queue, native execution, materialization and transport clocks. Profile native measurements before selecting further optimization.
@@ -333,6 +514,21 @@ These are confirmed from code and live owner evidence. Applied without resets, n
 
 ## Database health review — audit memory and false mismatches (2026-12-07)
 
+**Retained implementation example (2026-12-14).** A shared original that could not be loaded was retried for every native record and Dropbox authorization failure was misclassified as payload mismatch. The catch branch now preserves source failure classification and memoizes the failed observation. Actual code excerpt — [jitk_ladybug.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/jitk_ladybug.py):
+
+```python
+            except (ValueError,TypeError,KeyError) as error:
+                issue=str(error) if str(error) in ('source_changed','source_inaccessible') else 'native_payload_mismatch'
+                # Missing provider access says nothing about the stored record.
+                if str(error)=='dropbox_read_access_unconfigured': issue='source_inaccessible'
+                problems.append({'id':id,'source_key':key,'issue':issue})
+                # The shared observation itself could not load (for example an
+                # unreachable original): do not retry it once per record.
+                if ref not in cache: failed[ref]=issue
+```
+
+This correction does not prove the earlier live native crash was corruption or establish its root cause.
+
 Reviewed on 0.6.34rc3 against disposable copy-on-write copies of the real local databases. No database was repaired, reset or deleted, and nothing was deployed.
 
 **Verdict: no corruption found.** Every row of every table read back from copies of all eight databases. The old audit query fails on the three databases over 600,000 records and succeeds on the other five. All eight were then audited with the fix: seven reported only `source_changed` (originals whose live content no longer matches the admitted version) or nothing at all. The eighth could not be verified against originals, because every one of its Dropbox sources is currently inaccessible, to the live owner as well. The memory failures and false mismatches were ours.
@@ -374,6 +570,27 @@ JITK retrieval led to the 0.6.30 connection-lifetime lesson and the 2026-12-01 s
 A physical Knowledge overwrite of 191 reference locators succeeded; the operator interrupted the independent intake after 63 printed completions (64 admitted on readback). A repeat using the old inventory correctly refused a second reset, but the native owner could not recover the 127 absent registrations without agent reconstruction. Eleven further sources were admitted via MCP with no failures (75 total). Two original locators were inaccessible on the Mac despite the exact GitHub revision being readable to an authorized GitHub connector. No source copy or substituted payload is a repair. A physical refresh must record the complete authorized source identity set *before* starting admission. The existing owner resumes using native receipts, preserves failed registrations and discloses backoff; ordinary unregistered sources are never inferred. Repeat maintenance resumes, not reinstalls or resets. See `REBUILD-RECOVERY-HANDOFF.md` for reproducible acceptance and live limitations.
 
 ## 0.6.34rc4 — proximity profile input without the source path (2026-12-07)
+
+**Retained implementation example (2026-12-14).** Repeated source path tokens biased new proximity profiles. The correction removes only the leading source key for the new profile; legacy input and canonical identity remain unchanged. Actual code — [proximity_candidates.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/proximity_candidates.py):
+
+```python
+PROFILE_MARKER = "pi2:"
+# Native predicate; every query using it passes profile_marker=PROFILE_MARKER.
+BOUND = "n.candidateInput=concat($profile_marker,n.logicalHash)"
+
+def profile_binding(digest):
+    return PROFILE_MARKER+digest
+
+def profile_input(r):
+    """knowledge_input(r) without its leading source key: name, content and
+    resolved findings exactly as knowledge_input joins them."""
+    from jitk_ladybug import knowledge_input
+    text=knowledge_input(r); key=r['source']['key']
+    if not text.startswith(key+' '): raise ValueError('unexpected knowledge input layout')
+    return text[len(key)+1:]
+```
+
+Profile migration/version evidence is above; do not silently re-interpret older stored vectors.
 
 Follow-up to the rc2 finding "proximity inputs include the source path". Applied here.
 
@@ -445,6 +662,20 @@ Operational acceptance of default hybrid: replay the same broad design and maint
 
 ### Focused correction PR #23
 
+**Retained implementation example (2026-12-14).** The previous text-coverage test loaded original body columns merely to detect missing text. The corrected native existence predicate projects an ID and LIMIT 1, preserving explicit coverage disclosure. Actual code — [retrieval.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/retrieval.py):
+
+```python
+    def check_native_text_coverage(m):
+        if m not in ('lexical','fuzzy','token_overlap'): return
+        # These existing column-only methods cannot inspect non-persisted native
+        # reference text. Ranked explicitly reads and verifies original content.
+        rows=k.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p AND s.sourceText IS NULL RETURN n.id LIMIT 1",p=prefix)
+        if rows:
+            limitations.append(m+' native text not present in columns; use ranked')
+```
+
+This reduces unnecessary data movement; the live buffer exhaustion cause is still unconfirmed.
+
 Native general-discovery guidance now recommends the existing default hybrid without caller-side algorithm selection. Native text-coverage checks no longer fetch entire original body columns simply to detect missing text. Wide audit record projection is paged by canonical ID while preserving whole-source observation caching and verification. Retrieval failures carry constituent phase labels. The real native Linux regression run [48670817012](https://github.com/l00p3rl00p/quatrus-scratchpad/actions/runs/48670817012) checked exact code revision 262c3f9d0ade89efba7c7c33c655d7bd21114b47, actual Rust extractor, Ladybug and installed semantic model: audit grouping and projection parity, Touch 1 profiles/default hybrid via native MCP, and operational recovery all passed. These tests do not establish that the live Mac buffer-pool failure is fixed, or that current ChatGPT catalog accepts all native methods. Live gateway source is the existing hosted project; its historical repository snapshot is not the deployment authority. No live database reset, source substitution or deployment was performed.
 
 
@@ -464,3 +695,166 @@ Native general-discovery guidance now recommends the existing default hybrid wit
 **Regression gate:** before promoting future installer, dependency, owner identity or routing changes, run the existing installer probe tests and real reciprocal-owner suite (tests/test_workspace.py), including concurrent capabilities, list_projects, cross-domain sources, catalog and exact binding checks; use two distinct authorities with workspace enabled. Execute the ordinary upgrade on a representative existing populated target with the actual resolved dependencies, prove direct selected-owner retrieval and remote cross-owner retrieval via the existing gateway, and verify database/source counts and preserved registration. Also exercise fresh-install/default selection separately, dependency/API failure before disruption, clear diagnostic output and recovery of the prior working service on failed promotion. Failures and unexecuted gates must be disclosed, not marked green. The reciprocal-owner regression was extended in [8077896](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/8077896d3fb0866bc5e193d2e711918c655be934); its separate automated run has not been observed. Actual owner journey and live read above did pass. Transactional installation rollback/preflight improvements beyond these fixes remain unverified; documentation is not an implementation of rollback.
 
 **Boundaries:** The initial default domain is created only on a truly empty ordinary installation, not because a configured domain is inaccessible. Do not treat default name, local ready, source_changed, a busy owner or a timeout as evidence of corruption. The earlier native crash/reconstruction and buffer-pool investigation have different, incompletely established causes; this routing repair does not prove those resolved. Five sources were excluded from ranked coverage; diagnostics showed two currently blocked Knowledge sources and 17 Handar source-access blocks (different measures, not interchangeable). Bhakta Vintage Society reported database_busy in the local catalog; background enrichment was still working; no full audit or Semble retrieval-quality benchmark was run. Dropbox remains deferred. No new SDF requirement, alternate storage, artificial algorithm restriction or gateway redesign is justified by this incident.
+
+### Actual code and engineering mechanisms (not a checklist)
+
+The code below is extracted from the failing or corrected Git revisions. Omitted surrounding code is explicitly identified; examples are not replacement files. Historical examples use the repaired runtime at 8077896 unless a different revision is linked. Do not confuse a source-level mechanism with an independently replayed historical test.
+
+#### 1. Dependency resolution: the tested API was not the installed API
+
+The observed error was `ImportError: cannot import name 'DEFAULT_SPARSE_MODEL_NAME' from 'semble.utils'`. The successful experiment used Semble 0.9.0, but the package declared no version. The failed install's exact resolved Semble version was not captured. The actual [dependency correction](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/5756b34bbf0f8c5a8a70d71437eaf6e1379b1907) is:
+
+```diff
+ model2vec[sparse]>=0.12.1
+-semble
++semble==0.9.0
+```
+
+The unchanged provisioning import requires both constants:
+
+```python
+from semble.utils import DEFAULT_MODEL_NAME,DEFAULT_SPARSE_MODEL_NAME
+```
+
+Both exist in [upstream Semble v0.9.0](https://github.com/MinishLab/semble/blob/v0.9.0/src/semble/utils.py). The repair selected the previously exercised dependency rather than inventing a compatibility shim or replacing the algorithm. Mac output subsequently reported Semble 0.9.0 ready and Model2Vec 0.12.1. This proves the provisioning fix; it is not a full transitive lock or Semble search-quality test.
+
+#### 2. Routing: a workspace catalog was mistakenly used as a bound-owner identity
+
+Before — [workspace.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/b375850ba83cbd14a9f047ba5a367c9817dede9f/knowledge-positions/research/ladybug/workspace.py#L220-L228):
+
+```python
+            projects=call('list_projects',{})
+            rows=projects.get('data',{}).get('projects',[])
+            if projects.get('outcome')!='completed' or len(rows)!=1 or not isinstance(rows[0].get('project'),str) or not rows[0]['project'].strip():
+                raise WorkspaceError('database_unavailable','Native owner did not verify one exact project authority')
+            yield rows[0]['project'],call
+```
+
+The target's existing `list_projects` handler actually enumerates its workspace, including peers. Relevant excerpt from [mcp_seam.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/mcp_seam.py#L1321-L1330):
+
+```python
+        if op=='list_projects':
+            if self.workspace is not None and self.workspace_authorized():
+                rows=self.workspace.inventory()
+                projects={self.project()['project']}
+                projects.update(row['project'] for row in rows if row.get('available') and row.get('project'))
+                unavailable=[{'name':row['name'],'reason':row.get('error','database_unavailable')} for row in rows if not row.get('available')]
+                return done,{'projects':[{'project':name} for name in sorted(projects)],
+                             'coverage':{'complete':not unavailable,'unavailable':unavailable,'basis':'verified authorized native workspace scopes'}}
+            return done,{'projects':[self.project()]}
+```
+
+Derived call graph (source analysis, not a captured trace):
+
+```text
+Handar inventory → verify Knowledge owner → Knowledge list_projects
+  → Knowledge inventory → verify Handar owner → Handar list_projects → …
+```
+
+This was defective even without recursion: a correct multi-project catalog cannot satisfy the old singleton requirement. A local initialize could succeed while the actual routed operation returned database_unavailable. No data reconstruction can fix this control flow.
+
+After — [mcp_seam.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/mcp_seam.py#L1302-L1304) adds the following field to the existing capabilities dictionary (field excerpt, not the whole dictionary):
+
+```python
+'owner_project':self.project()['project'],
+```
+
+The underlying native authority remains the existing `project()` method:
+
+```python
+def project(self): return {'project':self.k.authority}
+```
+
+After — [workspace.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/workspace.py#L220-L240) uses that field **after** the existing binding, implementation-version, framework and record-contract checks:
+
+```python
+            # The bound owner advertises its actual native authority in the
+            # immutable capability handshake. Workspace-wide list_projects
+            # can call this owner back recursively and is not an identity probe.
+            project=caps.get('data',{}).get('owner_project')
+            if project is None and caps.get('data',{}).get('workspace',{}).get('enabled') is False:
+                # Legacy non-workspace owners have only a local project list.
+                projects=call('list_projects',{})
+                rows=projects.get('data',{}).get('projects',[])
+                if projects.get('outcome')=='completed' and len(rows)==1:
+                    project=rows[0].get('project')
+            if not isinstance(project,str) or not project.strip():
+                raise WorkspaceError('database_unavailable','Native owner did not verify one exact project authority')
+            yield project,call
+```
+
+The non-workspace compatibility branch is explicitly guarded. Workspace owners no longer call catalog discovery to establish identity, and no binding or authorization check is removed. The actual Handar → Knowledge request after repair took 0.249 s and returned 251 registrations without errors. This establishes the corrected journey, not the exact historical recursion depth or duration.
+
+#### 3. Installer: selecting the first catalog item verified the wrong domain
+
+Before — [install_probe.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/d47549f5a8a9fb96f6f78b2a7032e78db2222a17/knowledge-positions/research/ladybug/install_probe.py#L104-L111):
+
+```python
+            projects = await session.call_tool('list_projects_ladybug', {})
+            if projects.is_error or not projects.structured_content or projects.structured_content.get('outcome') != 'completed':
+                raise RuntimeError('Shared MCP project discovery failed')
+            project = projects.structured_content['data']['projects'][0]['project']
+            result = await wait_ranked(session, {'scope': {'project': project}, 'query': 'installation verification', 'method': 'ranked', 'options': {'limit': 5}})
+```
+
+After — [install_probe.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/install_probe.py#L100-L117); the capability call is now unconditional, and the existing semantic-profile check remains between capability validation and project selection:
+
+```python
+            capability = await session.call_tool('capabilities_ladybug', {})
+            if capability.is_error or not capability.structured_content or capability.structured_content.get('outcome')!='completed':
+                raise RuntimeError('Shared MCP capability verification failed')
+            data=capability.structured_content.get('data',{})
+            # Existing semantic-profile check omitted here.
+            # Verify the installed bound owner, not the first alphabetically
+            # sorted project from a workspace-wide catalog.
+            project=data.get('owner_project')
+            if not isinstance(project,str) or not project.strip():
+                raise RuntimeError('Shared MCP bound project authority missing')
+            print(f'Shared MCP bound project: {project}')
+            result = await wait_ranked(session, {'scope': {'project': project}, 'query': 'installation verification', 'method': 'ranked', 'options': {'limit': 5}})
+            print(retrieval_message(result))
+```
+
+The probe obtains the actual bound authority from the selected native owner. It does not assume that a database filename, default pointer or first alphabetically listed project is authoritative. Mac output now explicitly identifies jitk-knowledge; five exact excerpts from 246/251 sources and exit 0 demonstrate the corrected selected-owner test.
+
+#### 4. Diagnostics: native failure information was discarded
+
+Before — [install_probe.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/d47549f5a8a9fb96f6f78b2a7032e78db2222a17/knowledge-positions/research/ladybug/install_probe.py#L39-L42):
+
+```python
+    if not isinstance(data, dict) or errors != []:
+        raise RuntimeError('Shared MCP retrieval failed: operation errors or missing result data; inspect live MCP')
+```
+
+After — [b375850](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/b375850ba83cbd14a9f047ba5a367c9817dede9f), same failure branch:
+
+```python
+    if not isinstance(data, dict) or errors != []:
+        # Report bounded protocol error codes, not source paths, excerpts, or credentials.
+        import re
+        codes = sorted({e['code'] for e in errors
+                        if isinstance(e, dict) and isinstance(e.get('code'), str)
+                        and re.fullmatch(r'[a-z][a-z0-9_]{0,79}', e['code'])}) if isinstance(errors, list) else []
+        state = outcome if outcome in ('completed','no_op','accepted','running','partial','failed','blocked','unsupported','unknown') else 'unavailable'
+        raise RuntimeError(f'Shared MCP retrieval failed (outcome={state}; error_codes={",".join(codes) or "unavailable"}; data_present={isinstance(data, dict)}); inspect live MCP')
+```
+
+The condition still rejects failed results. Only known outcome names and bounded protocol error codes are emitted; raw response bodies, credentials and evidence are not printed. The diagnostic fix is not an error suppression or a substitute for fixing routing. Live MCP supplied invalid_scope/database_unavailable during diagnosis; the successful installer did not exercise the new exception branch.
+
+#### 5. Regression: actual reciprocal owners, not a singleton catalog fixture
+
+The existing native two-owner regression was extended in [tests/test_workspace.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8077896d3fb0866bc5e193d2e711918c655be934/knowledge-positions/research/ladybug/tests/test_workspace.py#L312-L326) with simultaneous capabilities and project discovery, retaining the real cross-owner source checks:
+
+```python
+            one,two=pair(('alpha','capabilities',{}),('beta','capabilities',{}))
+            assert one['owner_project']=='alpha' and two['owner_project']=='beta'
+            one,two=pair(('alpha','list_projects',{}),('beta','list_projects',{}))
+            for result in (one,two):
+                assert {row['project'] for row in result['projects']}=={'alpha','beta'},result
+            one,two=pair(('alpha','list_sources',{'scope':{'project':'beta'}}),
+                         ('beta','list_sources',{'scope':{'project':'alpha'}}))
+            assert one['database_binding']==database_binding(paths['beta'])
+            assert two['database_binding']==database_binding(paths['alpha'])
+```
+
+This is actual committed regression code; its new automated execution has not been observed. The actual Mac and ChatGPT journey did pass. Do not equate these two forms of evidence.
