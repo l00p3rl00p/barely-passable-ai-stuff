@@ -112,6 +112,8 @@ class Kit:
     def __init__(self,db,root,authority,admin=False,wait_lock=False,allow_create=True,remote_credential_db=None):
         self.remote_cache={}; self.remote_fetch_budget=None; self.remote_fetches=0; self.remote_observation_cache={}; self.retrieved=set(); self.root=Path(root).resolve(strict=True) if root is not None else None; self.authority=authority; self.admin=admin
         self._tx_active=False
+        from semble_retrieval import PreparedIndexes
+        self.semble_indexes=PreparedIndexes()
         # COPY transactions checkpoint as part of commit. Ladybug 0.23.1
         # rolls one back when two COPY commits overlap, even on different
         # tables. Share only the native publication boundary across
