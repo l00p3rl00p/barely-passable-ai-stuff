@@ -11,7 +11,7 @@ pub fn kind(out:&NativeOutput<'_>)->&'static str{
    NativeOutput::PdfPageError{..}=>"pdf_page_error",NativeOutput::OfficeArchive(_)=>"office_archive",
    NativeOutput::DocxXml{..}=>"office_xml",NativeOutput::OfficeMember{..}=>"office_member",
    NativeOutput::ImageDimensions{..}=>"image_dimensions",NativeOutput::ImageMetadata{..}=>"image_metadata",
-   NativeOutput::Text(_)=>"text",NativeOutput::RenderedDom(_)=>"rendered_dom",NativeOutput::Unsupported=>"unsupported",
+   NativeOutput::Text(_)=>"text",NativeOutput::DocumentText{..}=>"document_text",NativeOutput::RenderedDom(_)=>"rendered_dom",NativeOutput::Unsupported=>"unsupported",
  }
 }
 
@@ -53,6 +53,7 @@ pub fn payload(out:&NativeOutput<'_>)->Result<Value>{
      "original_color":serde_json::to_value(original_color)?,"icc_base64":icc.as_deref().map(|b|B64.encode(b)),
      "exif_base64":exif.as_deref().map(|b|B64.encode(b)),"xmp_base64":xmp.as_deref().map(|b|B64.encode(b))}),
    NativeOutput::Text(text)=>json!(text),
+   NativeOutput::DocumentText{format,text}=>json!({"format":format,"reader":"macos-cocoa-textutil","text":text}),
    NativeOutput::RenderedDom(text)=>json!(text),
    NativeOutput::Unsupported=>Value::Null,
  })
