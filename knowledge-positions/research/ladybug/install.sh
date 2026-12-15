@@ -142,12 +142,29 @@ else
     fi
   fi
   if [ "$reuse_adapter" = 0 ]; then
-    command -v cargo >/dev/null 2>&1 || {
-      echo 'Rust cargo is required for changed or unverified native inputs.' >&2
+    # Binary-first. Never unexpectedly invoke a compiler on the operator host.
+    platform="$(uname -s)-$(uname -m)"
+    asset="jitk-native-$platform"
+    asset_url="https://github.com/l00p3rl00p/barely-passable-ai-stuff/releases/download/native-$revision"
+    mkdir -p "$build_dir/target/release"
+    candidate="$stage/$asset"
+    if curl -fsSL --retry 2 "$asset_url/$asset.receipt" -o "$candidate.receipt" &&
+       curl -fsSL --retry 2 "$asset_url/$asset" -o "$candidate"; then
+      if [ "$(cat "$candidate.receipt")" != "$(printf '%s %s' "$native_fingerprint" "$(native_sha "$candidate")")" ]; then
+        echo 'Native release asset checksum or source fingerprint mismatch; installed software unchanged.' >&2
+        exit 1
+      fi
+      chmod 755 "$candidate"
+      mv -f "$candidate" "$build_dir/target/release/jitk-ladybug-native-adapter"
+      echo 'Downloaded and verified precompiled native adapter; no Rust compilation.'
+    elif [ "${JITK_ALLOW_SOURCE_BUILD:-0}" = 1 ]; then
+      command -v cargo >/dev/null 2>&1 || { echo 'Cargo unavailable.' >&2; exit 1; }
+      echo 'Explicitly authorized source build with retained Cargo artifacts.'
+      bash "$kit/native-adapter/build.sh" "$build_dir"
+    else
+      echo "Verified native binary unavailable for $revision ($platform). Existing installation unchanged. No compilation attempted." >&2
       exit 1
-    }
-    echo 'Building verified native adapter with retained Cargo artifacts...'
-    bash "$kit/native-adapter/build.sh" "$build_dir"
+    fi
   fi
   if [ "$(uname -s)" = Darwin ]; then
     test_adapter="$installed_adapter"
