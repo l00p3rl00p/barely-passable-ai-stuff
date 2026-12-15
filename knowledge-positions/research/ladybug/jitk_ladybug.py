@@ -1267,7 +1267,7 @@ class Kit:
             # Never assign the member/page coordinates to the outer file bytes.
             from native_retrieval import native_text_units, evidence
             pos=self.q('MATCH (n:JItem {id:$id}) WHERE n.active=true RETURN n.nativeId,n.unitKey,n.kind',id=id)
-            if not pos or pos[0][2] not in ('office_xml_node','pdf_page_text','text','rendered_dom'):
+            if not pos or pos[0][2] not in ('office_xml_node','pdf_page_text','text','rendered_dom','document_text'):
                 return {'status':'unresolved_location'}
             ref,key,kind=pos[0]
             try:
