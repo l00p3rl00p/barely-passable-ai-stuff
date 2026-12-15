@@ -39,7 +39,13 @@ def retrieval_message(response):
     data = envelope.get('data')
     errors = envelope.get('errors')
     if not isinstance(data, dict) or errors != []:
-        raise RuntimeError('Shared MCP retrieval failed: operation errors or missing result data; inspect live MCP')
+        # Report bounded protocol error codes, not source paths, excerpts, or credentials.
+        import re
+        codes = sorted({e['code'] for e in errors
+                        if isinstance(e, dict) and isinstance(e.get('code'), str)
+                        and re.fullmatch(r'[a-z][a-z0-9_]{0,79}', e['code'])}) if isinstance(errors, list) else []
+        state = outcome if outcome in ('completed','no_op','accepted','running','partial','failed','blocked','unsupported','unknown') else 'unavailable'
+        raise RuntimeError(f'Shared MCP retrieval failed (outcome={state}; error_codes={",".join(codes) or "unavailable"}; data_present={isinstance(data, dict)}); inspect live MCP')
     coverage = data.get('coverage')
     hits = data.get('results')
     if not isinstance(coverage, dict) or not isinstance(hits, list):
