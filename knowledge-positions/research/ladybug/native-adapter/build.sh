@@ -10,9 +10,9 @@ verify_blob() {
     { echo "Upstream shared source mismatch: $1" >&2; exit 1; }
 }
 verify_blob extractor/Cargo.toml 331f85f554f098128cf388038c625646fee33e95
-verify_blob extractor/extract.rs 538a10dfb344ad832ef63ae29db5b180c2ca1718
+verify_blob extractor/extract.rs cb9c04bb35c6e9c395568aaca4eb08e386d9660d
 verify_blob extractor/chromium.rs 861980d4f7a79b0bc42dedf741a14d717359b344
-verify_blob serialization/payload.rs 27ae9ff59179e502cb87f07c4c0b9f68bf10ae79
+verify_blob serialization/payload.rs a4b4681cf15367c57dc766ae4e1b429332ed5b48
 if [ "${2:-}" = --verify-only ]; then
   exit 0
 fi
