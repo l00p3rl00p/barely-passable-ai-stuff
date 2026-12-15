@@ -11,6 +11,9 @@ from pathlib import Path
 import sys
 from bisect import bisect_right
 from importlib.metadata import version
+from threading import RLock
+from collections import OrderedDict
+from time import perf_counter
 
 
 def state_path():
@@ -50,7 +53,7 @@ def provision(state):
     print('Semble',config['version'],'ready')
 
 
-def rank_chunks(config_path,request,rows):
+def prepare_chunks(config_path,rows):
     config=json.loads(Path(config_path).read_text())
     from importlib.metadata import version
     if version('semble')!=config['version'] or version('model2vec')!=config['model2vec']:
@@ -63,7 +66,6 @@ def rank_chunks(config_path,request,rows):
     from semble.index.sparse_index import SparseIndex
     from semble.index.sparse import enrich_for_sparse
     from semble.index.files import detect_language,get_extensions
-    from semble.search import search
     from vicinity.backends.basic import BasicArgs
     by_chunk={}
     for row in rows:
@@ -71,7 +73,8 @@ def rank_chunks(config_path,request,rows):
                     detect_language(Path(row['key'])))
         by_chunk.setdefault(chunk,[]).append(row['id'])
     chunks=list(by_chunk)
-    hits=[]
+    model=dense=sparse=None
+    rerank=False
     if chunks:
         model,_=load_model(config['dense'])
         sparse=SparseIndex.empty()
@@ -83,12 +86,43 @@ def rank_chunks(config_path,request,rows):
         dense=SelectableBasicBackend(embed_chunks(model,chunks),BasicArgs())
         code_extensions=set(get_extensions((ContentType.CODE,)))
         rerank=all(Path(chunk.file_path).suffix.lower() in code_extensions for chunk in chunks)
+    return (model,dense,sparse,chunks,by_chunk,rerank), {
+        'unique_chunks':len(chunks),'version':config['version'],
+        'dense_model':Path(config['dense']).name,'sparse_model':Path(config['sparse']).name}
+
+
+def search_prepared(prepared,request):
+    from semble.search import search
+    model,dense,sparse,chunks,by_chunk,rerank=prepared
+    hits=[]
+    if chunks:
         for result in search(request['query'],model,dense,sparse,chunks,
                              top_k=min(request['limit'],len(chunks)),rerank=rerank):
             hits.extend((id,float(result.score)) for id in by_chunk[result.chunk])
-        hits=sorted(hits,key=lambda x:(-x[1],x[0]))[:request['limit']]
-    return {'hits':hits,'unique_chunks':len(chunks),'version':config['version'],
-            'dense_model':Path(config['dense']).name,'sparse_model':Path(config['sparse']).name}
+    return sorted(hits,key=lambda x:(-x[1],x[0]))[:request['limit']]
+
+
+def rank_chunks(config_path,request,rows):
+    prepared,metadata=prepare_chunks(config_path,rows)
+    return {'hits':search_prepared(prepared,request),**metadata}
+
+
+class PreparedIndexes:
+    """Bounded derived state owned by one native database, shared by its facades."""
+    def __init__(self):
+        self.lock=RLock()
+        self.entries=OrderedDict()
+
+    def select(self,key,prepare):
+        with self.lock:
+            if key in self.entries:
+                self.entries.move_to_end(key)
+                return self.entries[key],True
+            value=prepare()
+            self.entries[key]=value
+            while len(self.entries)>2:
+                self.entries.popitem(last=False)
+            return value,False
 
 
 def discover(k,query,options,limit):
@@ -126,9 +160,38 @@ def discover(k,query,options,limit):
                 yield {'id':id,'key':key,'text':text,
                        'start_line':bisect_right(newlines,a-1)+1,
                        'end_line':bisect_right(newlines,b-2)+1}
+    # Snapshot-bound identity uses the admitted source versions and the active
+    # span coordinates, not filesystem mtimes or an unrelated owner's cache.
+    # It reads only metadata on a warm search, not text or embeddings.
     try:
-        data=rank_chunks(state/'models/semble-config.json',
-                         {'query':query,'limit':limit},admitted_rows())
+        config_path=state/'models/semble-config.json'
+        signature=hashlib.sha256(config_path.read_bytes())
+        for row in k.q("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey STARTS WITH $p"
+                       +(" AND (n.kind=$kind OR n.kind='source')" if kind else "")+
+                       " RETURN n.id,n.nativeId,n.startChar,n.endChar,n.spanHash ORDER BY n.id",
+                       p=prefix,**({'kind':kind} if kind else {})):
+            signature.update(json.dumps(row,separators=(',',':')).encode())
+            signature.update(b'\\n')
+        # Include native text availability, which differs between reference
+        # and ingest even when the original source version is identical.
+        for row in k.q("MATCH (n:JItem),(s:JNative) WHERE n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p AND s.id=n.nativeId RETURN n.id,s.version,s.sourceText IS NOT NULL ORDER BY n.id",p=prefix):
+            signature.update(json.dumps(row,separators=(',',':')).encode())
+            signature.update(b'\\n')
+        key=(prefix,kind,signature.hexdigest())
+        def build():
+            started=perf_counter()
+            prepared,metadata=prepare_chunks(config_path,admitted_rows())
+            return prepared,{**metadata,'indexed_positions':indexed,
+                             'unavailable':unavailable,'invalid':invalid,
+                             'prepare_seconds':perf_counter()-started}
+        (prepared,metadata),reused=k.semble_indexes.select(key,build)
+        started=perf_counter()
+        hits=search_prepared(prepared,{'query':query,'limit':limit})
+        data={**metadata,'hits':hits,'index_reused':reused,
+              'search_seconds':perf_counter()-started}
+        indexed=data.pop('indexed_positions')
+        unavailable=data.pop('unavailable')
+        invalid=data.pop('invalid')
     except (ImportError,OSError,ValueError,RuntimeError,KeyError):
         return [],{'indexed_positions':indexed,'limitations':['Semble engine execution failed; no substitute used']}
     limitations=[]
