@@ -109,6 +109,30 @@ class DropboxSourceTests(unittest.TestCase):
             result=remote.configure_dropbox(self.db,replace=True)
         self.assertEqual(remote.dropbox_credentials(self.db,'id:another'),config)
 
+    def test_installation_grant_covers_future_domains_and_fails_closed(self):
+        state=Path(self.folder.name)
+        self.db.touch()
+        future=state/'databases'/'new'/'new.lbdb'
+        config={'access_scope':'account','refresh_token':'test-refresh',
+                'app_key':'test-app','app_secret':'test-app-secret'}
+        with patch.dict(remote.os.environ,{'JITK_HOME':str(state)}):
+            receipt=remote.write_dropbox_installation_credentials(state,config)
+            self.assertEqual(receipt['authorization'],'installation')
+            self.assertNotIn('test-refresh',json.dumps(receipt))
+            self.assertEqual((state/'dropbox-read.json').stat().st_mode & 0o777,0o600)
+            self.assertEqual(remote.dropbox_credentials(self.db,'id:other'),config)
+            future.parent.mkdir(parents=True)
+            future.touch()
+            self.assertEqual(remote.dropbox_credentials(future,'id:new'),config)
+            with self.assertRaisesRegex(ValueError,'already exist'):
+                remote.write_dropbox_installation_credentials(state,config)
+            (state/'dropbox-read.json').chmod(0o644)
+            with self.assertRaisesRegex(ValueError,'dropbox_read_access_unconfigured'):
+                remote.dropbox_credentials(self.db,FILE_ID)
+            with tempfile.TemporaryDirectory() as external:
+                with self.assertRaisesRegex(ValueError,'dropbox_read_access_unconfigured'):
+                    remote.dropbox_credentials(Path(external)/'other.lbdb',FILE_ID)
+
     def test_secure_local_provisioning(self):
         self.db.touch()
         config={'allowed_file_ids':[FILE_ID],'access_token':'new-test-token'}

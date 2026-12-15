@@ -130,6 +130,9 @@ Scan admitted sources with the explicitly selected project and stable caller `re
 <a id="macos-secure-input-appears-stuck"></a>
 ### Private Dropbox references
 
+**Installation-wide authorization (2026-12-14):** run `jitk-ladybug dropbox-read authorize` in the Mac terminal (use `--replace` only to replace the existing installation grant). In the Dropbox App Console use Full Dropbox and files.content.read; copy app key and secret when prompted, then authorize the browser request and copy the single-use code. The native reader verifies refresh before atomically storing one owner-only `$JITK_HOME/dropbox-read.json`. All current and future managed domains use this explicit account-wide read-only grant; an invalid shared grant fails closed. If no shared grant exists, existing per-database configuration remains available. Source admission authorization, exact provider revision/content hash verification and reference-mode behavior are unchanged. No credentials or original files belong in the repository. The clipboard is cleared after each input. Access token lifetime is reported; refresh is automatic until revoked. Actual provider-original access still requires verification.
+
+
 ```bash
 JITK_DB=NAME jitk-ladybug dropbox-read configure
 ```

@@ -42,8 +42,8 @@ ACCESS_ACTIONS={
     'source_request_timeout':'Check source availability and retry the exact original; the request deadline expired.',
     'source_response_invalid':'Check the original provider response framing; retry only the exact original.',
     'source_response_incomplete':'Check the original provider response completeness; retry only the exact original.',
-    'dropbox_read_access_unconfigured':'Configure the intended database read-only Dropbox authorization in the owner context.',
-    'dropbox_read_access_unavailable':'Check the existing database-bound Dropbox authorization and provider availability.',
+    'dropbox_read_access_unconfigured':'Configure read-only Dropbox authorization in the owner installation or intended legacy database.',
+    'dropbox_read_access_unavailable':'Check the owner Dropbox authorization and provider availability.',
 }
 class AccessFailure(ValueError):
     def __init__(self,reason,http_status=None):
@@ -415,7 +415,9 @@ def validate_dropbox_config(config):
 
 def read_dropbox_config(db):
     if db is None: raise ValueError('dropbox_read_access_unconfigured')
-    path=Path(str(db)+'.dropbox-read.json')
+    return _read_dropbox_config_file(Path(str(db)+'.dropbox-read.json'))
+
+def _read_dropbox_config_file(path):
     try:
         with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'r') as f:
             info=os.fstat(f.fileno())
@@ -426,8 +428,16 @@ def read_dropbox_config(db):
         raise ValueError('dropbox_read_access_unconfigured') from None
 
 def dropbox_credentials(db,file_id):
-    """Read-only provider credential is owned by the exact database operator."""
-    config=read_dropbox_config(db)
+    """Explicit owner-wide grant for managed domains; legacy per-db grant otherwise."""
+    state=Path(os.environ.get('JITK_HOME',Path.home()/'jitk/jit-ladybug')).expanduser().resolve()
+    shared=state/'dropbox-read.json'
+    # An invalid configured shared grant fails closed; never silently fall
+    # back to a different account. External databases retain their old grant.
+    if db is not None and Path(db).resolve().is_relative_to(state) and os.path.lexists(shared):
+        config=_read_dropbox_config_file(shared)
+        if config.get('access_scope')!='account': raise ValueError('dropbox_read_access_unconfigured')
+    else:
+        config=read_dropbox_config(db)
     if config.get('access_scope')!='account' and file_id not in config['allowed_file_ids']:
         raise ValueError('source_inaccessible')
     return config
@@ -437,9 +447,19 @@ def write_dropbox_credentials(db,config,replace=False):
     db=Path(db)
     if not db.is_file(): raise ValueError('Dropbox configuration requires an existing database')
     db=db.resolve(strict=True)
+    return _write_dropbox_config_file(Path(str(db)+'.dropbox-read.json'),config,replace,{'database':db.name})
+
+def write_dropbox_installation_credentials(state,config,replace=False):
+    """Publish one explicit account-wide grant within the private installation."""
+    state=Path(state).expanduser().resolve(strict=True)
+    if not state.is_dir() or state.stat().st_uid!=os.getuid(): raise ValueError('Expected owner installation directory')
+    if config.get('access_scope')!='account' or 'refresh_token' not in config:
+        raise ValueError('Installation authorization requires account scope and offline refresh')
+    return _write_dropbox_config_file(state/'dropbox-read.json',config,replace,{'authorization':'installation'})
+
+def _write_dropbox_config_file(target,config,replace,identity):
     config=validate_dropbox_config(config)
     if len(json.dumps(config).encode())>=16384: raise ValueError('Dropbox credential configuration too large')
-    target=Path(str(db)+'.dropbox-read.json')
     if target.is_symlink(): raise ValueError('Dropbox credential destination is a symlink')
     if target.exists():
         info=target.stat()
@@ -460,9 +480,50 @@ def write_dropbox_credentials(db,config,replace=False):
             except FileExistsError: raise ValueError('Dropbox credentials already exist; use --replace explicitly') from None
     finally:
         staged.unlink(missing_ok=True)
-    return {'database':db.name,'provider':'dropbox','read_only':True,
+    return {**identity,'provider':'dropbox','read_only':True,
             'access_scope':config.get('access_scope','files'),
             'allowed_file_count':None if config.get('access_scope')=='account' else len(set(config['allowed_file_ids'])),'configured':True}
+
+def authorize_dropbox_installation(state,replace=False):
+    """Mac clipboard + official offline OAuth, local operator only."""
+    import subprocess
+    from urllib.error import HTTPError
+    if not os.isatty(0): raise ValueError('Run authorization in a local interactive terminal')
+    state=Path(state).expanduser().resolve(strict=True)
+    target=state/'dropbox-read.json'
+    if os.path.lexists(target) and not replace:
+        raise ValueError('Installation Dropbox authorization already exists; use --replace explicitly')
+    def clipboard(prompt):
+        input(prompt+' Copy in the browser, then press Return here: ')
+        try:
+            value=subprocess.check_output(['pbpaste'],text=True).strip()
+        finally:
+            subprocess.run(['pbcopy'],input=b'',check=True)
+        if not value or any(ord(c)<33 or ord(c)>126 for c in value):
+            raise ValueError('Invalid or empty clipboard credential')
+        return value
+    key=clipboard('Dropbox App key.')
+    secret=clipboard('Dropbox App secret.')
+    url='https://www.dropbox.com/oauth2/authorize?'+urlencode({
+        'client_id':key,'response_type':'code','token_access_type':'offline','scope':'files.content.read'})
+    subprocess.run(['open',url],check=True)
+    code=clipboard('Authorize Dropbox and copy the authorization code.')
+    request=Request('https://api.dropboxapi.com/oauth2/token',data=urlencode({
+        'code':code,'grant_type':'authorization_code','client_id':key,'client_secret':secret}).encode(),
+        headers={'Content-Type':'application/x-www-form-urlencoded'},method='POST')
+    try:
+        with build_opener(NoRedirect()).open(request,timeout=30) as response:
+            result=json.loads(response.read(16385))
+        config=validate_dropbox_config({'access_scope':'account','app_key':key,
+            'app_secret':secret,'refresh_token':result['refresh_token']})
+        # Prove refresh before replacing any existing authorization.
+        access_token(config)
+    except HTTPError as error:
+        raise ValueError('Dropbox authorization failed: HTTP '+str(error.code)) from None
+    except (OSError,ValueError,KeyError,TypeError):
+        raise ValueError('Dropbox offline authorization or refresh failed') from None
+    receipt=write_dropbox_installation_credentials(state,config,replace)
+    return {**receipt,'refresh_verified':True,'access_token_lifetime_seconds':result.get('expires_in')}
 
 def configure_dropbox(db,replace=False):
     """Interactive local entry point: no secrets in arguments or output."""
