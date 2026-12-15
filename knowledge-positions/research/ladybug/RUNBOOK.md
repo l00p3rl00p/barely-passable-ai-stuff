@@ -37,6 +37,18 @@ An exact commit can optionally be inserted after `.git@`. No pin is necessary fo
 
 
 
+### Component-aware native upgrades
+
+The ordinary installer verifies the bundled native source, derives a fingerprint from the native adapter, extractor and serialization Git trees and host OS/architecture, and compares it with the installed executable's SHA-256 receipt. Unchanged verified native inputs skip Cargo entirely. Otherwise the same installer uses `$JITK_HOME/adapter-build-cache`, including stable source paths and Cargo's retained target artifacts; unchanged crate inputs are not recopied. A clean build retains its existing destructive confirmation and stages outside the installation state.
+
+Legacy installs did not emit a native build receipt. An operator who knows the exact installed revision may explicitly set `JITK_ADOPT_NATIVE_REVISION=<40-character-commit>` for one KEEP upgrade. The installer fetches that exact revision and checks the known original build recipe and all native input trees except the cache-only build script change. It reuses the existing executable only when those inputs match, then writes a local fingerprint and SHA-256 receipt. This is operator-attested provenance, not a cryptographically signed historical build. Unknown or changed inputs take the ordinary cached build path. Never supply an uncertain previous revision. Existing native override semantics remain unchanged.
+
+**Roadmap and release acceptance**
+
+1. Component fingerprint and persistent Cargo build cache (implemented here). Test an actual first build, a repeated KEEP install and a Python-only upgrade, requiring zero Cargo compilation for unchanged verified native inputs; verify the native owner and retrieval after upgrade. Test changed or corrupt inputs, legacy adoption, and clean-build isolation. Record timings and compile/reuse receipts.
+2. Publish independently versioned, verified native adapter binaries from the canonical Git source using GitHub Actions for macOS arm64/x86_64 and Linux arm64/x86_64. Bind artifacts to native input fingerprint, platform/ABI and SHA-256; run real extractor and MCP journey tests on the target architecture before publication. No private knowledge or credentials in build inputs or artifacts.
+3. Extend the same installer to prefer an already verified local adapter, then an exact matching authenticated release artifact, then the existing cached local Cargo build. Fail closed on invalid provenance/checksum; no new installer, gateway, database or parser. Validate actual Mac upgrade and recovery before declaring the release operational.
+
 ### Rebuild one database without reinstalling
 
 Use an explicitly selected existing database, in the local authorized owner context:
