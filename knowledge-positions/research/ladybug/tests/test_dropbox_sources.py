@@ -193,5 +193,43 @@ class DropboxSourceTests(unittest.TestCase):
         self.assertEqual(remote.dropbox_content_hash(multi),expected)
         self.assertEqual(remote.dropbox_content_hash(b''),hashlib.sha256(b'').hexdigest())
 
+    def test_scan_explicit_modes_share_verified_provider_intake(self):
+        from jitk_ladybug import Kit
+        from unittest.mock import MagicMock
+        from threading import RLock
+        for mode in ('ingest','reference'):
+            with self.subTest(mode=mode):
+                kit=MagicMock()
+                kit.authority='test-project'
+                kit.admin=False
+                kit.intake_source_keys=None
+                kit.remote_meta.return_value=None
+                kit.path.return_value.exists.return_value=False
+                kit.remote_credential_db=self.db
+                kit.remote_cache={}
+                kit.scan_publish_lock=RLock()
+                kit.q.return_value=[]
+                kit.admit_pending.return_value=[{'status':'admitted','count':1}]
+                with patch.object(remote,'acquire') as acquire:
+                    access=acquire.return_value.__enter__.return_value
+                    access.raw=BODY
+                    access.media_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    obs={'completion':'complete'}
+                    access.parse.return_value=obs
+                    result=Kit.scan_remote(kit,LOCATOR,mode,remote_admission=True)
+                    self.assertEqual(result['source_mode'],mode)
+                    acquire.assert_called_once_with(LOCATOR,self.db,authenticated=False)
+                    native_id,key,version,parsed,raw=kit.admit_pending.call_args.args[0][0]
+                    self.assertEqual(key,remote.locator(LOCATOR))
+                    self.assertEqual(version,'sha256:'+hashlib.sha256(BODY).hexdigest())
+                    self.assertEqual((parsed,raw),(obs,BODY))
+                    self.assertEqual(kit.admit_pending.call_args.kwargs['references'],
+                                     {native_id:LOCATOR} if mode=='reference' else {})
+                    with self.assertRaises(PermissionError):
+                        Kit.scan_remote(kit,LOCATOR,mode)
+                    kit.remote_meta.return_value={'mode':'reference' if mode=='ingest' else 'ingest'}
+                    with self.assertRaisesRegex(ValueError,'version_conflict'):
+                        Kit.scan_remote(kit,LOCATOR,mode,remote_admission=True)
+
 if __name__=='__main__':
     unittest.main()
