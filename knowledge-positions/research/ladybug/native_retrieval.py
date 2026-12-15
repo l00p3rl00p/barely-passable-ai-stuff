@@ -19,7 +19,7 @@ _SHEET = {
     'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
     'http://purl.oclc.org/ooxml/spreadsheetml/main',
 }
-BINARY_SUFFIXES={'.docx','.pptx','.xlsx','.pdf','.png','.jpg','.jpeg','.gif','.webp','.bmp','.tiff'}
+BINARY_SUFFIXES={'.rtf','.doc','.odt','.ods','.odp','.docx','.pptx','.xlsx','.pdf','.png','.jpg','.jpeg','.gif','.webp','.bmp','.tiff'}
 
 def native_text_units(observation, unit_key=None):
     """Yield text and exact evidence from native parser output, in source order.
@@ -80,15 +80,15 @@ def native_text_units(observation, unit_key=None):
                 yield {'kind':'office_xml_node','unit_key':key,'text':text,
                        'bytes':xml[a:b],
                        'location':{'status':'known','unit':'office_xml_part_utf8_byte','basis':'native_parser_input','part':part,'ordinal':ordinal,'node_id':nid,'span':[a,b],'parser':observation['parser']}}
-        elif kind in ('pdf_page_text','text','rendered_dom'):
+        elif kind in ('pdf_page_text','text','rendered_dom','document_text'):
             key=f'{ordinal}/output'
             if unit_key is not None and key!=unit_key: continue
             value=decode_payload(row)
-            text=value['text'] if kind=='pdf_page_text' else value
+            text=value['text'] if kind in ('pdf_page_text','document_text') else value
             if not isinstance(text,str) or not text.strip(): continue
             raw=text.encode('utf-8')
             yield {'kind':kind,'unit_key':key,'text':text,'bytes':raw,
-                   'location':{'status':'known','unit':'native_output_utf8_byte','basis':'native_parser_output','ordinal':ordinal,'span':[0,len(raw)],'parser':observation['parser'],**({'page':value['page']} if kind=='pdf_page_text' else {})}}
+                   'location':{'status':'known','unit':'native_output_utf8_byte','basis':'native_parser_output','ordinal':ordinal,'span':[0,len(raw)],'parser':observation['parser'],**({'page':value['page']} if kind=='pdf_page_text' else {'reader':value['reader'],'format':value['format']} if kind=='document_text' else {})}}
 
 def evidence(unit, source_version):
     return {'source_sha256':source_version.removeprefix('sha256:'),
