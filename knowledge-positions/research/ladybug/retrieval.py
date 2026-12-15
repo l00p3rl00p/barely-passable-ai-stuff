@@ -161,7 +161,7 @@ def ranked(k,query,options,*,collect_limit=None,collect_bytes=None):
         for synonym in EXPANSIONS.get(w,[]): q.setdefault(stem(synonym),0.35)
     started=monotonic(); timings=Counter(); metadata={}
     limit=collect_limit if collect_limit is not None else options.get('limit',50); cap=options.get('candidate_limit')
-    if options.get('kind') not in (None,'source','office_xml_node','pdf_page_text','text','rendered_dom'):
+    if options.get('kind') not in (None,'source','office_xml_node','pdf_page_text','text','rendered_dom','document_text'):
         raise ValueError('ranked supports source roots and native text positions')
     if 'threshold' in options: raise ValueError('ranked scores are not normalized; threshold not applicable')
     if not q: return {'results':[], 'coverage':{'complete':False,'limitations':['No discriminating query terms']},'graph':None}
