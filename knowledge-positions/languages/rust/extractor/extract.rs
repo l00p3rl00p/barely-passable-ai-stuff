@@ -184,7 +184,7 @@ where
                 Completion::Partial(format!("PDF text extraction failed on pages {failed_pages:?}; see PdfPageError rows"))
             });
         }
-        "docx" | "pptx" | "xlsx" => {
+        "docx" | "pptx" | "xlsx" | "odt" | "ods" | "odp" => {
             let mut archive = zip::ZipArchive::new(Cursor::new(bytes))
                 .context("Office package parse failed")?;
             // Expose the native archive itself, including every central-directory entry.
