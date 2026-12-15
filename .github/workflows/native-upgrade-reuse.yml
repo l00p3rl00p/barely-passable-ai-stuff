@@ -1,0 +1,62 @@
+name: Native upgrade reuse acceptance
+on:
+  push:
+    branches: [fix/semble-reuse-prepared-index]
+    paths:
+      - '.github/workflows/native-upgrade-reuse.yml'
+      - 'knowledge-positions/research/ladybug/install.sh'
+      - 'knowledge-positions/research/ladybug/native-adapter/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      JITK_DATABASE_ACTION: keep
+      JITK_HOME: ${{ runner.temp }}/jitk-native-upgrade
+      PRIOR_REVISION: 70880122d857c226a591f1f16c0c0a43fbc530ae
+    steps:
+      - uses: actions/checkout@v4
+      - name: Native compiler dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libssl-dev rsync
+          rustc --version
+          cargo --version
+          command -v shasum
+      - uses: astral-sh/setup-uv@v6
+      - name: Shell syntax and exact native source verification
+        shell: bash
+        run: |
+          kit=knowledge-positions/research/ladybug
+          bash -n "$kit/install.sh"
+          bash -n "$kit/native-adapter/build.sh"
+          bash "$kit/native-adapter/build.sh" "$RUNNER_TEMP/native-check" --fingerprint
+      - name: Real legacy install with the original native adapter
+        shell: bash
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/$PRIOR_REVISION/knowledge-positions/research/ladybug/install.sh" -o "$RUNNER_TEMP/prior-install.sh"
+          time env JITK_RELEASE_REF="$PRIOR_REVISION" JITK_EXPECTED_RELEASE_REVISION="$PRIOR_REVISION" bash "$RUNNER_TEMP/prior-install.sh"
+          adapter="$JITK_HOME/adapter/target/release/jitk-ladybug-native-adapter"
+          test -x "$adapter"
+          test ! -e "$(dirname "$adapter")/native-build.receipt"
+          shasum -a 256 "$adapter" > "$RUNNER_TEMP/adapter.sha256"
+      - name: Adopt unchanged native adapter during actual keep upgrade
+        shell: bash
+        run: |
+          kit=knowledge-positions/research/ladybug
+          time env JITK_RELEASE_REF="$GITHUB_SHA" JITK_EXPECTED_RELEASE_REVISION="$GITHUB_SHA" JITK_ADOPT_NATIVE_REVISION="$PRIOR_REVISION" bash "$kit/install.sh" 2>&1 | tee "$RUNNER_TEMP/adopt.log"
+          grep -F 'Reusing existing adapter from operator-attested revision' "$RUNNER_TEMP/adopt.log"
+          ! grep -F 'Building verified native adapter with retained Cargo artifacts' "$RUNNER_TEMP/adopt.log"
+          shasum -a 256 -c "$RUNNER_TEMP/adapter.sha256"
+          test -s "$JITK_HOME/adapter/target/release/native-build.receipt"
+      - name: Repeat actual keep upgrade with no legacy override
+        shell: bash
+        run: |
+          kit=knowledge-positions/research/ladybug
+          time env JITK_RELEASE_REF="$GITHUB_SHA" JITK_EXPECTED_RELEASE_REVISION="$GITHUB_SHA" bash "$kit/install.sh" 2>&1 | tee "$RUNNER_TEMP/reuse.log"
+          grep -F 'Native adapter unchanged and checksum verified; skipping Rust compilation.' "$RUNNER_TEMP/reuse.log"
+          ! grep -F 'Building verified native adapter with retained Cargo artifacts' "$RUNNER_TEMP/reuse.log"
+          shasum -a 256 -c "$RUNNER_TEMP/adapter.sha256"
