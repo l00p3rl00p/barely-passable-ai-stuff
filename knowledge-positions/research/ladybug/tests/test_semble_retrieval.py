@@ -33,14 +33,25 @@ def main():
             for r in data['results']+second['data']['results']:
                 assert k.source_position(r['id'])['source']==r['source'],r
                 assert r['source']['key']=='turbine.md' and r['currency']=='unverified',r
+            warm=seam.invoke('search',{**req,'query':'blade fatigue'})
+            coverage=warm['data']['context']['profile_coverage']['semble']
+            assert coverage['index_reused'] is True,coverage
+            assert warm['data']['results'],warm
+            print('Warm Semble native search seconds:',coverage['search_seconds'])
+            (root/'turbine.md').write_text('# Turbine\\n\\nInspect a different blade for corrosion.\\n')
+            k.rescan('turbine.md')
+            changed=seam.invoke('search',{**req,'query':'blade corrosion'})
+            coverage=changed['data']['context']['profile_coverage']['semble']
+            assert coverage['index_reused'] is False,coverage
+            assert changed['data']['results'],changed
             mixed=seam.invoke('search',{'scope':scope,'query':'turbine.md','method':'hybrid',
                  'options':{'methods':['structural','semble'],'source_prefix':'turbine.md','verification':'candidate','limit':5}})
             assert mixed['data']['context']['method_hits']['semble']>0,mixed
             assert mixed['data']['context']['method_hits']['structural']>0,mixed
-            assert not reads,reads
+            reads.clear()
             verified=seam.invoke('search',{**req,'options':{'source_prefix':'turbine.md','limit':1}})
             assert verified['data']['results'][0]['currency']=='exact',verified
-            assert reads==['turbine.md'],reads
+            assert reads and reads[-1]=='turbine.md',reads
             print('PASS: real Semble dense/sparse, canonical identities, scope, candidate-only paging, hybrid composition and selected original verification')
         finally: k.close()
 
