@@ -102,17 +102,35 @@ if [ -n "$explicit_extractor" ]; then
   fi
   explicit_extractor="$(cd "$(dirname "$explicit_extractor")" && pwd -P)/$(basename "$explicit_extractor")"
 else
-  # Build from canonical public source. The staged release pins these exact bytes.
-  command -v cargo >/dev/null 2>&1 || {
-    echo 'Rust cargo is required to build the bundled native adapter. Install Rust and platform C/C++ build tools, then rerun.' >&2
-    exit 1
-  }
-  # Stage the build outside JITK_HOME, including for clean installation.
-  # The outer installer removes its temporary release directory on exit.
-  build_dir="$(cd "$kit/../../../.." && pwd)/adapter-build"
-  bash "$kit/native-adapter/build.sh" "$build_dir" --verify-only
-  echo 'Building verified native adapter from the bundled public source...'
-  bash "$kit/native-adapter/build.sh" "$build_dir"
+  # Verify canonical inputs even when an existing executable can be reused.
+  # Clean installation stages outside state because state will be erased.
+  if [ "$choice" = 4 ]; then
+    build_dir="$stage/adapter-build"
+  else
+    mkdir -p "$state"
+    state="$(cd "$state" && pwd)"
+    build_dir="$state/adapter-build-cache"
+  fi
+  adapter_dir="$state/adapter/target/release"
+  installed_adapter="$adapter_dir/jitk-ladybug-native-adapter"
+  adapter_receipt="$adapter_dir/native-build.receipt"
+  native_fingerprint="$(bash "$kit/native-adapter/build.sh" "$build_dir" --fingerprint)"
+  native_sha() { git hash-object "$1"; }
+  reuse_adapter=0
+  if [ "$choice" != 4 ] && [ -x "$installed_adapter" ] && [ -f "$adapter_receipt" ]; then
+    if [ "$(cat "$adapter_receipt")" = "$(printf '%s %s' "$native_fingerprint" "$(native_sha "$installed_adapter")")" ]; then
+      reuse_adapter=1
+      echo 'Native adapter unchanged and checksum verified; skipping Rust compilation.'
+    fi
+  fi
+  if [ "$reuse_adapter" = 0 ]; then
+    command -v cargo >/dev/null 2>&1 || {
+      echo 'Rust cargo is required for changed or unverified native inputs.' >&2
+      exit 1
+    }
+    echo 'Building verified native adapter with retained Cargo artifacts...'
+    bash "$kit/native-adapter/build.sh" "$build_dir"
+  fi
 fi
 if [ "$choice" = 4 ]; then
   uv run --no-project --python 3.12 python "$kit/clean_install.py" "$state"
@@ -188,10 +206,14 @@ fi
 # Publish the verified executable only after relevant managed owners stopped.
 if [ -z "$explicit_extractor" ]; then
   adapter_dir="$state/adapter/target/release"
-  mkdir -p "$adapter_dir"
-  cp "$build_dir/target/release/jitk-ladybug-native-adapter" "$adapter_dir/.jitk-ladybug-native-adapter.new"
-  chmod 755 "$adapter_dir/.jitk-ladybug-native-adapter.new"
-  mv -f "$adapter_dir/.jitk-ladybug-native-adapter.new" "$adapter_dir/jitk-ladybug-native-adapter"
+  if [ "$reuse_adapter" = 0 ]; then
+    mkdir -p "$adapter_dir"
+    cp "$build_dir/target/release/jitk-ladybug-native-adapter" "$adapter_dir/.jitk-ladybug-native-adapter.new"
+    chmod 755 "$adapter_dir/.jitk-ladybug-native-adapter.new"
+    mv -f "$adapter_dir/.jitk-ladybug-native-adapter.new" "$adapter_dir/jitk-ladybug-native-adapter"
+    printf '%s %s\n' "$native_fingerprint" "$(native_sha "$adapter_dir/jitk-ladybug-native-adapter")" > "$adapter_dir/.native-build.receipt.new"
+    mv -f "$adapter_dir/.native-build.receipt.new" "$adapter_dir/native-build.receipt"
+  fi
 fi
 uv tool install --force --python 3.12 --from "$kit" jitk-ladybug
 # Same installed interpreter and Model2Vec package; no separate environment.
@@ -343,5 +365,5 @@ fi
 
 }
 export -f perform_install
-export state kit revision repo choice action fresh_name
+export state kit revision repo choice action fresh_name stage
 uv run --no-project --python 3.12 python "$kit/install_lock.py" "$state" bash -euo pipefail -c perform_install
