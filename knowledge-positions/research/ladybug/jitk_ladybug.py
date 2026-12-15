@@ -1357,6 +1357,66 @@ class Kit:
         try: return search(self,query,'hybrid',options)
         finally:
             self.remote_cache.clear(); self.remote_observation_cache.clear(); self.remote_fetch_budget=None
+    def lexical_ids(self, query, limit=None, source_prefix='', kind=None, candidate_ids=None, diagnostics=None):
+        """Literal whole-word discovery over admitted text; no original fetch."""
+        import shutil, subprocess
+        from native_retrieval import native_text_units
+        rg=shutil.which('rg')
+        if not rg: raise ValueError('ripgrep_unavailable')
+        if not query.strip() or '\n' in query: raise ValueError('invalid_lexical_query')
+        if candidate_ids is not None and not candidate_ids: return []
+        filters=' AND n.sourceKey STARTS WITH $prefix'
+        params={'prefix':source_prefix}
+        if kind: filters+=' AND n.kind=$kind'; params['kind']=kind
+        if candidate_ids is not None:
+            filters+=' AND n.id IN $ids'; params['ids']=list(candidate_ids)
+        refs=self.q('MATCH (n:JItem) WHERE n.active=true'+filters+' RETURN DISTINCT n.nativeId ORDER BY n.nativeId',**params)
+        hits=set(); gaps=[]
+        def occurrences(text):
+            raw=text.encode('utf8')
+            p=subprocess.run([rg,'--no-config','--json','-i','-F','-w','--',query],input=raw,capture_output=True,timeout=30)
+            if p.returncode not in (0,1): raise ValueError('ripgrep_failed')
+            for line in p.stdout.splitlines():
+                event=json.loads(line)
+                if event['type']!='match': continue
+                data=event['data']
+                for m in data['submatches']:
+                    a=data['absolute_offset']+m['start']; b=data['absolute_offset']+m['end']
+                    yield a,b
+        for ref, in refs:
+            rows=self.q('MATCH (s:JNative {id:$ref}) RETURN s.sourceText,s.payload,s.sourceKey,s.version',ref=ref)
+            if not rows: gaps.append('missing admitted observation'); continue
+            content,meta,key,version=rows[0]
+            if content is not None:
+                raw=content.encode('utf8')
+                # Character coordinates preserve the admitted lenient UTF-8 representation.
+                for a,b in occurrences(content):
+                    ca=len(raw[:a].decode('utf8')); cb=ca+len(raw[a:b].decode('utf8'))
+                    mapped=self.q('MATCH (n:JItem) WHERE n.active=true AND n.nativeId=$ref AND n.startChar <= $a AND n.endChar >= $b'+filters+
+                        ' RETURN n.id ORDER BY n.endChar-n.startChar,n.id LIMIT 1',ref=ref,a=ca,b=cb,**params)
+                    hits.update(i for i, in mapped)
+            else:
+                if decode(meta).get('storage')!='native-typed-v1':
+                    gaps.append('external reference has no admitted text'); continue
+                obs=self.read_observation(ref)
+                if obs['completion']!='complete':
+                    gaps.append('incomplete admitted observation'); continue
+                found=False
+                for unit in native_text_units(obs):
+                    found=True
+                    if kind and unit['kind']!=kind: continue
+                    i=identity(self.authority,key,version,unit['kind'],unit['unit_key'])
+                    if candidate_ids is not None and i not in candidate_ids: continue
+                    if next(occurrences(unit['text']),None) is not None:
+                        active=self.q('MATCH (n:JItem {id:$id}) WHERE n.active=true AND n.nativeId=$ref RETURN n.id',id=i,ref=ref)
+                        if active: hits.add(i)
+                if not found: gaps.append('no searchable admitted native text')
+        ordered=sorted(hits)
+        if diagnostics is not None:
+            diagnostics.update(candidate_bound_reached=limit is not None and len(ordered)>limit,
+                limitations=sorted(set(gaps)),matched_count=len(ordered))
+        return ordered if limit is None else ordered[:limit]
+
     def search(self,query: str,method: str='lexical',limit: int=50,source_prefix='',kind=None,vector_metric='cosine',diagnostics=None,verify=True):
         """verify=False returns recorded candidate identities without reading
         originals: currency is 'unverified' and stale positions are not
@@ -1427,7 +1487,10 @@ class Kit:
             # No full-record reconstruction is needed to select exact identities.
             rows=self.q(self.EXACT_MATCH+filters+" RETURN n.id"+self.EXACT_ORDER+" LIMIT $l",q=query,l=limit,**params)
             return [{'id':i,'method':method,'currency':self.resolve(i)['status'] if verify else 'unverified'} for i, in rows]
-        rows=self.q(('MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId'+LEXICAL_WITH if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+('n.sourceKey=$q' if method=='location' else LEXICAL)+filters+" RETURN n.id ORDER BY CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l",q=query,l=limit,**params)
+        if method=='lexical':
+            ids=self.lexical_ids(query,limit,source_prefix,kind,diagnostics=diagnostics)
+            return [{'id':i,'method':method,'currency':self.resolve(i)['status'] if verify else 'unverified'} for i in ids]
+        rows=self.q('MATCH (n:JItem) WHERE n.active=true AND n.sourceKey=$q'+filters+" RETURN n.id ORDER BY CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id LIMIT $l",q=query,l=limit,**params)
         return [{'id':i,'method':method,'currency':self.resolve(i)['status'] if verify else 'unverified'} for i, in rows]
     EXACT_MATCH="MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.id=$q OR n.sourceKey=$q OR n.name=$q OR (n.nameFromSpan=true AND substring(s.sourceText,n.startChar+1,n.endChar-n.startChar)=$q))"
     EXACT_ORDER=" ORDER BY n.sourceKey,CASE WHEN n.kind='source' THEN 0 ELSE 1 END,n.id"
@@ -1459,8 +1522,8 @@ class Kit:
             if v is None: return 0
             return self.q('MATCH (n:JItem) WHERE n.active=true AND n.vec IS NOT NULL AND array_cosine_similarity(n.vec,CAST($v AS FLOAT[512]))>0 RETURN count(DISTINCT n.id)',v=v)[0][0]
         if method not in ('lexical','location'): raise ValueError('unsupported_method')
-        condition='n.sourceKey=$q' if method=='location' else LEXICAL
-        return self.q(('MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId'+LEXICAL_WITH if method=='lexical' else 'MATCH (n:JItem) ')+'WHERE n.active=true AND '+condition+' RETURN count(DISTINCT n.id)',q=query)[0][0]
+        if method=='lexical': return len(self.lexical_ids(query))
+        return self.q('MATCH (n:JItem) WHERE n.active=true AND n.sourceKey=$q RETURN count(DISTINCT n.id)',q=query)[0][0]
     def refresh(self,r):
         r['proximity']=deterministic_proximity(r); v=r['proximity']['vector']
         if r['lifecycle']['touch']==0: r['lifecycle']['touch']=1
