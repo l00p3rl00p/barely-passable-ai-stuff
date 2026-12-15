@@ -319,6 +319,12 @@ The canonical [universal extractor](../../languages/rust/extractor/) and [shared
 
 Normal install checks identity and actual native MCP where selected. For full target acceptance: verify the exact intended package/owners, gateway authentication, named scope inventory, original evidence, fresh audit completion, representative simultaneous intake/retrieval and operation recovery. Do not claim a full SDF pass from installation, unit tests or a successful read. The [release record](../../RELEASE-1.md) and [ORT](ORT_REPORT.md) hold current evidence, known limitations and prior results. For actual private-provider acceptance the existing opt-in [test script](tests/test_private_dropbox_live.py) admits a deliberately selected authorized source; use actual owner/locator, not fixture substitution.
 
+### Existing-owner upgrade and routing acceptance (2026-12-14)
+
+Use the normal keep upgrade. On failure, keep the original database and configuration; do not reset or rebuild because an owner is unavailable. Use the existing `jitk-ladybug diagnostics --timeout 30 --source-filter ""` to separate direct owner checks from workspace routing; capture installer exit and native error codes together. The exact bound owner authority is `capabilities.data.owner_project` on the corrected runtime. It is not the first item of the workspace project list. A healthy local initialize is necessary but not sufficient: verify direct bound-owner retrieval and the intended gateway's explicit named-domain source inventory/retrieval, with the original source and client configuration retained. For two active workspace owners, catalog/identity checks must not recursively enumerate each other.
+
+Before approving an installer/dependency/routing release, execute the existing reciprocal-owner and installer-probe regressions and the actual upgrade journey on the supported target using the resolved tested package/model versions (Semble 0.9.0 for this correction). A fresh install and ordinary keep upgrade are separate cases. Require actual recovery verification if a candidate fails after disrupting a previously working service; do not assume rollback exists. Do not repeat a full build for an unchanged diagnostic. See [the observed recovery and regression gates](LESSONS-LEARNED-AND-APPLIED.md#2026-12-14--pr-23-installation-recovery-exact-owner-exact-dependencies-actual-user-journey).
+
 ### Reading audit results
 
 - `source_changed` and `source_inaccessible` describe the original, not the database. Rescan the source, or fix its access, in the owner's environment.

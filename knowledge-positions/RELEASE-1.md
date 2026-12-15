@@ -66,6 +66,10 @@ The live full knowledge-domain health audit returned an invalid JSON response on
 
 **Release 1 is a usable engineering distribution, not formal whole-SDF certification or full target acceptance.** The [implementation manifest](research/ladybug/implementation.json) retains its unverified/blocked entries (including UKC-15/17), and the SDF mandatory checklist stays mandatory. Full target install-byte, Mac/Cloudflare audit, and intended-client acceptance remain open. The operator explicitly approved default promotion; this does not claim full live health or simultaneous native COPY commits.
 
+## 2026-12-14 — scoped maintenance acceptance on the owner Mac
+
+Ordinary main installer revision [8077896](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/8077896d3fb0866bc5e193d2e711918c655be934), native runtime 0.6.34rc5, is observed installed successfully with existing Knowledge/Handar owners and registrations retained. Corrected dependency provisioning (Semble 0.9.0), bound-owner authority, installer selection and diagnostic errors. Local ranked retrieval: five exact excerpts, 246/251 sources searched, partial source_changed. Actual Handar-to-Knowledge route and subsequent ChatGPT source inventory verified 251 admitted sources with zero operation errors. No gateway version change or new service; full corpus, buffer exhaustion and Semble quality acceptance are not established. This dated maintenance observation does not replace the frozen Release 1 baseline or promote a new SDF version. See [operational evidence](research/ladybug/MCP-ACCEPTANCE.md#2026-12-14--actual-mac-pr-23-recovery-and-gateway-acceptance) and [applied lessons](research/ladybug/LESSONS-LEARNED-AND-APPLIED.md#2026-12-14--pr-23-installation-recovery-exact-owner-exact-dependencies-actual-user-journey).
+
 ## Next
 
 Feature engineering is settled at the Pareto milestone. Use JITK, pursue Mission UI, and address demonstrated serious defects through ordinary maintenance. Preserve original sources, canonical identities and evidence, actual native abilities, and portable architecture. Do not optimize solely because another native capability exists.

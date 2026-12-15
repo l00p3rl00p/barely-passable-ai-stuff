@@ -6,6 +6,8 @@
 
 This document records **KNOWN violations and defects; more likely exist.** The complete existing SDF remains authoritative. The implementer owns conformance and no-regression verification; do not introduce a separate checklist, cross-check process or acceptance framework.
 
+**Verified operational continuity (2026-12-14):** preserve the repaired existing owner behavior in the Rust replacement: distinguish bound native project authority from workspace catalog enumeration, avoid reciprocal discovery during identity checks, and verify the selected populated domain and actual gateway route after ordinary keep upgrade. Carry forward the tested dependency/provisioning and actionable failure-reporting lessons as applicable to the actual replacement stack; do not import a Python-specific API or impose its dependency on Rust. The native Python correction [8077896](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/8077896d3fb0866bc5e193d2e711918c655be934) passed the owner Mac install and live Knowledge source inventory; see [observed lessons](LESSONS-LEARNED-AND-APPLIED.md#2026-12-14--pr-23-installation-recovery-exact-owner-exact-dependencies-actual-user-journey). Apply through existing no-regression verification, not a new checklist or architecture.
+
 ## 1. Architecture and authorized scope
 
 - **SDF:** language-, engine- and implementation-agnostic. It defines identity, common records, positions, relations, access methods, lifecycle, interchange and public operations. It does not prescribe Rust, Python or Cypher.
