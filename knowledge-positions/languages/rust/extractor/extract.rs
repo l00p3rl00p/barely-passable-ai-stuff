@@ -257,7 +257,9 @@ where
                 let name = part.name()?.into_owned();
                 let mut data = Vec::new();
                 part.read_to_end(&mut data).with_context(|| format!("Read office member {name}"))?;
-                if name.ends_with(".xml") || name.ends_with(".rels") {
+                // Older OpenOffice packages legitimately contain empty XML configuration members.
+                // Preserve those bytes as native archive members; do not invent an XML tree.
+                if !data.is_empty() && (name.ends_with(".xml") || name.ends_with(".rels")) {
                     let xml = decode_text(&data).with_context(|| format!("Decode XML part {name}"))?;
                     let document = roxmltree::Document::parse(&xml)
                         .with_context(|| format!("Parse XML part {name}"))?;
