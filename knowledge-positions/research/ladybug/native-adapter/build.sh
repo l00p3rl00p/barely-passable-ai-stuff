@@ -36,7 +36,7 @@ sync_file() {
 }
 # The native extractor crate is self-contained in this tracked directory.
 # rsync removes obsolete source files, while its unchanged files retain mtimes.
-rsync -a --checksum --delete --exclude target/ --exclude .git/ "$upstream/extractor/" "$build_dir/upstream/extractor/"
+rsync -r --checksum --delete --exclude target/ --exclude .git/ "$upstream/extractor/" "$build_dir/upstream/extractor/"
 upstream_source="$upstream"
 upstream="$build_dir/upstream"
 mkdir -p "$build_dir/src"
