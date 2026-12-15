@@ -312,6 +312,11 @@ def reciprocal_owners():
                 with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
                     results=[pool.submit(request,*args,gate) for args in (first,second)]
                     return [f.result(timeout=20) for f in results]
+            one,two=pair(('alpha','capabilities',{}),('beta','capabilities',{}))
+            assert one['owner_project']=='alpha' and two['owner_project']=='beta'
+            one,two=pair(('alpha','list_projects',{}),('beta','list_projects',{}))
+            for result in (one,two):
+                assert {row['project'] for row in result['projects']}=={'alpha','beta'},result
             one,two=pair(('alpha','list_sources',{'scope':{'project':'beta'}}),
                          ('beta','list_sources',{'scope':{'project':'alpha'}}))
             assert one['database_binding']==database_binding(paths['beta'])

@@ -220,11 +220,19 @@ class Workspace:
                     identity.get('implementation_version')!=owner_version or
                     not isinstance(caps.get('data',{}).get('operations'),dict)):
                 raise WorkspaceError('database_unavailable','Native owner capabilities did not verify the expected database and contract')
-            projects=call('list_projects',{})
-            rows=projects.get('data',{}).get('projects',[])
-            if projects.get('outcome')!='completed' or len(rows)!=1 or not isinstance(rows[0].get('project'),str) or not rows[0]['project'].strip():
+            # The bound owner advertises its actual native authority in the
+            # immutable capability handshake. Workspace-wide list_projects
+            # can call this owner back recursively and is not an identity probe.
+            project=caps.get('data',{}).get('owner_project')
+            if project is None and caps.get('data',{}).get('workspace',{}).get('enabled') is False:
+                # Legacy non-workspace owners have only a local project list.
+                projects=call('list_projects',{})
+                rows=projects.get('data',{}).get('projects',[])
+                if projects.get('outcome')=='completed' and len(rows)==1:
+                    project=rows[0].get('project')
+            if not isinstance(project,str) or not project.strip():
                 raise WorkspaceError('database_unavailable','Native owner did not verify one exact project authority')
-            yield rows[0]['project'],call
+            yield project,call
 
     def describe(self,path,blocking=True):
         descriptor={'name':path.stem,'database':path.name,'binding':database_binding(path)}

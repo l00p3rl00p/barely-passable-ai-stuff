@@ -101,18 +101,21 @@ async def probe(binary, port, expected_space=None):
     async with stdio_client(StdioServerParameters(command=binary, args=['shared-proxy', port], env=dict(os.environ))) as (r, w):
         async with ClientSession(r, w) as session:
             await session.initialize()
+            capability = await session.call_tool('capabilities_ladybug', {})
+            if capability.is_error or not capability.structured_content or capability.structured_content.get('outcome')!='completed':
+                raise RuntimeError('Shared MCP capability verification failed')
+            data=capability.structured_content.get('data',{})
             if expected_space:
-                capability = await session.call_tool('capabilities_ladybug', {})
-                if capability.is_error or not capability.structured_content or capability.structured_content.get('outcome')!='completed':
-                    raise RuntimeError('Shared MCP capability verification failed')
-                profiles=capability.structured_content.get('data',{}).get('profiles',[])
+                profiles=data.get('profiles',[])
                 if not any(p.get('method')=='semantic_vector' and p.get('space')==expected_space and p.get('dimensions')==256 and p.get('available') is True for p in profiles):
                     raise RuntimeError('Shared MCP does not advertise the verified semantic profile')
                 print('Shared MCP static semantic profile verified')
-            projects = await session.call_tool('list_projects_ladybug', {})
-            if projects.is_error or not projects.structured_content or projects.structured_content.get('outcome') != 'completed':
-                raise RuntimeError('Shared MCP project discovery failed')
-            project = projects.structured_content['data']['projects'][0]['project']
+            # Verify the installed bound owner, not the first alphabetically
+            # sorted project from a workspace-wide catalog.
+            project=data.get('owner_project')
+            if not isinstance(project,str) or not project.strip():
+                raise RuntimeError('Shared MCP bound project authority missing')
+            print(f'Shared MCP bound project: {project}')
             result = await wait_ranked(session, {'scope': {'project': project}, 'query': 'installation verification', 'method': 'ranked', 'options': {'limit': 5}})
             print(retrieval_message(result))
 
