@@ -149,6 +149,11 @@ else
     echo 'Building verified native adapter with retained Cargo artifacts...'
     bash "$kit/native-adapter/build.sh" "$build_dir"
   fi
+  if [ "$(uname -s)" = Darwin ]; then
+    test_adapter="$installed_adapter"
+    if [ "$reuse_adapter" = 0 ]; then test_adapter="$build_dir/target/release/jitk-ladybug-native-adapter"; fi
+    uv run --no-project --python 3.12 python "$kit/tests/document_parser_smoke.py" "$test_adapter"
+  fi
 fi
 if [ "$choice" = 4 ]; then
   uv run --no-project --python 3.12 python "$kit/clean_install.py" "$state"
