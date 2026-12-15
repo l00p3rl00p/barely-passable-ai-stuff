@@ -25,6 +25,8 @@ pub enum NativeOutput<'a> {
     ImageMetadata { color: image::ColorType, original_color: image::ExtendedColorType, icc: Option<Vec<u8>>, exif: Option<Vec<u8>>, xmp: Option<Vec<u8>> },
     OfficeMember { name: &'a str, bytes: &'a [u8] },
     Text(&'a str),
+    /// Native macOS Cocoa reader's plain-text representation, not original byte coordinates.
+    DocumentText { format: &'a str, text: &'a str },
     // A locator is not a successful parse. No invented structure for unknown formats.
     Unsupported,
     /// Unmodified native Chromium protocol responses, with navigation metadata.
@@ -121,6 +123,37 @@ fn pdfium() -> Result<&'static Pdfium> {
         .map_err(|e| anyhow::anyhow!(e.clone()))
 }
 
+/// macOS native document reader. Original bytes enter on stdin; no files or
+/// derived source locators are created. Only the reader's text output is emitted.
+#[cfg(target_os = "macos")]
+fn legacy_document_text(format: &str, bytes: &[u8]) -> Result<String> {
+    use std::{io::Write, process::{Command, Stdio}};
+    let mut child = Command::new("/usr/bin/textutil")
+        .args(["-convert", "txt", "-format", format, "-encoding", "UTF-8",
+               "-noload", "-nostore", "-stdin", "-stdout"])
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped())
+        .spawn().context("macOS native document reader unavailable")?;
+    let mut input = child.stdin.take().context("document reader stdin unavailable")?;
+    let output = std::thread::scope(|scope| -> Result<_> {
+        let feed = scope.spawn(move || input.write_all(bytes));
+        let output = child.wait_with_output()?;
+        let written = feed.join().map_err(|_| anyhow::anyhow!("document reader input interrupted"))?;
+        if !output.status.success() || !output.stderr.is_empty() {
+            bail!("native document reader rejected input");
+        }
+        written?;
+        Ok(output.stdout)
+    })?;
+    // A nonempty binary document with no emitted text is not silently admitted.
+    if output.is_empty() { bail!("native document reader emitted no text"); }
+    Ok(String::from_utf8(output).context("document reader output was not UTF-8")?)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn legacy_document_text(_format: &str, _bytes: &[u8]) -> Result<String> {
+    bail!("RTF and legacy Word native reader currently requires macOS")
+}
+
 /// Completion describes extraction, not whether the source is syntactically valid.
 /// Partial carries the reason, so no caller has to report an unexplained failure.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -146,6 +179,10 @@ where
         _ => path.extension().and_then(|x| x.to_str()).unwrap_or("").to_ascii_lowercase(),
     };
 
+    // Strong RTF signature also handles old Word files containing actual RTF.
+    let ext = if bytes.starts_with(b"{\\rtf") && matches!(ext.as_str(), "doc" | "rtf") {
+        "rtf".to_owned()
+    } else { ext };
     if let Some(lang) = language(&ext) {
         let mut parser = tree_sitter::Parser::new();
         parser.set_language(&lang)?;
@@ -214,6 +251,12 @@ where
             let (width, height) = decoder.dimensions();
             receive(NativeOutput::ImageDimensions { width, height })?;
             receive(NativeOutput::ImageMetadata { color: decoder.color_type(), original_color: decoder.original_color_type(), icc: decoder.icc_profile()?, exif: decoder.exif_metadata()?, xmp: decoder.xmp_metadata()? })?;
+        }
+        "rtf" | "doc" => {
+            // Use the operating system's actual document reader. Do not decode
+            // binary Word bytes or RTF markup as ordinary UTF-8 source text.
+            let text = legacy_document_text(&ext, bytes)?;
+            receive(NativeOutput::DocumentText { format: &ext, text: &text })?;
         }
         "txt" | "pg" | "gq" | "cypher" => { let text = decode_text(bytes)?; receive(NativeOutput::Text(&text))?; }
         "" => {
