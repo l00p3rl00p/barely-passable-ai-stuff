@@ -142,7 +142,7 @@ Recheck current authoritative revision without silently changing the tested pin.
 
 **Owner directive, 2026-11-29. Applies across the development ecosystem, including implementers and independent reviewers.**
 
-- Reuse existing, settled components as designed. Do not silently rewrite, replace, duplicate or bypass them without a justified reason, an explanation and explicit authorization.
+- Reuse existing, settled components as designed. Do not silently rewrite, replace, duplicate or bypass them without a justified reason, an explanation and explicit authorization. This includes the [universal scanner](../contracts/native-ingestion.md#architecture).
 - A broken component, unavailable dependency, build failure or environment limitation is a reason to investigate and report the blocker, not authorization to create a substitute.
 - Independent implementation applies only to components designated for independent implementation; shared components remain shared.
 - A rewrite or redesign may be the correct solution. Identify the deficiency, present evidence, explain the proposed correction and its impact, assess regression risk, and obtain explicit authorization before materially replacing or redesigning a settled component.

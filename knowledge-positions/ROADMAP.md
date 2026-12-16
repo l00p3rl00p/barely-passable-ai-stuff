@@ -30,6 +30,19 @@ Acceptance and follow-on backlog (in priority order):
 | Verify the live native acquisition path and replay previously blocked portfolio sources; record results, no substitution, and no production success claim until verified. | Blocked on authorized native test environment (installed 0.6.33 still old gate; cloud pinned Ladybug/pyarrow/adapter absent); actual live public replay and independent UAT/release pending; no production promotion. | Prove the actual JITK service can read the previously blocked originals. |
 
 
+## Knowledge Positions acceptance criteria across implementations — 2026-12-16
+
+Apply these checks to future implementations, including the Rust rewrite and OmniGraph. They come from comparing a superseded, uncommitted universal-extractor rewrite from 2026-11-29 with `main` at `76b088b`. The review identified possible failures through code inspection alone. The Python Ladybug implementation remains archived. Leave the superseded rewrite out of the codebase.
+
+Run each check through the implementation's native path. Wherever source scanning is involved, reuse the shared universal scanner regardless of language or storage destination. Before fixing a defect, reproduce it with a failing test and record the result after the fix. Benchmark extractor reuse before adopting it.
+
+| Priority | Behavior | Acceptance test |
+|---|---|---|
+| P0 | Isolate corrupt records | Scan valid sources alongside a source containing an unreadable record. Report the affected source, return `partial`, and complete the unaffected sources. |
+| P1 | Detect misattached edges | Run repair with an existing edge key attached to the wrong endpoints. Report the misattachment and verify that repair creates no duplicate. |
+| P1 | Name sections from heading text | Derive a Markdown section's name from native heading text events. Retrieve the section by title and verify that the native events and source evidence remain unchanged. |
+| P2 | Evaluate one extractor process per scan scope | Compare reuse with per-file extraction on the same workload. Adopt reuse only if it measurably improves speed, produces identical native output, and retains independent commits and failure isolation for each source. |
+
 ## Deferred Paper II graph capability — 2026-12-03
 
 Improve the graph and its reuse at read time, not KP quantity. The two research implementations are not a shipped native temporal graph; independent v1 audit exposed 12 adverse failures. [Change-impact and lifecycle acceptance](research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md#9-change-impact-and-lifecycle-closeout--2026-12-03) is the implementation/OCM authority for this work. Reuse the existing native working-set/graph seam, exact historical sources and canonical identities; do not ingest historical copies solely to compute temporal paths. Correct the failed cases, wire temporal selection/diff/lineage through a real consumable boundary, verify source/edge provenance, native size/speed and multi-use, then reconcile capability declarations, SDF profile, skills and operational documentation together under the existing release-assurance gates. This is a future bounded candidate, not Release 1 scope; Mission UI remains priority.
