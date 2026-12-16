@@ -24,6 +24,8 @@ Every implementation accounts for every entry; conditional non-applicability req
 | [Whole framework acceptance](requirements.md#whole-framework-acceptance-checklist) | Every implementation |
 | [Native Capability Preservation (SDF-NATIVE-01)](requirements.md#native-capability-preservation-sdf-native-01) | Every implementation; all applicable native component boundaries |
 | [Work Event Emission (SDF-MEASURE-01)](requirements.md#work-event-emission-sdf-measure-01) | Every implementation, from Phase 1 |
+| [Operational sustainability (SDF-OPS-01)](requirements.md#operational-sustainability-sdf-ops-01) | Every implementation within its declared workload and capabilities |
+| [Phase 2 specialization](phase-2-specialization-checklist.md) | Every implementation undertaking native specialization |
 | [Scanner/emitter](scanner-emitter-checklist.md) | Native ingestion |
 | [Independent review](sdf-independent-review.md) | Independent evidence and discoverability |
 | [Single-source architecture](single-source-checklist.md) | Every native implementation |
@@ -46,12 +48,14 @@ This guidance makes Rule 1 operational. It applies when creating, revising or co
 
 A checklist item should be sufficiently clear that an independent implementer can derive a real test without inventing requirements. Maintain the connection from requirement to check to test to evidence using existing documentation, tests and receipts; no new registry, schema, service or reporting system is required. Keep the mandatory register current when mandatory checks are introduced. Application-specific guidance can use the same test-authoring method without becoming a mandatory SDF conformance gate.
 
+Phase 3 uses the same applicable registered checks as Phases 1 and 2. Attach evidence from the intended consumer to those checks.
+
 ### Scoped implementation review views
 
 These references are not new mandatory SDF requirements or substitutes for the register above.
 
-- [Applying intelligence and orchestration — application verification](../SDF/EXECUTING-WITH-JITK.md#application-verification-checklist-phase-3): for consumers implementing the chapter's proposed method.
-- [Phase 2 — Native specialization checklist](phase-2-specialization-checklist.md): general implementation checklist for any SDF target undertaking specialization, using the existing mandatory conformance obligations.
+- [Applying intelligence and orchestration — application verification](../SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md#application-verification-guidance-phase-3): for consumers implementing the chapter's proposed method.
+
 
 ## Independent MCP red-team users
 

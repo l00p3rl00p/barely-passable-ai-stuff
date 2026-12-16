@@ -1,10 +1,12 @@
 ---
 type: MarkdownDocument
-title: "12. Implementer's cookbook"
+title: "Implementer's cookbook"
 ---
-## 12. Implementer's cookbook
+## Implementer's cookbook
 
 Use the [SDF guide](../SDF/README.md) for navigation. The [First Law](../contracts/first-law.md), [complete capture reference](../contracts/common-record.md), [lifecycle](../core/lifecycle.md), [operations](../contracts/public-operations.md) and [conformance suite](../conformance/requirements.md) define correctness. This cookbook is assembly guidance, not a second specification.
+
+UKC-xx identifies a [numbered conformance check](../conformance/requirements.md) for the common record contract. See the [shared glossary](../README.md#shared-glossary).
 
 ## Choose your recipe
 You do not have to implement every component from scratch.
@@ -15,17 +17,19 @@ You do not have to implement every component from scratch.
 | Write native observations to a target | [B — Emitter](#recipe-b--target-emitter) |
 | Create KP records | [C — Writer](#recipe-c--target-kp-writer) |
 | Deterministically enrich access | [D — Enricher](#recipe-d--target-kp-enricher) |
-| Audit, reconcile or reset knowledge | [G — Maintainer](#recipe-g--target-kp-maintainer) |
 | Expose retrieval or MCP | [E — Retrieval](#recipe-e--retrieval-and-optional-mcp) |
 | Export, rebuild and verify | [F — Interchange and verification](#recipe-f--interchange-reconstruction-and-final-verification) |
+| Audit, reconcile or reset knowledge | [G — Maintainer](#recipe-g--target-kp-maintainer) |
 
-### 12.1 Select the implementation path
+### Select the implementation path
 
 The universal scanner is reusable across targets. For a new destination, assess its native capabilities before developing a target-specific emitter, KP writer, KP enricher, KP maintainer and, where applicable, MCP integration. Standalone KP implementations need not implement native ingestion. Do not rebuild native operations or introduce wrappers solely to satisfy an implementation naming convention.
 
 Record a coverage matrix for the target: requirement ID, actual native capability (with evidence), gap/custom work if needed, verification command, expected and observed result. A native capability satisfies a requirement only when verified; unsupported capabilities are reported honestly. Apply [SDF-NATIVE-01](../conformance/requirements.md#native-capability-preservation-sdf-native-01) at every applicable boundary: use native discovery/detection, identify any added restrictions and record their justification and boundary-test evidence. Do not turn format extensions, defaults or historical convenience limits into unsupported capability restrictions. See existing [adapters](../adapters/README.md), [language implementations](../languages/) and [source examples](../examples/source-mappings.md) for useful native approaches, not mandated dependencies.
 
-### 12.2 SIPOC component assembly
+### SIPOC component assembly
+
+SIPOC stands for suppliers, inputs, process, outputs and customers.
 
 | Component | Supplier | Input | Process | Output | Customer |
 |---|---|---|---|---|---|
@@ -106,7 +110,7 @@ OmniGraph's native capabilities are documented in the [pinned upstream README](h
 1. Map supported native exact, structural, graph, lexical and compatible vector capabilities to the [public operations](../contracts/public-operations.md).
 2. Reuse existing native endpoints if sufficient. An SDF MCP MUST implement the [normative public MCP contract](../contracts/mcp-operations.md), including framework identity, canonical operation names, common request/result shapes and availability. The [target-specific MCP template](operational-mcp-template.md) is assembly guidance, not a competing contract. Delegate native capabilities through the canonical boundary; no duplicate native retrieval engine.
 3. Return shared canonical IDs, evidence pointers and typed failures; resolve original evidence under current authorization. Expose deterministic answers through the public answer operation: return real scoped computation and coverage, not an LLM answer, truncated count or guessed fact. Use target-native aggregation, lookup or traversal as applicable.
-4. Use native graph algorithms where available; the [graph contract](../methods/graph-contract.md) lists all twelve required operations and appropriate views. Exercise those operations using the same IDs and real edges; no mandatory NetworkX dependency. Declare and test a compatible deterministic vector profile for core certification (UKC-08); vector generation is not an admission prerequisite.
+4. Use native graph algorithms where available; the [graph contract](../methods/graph-contract.md) lists all twelve required operations (distinct from the twelve core relationship types) and appropriate views. Exercise those operations using the same IDs and real edges; no mandatory NetworkX dependency. Declare and test a compatible deterministic vector profile for core certification (UKC-08); vector generation is not an admission prerequisite.
 
 **Check your work:** retrieve one item by each supported route and compare ID/values; traverse observed edges, reject incompatible vector spaces and changed or inaccessible source reads. Check unsupported methods report failure. Test an answer at touch 0 before background enrichment completes, including a complete count larger than the retrieval limit, an empty result and an unsupported method. Applicable UKC-01, 02, 05, 06, 08, 09, 10, 13, 14 and 20; for MCP also SDF-ID-01 and SDF-MCP-01.
 
@@ -119,7 +123,8 @@ OmniGraph's native capabilities are documented in the [pinned upstream README](h
 **Check your work:** compare round-trip original bytes, record IDs, fields and relationships; run reconstruction twice from the same evidence; verify advertised capabilities and parity only where actually tested. Applicable UKC-03, 10, 11, 12, 15, 17, 18, 19 and 20 as specified in the existing certification rules. Smoke tests alone do not establish certification.
 
 ### Recipe G — Target KP maintainer
-- For automatic Refresh, discover the actual target's native maintenance trigger/checkpoint/maintenance lifecycle first. Reuse a supported trigger and native operation; if there is no suitable hook, agree a cadence with the user and use the existing owner/scheduler. Make the same routine callable on demand. No new LLM dispatch or separate scheduler/owner merely to implement the contract.
+
+For automatic Refresh, discover the actual target's native maintenance trigger/checkpoint/maintenance lifecycle first. Reuse a supported trigger and native operation; if there is no suitable hook, agree a cadence with the user and use the existing owner/scheduler. Make the same routine callable on demand. No new LLM dispatch or separate scheduler/owner merely to implement the contract.
 1. Keep the objective practical: fast use and development of relevant knowledge, not a fully enriched corpus. Graph health is one maintenance activity. Use native integrity/constraint checks, version or change detection, graph/link queries, grouping coverage and ownership checks. Independently verify native outcomes against actual sources and records using the [available methods](../methods/README.md), including the appropriate graph, proximity and optional resonance checks. Return an inspectable audit without writes; unsupported is not healthy.
 2. Within an explicitly authorized scope or repair policy, use native auto-fix for deterministic unambiguous defects, then independently verify the result. On explicit apply, reconcile or rebuild only attributed disposable derived data against source evidence and retained discoveries. Validate source currency; uncertain/stale findings remain unresolved, not silently relinked. Preserve unrelated records, gate baselines and learned-use state.
 3. Coordinate [source change detection and rescan](../core/lifecycle.md#source-change-detection-and-rescan) through native event/change capabilities or explicit rescan; independently verify source currency. The watchdog is an optional trigger, not another required worker. Whole-source rescan is the default for a known write scope; no per-write cost comparison or agent-position investigation. A target-native incremental optimization is an explicit implementation-time choice, not a runtime decision. Invoke existing native transaction, rebuild, index maintenance, snapshot or reset primitives. Complete graph reset is a normal chosen operation; preserve durable originals and retained discoveries outside the reset. No compulsory branch staging, generic recovery service or LLM.

@@ -8,7 +8,7 @@ title: "0. FIRST LAW — the entire mechanism before any implementation detail"
 
 **ONE KNOWLEDGE IDENTITY. THREE POSITIONS: LOCATION · RELATION · PROXIMITY.**
 
-**One common knowledge record contains the naturally occurring values necessary for LOCATION, RELATION and PROXIMITY methods to operate against it.** These are three ways to address **the same recorded knowledge**, not separate representations to construct, slots to fill, databases to synchronize, or stages to process. The fourth position, **RESONANCE**, is the planned extension; it will be another position of the same knowledge, not a new knowledge system.
+**One common knowledge record contains the naturally occurring values necessary for LOCATION, RELATION and PROXIMITY methods to operate against it.** These are three ways to address **the same recorded knowledge**, not separate representations to construct, slots to fill, databases to synchronize, or stages to process. Experience can inform access through all three positions. [Resonance](../docs/resonance.md) describes that connection. Recording eligible uses is optional and adds no fourth position.
 
 Capture what the source already knows: literal values, structure, identity, locations, links, parent/child relationships, order, named references and available proximity values. Keep these values **together**, in one shared, source-backed, OKF-compatible knowledge representation. An AST is already a graph: parent, child, sibling and containment are actual relationships. A webpage, conversation, book, document, event or language parse likewise offers whatever structure it truly contains. No intelligence is required to turn an observed relationship into a graph-accessible edge.
 

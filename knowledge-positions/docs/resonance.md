@@ -4,7 +4,7 @@ title: "13. Resonance — UKC/1 optional learned-use profile"
 ---
 ## 13. Resonance — UKC/1 optional learned-use profile
 
-Resonance is experience conditioned on activity and a knowledge identity, not a semantic fact or a fourth ingestion stage. UKC/1 reserves the extension; this optional profile captures the working native Wiki experiment without requiring it of other UKC/1 kits or amending the research paper. It is not a certification of the OmniGraph kit or a full ACT-R model.
+Resonance is accessible through Location, Relation and Proximity. It links experience with the activity and the identity of the knowledge used. It adds neither a fourth position nor a new ingestion stage. The optional profile records eligible independent uses and gives more weight to recent ones. A count alone cannot establish truth or capture every form of experience. UKC/1 reserves the extension; this optional profile captures the working native Wiki experiment without requiring it of other UKC/1 kits or amending the research paper. It is not a certification of the OmniGraph kit or a full ACT-R model.
 
 ### Record and ownership
 

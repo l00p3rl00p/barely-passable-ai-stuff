@@ -45,7 +45,7 @@ Maintained finding aid for sources cited in the three manuscripts. The original 
 
 9. OpenAI Cookbook (partner example). [Temporal Agents with Knowledge Graphs](https://developers.openai.com/cookbook/examples/partners/temporal_agents_with_knowledge_graphs/temporal_agents). Engineering precedent for temporal statement extraction, invalidation, task- and hypothesis-oriented retrieval planning, and multi-hop evidence aggregation; not a peer-reviewed result or an adopted JITK dependency.
 
-## Paper III — From Knowledge Description to Value Enablement
+## Paper III — Executing with JITK
 
 1. Russell, N., ter Hofstede, A. H. M., van der Aalst, W. M. P., & Mulyar, N. (2006). [Workflow Control-Flow Patterns: A Revised View](https://research.tue.nl/p/en/research-outputs/workflow-control-flow-patterns-a-revised-view).
 2. Kim, Y., et al. (2025). [Towards a Science of Scaling Agent Systems](https://arxiv.org/abs/2512.08296).

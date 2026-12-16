@@ -117,6 +117,10 @@ Use the implementation's existing capability matrix and evidence reports; no sec
 
 Mandatory for every SDF implementation from Phase 1, so that every later phase has a comparable baseline. Work produces information: these facts are emitted by the execution itself, through the implementation's existing operational log. No second store, report or reporting step is required. Measurement and analysis happen afterward, from the emitted events.
 
+Implementations MUST emit each work event as an [OpenTelemetry span](https://opentelemetry.io/docs/specs/otel/trace/api/#span) through the existing instrumentation path. Use the span name and start/end timestamps for the operation and interval. Carry the remaining minimum fields as attributes or linked event data. Preserve trace and span identities across export and identify retries separately. Record the work outcome explicitly because span status alone cannot distinguish acceptance from rework. Use identifiers instead of source contents or credentials.
+
+Native telemetry transport and export may use OpenTelemetry formats. If observations become knowledge assets, their knowledge interchange MUST follow the [pinned OKF representation](../contracts/common-record.md). No external collector or knowledge export is required.
+
 **Event:** one bounded unit of execution. At minimum: each tool call, each knowledge retrieval, each test run, each session start and resume, and each work-item acceptance or rejection.
 
 **Minimum fields per event:**
@@ -135,19 +139,29 @@ Mandatory for every SDF implementation from Phase 1, so that every later phase h
 
 **Derived, not emitted:** lead time, active time (the union of event intervals, so overlapping events count once), wait time (gaps between events, including time the human was away), flow efficiency, throughput, first-pass yield, rework rate, cost per accepted unit, work in progress and intervention rate.
 
-- [ ] MEASURE-01 Execute a real unit of work through the intended consumer. *(Verify: every tool call, retrieval and test in the run has an emitted event with all minimum fields, in the existing operational log.)*
+- [ ] MEASURE-01 Execute a real unit of work through the intended consumer. *(Verify: compare the actual run with the emitted OpenTelemetry spans. Every required event has its own span and all minimum fields in the existing operational log. If observations are exported as knowledge assets, validate a sample against the pinned OKF version.)*
 - [ ] MEASURE-02 Interrupt and resume the work. *(Verify: the resume emits its own event, and wait time is derivable from the gap.)*
 - [ ] MEASURE-03 Make a cost unavailable. *(Verify: the event shows cost as unknown, not zero.)*
 - [ ] MEASURE-04 Run two overlapping events. *(Verify: derived active time counts the overlap once and cost is not double counted.)*
 - [ ] MEASURE-05 Derive lead time, active time, wait time and cost per accepted unit from the emitted events alone. *(Verify: values reproduced from the log without the implementer's account.)*
 - [ ] MEASURE-06 Inspect the write paths. *(Verify: no separate timing file or auxiliary store, per OR-09.)*
 
-Comparison across phases or PIs uses events with the same work type. An improvement claim needs a comparable earlier baseline; without one, record the claim as unverified. A measured difference shows a performance difference; it does not by itself establish that retrieved knowledge caused it.
+Comparison across phases or planning increments (PIs) uses events with the same work type. An improvement claim needs a comparable earlier baseline; without one, record the claim as unverified. A measured difference shows a performance difference; it does not by itself establish that retrieved knowledge caused it.
+
+### Operational sustainability (SDF-OPS-01)
+
+Every implementation MUST demonstrate sustained operation within a declared workload. Before testing, record representative data sizes, concurrency, resource limits, latency and recovery criteria, and the intended consumer. Use the existing work events and native diagnostics. Report actual measurements, failures and coverage. A successful small example alone cannot establish acceptance at a larger scale.
+
+- [ ] OPS-01 Repeat cold and warm retrievals with a representative corpus and an individual source larger than a typical processing batch. Verify bounded resource use, time to first verified evidence and source completeness against the declared criteria. Report incomplete coverage explicitly.
+- [ ] OPS-02 Exercise retrieval during ingestion and maintenance. Verify that supported work progresses, or that documented serialization and backpressure are visible and bounded. Confirm completed changes remain consistent.
+- [ ] OPS-03 Induce a controlled resource or persistence failure in an isolated test. Verify an explicit failure, safe handling of pending writes, recovery within the declared bound and correct subsequent reads. Check that unrelated authorized domains remain usable and unchanged where multiple domains are supported.
+- [ ] OPS-04 Run a domain-wide request through the intended consumer. Verify native discovery, retrieval, ranking where supported, and resolution to original evidence. Record retries and limitations. Client-side enumeration of individual documents cannot demonstrate domain-wide retrieval.
 
 ### Whole-framework acceptance checklist
 
 Use the normative contracts, not example fidelity or implementation labels, as the acceptance authority. Account for each applicable requirement ID and each of the following mission areas with actual execution evidence, including failures and justified non-applicability:
 
+- Sustained operation, isolation and recovery under representative load (SDF-OPS-01).
 - Work event emission from the start of Phase 1, so later phases have a comparable baseline (SDF-MEASURE-01).
 - Framework identity and exact SDF/record/profile revision; roles and actual conformance (SDF-ID-01).
 - Native Capability Preservation at every applicable implementation boundary, justified restrictions and actual execution evidence (SDF-NATIVE-01).
