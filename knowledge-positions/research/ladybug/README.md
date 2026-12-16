@@ -1,5 +1,7 @@
 # Ladybug JITK
 
+> **Archived for reference on 16 December 2026.** Further work on this implementation is paused. See the [operational closeout](OPERATIONAL-CLOSEOUT-2026-12-16.md) for the decision, live failures, lessons and outstanding questions. The release notes below describe the historical implementation.
+
 **Release 1 — native implementation 0.6.33; optional Q JITK gateway 0.6.17.**
 
 Ladybug is the first usable native implementation of the storage-independent [Knowledge Positions SDF](../../SDF/README.md). It provides fast, expandable source-backed knowledge, relationships, proximity and experience, so intelligence can discover useful context and unfamiliar connections rather than merely retrieve a predetermined answer.
