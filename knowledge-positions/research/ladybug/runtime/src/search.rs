@@ -238,6 +238,8 @@ pub fn search(db: &Db, a: &J) -> Done {
     }
     if !METHODS.contains(&method) { return Err(fault("unsupported_method", "Unsupported retrieval method")) }
     let enumerable = ENUMERABLE.contains(&method);
+    // Default is verified evidence for the returned page; verification:"candidate" returns leads only.
+    let verify = oj["verification"] != "candidate";
     if oj.get("cursor").is_some() && !enumerable { return Err(fault("invalid_input", "cursor applies to ranked and to the enumerable methods (exact, structural, lexical); similarity and hybrid results are bounded")) }
     let binding = if enumerable { Some(page_binding(db, a)?) } else { None };
     let offset = match (oj["cursor"].as_str(), &binding) { (Some(c), Some(b)) => page_offset(c, b)?, _ => 0 };
@@ -368,7 +370,7 @@ pub fn search(db: &Db, a: &J) -> Done {
             "next_cursor": if more { json!(page_cursor(b, offset + page.len())) } else { J::Null },
             "continuation": if more { "repeat the identical search with options.cursor = next_cursor" } else { "exhausted" }});
         results = page;
-        return finish(db, results, pagination, limitations, ranked_cov, graph_view, method_hits, profile_cov, vector_diag);
+        return finish(db, verify, results, pagination, limitations, ranked_cov, graph_view, method_hits, profile_cov, vector_diag);
     }
     // Page truncation is not incomplete coverage (mcp-operations.md:105): coverage describes the
     // sources searched; the page limit is reported in pagination. Non-ranked search keeps no
@@ -380,12 +382,13 @@ pub fn search(db: &Db, a: &J) -> Done {
         "matching_basis": "fused candidates within the stated candidate bounds", "has_more": matching > results.len(),
         "remaining": matching - results.len(), "next_cursor": null,
         "continuation": if matching > results.len() { "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor" } else { "exhausted" }});
-    finish(db, results, pagination, limitations, ranked_cov, graph_view, method_hits, profile_cov, vector_diag)
+    finish(db, verify, results, pagination, limitations, ranked_cov, graph_view, method_hits, profile_cov, vector_diag)
 }
 
 /// Source groups, coverage and verification for a result page (shared by both pagination styles).
 #[allow(clippy::too_many_arguments)]
-fn finish(_db: &Db, results: Vec<J>, pagination: J, mut limitations: Vec<String>, ranked_cov: J, graph_view: J, method_hits: Map<String, J>, profile_cov: Map<String, J>, vector_diag: Map<String, J>) -> Done {
+fn finish(db: &Db, verify: bool, mut results: Vec<J>, pagination: J, mut limitations: Vec<String>, ranked_cov: J, graph_view: J, method_hits: Map<String, J>, profile_cov: Map<String, J>, vector_diag: Map<String, J>) -> Done {
+    let verified = if verify { crate::resolve::attach_evidence(db, &mut results)? } else { 0 };
     let mut groups: Vec<J> = vec![];
     for r in &results {
         let key = r["source"]["key"].clone();
@@ -400,7 +403,7 @@ fn finish(_db: &Db, results: Vec<J>, pagination: J, mut limitations: Vec<String>
     }
     limitations.sort(); limitations.dedup();
     let complete = limitations.is_empty();
-    let read = !ranked_cov.is_null();
+    let read = !ranked_cov.is_null() || verified > 0;
     Ok((if complete { "completed" } else { "partial" }, json!({"results": results, "pagination": pagination,
         "coverage": {"complete": complete, "limitations": limitations, "basis": if read { "admitted native knowledge; ranked hits verified against originals" } else { "admitted native knowledge; originals not read" }},
         "graph": graph_view,
