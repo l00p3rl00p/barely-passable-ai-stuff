@@ -38,6 +38,12 @@ These are source-level observations. Runtime correctness, response quality, the 
 
 
 
+### Engineering principle — outcomes are not components; reuse before building
+
+The capability checklist specifies observable outcomes, not a software decomposition. There is no one-to-one relationship between a requirement, test, tool, function, file, library or component. A single existing Rust library or integrated mechanism may satisfy many requirements; multiple mechanisms may satisfy one. For example, Rust Tree-sitter may satisfy seventeen distinct outcomes through one integration. Credit each demonstrated outcome without creating seventeen implementations or wrappers. Individual acceptance tests establish coverage, not a mandate for individual implementation units.
+
+Default to discovery and reuse of real, established Rust libraries and capabilities before writing new functionality. First identify what the existing application and its dependencies already provide; then investigate suitable actual Rust crates and native libraries, including their documented capabilities and compatibility. Prefer integrating, configuring or composing existing working functionality over recreating it. Evaluate a library against the outcomes it can satisfy collectively, not merely against a single checklist row. Custom implementation of functionality is the very last resort, when suitable existing capabilities and integrations cannot meet the outcome. Necessary integration code is not reinvention. Record the concrete capability gap that warrants custom implementation; do not invent a new component simply because a requirement has its own test. This is an engineering reuse principle, not an additional application acceptance gate or a prescribed architecture. Additional Rust capabilities remain welcome without limit.
+
 ## 3. Application capability checklist
 
 The following outcomes apply to the Rust application. Existing SDF requirements retain their own authority and phase-specific acceptance criteria. The checklist does not prescribe internal realization.
