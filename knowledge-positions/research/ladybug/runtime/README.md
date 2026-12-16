@@ -51,6 +51,14 @@ restarted itself. Proof: `tests/lifecycle.py`, with evidence in
 CARGO_TARGET_DIR=/path/to/target cargo build --release
 ```
 
+The `lbug` engine's CMake step requires OpenSSL 3.x. If the default OpenSSL is 4.x, the build fails with "Ladybug requires OpenSSL 3.x". Point CMake at a 3.x install (macOS Homebrew):
+
+```bash
+OPENSSL_ROOT_DIR=$(brew --prefix openssl@3) CARGO_TARGET_DIR=/path/to/target cargo build --release
+```
+
+Keep `CARGO_TARGET_DIR` on a persistent path so rebuilds reuse compiled dependencies.
+
 Semantic parity needs the pinned local model. It fails rather than skips when the model is absent:
 
 ```bash
