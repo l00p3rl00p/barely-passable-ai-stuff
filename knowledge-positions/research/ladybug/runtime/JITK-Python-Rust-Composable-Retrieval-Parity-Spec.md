@@ -68,6 +68,31 @@ The following outcomes apply to the Rust application. Existing SDF requirements 
 
 ## 4. Acceptance evidence
 
+**Complete, executable feature checklist.** The application must retain every established Python feature. There is no target or maximum number of checklist entries, operations, algorithms or additional features. Additional Rust capabilities are encouraged. Do not lose the existing features while pursuing new ones.
+
+The capability groups above are an index, not sufficient test granularity. The implementation's acceptance register must enumerate each established observable feature separately, including supported options and meaningful success, limitation and failure outcomes. Each entry identifies the application behavior, applicable preconditions, a concrete input or action, the expected observable result, and the actual result and evidence. User-story or given/when/then notation is acceptable; the format is not prescribed. A broad category cannot pass merely because one feature within it works. No feature may disappear through grouping or abstraction. The number of entries is determined by the actual feature inventory, not a quota. Test cases must not prescribe internal implementation mechanisms unless the governing SDF explicitly requires them.
+
+Illustrative feature-level acceptance entries (expand against the actual Python inventory and applicable SDF):
+
+| Feature | Given / input | Expected application outcome |
+|---|---|---|
+| Question answering | Admitted authoritative knowledge supporting a question | The MCP returns an answer addressing that question. |
+| Additional knowledge | A question with relevant adjacent knowledge | The MCP returns relevant additional canonical KPs. |
+| Traversable results | A KP returned by the MCP | The MCP accepts that position in applicable exploration operations and returns the corresponding outcome. |
+| Exact retrieval | A known admitted identifier or exact matching term | Search returns the applicable matching position. |
+| Fuzzy retrieval | A known target with imperfect wording | Search returns the relevant target on a controlled fixture. |
+| Semantic retrieval | A known relevant position with compatible profile and paraphrased query | Search returns relevant knowledge on a controlled fixture. |
+| Semble | An admitted fixture with known relevant code or text | Search provides the established Semble outcome and canonical mappings. |
+| Selected composition | Supported methods and compatible input | The application returns the composed outcome and usable evidence. |
+| Complete count | A complete authorized selection with known cardinality | The MCP returns the correct count and complete coverage. |
+| Incomplete count | A selection whose coverage cannot establish cardinality | The MCP distinguishes unknown/partial from an exact count. |
+| Graph path | Two connected positions in a known graph | The application returns the applicable path outcome. |
+| Set intersection | Two known overlapping working sets | The application returns their correct intersection. |
+| Original resolution | A returned KP with accessible unchanged original | The MCP returns the corresponding verified original evidence. |
+| Continuation | A result set exceeding one response page | The application exposes further available results with stable selection and truthful coverage. |
+
+These examples do not replace the full inventory or constitute a fixed test suite. Every established feature receives its own testable outcome; new Rust features may be added without limit.
+
 The existing SDF checklist register governs phase acceptance. Capability parity is a distinct implementation view of that register, not a competing framework. Each established capability is assessed against the actual Rust application: **can it do this?** Record the established capability, source evidence, applicable SDF reference, observable Rust outcome and verification status. Additional Rust capabilities are welcome and do not substitute for missing baseline outcomes.
 
 Acceptance evidence comes from the actual public application boundary and relevant original sources, not solely from source inspection, unit tests, advertised tools or result counts. Comparable Python and Rust observations establish the capability floor; identical internal mechanisms or approximate rankings are not required. Existing valid evidence remains reusable under the SDF. Apply the actual SDF phase order and release criteria.
