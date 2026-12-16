@@ -62,6 +62,8 @@ Native ingestion ends upon native acknowledgement. The writer, deterministic enr
 
 **Check your work:** outside the runtime path, compare actual scanner input with stored native output, including types, diagnostic fields, ordering and oversized payloads. Measure wall time, bytes and failed writes. No extra acknowledgement or read-back stage is introduced in production. See [native ingestion](../contracts/native-ingestion.md) and applicable UKC-19 fidelity checks.
 
+**Operational handoff:** the emitter already performs the native write. The KP Writer consumes stored observations and makes each acknowledged Touch-0 record available to retrieval consumers immediately. Recipe D (enrichment) is independent and is not required to complete Recipe C or begin retrieval.
+
 ### Recipe C — Target KP writer
 1. Inspect native stored observations and declare the reader crosswalk.
 2. Follow the [capture reference](../contracts/common-record.md) and [identity algorithm](../core/identity.md). Write a touch-0 representative record using native target operations; use native upsert/constraints if sufficient.
