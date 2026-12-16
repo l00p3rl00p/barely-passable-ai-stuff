@@ -38,6 +38,8 @@ Paper I's historical knowledge-adoption phases (Core/JIT foundation and enrichme
 
 SDF 1.8.0 formalizes mandatory [Work Event Emission](../conformance/requirements.md#work-event-emission-sdf-measure-01) from Phase 1 using OpenTelemetry spans, adds [operational sustainability checks](../conformance/requirements.md#operational-sustainability-sdf-ops-01) and clarifies the three implementation phases. Operational telemetry may use its native transport. Knowledge assets exported from it follow the pinned OKF contract. The common record (UKC/1) and public operations are unchanged.
 
+<a id="framework-release-171"></a>
+
 SDF 1.7.1 clarifies the existing opportunistic Touch 2/3 principle: no enrichment objective, target or obligation to fill the budget. No change to the touch ceiling, evidence qualification, accepted-discovery durability, UKC record, native operations or implementation pins.
 
 SDF 1.7.0 adds mandatory Native Capability Preservation (SDF-NATIVE-01) across all implementation components. It requires discovery, justified restrictions and real execution evidence; it does not prescribe a language, engine, architecture, mandatory optional feature, or a new record/wire operation.

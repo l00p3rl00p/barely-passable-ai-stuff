@@ -2,6 +2,8 @@
 type: MarkdownDocument
 title: "2. The three positions and the optional Resonance profile"
 ---
+<a id="2-the-three-positions-and-fourth-position-extension"></a>
+
 ## 2. The three positions and the optional Resonance profile
 
 | Position | Literal or computed values | Direct operations |

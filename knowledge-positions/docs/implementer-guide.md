@@ -2,6 +2,8 @@
 type: MarkdownDocument
 title: "Implementer's cookbook"
 ---
+<a id="12-implementers-cookbook"></a>
+
 ## Implementer's cookbook
 
 Use the [SDF guide](../SDF/README.md) for navigation. The [First Law](../contracts/first-law.md), [complete capture reference](../contracts/common-record.md), [lifecycle](../core/lifecycle.md), [operations](../contracts/public-operations.md) and [conformance suite](../conformance/requirements.md) define correctness. This cookbook is assembly guidance, not a second specification.
@@ -21,11 +23,15 @@ You do not have to implement every component from scratch.
 | Export, rebuild and verify | [F — Interchange and verification](#recipe-f--interchange-reconstruction-and-final-verification) |
 | Audit, reconcile or reset knowledge | [G — Maintainer](#recipe-g--target-kp-maintainer) |
 
+<a id="121-select-the-implementation-path"></a>
+
 ### Select the implementation path
 
 The universal scanner is reusable across targets. For a new destination, assess its native capabilities before developing a target-specific emitter, KP writer, KP enricher, KP maintainer and, where applicable, MCP integration. Standalone KP implementations need not implement native ingestion. Do not rebuild native operations or introduce wrappers solely to satisfy an implementation naming convention.
 
 Record a coverage matrix for the target: requirement ID, actual native capability (with evidence), gap/custom work if needed, verification command, expected and observed result. A native capability satisfies a requirement only when verified; unsupported capabilities are reported honestly. Apply [SDF-NATIVE-01](../conformance/requirements.md#native-capability-preservation-sdf-native-01) at every applicable boundary: use native discovery/detection, identify any added restrictions and record their justification and boundary-test evidence. Do not turn format extensions, defaults or historical convenience limits into unsupported capability restrictions. See existing [adapters](../adapters/README.md), [language implementations](../languages/) and [source examples](../examples/source-mappings.md) for useful native approaches, not mandated dependencies.
+
+<a id="122-sipoc-component-assembly"></a>
 
 ### SIPOC component assembly
 

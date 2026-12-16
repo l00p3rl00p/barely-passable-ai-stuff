@@ -146,7 +146,7 @@ The [lifecycle](../core/lifecycle.md), [public operations](../contracts/public-o
 ### Setup
 
 - **P3-01 Define the mission:** State the mission, acceptance criteria and work type before execution. *(Verify: the task's mission and criteria as written before the first work event.)*
-- **P3-02 Emit work events:** Confirm events are emitted per SDF-MEASURE-01 for every planning, retrieval, model and tool call, verification and retry. *(Verify: the operational log for the run.)*
+- **P3-02 Emit work events:** Check the required spans against SDF-MEASURE-01. Use additional planning, model and verification spans where available to explain the outcome. *(Verify: the operational log for the run, including retries.)*
 - **P3-03 Retrieve prior comparable work:** Retrieve knowledge from earlier work of the same work type, and resonance where advertised, before planning. *(Verify: retrieval events and returned knowledge identities.)*
 - **P3-03a Apply the verified baseline:** For changes to existing work, retain verified architecture, decisions, interfaces and controls; implement the necessary delta or obtain authorization for a justified redesign. *(Verify: prior implementation evidence, the actual change set, any authorized architectural decision, and affected acceptance checks.)*
 

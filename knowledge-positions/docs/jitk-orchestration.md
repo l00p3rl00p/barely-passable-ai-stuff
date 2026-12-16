@@ -31,7 +31,7 @@ The common MCP operations are callable by scripts, applications and agents. They
 
 Direct execution, routing, sequential work, parallel work, critique, iteration and agent collaboration are options, not requirements. Select the simplest pattern that can achieve the intended outcome. Compose or change it as evidence and task needs evolve. More agents, longer reasoning, repeated context acquisition and more checks are not inherently better. Do not discard valuable expansive knowledge merely to minimize tokens.
 
-Evaluate accepted outcome quality, contextual and expansive knowledge contribution, time, token expenditure, tool cost and human intervention in proportion to the actual work. Distinguish measured outcomes from hypotheses. The ongoing research in [Paper III — Executing with JITK](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/research/paper-3.md) supplies a catalogue and proposed evaluation model, not mandatory workflows or established performance claims.
+Evaluate accepted outcome quality, contextual and expansive knowledge contribution, time, token expenditure, tool cost and human intervention in proportion to the actual work. Distinguish measured outcomes from hypotheses. The ongoing research in [Paper III — Executing with JITK](../research/paper-3.md) supplies a catalogue and proposed evaluation model, not mandatory workflows or established performance claims.
 
 ## Boundaries
 
