@@ -1,6 +1,6 @@
 # Ladybug JITK
 
-> **Archived for reference on 16 December 2026.** Further work on this implementation is paused. See the [operational closeout](OPERATIONAL-CLOSEOUT-2026-12-16.md) for the decision, live failures, lessons and outstanding questions. The release notes below describe the historical implementation.
+> **Python implementation archived on 16 December 2026.** This covers the Python runtime and MCP with the Rust extractor adapter. The separate Rust rewrite remains active. OmniGraph is the next database candidate. See the [operational closeout](OPERATIONAL-CLOSEOUT-2026-12-16.md) for the decision, live failures, lessons and outstanding questions. The release notes below describe the historical implementation.
 
 **Release 1 — native implementation 0.6.33; optional Q JITK gateway 0.6.17.**
 
