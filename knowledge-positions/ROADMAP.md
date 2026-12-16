@@ -30,6 +30,17 @@ Acceptance and follow-on backlog (in priority order):
 | Verify the live native acquisition path and replay previously blocked portfolio sources; record results, no substitution, and no production success claim until verified. | Blocked on authorized native test environment (installed 0.6.33 still old gate; cloud pinned Ladybug/pyarrow/adapter absent); actual live public replay and independent UAT/release pending; no production promotion. | Prove the actual JITK service can read the previously blocked originals. |
 
 
+## Ladybug features to recover on current main — 2026-12-16
+
+Found by comparing an uncommitted 2026-11-29 universal-extractor rewrite against main at `76b088b`. That code is superseded and must not be merged; these four behaviors are wanted and should be built fresh on current main. Status below is from reading main's code. The failures have not been reproduced: write a failing test against the real native path before each fix.
+
+| Priority | Feature | Observed on main / acceptance | In plain English |
+|---|---|---|---|
+| P0 | A corrupt record does not fail the scan | `records()` and `link_sources()` unpack rows without per-record handling, so one unreadable record can raise out of a scan. Accept when the affected source is reported, the scan returns `partial`, and unaffected sources complete. | One bad record should not stop everything else. |
+| P1 | Edge repair checks for a misattached edge | `repair_observed_edges()` re-adds a missing edge without checking whether the same edge key already exists on other endpoints. `maintain` reports `corrupt_edge_payload`, but repair can add a second copy and leave the bad one. Accept when repair reports the misattachment and creates no duplicate. | A repair should not add to the damage. |
+| P1 | Heading text becomes the heading's name | No derivation of a Markdown heading's name from its native text events was found. Accept when a section is addressable by its title, with native events and source evidence unchanged. | Find a section by its title. |
+| P2 | One extractor process per scan scope | `scan_batch()` starts a new extractor process for every changed file. Measure first; adopt only with equal native output, per-source commit and per-source failure isolation, and a real speedup. | Probably faster ingest; prove it first. |
+
 ## Deferred Paper II graph capability — 2026-12-03
 
 Improve the graph and its reuse at read time, not KP quantity. The two research implementations are not a shipped native temporal graph; independent v1 audit exposed 12 adverse failures. [Change-impact and lifecycle acceptance](research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md#9-change-impact-and-lifecycle-closeout--2026-12-03) is the implementation/OCM authority for this work. Reuse the existing native working-set/graph seam, exact historical sources and canonical identities; do not ingest historical copies solely to compute temporal paths. Correct the failed cases, wire temporal selection/diff/lineage through a real consumable boundary, verify source/edge provenance, native size/speed and multi-use, then reconcile capability declarations, SDF profile, skills and operational documentation together under the existing release-assurance gates. This is a future bounded candidate, not Release 1 scope; Mission UI remains priority.
