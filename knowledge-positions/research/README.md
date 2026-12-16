@@ -14,7 +14,7 @@ title: "Just-in-Time Knowledge — research manuscripts"
 
 **Reading the papers together.** Paper I predates the current framework. Its first save is Touch 0 today. Its Source, Graph and Vector correspond to Location, Relation and Proximity. Experience can inform all three through Resonance. The optional profile records eligible uses. See the [shared glossary](../README.md#shared-glossary) and [touch lifecycle](../core/lifecycle.md).
 
-Paper III follows Papers I and II. The framework uses *Executing with JITK* for the manuscript headed *From Knowledge Description to Value Enablement*. The [orchestration chapter](../SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md) provides application guidance. In the papers, transfer between subject areas means cross-field application. Retrieval across separately managed collections means cross-domain retrieval.
+Paper III follows Papers I and II. Its current title is *Executing with JITK* (formerly *From Knowledge Description to Value Enablement*). The [orchestration chapter](../SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md) provides application guidance. In the papers, transfer between subject areas means cross-field application. Retrieval across separately managed collections means cross-domain retrieval.
 
 The navigation and replay artifacts below apply to Paper I only. Papers II and III are separate research manuscripts; neither revises Paper I, the current SDF or Release 1.
 - [Current section-scoped JIT index](jit-index.json) — derived navigation over the evolving paper; stable EKC identities, exact section spans/hashes, structural relationships
