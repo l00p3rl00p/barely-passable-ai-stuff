@@ -8,6 +8,14 @@ title: "Knowledge Positions — Software Development Framework (SDF)"
 
 [Shared glossary](../README.md#shared-glossary) · [Acceptance register](../conformance/README.md#mandatory-checklist-register)
 
+## Architecture at a glance — when JITK becomes operational
+
+**Universal Scanner (Parse) → destination-specific Neuron Connector (Emit and native write) → stored native information → KP Writer (Touch 0) → knowledge available for use.**
+
+The emitter performs the native write; the KP Writer is not the emitter or a second ingestion writer. It independently admits representative Knowledge Positions from acknowledged stored information, preserving available native positions under the common identity. Each acknowledged Touch-0 admission is immediately usable. The KP Enricher and KP Maintainer are independent downstream responsibilities, never prerequisites for retrieval. No whole-corpus completion or LLM inference is required. Missing access values remain honest; optional resonance starts empty.
+
+See [native ingestion](../contracts/native-ingestion.md), [architecture](../docs/jitk-architecture-and-ingestion.md), and [operational readiness](../core/lifecycle.md).
+
 ## Rule 1 — every checklist is mandatory
 
 All normative SDF requirements and every applicable checklist MUST be executed and accounted for. The [mandatory checklist register](../conformance/README.md#mandatory-checklist-register) is the single starting point for acceptance. A conditional check requires documented evidence of non-applicability; failure, blocked or unverified required checks are no-go. Do not certify by selective testing or by reading only one document. New requirements must have acceptance checks; if a relevant checklist is missing, add it before claiming completion.
