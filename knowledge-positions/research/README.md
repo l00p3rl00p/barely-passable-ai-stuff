@@ -9,8 +9,12 @@ title: "Just-in-Time Knowledge — research manuscripts"
 [Shared bibliography — Papers I–III](bibliography.md): publication citations, version register, and source archive boundary.
 
 - [Paper I — Just-in-Time Knowledge: Beyond the Context Window](paper.md): the knowledge representation, source-grounded identity and selective access foundation.
-- [Paper II — Applying Intelligence with JITK](paper-2.md): applying learned intelligence and accumulated knowledge through composable mathematical operations, the exploratory 16-combination experiment, cross-domain transfer and mission-aligned work.
-- [Paper III — From Knowledge Description to Value Enablement](paper-3.md): value enabled through knowledge-informed work, examined through token-cost hypotheses, effectiveness evidence for the 49-entry orchestration catalogue, analytical comparisons and the exploratory four-graph analysis. No controlled live orchestration benchmark has been executed; this research does not add normative SDF requirements.
+- [Paper II — Applying Intelligence with JITK](paper-2.md): applying learned intelligence and accumulated knowledge through composable mathematical operations, the exploratory 16-combination experiment, cross-field transfer and mission-aligned work.
+- [Paper III — Executing with JITK](paper-3.md): value enabled through knowledge-informed work, examined through token-cost hypotheses, effectiveness evidence for the 49-entry orchestration catalogue, analytical comparisons and the exploratory four-graph analysis. No controlled live orchestration benchmark has been executed; this research does not add normative SDF requirements.
+
+**Reading the papers together.** Paper I predates the current framework. Its first save is Touch 0 today. Its Source, Graph and Vector correspond to Location, Relation and Proximity. Experience can inform all three through Resonance. The optional profile records eligible uses. See the [shared glossary](../README.md#shared-glossary) and [touch lifecycle](../core/lifecycle.md).
+
+Paper III follows Papers I and II. Its current title is *Executing with JITK* (formerly *From Knowledge Description to Value Enablement*). The [orchestration chapter](../SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md) provides application guidance. In the papers, transfer between subject areas means cross-field application. Retrieval across separately managed collections means cross-domain retrieval.
 
 The navigation and replay artifacts below apply to Paper I only. Papers II and III are separate research manuscripts; neither revises Paper I, the current SDF or Release 1.
 - [Current section-scoped JIT index](jit-index.json) — derived navigation over the evolving paper; stable EKC identities, exact section spans/hashes, structural relationships
@@ -30,7 +34,7 @@ The `evolving-knowledge-context.json` companion below is the earlier **whole-doc
 
 ## Paper I: one evolving manuscript; navigation artifacts are derived
 
-Paper I is the manuscript authority for the original theory; Paper II extends the research into value enablement. Each manuscript is authoritative for its own text. Stable EKC section tags provide source-relative anchors. Historical companions may contain exact spans, hashes, vectors and editorial/navigation relationships for the source revision from which they were generated, but they are derived navigation artifacts—not parallel authorities and not current coordinates after the paper changes.
+Paper I is the manuscript authority for the original theory; Paper II explores applying intelligence. Paper III examines how that work creates value. Each manuscript is authoritative for its own text. Stable EKC section tags provide source-relative anchors. Historical companions may contain exact spans, hashes, vectors and editorial/navigation relationships for the source revision from which they were generated, but they are derived navigation artifacts—not parallel authorities and not current coordinates after the paper changes.
 
 The historical whole-paper companion can still be reconstructed with the supplied Python script to replay that earlier representation. Current maintenance should update only affected knowledge and verified source locations through the section-scoped/incremental method; unchanged knowledge keeps its identity and existing vectors. Editorial section links are navigation, not empirical facts.
 

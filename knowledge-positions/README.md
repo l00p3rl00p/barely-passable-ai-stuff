@@ -7,7 +7,7 @@ tags: [topic]
 
 # Knowledge Positions
 
-**Current framework:** SDF 1.7.1 — [authoritative specification](unified-knowledge-context.md#contract-sections) · [canonical MCP contract](contracts/mcp-operations.md) · [conformance](conformance/requirements.md). The developer guide and examples are not the normative contract.
+**Current framework:** SDF 1.8.0 — [authoritative specification](unified-knowledge-context.md#contract-sections) · [canonical MCP contract](contracts/mcp-operations.md) · [conformance](conformance/requirements.md). The developer guide and examples are not the normative contract.
 
 **Paper II research (not released):** [Temporal graph capability and change-impact acceptance](research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md#9-change-impact-and-lifecycle-closeout--2026-12-03).
 
@@ -16,6 +16,8 @@ tags: [topic]
 Find, connect and reuse knowledge without having to rediscover it each time.
 
 Knowledge Positions makes the same source-backed knowledge accessible through **Location, Relation and Proximity**. A knowledge graph can exist independently of Knowledge Positions; the method can also be applied to that graph.
+
+Resonance is accessible through those three positions. An [optional learned-use profile](docs/resonance.md) records successful independent uses by activity. See the [shared glossary](#shared-glossary).
 
 The existing Python library is **legacy compatibility/reference only**: it retains its historical lifecycle and IDs. For a current target implementation follow the [SDF lifecycle](core/lifecycle.md) and cookbook, not the legacy admission defaults.
 
@@ -36,7 +38,7 @@ Keep authoritative sources and knowledge domains independently owned, scoped and
 
 | I want to understand… | Continue here |
 |---|---|
-| What Just-in-Time Knowledge means | [Research paper](paper/README.md) |
+| What Just-in-Time Knowledge means | [Research papers I, II and III](research/README.md) |
 | How to build an implementation | [SDF developer guide](SDF/README.md) |
 | How to construct and enrich a knowledge graph | [Knowledge Graph Relationships and Enrichment](Knowledge_Graph_Relationships_and_Enrichment.md) |
 | How knowledge and schemas evolve safely | [Knowledge Asset Evolution](Knowledge-Asset-Evolution-Spec-v1.6.5.md) |
@@ -60,14 +62,14 @@ You do not need to read the whole directory.
 | See what the existing Rust implementation does | [Current inspected Rust components](languages/rust/README.md) — source and known gaps. |
 | Use knowledge tools as an agent | [JITK skill](skills/jitk/README.md) — independent of whether KP is available. |
 | Run the historical Python reference example | [Python getting started](#install-and-run-your-first-example). |
-| Read the research and experiments | [The paper](paper/README.md) — separate from the implementation contract. |
+| Read the research and experiments | [Papers I, II and III](research/README.md) — separate from the implementation contract. |
 | Install and use the Ladybug JITK implementation | [Ladybug JITK](research/ladybug/README.md) and [shared-owner runbook](research/ladybug/RUNBOOK.md#shared-owner-0610), [source access](research/ladybug/RUNBOOK.md#owner-context-source-access-checker) and [operational acceptance](research/ladybug/MCP-ACCEPTANCE.md). The native Ladybug 0.6.32 implementation is pinned to SDF 1.6.1; full certification remains unestablished. |
 
 **Not sure? Open the SDF guide first.** The rest of this README explains the existing Python reference library; it is not a prerequisite for Rust or another kit.
 
 **One knowledge identity. Many ways to find, traverse, verify and reuse it—without losing the source or starting over.**
 
-Knowledge Positions is an experimental, source-backed knowledge library and a language-neutral framework contract (UKC/1 candidate). It is for software that needs to preserve and retrieve knowledge from code, documents, conversations, structured data, and other sources **without repeatedly interpreting what the source already says**.
+Knowledge Positions is an experimental, source-backed knowledge library and a language-neutral framework contract (UKC/1, the candidate common record contract). It is for software that needs to preserve and retrieve knowledge from code, documents, conversations, structured data, and other sources **without repeatedly interpreting what the source already says**.
 
 It is **not** an agent, LLM, database, ingestion service, or required application framework. An application calls the library or plugs existing implementations into the same contract. The application chooses its source readers, storage, search methods, and access policy.
 
@@ -77,7 +79,7 @@ For the existing universal Rust scanner, target-specific emitter, KP writer, KP 
 
 ## Where this fits in Just-in-Time Knowledge
 
-JITK's value is expansive intelligence, not merely search precision: immediate answers, expanded understanding, generative new questions, transferable principles through exaptation and structural isomorphism, and ephemeral working understanding that brings order to complexity. Explore known knowns, unknown knowns, known unknowns, unknown unknowns and concept blindness. Combine, expand, focus and revisit KPs according to the use case; no fixed method or sequence, no guaranteed completeness or extra persistent knowledge representation.
+JITK helps widen understanding as well as find answers. The five forms of working knowledge are immediate, expanded, generative, transferable and ephemeral. A related item might reveal a question we had overlooked (concept blindness) or suggest a new use for a familiar method (exaptation). Intuition can point us toward a connection that still needs checking. See [Paper I, §4](research/paper.md).
 
 Start with [Understanding JITK — architecture, ingestion and independent retrieval](docs/jitk-architecture-and-ingestion.md). The core knowledge capabilities do not require an LLM; supported exact, graph, lexical, fuzzy and other operations can return results directly to a human or application.
 
@@ -205,3 +207,22 @@ The [UKC/1 contract](unified-knowledge-context.md) defines the common record, ca
 **Status:** Experimental Python library (`0.1.0` in `pyproject.toml`) and UKC/1 candidate specification. The original sources and accepted discoveries are authoritative; graph and search indexes are reconstructable projections. Other implementations may use any suitable language, parser, or database as long as they meet and demonstrate the shared contract.
 
 </details>
+
+## Shared glossary
+
+| Term | Meaning in this project |
+| --- | --- |
+| JITK, KP, SDF | Just-in-Time Knowledge makes relevant knowledge available when needed. Knowledge Positions identifies source-backed items. The Software Development Framework defines implementation and acceptance requirements. |
+| Location, Relation, Proximity | The three positions used to access the same item through its source, graph relationships and similarity, respectively. Paper I uses Source, Graph and Vector. |
+| Resonance | Experience associated with knowledge in an activity. The optional [profile](docs/resonance.md) records eligible uses. Results obtained through resonance alone cannot reinforce themselves. |
+| Knowledge domain, field | A knowledge domain is an independently addressable, operator-selected boundary for knowledge, retrieval, maintenance and recovery. A field is a subject area. Transferring an idea across fields grants no access to another domain. |
+| UKC/1, UKC-xx | The common record contract and its [numbered conformance checks](conformance/requirements.md). |
+| OpenTelemetry, OKF | OpenTelemetry spans describe execution. Open Knowledge Format governs [knowledge interchange](contracts/common-record.md). |
+| Touch, promotion | A [touch](core/lifecycle.md) is a stage in an item's lifecycle, beginning at Touch 0. In Paper I, promotion means retaining a repeatedly retrieved item or a durable link to it. |
+| Qualified convergence, QXAND | A pattern of relevant observations that merits investigation. Paper I uses QXAND in discussing this signal. Agreement alone does not establish correctness. |
+| PI, SIPOC | A planning increment is a period for reviewing work. SIPOC describes suppliers, inputs, process, outputs and customers. |
+| Receding-horizon control | Act on the current plan and reassess the remaining steps as conditions change. |
+| Session Recorder | The system discussed in Paper III for recording session activity alongside the work. |
+| First and second referral | Two distinct referral tasks in the study discussed in Paper III, Figure 7. |
+| DSH | The SDK example in Paper I illustrating a recurring development constraint. |
+| Storage target, Ladybug Release 1, OmniGraph | A target is a destination for a native implementation. [Ladybug Release 1](RELEASE-1.md) is the first native release discussed in the papers. OmniGraph is a graph storage candidate. A proposal for several targets does not establish their acceptance. |

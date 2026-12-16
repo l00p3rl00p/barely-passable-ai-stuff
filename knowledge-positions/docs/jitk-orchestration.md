@@ -10,7 +10,7 @@ Orchestration is an implementation and application concern: it organizes how ava
 
 ## Implementation phases — overlapping emphases, not hard boundaries
 
-Phase 1 establishes functional SDF realization using ordinary native capabilities. Phase 2 improves an implementation through deliberate target-specific specialization and optimization. A third technical phase is acknowledged but its definition remains pending an owner decision. Orchestration is a cross-phase implementation activity, not a proposed name or definition for Phase 3. These are useful emphases, not compulsory sequential release gates: orchestration may inform or accompany Phase 1, an effective native optimization may already exist, and experience in an application may expose a Phase 1 correctness gap. All applicable SDF contracts remain authoritative. The historical Core/JIT and evolution adoption phases in Paper I are a related but distinct description of knowledge maturation.
+Phase 1 establishes functional SDF realization using ordinary native capabilities. Phase 2 improves an implementation through deliberate target-specific specialization and optimization. Phase 3 applies knowledge and intelligence to real work, as defined in the [SDF README](../SDF/README.md#implementation-phases). Orchestration supports all three phases. These are useful emphases, not compulsory sequential release gates: orchestration may inform or accompany Phase 1, an effective native optimization may already exist, and experience in an application may expose a Phase 1 correctness gap. All applicable SDF contracts remain authoritative. The historical Core/JIT and evolution adoption phases in Paper I are a related but distinct description of knowledge maturation.
 
 ## Orchestration is about outcomes
 
@@ -31,7 +31,7 @@ The common MCP operations are callable by scripts, applications and agents. They
 
 Direct execution, routing, sequential work, parallel work, critique, iteration and agent collaboration are options, not requirements. Select the simplest pattern that can achieve the intended outcome. Compose or change it as evidence and task needs evolve. More agents, longer reasoning, repeated context acquisition and more checks are not inherently better. Do not discard valuable expansive knowledge merely to minimize tokens.
 
-Evaluate accepted outcome quality, contextual and expansive knowledge contribution, time, token expenditure, tool cost and human intervention in proportion to the actual work. Distinguish measured outcomes from hypotheses. The ongoing research in [Paper III — The Token Economics of Agentic Orchestration](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/research/paper-3.md) supplies a catalogue and proposed evaluation model, not mandatory workflows or established performance claims.
+Evaluate accepted outcome quality, contextual and expansive knowledge contribution, time, token expenditure, tool cost and human intervention in proportion to the actual work. Distinguish measured outcomes from hypotheses. The ongoing research in [Paper III — Executing with JITK](../research/paper-3.md) supplies a catalogue and proposed evaluation model, not mandatory workflows or established performance claims.
 
 ## Boundaries
 
