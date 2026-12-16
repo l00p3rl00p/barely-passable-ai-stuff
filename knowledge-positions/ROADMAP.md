@@ -30,16 +30,18 @@ Acceptance and follow-on backlog (in priority order):
 | Verify the live native acquisition path and replay previously blocked portfolio sources; record results, no substitution, and no production success claim until verified. | Blocked on authorized native test environment (installed 0.6.33 still old gate; cloud pinned Ladybug/pyarrow/adapter absent); actual live public replay and independent UAT/release pending; no production promotion. | Prove the actual JITK service can read the previously blocked originals. |
 
 
-## Ladybug features to recover on current main — 2026-12-16
+## Knowledge Positions acceptance criteria across implementations — 2026-12-16
 
-Found by comparing an uncommitted 2026-11-29 universal-extractor rewrite against main at `76b088b`. That code is superseded and must not be merged; these four behaviors are wanted and should be built fresh on current main. Status below is from reading main's code. The failures have not been reproduced: write a failing test against the real native path before each fix.
+Apply these checks to future implementations, including the Rust rewrite and OmniGraph. They come from comparing a superseded, uncommitted universal-extractor rewrite from 2026-11-29 with `main` at `76b088b`. The review identified possible failures through code inspection alone. The Python Ladybug implementation remains archived. Leave the superseded rewrite out of the codebase.
 
-| Priority | Feature | Observed on main / acceptance | In plain English |
-|---|---|---|---|
-| P0 | A corrupt record does not fail the scan | `records()` and `link_sources()` unpack rows without per-record handling, so one unreadable record can raise out of a scan. Accept when the affected source is reported, the scan returns `partial`, and unaffected sources complete. | One bad record should not stop everything else. |
-| P1 | Edge repair checks for a misattached edge | `repair_observed_edges()` re-adds a missing edge without checking whether the same edge key already exists on other endpoints. `maintain` reports `corrupt_edge_payload`, but repair can add a second copy and leave the bad one. Accept when repair reports the misattachment and creates no duplicate. | A repair should not add to the damage. |
-| P1 | Heading text becomes the heading's name | No derivation of a Markdown heading's name from its native text events was found. Accept when a section is addressable by its title, with native events and source evidence unchanged. | Find a section by its title. |
-| P2 | One extractor process per scan scope | `scan_batch()` starts a new extractor process for every changed file. Measure first; adopt only with equal native output, per-source commit and per-source failure isolation, and a real speedup. | Probably faster ingest; prove it first. |
+Run each check through the implementation's native path using the shared universal scanner. Before fixing a defect, reproduce it with a failing test and record the result after the fix. Benchmark extractor reuse before adopting it.
+
+| Priority | Behavior | Acceptance test |
+|---|---|---|
+| P0 | Isolate corrupt records | Scan valid sources alongside a source containing an unreadable record. Report the affected source, return `partial`, and complete the unaffected sources. |
+| P1 | Detect misattached edges | Run repair with an existing edge key attached to the wrong endpoints. Report the misattachment and verify that repair creates no duplicate. |
+| P1 | Name sections from heading text | Derive a Markdown section's name from native heading text events. Retrieve the section by title and verify that the native events and source evidence remain unchanged. |
+| P2 | Evaluate one extractor process per scan scope | Compare reuse with per-file extraction on the same workload. Adopt reuse only if it measurably improves speed, produces identical native output, and retains independent commits and failure isolation for each source. |
 
 ## Deferred Paper II graph capability — 2026-12-03
 
