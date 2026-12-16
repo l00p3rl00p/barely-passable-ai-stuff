@@ -5,6 +5,8 @@
 
 Deliver JITK as a working Rust application exposed through its MCP. The established Python application provides the minimum capability baseline, not a ceiling or an implementation blueprint. The current SDF governs implementation; Papers I, II and III provide the research context and evidence. The Rust application may deliver additional capabilities and improved architectures.
 
+**Reading convention — requirements versus examples.** Only explicit application outcome requirements and applicable authoritative SDF requirements define required behavior. Text labeled Example, Analogy, Illustration or Engineering Reference is explanatory, not a requirement, prescribed mechanism, mandatory dependency, fixed test case, numeric target or acceptance gate. Do not promote examples into requirements, even when they contain concrete names, numbers, inputs or implementation details. This convention applies throughout this document.
+
 Every requirement below describes an application outcome. The choice of algorithm, library, architecture, execution sequence and internal mechanism belongs to engineering, subject to actual SDF requirements and established owner decisions. No additional restrictions are created by this specification. The complete established capability inventory remains in scope even where the focused checklist below does not enumerate every feature.
 
 ### Immutable review baseline
@@ -14,7 +16,9 @@ Every requirement below describes an application outcome. The choice of algorith
 - Governing direction: [merged SDF 1.8.0](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/fc6c1ce96b39ac890dbccb0c114ee5aafaee76fc/knowledge-positions/SDF/README.md), [retrieval §9](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/fc6c1ce96b39ac890dbccb0c114ee5aafaee76fc/knowledge-positions/methods/retrieval.md), [MCP operations](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/fc6c1ce96b39ac890dbccb0c114ee5aafaee76fc/knowledge-positions/contracts/mcp-operations.md), [Paper II](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/fc6c1ce96b39ac890dbccb0c114ee5aafaee76fc/knowledge-positions/research/paper-2.md).
 - Apply the current mandatory checklist register in phase order; complete prerequisite checklists before advancing. Reconcile the pinned framework revisions against the merged requirements; do not simply change the version string. Python code is a behavioral reference, not authority for superseded lifecycle or security behavior.
 
-## 2. What the source comparison actually establishes
+## 2. Engineering reference — what the source comparison actually establishes
+
+The observations and implementation details in this section are diagnostic references, not requirements to reproduce the mechanisms described.
 
 | Capability | Python Ladybug main | Rust PR #22 | Observed parity opportunity |
 |---|---|---|---|
@@ -29,7 +33,7 @@ Every requirement below describes an application outcome. The choice of algorith
 
 These are source-level observations. Runtime correctness, response quality, the reported ~263,000 pending semantic profiles, and build health have not been established by this review.
 
-### Source anchors for the implementing agent
+### Engineering reference — source anchors (diagnostic examples, not implementation requirements)
 - [Python retrieval.py lines 347–509](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/fc6c1ce96b39ac890dbccb0c114ee5aafaee76fc/knowledge-positions/research/ladybug/retrieval.py#L347-L509): dispatch, method scores, fusion, graph expansion, candidate/original boundary; lines 470–483 prove tie-aware rank fusion.
 - [Rust search.rs lines 225–383](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/993e9210218cb4436890bdf2001a8a9a2a3dc871/knowledge-positions/research/ladybug/runtime/src/search.rs#L225-L383): dispatch, fusion (317–327), graph expansion, continuation gap.
 - [Python mcp_seam.py lines 1409–1459](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/fc6c1ce96b39ac890dbccb0c114ee5aafaee76fc/knowledge-positions/research/ladybug/mcp_seam.py#L1409-L1459) and [Rust ops.rs lines 278–361](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/993e9210218cb4436890bdf2001a8a9a2a3dc871/knowledge-positions/research/ladybug/runtime/src/ops.rs#L278-L361): deterministic answer comparison.
@@ -40,7 +44,7 @@ These are source-level observations. Runtime correctness, response quality, the 
 
 ### Engineering principle — outcomes are not components; reuse before building
 
-The capability checklist specifies observable outcomes, not a software decomposition. There is no one-to-one relationship between a requirement, test, tool, function, file, library or component. A single existing Rust library or integrated mechanism may satisfy many requirements; multiple mechanisms may satisfy one. For example, Rust Tree-sitter may satisfy seventeen distinct outcomes through one integration. Credit each demonstrated outcome without creating seventeen implementations or wrappers. Individual acceptance tests establish coverage, not a mandate for individual implementation units.
+The capability checklist specifies observable outcomes, not a software decomposition. There is no one-to-one relationship between a requirement, test, tool, function, file, library or component. A single existing Rust library or integrated mechanism may satisfy many requirements; multiple mechanisms may satisfy one. **Analogy / illustrative example (not a requirement):** Rust Tree-sitter might satisfy seventeen distinct outcomes through one integration. Neither Tree-sitter nor seventeen is prescribed by this analogy. Credit each demonstrated outcome without creating seventeen implementations or wrappers. Individual acceptance tests establish coverage, not a mandate for individual implementation units.
 
 Default to discovery and reuse of real, established Rust libraries and capabilities before writing new functionality. First identify what the existing application and its dependencies already provide; then investigate suitable actual Rust crates and native libraries, including their documented capabilities and compatibility. Prefer integrating, configuring or composing existing working functionality over recreating it. Evaluate a library against the outcomes it can satisfy collectively, not merely against a single checklist row. Custom implementation of functionality is the very last resort, when suitable existing capabilities and integrations cannot meet the outcome. Necessary integration code is not reinvention. Record the concrete capability gap that warrants custom implementation; do not invent a new component simply because a requirement has its own test. This is an engineering reuse principle, not an additional application acceptance gate or a prescribed architecture. Additional Rust capabilities remain welcome without limit.
 
@@ -78,7 +82,7 @@ The following outcomes apply to the Rust application. Existing SDF requirements 
 
 The capability groups above are an index, not sufficient test granularity. The implementation's acceptance register must enumerate each established observable feature separately, including supported options and meaningful success, limitation and failure outcomes. Each entry identifies the application behavior, applicable preconditions, a concrete input or action, the expected observable result, and the actual result and evidence. User-story or given/when/then notation is acceptable; the format is not prescribed. A broad category cannot pass merely because one feature within it works. No feature may disappear through grouping or abstraction. The number of entries is determined by the actual feature inventory, not a quota. Test cases must not prescribe internal implementation mechanisms unless the governing SDF explicitly requires them.
 
-Illustrative feature-level acceptance entries (expand against the actual Python inventory and applicable SDF):
+**Examples — illustrative feature-level acceptance entries, not prescribed tests or additional requirements.** Actual tests are derived from the established Python inventory and applicable SDF. The inputs and fixtures below are examples only:
 
 | Feature | Given / input | Expected application outcome |
 |---|---|---|
@@ -103,7 +107,7 @@ The existing SDF checklist register governs phase acceptance. Capability parity 
 
 Acceptance evidence comes from the actual public application boundary and relevant original sources, not solely from source inspection, unit tests, advertised tools or result counts. Comparable Python and Rust observations establish the capability floor; identical internal mechanisms or approximate rankings are not required. Existing valid evidence remains reusable under the SDF. Apply the actual SDF phase order and release criteria.
 
-Illustrative acceptance questions and observations (not prescribed execution sequences):
+**Examples — illustrative acceptance questions and observations only.** These are not additional requirements, mandatory literal queries, prescribed test cases or execution sequences:
 
 - What is the best way to access KPs? The MCP returns an evidence-supported answer and additional relevant KPs that can be explored.
 - How many records satisfy a complete authorized selection? The MCP returns the computed count and coverage; incomplete evidence is distinguishable.
