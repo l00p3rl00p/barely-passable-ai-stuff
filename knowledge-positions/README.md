@@ -79,7 +79,7 @@ For the existing universal Rust scanner, target-specific emitter, KP writer, KP 
 
 ## Where this fits in Just-in-Time Knowledge
 
-JITK helps widen understanding as well as find answers. An item can lead to related ideas, new questions and methods borrowed from other fields. See [Paper I, §4](research/paper.md).
+JITK helps widen understanding as well as find answers. The five forms of working knowledge are immediate, expanded, generative, transferable and ephemeral. A related item might reveal a question we had overlooked (concept blindness) or suggest a new use for a familiar method (exaptation). Intuition can point us toward a connection that still needs checking. See [Paper I, §4](research/paper.md).
 
 Start with [Understanding JITK — architecture, ingestion and independent retrieval](docs/jitk-architecture-and-ingestion.md). The core knowledge capabilities do not require an LLM; supported exact, graph, lexical, fuzzy and other operations can return results directly to a human or application.
 
@@ -215,7 +215,7 @@ The [UKC/1 contract](unified-knowledge-context.md) defines the common record, ca
 | JITK, KP, SDF | Just-in-Time Knowledge makes relevant knowledge available when needed. Knowledge Positions identifies source-backed items. The Software Development Framework defines implementation and acceptance requirements. |
 | Location, Relation, Proximity | The three positions used to access the same item through its source, graph relationships and similarity, respectively. Paper I uses Source, Graph and Vector. |
 | Resonance | Experience associated with knowledge in an activity. The optional [profile](docs/resonance.md) records eligible uses. Results obtained through resonance alone cannot reinforce themselves. |
-| Knowledge domain, field | A domain is an independently addressable and managed knowledge boundary. A field is a subject area. Transferring an idea across fields grants no access to another domain. |
+| Knowledge domain, field | A knowledge domain is an independently addressable, operator-selected boundary for knowledge, retrieval, maintenance and recovery. A field is a subject area. Transferring an idea across fields grants no access to another domain. |
 | UKC/1, UKC-xx | The common record contract and its [numbered conformance checks](conformance/requirements.md). |
 | OpenTelemetry, OKF | OpenTelemetry spans describe execution. Open Knowledge Format governs [knowledge interchange](contracts/common-record.md). |
 | Touch, promotion | A [touch](core/lifecycle.md) is a stage in an item's lifecycle, beginning at Touch 0. In Paper I, promotion means retaining a repeatedly retrieved item or a durable link to it. |

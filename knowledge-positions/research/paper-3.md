@@ -8,7 +8,7 @@ tags: [jitk, paper-3, agentic-orchestration, token-economics, token-cost, empiri
 
 # Just-in-Time Knowledge III: Executing with JITK
 
-> **Reading note.** Papers I and II preceded this paper. The opening note in [Paper II](paper-2.md) explains how terminology has evolved since Paper I. See the [touch lifecycle](../core/lifecycle.md), [SDF](../SDF/README.md) and [shared glossary](../README.md#shared-glossary) for current terms. A field is a subject area. A knowledge domain is a managed boundary for access.
+> **Reading note.** Papers I and II preceded this paper. The opening note in [Paper II](paper-2.md) explains how terminology has evolved since Paper I. See the [touch lifecycle](../core/lifecycle.md), [SDF](../SDF/README.md) and [shared glossary](../README.md#shared-glossary) for current terms. A field is a subject area. A knowledge domain is an independently addressable, operator-selected boundary for knowledge, retrieval, maintenance and recovery.
 
 **Working research manuscript — December 11, 2026. Prepared for Albert Mowatt's review.** Not submitted or peer reviewed. No authorship or publication approval is implied.
 
