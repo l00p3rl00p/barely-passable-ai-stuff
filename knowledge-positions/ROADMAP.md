@@ -34,7 +34,7 @@ Acceptance and follow-on backlog (in priority order):
 
 Apply these checks to future implementations, including the Rust rewrite and OmniGraph. They come from comparing a superseded, uncommitted universal-extractor rewrite from 2026-11-29 with `main` at `76b088b`. The review identified possible failures through code inspection alone. The Python Ladybug implementation remains archived. Leave the superseded rewrite out of the codebase.
 
-Run each check through the implementation's native path using the shared universal scanner. Before fixing a defect, reproduce it with a failing test and record the result after the fix. Benchmark extractor reuse before adopting it.
+Run each check through the implementation's native path. Wherever source scanning is involved, reuse the shared universal scanner regardless of language or storage destination. Before fixing a defect, reproduce it with a failing test and record the result after the fix. Benchmark extractor reuse before adopting it.
 
 | Priority | Behavior | Acceptance test |
 |---|---|---|
