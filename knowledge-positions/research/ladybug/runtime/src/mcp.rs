@@ -320,6 +320,9 @@ impl Server {
         let Ok(target) = target else { return self.dispatch(name, a) };
         if let Some(answer) = self.registry_check(op, &target, a, rq) { return answer }
         let env = self.dispatch(name, a);
+        // Dispatch releases its writer guard before returning; serialize the registry write
+        // with native mutations and background enrichment. delete_finish already holds it.
+        let _writer = crate::touch1::writer();
         self.registry_record(op, &target, a, rq, env)
     }
 
