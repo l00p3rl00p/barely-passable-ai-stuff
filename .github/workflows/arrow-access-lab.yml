@@ -11,4 +11,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable
-      - run: cargo run --manifest-path knowledge-positions/research/arrow-access-lab/Cargo.toml --release
+      - run: cargo run --manifest-path knowledge-positions/research/arrow-access-lab/Cargo.toml --release --bin knowledge
