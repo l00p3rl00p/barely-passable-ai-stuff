@@ -70,7 +70,7 @@ fn run() -> Result<(), String> {
     let workspace = std::env::var("JITK_MCP_WORKSPACE").map(|v| v == "1").unwrap_or(false);
     match cmd {
         "mcp" => {
-            let db = std::sync::Arc::new(db::Db::open(&database()?, false, true)?);
+            let db = std::sync::Arc::new(db::Db::open(&database()?, true, false)?);
             service::serve_stdio(mcp::Server { ws: workspace::Workspace::new(db), workspace })
         }
         "shared-service" => {
