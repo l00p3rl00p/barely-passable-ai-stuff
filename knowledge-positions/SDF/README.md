@@ -16,6 +16,15 @@ Universal Access is the source-facing capability preceding parsing: open, naviga
 
 The emitter performs the native write; the KP Writer is not the emitter or a second ingestion writer. It independently admits representative Knowledge Positions from acknowledged stored information, preserving available native positions under the common identity. Each acknowledged Touch-0 admission is immediately usable. The KP Enricher and KP Maintainer are independent downstream responsibilities, never prerequisites for retrieval. No whole-corpus completion or LLM inference is required. Missing access values remain honest; optional resonance starts empty.
 
+### Reference versus ingestion — choosing custody
+
+Both modes serve the same Knowledge Positions model and consumer outcomes. Reference means access without requiring a retained source replica; ingestion means retaining native information under the applicable storage and retention policy. Choose by preservation intent, offline needs, source availability, fidelity and measured resource cost, not file extension or domain alone. A domain may contain both modes. Reference does not waive native-ingestion fidelity when native ingestion is selected, and neither mode guarantees byte-exact reconstruction unless that capability is established.
+
+**Analogy (not a requirement):** a 3 MB presentation returns as a 120 MB presentation after nine pictures and other additions. If the goal is to find and use its knowledge while the authoritative presentation remains accessible, reference may be preferable to retaining its large media payload. If offline access, preservation or reconstruction matters, ingestion may be preferable. A manuscript may merit ingestion while external SDK documentation or temporary work research may merit reference. A disposable domain can be removed in either mode, subject to authorized retention boundaries.
+
+Compare the actual modes using time to first usable Touch 0, admission throughput, retained bytes (including KP metadata, indexes and enrichment), peak working memory, source transfer bytes, cold/warm retrieval latency, offline coverage, source-loss behavior and reconstruction fidelity where required. Measure rather than assume that reference is always faster or smaller; both modes incur knowledge representation costs, and reference may require later source access. No fixed ratio or universal mode preference is prescribed. Preserve source identity, version and evidence; unavailable referenced content must remain explicitly unavailable, not be fabricated or silently substituted.
+
+
 See [native ingestion](../contracts/native-ingestion.md), [architecture](../docs/jitk-architecture-and-ingestion.md), and [operational readiness](../core/lifecycle.md).
 
 ## Rule 1 — every checklist is mandatory
