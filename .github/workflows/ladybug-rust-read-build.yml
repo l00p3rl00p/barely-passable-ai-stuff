@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 60
     env:
       CARGO_INCREMENTAL: '1'
+      LBUG_VERSION: '0.23.1'
+      LBUG_PREBUILT_CACHE_DIR: ${{ github.workspace }}/.lbug-prebuilt
     defaults:
       run:
         working-directory: knowledge-positions/research/ladybug/runtime
@@ -24,6 +26,10 @@ jobs:
           workspaces: knowledge-positions/research/ladybug/runtime
           cache-on-failure: true
           cache-workspace-crates: true
+      - uses: actions/cache@v4
+        with:
+          path: .lbug-prebuilt
+          key: ladybug-0.23.1-macos-arm64
       - name: Select required OpenSSL 3
         run: |
           brew list --versions openssl@3 || brew install openssl@3
@@ -42,7 +48,8 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          cargo build --bin jitk-ladybug --timings -v 2>&1 | tee build.log
+          export CARGO_INCREMENTAL=1
+          cargo build --locked --bin jitk-ladybug --timings -v 2>&1 | tee build.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -51,7 +58,10 @@ jobs:
             knowledge-positions/research/ladybug/runtime/build.log
             knowledge-positions/research/ladybug/runtime/target/cargo-timings/
           if-no-files-found: warn
-      - run: file target/debug/jitk-ladybug
+      - run: |
+          file target/debug/jitk-ladybug
+          target/debug/jitk-ladybug version
+          shasum -a 256 target/debug/jitk-ladybug
       - uses: actions/upload-artifact@v4
         with:
           name: jitk-ladybug-macos-arm64-debug
