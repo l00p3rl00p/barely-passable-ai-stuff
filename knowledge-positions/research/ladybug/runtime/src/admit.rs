@@ -681,8 +681,7 @@ fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String]) -> 
     // Linked events only (ids and coordinates): the source text is not repeated per row. Before,
     // every row carried its whole source text, which filled the native buffer pool on a
     // 146-file Markdown corpus at 256 MB (LESSONS:51-52: bound transient allocation).
-    let rows = db.rq("MATCH (n:JItem) WHERE n.active=true AND n.hasLink=true AND n.sourceKey IN $keys RETURN n.id,n.sourceKey,n.version,n.unitKey,n.nativeId ORDER BY n.sourceKey,n.version",
-        vec![("keys", Value::List(T::String, keys.iter().map(|k| s(k)).collect()))])?;
+    let rows = db.rq("MATCH (n:JItem) WHERE n.active=true AND n.hasLink=true RETURN n.id,n.sourceKey,n.version,n.unitKey,n.nativeId,n.record ORDER BY n.sourceKey,n.version", vec![])?;
     let mut edges = vec![]; let mut updates = vec![];
     // One source at a time: its text read once, its observation decoded once, then dropped
     // before the next source (rows are ordered by source).
@@ -705,7 +704,10 @@ fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String]) -> 
         let e = json!({"subject": id, "target": target, "predicate": "links_to", "origin": "native-parser", "qualification": "observed",
             "evidence": {"href": href, "source_version": version}});
         let k = sha(&dump(&e));
-        let ext = json!({"proximity": {"status": "unknown"}, "findings": [], "relation_keys": [k]});
+        // Preserve existing findings and proximity when an earlier identity is reactivated.
+        let mut ext = if r[5].is_null() { json!({"proximity": {"status": "unknown"}, "findings": [], "relation_keys": []}) } else { crate::values::decode(&r[5], None).map_err(str::to_string)? };
+        let relation_keys = ext["relation_keys"].as_array_mut().ok_or("invalid relation_keys in existing record")?;
+        if !relation_keys.iter().any(|v| v.as_str() == Some(k.as_str())) { relation_keys.push(json!(k)); }
         updates.push((id.to_string(), ext));
         edges.push(e);
     }
@@ -832,7 +834,7 @@ pub fn scan(db: &Db, a: &J) -> Done {
                 Ok(raw) => admit_one(db, &k, &raw, None).unwrap_or_else(|e| error_row(&k, e)),
                 Err(e) => json!({"key": k, "status": "failed", "error": e.to_string()}),
             };
-            if r["status"] == "admitted" { admitted_keys.push(k.clone()) }
+            if r["status"] == "admitted" || r["status"] == "unchanged" { admitted_keys.push(k.clone()) }
             rows.push(r);
         }
     }
