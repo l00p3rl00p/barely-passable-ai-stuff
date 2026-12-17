@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 60
     env:
       CARGO_INCREMENTAL: '1'
@@ -23,7 +23,25 @@ jobs:
         with:
           workspaces: knowledge-positions/research/ladybug/runtime
           cache-on-failure: true
-      - run: cargo build --bin jitk-ladybug
+      - name: Record build environment
+        run: |
+          uname -a
+          rustc -Vv
+          cargo -V
+          df -h
+      - name: Compile application
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo build --bin jitk-ladybug --timings 2>&1 | tee build.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-build-diagnostics
+          path: |
+            knowledge-positions/research/ladybug/runtime/build.log
+            knowledge-positions/research/ladybug/runtime/target/cargo-timings/
+          if-no-files-found: warn
       - run: file target/debug/jitk-ladybug
       - uses: actions/upload-artifact@v4
         with:
