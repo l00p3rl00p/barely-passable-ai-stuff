@@ -1,0 +1,32 @@
+name: Ladybug Rust read-path build
+on:
+  push:
+    branches: [feat/ladybug-rust-mcp]
+    paths:
+      - 'knowledge-positions/**'
+      - '.github/workflows/ladybug-rust-read-build.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: '1'
+    defaults:
+      run:
+        working-directory: knowledge-positions/research/ladybug/runtime
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: knowledge-positions/research/ladybug/runtime
+          cache-on-failure: true
+      - run: cargo build --bin jitk-ladybug
+      - run: file target/debug/jitk-ladybug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jitk-ladybug-macos-arm64-debug
+          path: knowledge-positions/research/ladybug/runtime/target/debug/jitk-ladybug
+          if-no-files-found: error
