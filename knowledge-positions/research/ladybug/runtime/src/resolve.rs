@@ -297,6 +297,19 @@ pub fn attach_evidence(db: &Db, results: &mut [J]) -> Result<usize, Fault> {
 
 /// resolve_ladybug: verified original span for a recorded byte-addressable position.
 pub fn resolve(db: &Db, a: &J) -> Done {
+    let mut originals = std::collections::HashMap::new();
+    if let Some(ids) = a["ids"].as_array() {
+        let mut sources = Vec::with_capacity(ids.len());
+        for id in ids {
+            let (_, data) = resolve_one(db, &json!({"id":id}), &mut originals, true)?;
+            sources.push(data["source"].clone());
+        }
+        return Ok(("completed", json!({"sources":sources})));
+    }
+    resolve_one(db, a, &mut originals, false)
+}
+
+fn resolve_one(db: &Db, a: &J, originals: &mut std::collections::HashMap<String,(Vec<u8>,String,String)>, batch: bool) -> Done {
     let id = a["id"].as_str().unwrap_or("");
     let rows = db.q("MATCH (n:JItem {id:$id}) WHERE n.touch IS NOT NULL RETURN n.sourceKey,n.version,n.startByte,n.endByte,n.locationUnit,n.spanHash,n.kind,n.unitKey,n.active",
         vec![("id", lbug::Value::String(id.into()))]).map_err(|e| fault("native_error", e))?;
@@ -305,7 +318,7 @@ pub fn resolve(db: &Db, a: &J) -> Done {
     if crate::text::identity(&db.authority, key, version, kind, r[7].as_str().unwrap_or("")) != id { return Err(fault("corrupt_record", "identity does not match recorded position")) }
     let failed = |code: &'static str, access: Option<J>| { let mut f = fault(code, "Original span could not be resolved"); if let Some(x) = access { f.message = format!("Original span could not be resolved: {x}") } f };
     // Reference-only local byte positions need not materialize the original.
-    if let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) {
+    if !batch { if let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) {
         if db.config(&format!("remote:{key}")).map_err(|e| fault("native_error", e))?.is_none() {
             if let Some(root) = db.config("scope").map_err(|e| fault("native_error", e))?.and_then(|v| v["root"].as_str().map(str::to_string)) {
                 let p = local_path(&root, key).map_err(|d| failed("source_inaccessible", Some(d)))?;
@@ -321,9 +334,15 @@ pub fn resolve(db: &Db, a: &J) -> Done {
             }
         }
     }
-    let (raw, url) = read_original(db, key).map_err(|d| failed(if d.get("login").is_some() { "login_required" } else { "source_inaccessible" }, Some(d)))?;
+    }
+    if !originals.contains_key(key) {
+        let (raw, url) = read_original(db, key).map_err(|d| failed(if d.get("login").is_some() { "login_required" } else { "source_inaccessible" }, Some(d)))?;
+        let digest = format!("sha256:{}", sha(&raw));
+        originals.insert(key.to_string(), (raw,url,digest));
+    }
+    let (raw, url, digest) = originals.get(key).expect("acquired source");
     let url = url.as_str();
-    if format!("sha256:{}", sha(&raw)) != version { return Err(failed("source_changed", None)) }
+    if digest != version { return Err(failed("source_changed", None)) }
     let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) else {
         // Non-byte-addressable position (Office XML node, PDF page, transcoded text): resolve against
         // the verified original and its stable parser observation (LESSONS-LEARNED-AND-APPLIED.md:139),
