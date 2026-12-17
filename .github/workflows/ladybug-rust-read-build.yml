@@ -23,6 +23,15 @@ jobs:
         with:
           workspaces: knowledge-positions/research/ladybug/runtime
           cache-on-failure: true
+          cache-workspace-crates: true
+      - name: Select required OpenSSL 3
+        run: |
+          brew list --versions openssl@3 || brew install openssl@3
+          prefix="$(brew --prefix openssl@3)"
+          "$prefix/bin/openssl" version
+          echo "OPENSSL_ROOT_DIR=$prefix" >> "$GITHUB_ENV"
+          echo "OPENSSL_DIR=$prefix" >> "$GITHUB_ENV"
+          echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
       - name: Record build environment
         run: |
           uname -a
@@ -33,7 +42,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          cargo build --bin jitk-ladybug --timings 2>&1 | tee build.log
+          cargo build --bin jitk-ladybug --timings -v 2>&1 | tee build.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
