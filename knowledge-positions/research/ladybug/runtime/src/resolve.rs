@@ -121,6 +121,31 @@ pub fn fetch(url: &str) -> Result<Vec<u8>, J> {
     Ok(raw)
 }
 
+/// Selective local resolution: verify the complete source incrementally while retaining
+/// only the requested span. The source remains authoritative; no replica is written.
+fn verified_local_span(p: &std::path::Path, start: usize, end: usize, version: &str) -> Result<Vec<u8>, J> {
+    if start > end || end > max_bytes() { return Err(json!({"reason":"corrupt_record"})) }
+    let mut file = std::fs::File::open(p).map_err(|e| json!({"reason":e.to_string()}))?;
+    let mut hash = Sha256::new();
+    let mut buf = [0u8; 65536];
+    let mut pos = 0usize;
+    let mut span = Vec::new();
+    loop {
+        let n = file.read(&mut buf).map_err(|e| json!({"reason":e.to_string()}))?;
+        if n == 0 { break }
+        let next = pos.checked_add(n).ok_or_else(|| json!({"reason":"source_too_large"}))?;
+        if next > max_bytes() { return Err(json!({"reason":"source_too_large"})) }
+        hash.update(&buf[..n]);
+        let a = start.max(pos);
+        let b = end.min(next);
+        if a < b { span.extend_from_slice(&buf[a-pos..b-pos]); }
+        pos = next;
+    }
+    if format!("sha256:{}", hex::encode(hash.finalize())) != version { return Err(json!({"reason":"source_changed"})) }
+    if end > pos { return Err(json!({"reason":"corrupt_record"})) }
+    Ok(span)
+}
+
 fn sha(b: &[u8]) -> String { hex::encode(Sha256::digest(b)) }
 
 /// Signed retrieval receipt with the database's existing MCP signing key (mcp_seam.receipt).
@@ -279,6 +304,23 @@ pub fn resolve(db: &Db, a: &J) -> Done {
     let (key, version, kind) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""), r[6].as_str().unwrap_or(""));
     if crate::text::identity(&db.authority, key, version, kind, r[7].as_str().unwrap_or("")) != id { return Err(fault("corrupt_record", "identity does not match recorded position")) }
     let failed = |code: &'static str, access: Option<J>| { let mut f = fault(code, "Original span could not be resolved"); if let Some(x) = access { f.message = format!("Original span could not be resolved: {x}") } f };
+    // Reference-only local byte positions need not materialize the original.
+    if let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) {
+        if db.config(&format!("remote:{key}")).map_err(|e| fault("native_error", e))?.is_none() {
+            if let Some(root) = db.config("scope").map_err(|e| fault("native_error", e))?.and_then(|v| v["root"].as_str().map(str::to_string)) {
+                let p = local_path(&root, key).map_err(|d| failed("source_inaccessible", Some(d)))?;
+                let b = verified_local_span(&p, s as usize, e as usize, version).map_err(|d| failed(match d["reason"].as_str() { Some("source_changed") => "source_changed", Some("corrupt_record") => "corrupt_record", _ => "source_inaccessible" }, Some(d)))?;
+                let span_sha = sha(&b);
+                if Some(span_sha.as_str()) != r[5].as_str() { return Err(failed("corrupt_record", None)) }
+                let retrieval_id = if r[8].as_bool() == Some(true) { receipt(db, id, version)? } else { None };
+                return Ok(("completed", json!({"source":{"id":id,"kind":kind,
+                    "locator":{"authority":db.authority,"key":key,"version":version,"url":format!("file://{}",p.display())},"version":version,
+                    "integrity":{"source_sha256":version.trim_start_matches("sha256:"),"span_sha256":span_sha},
+                    "span":{"status":"known","unit":r[4],"span":[s,e]},
+                    "bytes_base64":base64::engine::general_purpose::STANDARD.encode(&b),"text":String::from_utf8_lossy(&b),"retrieval_id":retrieval_id}})));
+            }
+        }
+    }
     let (raw, url) = read_original(db, key).map_err(|d| failed(if d.get("login").is_some() { "login_required" } else { "source_inaccessible" }, Some(d)))?;
     let url = url.as_str();
     if format!("sha256:{}", sha(&raw)) != version { return Err(failed("source_changed", None)) }
