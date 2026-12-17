@@ -15,6 +15,8 @@ jobs:
       CARGO_INCREMENTAL: '1'
       LBUG_VERSION: '0.23.1'
       LBUG_PREBUILT_CACHE_DIR: ${{ github.workspace }}/.lbug-prebuilt
+      LBUG_VERSION: '0.23.1'
+      LBUG_PREBUILT_CACHE_DIR: ${{ github.workspace }}/.lbug-prebuilt
     defaults:
       run:
         working-directory: knowledge-positions/research/ladybug/runtime
@@ -30,6 +32,10 @@ jobs:
         with:
           path: .lbug-prebuilt
           key: ladybug-0.23.1-macos-arm64
+      - uses: actions/cache@v4
+        with:
+          path: .lbug-prebuilt
+          key: lbug-0.23.1-${{ runner.os }}-${{ runner.arch }}
       - name: Select required OpenSSL 3
         run: |
           brew list --versions openssl@3 || brew install openssl@3
