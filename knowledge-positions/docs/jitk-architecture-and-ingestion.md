@@ -220,6 +220,30 @@ Ingestion should be so fast and ordinary that the human never needs to think abo
 
 **Parse → Emit.**
 
+## Implementation examples — custody, scale and collective investigation
+
+These are analogies and implementation examples, not requirements, prescribed topologies or measured performance claims. The [SDF custody principles](../SDF/README.md#reference-versus-ingestion--choosing-custody) govern both modes.
+
+| Decision | Personal (illustrative 1 GB) | Professional (illustrative 20 GB) | Enterprise (illustrative 10 TB) |
+|---|---|---|---|
+| Reference | Preference, owned files, external SDKs | Temporary log investigation, large presentations or media | Distributed authoritative logs and existing databases |
+| Ingestion | Manuscript preservation, offline travel | Local repeated access, durable research | Independent availability, required evidence retention |
+| Resources | Laptop, local SSD | Workstation or server | Temporary object storage and multiple native databases |
+| Consumers | Human and assistant | Independent investigators | Hundreds or thousands of agents |
+| Completion | Keep or remove domain | Preserve findings, release working data | Preserve accepted findings and evidence, dismantle temporary infrastructure |
+
+For a connected personal user, the difference may be almost entirely preference. A 3 MB presentation that becomes 120 MB after media additions, a 10 GB video, or a large geospatial file illustrates why source payload and useful knowledge representation are distinct. A Google Drive document needed on an offline flight illustrates the reciprocal benefit of ingestion. Neither mode mandates full RAM materialization. Existing canonical knowledge in another database can be accessed through supported native interfaces without unnecessary duplication. Actual format and cross-database support must be established.
+
+### Enterprise investigation analogy
+
+Imagine a multinational cloud operator investigating a New England data-center incident using logs held across Poland, China and other regions. Subject to authorized access, residency and retention boundaries, provision temporary storage and compute where appropriate (for example, S3 and several native database instances). Reference authoritative logs; establish KPs through supported native access and admission. Use existing indexes, native selectors, graph, proximity and source resolution to direct subsequent investigation rather than repeatedly asking each model to process the full corpus. Native scanning and computation still incur costs; no universal sublinear access guarantee is implied.
+
+Establish knowledge once and exploit it repeatedly. For illustration, a $10,000 establishment cost shared by 1,000 agents allocates $10 per agent before ongoing compute, storage, network and model costs. Each agent can pursue independent hypotheses, share canonical KP identities and evidence coordinates, and independently resolve and examine the same original evidence without trusting another agent's interpretation or repeating its discovery. Preserve accepted findings and their independently resolvable provenance before releasing temporary projections and infrastructure. Preserve actual evidence when required; original logs remain unchanged. Deletion of working infrastructure must not delete originals or required findings.
+
+### Evaluating the implementation
+
+Compare equivalent investigative outcomes against credible alternatives, including existing indexed log analytics and retrieval systems, not only repeated full-corpus LLM reading. Measure establishment cost and latency, retained bytes including KP expansion, peak memory, transfer, retrieval latency, concurrent throughput, model tokens, evidence correctness, coverage, independent reproducibility, useful discoveries and total cost across repeated investigations. Distinguish one-time establishment from marginal use. Test preservation and resolution after temporary infrastructure is removed. The hypothesis is that shared addressable knowledge improves the economics and depth of adaptive investigation; the examples do not establish superiority.
+
 ## Status and scope
 
 This is the agreed architecture and intended operational behavior. It does not certify a particular Scanner, Neuron Connector, database, KP Writer, KP Enricher or background integration. The existing Python library implements a subset of SDK capabilities; the external Rust deployment and live database require their own evidence. No LLM dependency or additional processing service is introduced by this document.
