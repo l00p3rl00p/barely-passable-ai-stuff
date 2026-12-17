@@ -244,6 +244,53 @@ Establish knowledge once and exploit it repeatedly. For illustration, a $10,000 
 
 Compare equivalent investigative outcomes against credible alternatives, including existing indexed log analytics and retrieval systems, not only repeated full-corpus LLM reading. Measure establishment cost and latency, retained bytes including KP expansion, peak memory, transfer, retrieval latency, concurrent throughput, model tokens, evidence correctness, coverage, independent reproducibility, useful discoveries and total cost across repeated investigations. Distinguish one-time establishment from marginal use. Test preservation and resolution after temporary infrastructure is removed. The hypothesis is that shared addressable knowledge improves the economics and depth of adaptive investigation; the examples do not establish superiority.
 
+## Implementation lessons — shared knowledge, complementary methods and scale
+
+**Scale amplifies the benefits without requiring a fundamentally different knowledge architecture.** A connected individual may choose custody almost entirely by preference; enterprise investigations amplify acquisition, reuse, collaboration and resource economics. Reference and ingestion remain legitimate choices, including all-reference or all-ingestion deployments. An authorized read-only interface can supply knowledge without a downloadable replica when processing is permitted; a download restriction is not permission to bypass source controls. Existing owned local or remote information need not be duplicated. Offline travel, preservation and repeated local access can justify retention. Large media, presentations, geospatial files and logs illustrate the difference between payload and useful knowledge. Selective reads and bounded streaming are independent of custody. See the preceding matrix and SDF.
+
+### Represent, do not replace
+
+A common KP identity may expose source-native location, relation, proximity and optional resonance. Adding a vector value does not convert the knowledge into a vector or replace its original information. Adding an edge does not replace its source address. Each available value enables a different method of following knowledge; graph edges are one such method, not the entirety of traversal. Preserve native capabilities and use existing algorithms and libraries. Do not require every position to have every access value.
+
+Representation can cost substantially more storage than the source. Illustrative 10x or 13x expansion, or a 20 GB log corpus with a hypothetical 300 GB representation, is not an established universal ratio. Account for the actual KP, index, enrichment and native storage costs separately from retained source payload. Evaluate the investigative capability purchased by that cost, not storage reduction alone.
+
+### Combinatorial method matrix — complementary contributions
+
+A matrix of supported methods or method combinations exposes candidate results, not a declaration of the right answer. An investigator may receive contributions it would not independently have chosen to request. Some combinations yield useful complementary context, some overlap, some mislead, and some supply too much information. The implementation should make actual method contributions available to the consumer under the existing bounded working-set and continuation contract. Do not require all combinations to execute, prescribe a sequence, or assume that a combination is better merely because it produces more results. Keep provenance, canonical identities and distinct evidence; account for duplicate and overlapping spans. Use deterministic computation for selection, joins, counts and other supported operations rather than requiring an LLM to inspect every record.
+
+| Illustrative contribution | Direct answer | Surrounding knowledge |
+|---|---|---|
+| Exact location or lexical match | Source-backed candidate | Nearby structure and terminology |
+| Relation traversal | Same or different candidate | Dependencies, containment, connections |
+| Proximity (lexical, fuzzy or vector) | Potentially imperfect lead | Similar concepts, alternative explanations |
+| Optional resonance | Previously useful lead | Experience-derived signal, not factual proof |
+| Composed investigation | Evidence-supported strong answer | New associations, questions and directions |
+
+The table is an analogy, not a mandatory execution matrix. An imperfect proximity result can open a path to exact original evidence. A method's inability to answer the original question does not imply its contribution is useless. A strong answer remains evidence-supported and uncertainty-qualified; exploratory leads are not factual assertions. The surrounding knowledge can improve immediate interpretation, expand understanding, generate questions, enable transfer through structural correspondence, or supply ephemeral working understanding. Association and experience can inform intuition; verify the resulting hypothesis before asserting or admitting it. More context is not automatically more knowledge, and finite model context is not durable memory. The consumer may focus, expand, pivot or stop.
+
+### Collective knowledge, independent intelligence
+
+An agent can share a canonical KP identity, source version and evidence location rather than transmit its entire context or require another agent to repeat discovery. An authorized second agent can resolve the same evidence, inspect surrounding knowledge, use different methods and independently disagree with the first interpretation. This works conceptually across models, humans, applications and agent frameworks without shared conversational memory. Shared knowledge does not imply shared reasoning or unrestricted access. Read-only investigations do not mutate knowledge; qualified discoveries use the existing enrichment boundary.
+
+At enterprise scale, establish the representation once and reuse it across many independent investigations. A temporary domain may span multiple databases and object stores; these are implementation choices, not additional architectural entities. A hypothetical $10,000 establishment cost divided across 1,000 agents is $10 per agent before ongoing costs. Avoid repeated full-corpus model processing when supported native selectors, indexes and computations can direct attention to evidence. Initial parsing, indexing, network and query work still have costs; existing indexed analytics are credible comparators. Preserve accepted findings and independently resolvable evidence references (and evidence itself when necessary) before deleting temporary resources. Original logs remain untouched. The investigation survives the infrastructure only to the extent that its required evidence and resolution paths survive.
+
+### Red-team review record and incorporated corrections
+
+This is a documented adversarial self-review of the explanatory draft, not an independent agent review or runtime certification.
+
+| Challenge | Correction incorporated |
+|---|---|
+| Reference equated with zero storage or no processing | Separate custody, source transfer, working memory and KP/index overhead; authorized reads only. |
+| Scale examples treated as requirements or measured superiority | Label all sizes, costs, agent counts and topologies illustrative; compare credible indexed alternatives. |
+| Vector conversion or graph-only traversal | Preserve common identity and independent access values; follow knowledge through available positions. |
+| Combinatorial output mistaken for answer voting or mandatory exhaustive execution | Complementary leads, optional compositions, bounded context, evidence deduplication and actual contribution evaluation. |
+| Strong answer mistaken for permission to be wrong | Evidence-supported answer with qualified uncertainty; verify leads and distinguish association from proof. |
+| Shared agent context mistaken for shared truth or automatic enrichment | Independent evidence resolution, authorization, read-only operation and qualified writes. |
+| Temporary teardown assumed to preserve everything automatically | Preserve accepted findings, required evidence and resolution paths independent of deleted projections. |
+| Novelty or superiority asserted without evidence | Treat composition and investigative advantage as research hypotheses; evaluate direct answers, surrounding knowledge, subsequent useful questions, token and total resource cost, and reproducibility. |
+
+These lessons elaborate existing SDF and retrieval principles; no new normative requirement, version change, parser support or runtime implementation is implied.
+
 ## Status and scope
 
 This is the agreed architecture and intended operational behavior. It does not certify a particular Scanner, Neuron Connector, database, KP Writer, KP Enricher or background integration. The existing Python library implements a subset of SDK capabilities; the external Rust deployment and live database require their own evidence. No LLM dependency or additional processing service is introduced by this document.
