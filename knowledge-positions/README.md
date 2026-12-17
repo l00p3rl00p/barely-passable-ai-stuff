@@ -11,6 +11,29 @@ tags: [topic]
 
 **Paper II research (not released):** [Temporal graph capability and change-impact acceptance](research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md#9-change-impact-and-lifecycle-closeout--2026-12-03).
 
+## Why Knowledge Positions? — human-visible benefits
+
+Knowledge Positions is valuable independently of Just-in-Time Knowledge, any particular database, agent framework or model. Its proposition is not a novel AST, graph or vector algorithm: it is the ability to approach the same source-backed knowledge through complementary positions and carry that knowledge into subsequent work.
+
+| Benefit | What a person or intelligence gains |
+|---|---|
+| Find knowledge from multiple directions | An imperfect match can open a path to exact evidence; no single method must solve the entire inquiry. |
+| Understand more than the immediate answer | Different methods can yield the same answer but different useful surrounding knowledge, associations and alternatives. |
+| Continue investigating | A result is an addressable starting point for another inquiry, not a dead-end response. |
+| Discover what was not asked | Complementary context can expose overlooked questions, structural correspondences and opportunities to reuse capabilities. |
+| Share discoveries precisely | Another investigator can independently resolve the same source-backed evidence and disagree with the interpretation. |
+| Reuse effort | Established positions and accepted findings can support subsequent investigations without repeating their discovery. |
+| Scale independent intelligence | Many authorized consumers can investigate shared knowledge without shared conversational memory or identical models. |
+| Verify and preserve findings | Return to original evidence and preserve independently resolvable provenance, even when disposable working projections are removed. |
+
+**Represent, do not replace.** Adding vector information supplies another access value to the same knowledge; it does not convert knowledge into a vector. Relations, locations and proximity remain complementary. Optional resonance supplies learned-use signals, not truth. Traverse knowledge through whatever supported positions are useful.
+
+**Use the existing solve for semantic analysis.** Knowledge Positions does not require a dedicated semantic analyzer to be useful. Compose available retrieval methods, inspect their complementary evidence and surrounding context, and let the consumer apply its existing semantic reasoning capability when interpretation is needed. An LLM can interpret, associate, compare, form hypotheses and ask further questions using retrieved knowledge; a human or other suitable intelligence can do likewise. Where a task needs a particular semantic capability, invoke an available suitable capability rather than treating its absence from the core record as a framework defect. If the capability or evidence is actually unavailable, disclose that limitation. Do not confuse lexical/vector similarity with semantic proof, claim that every semantic task is solved, or introduce a mandatory model stage. Durable semantic discoveries enter only through the existing qualified enrichment boundary.
+
+The combinatorial method matrix supplies complementary candidates, not a vote for truth. A strong answer is evidence-supported and uncertainty-qualified, with useful surrounding knowledge that supports association, experience and continued inquiry. Immediate, expanded, generative, transferable and ephemeral knowledge can interact without a prescribed sequence. More results alone are not a benefit; measure their actual contribution.
+
+**Scale amplifies the benefits without requiring a fundamentally different knowledge architecture.** Representation may cost additional storage and computation; the relevant question is what investigative capability and reusable effort that investment purchases. These are intended benefits and research propositions, not blanket benchmark claims. See [retrieval and investigative loop](methods/retrieval.md#9-retrieval-and-investigative-loop), [implementation lessons](docs/jitk-architecture-and-ingestion.md#implementation-lessons--shared-knowledge-complementary-methods-and-scale) and [research evidence](research/README.md).
+
 ## Purpose
 
 Find, connect and reuse knowledge without having to rediscover it each time.
