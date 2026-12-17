@@ -10,11 +10,9 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 30
     env:
       CARGO_INCREMENTAL: '1'
-      LBUG_VERSION: '0.23.1'
-      LBUG_PREBUILT_CACHE_DIR: ${{ github.workspace }}/.lbug-prebuilt
       LBUG_VERSION: '0.23.1'
       LBUG_PREBUILT_CACHE_DIR: ${{ github.workspace }}/.lbug-prebuilt
     defaults:
@@ -31,31 +29,36 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .lbug-prebuilt
-          key: ladybug-0.23.1-macos-arm64
-      - uses: actions/cache@v4
-        with:
-          path: .lbug-prebuilt
           key: lbug-0.23.1-${{ runner.os }}-${{ runner.arch }}
-      - name: Select required OpenSSL 3
+      - name: Prepare verified native dependency
         run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          mkdir -p "$LBUG_PREBUILT_CACHE_DIR"
+          archive="$LBUG_PREBUILT_CACHE_DIR/liblbug-static-osx-arm64.tar.gz"
+          if [ ! -f "$archive" ]; then
+            curl --fail --location --retry 2 "https://github.com/LadybugDB/ladybug/releases/download/v0.23.1/liblbug-static-osx-arm64.tar.gz" -o "$archive.tmp"
+            mv "$archive.tmp" "$archive"
+          fi
+          echo "eded81f952d251e092fdf6b486f2db98db7e369a0731755166b7c9f2b0befb01  $archive" | shasum -a 256 -c -
+          tar -tzf "$archive"
           brew list --versions openssl@3 || brew install openssl@3
           prefix="$(brew --prefix openssl@3)"
-          "$prefix/bin/openssl" version
           echo "OPENSSL_ROOT_DIR=$prefix" >> "$GITHUB_ENV"
           echo "OPENSSL_DIR=$prefix" >> "$GITHUB_ENV"
           echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
-      - name: Record build environment
+      - name: Build existing shared components
         run: |
-          uname -a
-          rustc -Vv
-          cargo -V
-          df -h
+          cargo build --locked -p jitk-extractor --timings
       - name: Compile application
-        shell: bash
         run: |
           set -o pipefail
-          export CARGO_INCREMENTAL=1
-          cargo build --locked --bin jitk-ladybug --timings -v 2>&1 | tee build.log
+          cargo build --locked --bin jitk-ladybug --timings 2>&1 | tee build.log
+      - name: Verify executable and warm rebuild
+        run: |
+          file target/debug/jitk-ladybug
+          target/debug/jitk-ladybug version
+          time cargo build --locked --bin jitk-ladybug
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -64,10 +67,6 @@ jobs:
             knowledge-positions/research/ladybug/runtime/build.log
             knowledge-positions/research/ladybug/runtime/target/cargo-timings/
           if-no-files-found: warn
-      - run: |
-          file target/debug/jitk-ladybug
-          target/debug/jitk-ladybug version
-          shasum -a 256 target/debug/jitk-ladybug
       - uses: actions/upload-artifact@v4
         with:
           name: jitk-ladybug-macos-arm64-debug
