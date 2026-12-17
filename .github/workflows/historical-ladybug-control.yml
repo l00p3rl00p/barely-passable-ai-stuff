@@ -1,0 +1,22 @@
+name: Historical Ladybug 0.6.21 control
+on:
+  push:
+    branches: [research/ladybug-0621-control]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: knowledge-positions/research/ladybug
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+      - run: uv run --no-project --with dist/*.whl python -m compileall -q .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ladybug-0621-package
+          path: knowledge-positions/research/ladybug/dist/
