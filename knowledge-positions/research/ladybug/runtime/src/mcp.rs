@@ -80,7 +80,16 @@ pub fn identity() -> J {
 impl Server {
     fn tool_names(&self) -> Vec<String> {
         let key = if self.workspace { "workspace_tools" } else { "plain_tools" };
-        surface()[key].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect()
+        surface()[key].as_array().unwrap().iter().filter_map(|v| {
+            let name = v.as_str()?;
+            let op = name.trim_end_matches("_ladybug");
+            // Consumer-only reader exposes the existing retrieval operations, never lifecycle writes.
+            let readable = matches!(op, "capabilities" | "list_projects" | "status" | "get" | "neighbors" |
+                "search" | "answer" | "resolve" | "native_working_set" | "native_observation" |
+                "native_list_sources" | "native_guide" | "native_skill" | "native_list_databases" |
+                "verify" | "export_okf" | "resonance_activate");
+            if self.ws.anchor().read_only && !readable { None } else { Some(name.to_string()) }
+        }).collect()
     }
 
     fn tools(&self) -> J {
@@ -129,6 +138,9 @@ impl Server {
     /// Why a canonical operation is unavailable (the same reason capabilities lists).
     fn capabilities_reason(&self, op: &str) -> String {
         let names = self.tool_names();
+        if self.ws.anchor().read_only && !names.iter().any(|n| n == &format!("{op}_ladybug")) {
+            return "not available in native read-only consumer mode".to_string();
+        }
         let exposed = names.iter().any(|n| n == &format!("{op}_ladybug"));
         let workspace_only = surface()["workspace_tools"].as_array().into_iter().flatten().any(|n| n == &json!(format!("{op}_ladybug")));
         let class = CANONICAL.iter().find(|(c, _)| *c == op).map(|(_, k)| *k).unwrap_or("");
@@ -167,7 +179,7 @@ impl Server {
         let algos = &surface()["tools"]["neighbors_ladybug"]["input_schema"]["properties"]["filters"]["properties"]["algorithm"]["enum"];
         let (native_inventory, algorithms) = crate::native_inventory::inventory(db, &json!(METHODS), algos);
         Ok(("completed", json!({
-            "identity": identity(),
+            "identity": { let mut id = identity(); id["database"] = json!(db.name()); id["database_binding"] = json!(db.binding); id["read_only"] = json!(db.read_only); id },
             "native_inventory": native_inventory,
             "algorithms": algorithms,
             "operations": operations,
