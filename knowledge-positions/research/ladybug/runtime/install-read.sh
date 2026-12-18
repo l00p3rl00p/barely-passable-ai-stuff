@@ -9,6 +9,8 @@ JITK_HOME="$HOME/jitk/jit-ladybug"
 DB="$JITK_HOME/databases/jitk-knowledge/jitk-knowledge.lbdb"
 REF="origin/fix/rust-kp-read-mcp"
 REPO="$1"
+MODE="${2:-local}"
+[[ "$MODE" == local || "$MODE" == --chatgpt ]] || { echo "Usage: install-read.sh REPO [--chatgpt]" >&2; exit 2; }
 fail() { printf '\nBLOCKED: %s\n' "$*" >&2; exit 1; }
 [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ] || fail "Expected Mac ARM64."
 [ -f "$DB" ] || fail "Authoritative database missing: $DB."
@@ -156,4 +158,91 @@ PY
 codex mcp get "$NAME"
 claude mcp get "$NAME"
 printf '\nDONE: Rust stdio returned the existing KP; Codex, Claude and Antigravity registered. Reopen clients to discover it.\n'
-printf 'NOT DONE: ChatGPT gateway. Read-only HTTP entry point is available; existing gateway was not changed.\n'
+if [ "$MODE" != --chatgpt ]; then
+    printf 'ChatGPT remote endpoint not started. Existing gateways unchanged.\n'
+    exit 0
+fi
+# Native Rust MCP, independent HTTPS connection for an interactive read test.
+# The random URL is itself a temporary bearer credential; never paste it into a chat.
+TS="$(command -v tailscale || true)"
+if [ -z "$TS" ] && [ -x /Applications/Tailscale.app/Contents/MacOS/Tailscale ]; then
+    TS=/Applications/Tailscale.app/Contents/MacOS/Tailscale
+fi
+[ -n "$TS" ] || fail "Tailscale CLI not found."
+PORT=61210
+if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+    fail "Native MCP port $PORT is occupied; no existing process changed."
+fi
+HTTPS_PORT="$("$TS" serve status --json | python3 -c '
+import json,sys
+s=json.load(sys.stdin) or {}
+tcp=s.get("TCP") or {}
+web=s.get("Web") or {}
+for p in (8443,10000):
+    if str(p) not in tcp and not any(k.endswith(":"+str(p)) for k in web):
+        print(p); break
+else:
+    raise SystemExit("No unused Tailscale HTTPS port; no existing route changed.")
+')"
+[ -n "$HTTPS_PORT" ] || fail "No unused HTTPS port."
+HOST="$("$TS" status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')"
+[ -n "$HOST" ] || fail "Tailscale hostname unavailable."
+URL_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+export JITK_HOME JITK_DB="$DB"
+unset JITK_MCP_WORKSPACE
+MCP_PID=
+FUNNEL_STARTED=0
+cleanup() {
+    if [ "$FUNNEL_STARTED" = 1 ]; then
+        "$TS" funnel --https="$HTTPS_PORT" off >/dev/null 2>&1 || :
+    fi
+    if [ -n "$MCP_PID" ]; then kill "$MCP_PID" 2>/dev/null || :; wait "$MCP_PID" 2>/dev/null || :; fi
+    rm -rf "$TMP"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+JITK_MCP_URL_KEY="$URL_KEY" "$BIN" shared-read-service "$PORT" &
+MCP_PID=$!
+# Validate the actual native endpoint before publishing the HTTPS route.
+JITK_TEST_URL_KEY="$URL_KEY" python3 - "$PORT" <<'PYREMOTE'
+import json,os,sys,time,urllib.request,urllib.error
+root=f"http://127.0.0.1:{sys.argv[1]}/mcp"
+url=root+"/"+os.environ["JITK_TEST_URL_KEY"]
+headers={"Content-Type":"application/json","Accept":"application/json, text/event-stream","MCP-Protocol-Version":"2025-06-18"}
+def rpc(target,method,params=None):
+    body={"jsonrpc":"2.0","id":1,"method":method}
+    if params is not None: body["params"]=params
+    with urllib.request.urlopen(urllib.request.Request(target,data=json.dumps(body).encode(),headers=headers),timeout=10) as response:
+        result=json.load(response)
+        if "error" in result: raise RuntimeError(str(result["error"]))
+        return result["result"]
+for i in range(40):
+    try:
+        result=rpc(url,"initialize",{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"rust-read-test","version":"1"}})
+        break
+    except (OSError,urllib.error.URLError):
+        time.sleep(.25)
+else:
+    raise SystemExit("Rust HTTP MCP initialization failed.")
+headers["MCP-Protocol-Version"]=result["protocolVersion"]
+assert result["serverInfo"]["name"]=="just-in-time-knowledge-ladybug",result
+tools=rpc(url,"tools/list",{})["tools"]
+names={t["name"] for t in tools}
+assert {"get_ladybug","list_projects_ladybug","capabilities_ladybug"} <= names,names
+try:
+    rpc(root,"tools/list",{})
+except urllib.error.HTTPError as e:
+    assert e.code in (401,403,404),e.code
+else:
+    raise SystemExit("Refusing exposure: unauthenticated canonical path was accessible.")
+print("Native HTTP MCP verified; bare /mcp refused.")
+PYREMOTE
+kill -0 "$MCP_PID" || fail "Rust process exited."
+"$TS" funnel --bg --https="$HTTPS_PORT" "http://127.0.0.1:$PORT"
+FUNNEL_STARTED=1
+printf '\nChatGPT MCP name: JITK Rust Ladybug\n'
+printf 'MCP URL (private credential; only paste into MCP settings): https://%s:%s/mcp/%s\n' "$HOST" "$HTTPS_PORT" "$URL_KEY"
+printf 'Authentication in ChatGPT: No authentication (native capability URL authenticates the request).\n'
+printf 'Leave this terminal running during the test. Ctrl-C revokes the URL and removes only this new Funnel.\n'
+wait "$MCP_PID"
