@@ -1,0 +1,222 @@
+{
+ "note": "Run against a disposable copy of the jitk-a2a database (ids are from that database).",
+ "calls": [
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7"
+   },
+   "expect": "completed",
+   "note": "state A"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "note": "state A"
+  },
+  {
+   "tool": "native_guide_ladybug",
+   "args": {
+    "intent": "find",
+    "target": "temporal implementation"
+   },
+   "expect": "completed",
+   "note": "non-workspace: matches admitted sources; read-only"
+  },
+  {
+   "tool": "native_guide_ladybug",
+   "args": {
+    "intent": "reset"
+   },
+   "expect": "completed",
+   "note": "choices only; performed:false"
+  },
+  {
+   "tool": "native_skill_ladybug",
+   "args": {
+    "name": "jitk"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_observation_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7"
+   },
+   "expect": "completed",
+   "note": "reference storage: original read, version and stable digest verified"
+  },
+  {
+   "tool": "resonance_activate_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "cue": "temporal implementation paper"
+   },
+   "expect": "completed",
+   "note": "no learned use yet"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7"
+   },
+   "expect": "completed",
+   "note": "state B == A (read-only calls changed nothing)"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "note": "state B == A"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7"
+   },
+   "expect": "completed",
+   "note": "issues the signed retrieval_id"
+  },
+  {
+   "tool": "resonance_reinforce_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+    "cue": "temporal implementation",
+    "retrieval_id": "${9:data.source.retrieval_id}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "resonance_reinforce_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+    "cue": "temporal implementation",
+    "retrieval_id": "${9:data.source.retrieval_id}"
+   },
+   "expect": "no_op",
+   "note": "one receipt counts once"
+  },
+  {
+   "tool": "resonance_reinforce_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+    "cue": "another cue",
+    "retrieval_id": "${9:data.source.retrieval_id}"
+   },
+   "expect": "failed:duplicate_conflict"
+  },
+  {
+   "tool": "resonance_reinforce_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+    "cue": "x",
+    "retrieval_id": "${9:data.source.retrieval_id}"
+   },
+   "expect": "failed:invalid_identity"
+  },
+  {
+   "tool": "resonance_activate_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "cue": "temporal implementation paper"
+   },
+   "expect": "completed",
+   "note": "E with count 1"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7"
+   },
+   "expect": "completed",
+   "note": "state C: touch and hashes == A (resonance excluded)"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "note": "state C"
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "expect": "unsupported:unsupported_operation",
+   "note": "rescan is a workspace tool (surface plain_tools omits it)"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "other"
+    },
+    "target": {
+     "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+     "expected_source_version": "x"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "x"
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:be55fc089c96c00f6f23eab7aab869c0db0b6c656e37f81deb871a2aac37ecd7",
+      "quote": "x",
+      "qualification": "x"
+     }
+    ]
+   },
+   "expect": "failed:invalid_scope"
+  }
+ ]
+}

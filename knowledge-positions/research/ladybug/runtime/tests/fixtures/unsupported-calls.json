@@ -1,0 +1,150 @@
+{
+ "calls": [
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "note": "state before the unsupported calls"
+  },
+  {
+   "tool": "capabilities_ladybug",
+   "args": {},
+   "expect": "completed",
+   "assert": [
+    "data.operations.admit.availability == \"unsupported\"",
+    "data.operations.put_vector.availability == \"unsupported\"",
+    "data.operations.rebuild.availability == \"unsupported\"",
+    "data.operations.reset_schema.availability == \"unsupported\"",
+    "data.operations.upsert_relation.availability == \"unsupported\"",
+    "data.operations.resonance_reset.availability == \"unsupported\""
+   ]
+  },
+  {
+   "tool": "admit_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "sources": [
+     "x.md"
+    ]
+   },
+   "expect": "unsupported:unsupported_operation",
+   "note": "SDF-MCP-01: canonical admit is declared unsupported; calling it answers the typed outcome, with no effect",
+   "assert": [
+    "errors.0.message ~ \"canonical operation\"",
+    "operation == \"admit\"",
+    "errors.0.message ~ ${1:data.operations.admit.reason}"
+   ]
+  },
+  {
+   "tool": "put_vector_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+    "vector": [
+     0.1
+    ]
+   },
+   "expect": "unsupported:unsupported_operation",
+   "note": "SDF-MCP-01: canonical put_vector is declared unsupported; calling it answers the typed outcome, with no effect",
+   "assert": [
+    "errors.0.message ~ \"canonical operation\"",
+    "operation == \"put_vector\"",
+    "errors.0.message ~ ${1:data.operations.put_vector.reason}"
+   ]
+  },
+  {
+   "tool": "rebuild_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "sources": [
+     "x.md"
+    ],
+    "accepted_findings": [],
+    "confirm": true
+   },
+   "expect": "unsupported:unsupported_operation",
+   "note": "SDF-MCP-01: canonical rebuild is declared unsupported; calling it answers the typed outcome, with no effect",
+   "assert": [
+    "errors.0.message ~ \"canonical operation\"",
+    "operation == \"rebuild\"",
+    "errors.0.message ~ ${1:data.operations.rebuild.reason}"
+   ]
+  },
+  {
+   "tool": "reset_schema_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "confirm": true
+   },
+   "expect": "unsupported:unsupported_operation",
+   "note": "SDF-MCP-01: canonical reset_schema is declared unsupported; calling it answers the typed outcome, with no effect",
+   "assert": [
+    "errors.0.message ~ \"canonical operation\"",
+    "operation == \"reset_schema\"",
+    "errors.0.message ~ ${1:data.operations.reset_schema.reason}"
+   ]
+  },
+  {
+   "tool": "upsert_relation_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "subject": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+    "predicate": "related_to",
+    "target": "ukc:v1:1111111111111111111111111111111111111111111111111111111111111111"
+   },
+   "expect": "unsupported:unsupported_operation",
+   "note": "SDF-MCP-01: canonical upsert_relation is declared unsupported; calling it answers the typed outcome, with no effect",
+   "assert": [
+    "errors.0.message ~ \"canonical operation\"",
+    "operation == \"upsert_relation\"",
+    "errors.0.message ~ ${1:data.operations.upsert_relation.reason}"
+   ]
+  },
+  {
+   "tool": "resonance_reset_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "confirm": true
+   },
+   "expect": "unsupported:unsupported_operation",
+   "note": "SDF-MCP-01: canonical resonance_reset is declared unsupported; calling it answers the typed outcome, with no effect",
+   "assert": [
+    "errors.0.message ~ \"canonical operation\"",
+    "operation == \"resonance_reset\"",
+    "errors.0.message ~ ${1:data.operations.resonance_reset.reason}"
+   ]
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "note": "no effect: records and relations unchanged",
+   "assert": [
+    "data.status.records == ${0:data.status.records}",
+    "data.status.relations == ${0:data.status.relations}"
+   ]
+  }
+ ]
+}

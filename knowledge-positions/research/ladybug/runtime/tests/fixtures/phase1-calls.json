@@ -1,0 +1,408 @@
+{
+ "originals": "write-originals",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-ph1",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed",
+   "note": "IDs below are canonical identities of write-originals under authority kp-ph1 (deterministic); the first call that uses each asserts what it is"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "sources": [
+     "."
+    ]
+   },
+   "expect": "completed",
+   "note": "touch 0 only: no enrich call in this fixture"
+  },
+  {
+   "list": "tools",
+   "note": "MCP-02: live tools/list annotations match each tool's effect",
+   "assert": [
+    "data.tools.get_ladybug.annotations.read_only_hint == true",
+    "data.tools.search_ladybug.annotations.read_only_hint == true",
+    "data.tools.neighbors_ladybug.annotations.read_only_hint == true",
+    "data.tools.scan_ladybug.annotations.read_only_hint == false",
+    "data.tools.scan_ladybug.annotations.destructive_hint == false",
+    "data.tools.reset_all_ladybug.annotations.destructive_hint == true",
+    "data.tools.reset_knowledge_ladybug.annotations.destructive_hint == true",
+    "data.tools.native_delete_database_ladybug.annotations.destructive_hint == true",
+    "data.tools.import_okf_ladybug.annotations.idempotent_hint == true",
+    "data.tools.enrich_ladybug.annotations.read_only_hint == false",
+    "data.tools.get_ladybug.annotations.open_world_hint == false"
+   ]
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "id": "ukc:v1:3a3e0f901780b88287f0054f5572afa469de1b30bae4f2ac891449251cd8d8e2"
+   },
+   "expect": "completed",
+   "note": "UKC-04: at touch 0 the heading has no vector and no name; both stay explicitly unknown/null",
+   "assert": [
+    "data.record.source.key == \"guide.md\"",
+    "data.record.values.lexical == \"## Temporal retrieval\\n\"",
+    "data.record.lifecycle.touch == 0",
+    "data.record.proximity == {\"status\": \"unknown\"}",
+    "data.record.values.name == null",
+    "data.record.values_status == \"recorded\""
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "id": "ukc:v1:42368af461919260589bd9566757f4caa2cf131b708f1b08f24dfe68b5368fda",
+    "filters": {
+     "direction": "outgoing"
+    }
+   },
+   "expect": "completed",
+   "note": "UKC-06: the Markdown link [the tool](tool.py) is an observed edge at touch 0 with its original direction, type and provenance",
+   "assert": [
+    "len(data.edges) == 1",
+    "data.edges.0.subject == \"ukc:v1:42368af461919260589bd9566757f4caa2cf131b708f1b08f24dfe68b5368fda\"",
+    "data.edges.0.target == \"ukc:v1:764263a3f6f65aefcee171e6401ee3ae78014be367f315ec679c01d478ec87d6\"",
+    "data.edges.0.predicate == \"links_to\"",
+    "data.edges.0.origin == \"native-parser\"",
+    "data.edges.0.qualification == \"observed\"",
+    "data.edges.0.evidence.href == \"tool.py\""
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "id": "ukc:v1:764263a3f6f65aefcee171e6401ee3ae78014be367f315ec679c01d478ec87d6",
+    "filters": {
+     "direction": "incoming",
+     "relation_types": [
+      "links_to"
+     ]
+    }
+   },
+   "expect": "completed",
+   "note": "UKC-06: same edge from the target side keeps subject -> target",
+   "assert": [
+    "len(data.edges) == 1",
+    "data.edges.0.subject == \"ukc:v1:42368af461919260589bd9566757f4caa2cf131b708f1b08f24dfe68b5368fda\"",
+    "data.edges.0.target == \"ukc:v1:764263a3f6f65aefcee171e6401ee3ae78014be367f315ec679c01d478ec87d6\""
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "id": "ukc:v1:b5a8e369e9f6323ca36c92f50ca055355e7f9093c662bf7e3619f6d763982a82",
+    "filters": {
+     "direction": "outgoing",
+     "limit": 100
+    }
+   },
+   "expect": "completed",
+   "note": "UKC-02: tool.py module contains its definitions (Tree-sitter parent -> child), native-parser, ordered",
+   "assert": [
+    "data.edges ~ \"ukc:v1:aa9ea3a67705efb22f04636e7b7e49090d69136c72edb1f1729f7f80e7691f73\"",
+    "data.edges ~ \"\\\"origin\\\": \\\"native-parser\\\"\"",
+    "data.edges !~ \"deterministic-enrichment\""
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "id": "ukc:v1:aa9ea3a67705efb22f04636e7b7e49090d69136c72edb1f1729f7f80e7691f73",
+    "filters": {
+     "direction": "outgoing",
+     "limit": 100
+    }
+   },
+   "expect": "completed",
+   "note": "UKC-02: the function's children in observed sibling order (order = native child position)",
+   "assert": [
+    "len(data.edges) == 5",
+    "data.edges ~ \"\\\"order\\\": 3\"",
+    "data.edges ~ \"\\\"order\\\": 4\"",
+    "data.edges ~ \"\\\"order\\\": 5\"",
+    "data.edges ~ \"\\\"order\\\": 9\"",
+    "data.edges ~ \"\\\"order\\\": 10\"",
+    "data.edges !~ \"deterministic-enrichment\""
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "id": "ukc:v1:3a3e0f901780b88287f0054f5572afa469de1b30bae4f2ac891449251cd8d8e2",
+    "filters": {
+     "algorithm": "shortest_path",
+     "target": "ukc:v1:764263a3f6f65aefcee171e6401ee3ae78014be367f315ec679c01d478ec87d6",
+     "hops": 3
+    }
+   },
+   "expect": "completed",
+   "note": "MCP-09: shortest path heading -> guide.md source -> link -> tool.py source over recorded edges",
+   "assert": [
+    "data.algorithm == \"shortest_path\"",
+    "len(data.result) == 4",
+    "data.result.0 == \"ukc:v1:3a3e0f901780b88287f0054f5572afa469de1b30bae4f2ac891449251cd8d8e2\"",
+    "data.result.1 == \"ukc:v1:39b957bdef636f85658d325c482b6f3d19bb49d34140011690d6f913b6346523\"",
+    "data.result.2 == \"ukc:v1:42368af461919260589bd9566757f4caa2cf131b708f1b08f24dfe68b5368fda\"",
+    "data.result.3 == \"ukc:v1:764263a3f6f65aefcee171e6401ee3ae78014be367f315ec679c01d478ec87d6\"",
+    "data.view.cost == \"unit hops\"",
+    "data.view.originals_read == false"
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "id": "ukc:v1:3a3e0f901780b88287f0054f5572afa469de1b30bae4f2ac891449251cd8d8e2",
+    "filters": {
+     "algorithm": "shortest_path",
+     "target": "ukc:v1:6492035e9de29e53018e128d07f30dbdbd4afaaa6959d095c2439853534ed47e",
+     "hops": 3
+    }
+   },
+   "expect": "partial",
+   "note": "MCP-09: no path within the bounded view is reported as such, not as absence",
+   "assert": [
+    "data.result == null",
+    "data.coverage.limitations ~ \"no path in bounded returned graph\""
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "id": "ukc:v1:3a3e0f901780b88287f0054f5572afa469de1b30bae4f2ac891449251cd8d8e2",
+    "filters": {
+     "algorithm": "reachable",
+     "target": "ukc:v1:764263a3f6f65aefcee171e6401ee3ae78014be367f315ec679c01d478ec87d6",
+     "hops": 3
+    }
+   },
+   "expect": "completed",
+   "note": "MCP-09: reachability",
+   "assert": [
+    "data.result == true"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "query": "Temporal retrieval",
+    "method": "hybrid",
+    "options": {
+     "methods": [
+      "lexical",
+      "exact"
+     ],
+     "hops": 3,
+     "limit": 5
+    }
+   },
+   "expect": "completed",
+   "note": "MCP-07: one request, two methods, bounded three-hop traversal from the top hits",
+   "assert": [
+    "data.results ~ \"\\\"exact\\\"\"",
+    "data.results ~ \"\\\"lexical\\\"\"",
+    "data.results ~ \"\\\"graph\\\"\"",
+    "len(data.graph) > 0",
+    "data.graph.0.coverage.hops == 3",
+    "data.graph ~ \"ukc:v1:764263a3f6f65aefcee171e6401ee3ae78014be367f315ec679c01d478ec87d6\""
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "id": "ukc:v1:3a3e0f901780b88287f0054f5572afa469de1b30bae4f2ac891449251cd8d8e2",
+    "filters": {
+     "hops": 1,
+     "limit": 100
+    }
+   },
+   "expect": "completed",
+   "note": "MCP-07: one hop",
+   "assert": [
+    "len(data.ids) == 2"
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "id": "ukc:v1:3a3e0f901780b88287f0054f5572afa469de1b30bae4f2ac891449251cd8d8e2",
+    "filters": {
+     "hops": 3,
+     "limit": 100
+    }
+   },
+   "expect": "completed",
+   "note": "MCP-07: three hops in one request reaches tool.py",
+   "assert": [
+    "data.coverage.hops == 3",
+    "len(data.ids) == 18",
+    "data.ids ~ \"ukc:v1:764263a3f6f65aefcee171e6401ee3ae78014be367f315ec679c01d478ec87d6\""
+   ]
+  },
+  {
+   "tool": "capabilities_ladybug",
+   "args": {},
+   "expect": "completed",
+   "note": "SDF-ID-01: identity names the SDF release and immutable revision",
+   "assert": [
+    "data.identity.framework_id == \"jitk-kp-sdf\"",
+    "data.identity.sdf_version == \"1.7.1\"",
+    "data.identity.spec_revision == \"4c2ea1a533b6d30b2c583c20bceb13e08a73de39\"",
+    "data.identity.record_contract == \"ukc/1\""
+   ]
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "assets": [
+     {
+      "id": "ukc:v1:3a3e0f901780b88287f0054f5572afa469de1b30bae4f2ac891449251cd8d8e2",
+      "content": "---\n{\"type\": \"concept\", \"x-ukc\": {\"id\": \"ukc:v1:3a3e0f901780b88287f0054f5572afa469de1b30bae4f2ac891449251cd8d8e2\", \"schema\": \"ukc/2\"}}\n---\n",
+      "native_payload": {}
+     }
+    ]
+   },
+   "expect": "failed:corrupt_record",
+   "note": "SDF-ID-01: a record declaring another contract version (ukc/2) is refused, never imported as ukc/1",
+   "assert": [
+    "errors.0.message ~ \"not ukc/1\""
+   ]
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "note": "nothing imported",
+   "assert": [
+    "data.status.records.total == ${1:data.receipt.admitted}"
+   ]
+  },
+  {
+   "fs": "delete",
+   "path": "${ORIGINALS}/guide.md",
+   "note": "R-3.4: the original disappears"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "id": "ukc:v1:42368af461919260589bd9566757f4caa2cf131b708f1b08f24dfe68b5368fda",
+    "filters": {
+     "direction": "outgoing"
+    }
+   },
+   "expect": "completed",
+   "note": "R-3.4: neighbors still answer from recorded relations, identical to before",
+   "assert": [
+    "data.edges == ${4:data.edges}"
+   ]
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "id": "ukc:v1:3a3e0f901780b88287f0054f5572afa469de1b30bae4f2ac891449251cd8d8e2"
+   },
+   "expect": "failed:source_inaccessible",
+   "note": "control: the original really is gone"
+  },
+  {
+   "fs": "write",
+   "path": "${TMP}/outside/guide.md",
+   "text": "# Retrieval guide\n\nSee [the tool](tool.py) for the window.\n\n## Temporal retrieval\n\nTemporal retrieval keeps recorded names.\n",
+   "note": "R-6.5: identical bytes outside the source root"
+  },
+  {
+   "fs": "symlink",
+   "path": "${ORIGINALS}/guide.md",
+   "target": "${TMP}/outside/guide.md",
+   "note": "R-6.5: the original becomes a link escaping the root"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "id": "ukc:v1:3a3e0f901780b88287f0054f5572afa469de1b30bae4f2ac891449251cd8d8e2"
+   },
+   "expect": "failed:source_inaccessible",
+   "note": "R-6.5: resolve refuses the escaping link (the bytes would verify)",
+   "assert": [
+    "errors.0.message ~ \"outside the admitted root\""
+   ]
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ph1"
+    },
+    "sources": [
+     "../outside/guide.md"
+    ]
+   },
+   "expect": "failed:invalid_scope",
+   "note": "R-6.5: a .. selection is refused",
+   "assert": [
+    "errors.0.message ~ \"escapes bound project\""
+   ]
+  }
+ ]
+}

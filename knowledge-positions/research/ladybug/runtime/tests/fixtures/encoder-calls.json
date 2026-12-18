@@ -1,0 +1,166 @@
+{
+ "note": "UKC-08 deterministic encoder output on identical input (requirements.md:22).",
+ "originals": "write-originals",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "calls": [
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/a.md",
+   "text": "# Same\n\nIdentical input yields identical vectors.\n"
+  },
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/b.md",
+   "text": "# Same\n\nIdentical input yields identical vectors.\n"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-enc",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-enc"
+    },
+    "sources": [
+     "a.md",
+     "b.md"
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-enc"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-enc"
+    },
+    "method": "structural",
+    "query": "a.md",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-enc"
+    },
+    "method": "structural",
+    "query": "b.md",
+    "options": {
+     "limit": 50
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-enc"
+    },
+    "id": "${5:data.results.[location/span=[8,50]].id}",
+    "options": {
+     "include_vectors": true
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.vectors.profiles.[method=semantic_vector].status == \"recorded\""
+   ]
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-enc"
+    },
+    "id": "${6:data.results.[location/span=[8,50]].id}",
+    "options": {
+     "include_vectors": true
+    }
+   },
+   "expect": "completed",
+   "note": "UKC-08: identical input text in two sources: the same encoder output for every profile (semantic and n-gram profiles: their input is the text; the lexical 'vector' profile's input also carries the source path, so a.md and b.md are not identical input for it; its reproduction is asserted by re-encoding below)",
+   "assert": [
+    "data.record.id != ${7:data.record.id}",
+    "data.vectors.profiles.[method=semantic_vector].values == ${7:data.vectors.profiles.[method=semantic_vector].values}",
+    "data.vectors.profiles.[method=ngram_vector].values == ${7:data.vectors.profiles.[method=ngram_vector].values}"
+   ]
+  },
+  {
+   "tool": "reset_enrichment_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-enc"
+    },
+    "confirm": true
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-enc"
+    },
+    "id": "${7:data.record.id}",
+    "options": {
+     "include_vectors": true
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.vectors.profiles.[method=semantic_vector].status != \"recorded\""
+   ],
+   "note": "vectors cleared"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-enc"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-enc"
+    },
+    "id": "${7:data.record.id}",
+    "options": {
+     "include_vectors": true
+    }
+   },
+   "expect": "completed",
+   "note": "UKC-08: re-encoding the same input reproduces the encoder output exactly",
+   "assert": [
+    "data.vectors == ${7:data.vectors}"
+   ]
+  }
+ ]
+}

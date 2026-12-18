@@ -39,6 +39,14 @@ An exact commit can optionally be inserted after `.git@`. No pin is necessary fo
 
 ### Rebuild one database without reinstalling
 
+> **Which runtime (added 2026-12-09).** `jitk-ladybug rebuild-database` below is an operator command of the
+> Python package's command line. It is not an MCP operation, and no agent can call it through MCP.
+> Through MCP, the Rust runtime ([runtime/](runtime/)) reports the canonical `rebuild` operation as
+> `unsupported` in `capabilities_ladybug`, because it is a privileged administrative call
+> (`contracts/mcp-operations.md:17`). That runtime's tool for rebuilding knowledge from its originals is
+> `reset_knowledge_ladybug` (workspace mode, `confirm: true`). It re-admits the selected sources in one
+> native transaction, keeps accepted discoveries, and rolls back in full on any failure.
+
 Use an explicitly selected existing database, in the local authorized owner context:
 
 ```bash

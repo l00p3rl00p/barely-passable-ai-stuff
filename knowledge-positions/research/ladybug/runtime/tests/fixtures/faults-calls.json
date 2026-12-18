@@ -1,0 +1,25 @@
+{
+ "note": "Runs only against the fault-injection build (cargo feature fault-injection; evidence.sh builds it separately). JITK_LADYBUG_FAULT names the steps that fail when reached: observed_links (scan, after every source is committed) and rebuild_after_clear (reset_knowledge, inside its one transaction after the clear and re-admission).",
+ "originals": "write-originals",
+ "env": {"JITK_MCP_WORKSPACE": "1", "JITK_LADYBUG_FAULT": "observed_links,rebuild_after_clear"},
+ "calls": [
+  {"tool": "native_create_database_ladybug", "args": {"name": "kp-flt", "confirm": true, "root": "${ORIGINALS}"}, "expect": "completed"},
+  {"tool": "scan_ladybug", "args": {"scope": {"project": "kp-flt"}, "sources": ["."]}, "expect": "partial",
+   "note": "3eb567e: a step that fails after the sources were committed gives partial with the full receipt, never failed",
+   "assert": ["data.receipt.admitted > 0", "data.receipt.sources_completed == 4", "data.receipt.completion == false",
+              "data.receipt.failures ~ \"\\\"step\\\": \\\"observed_links\\\"\"", "data.receipt.failures ~ \"injected fault at observed_links\"",
+              "data.receipt.failures ~ \"admitted sources stay committed; their observed links were not written (rescan retries them)\"",
+              "data.receipt.observed_links == 0", "len(errors) == 0"]},
+  {"tool": "status_ladybug", "args": {"scope": {"project": "kp-flt"}}, "expect": "completed",
+   "note": "the committed sources are really there after the partial scan",
+   "assert": ["data.status.coverage.active_positions == ${1:data.receipt.admitted}"]},
+  {"tool": "reset_knowledge_ladybug", "args": {"scope": {"project": "kp-flt"}, "confirm": true, "sources": ["tool.py"], "request_id": "faults-reset-1"},
+   "expect": "failed:native_failure",
+   "note": "R-6.1: a fault inside the staged rebuild (after the clear and re-admission) rolls the whole transaction back",
+   "assert": ["errors ~ \"rolled back in full; nothing changed\"", "errors ~ \"injected fault at rebuild_after_clear\""]},
+  {"tool": "status_ladybug", "args": {"scope": {"project": "kp-flt"}}, "expect": "completed",
+   "note": "R-6.1: record and relation counts identical before and after the failed rebuild",
+   "assert": ["data.status.coverage.active_positions == ${2:data.status.coverage.active_positions}", "data.status.coverage.relations == ${2:data.status.coverage.relations}", "data.status.coverage.active_positions > 0",
+              "data.status.coverage.admitted_sources == ${2:data.status.coverage.admitted_sources}", "data.status.coverage.touch == ${2:data.status.coverage.touch}"]}
+ ]
+}

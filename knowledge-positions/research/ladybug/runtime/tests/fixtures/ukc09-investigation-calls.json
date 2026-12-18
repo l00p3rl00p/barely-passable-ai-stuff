@@ -1,0 +1,192 @@
+{
+ "originals": "../../../../../core",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "note": "UKC-09 / MCP-10 / MCP-14 imperfect-lead investigation (conformance-runs/ukc09-mcp10-mcp14-investigation.json made repeatable). Corpus: the in-repo core/ position docs (the receipt used all 149 knowledge-positions Markdown files; core/lifecycle.md was its verified answer). A vague, misspelt question: literal lexical finds nothing; ngram and semantic vectors lead to lifecycle.md (partial: bounded leads, originals not read); a rephrased ranked query puts lifecycle.md first; resolve verifies that lead against original bytes; a nonsense query returns nothing; capabilities say canonical rebuild is unsupported and reset_knowledge is the supported path.",
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-docs",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-docs"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-docs"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "capabilities_ladybug",
+   "args": {},
+   "expect": "completed",
+   "assert": [
+    "data.operations.rebuild.availability == \"unsupported\"",
+    "data.operations.reset_knowledge.availability == \"supported\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-docs"
+    },
+    "method": "lexical",
+    "query": "how does knowlege get rebuit when the orignal sorce file is gone",
+    "options": {
+     "limit": 5
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 0"
+   ],
+   "note": "literal fallback: the misspelt words match nothing"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-docs"
+    },
+    "method": "ngram_vector",
+    "query": "how does knowlege get rebuit when the orignal sorce file is gone",
+    "options": {
+     "limit": 8
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "data.results.0.source.key == \"lifecycle.md\"",
+    "data.coverage.complete == false"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-docs"
+    },
+    "method": "semantic_vector",
+    "query": "how does knowlege get rebuit when the orignal sorce file is gone",
+    "options": {
+     "limit": 8
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "data.results.0.source.key == \"lifecycle.md\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-docs"
+    },
+    "method": "hybrid",
+    "query": "how does knowlege get rebuit when the orignal sorce file is gone",
+    "options": {
+     "limit": 6,
+     "methods": [
+      "ranked",
+      "fuzzy",
+      "token_overlap",
+      "ngram_vector",
+      "semantic_vector"
+     ]
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "data.results ~ \"lifecycle.md\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-docs"
+    },
+    "method": "ranked",
+    "query": "missing original source rebuild knowledge",
+    "options": {
+     "limit": 6
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.source.key == \"lifecycle.md\"",
+    "len(data.results) == 6"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-docs"
+    },
+    "method": "structural",
+    "query": "lifecycle.md",
+    "options": {
+     "limit": 5
+    }
+   },
+   "expect": "completed",
+   "note": "structural enumeration of the lead source",
+   "assert": [
+    "data.results.0.source.key == \"lifecycle.md\""
+   ]
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-docs"
+    },
+    "id": "${8:data.results.0.id}"
+   },
+   "expect": "completed",
+   "note": "the ranked lead is verified against the original bytes (a lead is not a fact until resolved)",
+   "assert": [
+    "data.source.id == ${8:data.results.0.id}",
+    "data.source.locator.key == \"lifecycle.md\"",
+    "data.source.integrity.span_sha256 ~ \"\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-docs"
+    },
+    "method": "ranked",
+    "query": "zebra payroll blockchain quasar",
+    "options": {
+     "limit": 5
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 0"
+   ],
+   "note": "MCP-14: a nonsense query yields no leads, not invented ones"
+  }
+ ]
+}

@@ -1,0 +1,85 @@
+{
+ "note": "R-3.1 reference-mode admission keeps available values (network: raw.githubusercontent.com, pinned commit, as parsers-calls.json).",
+ "originals": "write-originals",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-ref",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ref"
+    },
+    "sources": [
+     "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md"
+    ],
+    "source_mode": "reference"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.sources.0.mode == \"reference\""
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ref"
+    },
+    "method": "structural",
+    "query": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ref"
+    },
+    "method": "lexical",
+    "query": "Temporal",
+    "options": {
+     "limit": 20
+    }
+   },
+   "expect": "completed",
+   "note": "R-3.1: the reference's recorded lexical values are searchable without reading the original",
+   "assert": [
+    "len(data.results) > 0",
+    "data.results ~ \"remote/d0580f56\""
+   ]
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ref"
+    },
+    "id": "${2:data.results.[location/span=[2,82]].id}"
+   },
+   "expect": "completed",
+   "note": "R-3.1 (Review:44-46): a reference-mode position keeps the name and lexical recognised at admission; it is knowledge, not a null placeholder",
+   "assert": [
+    "data.source_access.mode == \"reference\"",
+    "data.source_access.read == false",
+    "data.record.values.name == \"A2A working note — Paper II temporal computation and future SDF implementation\"",
+    "data.record.values.lexical == \"A2A working note — Paper II temporal computation and future SDF implementation\"",
+    "data.record.location.span == [2, 82]"
+   ]
+  }
+ ]
+}

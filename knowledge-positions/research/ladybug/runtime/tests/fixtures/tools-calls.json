@@ -1,0 +1,1181 @@
+{
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "originals": "write-originals",
+ "note": "Workspace-mode tool calls over a disposable copy; fs steps (write/link/mkdir) run locally in tests/wire_calls.py between real MCP calls.",
+ "calls": [
+  {
+   "tool": "capabilities_ladybug",
+   "args": {},
+   "expect": "completed"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-tools",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "sources": [
+     "."
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_guide_ladybug",
+   "args": {
+    "intent": "help"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_guide_ladybug",
+   "args": {
+    "intent": "find",
+    "target": "kp-tols"
+   },
+   "expect": "completed",
+   "note": "fuzzy match to the managed database kp-tools"
+  },
+  {
+   "tool": "native_guide_ladybug",
+   "args": {
+    "intent": "replace"
+   },
+   "expect": "completed",
+   "note": "choices only; performed:false"
+  },
+  {
+   "tool": "native_guide_ladybug",
+   "args": {
+    "intent": "delete"
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "native_skill_ladybug",
+   "args": {
+    "name": "jitk-ladybug"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_skill_ladybug",
+   "args": {
+    "name": "ladybug-skill"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_skill_ladybug",
+   "args": {
+    "name": "other"
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "native_observation_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_observation_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:nothex"
+   },
+   "expect": "failed:invalid_identity"
+  },
+  {
+   "tool": "native_observation_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "expect": "failed:invalid_identity"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9"
+   },
+   "expect": "completed",
+   "note": "state before enrich"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9"
+   },
+   "expect": "completed",
+   "note": "issues retrieval_id and retrieval_receipt"
+  },
+  {
+   "tool": "native_retrieval_feedback_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "event_id": "${14:data.retrieval_receipt.event_id}",
+    "outcome": "jitk_sufficient"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_retrieval_feedback_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "event_id": "${14:data.retrieval_receipt.event_id}",
+    "outcome": "jitk_sufficient"
+   },
+   "expect": "no_op"
+  },
+  {
+   "tool": "native_retrieval_feedback_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "event_id": "${14:data.retrieval_receipt.event_id}",
+    "outcome": "external_fallback"
+   },
+   "expect": "failed:conflicting_retrieval_feedback"
+  },
+  {
+   "tool": "native_retrieval_feedback_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "event_id": "00000000000000000000000000000000",
+    "outcome": "jitk_sufficient"
+   },
+   "expect": "failed:unknown_retrieval_receipt"
+  },
+  {
+   "tool": "resonance_activate_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "cue": "temporal retrieval"
+   },
+   "expect": "completed",
+   "note": "no learned use yet: empty results"
+  },
+  {
+   "tool": "resonance_reinforce_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+    "cue": "temporal retrieval",
+    "retrieval_id": "${14:data.source.retrieval_id}"
+   },
+   "expect": "completed",
+   "note": "the created database carries its own receipt key, so the resolve receipt verifies and the use is recorded",
+   "assert": [
+    "data.receipt.status == \"recorded\"",
+    "data.receipt.count == 1"
+   ]
+  },
+  {
+   "tool": "resonance_activate_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "cue": "temporal retrieval names"
+   },
+   "expect": "completed",
+   "note": "learned use recorded by the reinforce above",
+   "assert": [
+    "len(data.results) == 1"
+   ]
+  },
+  {
+   "tool": "resonance_activate_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "cue": "x",
+    "limit": 0
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+       "target": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "predicate": "implemented_by",
+       "qualification": "the quoted definition is the named temporal window"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def temporal_window(days):",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-1"
+   },
+   "expect": "completed",
+   "note": "touch 0 -> deterministic first -> touch 2"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+       "target": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "predicate": "implemented_by",
+       "qualification": "the quoted definition is the named temporal window"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def temporal_window(days):",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-1"
+   },
+   "expect": "no_op"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "A different claim.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+       "target": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "predicate": "implemented_by",
+       "qualification": "the quoted definition is the named temporal window"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def temporal_window(days):",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-1"
+   },
+   "expect": "failed:operation_conflict",
+   "note": "the same request_id with a different payload is an operation_conflict (mcp-operations.md:13/:75), refused before enrich runs"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+       "target": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "predicate": "implemented_by",
+       "qualification": "the quoted definition is the named temporal window"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def not_in_source():",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-x"
+   },
+   "expect": "failed:unqualified_relation"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+       "target": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "predicate": "implemented_by",
+       "qualification": "the quoted definition is the named temporal window"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "class Ranker:",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-outside-span"
+   },
+   "expect": "failed:unqualified_relation",
+   "note": "the quote is in tool.py but outside the verified span of the cited position: refused, nothing written",
+   "assert": [
+    "errors.0.message ~ \"verified original span\""
+   ]
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Is this the window?"
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def temporal_window(days):",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-y"
+   },
+   "expect": "failed:unqualified_relation"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Temporal retrieval is implemented by temporal_window in tool.py, which doubles the day count.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+       "target": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "predicate": "implemented_by",
+       "qualification": "the quoted definition is the named temporal window"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def temporal_window(days):",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-z"
+   },
+   "expect": "failed:version_conflict"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9"
+   },
+   "expect": "completed",
+   "note": "state after: touch 2, one finding"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9"
+   },
+   "expect": "completed",
+   "note": "derived_from and implemented_by edges"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "critical_insight",
+     "explanation": "The temporal window is linear in days (days * 2)."
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "return days * 2",
+      "qualification": "the returned expression"
+     }
+    ],
+    "request_id": "tools-enrich-2"
+   },
+   "expect": "completed",
+   "note": "touch 3"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9",
+     "expected_source_version": "sha256:2cad5d68f3eb6556972f199b688330e985755f4a5c6a41f82f889445d50fd719"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "A third finding."
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+      "quote": "def temporal_window(days):",
+      "qualification": "defines the window function that temporal retrieval uses"
+     }
+    ],
+    "request_id": "tools-enrich-3"
+   },
+   "expect": "blocked:frozen"
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    }
+   },
+   "expect": "no_op",
+   "note": "all sources unchanged: verified no-op"
+  },
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/guide.md",
+   "text": "# Retrieval guide\n\nSee [the tool](tool.py) for the window.\n\n## Temporal retrieval\n\nTemporal retrieval keeps recorded names and dates.\n",
+   "note": "local step: change one original"
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "sources": [
+     "guide.md"
+    ]
+   },
+   "expect": "partial",
+   "note": "changed source re-admitted; E's findings reported unresolved"
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "sources": [
+     "nope.md"
+    ]
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "sources": [
+     "remote/x"
+    ]
+   },
+   "expect": "failed:invalid_input",
+   "note": "review F2: remote rescan is supported; a remote key that names no admitted source is refused as invalid input"
+  },
+  {
+   "tool": "native_register_database_ladybug",
+   "args": {
+    "name": "kp-tools",
+    "client": "antigravity",
+    "confirm": false
+   },
+   "expect": "failed:confirmation_required"
+  },
+  {
+   "tool": "native_register_database_ladybug",
+   "args": {
+    "name": "kp-tools",
+    "client": "antigravity",
+    "confirm": true
+   },
+   "expect": "blocked:binary_unavailable"
+  },
+  {
+   "fs": "link",
+   "path": "${TMP}/bin/jitk-ladybug",
+   "note": "local step: install binary link"
+  },
+  {
+   "tool": "native_register_database_ladybug",
+   "args": {
+    "name": "kp-tools",
+    "client": "antigravity",
+    "confirm": true
+   },
+   "expect": "blocked:client_unavailable"
+  },
+  {
+   "fs": "mkdir",
+   "path": "${TMP}/.gemini/config",
+   "note": "local step: client config folder"
+  },
+  {
+   "tool": "native_register_database_ladybug",
+   "args": {
+    "name": "kp-tools",
+    "client": "antigravity",
+    "confirm": true
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "native_register_database_ladybug",
+   "args": {
+    "name": "kp-tools",
+    "client": "antigravity",
+    "confirm": true
+   },
+   "expect": "failed:duplicate_conflict"
+  },
+  {
+   "tool": "native_register_database_ladybug",
+   "args": {
+    "name": "nope",
+    "client": "antigravity",
+    "confirm": true
+   },
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "resonance_reinforce_ladybug",
+   "args": {
+    "cue": "temporal retrieval",
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+    "retrieval_id": "${14:data.source.retrieval_id}",
+    "scope": {
+     "project": "kp-tools"
+    }
+   },
+   "expect": "failed:invalid_input",
+   "note": "a genuine receipt for a different KP does not authorize reinforcing this one; nothing recorded"
+  },
+  {
+   "fs": "delete",
+   "path": "${ORIGINALS}/config.json",
+   "note": "local step: an admitted original disappears"
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "data.receipt.missing_sources == [\"config.json\"]",
+    "data.receipt.unresolved_findings ~ \"source_inaccessible\""
+   ],
+   "note": "N1: rescan reports a previously admitted source that is gone; its records are retained, not erased (spec §4; lifecycle.md:130)"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "query": "config.json",
+    "method": "structural"
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) >= 1"
+   ],
+   "note": "N1: the recorded knowledge of the missing source is still retrievable"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "note": "M6: the other database before any reset"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "query": "Ranker",
+    "method": "exact"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results.0.id != null"
+   ],
+   "note": "M6: a second tool.py position"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "target": {
+     "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+     "expected_source_version": "sha256:47251f91378d4f855049b05f85f58f49075ab72aa2c655ee40e728d61ebd63cb"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "temporal_window and Ranker are defined side by side in tool.py.",
+     "relationships": [
+      {
+       "subject": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c",
+       "target": "${52:data.results.0.id}",
+       "predicate": "defined_alongside",
+       "qualification": "both definitions are in the same module"
+      }
+     ]
+    },
+    "evidence": [
+     {
+      "id": "${52:data.results.0.id}",
+      "quote": "class Ranker:",
+      "qualification": "the second definition in the module"
+     }
+    ],
+    "request_id": "tools-reset-enrich"
+   },
+   "expect": "completed",
+   "note": "M6: an accepted discovery on a current position (touch 2)"
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": false
+   },
+   "expect": "failed:confirmation_required",
+   "note": "M6: confirm must be true (mcp-operations.md:49)"
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "failed:source_inaccessible",
+   "assert": [
+    "errors.0.message ~ \"config.json\""
+   ],
+   "note": "M6: config.json is missing; a reset would erase knowledge that cannot be rebuilt, so nothing changes"
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true,
+    "sources": [
+     "tool.py"
+    ],
+    "request_id": "tools-reset-k1"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.relinked_findings.0.id == \"ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c\"",
+    "data.receipt.retained.accepted_discoveries == 1",
+    "data.receipt.rebuilt.touch == 0",
+    "data.receipt.rebuilt.records > 0",
+    "len(data.receipt.inbound_relations.unresolved) == 0",
+    "data.receipt.retained.originals ~ \"unchanged\"",
+    "data.receipt.inbound_relations.restored >= 1"
+   ],
+   "note": "M6: reset_knowledge rebuilds tool.py from its original at touch 0, reattaches the accepted discovery to the identical ID and restores relations from other sources"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "completed",
+   "note": "M6: the accepted discovery survives reset_knowledge",
+   "assert": [
+    "data.record ~ \"temporal_window and Ranker\""
+   ]
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.edges ~ \"defined_alongside\""
+   ],
+   "note": "M6: the discovery's own relation is restored on the rebuilt position"
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true,
+    "sources": [
+     "tool.py"
+    ],
+    "request_id": "tools-reset-k1"
+   },
+   "expect": "no_op",
+   "assert": [
+    "data.replay.request_id == \"tools-reset-k1\""
+   ],
+   "note": "M6: replay returns the recorded result; nothing runs again"
+  },
+  {
+   "tool": "reset_all_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true,
+    "request_id": "tools-reset-k1"
+   },
+   "expect": "failed:operation_conflict",
+   "note": "M6: same request_id, different operation"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    }
+   },
+   "expect": "completed",
+   "note": "M6: derive touch-1 access so reset_enrichment has something to remove"
+  },
+  {
+   "tool": "reset_enrichment_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.removed_derived_state.records > 0",
+    "data.receipt.retained.accepted_discoveries >= 1"
+   ],
+   "note": "M6: derived enrichment removed; accepted discoveries kept"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "completed",
+   "note": "M6: the touch-2 discovery is untouched by reset_enrichment",
+   "assert": [
+    "data.record ~ \"temporal_window and Ranker\"",
+    "data.record.evolution.machine_sha256 == ${57:data.record.evolution.machine_sha256}",
+    "data.record.evolution.logical_sha256 == ${57:data.record.evolution.logical_sha256}"
+   ]
+  },
+  {
+   "tool": "reset_enrichment_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "no_op",
+   "note": "M6: nothing derived left"
+  },
+  {
+   "tool": "reset_all_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "failed:source_inaccessible",
+   "note": "M6: reset_all refuses while an original is missing"
+  },
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/config.json",
+   "text": "{\"restored\": true}\n",
+   "note": "local step: the missing original is restored (new content)"
+  },
+  {
+   "tool": "reset_all_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "completed",
+   "assert": [
+    "data.receipt.cleared.records > 0",
+    "data.receipt.cleared.receipts > 0",
+    "data.receipt.retained.durable_findings >= 1",
+    "data.receipt.retained.originals ~ \"unchanged\""
+   ],
+   "note": "M6: projections cleared; originals, learned use and retained discoveries kept"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "failed:invalid_identity",
+   "note": "M6: no projection after reset_all"
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "partial",
+   "assert": [
+    "data.receipt.relinked_findings ~ \"ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c\"",
+    "data.receipt.unresolved_findings ~ \"ukc:v1:951bca9bb7cfc9c5402b2459adca9b2d5c8029c5209e7ee1ac47ad1cd4d82bf9\"",
+    "len(data.receipt.sources) == 4"
+   ],
+   "note": "M6: rebuild from originals reattaches the current discovery; the guide.md discovery on a superseded version stays retained and is reported unresolved (partial)"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "completed",
+   "note": "M6: the accepted discovery is back on the identical ID",
+   "assert": [
+    "data.record ~ \"temporal_window and Ranker\"",
+    "data.record.evolution.machine_sha256 == ${57:data.record.evolution.machine_sha256}",
+    "data.record.evolution.logical_sha256 == ${57:data.record.evolution.logical_sha256}"
+   ]
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.status.records == ${51:data.status.records}",
+    "data.status.relations == ${51:data.status.relations}",
+    "data.status.sources == ${51:data.status.sources}"
+   ],
+   "note": "M6: the other database's knowledge is unchanged"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "note": "watchdog #18: kp-tools before a reset that cannot re-admit"
+  },
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/guide.md",
+   "hex": "ff0a",
+   "note": "local step: an admitted original becomes unparseable (invalid UTF-8 Markdown)"
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "confirm": true
+   },
+   "expect": "failed:invalid_input",
+   "assert": [
+    "errors.0.message ~ \"guide.md\"",
+    "errors.0.message ~ \"nothing was cleared\""
+   ],
+   "note": "watchdog #18: every selected source is parsed in memory first; one failure refuses the whole reset"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "mode": "summary"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.status.records == ${72:data.status.records}",
+    "data.status.relations == ${72:data.status.relations}",
+    "data.status.sources == ${72:data.status.sources}"
+   ],
+   "note": "watchdog #18: projection unchanged"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "id": "ukc:v1:803425b485f00c874ad7583e7c3fa61e9b3b57cae12b18ad39ef95b90827e18c"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.record ~ \"temporal_window and Ranker\"",
+    "data.record.evolution.machine_sha256 == ${57:data.record.evolution.machine_sha256}"
+   ],
+   "note": "watchdog #18: the accepted discovery is unchanged"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    }
+   },
+   "expect": "partial",
+   "assert": [
+    "data.receipt.failures ~ \"guide.md\"",
+    "data.receipt.failures ~ \"invalid utf-8\""
+   ],
+   "note": "GA5: a partial scan names the failing source and its parse error"
+  },
+  {
+   "fs": "write",
+   "path": "${ORIGINALS}/guide.md",
+   "text": "# Retrieval guide\n\nSee [the tool](tool.py) and [the library](lib.rs).\n\n## Temporal retrieval\n\nTemporal retrieval keeps recorded names, dates and places.\n",
+   "note": "local step: the original is repaired with new content"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    }
+   },
+   "expect": "completed",
+   "note": "GA1: re-admission of a changed source"
+  },
+  {
+   "tool": "maintain_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-tools"
+    },
+    "apply": false
+   },
+   "expect": "completed",
+   "assert": [
+    "data.health.checks.edge_endpoint_inactive == 0",
+    "data.health.status == \"healthy\""
+   ],
+   "note": "GA1: no relation joins an active position to one the re-admission deactivated"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-ga1",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed",
+   "note": "GA1 repro (Grape Ape): a fresh database, scanned and deterministically enriched"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ga1"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ga1"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "fs": "append",
+   "path": "${ORIGINALS}/guide.md",
+   "text": "\nMore notes.\n",
+   "note": "local step: the source changes"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ga1"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "maintain_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-ga1"
+    },
+    "apply": false
+   },
+   "expect": "completed",
+   "assert": [
+    "data.health.checks.edge_endpoint_inactive == 0",
+    "data.health.status == \"healthy\""
+   ],
+   "note": "GA1: before the fix this audit found edge_endpoint_inactive 1 (an observed links_to from a deactivated position); re-admission now retires derived/observed relations crossing into deactivated positions in the same transaction"
+  }
+ ]
+}

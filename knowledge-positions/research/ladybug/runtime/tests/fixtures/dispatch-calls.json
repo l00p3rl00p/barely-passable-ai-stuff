@@ -1,0 +1,475 @@
+{
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "elicitation": false,
+ "calls": [
+  {
+   "tool": "capabilities_ladybug",
+   "args": {},
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "dispatch proof (watchdog #25): every tool tools/list advertises in workspace mode is called once through the real stdio entrypoint with minimal schema-valid arguments; no reply is unsupported_operation or 'unknown tool', so each has a live dispatch arm. Refusals by the arm itself (invalid_identity, confirmation_required, ...) are expected.",
+   "expect": "completed"
+  },
+  {
+   "tool": "list_projects_ladybug",
+   "args": {},
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "completed"
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "sources": [
+     "dispatch-probe"
+    ]
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:source_inaccessible"
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "sources": [
+     "dispatch-probe"
+    ]
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "no_op"
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "delta": {
+     "category": "discovery",
+     "explanation": "dispatch-probe"
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+      "qualification": "dispatch-probe",
+      "quote": "dispatch-probe"
+     }
+    ],
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "target": {
+     "expected_source_version": "dispatch-probe",
+     "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:invalid_identity"
+  },
+  {
+   "tool": "maintain_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "completed"
+  },
+  {
+   "tool": "verify_ladybug",
+   "args": {
+    "ids": [
+     "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"
+    ],
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "completed"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:invalid_identity"
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:invalid_identity"
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:invalid_identity"
+  },
+  {
+   "tool": "answer_ladybug",
+   "args": {
+    "question": "dispatch-probe",
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "method": "exact",
+    "query": "dispatch-probe",
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "completed"
+  },
+  {
+   "tool": "export_okf_ladybug",
+   "args": {
+    "ids": [
+     "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"
+    ],
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:invalid_identity"
+  },
+  {
+   "tool": "resonance_activate_ladybug",
+   "args": {
+    "cue": "dispatch-probe",
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "completed"
+  },
+  {
+   "tool": "resonance_reinforce_ladybug",
+   "args": {
+    "cue": "dispatch-probe",
+    "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+    "retrieval_id": "dispatch-probe",
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:invalid_identity"
+  },
+  {
+   "tool": "native_guide_ladybug",
+   "args": {
+    "intent": "help"
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "completed"
+  },
+  {
+   "tool": "native_skill_ladybug",
+   "args": {
+    "name": "jitk"
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "completed"
+  },
+  {
+   "tool": "native_observation_ladybug",
+   "args": {
+    "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:invalid_identity"
+  },
+  {
+   "tool": "native_working_set_ladybug",
+   "args": {
+    "ids": [
+     "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"
+    ],
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "partial"
+  },
+  {
+   "tool": "native_retrieval_feedback_ladybug",
+   "args": {
+    "event_id": "dispatch-probe",
+    "outcome": "jitk_sufficient",
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:invalid_input"
+  },
+  {
+   "tool": "native_list_sources_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "completed"
+  },
+  {
+   "tool": "native_list_databases_ladybug",
+   "args": {},
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "completed"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "confirm": false,
+    "name": "dispatch-probe"
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:confirmation_required"
+  },
+  {
+   "tool": "native_register_database_ladybug",
+   "args": {
+    "client": "codex",
+    "confirm": false,
+    "name": "dispatch-probe"
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:confirmation_required"
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "assets": [
+     {
+      "content": "dispatch-probe",
+      "native_payload": {}
+     }
+    ],
+    "scope": {
+     "project": "jitk-a2a"
+    }
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:corrupt_record"
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "confirm": false
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:confirmation_required"
+  },
+  {
+   "tool": "reset_enrichment_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "confirm": false
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:confirmation_required"
+  },
+  {
+   "tool": "reset_all_ladybug",
+   "args": {
+    "scope": {
+     "project": "jitk-a2a"
+    },
+    "confirm": false
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:confirmation_required"
+  },
+  {
+   "tool": "native_delete_database_ladybug",
+   "args": {
+    "name": "dispatch-probe"
+   },
+   "assert": [
+    "errors !~ \"unsupported_operation\"",
+    "errors !~ \"unknown tool\""
+   ],
+   "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+   "expect": "failed:invalid_input"
+  }
+ ]
+}

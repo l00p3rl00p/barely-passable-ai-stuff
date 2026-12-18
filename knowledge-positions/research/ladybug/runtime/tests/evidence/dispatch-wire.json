@@ -1,0 +1,3760 @@
+{
+  "calls": [
+    {
+      "args": {},
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 33.6,
+      "note": "dispatch proof (watchdog #25): every tool tools/list advertises in workspace mode is called once through the real stdio entrypoint with minimal schema-valid arguments; no reply is unsupported_operation or 'unknown tool', so each has a live dispatch arm. Refusals by the arm itself (invalid_identity, confirmation_required, ...) are expected.",
+      "result": {
+        "data": {
+          "algorithms": {
+            "graph_algorithms": {
+              "bounds": {
+                "edge_limit": 100,
+                "hops": 3,
+                "node_limit": 100
+              },
+              "execution": "in-kit Rust over the bounded recorded JEdge view returned by native reads (no persisted second graph); networkx parity tested by graph::tests::networkx_parity",
+              "names": [
+                "bfs",
+                "dfs",
+                "shortest_path",
+                "reachable",
+                "topological_sort",
+                "union_find",
+                "cycle",
+                "connected_components",
+                "bipartite",
+                "flood_fill",
+                "minimum_spanning_forest",
+                "ancestors",
+                "descendants",
+                "neighborhood"
+              ],
+              "tool": "neighbors_ladybug filters.algorithm (+ filters.target for shortest_path/reachable)"
+            },
+            "native_graph_algorithms": {
+              "algo_extension_loaded": false,
+              "note": "the engine's official algo extension is listed under native_inventory.extensions.official; it is not loaded (see restrictions)"
+            },
+            "search_methods": [
+              "exact",
+              "structural",
+              "vector",
+              "ngram_vector",
+              "semantic_vector",
+              "fuzzy",
+              "token_overlap",
+              "resonance",
+              "graph",
+              "hybrid",
+              "lexical",
+              "ranked"
+            ],
+            "vector_metrics": {
+              "native_functions": [
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product"
+              ]
+            }
+          },
+          "answer_kinds": {
+            "count_methods": [
+              "exact",
+              "lexical",
+              "structural"
+            ],
+            "list_methods": "any advertised search method",
+            "neighbors": "same filters as neighbors_ladybug; a bounded page is partial and names its cursor",
+            "supported": [
+              "count",
+              "list",
+              "get",
+              "resolve",
+              "neighbors"
+            ]
+          },
+          "database": "jitk-a2a.lbdb",
+          "extensions": [
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "intent": {
+                    "enum": [
+                      "help",
+                      "find",
+                      "connect",
+                      "reset",
+                      "replace"
+                    ]
+                  },
+                  "target": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "intent"
+                ],
+                "type": "object"
+              },
+              "name": "native_guide",
+              "purpose": "Explain live intent choices and consequences; ask the human to select; never perform a mutation",
+              "tool": "native_guide_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "jitk",
+                      "jitk-ladybug",
+                      "ladybug-skill"
+                    ]
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "name": "native_skill",
+              "purpose": "Return release-owned JITK skill files in prerequisite order, or the official ladybug-skill reference for authorized engine development; use only when relevant",
+              "tool": "native_skill_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^ukc:v1:[a-f0-9]{64}$",
+                    "type": "string"
+                  },
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "id",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_observation",
+              "purpose": "Returns a canonical KP’s stored parser observation, including extraction/reconstruction evidence. Combine with resolve to compare recorded position with original source bytes.",
+              "tool": "native_observation_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "compare_ids": {
+                    "items": {
+                      "pattern": "^ukc:v1:[a-f0-9]{64}$",
+                      "type": "string"
+                    },
+                    "maxItems": 2000,
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "edge_limit": {
+                    "maximum": 100,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "filters": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "max_touch": {
+                        "maximum": 3,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "min_touch": {
+                        "maximum": 3,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "source_prefix": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [],
+                    "type": "object"
+                  },
+                  "group_by": {
+                    "enum": [
+                      "source",
+                      "source_version",
+                      "kind",
+                      "touch"
+                    ]
+                  },
+                  "ids": {
+                    "items": {
+                      "pattern": "^ukc:v1:[a-f0-9]{64}$",
+                      "type": "string"
+                    },
+                    "maxItems": 2000,
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "include_graph": {
+                    "type": "boolean"
+                  },
+                  "limit": {
+                    "default": 50,
+                    "maximum": 200,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "relation_types": {
+                    "items": {
+                      "minLength": 1,
+                      "pattern": "\\S",
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "ids",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_working_set",
+              "purpose": "Returns deterministic filters, groups, set intersections/differences and bounded induced existing edges for already obtained canonical KP IDs, including results from different methods in the same explicit scope. Supply ids, optional compare_ids, filters, group_by, include_graph and bounds; up to 2,000 selected IDs across sets. Supports iterative analysis and caller-side algorithms without inference, fresh original verification, touch or persistent working-set storage. Filter selected evidence without losing useful leads for later inquiry; grouping and connectivity are not truth or relevance.",
+              "tool": "native_working_set_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "event_id": {
+                    "pattern": "^[a-f0-9]{32}$",
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "jitk_sufficient",
+                      "independent_verification",
+                      "external_fallback"
+                    ]
+                  },
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "event_id",
+                  "outcome",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_retrieval_feedback",
+              "purpose": "Records actual caller use of one retrieval receipt: sufficient from JITK, independently verified, or external fallback. Report once after use. No knowledge write; never fabricate feedback.",
+              "tool": "native_retrieval_feedback_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "scope": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partition": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "project": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "name": "native_list_sources",
+              "purpose": "List registered native source tags, locators, modes and admission versions without reading sources",
+              "tool": "native_list_sources_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": true,
+                "open_world": false,
+                "read_only": true
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "native_list_databases",
+              "purpose": "List exact managed knowledge databases, authorities and availability; use scope.project to select one",
+              "tool": "native_list_databases_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": false,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "root": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "confirm"
+                ],
+                "type": "object"
+              },
+              "name": "native_create_database",
+              "purpose": "Create one independent named managed knowledge database; optional root binds an existing local directory; does not change default or active binding",
+              "tool": "native_create_database_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": false,
+                "idempotent": false,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "client": {
+                    "enum": [
+                      "codex",
+                      "claude",
+                      "antigravity"
+                    ]
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "client",
+                  "confirm"
+                ],
+                "type": "object"
+              },
+              "name": "native_register_database",
+              "purpose": "Register existing local database using its exact filename stem as the MCP name; restart client",
+              "tool": "native_register_database_ladybug"
+            },
+            {
+              "availability": "supported",
+              "effects": {
+                "destructive": true,
+                "idempotent": false,
+                "open_world": false,
+                "read_only": false
+              },
+              "input_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "name": "native_delete_database",
+              "purpose": "Delete one managed database's store files (<name>.lbdb and its wal/lock/token files). Requires explicit human approval through the client's own approval prompt (MCP elicitation): the server asks the human directly, warning that no backup is made and the deletion cannot be undone, offering to export the sources first (export_okf_ladybug), explaining that per JITK the database is replaceable and can be rebuilt from its sources, and that original source files are kept. Only the human's answer \"delete\" with the database name typed exactly deletes; \"export first\", decline, cancel, a mismatch or no answer delete nothing (outcome blocked). Nothing returned to the caller can complete a delete. Needs a client that declares elicitation on a direct stdio connection; otherwise approval_unavailable. The owner's own/default database and a database in use are refused; unknown names list the available databases. A request_id makes a completed delete replay as no_op.",
+              "tool": "native_delete_database_ladybug"
+            }
+          ],
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
+          },
+          "method_guidance": {
+            "exact": "Identity, exact source key or recorded name; admitted values only.",
+            "hybrid": "Reciprocal-rank fusion of selected methods (default structural, ngram_vector, semantic_vector, resonance). Ranked original reads only when explicitly selected.",
+            "lexical": "Literal recorded values (names, lexical text, ingest-mode native text); reference-only text not indexed.",
+            "ngram_vector": "Signed n-gram proximity over current-binding recorded profiles; a lead, not evidence.",
+            "ranked": "Reads and verifies originals at query time; pages with options.cursor.",
+            "structural": "Recorded source/unit location structure; admitted values only.",
+            "vector": "Legacy lexical-hash proximity over recorded profiles; a lead, not evidence."
+          },
+          "methods": [
+            "exact",
+            "structural",
+            "vector",
+            "ngram_vector",
+            "semantic_vector",
+            "fuzzy",
+            "token_overlap",
+            "resonance",
+            "graph",
+            "hybrid",
+            "lexical",
+            "ranked"
+          ],
+          "native_inventory": {
+            "discovery": "native calls DB_VERSION, SHOW_FUNCTIONS, SHOW_LOADED_EXTENSIONS, SHOW_OFFICIAL_EXTENSIONS, SHOW_INDEXES, CURRENT_SETTING on this database",
+            "engine": {
+              "buffer_pool_mb": "256",
+              "crate": "lbug",
+              "crate_version": "0.23.1",
+              "db_version": "0.23.1",
+              "settings": {
+                "checkpoint_threshold": "16777216",
+                "enable_semi_mask": "True",
+                "spill_to_disk": "True",
+                "threads": "8",
+                "timeout": "60000",
+                "var_length_extend_max_depth": "30"
+              }
+            },
+            "extensions": {
+              "loaded": [],
+              "official": [
+                [
+                  "ADBC",
+                  "Adds support for reading from ADBC data sources"
+                ],
+                [
+                  "ALGO",
+                  "Adds support for graph algorithms"
+                ],
+                [
+                  "AZURE",
+                  "Adds support for reading from azure blob storage"
+                ],
+                [
+                  "DELTA",
+                  "Adds support for reading from delta tables"
+                ],
+                [
+                  "DUCKDB",
+                  "Adds support for reading from duckdb tables"
+                ],
+                [
+                  "FTS",
+                  "Adds support for full-text search indexes"
+                ],
+                [
+                  "HTTPFS",
+                  "Adds support for reading and writing files over a HTTP(S)/S3 filesystem"
+                ],
+                [
+                  "ICEBERG",
+                  "Adds support for reading from iceberg tables"
+                ],
+                [
+                  "JSON",
+                  "Adds support for JSON operations"
+                ],
+                [
+                  "LANCE",
+                  "Adds support for reading from lance tables"
+                ],
+                [
+                  "LLM",
+                  "Adds support for LLM operations"
+                ],
+                [
+                  "NEO4J",
+                  "Adds support for migrating nodes and rels from neo4j to lbug"
+                ],
+                [
+                  "POSTGRES",
+                  "Adds support for reading from POSTGRES tables"
+                ],
+                [
+                  "SQLITE",
+                  "Adds support for reading from SQLITE tables"
+                ],
+                [
+                  "UNITY_CATALOG",
+                  "Adds support for scanning delta tables registered in unity catalog"
+                ],
+                [
+                  "VECTOR",
+                  "Adds support for vector indexes"
+                ]
+              ]
+            },
+            "functions": {
+              "by_type": {
+                "AGGREGATE FUNCTION": 349,
+                "COPY FUNCTION": 2,
+                "REWRITE FUNCTION": 51,
+                "SCALAR FUNCTION": 896,
+                "STANDALONE TABLE FUNCTION": 6,
+                "TABLE FUNCTION": 29
+              },
+              "error": null,
+              "offered": 282
+            },
+            "indexes": [
+              [
+                "JItem",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JConfig",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JNativeChunk",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JNative",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JRetainedFinding",
+                "_PK",
+                "HASH",
+                [
+                  "operationId"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JReceipt",
+                "_PK",
+                "HASH",
+                [
+                  "sourceKey"
+                ],
+                true,
+                ""
+              ],
+              [
+                "JUse",
+                "_PK",
+                "HASH",
+                [
+                  "id"
+                ],
+                true,
+                ""
+              ]
+            ],
+            "kit_use": {
+              "basis": "identifiers called inside the Cypher literals compiled into this binary, intersected with SHOW_FUNCTIONS",
+              "called_but_not_offered": [],
+              "cypher_statements": 241,
+              "named_for_dynamic_cypher": [
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product"
+              ],
+              "native_functions_used": [
+                "any",
+                "array_cosine_similarity",
+                "array_distance",
+                "array_dot_product",
+                "array_inner_product",
+                "cast",
+                "coalesce",
+                "collect",
+                "concat",
+                "count",
+                "list_contains",
+                "list_filter",
+                "list_transform",
+                "lower",
+                "regexp_matches",
+                "sha256",
+                "show_tables",
+                "size",
+                "struct_extract",
+                "substring",
+                "sum",
+                "table_info"
+              ],
+              "used_count": 22
+            },
+            "restrictions": [
+              {
+                "alternative_considered": "a read-only Cypher tool: rejected, it would bypass project scope and identity checks",
+                "mechanism": "tool dispatch with JSON-schema validation",
+                "purpose": "authorization, scope isolation and the UKC record contract (mcp-operations.md:13-17)",
+                "restriction": "no raw Cypher from clients; only typed operations"
+              },
+              {
+                "knob": null,
+                "mechanism": "exclusive flock on <db>.lock",
+                "purpose": "integrity: one writer (lbug is single-writer per file)",
+                "restriction": "one native owner per database file"
+              },
+              {
+                "knob": "JITK_LADYBUG_QUERY_TIMEOUT_MS (default 60000)",
+                "mechanism": "Connection::set_query_timeout",
+                "purpose": "bounded latency for shared owners",
+                "restriction": "native query timeout"
+              },
+              {
+                "knob": "JITK_LADYBUG_BUFFER_MB (engine default when unset)",
+                "mechanism": "SystemConfig::buffer_pool_size",
+                "purpose": "bounded memory",
+                "restriction": "buffer pool size"
+              },
+              {
+                "continuation": "options.cursor / pagination",
+                "mechanism": "input schema",
+                "purpose": "response bound (SDF 1.6.0 retrieval contract)",
+                "restriction": "search page at most 200, default 50"
+              },
+              {
+                "continuation": "filters.cursor",
+                "mechanism": "input schema",
+                "purpose": "bounded traversal (MCP-07 default of three hops)",
+                "restriction": "traversal at most 3 hops, 100 nodes, 100 edges per page"
+              },
+              {
+                "knob": "JITK_LADYBUG_MAX_POSITIONED_BYTES (default 256 MiB)",
+                "mechanism": "admit::parse bound",
+                "purpose": "bounded admission memory for pathological nesting",
+                "restriction": "per-source positioned bytes"
+              },
+              {
+                "alternative_considered": "loading the official algo extension: would need a network install; graph algorithms run in-kit on bounded recorded edges instead",
+                "mechanism": "no INSTALL/LOAD issued",
+                "purpose": "no network at admission or query time (UKC-05)",
+                "restriction": "native extensions are not installed or loaded by the runtime"
+              }
+            ]
+          },
+          "operations": {
+            "admit": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "answer": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "answer_ladybug"
+            },
+            "capabilities": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "capabilities_ladybug"
+            },
+            "enrich": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "enrich_ladybug"
+            },
+            "enrich_deterministic": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "enrich_deterministic_ladybug"
+            },
+            "export_okf": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "export_okf_ladybug"
+            },
+            "get": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "get_ladybug"
+            },
+            "import_okf": {
+              "availability": "supported",
+              "class": "C/A",
+              "tool": "import_okf_ladybug"
+            },
+            "list_projects": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "list_projects_ladybug"
+            },
+            "maintain": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "maintain_ladybug"
+            },
+            "neighbors": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "neighbors_ladybug"
+            },
+            "put_vector": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "rebuild": {
+              "availability": "unsupported",
+              "class": "R/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "rescan": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "rescan_ladybug"
+            },
+            "reset_all": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "reset_all_ladybug"
+            },
+            "reset_enrichment": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "reset_enrichment_ladybug"
+            },
+            "reset_knowledge": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "reset_knowledge_ladybug"
+            },
+            "reset_schema": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "resolve": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "resolve_ladybug"
+            },
+            "resonance_activate": {
+              "availability": "supported",
+              "class": "C",
+              "tool": "resonance_activate_ladybug"
+            },
+            "resonance_reinforce": {
+              "availability": "supported",
+              "class": "C",
+              "tool": "resonance_reinforce_ladybug"
+            },
+            "resonance_reset": {
+              "availability": "unsupported",
+              "class": "C",
+              "reason": "not implemented in the Rust runtime and not exposed as a tool"
+            },
+            "scan": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "scan_ladybug"
+            },
+            "search": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "search_ladybug"
+            },
+            "status": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "status_ladybug"
+            },
+            "upsert_relation": {
+              "availability": "unsupported",
+              "class": "C/A",
+              "reason": "privileged adapter/administrative call; not exposed to consumers by this runtime (mcp-operations.md:17)"
+            },
+            "verify": {
+              "availability": "supported",
+              "class": "R",
+              "tool": "verify_ladybug"
+            }
+          },
+          "profiles": [
+            {
+              "available": true,
+              "dimensions": 512,
+              "method": "vector",
+              "space": "ladybug-lexical-sha256-512-v1"
+            },
+            {
+              "available": true,
+              "dimensions": 512,
+              "method": "ngram_vector",
+              "space": "ladybug-lexical-ngram-blake2b-512-v1"
+            }
+          ],
+          "ranked_continuation": {
+            "cursor": "pagination.next_cursor, passed back as options.cursor with the same query, scope and options",
+            "default_rows": 50,
+            "page_rows": 200,
+            "ttl_seconds": 900
+          },
+          "retrieval_boundary": "get, neighbors, answer and every search method except ranked read admitted knowledge only; ranked search and resolve read and verify originals",
+          "vector_metrics": [
+            "cosine",
+            "distance",
+            "dot_product",
+            "inner_product"
+          ]
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "capabilities",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "capabilities_ladybug",
+      "wire_bytes": 18897
+    },
+    {
+      "args": {},
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 3.1,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "projects": [
+            {
+              "project": "jitk-a2a"
+            }
+          ]
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "list_projects",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "list_projects_ladybug",
+      "wire_bytes": 278
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 174.6,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "deterministic_enrichment": {
+            "reason": "automatic touch 1 runs on the hosted owner (shared-service) only",
+            "state": "not_hosted"
+          },
+          "identity": {
+            "conformance": {
+              "evidence": "see runtime/README.md; Phase 1 not established",
+              "status": "in_progress"
+            },
+            "destination": "ladybug",
+            "framework_id": "jitk-kp-sdf",
+            "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+            "implementation_language": "Rust",
+            "implementation_version": "0.7.0-alpha.1",
+            "record_contract": "ukc/1",
+            "runtime_dependencies": {
+              "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+              "python": false
+            },
+            "sdf_version": "1.7.1",
+            "spec_revision": "4c2ea1a533b6d30b2c583c20bceb13e08a73de39"
+          },
+          "status": {
+            "coverage": {
+              "active_positions": 23222,
+              "admitted_sources": 14,
+              "original_freshness": {
+                "meaning": "audit reads no originals; verify(ids) checks originals for an explicit bounded set",
+                "status": "not_checked"
+              },
+              "profiles": {
+                "bound_current_input": 5539,
+                "bound_previous_input_awaiting_backfill": 17683,
+                "meaning": "coverage, not defects: re-deriving profiles is enrich_deterministic, never maintenance",
+                "unassessed_pending_enrichment": 0
+              },
+              "relations": 24012,
+              "touch": {
+                "0": 22139,
+                "1": 1083
+              }
+            },
+            "findings": [],
+            "health": {
+              "by_classification": {
+                "conflict": 0,
+                "missing": 0,
+                "unsupported": 0
+              },
+              "checked_at_unix": 1796946035,
+              "checks": {
+                "edge_endpoint_inactive": 0,
+                "edge_version_stale": 0,
+                "identity_malformed": 0,
+                "identity_mismatch": 0,
+                "identity_rust_recomputed": 0,
+                "legacy_vector_not_unit": 0,
+                "native_missing": 0,
+                "native_version_conflict": 0,
+                "profile_unbound": 0,
+                "profile_vector_not_unit": 0,
+                "profile_without_binding": 0,
+                "receipt_missing": 0,
+                "receipt_version_conflict": 0,
+                "records_decoded": 1083,
+                "semantic_space_missing": 0,
+                "touch_record_missing": 0
+              },
+              "elapsed_ms": 171,
+              "mode": "live audit; no writes; no touches consumed",
+              "scope": {
+                "project": "jitk-a2a"
+              },
+              "status": "healthy"
+            },
+            "mode": "audit",
+            "service": "available"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "status",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "status_ladybug",
+      "wire_bytes": 2106
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "jitk-a2a"
+        },
+        "sources": [
+          "dispatch-probe"
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "source_inaccessible",
+              "message": "Selected source is absent"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "source_inaccessible",
+              "message": "Selected source is absent"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:source_inaccessible",
+      "ms": 0.8,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "source_inaccessible",
+            "message": "Selected source is absent"
+          }
+        ],
+        "operation": "scan",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "scan_ladybug",
+      "wire_bytes": 316
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "jitk-a2a"
+        },
+        "sources": [
+          "dispatch-probe"
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "invalid_input",
+              "message": "dispatch-probe has no admitted sources; use scan_ladybug to admit new sources"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "invalid_input",
+              "message": "dispatch-probe has no admitted sources; use scan_ladybug to admit new sources"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:invalid_input",
+      "ms": 0.7,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_input",
+            "message": "dispatch-probe has no admitted sources; use scan_ladybug to admit new sources"
+          }
+        ],
+        "operation": "rescan",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "rescan_ladybug",
+      "wire_bytes": 364
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "no_op",
+      "ms": 945.0,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "access_coverage": 165,
+            "affected": 0,
+            "deferred_positions": 0,
+            "evidence": "recorded native observation; reference-only originals read through the registered locator and verified against the recorded version and observation digest",
+            "failed_positions": 0,
+            "failures": [],
+            "limitations": [],
+            "llm_calls": 0,
+            "no_op": 165,
+            "originals_read": 8,
+            "results": [
+              {
+                "id": "ukc:v1:c43d8be483f1bdd70a2fdc553bbdcb81770ce4706f1447d33f7665028c65baee",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:0e9ba37c260b86ec5411ec5151aae5c2c851c15a3a0f741c76dc932551232711",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:116070b7732c87d86e421454ec2f8040e847add4206b190e6de6d015b0e985fe",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:13edd9e496f79b214a91352f45f2bd797250bcf1d0c0a2c51e8b21724908b04a",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:447b12d0e9493ea665db4a422df7327dab37bd5aeeeaba93bb01c87d7caba6ec",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:570652c77f87f7b5bb985b7c860c362cdacef827439a46e71178e71435b673c0",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:69b4667834e12423f522db521e26d8ec85f9ad0264a28124408665716af6d771",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:6ceca7e60e640d33d529c79918d3c542ff193fe9468513f0d8a47cf992850c66",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:6e920aad770b143ded6b9a03124d66a4495257259e6dcef8529f3af218871ab5",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:72c00e08da5e27b14af2dc337df4b5b491981c85eedb713cfbea847c5f4eabb1",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:7cd051d20f13e4de027944f008fe312efec190e8c90119822d3d932ec804477f",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:8465dd57759742033cc44483e8aef624dee15f142c68d186d50f5d938362b808",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:889dda5f01ccf2a2d815cedcd5c6b626af0716b5d093514085e792a86f9ee321",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:99db6bcd29e8cb39f1bdbb90f278aa8be4f8634ef4e432718b7183f3e12320fa",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:ad0c06b1fc422d71994886ab0aa9704edc928f00c45b753f7c8052c74a6670bb",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:b17c1f6fc3af5b957e8d251b8732a2928213acf920bce2003b1042ce2529f77d",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:b4acb36f8da2b2a37125464fcb8fb2aad5326448a5fd11c86d2d422ceaa5430a",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:b52c51f7d2aedc9b6aa36d43341f7075a8131bdd7b15152a3e19c465f08f69fa",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:d8582e7ad43c39eef4a4592d022ba760add241df00bc35b2a33170f7d1c9b626",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:d8eab1b170a87f0f5d5dad4bebdbf4824871ae878e91af64ee16cae0040f797c",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:de174d46f55de74310031ece83e6140e28eceefd33a8d28f734479db0dd85aa1",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:f74667ff273ad6c282fbdf3f7cffcfb338785260672fa099d0876d21046f6f72",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:0f27b7d33baafcad5af4e9ffed776e00057f2cdfe74a3bfa4866b11dcab20e98",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:0023e3df7e94a531099e158b7e38492eed99a560aeb70184707a59bb7f80eb97",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:0d68fbebb5e9a766e3d40f2d975c38ac3e41cc47c53120fde6b500ef3821609d",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:13d0eb2bc02280697c9658d1b3a0df47d0ffa3cfc8d568a9402101e3e94b108d",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:19ddb3340b624d853fc7753f8cd74b35e5ddc3521485a4cdfe82ad83231d0638",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:3e3c2e083de2d614441a460a94420ecdb7b8e87b6cd7b5c10990777d8fb2c078",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:43bcfc67bc7e589d97b6d88e9325cb31ba38a96f87893275d2371d7b094222be",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:4854c7d900b0b954c06ef69c6ce6d73e9ca1844c5a19621badc244c05af3a26d",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:5bf438ea2790fdc68e9b2f2629f116d95e29266ffbe57b859c8eaea31108dcd9",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:5fc9f752609678ddca192527edcf3bfd00499c8c387aba026955496905c18a77",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:67550d81ec98e452825bd66779d2d6674020d086bdc4301deb9759a937f5d79c",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:79df9b28c0aee93549d78075ab48fdd1e12ea429e86d935c540913fe20a75970",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:7a0b77c21210fe83c4e045d918806d2f1bd9428f1db4cbbea7dd151870f4dda4",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:7cb2ce373724e25238f3276bad0a0705d33b9a5411a269a0c43ca09b3e3c42cc",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:8612705085e1e14700636b35b2e290e717773a4ea9266c8a002e1bc2588b790b",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:8b4b32134567a5bbe2622d84530722f43540fc15b577e49c09940a0d80365cb1",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:911dbe4d2b3ee86810888362190b1a20a7654509b3fdd92a03ef3ad8d0e1cea1",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:929bbb8c8f4defcfb321ada820105edd2d6825e8963343566b78928e67a9330a",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:99ec27005cbfe43fc6619be575a13308487b481635686e2b3717085d02e83bcd",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:a188b369eb8f6dea816ff5604a93064e1cb8a89ad89c4483a4defc309781a062",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:a44cd8735c51c97b7bdcaa884da3fa04378d5a52aaeb333e8bbe152c87155e60",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:a83bd94a6e8e466751c781df69aee9986d8103a4a4fafc7bcd09f581bcfc7272",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:b97960c79ab01a3934d8aa5781b17227155e7a7ba014e3264ed7a748b4c0e647",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:c7f8d20e7098811fbc142e6b458cb50ca309ed7adb6e2fde4369ad20ec238eac",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:ccdb093df9fc538e065c569b89121ba3dee72d0df3ea2ab18cf1a55f762cdfb4",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:ce63a8cad52c00d87eaaa27ff9a3d77a6b1110e48f684e33fcc4921679f67b81",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:d0014154d52674e1b63ca0b793105b5fd78ef9e06e4d497c717ecc42464336d3",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:dc56c8d81817ed0a19a5ed9db3fcd2f05dec14422fce0e6eda52af8cb61ff0bd",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:e15c494be819e8c1776926c38affce26b3bedde8a5cf803ebaebb8f8f770790c",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:e5cd80c3426c1387cfe09e2ae8c98dc72a28e1ded01edb344231aec9113c441c",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:eeb8f23506d634b2e08962c47c6f4422beb7601802244c5641a7ed641b18d394",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:fb7e71e57f21d65b35b0733dca604d329e80bb789d9cb6dd4a0d6876bb43b465",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:ff9279eb74efa9fa375de08e197a5c2faf7bc33153d43184f97a18b3c57ca18c",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:3fb12cbaa399823a51dee5991c303a359eccb40b89dceda659f678e3195a81bb",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:4cf0bdd533a4e8e0d9c8094fa97c6894055c25a93574047df10fdc1c844d3342",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:4f0736ae652005b3ab08f12c175b28b6125acc25b5edadc7597251919f2f3f06",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:5e2dce02c33f5bacb9bdde9386a02b8759fa5a8080c37782c24c04107ce74dfc",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:66ff9fa133e309eab7159257a376cd22971b2eb54b3a1244cbe78b7edc6e2b32",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:813a9c54ccff7dc2358bde37aae63d50035c359fbfeb495975310477399a819b",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:c07e0678170fd6c59aaca1ce804936ffc1dadf82baa03e9540913015cfe952e8",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:004029282f5c229359c71a0713610725df9c8fa15532a00ac76e6beee3c43c68",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:009e09ba141fa070c7f4c0d03e87dc0df39f6aa06408662175def404518498ab",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:00f8976b8e56f84a836fc541f4fca905389e5fa801670893e6cb72829812208b",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:04b19a77f77172ce4e89a3e1624a113fea7db343229d3f7fb714d895545cb888",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:05d16af77adbddb6d5fb55bad5bdfc20c6d90aa040556bbc4c5acef7920c7b50",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:0c04533ac87af65f7f9b0292d86ea1ae09d9de7f9e80b6afa06d35c66aba732f",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:0fbbdfa23c453e5b6dc54f4c6b73cf0b0bbb88b0d9da008b7c51697b13f39983",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:167ef51369d5e5221c14c788c9ea019bfa50b92dab39232469b084a061ea9eaa",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:1e178fe65f28305465cb721da3d37e9dd6d40b6125337778e6024e694b3f9d0f",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:22700bfbd40b4510b61f15d6b18e75949dcb755348a7034eff09979aee05de81",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:2d438fb9353cd8c5af70dd876acc2865736414350e6005ab5d158a8833380f69",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:2e557c43e31b9ba36e90d4e46c42ebfd500773bf2305dd76b17239757815fbc3",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:3296ca96425f272e54c4d23f38eeead87eebf556a9ecd3300d11e6a964951c6f",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:3a5d74cb2af977b690c8581beba91cc647154dd2ae75c2e69edfa0d72cfd870c",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:3da7aa77fdf26f973d9729f98343853e3f0e6056bdef73d3f9efce739de59b8c",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:44cffec1c85f168fc84ec87d1d6ed1f35e0d4020fdf6eba07945b75b57c1162a",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:45df0d8fa2560195d5a8909228e9073420ec26e029da5b9d7f3b896ed2ca4709",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:4c6a92eb150ab00cfa94725550f8e0c6e980add197ca5b3c314ccf1a0108f71e",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:4c6e2a683c5f72d37b5e97d3cfc6861096abf5d87042943a60ba23fc4c5289d3",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:4ed3bc26599b3a0df5d5476eb23a3cd257b83236ed1b360d0740e3d489e1856a",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:51cd644471eaa471905741df53a205548b4b90c4f2bb960e72f700ecbaf29598",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:57a85d75874c503c64815b9df1c3adf276736c2fa2c75091a05eca6d84f4f186",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:586b0bb3f840f08e18f747a1c801b53da0e987406ccf1802fcf1e4883107ea6e",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:58f9bb5ea661254086b603afb06cacf6ecb663052daed7cad2ceafc61cf9ca5d",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:5983d3161040aa3bc2e987e94a688be1d2ced11a6cc43e331ca70cfcae0170bc",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:63e35690bb1547da89e9b57eb55d59ccd9a425ac7adb4eecdc3f5df6c111b5a3",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:6b4e09c7a8fc54acbc595ce0648850d71e23b2454532f41d0cae72f426ccb0eb",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:709398efc9a838100b12464814005a59b00b5ea1791cb4d50aeca592db2f4507",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:75417366ab6f984a0738d208445e4f5855b93a44bc32ba2e05dc4b96396036ba",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:754c593dd933c4cf2cba18b0d9b721665ba7d9619116f05ef0e12d0a773ff92b",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:783d08cba1f98362d061ca55b5fb7c0b306c96ae3c83da394d0f07b7d4ed633e",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:79e3b7b7ecf078a0b74bdc1a4e48b598455e54f73677ead091fc461bcf9b0f50",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:7b90cc1d82d7ba89153574cf6bd7e7db49310cbe9fa08b9e9bef5178fcf78df0",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:80ac8dfd399e0ce36ada443c7af2f7b3ae4acc39ee8305ef8290915fee31f9d2",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:826ddb398b3eded897456d09d249f80e6d286dff18402bdc3893c97e15b32070",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:8a0873fe756f0675682531fa3e1a8d5b3ebdfb28f038da0f5f05fd4c5ef6d919",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:8a87c42fb1cf9cf0e5b41e9d50ac01a83ccb03a9784ad66bf2d6b0dee911c885",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:8dfb3b6539560576afbcd6befdd45cb3ebbb4e5db225f1587d15df0c1f0741df",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:8f2b95dcd0e12e88f002b6204ecdd743685b4524b5822d76f8c7cd78099a19dc",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:8f3f6f62fa88c8a3c1b3254c22ac0e4387fdd5b0611178893c47b7ed5300a8a9",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:993fdf9b1713f8b2a6b73b950c55a5e5941588abd03e1b1951a4590c2ff32f72",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:9a3b27b285e21c4d3a6573ac2fa18a1769392902e5d52cefe14e1a211111eb5a",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:9d5ea31f69c4a8d9f3bce62798bb5e71ea5878a569a328996b3baae70c477a1e",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:a02c8d2f29f16d347d5b9ffdcf27439db02d92e03a5b52887df6f9953dc06cc5",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:a15bbc955b7927d19e21b0c003a723101e11de0b3105ac4d13945cbc18c1b2cb",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:a46cd68e081f9c5257c7f38c6bf2680f814d3286abd7d171184bf842f54e060c",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:a88ed18ec0fa8976c6565d03444b5af24cf47947afd6508943a1b225affd09dd",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:ad48ab90f1f13e8d96c6bceee6b2e11f8c5c5257fbba76aab3654a05cb0f1fd8",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:b51075d2d395e5c012de16d9413d209014bc9f8c226de6ee28ce13dbfd104d98",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:c8b470f8db2368d98141454e4f559374501eadf244cfa1b5da1058b5179498d7",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:c8cd9036d292f8cef1108771cf8acc28928c0330ff86807fa04f67511f06152f",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:caded453fa447b4511814a79afaca4ccae93e9d0c822eb6f23dd0625543b4842",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:d751565fe64274fb95ddb3a2d648148f6f167a5c192bdd0024b3522768d94a11",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:dc7a3d517298d7db098aea7ffdd209653cc71624f2c9e23849ba3e301f8bec88",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:e3645635124f7158f6700d067faec730461d91569b7a9ef5a4b1cc64867287be",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:e54c08e642aaa821d11bbe5f02e15a35d140b23e5265a6135c0930646ea98cd8",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:e702158063cd3137c8f9b8337047ae3f76d69d85328d6f79fa61af2220cc582b",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:e82ea729529bbefe9db10f9f352cd50dcd76f772db58c0805b374d07467c4da0",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:e9ee16bb2ba94e256a3638012cf03111866b96ea87cb416c047beb1f4231b319",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:f8d122593f43d98010bdf3d000b2a45548c0e175f1d5e66403d2fe0a5598e058",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:fd7408996e7b687bef3167dfcac12f98a1fd8a0fd46095fadc7e6f51471b9c22",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:09033b8bfa13911d1a1f75dec4f2bb360a2d4960ec0f84ce8ebc41af88e4146c",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:0c77f536653e4d85612db777c64d78ebbbf68db4edbd5cd0e67aeaa0a0996bfc",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:0f15f7fc2fd70a832e79c3ab95cade09c80df368a73e93b800fdcfe1953819bf",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:163cc42e59f0834740b485fe8fdc4bcc489d501f4f06ca908675025736440a99",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:292fa37ae471cfd913ca14471a055df712897866d534d0b9b5ffb29539f4e495",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:2f0b51f7b3a451771d624f85e908267a9ea4021982fc80af657fd72a616f72e1",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:33d88ace76d3857ba3769a82166df096d1022c80a0b4e05735a8146dd8e884cf",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:353da589eb25efec8b13e5ce451d2f2750e6c26cdecb4e59f8b85c64175e82de",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:3548ed36949230c758a9fd9961aebec2035f8570a6b6de2e186119fbc5ca5a56",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:3c472c53089cc0abdf07e7f3b299e55a4a66eedc8d550595614cae73994eadae",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:3cc413468246098bbd0986152f4cd3efeeb261c85ea243a3327505eb3b4d410a",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:42eb97468ae9d2f015c0497530050723f8bf750507c1dd691a6bc4365d079995",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:4388f22003bb78bceaa32be491997f8d8a77473f12a074020100d3af3e493c55",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:495516263d8f160ff07e755ffba3dccfd1d5dea0de5986d4fec670ae3bd310f0",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:4956e868b4621f4cb06adad1b6c50f215bfb946497267f57abfa54cc1ceb2f95",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:4be0f542065a6f666284a9335a0181a50fb9798489d4f1be096965a33971fce4",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:4d1d6dfa2e917b8670264d1d260c9debcb93bb888ad823263aad1457730f8331",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:4d69a009bd12021837204a9ffff10a73192054aeef54433d5eae92078811c4b2",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:57c240ede4e38c1fd844158d5448b215d1cc8906cdec86a8075fa94640cf8cf4",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:5c7580e45e4143c3b55c04765afa1a9f51611fc295fdb14ca13dadd7e7a3af33",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:6d08a1906c4bc75b1fabfafbe22217c976e7034ec9ddceb9f39c054198a80c6e",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:7061f67750c91d08227f4286ddd56293e58a87372a300cb243868bd12c779709",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:9d3ffc20b1e39c78d4ab6e3e800ae3645569ff569a11004d191c084a8fd27778",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:a71f09c57e920264c4bb989e199e98cbd75c42f8ddd1befad4b535ed6d51c871",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:b1b3d96b72c6b8d7a5753e9642f98602593718ea4cfc743a59ab8f5ae5ccc9a6",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:b2f69f1e7e977f28aa0669a5df9aae4078de8f1368ead242175eed8850b74f34",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:b6547ebe421debb028eca7fbb243e4513cf7e6579c67be94699c96d23262ce39",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:bebdc6f058a36fd8bb3f7b5b446c25af726cbeb9bc370bf85aa9c74b387bb1c3",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:c7d59793312106e7317300ee32def246ea3684ce3f2633d7fb008b432c18cd7f",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:c86d479574b3e7ce67631f70598ede077c67fa2601e53cf3b0ba0ea0077416b2",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:ca57e2e968b1ee62ce3c16077485293613f989bc031cc3beb4d73c4b3b75d17d",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:ca6e088a16411a8a232ce174441488ba765535a54c6668a67569bcd46e8b9f5d",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:d195c5064b0e66cbdf0437daaf1b86b6cc6ecafae4a2439f62028f5dad4b7340",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:d4cd5772ae43eb78ffd0ec6800234fa7d0d36a9bca75d18f2ba7d413bd186aef",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:edd52f0d22afc0addf548219649b4b703f2f2ab6b40308b68cc61a561c44cf19",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:eee2dd94251961795a60d947b6a336124d12687482669bf2aeb69c6ad1c4d2c7",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:eef3445c30ed3449ec51ffcbab2b82a23ac60ce08c5a9de108adf33e33535169",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:efe9ec778961ba5d38240acde7b6318abe4e92342c4fc576683b38b503398207",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:f228b2f56c9e419e07a9fe587e5057c7c5b7e47855856170a0e2de6c5f0f2514",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:f5154b5c538aff8c1b841b37053d42d22eb9c16711e1ba08f0ab209ac83c0888",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:fa5670760dd230f6489bd1db8958ed39630a1b903f9a5f5661a743b263597e05",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              },
+              {
+                "id": "ukc:v1:ff48a1e864e0f97ea5cf60d28dc5e728294a68107a65a1d7fe5c335863669746",
+                "reason": "profile_binding_refreshed",
+                "status": "unchanged"
+              }
+            ],
+            "rule": "native-touch1-v1",
+            "selected": 165
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "enrich_deterministic",
+        "operation_id": null,
+        "outcome": "no_op",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "enrich_deterministic_ladybug",
+      "wire_bytes": 23586
+    },
+    {
+      "args": {
+        "delta": {
+          "category": "discovery",
+          "explanation": "dispatch-probe"
+        },
+        "evidence": [
+          {
+            "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+            "qualification": "dispatch-probe",
+            "quote": "dispatch-probe"
+          }
+        ],
+        "scope": {
+          "project": "jitk-a2a"
+        },
+        "target": {
+          "expected_source_version": "dispatch-probe",
+          "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:invalid_identity",
+      "ms": 1.0,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_identity",
+            "message": "unknown_id"
+          }
+        ],
+        "operation": "enrich",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "enrich_ladybug",
+      "wire_bytes": 300
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 86.3,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "coverage": {
+            "active_positions": 23222,
+            "admitted_sources": 14,
+            "original_freshness": {
+              "meaning": "audit reads no originals; verify(ids) checks originals for an explicit bounded set",
+              "status": "not_checked"
+            },
+            "profiles": {
+              "bound_current_input": 5704,
+              "bound_previous_input_awaiting_backfill": 17518,
+              "meaning": "coverage, not defects: re-deriving profiles is enrich_deterministic, never maintenance",
+              "unassessed_pending_enrichment": 0
+            },
+            "relations": 24012,
+            "touch": {
+              "0": 22139,
+              "1": 1083
+            }
+          },
+          "database": "jitk-a2a.lbdb",
+          "findings": [],
+          "health": {
+            "by_classification": {
+              "conflict": 0,
+              "missing": 0,
+              "unsupported": 0
+            },
+            "checked_at_unix": 1796946036,
+            "checks": {
+              "edge_endpoint_inactive": 0,
+              "edge_version_stale": 0,
+              "identity_malformed": 0,
+              "identity_mismatch": 0,
+              "identity_rust_recomputed": 0,
+              "legacy_vector_not_unit": 0,
+              "native_missing": 0,
+              "native_version_conflict": 0,
+              "profile_unbound": 0,
+              "profile_vector_not_unit": 0,
+              "profile_without_binding": 0,
+              "receipt_missing": 0,
+              "receipt_version_conflict": 0,
+              "records_decoded": 1083,
+              "semantic_space_missing": 0,
+              "touch_record_missing": 0
+            },
+            "elapsed_ms": 82,
+            "mode": "live audit; no writes; no touches consumed",
+            "scope": {
+              "project": "jitk-a2a"
+            },
+            "status": "healthy"
+          },
+          "repairs": [],
+          "verification": {
+            "meaning": "audit only; pass apply:true to repair derived access",
+            "performed": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "maintain",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "maintain_ladybug",
+      "wire_bytes": 1480
+    },
+    {
+      "args": {
+        "ids": [
+          "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"
+        ],
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 40.5,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "coverage": {
+            "complete": true,
+            "ids": 1,
+            "limitations": [],
+            "meaning": "valid=true only when no defect was found and every requested check ran",
+            "originals_checked": 0,
+            "spans_checked": 0
+          },
+          "database": "jitk-a2a.lbdb",
+          "findings": [
+            {
+              "check": "invalid_identity",
+              "classification": "missing",
+              "expected": "the identity is recorded",
+              "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+              "method": "native cypher lookup",
+              "observed": "unknown_id"
+            }
+          ],
+          "valid": false
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "verify",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "verify_ladybug",
+      "wire_bytes": 686
+    },
+    {
+      "args": {
+        "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:invalid_identity",
+      "ms": 1.3,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_identity",
+            "message": "unknown_id"
+          }
+        ],
+        "operation": "get",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "get_ladybug",
+      "wire_bytes": 297
+    },
+    {
+      "args": {
+        "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:invalid_identity",
+      "ms": 1.0,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_identity",
+            "message": "unknown_id"
+          }
+        ],
+        "operation": "resolve",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "resolve_ladybug",
+      "wire_bytes": 301
+    },
+    {
+      "args": {
+        "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:invalid_identity",
+      "ms": 1.1,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_identity",
+            "message": "unknown_id"
+          }
+        ],
+        "operation": "neighbors",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "neighbors_ladybug",
+      "wire_bytes": 303
+    },
+    {
+      "args": {
+        "question": "dispatch-probe",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "invalid_input",
+              "message": "invalid arguments for answer_ladybug: /question: \"dispatch-probe\" is not valid under any of the schemas listed in the 'oneOf' keyword. question is an object: {kind:\"count\"|\"list\", query, method} or {kind:\"get\"|\"resolve\", id} or {kind:\"neighbors\", id, filters?}; see this tool's inputSchema"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "invalid_input",
+              "message": "invalid arguments for answer_ladybug: /question: \"dispatch-probe\" is not valid under any of the schemas listed in the 'oneOf' keyword. question is an object: {kind:\"count\"|\"list\", query, method} or {kind:\"get\"|\"resolve\", id} or {kind:\"neighbors\", id, filters?}; see this tool's inputSchema"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:invalid_input",
+      "ms": 0.3,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {},
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_input",
+            "message": "invalid arguments for answer_ladybug: /question: \"dispatch-probe\" is not valid under any of the schemas listed in the 'oneOf' keyword. question is an object: {kind:\"count\"|\"list\", query, method} or {kind:\"get\"|\"resolve\", id} or {kind:\"neighbors\", id, filters?}; see this tool's inputSchema"
+          }
+        ],
+        "operation": "answer",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "answer_ladybug",
+      "wire_bytes": 476
+    },
+    {
+      "args": {
+        "method": "exact",
+        "query": "dispatch-probe",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 9.8,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "exact": 0
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": true,
+            "limitations": []
+          },
+          "database": "jitk-a2a.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "exhausted",
+            "has_more": false,
+            "limit": 50,
+            "matching": 0,
+            "matching_basis": "complete enumeration",
+            "next_cursor": null,
+            "offset": 0,
+            "returned": 0
+          },
+          "results": [],
+          "retrieval_receipt": {
+            "classification": "no_evidence",
+            "event_id": "01b59308387fc86e436f27e318392448",
+            "observed_at": "2026-12-10T23:40:36Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 1283
+    },
+    {
+      "args": {
+        "ids": [
+          "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"
+        ],
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:invalid_identity",
+      "ms": 1.1,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_identity",
+            "message": "unknown_id"
+          }
+        ],
+        "operation": "export_okf",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "export_okf_ladybug",
+      "wire_bytes": 304
+    },
+    {
+      "args": {
+        "cue": "dispatch-probe",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 4.6,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "coverage": {
+            "complete": true,
+            "limitations": []
+          },
+          "database": "jitk-a2a.lbdb",
+          "meaning": "Recorded learned use, a lead toward possibly reusable prior experience; absence is not a knowledge gap. Activation changed nothing.",
+          "profile": "daily-bucket-v1",
+          "results": [],
+          "retrieval_receipt": {
+            "classification": "no_evidence",
+            "event_id": "3152f636d5ac118baa76acf6ccc7a8d3",
+            "observed_at": "2026-12-10T23:40:36Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "scoring_date": "2026-12-10"
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "resonance_activate",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "resonance_activate_ladybug",
+      "wire_bytes": 811
+    },
+    {
+      "args": {
+        "cue": "dispatch-probe",
+        "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+        "retrieval_id": "<signed receipt redacted>",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:invalid_identity",
+      "ms": 0.6,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_identity",
+            "message": "unknown_id"
+          }
+        ],
+        "operation": "resonance_reinforce",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "resonance_reinforce_ladybug",
+      "wire_bytes": 313
+    },
+    {
+      "args": {
+        "intent": "help"
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 3.3,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "guidance": {
+            "choices": [
+              {
+                "arguments": {},
+                "availability": {
+                  "availability": "supported"
+                },
+                "effect": "Discover supported operations, methods and requirements.",
+                "label": "Inspect actual capabilities",
+                "number": 1,
+                "operation": "capabilities_ladybug",
+                "preserves": "Everything; read-only.",
+                "requires_explicit_confirmation": false
+              },
+              {
+                "arguments": {
+                  "scope": {
+                    "project": "jitk-a2a"
+                  }
+                },
+                "availability": {
+                  "availability": "supported"
+                },
+                "effect": "Fresh read-only audit of this project's health and coverage.",
+                "label": "Inspect project health",
+                "number": 2,
+                "operation": "status_ladybug",
+                "preserves": "Everything; read-only.",
+                "requires_explicit_confirmation": false
+              }
+            ],
+            "intent": "help",
+            "performed": false,
+            "question": "What do you want to do: find, connect, reset or replace?"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_guide",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_guide_ladybug",
+      "wire_bytes": 971
+    },
+    {
+      "args": {
+        "name": "jitk"
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 3.2,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "order": "prerequisites first",
+          "skills": [
+            {
+              "digest": "e3e42cdd5438eac8ff2bbc0d230ca28060dde826f88fa4ac06bac7afd39ba091",
+              "distribution": "native",
+              "files": [
+                {
+                  "content": "---\nname: jitk\ndescription: Trigger when a task needs knowledge beyond the current context, including recalling prior work, finding previously discovered facts, locating source evidence, tracing relationships, or investigating unfamiliar material. Use just-in-time knowledge with Location, Relation and Proximity; retrieve and evolve only what helps the task. Storage-independent.\nintent: >-\n  Equip the agent to reuse and evolve knowledge in service of the human's current goal.\n  Navigate available knowledge through Location, Relation and Proximity, individually\n  or together, to recover context, follow evidence, discover connections and retain\n  verified findings. Knowledge retrieval supports the task, not a separate goal.\ntrigger: >-\n  When the task requires finding, recovering, connecting or verifying knowledge\n  beyond what is already sufficient in context; for example, recalling a prior\n  decision, locating original evidence, exploring related work or investigating\n  previously encountered material. Do not retrieve when context already suffices.\n---\n\n# Just-in-Time Knowledge (JITK)\n\n**Purpose:** Give the agent the knowledge it needs **now**, with a path back to the evidence, so it can continue the human's task. Do not turn retrieval into another project.\n\n**JITK can work with any available retrieval tools.** When Knowledge Positions is implemented, its breakthrough is that different methods can use the **same source-backed knowledge identity**, rather than creating separate interpretations or requiring conversion steps. Three complementary addressable aspects of that recorded knowledge are:\n\n- **Location:** Where is it in the original source? File, message, section, AST node, line or byte span.\n- **Relation:** What is actually connected to it? Parent, child, dependency, reference, supported or contradicted claim.\n- **Proximity:** What might be nearby or similar? Names, words, fuzzy matches or compatible vectors. Similarity suggests where to look; it does not prove a fact.\n\n\n\n## Do the smallest useful lookup\n\n1. **Reuse.** If the answer or relevant evidence is already in the working context, use it. Do not search again.\n2. **Go directly.** If the source or identity is known, read that position. Check its source/version when exact evidence matters.\n3. **Explore.** If a related position is known, follow its existing, evidence-backed relationships only as far as useful.\n4. **Discover and compose.** Available methods return different outcomes (original passages, identities, positions, literal or approximate matches, similarity, recorded relationships, combined signals and learned-use experience). Choose or combine outcomes according to the evolving use case, then inspect original evidence.\n\n**Stop when the evidence is sufficient.** These are decision gates, not four required tool calls. **Return the answer or best-supported likely answer to the query, with uncertainty labeled, and enough source-backed positions or leads to expand or verify it.** If no provisional answer is defensible, report that and provide grounded leads; never fabricate an answer.\n\n## Choose the method that exists\n\n**Discover native retrieval capabilities, not just familiar names.** When the wording is uncertain, preserve the human's original description as a candidate query. If available, consider semantic proximity (meaning/paraphrase), n-gram or fuzzy proximity (word fragments/spelling), lexical/ranked retrieval (terms and verified passages), structural positions and graph relationships. These are complementary, not stages or a universal ranking. Explicitly select complementary methods in a hybrid call when useful; inspect the live method and algorithm guidance, coverage and original evidence. A familiar term is not a prerequisite for discovery. If the relevant original is not admitted or accessible, investigate authorized sources rather than treating an empty result as proof of absence.\n\n\nUse the tools actually available in the environment: source read, AST/tree navigation, graph neighbors, text search, vector search, filtering, queries, or another supported method. When Knowledge Positions is available, entering through any connected method resolves one identity and its recorded values; pivot between methods on that same item without losing evidence. Otherwise, use native tools as they are, and verify any cross-tool identity mapping rather than assuming it. Use any available method or combination of methods that helps investigate, connect, verify, or evolve knowledge. Move freely among Location, Relation, and Proximity, revisit earlier positions, and follow promising leads as they emerge. A single method, several methods, or a different route are all valid; the question and evidence guide the exploration. Treat returned KPs as reusable inputs: recombine canonical IDs, recorded relationships, prior experience and independently verified information. Practice **exaptation through structural isomorphism (principled exaptation)**: recognize what an existing capability makes possible beyond its original purpose, abstract the governing relationships or invariant, and examine a correspondence with a different domain. Transfer the logic and test its assumptions, boundary conditions and observed consequences in the target; preserve both domains' provenance. Similar outputs, shared words or a suggestive analogy alone do not establish an isomorphism or a valid transfer. Partial structural correspondences can generate testable hypotheses; claim exact isomorphism only when the relevant structure-preserving mapping is established. Examples include kinematic waves applied to traffic and a weighted relationship matrix repurposed for strategy. Use this freedom when it advances the actual use case, not as a mandatory ritual. Observe actual method contributions, not prescribed method frequencies. Respect the tool's permissions, syntax and failures. If access or a method is missing, say so rather than making up knowledge.\n\nTreat JITK as expansive working knowledge, not a one-question search. Returned KPs, recorded relationships and similarity leads may improve later reasoning even if they do not answer the current question. Pursue useful clusters, connections and outliers; expand or narrow using any available capability as the evolving use case calls for. Keep useful canonical IDs in bounded task context, combine them with other knowledge and revisit them directly. A filter is a selection, not a judgment that excluded knowledge has no future value. Test structural correspondence and verify original evidence before asserting or enriching.\n\nJITK's true value is expansive intelligence through principled exaptation and structural isomorphism, not merely narrowing or strengthening an answer. It enables **immediate knowledge** (answers the current question), **expanded knowledge** (understands the surrounding subject), **generative knowledge** (reveals questions not previously considered), **transferable knowledge** (governing relationships enable a different use), and **ephemeral knowledge** (temporary working understanding brings order to complexity). Together these help illuminate known knowns, unknown knowns, known unknowns, unknown unknowns and concept blindness; discovery is bounded, not a guarantee of completeness. Ephemeral working knowledge is not another persisted record or a promise of permanent context.\n\n**Intuition — the “Huh…” moment.** The five forms of working knowledge interact rather than form a prescribed sequence. Their expansive value can help intelligence recognize a promising possibility before a question or hypothesis is articulated. Structural correspondence can suggest a direction; exaptation can make it useful. Explore such emergent directions, familiar patterns and surprising outliers when valuable, even without a predetermined destination. Treat the emerging recognition as a lead, not evidence: verify it before asserting a fact or accepting enrichment. This describes a capability, not subjective consciousness, a sixth knowledge category or a new storage mechanism. The human's prompt supplies the initial question, hypothesis or direction. Combining two, three, four or more available methods and algorithms can increase task-specific intuition by revealing previously unrecognized connections and possibilities. Premature filtering can reduce success by excluding the evidence that would prompt a new insight; preserve useful expansive context and focus when appropriate. No combination or order is mandatory.\n\n**Enrichment is a by-product of intellectual work, not its objective.** The intelligence decides what constitutes a substantial work period. After a few days of intensive work, it may naturally recall one or two observations worth retaining, or none. That is an optional prompt for reflection, not a time threshold, required review, expected count, enrichment schedule or obligation to call MCP. Preserve only genuinely useful, evidence-qualified discoveries when authorized; routine work and retrieval need no enrichment. At the touch ceiling, useful growth may continue outward through another knowledge position and supported links without advancing the frozen record.\n\n\nWhen an intended JITK installation exists, ground unfamiliar connections in live capabilities and actual authorized scope; reuse that discovery until the connection or version changes. A zero result is not proof of absence if coverage, enrichment, permissions or original source access is incomplete. Diagnose the intended installation or use its existing public code seam before substituting another knowledge route; distinguish fallback evidence from JITK results. Use bounded compound retrieval and native graph operations where supported, rather than guessing paths or repeatedly issuing primitive calls. Git history, code execution and independent tests remain legitimate authorities for their respective questions.\n\nA source position is not automatically permission to read it. A similarity result is not an established relationship. Keep the original source, identity, position and provenance attached to any finding; preserve uncertainty.\n\nWhen the live search supports continuation, request the normal 50 KPs (up to 200 when useful). Poll a running receipt and use the ready page's next cursor with the same selection instead of repeating the expensive search. Inspect matching count, coverage, page limits and source verification time. Accumulate only useful working KPs and delegate deterministic filtering, comparison, joins or graph computation to available code/native tools. Keep canonical IDs and distinct verified evidence spans separately: use deterministic source/version/coordinate/digest comparison to preserve new passages for one ID, group repeated or nested evidence without deleting IDs, and avoid double-counting source corroboration. Choose the next query or method from that evolving evidence; no prescribed sequence or obligation to exhaust the matches. For an investigation test, establish an expected answer first, then report supported changes, sharper questions, zero/noisy method contributions and remaining uncertainty; do not equate successful operations with improved knowledge or resonance. Stop when sufficient. A temporary edge, similarity, or useful hypothesis is not a persistent fact: use selected deterministic enrichment only for native rule-backed deltas, or the existing qualified intelligence-enrichment operation when evidence and authority support it.\n\n## Let knowledge evolve through use\n\nWhen work reveals a **new, reusable finding**, verify it against its source. If an authorized recording mechanism exists, preserve the finding and any qualified relationships with their evidence. Prefer refining what was actually touched over reprocessing everything. Never overwrite the original, invent edges, or assume a failed write succeeded. If no write capability is available, return the finding with its source so it can be retained deliberately.\n\nKeep the returned context small: ordinarily no more than **five useful items** and **three relationship hops** unless the task needs more. Return only what advances the human's work.\n\n**Example:** “Where was this bug fixed?” → use the known file position, or find a matching issue → follow its recorded fix relationship → inspect the relevant source lines → return the fix and evidence. If a previously unknown relationship is verified, preserve it through an available authorized operation. Otherwise, simply answer.\n\nThis is the complete JITK workflow. It needs no specific database, SDK reading session, extra skill invocation, model, or background service.\n\n**Optional reference only:** The [Knowledge Positions SDK](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/README.md) provides deeper information on identity, schema design, adapters, algorithms and conformance. Use it only when the task actually requires those details; **never** read it as a prerequisite to ordinary JITK retrieval.\n\n<!-- knowledge-positions-jitk:start -->\n## Appendix — JITK with available knowledge tools\n\nThis is a **working-method reference**, not a requirement to install a particular database, call another skill, or read the SDK. Follow the human's task: reuse what is known, retrieve only what is needed, and evolve knowledge from evidence.\n\n**Select any available route.** JITK can use direct files, source positions, AST/Tree-sitter structures, graphs, lexical search, vectors, filters or other tools without Knowledge Positions. **Where Knowledge Positions is implemented, these are methods operating on the same source-backed knowledge identity, not rival knowledge stores or stages.** Starting from a lexical hit, the agent can pivot to its native AST, recorded edges, typed fields, proximity, or original evidence; it can expand, narrow, rank, branch or stop using what is already recorded. Do not build separate identities for each entry method, require a conversion chain, or invent missing values. For other tools, cross-method identity reuse depends on actual shared identifiers or a verified mapping; it is not automatic.\n\n**Return an answer and a way forward.** Address the current question with the best evidence-supported answer or likely answer, labeling uncertainty. Alongside it, return enough known identities, source positions, relationships or other useful leads for the agent to verify or continue if needed. If no defensible answer is available, say so and provide the strongest grounded leads. Do not replace an answer with raw navigation results or invent certainty.\n\n### Known integrations in this environment (examples, not dependencies)\n\n- **OmniGraph and its skill:** When OmniGraph is available, use its exposed graph reads/search, source locators and relationship traversal to find and navigate knowledge. Use the installed **OmniGraph skill or native CLI/MCP help** for actual command names, supported slash commands (if any), permissions and writes. Do not assume a slash command exists merely because a skill exists.\n- **Codebase MCP (codebase graph / Codebase Memory):** When the codebase MCP is available, use its exposed code navigation, source positions, AST/structural lookups, dependency and relation traversal, and supported search to find knowledge in the codebase. Inspect its actual tools and arguments; do not invent MCP method names or assume its graph is the same as OmniGraph's.\n- **Other tools:** Direct source readers, search services, parsers, or other knowledge stores are equally valid whenever they are actually available and authorized.\n\n**Keep provenance.** Retain the source identity, version and positions; verify evidence before declaring a fact. A candidate match is not proof. For reusable findings, write back through the authorized mechanism only if one exists and the evidence supports it. If a tool is missing, use another available route rather than treating the entire workflow as unavailable.\n\n**More detail, only if needed:** [Knowledge Positions SDK](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/README.md). Normal JITK use needs no SDK lookup.\n<!-- knowledge-positions-jitk:end -->\n\n## Help the human operate knowledge, not storage primitives\n\nWhen the human asks to reset, replace, find or connect without specifying the\nexact operation, discover the target's actual capabilities, scope and available\ninventory. Use the target's operation-guidance capability when available;\notherwise compose the same guidance from live discovery. Offer numbered choices\nwith consequences, retained knowledge, required inputs and authorization state.\nAsk the human to select the intended action before destructive execution.\nNever interpret ambiguity as consent, invent a missing database, rename an\noperator-owned file or infer a scope from an unrelated default. If an attachment\nor source is not found, show the available authorized inventory or discovery\npath. Preserve the operator's configuration. The target implements its own\nnative method; the human-facing intent, skill and evidence contract are shared.\n",
+                  "path": "SKILL.md",
+                  "sha256": "7c85f2b20077d39553bf48733421132d13b2f28e81b8d5f128364ab3c0b4121a",
+                  "uri": "jitk://skills/jitk/SKILL.md"
+                },
+                {
+                  "content": "# JITK — Just-in-Time Knowledge skill\n\nJITK's value is expansive intelligence, not merely search precision: immediate answers, expanded understanding, generative new questions, transferable principles through exaptation and structural isomorphism, and ephemeral working understanding that brings order to complexity. Explore known knowns, unknown knowns, known unknowns, unknown unknowns and concept blindness. Combine, expand, focus and revisit KPs according to the use case; no fixed method or sequence, no guaranteed completeness or extra persistent knowledge representation.\n\n**One self-contained skill.** Use [`SKILL.md`](SKILL.md) when a task benefits from finding, connecting, verifying or evolving knowledge. The agent can navigate Location, Relation and Proximity by any available method without reading the full SDK or invoking an additional skill.\n\n## Files in this folder\n\n| File | Role |\n|---|---|\n| [`SKILL.md`](SKILL.md) | The active skill: YAML `intent` and `trigger`, JITK method guidance, **and** the appendix already at the bottom |\n| [`jitk.md`](jitk.md) | The same marker-delimited appendix as a reusable, standalone piece for appending to **another** skill |\n| [`append-to-skill.sh`](append-to-skill.sh) | Bash helper that appends `jitk.md` to an existing `SKILL.md`; repeated calls skip the existing marker |\n| [`README.md`](README.md) | This file |\n\nThe appendix describes available methods, with **OmniGraph** (native graph access via the installed OmniGraph skill, CLI or MCP) and **Codebase MCP / Codebase Memory** (code navigation, structural positions and codebase graph traversal) as *two known examples*, not required dependencies. It does **not** invent a slash command or tool name: use the actual installed interface and permissions. Additional readers, parsers or stores are equally valid.\n\n## Install or use this skill\n\nCopy or reference this folder through your agent host's usual skill-discovery mechanism. The host determines when and how skills load; copying the folder does not install a database, MCP server, prompt hook or background job.\n\nThe active `SKILL.md` **already contains the appendix**. Do **not** run the append helper against it for installation.\n\n## Append JITK to another skill\n\nFrom the root of this GitHub repository, run:\n\n```bash\nbash knowledge-positions/skills/jitk/append-to-skill.sh /path/to/other-skill/SKILL.md\n```\n\nOr, from within this skill's folder:\n\n```bash\nbash append-to-skill.sh /path/to/other-skill/SKILL.md\n```\n\nThe helper requires Bash and a writable, existing target file. It appends to EOF, retains all preceding bytes, refuses a missing target, and skips adding the appendix again if the start marker is present. It does not run JITK, query a graph, scan files or modify source knowledge.\n\nFor the existing **Quatrus-specific OmniGraph** deployment only, an additional optional flag is supported when using the complete repository checkout:\n\n```bash\nbash knowledge-positions/skills/jitk/append-to-skill.sh /path/to/omnigraph/SKILL.md --quatrus\n```\n\nThat adds the generic appendix and the separate existing Quatrus ingestion instructions, while rejecting a non-OmniGraph target. This is *not* a generic JITK configuration. For OmniGraph engine operations, retain its version-matched native skill and companion references.\n\n## Verification and previous material\n\nCheck that the target's original contents are unchanged up to the first `<!-- knowledge-positions-jitk:start -->` marker, and that the appendix occurs only once. To check shell syntax, run `bash -n knowledge-positions/skills/jitk/append-to-skill.sh` from the repository root.\n\nThe previous longer Knowledge Positions skill and its helper are preserved in [the archive](../../archive/knowledge-positions-skill-2026-11-21/); that archive is not the active JITK skill. The [Knowledge Positions SDK](../../README.md) is optional technical reference material, never a prerequisite for using this skill.\n",
+                  "path": "README.md",
+                  "sha256": "84b11861114dea9fe61a8f15fb97fe4f8d0e5b16cf1bec82072126dec1a03d3a",
+                  "uri": "jitk://skills/jitk/README.md"
+                },
+                {
+                  "content": "<!-- knowledge-positions-jitk:start -->\n## Appendix — JITK with available knowledge tools\n\nThis is a **working-method reference**, not a requirement to install a particular database, call another skill, or read the SDK. Follow the human's task: reuse what is known, retrieve only what is needed, and evolve knowledge from evidence.\n\nJITK's value is expansive intelligence, not merely search precision: immediate answers, expanded understanding, generative new questions, transferable principles through exaptation and structural isomorphism, and ephemeral working understanding that brings order to complexity. Explore known knowns, unknown knowns, known unknowns, unknown unknowns and concept blindness. Combine, expand, focus and revisit KPs according to the use case; no fixed method or sequence, no guaranteed completeness or extra persistent knowledge representation.\n\n**Select any available route.** JITK can use direct files, source positions, AST/Tree-sitter structures, graphs, lexical search, vectors, filters or other tools without Knowledge Positions. **Where Knowledge Positions is implemented, these are methods operating on the same source-backed knowledge identity, not rival knowledge stores or stages.** Starting from a lexical hit, the agent can pivot to its native AST, recorded edges, typed fields, proximity, or original evidence; it can expand, narrow, rank, branch or stop using what is already recorded. Do not build separate identities for each entry method, require a conversion chain, or invent missing values. For other tools, cross-method identity reuse depends on actual shared identifiers or a verified mapping; it is not automatic.\n\n**Return an answer and a way forward.** Address the current question with the best evidence-supported answer or likely answer, labeling uncertainty. Alongside it, return enough known identities, source positions, relationships or other useful leads for the agent to verify or continue if needed. If no defensible answer is available, say so and provide the strongest grounded leads. Do not replace an answer with raw navigation results or invent certainty.\n\n### Known integrations in this environment (examples, not dependencies)\n\n- **OmniGraph and its skill:** When OmniGraph is available, use its exposed graph reads/search, source locators and relationship traversal to find and navigate knowledge. Use the installed **OmniGraph skill or native CLI/MCP help** for actual command names, supported slash commands (if any), permissions and writes. Do not assume a slash command exists merely because a skill exists.\n- **Codebase MCP (codebase graph / Codebase Memory):** When the codebase MCP is available, use its exposed code navigation, source positions, AST/structural lookups, dependency and relation traversal, and supported search to find knowledge in the codebase. Inspect its actual tools and arguments; do not invent MCP method names or assume its graph is the same as OmniGraph's.\n- **Other tools:** Direct source readers, search services, parsers, or other knowledge stores are equally valid whenever they are actually available and authorized.\n\n**Keep provenance.** Retain the source identity, version and positions; verify evidence before declaring a fact. A candidate match is not proof. For reusable findings, write back through the authorized mechanism only if one exists and the evidence supports it. If a tool is missing, use another available route rather than treating the entire workflow as unavailable.\n\n**More detail, only if needed:** [Knowledge Positions SDK](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/README.md). Normal JITK use needs no SDK lookup.\n<!-- knowledge-positions-jitk:end -->\n",
+                  "path": "jitk.md",
+                  "sha256": "f6352cf42349e7f4f45b98c5a25fdb3e33b024a02bb25818b9217109029dcbf3",
+                  "uri": "jitk://skills/jitk/jitk.md"
+                },
+                {
+                  "content": "#!/usr/bin/env bash\n# Append Knowledge Positions JITK to an existing skill without rewriting its content.\n# Optional --quatrus applies only to an OmniGraph skill in a configured Quatrus environment.\nset -euo pipefail\n\nusage() {\n  printf 'Usage: bash append-to-skill.sh /path/to/SKILL.md [--quatrus]\\n' >&2\n}\nif [[ $# -lt 1 || $# -gt 2 ]]; then usage; exit 2; fi\ntarget=$1\nif [[ ! -f \"$target\" ]]; then\n  printf 'Skill file does not exist: %s\\n' \"$target\" >&2\n  exit 2\nfi\nif [[ $# -eq 2 && \"$2\" != \"--quatrus\" ]]; then usage; exit 2; fi\n\nhere=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"\ngeneric=\"$here/jitk.md\"\n# For a standalone generic skill install, only the generic appendix is needed.\n# Quatrus remains an optional, repository-local integration.\nquatrus=\"\"\nfor candidate in \\\n  \"$here/../../research/omnigraph/skills/omnigraph-upstream-plus-quatrus/quatrus-ingestion.appendix.md\" \\\n  \"$here/../../../research/omnigraph/skills/omnigraph-upstream-plus-quatrus/quatrus-ingestion.appendix.md\"; do\n  if [[ -f \"$candidate\" ]]; then quatrus=\"$candidate\"; break; fi\ndone\n\nappend_once() {\n  local file=$1 marker=$2 label=$3\n  if [[ ! -f \"$file\" ]] || ! grep -Fq \"$marker\" \"$file\"; then\n    printf 'Invalid or missing appendix: %s\\n' \"$file\" >&2\n    exit 2\n  fi\n  if grep -Fq \"$marker\" \"$target\"; then\n    printf 'Already present: %s (unchanged)\\n' \"$label\"\n    return\n  fi\n  # Preserve every pre-existing byte. Add new instructions at EOF only.\n  printf '\\n\\n' >> \"$target\"\n  cat \"$file\" >> \"$target\"\n  printf 'Appended: %s\\n' \"$label\"\n}\n\n# Preflight optional Quatrus mode before writing anything.\nif [[ $# -eq 2 ]]; then\n  if ! grep -Eq '^name:[[:space:]]*omnigraph[[:space:]]*$' \"$target\"; then\n    printf 'Refusing Quatrus appendix: target is not an OmniGraph skill\\n' >&2\n    exit 2\n  fi\n  if [[ -z \"$quatrus\" ]] || ! grep -Fq '<!-- quatrus-ingestion:start -->' \"$quatrus\"; then\n    printf 'Quatrus appendix unavailable; use a complete repository checkout\\n' >&2\n    exit 2\n  fi\nfi\nappend_once \"$generic\" '<!-- knowledge-positions-jitk:start -->' 'generic JITK'\nif [[ $# -eq 2 ]]; then\n  append_once \"$quatrus\" '<!-- quatrus-ingestion:start -->' 'Quatrus OmniGraph'\nfi\n",
+                  "path": "append-to-skill.sh",
+                  "sha256": "2e7369d8fe997ad91e6b5f40ea47c2637a3195a09ccf979d425f55bb88459d01",
+                  "uri": "jitk://skills/jitk/append-to-skill.sh"
+                }
+              ],
+              "name": "jitk",
+              "requires": [],
+              "resonance_cue": "skill:jitk:e3e42cdd5438eac8ff2bbc0d230ca28060dde826f88fa4ac06bac7afd39ba091"
+            }
+          ],
+          "use": "Reuse skill content already loaded; fetch only a relevant missing or changed skill."
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_skill",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_skill_ladybug",
+      "wire_bytes": 28515
+    },
+    {
+      "args": {
+        "id": "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "invalid_identity",
+              "message": "unknown_id"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:invalid_identity",
+      "ms": 0.7,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_identity",
+            "message": "unknown_id"
+          }
+        ],
+        "operation": "native_observation",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "native_observation_ladybug",
+      "wire_bytes": 312
+    },
+    {
+      "args": {
+        "ids": [
+          "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"
+        ],
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "partial",
+      "ms": 3.9,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "comparison": {
+            "basis": "active canonical identity membership after filters, not semantic agreement or contradiction",
+            "intersection": 0,
+            "left_only": 0,
+            "requested_left": 1,
+            "requested_right": 0,
+            "right_only": 0
+          },
+          "coverage": {
+            "active": 0,
+            "basis": "native admitted metadata and recorded relationships; resolve original evidence before factual claims",
+            "complete": false,
+            "groups_truncated": false,
+            "matched": 0,
+            "results_truncated": false,
+            "returned_results": 0,
+            "selected": 1,
+            "unavailable_count": 1,
+            "unavailable_ids": [
+              "ukc:v1:0000000000000000000000000000000000000000000000000000000000000000"
+            ]
+          },
+          "database": "jitk-a2a.lbdb",
+          "graph": {
+            "complete": true,
+            "edges": [],
+            "requested": false,
+            "selected_nodes": 0
+          },
+          "groups": [],
+          "results": [],
+          "retrieval_receipt": {
+            "classification": "no_evidence",
+            "event_id": "b6c0b9f847b1417cf8093ce127e744d5",
+            "observed_at": "2026-12-10T23:40:36Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_working_set",
+        "operation_id": null,
+        "outcome": "partial",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "native_working_set_ladybug",
+      "wire_bytes": 1216
+    },
+    {
+      "args": {
+        "event_id": "dispatch-probe",
+        "outcome": "jitk_sufficient",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "invalid_input",
+              "message": "invalid arguments for native_retrieval_feedback_ladybug: /event_id: \"dispatch-probe\" does not match \"^[a-f0-9]{32}$\"; see this tool's inputSchema"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "invalid_input",
+              "message": "invalid arguments for native_retrieval_feedback_ladybug: /event_id: \"dispatch-probe\" does not match \"^[a-f0-9]{32}$\"; see this tool's inputSchema"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:invalid_input",
+      "ms": 0.3,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {},
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_input",
+            "message": "invalid arguments for native_retrieval_feedback_ladybug: /event_id: \"dispatch-probe\" does not match \"^[a-f0-9]{32}$\"; see this tool's inputSchema"
+          }
+        ],
+        "operation": "native_retrieval_feedback",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "native_retrieval_feedback_ladybug",
+      "wire_bytes": 343
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 85.5,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "sources": [
+            {
+              "count": 977,
+              "key": "remote/0d2106ecb60c3a9bf197d46067e6d9df5fd3d86139276521681918380724be3c/test_retrieval.py",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/test_retrieval.py",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:5a05cf5446484fcb4282dd63d6c0f2c4e760d301283565c9b75dd7e66ce7b282"
+            },
+            {
+              "count": 471,
+              "key": "remote/19b6144ec244dde2aeb19cdc8ec30d346ebc720f531412b3107f98a9392414cf/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/7267ab442c5e0186c0f56e7542cdaaa35480bc0c/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:029dbc402459d28718c7c3eb295762d1074b2958ddb38fafbff5d256f082d1ed"
+            },
+            {
+              "count": 4398,
+              "key": "remote/364643a4590fbfc6c67350335644b8f526ef066e1a6894afbf52ddea155ec128/temporal.py",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/temporal.py",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:48627bd0bc2d3998919c3fbbff270815fcde86dd18795773fc078a08775b4cd0"
+            },
+            {
+              "count": 5068,
+              "key": "remote/439d89adeba4ae1d93782d33b7726b4799b28a653f3df7d37e181780e15dfb21/replay_results.json",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/replay_results.json",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:c59f7b53804ffe9bc6d80d272dd6db9e60053a1ed2446be0ef2929ef0ab2290b"
+            },
+            {
+              "count": 780,
+              "key": "remote/46514cd820ac370d6a59a2c06505fa8f014bfa28ebbaee584ea4c768baef64bf/compares.json",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/compares.json",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:a85d127c3725f1fd5cc086a8360e2c4ca74f69509e53a907a7dafda6447cf052"
+            },
+            {
+              "count": 134,
+              "key": "remote/5f38a7299e69c5d12fdf6639138734d6160244668c87777dd6e4a13512e2b8ff/paper1_evidence.json",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/paper1_evidence.json",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:6612d0589cf228fd499877889481dd6fdf35f0e3252c6dee0f54045e8fb0247e"
+            },
+            {
+              "count": 2517,
+              "key": "remote/5faa68af8f6c29e76eb48d7fff737fa04e836c8dcf2c61ab7f9bc58c383ba9ba/retrieval.py",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/retrieval.py",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:e05085a9e680bad915da69d1a40d386abd41853e20c776805c20aad8ca12981f"
+            },
+            {
+              "count": 1229,
+              "key": "remote/755f8da622d4634e3505cb831e4938f40c9380aa17aa649b729b2c38417205f2/run_replay.py",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/run_replay.py",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:9349a162cb2879f4aa34fcee63a7e3a33ad1f4f57fab76e74dd4bd0f9bd813c4"
+            },
+            {
+              "count": 140,
+              "key": "remote/769c19aaac4bc2a53ca74a612f4c8d9e950834119b052088d8696417139e46cb/README.md",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/README.md",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:f106798bdc5bf3554a79232b4f537f7f1580fdd9fdef3be41de656240bf50bb5"
+            },
+            {
+              "count": 471,
+              "key": "remote/9c6f4c20539358ce67b3d900466b3d3e9b9ed41a452aebe87dc4f0ae2a6fb7b8/temporal_results.json",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/temporal_results.json",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:ee723f8960cea966e0b6632e32975b2318d82ec2554061c1169279c896236377"
+            },
+            {
+              "count": 276,
+              "key": "remote/b7d23c18475c6b9a6dcc0b601db89fdea259500e339e4ab3752acb080dd8cccb/prepare_snapshots.py",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/prepare_snapshots.py",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:afe49fa3254bfc873cc99a23ddc4d5f41016d1f83b2e5be3293900a6221ecb38"
+            },
+            {
+              "count": 6120,
+              "key": "remote/bb56483e22fa17d1ff49b805881064043688e4d18c723a22374cae6e5025202f/hf_manifest.json",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/hf_manifest.json",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:46bf2a279744dfb62ff86cdb60925392843dca48208491c040613c83643aeb38"
+            },
+            {
+              "count": 333,
+              "key": "remote/c683aee5f03911b167de388e9047df9a6d44aaf071ba8e1f1ba889e2bdd24164/snapshot_manifest.json",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/01d23abba91e4b2184a4dc448973bf2d61daee33/knowledge-positions/research/paper-2-prototype/snapshot_manifest.json",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:e28fe1d5a5a2e07d68b40d920f8e32da6c141f152d93b0d91726874668394322"
+            },
+            {
+              "count": 308,
+              "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+              "kind": "https",
+              "locator": "https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/619967d69283f9cec844affeabcf95025f01371a/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+              "mode": "reference",
+              "state": "admitted",
+              "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+            }
+          ]
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_list_sources",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "native_list_sources_ladybug",
+      "wire_bytes": 6431
+    },
+    {
+      "args": {},
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 3.2,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "databases": [
+              {
+                "authority": "jitk-a2a",
+                "availability": "available",
+                "database": "jitk-a2a.lbdb",
+                "default": false,
+                "name": "jitk-a2a",
+                "role": "anchor"
+              }
+            ],
+            "routing": "scope.project selects one database explicitly; no implicit cross-project search"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_list_databases",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_list_databases_ladybug",
+      "wire_bytes": 497
+    },
+    {
+      "args": {
+        "confirm": false,
+        "name": "dispatch-probe"
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "confirmation_required",
+              "message": "create_database requires confirm:true"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "confirmation_required",
+              "message": "create_database requires confirm:true"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:confirmation_required",
+      "ms": 0.3,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "confirmation_required",
+            "message": "create_database requires confirm:true"
+          }
+        ],
+        "operation": "native_create_database",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": null
+      },
+      "tool": "native_create_database_ladybug",
+      "wire_bytes": 330
+    },
+    {
+      "args": {
+        "client": "codex",
+        "confirm": false,
+        "name": "dispatch-probe"
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "confirmation_required",
+              "message": "registration changes the client's configuration; set confirm:true to proceed"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "confirmation_required",
+              "message": "registration changes the client's configuration; set confirm:true to proceed"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:confirmation_required",
+      "ms": 0.3,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "confirmation_required",
+            "message": "registration changes the client's configuration; set confirm:true to proceed"
+          }
+        ],
+        "operation": "native_register_database",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": null
+      },
+      "tool": "native_register_database_ladybug",
+      "wire_bytes": 371
+    },
+    {
+      "args": {
+        "assets": [
+          {
+            "content": "dispatch-probe",
+            "native_payload": {}
+          }
+        ],
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "corrupt_record",
+              "message": "asset #0: concept must start with a `---` frontmatter line; nothing was imported"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "corrupt_record",
+              "message": "asset #0: concept must start with a `---` frontmatter line; nothing was imported"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:corrupt_record",
+      "ms": 0.3,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "corrupt_record",
+            "message": "asset #0: concept must start with a `---` frontmatter line; nothing was imported"
+          }
+        ],
+        "operation": "import_okf",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "import_okf_ladybug",
+      "wire_bytes": 372
+    },
+    {
+      "args": {
+        "confirm": false,
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "confirmation_required",
+              "message": "reset_knowledge is destructive: set confirm:true to proceed; nothing changed. native_guide_ladybug {intent:\"reset\"} compares the reset choices and what each preserves"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "confirmation_required",
+              "message": "reset_knowledge is destructive: set confirm:true to proceed; nothing changed. native_guide_ladybug {intent:\"reset\"} compares the reset choices and what each preserves"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:confirmation_required",
+      "ms": 0.3,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "confirmation_required",
+            "message": "reset_knowledge is destructive: set confirm:true to proceed; nothing changed. native_guide_ladybug {intent:\"reset\"} compares the reset choices and what each preserves"
+          }
+        ],
+        "operation": "reset_knowledge",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "reset_knowledge_ladybug",
+      "wire_bytes": 472
+    },
+    {
+      "args": {
+        "confirm": false,
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "confirmation_required",
+              "message": "reset_enrichment is destructive: set confirm:true to proceed; nothing changed. native_guide_ladybug {intent:\"reset\"} compares the reset choices and what each preserves"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "confirmation_required",
+              "message": "reset_enrichment is destructive: set confirm:true to proceed; nothing changed. native_guide_ladybug {intent:\"reset\"} compares the reset choices and what each preserves"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:confirmation_required",
+      "ms": 0.3,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "confirmation_required",
+            "message": "reset_enrichment is destructive: set confirm:true to proceed; nothing changed. native_guide_ladybug {intent:\"reset\"} compares the reset choices and what each preserves"
+          }
+        ],
+        "operation": "reset_enrichment",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "reset_enrichment_ladybug",
+      "wire_bytes": 474
+    },
+    {
+      "args": {
+        "confirm": false,
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "confirmation_required",
+              "message": "reset_all is destructive: set confirm:true to proceed; nothing changed. native_guide_ladybug {intent:\"reset\"} compares the reset choices and what each preserves"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "confirmation_required",
+              "message": "reset_all is destructive: set confirm:true to proceed; nothing changed. native_guide_ladybug {intent:\"reset\"} compares the reset choices and what each preserves"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:confirmation_required",
+      "ms": 0.3,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "confirmation_required",
+            "message": "reset_all is destructive: set confirm:true to proceed; nothing changed. native_guide_ladybug {intent:\"reset\"} compares the reset choices and what each preserves"
+          }
+        ],
+        "operation": "reset_all",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "reset_all_ladybug",
+      "wire_bytes": 460
+    },
+    {
+      "args": {
+        "name": "dispatch-probe"
+      },
+      "asserts": [
+        {
+          "assert": "errors !~ \"unsupported_operation\"",
+          "got": [
+            {
+              "code": "invalid_input",
+              "message": "no managed database named \"dispatch-probe\"; available: jitk-a2a; nothing changed"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "errors !~ \"unknown tool\"",
+          "got": [
+            {
+              "code": "invalid_input",
+              "message": "no managed database named \"dispatch-probe\"; available: jitk-a2a; nothing changed"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "failed:invalid_input",
+      "ms": 0.4,
+      "note": "every advertised tool reaches its own dispatch arm (minimal arguments; refusals by the arm are expected)",
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb"
+        },
+        "destination": "ladybug",
+        "errors": [
+          {
+            "code": "invalid_input",
+            "message": "no managed database named \"dispatch-probe\"; available: jitk-a2a; nothing changed"
+          }
+        ],
+        "operation": "native_delete_database",
+        "operation_id": null,
+        "outcome": "failed",
+        "scope": null
+      },
+      "tool": "native_delete_database_ladybug",
+      "wire_bytes": 367
+    }
+  ],
+  "client": {
+    "elicitation_capability": false,
+    "owner": "stdio",
+    "protocol_version": "2025-11-25"
+  },
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_deterministic_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "import_okf_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_delete_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "rescan_ladybug",
+    "reset_all_ladybug",
+    "reset_enrichment_ladybug",
+    "reset_knowledge_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "scan_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-dispatch/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

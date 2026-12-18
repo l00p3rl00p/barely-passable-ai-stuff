@@ -1,0 +1,3049 @@
+{
+  "calls": [
+    {
+      "args": {
+        "fs": "mkdir",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjeyw5r7a/ext"
+      },
+      "expect": "completed",
+      "ms": 0.0,
+      "result": {
+        "data": {
+          "fs": {
+            "fs": "mkdir",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjeyw5r7a/ext"
+          }
+        },
+        "outcome": "completed"
+      },
+      "tool": "fs:mkdir"
+    },
+    {
+      "args": {
+        "fs": "write",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjeyw5r7a/ext/words.dic",
+        "text": "sandpiper\nledger\n"
+      },
+      "expect": "completed",
+      "ms": 0.0,
+      "result": {
+        "data": {
+          "fs": {
+            "fs": "write",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjeyw5r7a/ext/words.dic",
+            "text": "sandpiper\nledger\n"
+          }
+        },
+        "outcome": "completed"
+      },
+      "tool": "fs:write"
+    },
+    {
+      "args": {
+        "fs": "write",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjeyw5r7a/ext/note.custom",
+        "text": "original note under an unknown extension\n"
+      },
+      "expect": "completed",
+      "ms": 0.0,
+      "result": {
+        "data": {
+          "fs": {
+            "fs": "write",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjeyw5r7a/ext/note.custom",
+            "text": "original note under an unknown extension\n"
+          }
+        },
+        "outcome": "completed"
+      },
+      "tool": "fs:write"
+    },
+    {
+      "args": {
+        "fs": "write",
+        "hex": "504b0304140000000000000021005ec6320c2700000027000000080000006d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874504b030414000000000008b1895de4eb107b6901000069010000150000004d4554412d494e462f6d616e69666573742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6d616e69666573743a6d616e696665737420786d6c6e733a6d616e69666573743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6d616e69666573743a312e3022206d616e69666573743a76657273696f6e3d22312e32223e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d222f22206d616e69666573743a6d656469612d747970653d226170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874222f3e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d22636f6e74656e742e786d6c22206d616e69666573743a6d656469612d747970653d22746578742f786d6c222f3e3c2f6d616e69666573743a6d616e69666573743e504b030414000000000008b1895d852be3b048010000480100000b000000636f6e74656e742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6f66666963653a646f63756d656e742d636f6e74656e7420786d6c6e733a6f66666963653d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6f66666963653a312e302220786d6c6e733a746578743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a746578743a312e3022206f66666963653a76657273696f6e3d22312e32223e3c6f66666963653a626f64793e3c6f66666963653a746578743e3c746578743a703e576f6275726e2073616e647069706572206c65646765723c2f746578743a703e3c2f6f66666963653a746578743e3c2f6f66666963653a626f64793e3c2f6f66666963653a646f63756d656e742d636f6e74656e743e504b01021403140000000000000021005ec6320c27000000270000000800000000000000000000008001000000006d696d6574797065504b0102140314000000000008b1895de4eb107b690100006901000015000000000000000000000080014d0000004d4554412d494e462f6d616e69666573742e786d6c504b0102140314000000000008b1895d852be3b048010000480100000b00000000000000000000008001e9010000636f6e74656e742e786d6c504b05060000000003000300b20000005a0300000000",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjeyw5r7a/ext/minutes.odt"
+      },
+      "expect": "completed",
+      "ms": 0.0,
+      "result": {
+        "data": {
+          "fs": {
+            "fs": "write",
+            "hex": "504b0304140000000000000021005ec6320c2700000027000000080000006d696d65747970656170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874504b030414000000000008b1895de4eb107b6901000069010000150000004d4554412d494e462f6d616e69666573742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6d616e69666573743a6d616e696665737420786d6c6e733a6d616e69666573743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6d616e69666573743a312e3022206d616e69666573743a76657273696f6e3d22312e32223e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d222f22206d616e69666573743a6d656469612d747970653d226170706c69636174696f6e2f766e642e6f617369732e6f70656e646f63756d656e742e74657874222f3e3c6d616e69666573743a66696c652d656e747279206d616e69666573743a66756c6c2d706174683d22636f6e74656e742e786d6c22206d616e69666573743a6d656469612d747970653d22746578742f786d6c222f3e3c2f6d616e69666573743a6d616e69666573743e504b030414000000000008b1895d852be3b048010000480100000b000000636f6e74656e742e786d6c3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d38223f3e3c6f66666963653a646f63756d656e742d636f6e74656e7420786d6c6e733a6f66666963653d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a6f66666963653a312e302220786d6c6e733a746578743d2275726e3a6f617369733a6e616d65733a74633a6f70656e646f63756d656e743a786d6c6e733a746578743a312e3022206f66666963653a76657273696f6e3d22312e32223e3c6f66666963653a626f64793e3c6f66666963653a746578743e3c746578743a703e576f6275726e2073616e647069706572206c65646765723c2f746578743a703e3c2f6f66666963653a746578743e3c2f6f66666963653a626f64793e3c2f6f66666963653a646f63756d656e742d636f6e74656e743e504b01021403140000000000000021005ec6320c27000000270000000800000000000000000000008001000000006d696d6574797065504b0102140314000000000008b1895de4eb107b690100006901000015000000000000000000000080014d0000004d4554412d494e462f6d616e69666573742e786d6c504b0102140314000000000008b1895d852be3b048010000480100000b00000000000000000000008001e9010000636f6e74656e742e786d6c504b05060000000003000300b20000005a0300000000",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjeyw5r7a/ext/minutes.odt"
+          }
+        },
+        "outcome": "completed"
+      },
+      "tool": "fs:write"
+    },
+    {
+      "args": {
+        "fs": "write",
+        "hex": "00010203fffe00",
+        "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjeyw5r7a/ext/blob.xyz"
+      },
+      "expect": "completed",
+      "ms": 0.0,
+      "result": {
+        "data": {
+          "fs": {
+            "fs": "write",
+            "hex": "00010203fffe00",
+            "path": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjeyw5r7a/ext/blob.xyz"
+          }
+        },
+        "outcome": "completed"
+      },
+      "tool": "fs:write"
+    },
+    {
+      "args": {
+        "confirm": true,
+        "name": "kp-ext",
+        "root": "/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjeyw5r7a/ext"
+      },
+      "expect": "completed",
+      "ms": 107.9,
+      "result": {
+        "data": {
+          "database": "jitk-a2a.lbdb",
+          "receipt": {
+            "authority": "kp-ext",
+            "created": true,
+            "database": "kp-ext.lbdb",
+            "default_changed": false,
+            "name": "kp-ext",
+            "next": "select it with scope.project; admit sources with scan",
+            "request_id": null,
+            "reused_retained_sources": false,
+            "root": "/private/var/folders/sc/l7_p2tcn7c31bx8jh5g5qhqc0000gn/T/tmpjeyw5r7a/ext"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_create_database",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": null
+      },
+      "tool": "native_create_database_ladybug",
+      "wire_bytes": 559
+    },
+    {
+      "args": {
+        "scope": {
+          "project": "kp-ext"
+        },
+        "sources": [
+          "."
+        ]
+      },
+      "asserts": [
+        {
+          "assert": "data.receipt.sources_completed == 4",
+          "got": 4,
+          "ok": true
+        },
+        {
+          "assert": "len(data.receipt.failures) == 0",
+          "got": 0,
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.sources ~ \"words.dic\"",
+          "got": [
+            {
+              "count": 2,
+              "key": "blob.xyz",
+              "removed": 0,
+              "status": "admitted"
+            },
+            {
+              "count": 13,
+              "key": "minutes.odt",
+              "removed": 0,
+              "status": "admitted"
+            },
+            {
+              "count": 2,
+              "key": "note.custom",
+              "removed": 0,
+              "status": "admitted"
+            },
+            {
+              "count": 2,
+              "key": "words.dic",
+              "removed": 0,
+              "status": "admitted"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.sources ~ \"note.custom\"",
+          "got": [
+            {
+              "count": 2,
+              "key": "blob.xyz",
+              "removed": 0,
+              "status": "admitted"
+            },
+            {
+              "count": 13,
+              "key": "minutes.odt",
+              "removed": 0,
+              "status": "admitted"
+            },
+            {
+              "count": 2,
+              "key": "note.custom",
+              "removed": 0,
+              "status": "admitted"
+            },
+            {
+              "count": 2,
+              "key": "words.dic",
+              "removed": 0,
+              "status": "admitted"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.receipt.sources ~ \"minutes.odt\"",
+          "got": [
+            {
+              "count": 2,
+              "key": "blob.xyz",
+              "removed": 0,
+              "status": "admitted"
+            },
+            {
+              "count": 13,
+              "key": "minutes.odt",
+              "removed": 0,
+              "status": "admitted"
+            },
+            {
+              "count": 2,
+              "key": "note.custom",
+              "removed": 0,
+              "status": "admitted"
+            },
+            {
+              "count": 2,
+              "key": "words.dic",
+              "removed": 0,
+              "status": "admitted"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 94.9,
+      "note": "promoted extractor (cf670206): .dic text, text under an unknown extension and an ODT package are parsed; unknown binary is recorded as an opaque source (its only positions are the source and the extractor's unsupported output), not text",
+      "result": {
+        "data": {
+          "database": "kp-ext.lbdb",
+          "receipt": {
+            "admitted": 19,
+            "changed": 4,
+            "completion": true,
+            "deterministic_enrichment": {
+              "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope",
+              "state": "not_scheduled"
+            },
+            "emitted": 4,
+            "failures": [],
+            "observed_links": 0,
+            "removed": 0,
+            "sources": [
+              {
+                "count": 2,
+                "key": "blob.xyz",
+                "removed": 0,
+                "status": "admitted"
+              },
+              {
+                "count": 13,
+                "key": "minutes.odt",
+                "removed": 0,
+                "status": "admitted"
+              },
+              {
+                "count": 2,
+                "key": "note.custom",
+                "removed": 0,
+                "status": "admitted"
+              },
+              {
+                "count": 2,
+                "key": "words.dic",
+                "removed": 0,
+                "status": "admitted"
+              }
+            ],
+            "sources_completed": 4,
+            "unchanged": 0
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "scan",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-ext"
+        }
+      },
+      "tool": "scan_ladybug",
+      "wire_bytes": 834
+    },
+    {
+      "args": {
+        "method": "structural",
+        "options": {
+          "limit": 200
+        },
+        "query": "minutes.odt",
+        "scope": {
+          "project": "kp-ext"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "len(data.results) == 13",
+          "got": 13,
+          "ok": true
+        },
+        {
+          "assert": "data.results ~ \"office_archive\"",
+          "got": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  1058
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:1e6d5c48cd6128ae15d02bc7535d9355de557b86aaefd033a2ad6a8068f57b64",
+              "kind": "office_member",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:24754f88d9c2aad5c34c51c668dfdd816f12aa6e4c9fe88184fbd83583b36118",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:29cf70d0793dc3a18eeb8461cb987c34c1f178f3a344bac9d042cea16d42c26e",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:63e62120bf5000f5ae9ef6abe84009d73043990f76ae74cd0f5bbaa582672ab5",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:7bd153bf6fe19c43de15fecaeb0a20b72e7dbe265586bc4c690751584d2fad49",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:8aa3de4977a1769bd3f357334eb436bc2cc9bdd362e2f4dce0500e6c2f06f00a",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:9bfbc5db4fe1ce2cfab2f6afcb79d2e513c5b91a9ad6e37dabe10884de7da694",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:dc0e866bbe5a230a353ba5dfad94ddab498462ff8e34d7b4e2203ae272d4dc44",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:dcac70698c712349fc1c2dc8476c0c9f60f1d4b15952513f5595cc299a9dd2d8",
+              "kind": "office_archive",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:e03a8ed3c9ccbb8e57a4ee0b248a69f5096e16b0253d933ecb95d86f647100ae",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:f1c757396a77981f9f8fe0c1b20d450522e7e26b65692e3ea14724e1adc68325",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:fa60ca597af198a186c0c795103f1ec0eff89dae6ced8839fad0d615c70db84c",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.results ~ \"office_xml_node\"",
+          "got": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  1058
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:1e6d5c48cd6128ae15d02bc7535d9355de557b86aaefd033a2ad6a8068f57b64",
+              "kind": "office_member",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:24754f88d9c2aad5c34c51c668dfdd816f12aa6e4c9fe88184fbd83583b36118",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:29cf70d0793dc3a18eeb8461cb987c34c1f178f3a344bac9d042cea16d42c26e",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:63e62120bf5000f5ae9ef6abe84009d73043990f76ae74cd0f5bbaa582672ab5",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:7bd153bf6fe19c43de15fecaeb0a20b72e7dbe265586bc4c690751584d2fad49",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:8aa3de4977a1769bd3f357334eb436bc2cc9bdd362e2f4dce0500e6c2f06f00a",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:9bfbc5db4fe1ce2cfab2f6afcb79d2e513c5b91a9ad6e37dabe10884de7da694",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:dc0e866bbe5a230a353ba5dfad94ddab498462ff8e34d7b4e2203ae272d4dc44",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:dcac70698c712349fc1c2dc8476c0c9f60f1d4b15952513f5595cc299a9dd2d8",
+              "kind": "office_archive",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:e03a8ed3c9ccbb8e57a4ee0b248a69f5096e16b0253d933ecb95d86f647100ae",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:f1c757396a77981f9f8fe0c1b20d450522e7e26b65692e3ea14724e1adc68325",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:fa60ca597af198a186c0c795103f1ec0eff89dae6ced8839fad0d615c70db84c",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 8.7,
+      "note": "the ODT package is parsed as an office package (archive, members, XML nodes)",
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "structural": 13
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
+                  "ukc:v1:1e6d5c48cd6128ae15d02bc7535d9355de557b86aaefd033a2ad6a8068f57b64",
+                  "ukc:v1:24754f88d9c2aad5c34c51c668dfdd816f12aa6e4c9fe88184fbd83583b36118",
+                  "ukc:v1:29cf70d0793dc3a18eeb8461cb987c34c1f178f3a344bac9d042cea16d42c26e",
+                  "ukc:v1:63e62120bf5000f5ae9ef6abe84009d73043990f76ae74cd0f5bbaa582672ab5",
+                  "ukc:v1:7bd153bf6fe19c43de15fecaeb0a20b72e7dbe265586bc4c690751584d2fad49",
+                  "ukc:v1:8aa3de4977a1769bd3f357334eb436bc2cc9bdd362e2f4dce0500e6c2f06f00a",
+                  "ukc:v1:9bfbc5db4fe1ce2cfab2f6afcb79d2e513c5b91a9ad6e37dabe10884de7da694",
+                  "ukc:v1:dc0e866bbe5a230a353ba5dfad94ddab498462ff8e34d7b4e2203ae272d4dc44",
+                  "ukc:v1:dcac70698c712349fc1c2dc8476c0c9f60f1d4b15952513f5595cc299a9dd2d8",
+                  "ukc:v1:e03a8ed3c9ccbb8e57a4ee0b248a69f5096e16b0253d933ecb95d86f647100ae",
+                  "ukc:v1:f1c757396a77981f9f8fe0c1b20d450522e7e26b65692e3ea14724e1adc68325",
+                  "ukc:v1:fa60ca597af198a186c0c795103f1ec0eff89dae6ced8839fad0d615c70db84c"
+                ],
+                "methods": [
+                  "structural"
+                ],
+                "source": {
+                  "authority": "kp-ext",
+                  "key": "minutes.odt",
+                  "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": true,
+            "limitations": []
+          },
+          "database": "kp-ext.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "exhausted",
+            "has_more": false,
+            "limit": 200,
+            "matching": 13,
+            "matching_basis": "complete enumeration",
+            "next_cursor": null,
+            "offset": 0,
+            "returned": 13
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  1058
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:1e6d5c48cd6128ae15d02bc7535d9355de557b86aaefd033a2ad6a8068f57b64",
+              "kind": "office_member",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:24754f88d9c2aad5c34c51c668dfdd816f12aa6e4c9fe88184fbd83583b36118",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:29cf70d0793dc3a18eeb8461cb987c34c1f178f3a344bac9d042cea16d42c26e",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:63e62120bf5000f5ae9ef6abe84009d73043990f76ae74cd0f5bbaa582672ab5",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:7bd153bf6fe19c43de15fecaeb0a20b72e7dbe265586bc4c690751584d2fad49",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:8aa3de4977a1769bd3f357334eb436bc2cc9bdd362e2f4dce0500e6c2f06f00a",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:9bfbc5db4fe1ce2cfab2f6afcb79d2e513c5b91a9ad6e37dabe10884de7da694",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:dc0e866bbe5a230a353ba5dfad94ddab498462ff8e34d7b4e2203ae272d4dc44",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:dcac70698c712349fc1c2dc8476c0c9f60f1d4b15952513f5595cc299a9dd2d8",
+              "kind": "office_archive",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:e03a8ed3c9ccbb8e57a4ee0b248a69f5096e16b0253d933ecb95d86f647100ae",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:f1c757396a77981f9f8fe0c1b20d450522e7e26b65692e3ea14724e1adc68325",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:fa60ca597af198a186c0c795103f1ec0eff89dae6ced8839fad0d615c70db84c",
+              "kind": "office_xml_node",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "minutes.odt",
+                "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "8f399eaa4b7cd77cbd1d3bdc7b214e2d",
+            "observed_at": "2026-12-10T23:40:46Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-ext"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 8751
+    },
+    {
+      "args": {
+        "id": "ukc:v1:4d1f9373cf0fab626c3def9d475b41cf377c536e238d5d5d8919b0a61f1f9f53",
+        "scope": {
+          "project": "kp-ext"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.observation ~ \"Woburn sandpiper ledger\"",
+          "got": {
+            "completion": "complete",
+            "diagnostic": null,
+            "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
+            "payload": [
+              {
+                "kind": "office_archive",
+                "ordinal": 0,
+                "payload": {
+                  "central_directory_start": 858,
+                  "comment_base64": "",
+                  "duplicate_names": false,
+                  "entries": [
+                    {
+                      "central_header_start": 858,
+                      "comment": "",
+                      "comment_base64": "",
+                      "compressed_size": 39,
+                      "compression": 0,
+                      "crc32": 204654174,
+                      "encrypted": false,
+                      "external_attributes": 25165824,
+                      "flags": 0,
+                      "header_start": 0,
+                      "index": 0,
+                      "is_dir": false,
+                      "is_file": true,
+                      "is_read_only": false,
+                      "is_symlink": false,
+                      "last_modified": {
+                        "day": 1,
+                        "hour": 0,
+                        "minute": 0,
+                        "month": 1,
+                        "second": 0,
+                        "year": 1980
+                      },
+                      "name": "mimetype",
+                      "name_base64": "bWltZXR5cGU=",
+                      "size": 39,
+                      "system": 3,
+                      "unix_mode": 384,
+                      "version_made_by": [
+                        2,
+                        0
+                      ],
+                      "version_needed": 10
+                    },
+                    {
+                      "central_header_start": 912,
+                      "comment": "",
+                      "comment_base64": "",
+                      "compressed_size": 361,
+                      "compression": 0,
+                      "crc32": 2064706532,
+                      "encrypted": false,
+                      "external_attributes": 25165824,
+                      "flags": 0,
+                      "header_start": 77,
+                      "index": 1,
+                      "is_dir": false,
+                      "is_file": true,
+                      "is_read_only": false,
+                      "is_symlink": false,
+                      "last_modified": {
+                        "day": 9,
+                        "hour": 22,
+                        "minute": 8,
+                        "month": 12,
+                        "second": 16,
+                        "year": 2026
+                      },
+                      "name": "META-INF/manifest.xml",
+                      "name_base64": "TUVUQS1JTkYvbWFuaWZlc3QueG1s",
+                      "size": 361,
+                      "system": 3,
+                      "unix_mode": 384,
+                      "version_made_by": [
+                        2,
+                        0
+                      ],
+                      "version_needed": 10
+                    },
+                    {
+                      "central_header_start": 979,
+                      "comment": "",
+                      "comment_base64": "",
+                      "compressed_size": 328,
+                      "compression": 0,
+                      "crc32": 2967677829,
+                      "encrypted": false,
+                      "external_attributes": 25165824,
+                      "flags": 0,
+                      "header_start": 489,
+                      "index": 2,
+                      "is_dir": false,
+                      "is_file": true,
+                      "is_read_only": false,
+                      "is_symlink": false,
+                      "last_modified": {
+                        "day": 9,
+                        "hour": 22,
+                        "minute": 8,
+                        "month": 12,
+                        "second": 16,
+                        "year": 2026
+                      },
+                      "name": "content.xml",
+                      "name_base64": "Y29udGVudC54bWw=",
+                      "size": 328,
+                      "system": 3,
+                      "unix_mode": 384,
+                      "version_made_by": [
+                        2,
+                        0
+                      ],
+                      "version_needed": 10
+                    }
+                  ],
+                  "len": 3,
+                  "offset": 0,
+                  "zip64_extensible_base64": null
+                }
+              },
+              {
+                "kind": "office_member",
+                "ordinal": 1,
+                "payload": {
+                  "bytes_base64": "YXBwbGljYXRpb24vdm5kLm9hc2lzLm9wZW5kb2N1bWVudC50ZXh0",
+                  "name": "mimetype"
+                }
+              },
+              {
+                "kind": "office_xml",
+                "ordinal": 2,
+                "payload": {
+                  "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.2\"><manifest:file-entry manifest:full-path=\"/\" manifest:media-type=\"application/vnd.oasis.opendocument.text\"/><manifest:file-entry manifest:full-path=\"content.xml\" manifest:media-type=\"text/xml\"/></manifest:manifest>",
+                  "nodes": [
+                    {
+                      "attributes": [],
+                      "id": 0,
+                      "namespace": null,
+                      "namespaces": [],
+                      "node_type": "Root",
+                      "parent": null,
+                      "pi": null,
+                      "range": [
+                        0,
+                        361
+                      ],
+                      "tag": "",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [
+                        {
+                          "name": "version",
+                          "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                          "range": [
+                            125,
+                            147
+                          ],
+                          "range_qname": [
+                            125,
+                            141
+                          ],
+                          "range_value": [
+                            143,
+                            146
+                          ],
+                          "value": "1.2"
+                        }
+                      ],
+                      "id": 1,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                      "namespaces": [
+                        {
+                          "name": "manifest",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 0,
+                      "pi": null,
+                      "range": [
+                        38,
+                        361
+                      ],
+                      "tag": "manifest",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [
+                        {
+                          "name": "full-path",
+                          "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                          "range": [
+                            169,
+                            191
+                          ],
+                          "range_qname": [
+                            169,
+                            187
+                          ],
+                          "range_value": [
+                            189,
+                            190
+                          ],
+                          "value": "/"
+                        },
+                        {
+                          "name": "media-type",
+                          "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                          "range": [
+                            192,
+                            253
+                          ],
+                          "range_qname": [
+                            192,
+                            211
+                          ],
+                          "range_value": [
+                            213,
+                            252
+                          ],
+                          "value": "application/vnd.oasis.opendocument.text"
+                        }
+                      ],
+                      "id": 2,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                      "namespaces": [
+                        {
+                          "name": "manifest",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 1,
+                      "pi": null,
+                      "range": [
+                        148,
+                        255
+                      ],
+                      "tag": "file-entry",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [
+                        {
+                          "name": "full-path",
+                          "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                          "range": [
+                            276,
+                            308
+                          ],
+                          "range_qname": [
+                            276,
+                            294
+                          ],
+                          "range_value": [
+                            296,
+                            307
+                          ],
+                          "value": "content.xml"
+                        },
+                        {
+                          "name": "media-type",
+                          "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                          "range": [
+                            309,
+                            339
+                          ],
+                          "range_qname": [
+                            309,
+                            328
+                          ],
+                          "range_value": [
+                            330,
+                            338
+                          ],
+                          "value": "text/xml"
+                        }
+                      ],
+                      "id": 3,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                      "namespaces": [
+                        {
+                          "name": "manifest",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 1,
+                      "pi": null,
+                      "range": [
+                        255,
+                        341
+                      ],
+                      "tag": "file-entry",
+                      "tail": null,
+                      "text": null
+                    }
+                  ],
+                  "part": "META-INF/manifest.xml"
+                }
+              },
+              {
+                "kind": "office_xml",
+                "ordinal": 3,
+                "payload": {
+                  "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><office:document-content xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" office:version=\"1.2\"><office:body><office:text><text:p>Woburn sandpiper ledger</text:p></office:text></office:body></office:document-content>",
+                  "nodes": [
+                    {
+                      "attributes": [],
+                      "id": 0,
+                      "namespace": null,
+                      "namespaces": [],
+                      "node_type": "Root",
+                      "parent": null,
+                      "pi": null,
+                      "range": [
+                        0,
+                        328
+                      ],
+                      "tag": "",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [
+                        {
+                          "name": "version",
+                          "namespace": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
+                          "range": [
+                            187,
+                            207
+                          ],
+                          "range_qname": [
+                            187,
+                            201
+                          ],
+                          "range_value": [
+                            203,
+                            206
+                          ],
+                          "value": "1.2"
+                        }
+                      ],
+                      "id": 1,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
+                      "namespaces": [
+                        {
+                          "name": "office",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                        },
+                        {
+                          "name": "text",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 0,
+                      "pi": null,
+                      "range": [
+                        38,
+                        328
+                      ],
+                      "tag": "document-content",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [],
+                      "id": 2,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
+                      "namespaces": [
+                        {
+                          "name": "office",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                        },
+                        {
+                          "name": "text",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 1,
+                      "pi": null,
+                      "range": [
+                        208,
+                        302
+                      ],
+                      "tag": "body",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [],
+                      "id": 3,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
+                      "namespaces": [
+                        {
+                          "name": "office",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                        },
+                        {
+                          "name": "text",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 2,
+                      "pi": null,
+                      "range": [
+                        221,
+                        288
+                      ],
+                      "tag": "text",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [],
+                      "id": 4,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:text:1.0",
+                      "namespaces": [
+                        {
+                          "name": "office",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                        },
+                        {
+                          "name": "text",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 3,
+                      "pi": null,
+                      "range": [
+                        234,
+                        274
+                      ],
+                      "tag": "p",
+                      "tail": null,
+                      "text": "Woburn sandpiper ledger"
+                    },
+                    {
+                      "attributes": [],
+                      "id": 5,
+                      "namespace": null,
+                      "namespaces": [],
+                      "node_type": "Text",
+                      "parent": 4,
+                      "pi": null,
+                      "range": [
+                        242,
+                        265
+                      ],
+                      "tag": "",
+                      "tail": null,
+                      "text": "Woburn sandpiper ledger"
+                    }
+                  ],
+                  "part": "content.xml"
+                }
+              }
+            ]
+          },
+          "ok": true
+        },
+        {
+          "assert": "data.verification.matches_recorded == true",
+          "got": true,
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 6.3,
+      "note": "the content.xml paragraph text is in the recorded native observation, verified against its digest",
+      "result": {
+        "data": {
+          "coverage": {
+            "complete": true,
+            "limitations": []
+          },
+          "database": "kp-ext.lbdb",
+          "observation": {
+            "completion": "complete",
+            "diagnostic": null,
+            "parser": "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47",
+            "payload": [
+              {
+                "kind": "office_archive",
+                "ordinal": 0,
+                "payload": {
+                  "central_directory_start": 858,
+                  "comment_base64": "",
+                  "duplicate_names": false,
+                  "entries": [
+                    {
+                      "central_header_start": 858,
+                      "comment": "",
+                      "comment_base64": "",
+                      "compressed_size": 39,
+                      "compression": 0,
+                      "crc32": 204654174,
+                      "encrypted": false,
+                      "external_attributes": 25165824,
+                      "flags": 0,
+                      "header_start": 0,
+                      "index": 0,
+                      "is_dir": false,
+                      "is_file": true,
+                      "is_read_only": false,
+                      "is_symlink": false,
+                      "last_modified": {
+                        "day": 1,
+                        "hour": 0,
+                        "minute": 0,
+                        "month": 1,
+                        "second": 0,
+                        "year": 1980
+                      },
+                      "name": "mimetype",
+                      "name_base64": "bWltZXR5cGU=",
+                      "size": 39,
+                      "system": 3,
+                      "unix_mode": 384,
+                      "version_made_by": [
+                        2,
+                        0
+                      ],
+                      "version_needed": 10
+                    },
+                    {
+                      "central_header_start": 912,
+                      "comment": "",
+                      "comment_base64": "",
+                      "compressed_size": 361,
+                      "compression": 0,
+                      "crc32": 2064706532,
+                      "encrypted": false,
+                      "external_attributes": 25165824,
+                      "flags": 0,
+                      "header_start": 77,
+                      "index": 1,
+                      "is_dir": false,
+                      "is_file": true,
+                      "is_read_only": false,
+                      "is_symlink": false,
+                      "last_modified": {
+                        "day": 9,
+                        "hour": 22,
+                        "minute": 8,
+                        "month": 12,
+                        "second": 16,
+                        "year": 2026
+                      },
+                      "name": "META-INF/manifest.xml",
+                      "name_base64": "TUVUQS1JTkYvbWFuaWZlc3QueG1s",
+                      "size": 361,
+                      "system": 3,
+                      "unix_mode": 384,
+                      "version_made_by": [
+                        2,
+                        0
+                      ],
+                      "version_needed": 10
+                    },
+                    {
+                      "central_header_start": 979,
+                      "comment": "",
+                      "comment_base64": "",
+                      "compressed_size": 328,
+                      "compression": 0,
+                      "crc32": 2967677829,
+                      "encrypted": false,
+                      "external_attributes": 25165824,
+                      "flags": 0,
+                      "header_start": 489,
+                      "index": 2,
+                      "is_dir": false,
+                      "is_file": true,
+                      "is_read_only": false,
+                      "is_symlink": false,
+                      "last_modified": {
+                        "day": 9,
+                        "hour": 22,
+                        "minute": 8,
+                        "month": 12,
+                        "second": 16,
+                        "year": 2026
+                      },
+                      "name": "content.xml",
+                      "name_base64": "Y29udGVudC54bWw=",
+                      "size": 328,
+                      "system": 3,
+                      "unix_mode": 384,
+                      "version_made_by": [
+                        2,
+                        0
+                      ],
+                      "version_needed": 10
+                    }
+                  ],
+                  "len": 3,
+                  "offset": 0,
+                  "zip64_extensible_base64": null
+                }
+              },
+              {
+                "kind": "office_member",
+                "ordinal": 1,
+                "payload": {
+                  "bytes_base64": "YXBwbGljYXRpb24vdm5kLm9hc2lzLm9wZW5kb2N1bWVudC50ZXh0",
+                  "name": "mimetype"
+                }
+              },
+              {
+                "kind": "office_xml",
+                "ordinal": 2,
+                "payload": {
+                  "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.2\"><manifest:file-entry manifest:full-path=\"/\" manifest:media-type=\"application/vnd.oasis.opendocument.text\"/><manifest:file-entry manifest:full-path=\"content.xml\" manifest:media-type=\"text/xml\"/></manifest:manifest>",
+                  "nodes": [
+                    {
+                      "attributes": [],
+                      "id": 0,
+                      "namespace": null,
+                      "namespaces": [],
+                      "node_type": "Root",
+                      "parent": null,
+                      "pi": null,
+                      "range": [
+                        0,
+                        361
+                      ],
+                      "tag": "",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [
+                        {
+                          "name": "version",
+                          "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                          "range": [
+                            125,
+                            147
+                          ],
+                          "range_qname": [
+                            125,
+                            141
+                          ],
+                          "range_value": [
+                            143,
+                            146
+                          ],
+                          "value": "1.2"
+                        }
+                      ],
+                      "id": 1,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                      "namespaces": [
+                        {
+                          "name": "manifest",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 0,
+                      "pi": null,
+                      "range": [
+                        38,
+                        361
+                      ],
+                      "tag": "manifest",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [
+                        {
+                          "name": "full-path",
+                          "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                          "range": [
+                            169,
+                            191
+                          ],
+                          "range_qname": [
+                            169,
+                            187
+                          ],
+                          "range_value": [
+                            189,
+                            190
+                          ],
+                          "value": "/"
+                        },
+                        {
+                          "name": "media-type",
+                          "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                          "range": [
+                            192,
+                            253
+                          ],
+                          "range_qname": [
+                            192,
+                            211
+                          ],
+                          "range_value": [
+                            213,
+                            252
+                          ],
+                          "value": "application/vnd.oasis.opendocument.text"
+                        }
+                      ],
+                      "id": 2,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                      "namespaces": [
+                        {
+                          "name": "manifest",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 1,
+                      "pi": null,
+                      "range": [
+                        148,
+                        255
+                      ],
+                      "tag": "file-entry",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [
+                        {
+                          "name": "full-path",
+                          "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                          "range": [
+                            276,
+                            308
+                          ],
+                          "range_qname": [
+                            276,
+                            294
+                          ],
+                          "range_value": [
+                            296,
+                            307
+                          ],
+                          "value": "content.xml"
+                        },
+                        {
+                          "name": "media-type",
+                          "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                          "range": [
+                            309,
+                            339
+                          ],
+                          "range_qname": [
+                            309,
+                            328
+                          ],
+                          "range_value": [
+                            330,
+                            338
+                          ],
+                          "value": "text/xml"
+                        }
+                      ],
+                      "id": 3,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+                      "namespaces": [
+                        {
+                          "name": "manifest",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 1,
+                      "pi": null,
+                      "range": [
+                        255,
+                        341
+                      ],
+                      "tag": "file-entry",
+                      "tail": null,
+                      "text": null
+                    }
+                  ],
+                  "part": "META-INF/manifest.xml"
+                }
+              },
+              {
+                "kind": "office_xml",
+                "ordinal": 3,
+                "payload": {
+                  "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><office:document-content xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" office:version=\"1.2\"><office:body><office:text><text:p>Woburn sandpiper ledger</text:p></office:text></office:body></office:document-content>",
+                  "nodes": [
+                    {
+                      "attributes": [],
+                      "id": 0,
+                      "namespace": null,
+                      "namespaces": [],
+                      "node_type": "Root",
+                      "parent": null,
+                      "pi": null,
+                      "range": [
+                        0,
+                        328
+                      ],
+                      "tag": "",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [
+                        {
+                          "name": "version",
+                          "namespace": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
+                          "range": [
+                            187,
+                            207
+                          ],
+                          "range_qname": [
+                            187,
+                            201
+                          ],
+                          "range_value": [
+                            203,
+                            206
+                          ],
+                          "value": "1.2"
+                        }
+                      ],
+                      "id": 1,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
+                      "namespaces": [
+                        {
+                          "name": "office",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                        },
+                        {
+                          "name": "text",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 0,
+                      "pi": null,
+                      "range": [
+                        38,
+                        328
+                      ],
+                      "tag": "document-content",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [],
+                      "id": 2,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
+                      "namespaces": [
+                        {
+                          "name": "office",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                        },
+                        {
+                          "name": "text",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 1,
+                      "pi": null,
+                      "range": [
+                        208,
+                        302
+                      ],
+                      "tag": "body",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [],
+                      "id": 3,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
+                      "namespaces": [
+                        {
+                          "name": "office",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                        },
+                        {
+                          "name": "text",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 2,
+                      "pi": null,
+                      "range": [
+                        221,
+                        288
+                      ],
+                      "tag": "text",
+                      "tail": null,
+                      "text": null
+                    },
+                    {
+                      "attributes": [],
+                      "id": 4,
+                      "namespace": "urn:oasis:names:tc:opendocument:xmlns:text:1.0",
+                      "namespaces": [
+                        {
+                          "name": "office",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                        },
+                        {
+                          "name": "text",
+                          "uri": "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                        }
+                      ],
+                      "node_type": "Element",
+                      "parent": 3,
+                      "pi": null,
+                      "range": [
+                        234,
+                        274
+                      ],
+                      "tag": "p",
+                      "tail": null,
+                      "text": "Woburn sandpiper ledger"
+                    },
+                    {
+                      "attributes": [],
+                      "id": 5,
+                      "namespace": null,
+                      "namespaces": [],
+                      "node_type": "Text",
+                      "parent": 4,
+                      "pi": null,
+                      "range": [
+                        242,
+                        265
+                      ],
+                      "tag": "",
+                      "tail": null,
+                      "text": "Woburn sandpiper ledger"
+                    }
+                  ],
+                  "part": "content.xml"
+                }
+              }
+            ]
+          },
+          "observation_bytes": 6624,
+          "observation_id": "ukc:v1:b76ba0a8dbff91ad341afcfc1b040e87523efcce034dafb882afbdf6e3541a16",
+          "position": {
+            "active": true,
+            "source": {
+              "key": "minutes.odt",
+              "version": "sha256:ac336c626de01fffe37b83a045f02cc462d1f2b077b9054640a7af0b4c263307"
+            },
+            "span": [
+              0,
+              1058
+            ],
+            "unit": "utf8-byte"
+          },
+          "retrieval_receipt": {
+            "classification": "native_observation",
+            "event_id": "667f1eb01a27759a691b30de6c96a318",
+            "observed_at": "2026-12-10T23:40:46Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "use": "Compare the recorded position with the original through resolve_ladybug.",
+          "verification": {
+            "matches_recorded": true,
+            "method": "rebuilt from stored native chunks; sha256 of canonical JSON",
+            "original_read": false,
+            "sha256": "b41951fc634ce9b7b0aabab9b209f4b39ae2888e6795baef522468702e18d26c",
+            "storage": "native-typed-v1"
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "native_observation",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-ext"
+        }
+      },
+      "tool": "native_observation_ladybug",
+      "wire_bytes": 7852
+    },
+    {
+      "args": {
+        "method": "lexical",
+        "query": "original note under an unknown extension",
+        "scope": {
+          "project": "kp-ext"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.results ~ \"note.custom\"",
+          "got": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:3b049cd0f52579e7ff920a3f78a71de0e0ee76749cfe0b42144d4f38fd9c18bf",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  41
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "note.custom",
+                "version": "sha256:808e995ab565506f2188853c30cb7446a2fa668e8288a7d95c886da8d59e7277"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "partial",
+      "ms": 30.0,
+      "note": "lexical hit = a text position exists (the old extractor recorded these as opaque, no text); partial: lexical coverage notes reference-only sources",
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "lexical": 1
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:3b049cd0f52579e7ff920a3f78a71de0e0ee76749cfe0b42144d4f38fd9c18bf"
+                ],
+                "methods": [
+                  "lexical"
+                ],
+                "source": {
+                  "authority": "kp-ext",
+                  "key": "note.custom",
+                  "version": "sha256:808e995ab565506f2188853c30cb7446a2fa668e8288a7d95c886da8d59e7277"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": false,
+            "limitations": [
+              "lexical native text not present in columns for reference-only sources; zero hits are not proof of absence"
+            ]
+          },
+          "database": "kp-ext.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "exhausted",
+            "has_more": false,
+            "limit": 50,
+            "matching": 1,
+            "matching_basis": "complete enumeration",
+            "next_cursor": null,
+            "offset": 0,
+            "returned": 1
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:3b049cd0f52579e7ff920a3f78a71de0e0ee76749cfe0b42144d4f38fd9c18bf",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  41
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "note.custom",
+                "version": "sha256:808e995ab565506f2188853c30cb7446a2fa668e8288a7d95c886da8d59e7277"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "b022f60a0782dc29f64ff93255d79ec9",
+            "observed_at": "2026-12-10T23:40:46Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "partial",
+        "scope": {
+          "project": "kp-ext"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 2095
+    },
+    {
+      "args": {
+        "method": "lexical",
+        "query": "sandpiper",
+        "scope": {
+          "project": "kp-ext"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.results ~ \"words.dic\"",
+          "got": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:c835a349137eced41ec9aa36378b961f66c7568e5351d55c0c21790b3cd24e4b",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  17
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "words.dic",
+                "version": "sha256:5673858c9bc2a99468ef437ef604bf759a4cddd480e0ddbd826073c57dd107d7"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "partial",
+      "ms": 5.3,
+      "note": "lexical hit = a text position exists (the old extractor recorded these as opaque, no text); partial: lexical coverage notes reference-only sources",
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "lexical": 1
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:c835a349137eced41ec9aa36378b961f66c7568e5351d55c0c21790b3cd24e4b"
+                ],
+                "methods": [
+                  "lexical"
+                ],
+                "source": {
+                  "authority": "kp-ext",
+                  "key": "words.dic",
+                  "version": "sha256:5673858c9bc2a99468ef437ef604bf759a4cddd480e0ddbd826073c57dd107d7"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": false,
+            "limitations": [
+              "lexical native text not present in columns for reference-only sources; zero hits are not proof of absence"
+            ]
+          },
+          "database": "kp-ext.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "exhausted",
+            "has_more": false,
+            "limit": 50,
+            "matching": 1,
+            "matching_basis": "complete enumeration",
+            "next_cursor": null,
+            "offset": 0,
+            "returned": 1
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:c835a349137eced41ec9aa36378b961f66c7568e5351d55c0c21790b3cd24e4b",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  17
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "lexical"
+              ],
+              "method": "lexical",
+              "score": 1.0,
+              "signals": {
+                "lexical": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "words.dic",
+                "version": "sha256:5673858c9bc2a99468ef437ef604bf759a4cddd480e0ddbd826073c57dd107d7"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "4ce9d39f0f71272e23ae11041cee5c99",
+            "observed_at": "2026-12-10T23:40:46Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "partial",
+        "scope": {
+          "project": "kp-ext"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 2091
+    },
+    {
+      "args": {
+        "method": "structural",
+        "options": {
+          "limit": 200
+        },
+        "query": "blob.xyz",
+        "scope": {
+          "project": "kp-ext"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "len(data.results) == 2",
+          "got": 2,
+          "ok": true
+        },
+        {
+          "assert": "data.results ~ \"unsupported\"",
+          "got": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:cc97ac7e0f8e80379073012251acda094a0788fe6556dab618ee09c8fef48d24",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  7
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "blob.xyz",
+                "version": "sha256:21ae9ceeb2303b6080276598f220872ec76cc34b9f8cbc7ea418611df5ecdbbb"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:753a6692db656c8b5a6ca1eeff82005780f8eccd813a9e303161b3fb1c194134",
+              "kind": "unsupported",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "blob.xyz",
+                "version": "sha256:21ae9ceeb2303b6080276598f220872ec76cc34b9f8cbc7ea418611df5ecdbbb"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "ok": true
+        }
+      ],
+      "expect": "completed",
+      "ms": 2.0,
+      "note": "unknown binary: no text position",
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "structural": 2
+            },
+            "profile_coverage": {},
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:cc97ac7e0f8e80379073012251acda094a0788fe6556dab618ee09c8fef48d24",
+                  "ukc:v1:753a6692db656c8b5a6ca1eeff82005780f8eccd813a9e303161b3fb1c194134"
+                ],
+                "methods": [
+                  "structural"
+                ],
+                "source": {
+                  "authority": "kp-ext",
+                  "key": "blob.xyz",
+                  "version": "sha256:21ae9ceeb2303b6080276598f220872ec76cc34b9f8cbc7ea418611df5ecdbbb"
+                }
+              }
+            ],
+            "vector_diagnostics": {}
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": true,
+            "limitations": []
+          },
+          "database": "kp-ext.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "exhausted",
+            "has_more": false,
+            "limit": 200,
+            "matching": 2,
+            "matching_basis": "complete enumeration",
+            "next_cursor": null,
+            "offset": 0,
+            "returned": 2
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:cc97ac7e0f8e80379073012251acda094a0788fe6556dab618ee09c8fef48d24",
+              "kind": "source",
+              "location": {
+                "span": [
+                  0,
+                  7
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "blob.xyz",
+                "version": "sha256:21ae9ceeb2303b6080276598f220872ec76cc34b9f8cbc7ea418611df5ecdbbb"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:753a6692db656c8b5a6ca1eeff82005780f8eccd813a9e303161b3fb1c194134",
+              "kind": "unsupported",
+              "location": {
+                "span": null,
+                "status": "unknown",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "structural"
+              ],
+              "method": "structural",
+              "score": 1.0,
+              "signals": {
+                "structural": {
+                  "fusion_contribution": 1.0,
+                  "score": 1.0
+                }
+              },
+              "source": {
+                "authority": "kp-ext",
+                "key": "blob.xyz",
+                "version": "sha256:21ae9ceeb2303b6080276598f220872ec76cc34b9f8cbc7ea418611df5ecdbbb"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "1f20839b03ffee2a36723fb7b93dce98",
+            "observed_at": "2026-12-10T23:40:46Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "completed",
+        "scope": {
+          "project": "kp-ext"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 2553
+    }
+  ],
+  "client": {
+    "elicitation_capability": true,
+    "owner": "stdio",
+    "protocol_version": "2025-11-25"
+  },
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_deterministic_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "import_okf_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_delete_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "rescan_ladybug",
+    "reset_all_ladybug",
+    "reset_enrichment_ladybug",
+    "reset_knowledge_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "scan_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-extractor/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

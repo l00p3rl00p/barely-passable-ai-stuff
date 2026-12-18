@@ -1,0 +1,489 @@
+{
+ "note": "UKC-15 OKF round trip (conformance-runs/ukc15-openkc-roundtrip.json made repeatable). The receipt's corpus (quatrus-scratchpad experiments/openkc-ast-okf-yanp/sources) is outside this repository, so this uses the in-repo write-originals corpus (79 positions, so the export also exercises paging).",
+ "originals": "write-originals",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-rt",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "sources": [
+     "."
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "method": "structural",
+    "query": "guide.md",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 17"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "method": "structural",
+    "query": "tool.py",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 29"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "method": "structural",
+    "query": "lib.rs",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 33"
+   ]
+  },
+  {
+   "tool": "export_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "ids": [
+     "${2:data.results.0.id}",
+     "${2:data.results.1.id}",
+     "${2:data.results.2.id}",
+     "${2:data.results.3.id}",
+     "${2:data.results.4.id}",
+     "${2:data.results.5.id}",
+     "${2:data.results.6.id}",
+     "${2:data.results.7.id}",
+     "${2:data.results.8.id}",
+     "${2:data.results.9.id}",
+     "${2:data.results.10.id}",
+     "${2:data.results.11.id}",
+     "${2:data.results.12.id}",
+     "${2:data.results.13.id}",
+     "${2:data.results.14.id}",
+     "${2:data.results.15.id}",
+     "${2:data.results.16.id}",
+     "${3:data.results.0.id}",
+     "${3:data.results.1.id}",
+     "${3:data.results.2.id}",
+     "${3:data.results.3.id}",
+     "${3:data.results.4.id}",
+     "${3:data.results.5.id}",
+     "${3:data.results.6.id}",
+     "${3:data.results.7.id}",
+     "${3:data.results.8.id}",
+     "${3:data.results.9.id}",
+     "${3:data.results.10.id}",
+     "${3:data.results.11.id}",
+     "${3:data.results.12.id}",
+     "${3:data.results.13.id}",
+     "${3:data.results.14.id}",
+     "${3:data.results.15.id}",
+     "${3:data.results.16.id}",
+     "${3:data.results.17.id}",
+     "${3:data.results.18.id}",
+     "${3:data.results.19.id}",
+     "${3:data.results.20.id}",
+     "${3:data.results.21.id}",
+     "${3:data.results.22.id}",
+     "${3:data.results.23.id}",
+     "${3:data.results.24.id}",
+     "${3:data.results.25.id}",
+     "${3:data.results.26.id}",
+     "${3:data.results.27.id}",
+     "${3:data.results.28.id}",
+     "${4:data.results.0.id}",
+     "${4:data.results.1.id}",
+     "${4:data.results.2.id}",
+     "${4:data.results.3.id}",
+     "${4:data.results.4.id}",
+     "${4:data.results.5.id}",
+     "${4:data.results.6.id}",
+     "${4:data.results.7.id}",
+     "${4:data.results.8.id}",
+     "${4:data.results.9.id}",
+     "${4:data.results.10.id}",
+     "${4:data.results.11.id}",
+     "${4:data.results.12.id}",
+     "${4:data.results.13.id}",
+     "${4:data.results.14.id}",
+     "${4:data.results.15.id}",
+     "${4:data.results.16.id}",
+     "${4:data.results.17.id}",
+     "${4:data.results.18.id}",
+     "${4:data.results.19.id}",
+     "${4:data.results.20.id}",
+     "${4:data.results.21.id}",
+     "${4:data.results.22.id}",
+     "${4:data.results.23.id}",
+     "${4:data.results.24.id}",
+     "${4:data.results.25.id}",
+     "${4:data.results.26.id}",
+     "${4:data.results.27.id}",
+     "${4:data.results.28.id}",
+     "${4:data.results.29.id}",
+     "${4:data.results.30.id}",
+     "${4:data.results.31.id}",
+     "${4:data.results.32.id}"
+    ]
+   },
+   "expect": "partial",
+   "note": "the f694b47 receipt's first export of >50 ids failed (invalid_input); it now pages",
+   "assert": [
+    "len(data.assets) == 50",
+    "data.pagination.has_more == true"
+   ]
+  },
+  {
+   "tool": "export_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "ids": [
+     "${2:data.results.0.id}",
+     "${2:data.results.1.id}",
+     "${2:data.results.2.id}",
+     "${2:data.results.3.id}",
+     "${2:data.results.4.id}",
+     "${2:data.results.5.id}",
+     "${2:data.results.6.id}",
+     "${2:data.results.7.id}",
+     "${2:data.results.8.id}",
+     "${2:data.results.9.id}",
+     "${2:data.results.10.id}",
+     "${2:data.results.11.id}",
+     "${2:data.results.12.id}",
+     "${2:data.results.13.id}",
+     "${2:data.results.14.id}",
+     "${2:data.results.15.id}",
+     "${2:data.results.16.id}",
+     "${3:data.results.0.id}",
+     "${3:data.results.1.id}",
+     "${3:data.results.2.id}",
+     "${3:data.results.3.id}",
+     "${3:data.results.4.id}",
+     "${3:data.results.5.id}",
+     "${3:data.results.6.id}",
+     "${3:data.results.7.id}",
+     "${3:data.results.8.id}",
+     "${3:data.results.9.id}",
+     "${3:data.results.10.id}",
+     "${3:data.results.11.id}",
+     "${3:data.results.12.id}",
+     "${3:data.results.13.id}",
+     "${3:data.results.14.id}",
+     "${3:data.results.15.id}",
+     "${3:data.results.16.id}",
+     "${3:data.results.17.id}",
+     "${3:data.results.18.id}",
+     "${3:data.results.19.id}",
+     "${3:data.results.20.id}",
+     "${3:data.results.21.id}",
+     "${3:data.results.22.id}",
+     "${3:data.results.23.id}",
+     "${3:data.results.24.id}",
+     "${3:data.results.25.id}",
+     "${3:data.results.26.id}",
+     "${3:data.results.27.id}",
+     "${3:data.results.28.id}",
+     "${4:data.results.0.id}",
+     "${4:data.results.1.id}",
+     "${4:data.results.2.id}",
+     "${4:data.results.3.id}",
+     "${4:data.results.4.id}",
+     "${4:data.results.5.id}",
+     "${4:data.results.6.id}",
+     "${4:data.results.7.id}",
+     "${4:data.results.8.id}",
+     "${4:data.results.9.id}",
+     "${4:data.results.10.id}",
+     "${4:data.results.11.id}",
+     "${4:data.results.12.id}",
+     "${4:data.results.13.id}",
+     "${4:data.results.14.id}",
+     "${4:data.results.15.id}",
+     "${4:data.results.16.id}",
+     "${4:data.results.17.id}",
+     "${4:data.results.18.id}",
+     "${4:data.results.19.id}",
+     "${4:data.results.20.id}",
+     "${4:data.results.21.id}",
+     "${4:data.results.22.id}",
+     "${4:data.results.23.id}",
+     "${4:data.results.24.id}",
+     "${4:data.results.25.id}",
+     "${4:data.results.26.id}",
+     "${4:data.results.27.id}",
+     "${4:data.results.28.id}",
+     "${4:data.results.29.id}",
+     "${4:data.results.30.id}",
+     "${4:data.results.31.id}",
+     "${4:data.results.32.id}"
+    ],
+    "options": {
+     "cursor": "${5:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.assets) == 29"
+   ]
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "id": "${2:data.results.0.id}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "id": "${4:data.results.32.id}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "reset_all_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "confirm": true
+   },
+   "expect": "completed",
+   "note": "projections cleared; the exported OKF is the only carrier"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "id": "${2:data.results.0.id}"
+   },
+   "expect": "failed:invalid_identity",
+   "note": "gone before import"
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "assets": {
+     "$concat": [
+      "${5:data.assets}",
+      "${6:data.assets}"
+     ]
+    }
+   },
+   "expect": "completed",
+   "note": "one bundle: relations cross export pages, so a single page alone is refused (unqualified_relation, nothing imported)"
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "assets": "${5:data.assets}"
+   },
+   "expect": "no_op",
+   "note": "a subset already present: nothing changes"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "id": "${2:data.results.0.id}"
+   },
+   "expect": "completed",
+   "note": "UKC-15: the record after export/clear/import equals the record before",
+   "assert": [
+    "data.record == ${7:data.record}"
+   ]
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "id": "${4:data.results.32.id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.record == ${8:data.record}"
+   ]
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "id": "${2:data.results.0.id}"
+   },
+   "expect": "completed",
+   "note": "the imported record still resolves against its original"
+  },
+  {
+   "tool": "import_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "assets": {
+     "$concat": [
+      "${5:data.assets}",
+      "${6:data.assets}"
+     ]
+    }
+   },
+   "expect": "no_op",
+   "note": "re-import of the same bundle changes nothing"
+  },
+  {
+   "tool": "export_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-rt"
+    },
+    "ids": [
+     "${2:data.results.0.id}",
+     "${2:data.results.1.id}",
+     "${2:data.results.2.id}",
+     "${2:data.results.3.id}",
+     "${2:data.results.4.id}",
+     "${2:data.results.5.id}",
+     "${2:data.results.6.id}",
+     "${2:data.results.7.id}",
+     "${2:data.results.8.id}",
+     "${2:data.results.9.id}",
+     "${2:data.results.10.id}",
+     "${2:data.results.11.id}",
+     "${2:data.results.12.id}",
+     "${2:data.results.13.id}",
+     "${2:data.results.14.id}",
+     "${2:data.results.15.id}",
+     "${2:data.results.16.id}",
+     "${3:data.results.0.id}",
+     "${3:data.results.1.id}",
+     "${3:data.results.2.id}",
+     "${3:data.results.3.id}",
+     "${3:data.results.4.id}",
+     "${3:data.results.5.id}",
+     "${3:data.results.6.id}",
+     "${3:data.results.7.id}",
+     "${3:data.results.8.id}",
+     "${3:data.results.9.id}",
+     "${3:data.results.10.id}",
+     "${3:data.results.11.id}",
+     "${3:data.results.12.id}",
+     "${3:data.results.13.id}",
+     "${3:data.results.14.id}",
+     "${3:data.results.15.id}",
+     "${3:data.results.16.id}",
+     "${3:data.results.17.id}",
+     "${3:data.results.18.id}",
+     "${3:data.results.19.id}",
+     "${3:data.results.20.id}",
+     "${3:data.results.21.id}",
+     "${3:data.results.22.id}",
+     "${3:data.results.23.id}",
+     "${3:data.results.24.id}",
+     "${3:data.results.25.id}",
+     "${3:data.results.26.id}",
+     "${3:data.results.27.id}",
+     "${3:data.results.28.id}",
+     "${4:data.results.0.id}",
+     "${4:data.results.1.id}",
+     "${4:data.results.2.id}",
+     "${4:data.results.3.id}",
+     "${4:data.results.4.id}",
+     "${4:data.results.5.id}",
+     "${4:data.results.6.id}",
+     "${4:data.results.7.id}",
+     "${4:data.results.8.id}",
+     "${4:data.results.9.id}",
+     "${4:data.results.10.id}",
+     "${4:data.results.11.id}",
+     "${4:data.results.12.id}",
+     "${4:data.results.13.id}",
+     "${4:data.results.14.id}",
+     "${4:data.results.15.id}",
+     "${4:data.results.16.id}",
+     "${4:data.results.17.id}",
+     "${4:data.results.18.id}",
+     "${4:data.results.19.id}",
+     "${4:data.results.20.id}",
+     "${4:data.results.21.id}",
+     "${4:data.results.22.id}",
+     "${4:data.results.23.id}",
+     "${4:data.results.24.id}",
+     "${4:data.results.25.id}",
+     "${4:data.results.26.id}",
+     "${4:data.results.27.id}",
+     "${4:data.results.28.id}",
+     "${4:data.results.29.id}",
+     "${4:data.results.30.id}",
+     "${4:data.results.31.id}",
+     "${4:data.results.32.id}"
+    ]
+   },
+   "expect": "partial",
+   "note": "re-export after the round trip is byte-identical (first page)",
+   "assert": [
+    "data.assets == ${5:data.assets}"
+   ]
+  }
+ ]
+}

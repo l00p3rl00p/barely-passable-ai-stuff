@@ -1,0 +1,42 @@
+{
+  "check": "R-1.14 linked libraries",
+  "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
+  "libraries": [
+    "/usr/lib/libc++.1.dylib",
+    "/System/Library/Frameworks/Security.framework/Versions/A/Security",
+    "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+    "/opt/homebrew/opt/openssl@4/lib/libssl.4.dylib",
+    "/opt/homebrew/opt/openssl@4/lib/libcrypto.4.dylib",
+    "/usr/lib/libiconv.2.dylib",
+    "/usr/lib/libSystem.B.dylib"
+  ],
+  "checks": [
+    {
+      "check": "libraries read from the stamped binary",
+      "served": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
+      "truth": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
+      "truth_basis": "sha256 of the binary every fixture in this stamp ran",
+      "ok": true
+    },
+    {
+      "check": "library table non-empty (the read worked)",
+      "served": true,
+      "truth": true,
+      "ok": true
+    },
+    {
+      "check": "no linked library matches python",
+      "served": [],
+      "truth": [],
+      "truth_basis": "dynamic library table of the stamped binary",
+      "ok": true
+    }
+  ],
+  "provenance": {
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-linked/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

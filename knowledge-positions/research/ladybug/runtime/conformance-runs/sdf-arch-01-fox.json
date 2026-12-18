@@ -1,0 +1,1974 @@
+{
+ "purpose": "SDF-ARCH-01 items 1-6 on 'The quick brown fox jumped over the lazy dog' in an isolated database",
+ "provenance": {
+  "binary_commit": "f694b47",
+  "binary_sha256": "87135cc8185f8ccfb66e4442b240f70ce4d9b3d4bf25b1fa970c2867b346bf8d",
+  "build": "cargo build --release --offline in a detached worktree of f694b47",
+  "entrypoint": "jitk-ladybug mcp (stdio), driven by conformance-runs/drive.py with the official Python MCP client (mcp 2.3.0)",
+  "home": "<CR>/home: disposable JITK_HOME; anchor = a copy of a disposable jitk-a2a copy; never ~/jitk",
+  "date": "2026-12-09",
+  "redactions": "database_binding removed; signed retrieval_id values redacted; scratch paths shown as <CR>; exported OKF asset bodies replaced by count and sha256; edge_key content hashes shortened to 12 hex so secret scanners do not flag them"
+ },
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-fox",
+    "root": "<CR>/corpus/fox",
+    "confirm": true
+   },
+   "why": "SDF-ARCH-01 item 1: isolated real database",
+   "ms": 411.0,
+   "reply_bytes": 583,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "native_create_database",
+    "destination": "ladybug",
+    "scope": null,
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "created": true,
+      "name": "kp-fox",
+      "authority": "kp-fox",
+      "database": "kp-fox.lbdb",
+      "root": "<CR>/corpus/fox",
+      "request_id": null,
+      "default_changed": false,
+      "reused_retained_sources": false,
+      "next": "select it with scope.project; admit sources with scan"
+     },
+     "database": "anchor.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 0
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    }
+   },
+   "why": "extractor + emitter + writer",
+   "ms": 88.1,
+   "reply_bytes": 677,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "scan",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "emitted": 1,
+      "admitted": 2,
+      "sources_completed": 1,
+      "failures": [],
+      "sources": [
+       {
+        "key": "fox.txt",
+        "status": "admitted",
+        "count": 2
+       }
+      ],
+      "changed": 1,
+      "unchanged": 0,
+      "removed": 0,
+      "completion": true,
+      "observed_links": 0,
+      "deterministic_enrichment": {
+       "state": "not_scheduled",
+       "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope"
+      }
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 1
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "mode": "summary"
+   },
+   "why": null,
+   "ms": 6.2,
+   "reply_bytes": 1594,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "status",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "status": {
+      "mode": "summary",
+      "health": "not_audited",
+      "service": "available",
+      "records": {
+       "total": 2,
+       "active": 2,
+       "by_touch": {
+        "0": 2
+       }
+      },
+      "relations": 1,
+      "sources": 1,
+      "storage": {
+       "database_bytes": 135168,
+       "wal_bytes": 11068
+      },
+      "meaning": "service availability and native counts; integrity is a separate audit, source accessibility is not checked"
+     },
+     "identity": {
+      "framework_id": "jitk-kp-sdf",
+      "record_contract": "ukc/1",
+      "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+      "implementation_version": "0.7.0-alpha.1",
+      "implementation_language": "Rust",
+      "destination": "ladybug",
+      "runtime_dependencies": {
+       "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+       "python": false
+      },
+      "conformance": {
+       "status": "in_progress",
+       "evidence": "see runtime/README.md; Phase 1 not established"
+      }
+     },
+     "retrieval_metrics": {
+      "started_at": "2026-12-09T22:38:22Z",
+      "retrieval_operations": 0,
+      "by_operation": {},
+      "returned": {},
+      "caller_reported": {},
+      "reported": 0,
+      "unreported": 0,
+      "feedback_window": 0,
+      "feedback_window_limit": 4096,
+      "basis": "operation counts since this owner process started; feedback is caller-reported, never inferred"
+     },
+     "deterministic_enrichment": {
+      "state": "not_hosted",
+      "reason": "automatic touch 1 runs on the hosted owner (shared-service) only"
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 2
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "method": "structural",
+    "query": "fox.txt",
+    "options": {
+     "limit": 20
+    }
+   },
+   "why": null,
+   "ms": 10.4,
+   "reply_bytes": 2731,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "search",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "results": [
+      {
+       "id": "ukc:v1:487e2d805094987b935b3d8f251940c7ce017a1d75a35ad2684eb43751dd6ebc",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-fox",
+        "key": "fox.txt",
+        "version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+       },
+       "kind": "text",
+       "location": {
+        "status": "unknown",
+        "unit": "utf8-byte",
+        "span": null
+       }
+      },
+      {
+       "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-fox",
+        "key": "fox.txt",
+        "version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+       },
+       "kind": "source",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         0,
+         44
+        ]
+       }
+      }
+     ],
+     "pagination": {
+      "limit": 20,
+      "returned": 2,
+      "matching": 2,
+      "matching_basis": "fused candidates within the stated candidate bounds",
+      "has_more": false,
+      "remaining": 0,
+      "next_cursor": null,
+      "continuation": "exhausted"
+     },
+     "coverage": {
+      "complete": true,
+      "limitations": [],
+      "basis": "admitted native knowledge; originals not read"
+     },
+     "graph": null,
+     "context": {
+      "ranked_coverage": null,
+      "method_hits": {
+       "structural": 2
+      },
+      "profile_coverage": {},
+      "vector_diagnostics": {},
+      "source_groups": [
+       {
+        "source": {
+         "authority": "kp-fox",
+         "key": "fox.txt",
+         "version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+        },
+        "ids": [
+         "ukc:v1:487e2d805094987b935b3d8f251940c7ce017a1d75a35ad2684eb43751dd6ebc",
+         "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e"
+        ],
+        "methods": [
+         "structural"
+        ]
+       }
+      ],
+      "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations."
+     },
+     "verification": {
+      "mode": "candidate",
+      "originals_read": false,
+      "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"
+     },
+     "retrieval_receipt": {
+      "event_id": "b99ea5d7a551efd8d402f07fda37d536",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:38:22Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 3
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    }
+   },
+   "why": "deterministic enrichment",
+   "ms": 69.6,
+   "reply_bytes": 1042,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "enrich_deterministic",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "affected": 1,
+      "access_coverage": 2,
+      "no_op": 1,
+      "failures": [],
+      "failed_positions": 0,
+      "deferred_positions": 0,
+      "selected": 2,
+      "originals_read": 0,
+      "results": [
+       {
+        "id": "ukc:v1:487e2d805094987b935b3d8f251940c7ce017a1d75a35ad2684eb43751dd6ebc",
+        "status": "unchanged",
+        "reason": "no_useful_delta"
+       },
+       {
+        "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "status": "complete",
+        "reason": "touch_1"
+       }
+      ],
+      "rule": "native-touch1-v1",
+      "llm_calls": 0,
+      "evidence": "recorded native observation; reference-only originals read through the registered locator and verified against the recorded version and observation digest",
+      "limitations": [
+       "semantic model unavailable; semantic profiles not derived (configure pinned local artifact)"
+      ]
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 4
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    }
+   },
+   "why": "repeat: no change",
+   "ms": 5.1,
+   "reply_bytes": 779,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "enrich_deterministic",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "no_op",
+    "data": {
+     "receipt": {
+      "affected": 0,
+      "access_coverage": 0,
+      "no_op": 0,
+      "failures": [],
+      "failed_positions": 0,
+      "deferred_positions": 0,
+      "selected": 0,
+      "originals_read": 0,
+      "results": [],
+      "rule": "native-touch1-v1",
+      "llm_calls": 0,
+      "evidence": "recorded native observation; reference-only originals read through the registered locator and verified against the recorded version and observation digest",
+      "limitations": [
+       "semantic model unavailable; semantic profiles not derived (configure pinned local artifact)"
+      ]
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 5
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    }
+   },
+   "why": "repeat admission: no change",
+   "ms": 2.6,
+   "reply_bytes": 495,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "scan",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "no_op",
+    "data": {
+     "receipt": {
+      "emitted": 0,
+      "admitted": 0,
+      "sources_completed": 1,
+      "failures": [],
+      "sources": [
+       {
+        "key": "fox.txt",
+        "status": "unchanged",
+        "count": 2
+       }
+      ],
+      "changed": 0,
+      "unchanged": 1,
+      "removed": 0,
+      "completion": true,
+      "observed_links": 0
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 6
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "mode": "summary"
+   },
+   "why": null,
+   "ms": 2.2,
+   "reply_bytes": 1627,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "status",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "status": {
+      "mode": "summary",
+      "health": "not_audited",
+      "service": "available",
+      "records": {
+       "total": 2,
+       "active": 2,
+       "by_touch": {
+        "0": 1,
+        "1": 1
+       }
+      },
+      "relations": 1,
+      "sources": 1,
+      "storage": {
+       "database_bytes": 135168,
+       "wal_bytes": 27506
+      },
+      "meaning": "service availability and native counts; integrity is a separate audit, source accessibility is not checked"
+     },
+     "identity": {
+      "framework_id": "jitk-kp-sdf",
+      "record_contract": "ukc/1",
+      "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+      "implementation_version": "0.7.0-alpha.1",
+      "implementation_language": "Rust",
+      "destination": "ladybug",
+      "runtime_dependencies": {
+       "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+       "python": false
+      },
+      "conformance": {
+       "status": "in_progress",
+       "evidence": "see runtime/README.md; Phase 1 not established"
+      }
+     },
+     "retrieval_metrics": {
+      "started_at": "2026-12-09T22:38:22Z",
+      "retrieval_operations": 1,
+      "by_operation": {
+       "search": 1
+      },
+      "returned": {
+       "lead_only": 1
+      },
+      "caller_reported": {},
+      "reported": 0,
+      "unreported": 1,
+      "feedback_window": 1,
+      "feedback_window_limit": 4096,
+      "basis": "operation counts since this owner process started; feedback is caller-reported, never inferred"
+     },
+     "deterministic_enrichment": {
+      "state": "not_hosted",
+      "reason": "automatic touch 1 runs on the hosted owner (shared-service) only"
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 7
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "id": "ukc:v1:487e2d805094987b935b3d8f251940c7ce017a1d75a35ad2684eb43751dd6ebc"
+   },
+   "why": "the text unit: recorded values",
+   "ms": 133.0,
+   "reply_bytes": 2090,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "get",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "record": {
+      "schema": "ukc/1",
+      "id": "ukc:v1:487e2d805094987b935b3d8f251940c7ce017a1d75a35ad2684eb43751dd6ebc",
+      "source": {
+       "authority": "kp-fox",
+       "key": "fox.txt",
+       "version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+      },
+      "kind": "text",
+      "unit_key": "0/output",
+      "normalization": "ladybug-universal-v1",
+      "location": {
+       "status": "unknown",
+       "unit": "utf8-byte",
+       "span": null
+      },
+      "relations": [],
+      "relations_truncated": false,
+      "proximity": {
+       "status": "unknown"
+      },
+      "values": {
+       "name": null,
+       "lexical": null
+      },
+      "values_status": "recorded",
+      "native": {
+       "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+       "observation_id": "ukc:v1:955cc9fb5464b0e11717bda1d357d41dcfb5afe4d07488b4255d5263e2965eb3",
+       "storage": "native-typed-v1",
+       "value": null,
+       "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+      },
+      "evidence": {
+       "source_sha256": "7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69",
+       "span_sha256": null
+      },
+      "lifecycle": {
+       "touch": 0
+      },
+      "findings": [],
+      "evolution": {
+       "profile": "ladybug-logical-v1",
+       "author_sha256": "32b21c0f5dac4980c336a5c5d30b0c1c21756e03c245a5b68b2f58cfe5fbabd9",
+       "machine_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+       "logical_sha256": "2017416978a6c1c5b2bf498ae84a468b97f6b7af2f7db71bdf550a89a3095806"
+      }
+     },
+     "active": true,
+     "source_status": "not_checked",
+     "source_access": {
+      "mode": "ingest",
+      "read": false,
+      "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
+     },
+     "retrieval_receipt": {
+      "event_id": "c16d52f9b2582d2daaf9dd274625d856",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:38:28Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 8
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e"
+   },
+   "why": "the source record: recorded values and evolution hashes",
+   "ms": 11.8,
+   "reply_bytes": 2818,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "get",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "record": {
+      "schema": "ukc/1",
+      "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+      "source": {
+       "authority": "kp-fox",
+       "key": "fox.txt",
+       "version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+      },
+      "kind": "source",
+      "unit_key": "source",
+      "normalization": "ladybug-universal-v1",
+      "location": {
+       "status": "known",
+       "unit": "utf8-byte",
+       "span": [
+        0,
+        44
+       ]
+      },
+      "relations": [
+       {
+        "subject": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "target": "ukc:v1:487e2d805094987b935b3d8f251940c7ce017a1d75a35ad2684eb43751dd6ebc",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 1,
+        "evidence": {
+         "child_key": "0/output",
+         "source_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+        }
+       }
+      ],
+      "relations_truncated": false,
+      "proximity": {
+       "status": "known",
+       "space": "ladybug-lexical-sha256-512-v1",
+       "dimensions": 512,
+       "encoder": "sha256 signed counts; Unicode casefold word runs; L2; float32 storage",
+       "input_sha256": "4f4a9dface024e962c74d5f32cfa13178bab03e3ee210141899b7bb3b858e5fc"
+      },
+      "values": {
+       "name": null,
+       "lexical": "The quick brown fox jumped over the lazy dog"
+      },
+      "values_status": "recorded",
+      "native": {
+       "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+       "observation_id": "ukc:v1:955cc9fb5464b0e11717bda1d357d41dcfb5afe4d07488b4255d5263e2965eb3",
+       "storage": "native-typed-v1",
+       "value": null,
+       "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+      },
+      "evidence": {
+       "source_sha256": "7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69",
+       "span_sha256": "7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+      },
+      "lifecycle": {
+       "touch": 1
+      },
+      "findings": [],
+      "evolution": {
+       "profile": "ladybug-logical-v1",
+       "author_sha256": "ff76860a986e90af5afb13e44b733136290b47facd300ac5bbf9aa2823e33a93",
+       "machine_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+       "logical_sha256": "eab8feed65377c08765ee88ad1dd6f6acee002b44fff0de636f4c480f71de2b9"
+      }
+     },
+     "active": true,
+     "source_status": "not_checked",
+     "source_access": {
+      "mode": "ingest",
+      "read": false,
+      "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
+     },
+     "retrieval_receipt": {
+      "event_id": "eb8658e5a2ac056fb104dd4b3169115f",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:38:28Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 9
+  },
+  {
+   "tool": "native_observation_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "id": "ukc:v1:487e2d805094987b935b3d8f251940c7ce017a1d75a35ad2684eb43751dd6ebc"
+   },
+   "why": "exact native observation and its hash",
+   "ms": 6.3,
+   "reply_bytes": 1506,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "native_observation",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "observation": {
+      "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+      "payload": [
+       {
+        "kind": "text",
+        "ordinal": 0,
+        "payload": "The quick brown fox jumped over the lazy dog"
+       }
+      ],
+      "completion": "complete",
+      "diagnostic": null
+     },
+     "observation_id": "ukc:v1:955cc9fb5464b0e11717bda1d357d41dcfb5afe4d07488b4255d5263e2965eb3",
+     "verification": {
+      "storage": "native-typed-v1",
+      "method": "rebuilt from stored native chunks; sha256 of canonical JSON",
+      "sha256": "c236180137dad43b6150640edb13e560d61bee4848878a91eab7673cc2ffa8ed",
+      "matches_recorded": true,
+      "original_read": false
+     },
+     "position": {
+      "source": {
+       "key": "fox.txt",
+       "version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+      },
+      "unit": "utf8-byte",
+      "span": null,
+      "active": true
+     },
+     "observation_bytes": 213,
+     "coverage": {
+      "complete": true,
+      "limitations": []
+     },
+     "use": "Compare the recorded position with the original through resolve_ladybug.",
+     "retrieval_receipt": {
+      "event_id": "09bf9999920a6ab077ff1e6d8f176e85",
+      "classification": "native_observation",
+      "observed_at": "2026-12-09T22:38:28Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 10
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "target": {
+     "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+     "expected_source_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "The sentence is a pangram-style test line naming a fox and a dog."
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+      "quote": "quick brown fox",
+      "qualification": "the literal subject"
+     }
+    ]
+   },
+   "why": "controlled accepted enrichment",
+   "ms": 204.6,
+   "reply_bytes": 1640,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "enrich",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "status": "accepted",
+      "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+      "touch": 2,
+      "operation_id": "5eb0e459f09c02532cef564866597d8ac746d546dad836090bd060f8b9722b4c",
+      "category": "discovery",
+      "evidence": [
+       "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e"
+      ],
+      "links": [
+       {
+        "predicate": "derived_from",
+        "target": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "edge_key": "8773d8bdd823... (shortened)"
+       }
+      ],
+      "visibility": {
+       "record": "readable now via get_ladybug (findings)",
+       "links": "traversable now via neighbors_ladybug"
+      },
+      "deterministic_first": null,
+      "deterministic_refresh": {
+       "outcome": "no_op",
+       "receipt": {
+        "affected": 0,
+        "access_coverage": 1,
+        "no_op": 1,
+        "failures": [],
+        "failed_positions": 0,
+        "deferred_positions": 0,
+        "selected": 1,
+        "originals_read": 0,
+        "results": [
+         {
+          "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+          "status": "unchanged",
+          "reason": "profile_binding_refreshed"
+         }
+        ],
+        "rule": "native-touch1-v1",
+        "llm_calls": 0,
+        "evidence": "recorded native observation; reference-only originals read through the registered locator and verified against the recorded version and observation digest",
+        "limitations": [
+         "semantic model unavailable; semantic profiles not derived (configure pinned local artifact)"
+        ]
+       }
+      }
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 11
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "target": {
+     "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+     "expected_source_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "The sentence is a pangram-style test line naming a fox and a dog."
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+      "quote": "quick brown fox",
+      "qualification": "the literal subject"
+     }
+    ]
+   },
+   "why": "repeat: no new touch",
+   "ms": 3.1,
+   "reply_bytes": 670,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "enrich",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "no_op",
+    "data": {
+     "receipt": {
+      "status": "no_op",
+      "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+      "touch": 2,
+      "operation_id": "5eb0e459f09c02532cef564866597d8ac746d546dad836090bd060f8b9722b4c",
+      "evidence": [
+       "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e"
+      ],
+      "visibility": {
+       "record": "already readable via get_ladybug"
+      },
+      "reason": "identical finding already accepted"
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 12
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e"
+   },
+   "why": "same identity after enrichment",
+   "ms": 9.7,
+   "reply_bytes": 3765,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "get",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "record": {
+      "schema": "ukc/1",
+      "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+      "source": {
+       "authority": "kp-fox",
+       "key": "fox.txt",
+       "version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+      },
+      "kind": "source",
+      "unit_key": "source",
+      "normalization": "ladybug-universal-v1",
+      "location": {
+       "status": "known",
+       "unit": "utf8-byte",
+       "span": [
+        0,
+        44
+       ]
+      },
+      "relations": [
+       {
+        "subject": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "target": "ukc:v1:487e2d805094987b935b3d8f251940c7ce017a1d75a35ad2684eb43751dd6ebc",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 1,
+        "evidence": {
+         "child_key": "0/output",
+         "source_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+        }
+       },
+       {
+        "subject": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "target": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "predicate": "derived_from",
+        "origin": "accepted-discovery",
+        "qualification": "the literal subject",
+        "evidence": {
+         "reference_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69",
+         "operation_id": "5eb0e459f09c02532cef564866597d8ac746d546dad836090bd060f8b9722b4c",
+         "source_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+        }
+       }
+      ],
+      "relations_truncated": false,
+      "proximity": {
+       "status": "known",
+       "space": "ladybug-lexical-sha256-512-v1",
+       "dimensions": 512,
+       "encoder": "sha256 signed counts; Unicode casefold word runs; L2; float32 storage",
+       "input_sha256": "4f4a9dface024e962c74d5f32cfa13178bab03e3ee210141899b7bb3b858e5fc"
+      },
+      "values": {
+       "name": null,
+       "lexical": "The quick brown fox jumped over the lazy dog"
+      },
+      "values_status": "recorded",
+      "native": {
+       "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+       "observation_id": "ukc:v1:955cc9fb5464b0e11717bda1d357d41dcfb5afe4d07488b4255d5263e2965eb3",
+       "storage": "native-typed-v1",
+       "value": null,
+       "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+      },
+      "evidence": {
+       "source_sha256": "7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69",
+       "span_sha256": "7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+      },
+      "lifecycle": {
+       "touch": 2
+      },
+      "findings": [
+       {
+        "evidence_quote": "quick brown fox",
+        "category": "discovery",
+        "explanation": "The sentence is a pangram-style test line naming a fox and a dog.",
+        "evidence_id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "operation_id": "5eb0e459f09c02532cef564866597d8ac746d546dad836090bd060f8b9722b4c",
+        "qualification": "the literal subject",
+        "actor": "local-process"
+       }
+      ],
+      "evolution": {
+       "profile": "ladybug-logical-v1",
+       "author_sha256": "ff76860a986e90af5afb13e44b733136290b47facd300ac5bbf9aa2823e33a93",
+       "machine_sha256": "78ed87b1621cb7cca60d53eef0b56bbc738f099d288444e5cc657c11da091ef0",
+       "logical_sha256": "6942dbbd970f8e46826f2c1ba1bef9d29bd06d92d643e09952821c739ab4db38"
+      }
+     },
+     "active": true,
+     "source_status": "not_checked",
+     "source_access": {
+      "mode": "ingest",
+      "read": false,
+      "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
+     },
+     "retrieval_receipt": {
+      "event_id": "cd5722de3ae002e4e9d10e889388a1d2",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:38:41Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 13
+  },
+  {
+   "tool": "reset_enrichment_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "confirm": true
+   },
+   "why": "enrichment-only reset",
+   "ms": 15.2,
+   "reply_bytes": 1129,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "reset_enrichment",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "scope": {
+       "project": "kp-fox"
+      },
+      "ids": null,
+      "removed_derived_state": {
+       "records": 1,
+       "touch1_records_returned_to_touch0": 0,
+       "deterministic_relations": 0,
+       "fields": [
+        "deterministicAssessment",
+        "vec",
+        "ngramVec",
+        "semanticVec",
+        "candidateInput",
+        "semanticSpace",
+        "touch-1 record extension"
+       ]
+      },
+      "retained": {
+       "knowledge": "admitted records, native relations and observations unchanged",
+       "accepted_discoveries": 1,
+       "learned_use": "unchanged",
+       "originals": "unchanged"
+      },
+      "resonance_effect": "none (learned use retained; resonance_reset is separate)",
+      "next": "enrich_deterministic_ladybug re-derives touch-1 access",
+      "deterministic_enrichment": {
+       "state": "not_scheduled",
+       "reason": "an explicit reset is not permission to re-enrich the same IDs (LESSONS-LEARNED-AND-APPLIED.md, Automatic Touch 1); call enrich_deterministic_ladybug explicitly"
+      }
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 14
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "confirm": true
+   },
+   "why": "scan-only reset and reconstruct",
+   "ms": 53.4,
+   "reply_bytes": 1651,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "reset_knowledge",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "scope": {
+       "project": "kp-fox"
+      },
+      "sources": [
+       "fox.txt"
+      ],
+      "before": {
+       "records": 2,
+       "relations": 2,
+       "native_observations": 1,
+       "receipts": 1,
+       "learned_use": 0,
+       "retained_findings": 0
+      },
+      "after": {
+       "records": 2,
+       "relations": 2,
+       "native_observations": 1,
+       "receipts": 1,
+       "learned_use": 0,
+       "retained_findings": 0
+      },
+      "removed": {
+       "records": 2,
+       "relations": 2,
+       "native_observations": 1,
+       "receipts": 1
+      },
+      "rebuilt": {
+       "sources": 1,
+       "records": 2,
+       "observed_links": 0,
+       "failures": [],
+       "touch": 0,
+       "transaction": "one native transaction: capture, clear, re-admission, links and reattachment"
+      },
+      "retained": {
+       "originals": "unchanged (never written)",
+       "accepted_discoveries": 1,
+       "learned_use": "unchanged (resonance is a separate domain; resonance_reset selects it)",
+       "remote_sources_not_reset": [],
+       "other_databases": "unchanged"
+      },
+      "relinked_findings": [
+       {
+        "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "touch": 2,
+        "relations": 2
+       }
+      ],
+      "unresolved_findings": [],
+      "inbound_relations": {
+       "captured": 0,
+       "restored": 0,
+       "unresolved": []
+      },
+      "next": "enrich_deterministic_ladybug re-derives touch-1 access for the rebuilt positions",
+      "deterministic_enrichment": {
+       "state": "not_scheduled",
+       "reason": "an explicit reset is not permission to re-enrich the same IDs (LESSONS-LEARNED-AND-APPLIED.md, Automatic Touch 1); call enrich_deterministic_ladybug explicitly"
+      }
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 15
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e"
+   },
+   "why": "discovery rebound to the same identity",
+   "ms": 4.0,
+   "reply_bytes": 3765,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "get",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "record": {
+      "schema": "ukc/1",
+      "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+      "source": {
+       "authority": "kp-fox",
+       "key": "fox.txt",
+       "version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+      },
+      "kind": "source",
+      "unit_key": "source",
+      "normalization": "ladybug-universal-v1",
+      "location": {
+       "status": "known",
+       "unit": "utf8-byte",
+       "span": [
+        0,
+        44
+       ]
+      },
+      "relations": [
+       {
+        "subject": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "target": "ukc:v1:487e2d805094987b935b3d8f251940c7ce017a1d75a35ad2684eb43751dd6ebc",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 1,
+        "evidence": {
+         "child_key": "0/output",
+         "source_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+        }
+       },
+       {
+        "subject": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "target": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "predicate": "derived_from",
+        "origin": "accepted-discovery",
+        "qualification": "the literal subject",
+        "evidence": {
+         "reference_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69",
+         "operation_id": "5eb0e459f09c02532cef564866597d8ac746d546dad836090bd060f8b9722b4c",
+         "source_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+        }
+       }
+      ],
+      "relations_truncated": false,
+      "proximity": {
+       "status": "known",
+       "space": "ladybug-lexical-sha256-512-v1",
+       "dimensions": 512,
+       "encoder": "sha256 signed counts; Unicode casefold word runs; L2; float32 storage",
+       "input_sha256": "4f4a9dface024e962c74d5f32cfa13178bab03e3ee210141899b7bb3b858e5fc"
+      },
+      "values": {
+       "name": null,
+       "lexical": "The quick brown fox jumped over the lazy dog"
+      },
+      "values_status": "recorded",
+      "native": {
+       "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+       "observation_id": "ukc:v1:955cc9fb5464b0e11717bda1d357d41dcfb5afe4d07488b4255d5263e2965eb3",
+       "storage": "native-typed-v1",
+       "value": null,
+       "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+      },
+      "evidence": {
+       "source_sha256": "7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69",
+       "span_sha256": "7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+      },
+      "lifecycle": {
+       "touch": 2
+      },
+      "findings": [
+       {
+        "evidence_quote": "quick brown fox",
+        "category": "discovery",
+        "explanation": "The sentence is a pangram-style test line naming a fox and a dog.",
+        "evidence_id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "operation_id": "5eb0e459f09c02532cef564866597d8ac746d546dad836090bd060f8b9722b4c",
+        "qualification": "the literal subject",
+        "actor": "local-process"
+       }
+      ],
+      "evolution": {
+       "profile": "ladybug-logical-v1",
+       "author_sha256": "ff76860a986e90af5afb13e44b733136290b47facd300ac5bbf9aa2823e33a93",
+       "machine_sha256": "78ed87b1621cb7cca60d53eef0b56bbc738f099d288444e5cc657c11da091ef0",
+       "logical_sha256": "6942dbbd970f8e46826f2c1ba1bef9d29bd06d92d643e09952821c739ab4db38"
+      }
+     },
+     "active": true,
+     "source_status": "not_checked",
+     "source_access": {
+      "mode": "ingest",
+      "read": false,
+      "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
+     },
+     "retrieval_receipt": {
+      "event_id": "1d82b676bb180bfecb9f3215670bb9a6",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:38:41Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 16
+  },
+  {
+   "tool": "reset_all_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "confirm": true
+   },
+   "why": "full reset",
+   "ms": 20.6,
+   "reply_bytes": 1357,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "reset_all",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "scope": {
+       "project": "kp-fox"
+      },
+      "before": {
+       "records": 2,
+       "relations": 2,
+       "native_observations": 1,
+       "receipts": 1,
+       "learned_use": 0,
+       "retained_findings": 0
+      },
+      "after": {
+       "records": 0,
+       "relations": 0,
+       "native_observations": 0,
+       "receipts": 0,
+       "learned_use": 0,
+       "retained_findings": 1
+      },
+      "cleared": {
+       "sources": 1,
+       "records": 2,
+       "relations": 2,
+       "native_observations": 1,
+       "receipts": 1
+      },
+      "retained": {
+       "originals": "unchanged (never written)",
+       "source_root": "<CR>/corpus/fox",
+       "durable_findings": 1,
+       "learned_use": "unchanged (resonance_reset selects it)",
+       "configuration": "unchanged",
+       "remote_sources_not_reset": [],
+       "other_databases": "unchanged"
+      },
+      "next": "reset_knowledge_ladybug {confirm:true} rebuilds from the originals and reattaches retained discoveries; scan_ladybug admits without reattaching",
+      "deterministic_enrichment": {
+       "state": "not_scheduled",
+       "reason": "an explicit reset is not permission to re-enrich the same IDs (LESSONS-LEARNED-AND-APPLIED.md, Automatic Touch 1); call enrich_deterministic_ladybug explicitly"
+      }
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 17
+  },
+  {
+   "tool": "reset_knowledge_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "confirm": true
+   },
+   "why": "reconstruct after full reset",
+   "ms": 32.9,
+   "reply_bytes": 1651,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "reset_knowledge",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "scope": {
+       "project": "kp-fox"
+      },
+      "sources": [
+       "fox.txt"
+      ],
+      "before": {
+       "records": 0,
+       "relations": 0,
+       "native_observations": 0,
+       "receipts": 0,
+       "learned_use": 0,
+       "retained_findings": 1
+      },
+      "after": {
+       "records": 2,
+       "relations": 2,
+       "native_observations": 1,
+       "receipts": 1,
+       "learned_use": 0,
+       "retained_findings": 0
+      },
+      "removed": {
+       "records": 0,
+       "relations": 0,
+       "native_observations": 0,
+       "receipts": 0
+      },
+      "rebuilt": {
+       "sources": 1,
+       "records": 2,
+       "observed_links": 0,
+       "failures": [],
+       "touch": 0,
+       "transaction": "one native transaction: capture, clear, re-admission, links and reattachment"
+      },
+      "retained": {
+       "originals": "unchanged (never written)",
+       "accepted_discoveries": 0,
+       "learned_use": "unchanged (resonance is a separate domain; resonance_reset selects it)",
+       "remote_sources_not_reset": [],
+       "other_databases": "unchanged"
+      },
+      "relinked_findings": [
+       {
+        "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "touch": 2,
+        "relations": 2
+       }
+      ],
+      "unresolved_findings": [],
+      "inbound_relations": {
+       "captured": 0,
+       "restored": 0,
+       "unresolved": []
+      },
+      "next": "enrich_deterministic_ladybug re-derives touch-1 access for the rebuilt positions",
+      "deterministic_enrichment": {
+       "state": "not_scheduled",
+       "reason": "an explicit reset is not permission to re-enrich the same IDs (LESSONS-LEARNED-AND-APPLIED.md, Automatic Touch 1); call enrich_deterministic_ladybug explicitly"
+      }
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 18
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e"
+   },
+   "why": "discovery rebound after full reset",
+   "ms": 3.8,
+   "reply_bytes": 3765,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "get",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "record": {
+      "schema": "ukc/1",
+      "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+      "source": {
+       "authority": "kp-fox",
+       "key": "fox.txt",
+       "version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+      },
+      "kind": "source",
+      "unit_key": "source",
+      "normalization": "ladybug-universal-v1",
+      "location": {
+       "status": "known",
+       "unit": "utf8-byte",
+       "span": [
+        0,
+        44
+       ]
+      },
+      "relations": [
+       {
+        "subject": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "target": "ukc:v1:487e2d805094987b935b3d8f251940c7ce017a1d75a35ad2684eb43751dd6ebc",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 1,
+        "evidence": {
+         "child_key": "0/output",
+         "source_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+        }
+       },
+       {
+        "subject": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "target": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "predicate": "derived_from",
+        "origin": "accepted-discovery",
+        "qualification": "the literal subject",
+        "evidence": {
+         "reference_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69",
+         "operation_id": "5eb0e459f09c02532cef564866597d8ac746d546dad836090bd060f8b9722b4c",
+         "source_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+        }
+       }
+      ],
+      "relations_truncated": false,
+      "proximity": {
+       "status": "known",
+       "space": "ladybug-lexical-sha256-512-v1",
+       "dimensions": 512,
+       "encoder": "sha256 signed counts; Unicode casefold word runs; L2; float32 storage",
+       "input_sha256": "4f4a9dface024e962c74d5f32cfa13178bab03e3ee210141899b7bb3b858e5fc"
+      },
+      "values": {
+       "name": null,
+       "lexical": "The quick brown fox jumped over the lazy dog"
+      },
+      "values_status": "recorded",
+      "native": {
+       "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+       "observation_id": "ukc:v1:955cc9fb5464b0e11717bda1d357d41dcfb5afe4d07488b4255d5263e2965eb3",
+       "storage": "native-typed-v1",
+       "value": null,
+       "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+      },
+      "evidence": {
+       "source_sha256": "7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69",
+       "span_sha256": "7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+      },
+      "lifecycle": {
+       "touch": 2
+      },
+      "findings": [
+       {
+        "evidence_quote": "quick brown fox",
+        "category": "discovery",
+        "explanation": "The sentence is a pangram-style test line naming a fox and a dog.",
+        "evidence_id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "operation_id": "5eb0e459f09c02532cef564866597d8ac746d546dad836090bd060f8b9722b4c",
+        "qualification": "the literal subject",
+        "actor": "local-process"
+       }
+      ],
+      "evolution": {
+       "profile": "ladybug-logical-v1",
+       "author_sha256": "ff76860a986e90af5afb13e44b733136290b47facd300ac5bbf9aa2823e33a93",
+       "machine_sha256": "78ed87b1621cb7cca60d53eef0b56bbc738f099d288444e5cc657c11da091ef0",
+       "logical_sha256": "6942dbbd970f8e46826f2c1ba1bef9d29bd06d92d643e09952821c739ab4db38"
+      }
+     },
+     "active": true,
+     "source_status": "not_checked",
+     "source_access": {
+      "mode": "ingest",
+      "read": false,
+      "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
+     },
+     "retrieval_receipt": {
+      "event_id": "52a947628eb05ba4c94698edbfcb6901",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:38:41Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 19
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e"
+   },
+   "why": "original modified on disk (step recorded in the receipt): stale exact read must be refused",
+   "ms": 102.9,
+   "reply_bytes": 340,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "resolve",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "failed",
+    "data": {
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [
+     {
+      "code": "source_changed",
+      "message": "Original span could not be resolved"
+     }
+    ],
+    "operation_id": null
+   },
+   "index": 20
+  },
+  {
+   "tool": "rescan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    }
+   },
+   "why": "modify and rescan",
+   "ms": 133.5,
+   "reply_bytes": 2216,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "rescan",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "partial",
+    "data": {
+     "receipt": {
+      "emitted": 1,
+      "admitted": 2,
+      "sources_completed": 1,
+      "failures": [],
+      "sources": [
+       {
+        "key": "fox.txt",
+        "status": "admitted",
+        "count": 2,
+        "unresolved_findings": [
+         {
+          "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+          "source_key": "fox.txt",
+          "relation": {
+           "predicate": "derived_from",
+           "target": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e"
+          },
+          "status": "endpoint_inactive",
+          "reason": "accepted relation endpoint retired by re-admission of changed source fox.txt; the finding and its relation stay recorded (history), not reattached",
+          "action": "Re-submit the finding against the new position through enrich_ladybug after verifying it still holds."
+         }
+        ]
+       }
+      ],
+      "changed": 1,
+      "unchanged": 0,
+      "removed": 2,
+      "completion": true,
+      "observed_links": 0,
+      "unresolved_findings": [
+       {
+        "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "source_key": "fox.txt",
+        "relation": {
+         "predicate": "derived_from",
+         "target": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e"
+        },
+        "status": "endpoint_inactive",
+        "reason": "accepted relation endpoint retired by re-admission of changed source fox.txt; the finding and its relation stay recorded (history), not reattached",
+        "action": "Re-submit the finding against the new position through enrich_ladybug after verifying it still holds."
+       },
+       {
+        "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "source_key": "fox.txt",
+        "superseded_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69",
+        "touch": 2,
+        "status": "unresolved",
+        "action": "Re-submit the finding against the new position through enrich_ladybug after verifying it still holds."
+       }
+      ],
+      "missing_sources": [],
+      "previously_admitted": 1,
+      "deterministic_enrichment": {
+       "state": "not_scheduled",
+       "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope"
+      }
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 21
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e"
+   },
+   "why": "the old position after rescan",
+   "ms": 23.2,
+   "reply_bytes": 3766,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "get",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "record": {
+      "schema": "ukc/1",
+      "id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+      "source": {
+       "authority": "kp-fox",
+       "key": "fox.txt",
+       "version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+      },
+      "kind": "source",
+      "unit_key": "source",
+      "normalization": "ladybug-universal-v1",
+      "location": {
+       "status": "known",
+       "unit": "utf8-byte",
+       "span": [
+        0,
+        44
+       ]
+      },
+      "relations": [
+       {
+        "subject": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "target": "ukc:v1:487e2d805094987b935b3d8f251940c7ce017a1d75a35ad2684eb43751dd6ebc",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 1,
+        "evidence": {
+         "child_key": "0/output",
+         "source_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+        }
+       },
+       {
+        "subject": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "target": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "predicate": "derived_from",
+        "origin": "accepted-discovery",
+        "qualification": "the literal subject",
+        "evidence": {
+         "reference_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69",
+         "operation_id": "5eb0e459f09c02532cef564866597d8ac746d546dad836090bd060f8b9722b4c",
+         "source_version": "sha256:7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+        }
+       }
+      ],
+      "relations_truncated": false,
+      "proximity": {
+       "status": "known",
+       "space": "ladybug-lexical-sha256-512-v1",
+       "dimensions": 512,
+       "encoder": "sha256 signed counts; Unicode casefold word runs; L2; float32 storage",
+       "input_sha256": "4f4a9dface024e962c74d5f32cfa13178bab03e3ee210141899b7bb3b858e5fc"
+      },
+      "values": {
+       "name": null,
+       "lexical": "The quick brown fox jumped over the lazy dog"
+      },
+      "values_status": "recorded",
+      "native": {
+       "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+       "observation_id": "ukc:v1:955cc9fb5464b0e11717bda1d357d41dcfb5afe4d07488b4255d5263e2965eb3",
+       "storage": "native-typed-v1",
+       "value": null,
+       "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+      },
+      "evidence": {
+       "source_sha256": "7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69",
+       "span_sha256": "7d38b5cd25a2baf85ad3bb5b9311383e671a8a142eb302b324d4a5fba8748c69"
+      },
+      "lifecycle": {
+       "touch": 2
+      },
+      "findings": [
+       {
+        "evidence_quote": "quick brown fox",
+        "category": "discovery",
+        "explanation": "The sentence is a pangram-style test line naming a fox and a dog.",
+        "evidence_id": "ukc:v1:670c2c9560a99c7bec7f8d2413d5f0321c3d0908c62de7dc6dc41e71593b662e",
+        "operation_id": "5eb0e459f09c02532cef564866597d8ac746d546dad836090bd060f8b9722b4c",
+        "qualification": "the literal subject",
+        "actor": "local-process"
+       }
+      ],
+      "evolution": {
+       "profile": "ladybug-logical-v1",
+       "author_sha256": "ff76860a986e90af5afb13e44b733136290b47facd300ac5bbf9aa2823e33a93",
+       "machine_sha256": "78ed87b1621cb7cca60d53eef0b56bbc738f099d288444e5cc657c11da091ef0",
+       "logical_sha256": "6942dbbd970f8e46826f2c1ba1bef9d29bd06d92d643e09952821c739ab4db38"
+      }
+     },
+     "active": false,
+     "source_status": "not_checked",
+     "source_access": {
+      "mode": "ingest",
+      "read": false,
+      "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
+     },
+     "retrieval_receipt": {
+      "event_id": "221237e6b08c9af3d9c69a05d9f27b68",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:38:49Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 22
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-fox"
+    },
+    "mode": "summary"
+   },
+   "why": null,
+   "ms": 17.5,
+   "reply_bytes": 1617,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "status",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-fox"
+    },
+    "outcome": "completed",
+    "data": {
+     "status": {
+      "mode": "summary",
+      "health": "not_audited",
+      "service": "available",
+      "records": {
+       "total": 4,
+       "active": 2,
+       "by_touch": {
+        "0": 2
+       }
+      },
+      "relations": 3,
+      "sources": 1,
+      "storage": {
+       "database_bytes": 2613248,
+       "wal_bytes": 11069
+      },
+      "meaning": "service availability and native counts; integrity is a separate audit, source accessibility is not checked"
+     },
+     "identity": {
+      "framework_id": "jitk-kp-sdf",
+      "record_contract": "ukc/1",
+      "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+      "implementation_version": "0.7.0-alpha.1",
+      "implementation_language": "Rust",
+      "destination": "ladybug",
+      "runtime_dependencies": {
+       "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+       "python": false
+      },
+      "conformance": {
+       "status": "in_progress",
+       "evidence": "see runtime/README.md; Phase 1 not established"
+      }
+     },
+     "retrieval_metrics": {
+      "started_at": "2026-12-09T22:38:49Z",
+      "retrieval_operations": 1,
+      "by_operation": {
+       "get": 1
+      },
+      "returned": {
+       "lead_only": 1
+      },
+      "caller_reported": {},
+      "reported": 0,
+      "unreported": 1,
+      "feedback_window": 1,
+      "feedback_window_limit": 4096,
+      "basis": "operation counts since this owner process started; feedback is caller-reported, never inferred"
+     },
+     "deterministic_enrichment": {
+      "state": "not_hosted",
+      "reason": "automatic touch 1 runs on the hosted owner (shared-service) only"
+     },
+     "database": "kp-fox.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 23
+  }
+ ]
+}

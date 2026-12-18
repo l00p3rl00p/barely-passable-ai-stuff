@@ -1,0 +1,502 @@
+{
+  "calls": [
+    {
+      "args": {
+        "method": "semantic_vector",
+        "options": {
+          "limit": 5
+        },
+        "query": "temporal retrieval",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "len(data.results) == 0",
+          "got": 0,
+          "ok": true
+        },
+        {
+          "assert": "data.coverage.complete == false",
+          "got": false,
+          "ok": true
+        },
+        {
+          "assert": "data.coverage.limitations ~ \"semantic model unavailable\"",
+          "got": [
+            "semantic model unavailable; configure pinned local artifact",
+            "semantic_vector encoder unavailable"
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.context.vector_diagnostics.semantic_vector.unavailable == true",
+          "got": true,
+          "ok": true
+        },
+        {
+          "assert": "data.context.profile_coverage.semantic_vector.available == 0",
+          "got": 0,
+          "ok": true
+        },
+        {
+          "assert": "data.context.profile_coverage.semantic_vector.unavailable > 0",
+          "got": 23222,
+          "ok": true
+        }
+      ],
+      "expect": "partial",
+      "ms": 54.8,
+      "note": "UKC-08: the run declares a model digest the artifact does not have; the encoder is refused and no recorded semantic vector (another profile space) is compared",
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "semantic_vector": 0
+            },
+            "profile_coverage": {
+              "semantic_vector": {
+                "assessed_no_vector": 0,
+                "available": 0,
+                "deferred": 0,
+                "legacy_available": 0,
+                "limitations": [
+                  "semantic model unavailable; configure pinned local artifact"
+                ],
+                "pending": 0,
+                "profile_input": "ladybug-profile-input-v2-without-source-key",
+                "stale_input_version": 0,
+                "stale_profiles": 0,
+                "unavailable": 23222
+              }
+            },
+            "ranked_coverage": null,
+            "source_groups": [],
+            "vector_diagnostics": {
+              "semantic_vector": {
+                "unavailable": true
+              }
+            }
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": false,
+            "limitations": [
+              "semantic model unavailable; configure pinned local artifact",
+              "semantic_vector encoder unavailable"
+            ]
+          },
+          "database": "jitk-a2a.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "exhausted",
+            "has_more": false,
+            "limit": 5,
+            "matching": 0,
+            "matching_basis": "fused candidates within the stated candidate bounds",
+            "next_cursor": null,
+            "remaining": 0,
+            "returned": 0
+          },
+          "results": [],
+          "retrieval_receipt": {
+            "classification": "no_evidence",
+            "event_id": "89e298a0a5058443771f620e6182cd26",
+            "observed_at": "2026-12-10T23:40:40Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "partial",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 1767
+    },
+    {
+      "args": {
+        "method": "ngram_vector",
+        "options": {
+          "limit": 5
+        },
+        "query": "temporal retrieval",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "asserts": [
+        {
+          "assert": "data.context.profile_coverage.ngram_vector.stale_profiles > 0",
+          "got": 17683,
+          "ok": true
+        },
+        {
+          "assert": "data.coverage.limitations ~ \"bound to a previous profile input\"",
+          "got": [
+            "17683 active scoped positions bound to a previous profile input for ngram_vector; 165 have usable previous-version vectors, ranked separately until backfill re-derives them as ladybug-profile-input-v2-without-source-key",
+            "17683 active scoped positions stale_profiles for ngram_vector",
+            "ngram_vector candidate result bound reached",
+            "ngram_vector native candidate verification bound reached"
+          ],
+          "ok": true
+        },
+        {
+          "assert": "data.context.profile_coverage.ngram_vector.profile_input == \"ladybug-profile-input-v2-without-source-key\"",
+          "got": "ladybug-profile-input-v2-without-source-key",
+          "ok": true
+        }
+      ],
+      "expect": "partial",
+      "ms": 17.7,
+      "note": "UKC-08: vectors bound to a previous profile input are not mixed into the current profile; they are counted and ranked separately",
+      "result": {
+        "data": {
+          "context": {
+            "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations.",
+            "method_hits": {
+              "ngram_vector": 15
+            },
+            "profile_coverage": {
+              "ngram_vector": {
+                "assessed_no_vector": 5261,
+                "available": 278,
+                "deferred": 0,
+                "legacy_available": 165,
+                "limitations": [
+                  "17683 active scoped positions stale_profiles for ngram_vector",
+                  "17683 active scoped positions bound to a previous profile input for ngram_vector; 165 have usable previous-version vectors, ranked separately until backfill re-derives them as ladybug-profile-input-v2-without-source-key"
+                ],
+                "pending": 0,
+                "profile_input": "ladybug-profile-input-v2-without-source-key",
+                "stale_input_version": 17683,
+                "stale_profiles": 17683,
+                "unavailable": 0
+              }
+            },
+            "ranked_coverage": null,
+            "source_groups": [
+              {
+                "ids": [
+                  "ukc:v1:d751565fe64274fb95ddb3a2d648148f6f167a5c192bdd0024b3522768d94a11",
+                  "ukc:v1:3da7aa77fdf26f973d9729f98343853e3f0e6056bdef73d3f9efce739de59b8c",
+                  "ukc:v1:79e3b7b7ecf078a0b74bdc1a4e48b598455e54f73677ead091fc461bcf9b0f50"
+                ],
+                "methods": [
+                  "ngram_vector"
+                ],
+                "source": {
+                  "authority": "jitk-a2a",
+                  "key": "remote/364643a4590fbfc6c67350335644b8f526ef066e1a6894afbf52ddea155ec128/temporal.py",
+                  "version": "sha256:48627bd0bc2d3998919c3fbbff270815fcde86dd18795773fc078a08775b4cd0"
+                }
+              },
+              {
+                "ids": [
+                  "ukc:v1:4d486c826a31323edb5bed0a851b5889972810b85662b35c8c46779932426976"
+                ],
+                "methods": [
+                  "ngram_vector"
+                ],
+                "source": {
+                  "authority": "jitk-a2a",
+                  "key": "remote/19b6144ec244dde2aeb19cdc8ec30d346ebc720f531412b3107f98a9392414cf/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                  "version": "sha256:029dbc402459d28718c7c3eb295762d1074b2958ddb38fafbff5d256f082d1ed"
+                }
+              },
+              {
+                "ids": [
+                  "ukc:v1:5c3a282cf1a489138127184214612cac99be191350759bb7727f413e6b254ff2"
+                ],
+                "methods": [
+                  "ngram_vector"
+                ],
+                "source": {
+                  "authority": "jitk-a2a",
+                  "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                  "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+                }
+              }
+            ],
+            "vector_diagnostics": {
+              "ngram_vector": {
+                "candidate_bound_reached": true,
+                "invalid_excluded": 0,
+                "metric": "cosine",
+                "migration_rank_fusion": true
+              }
+            }
+          },
+          "coverage": {
+            "basis": "admitted native knowledge; originals not read",
+            "complete": false,
+            "limitations": [
+              "17683 active scoped positions bound to a previous profile input for ngram_vector; 165 have usable previous-version vectors, ranked separately until backfill re-derives them as ladybug-profile-input-v2-without-source-key",
+              "17683 active scoped positions stale_profiles for ngram_vector",
+              "ngram_vector candidate result bound reached",
+              "ngram_vector native candidate verification bound reached"
+            ]
+          },
+          "database": "jitk-a2a.lbdb",
+          "graph": null,
+          "pagination": {
+            "continuation": "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor",
+            "has_more": true,
+            "limit": 5,
+            "matching": 15,
+            "matching_basis": "fused candidates within the stated candidate bounds",
+            "next_cursor": null,
+            "remaining": 10,
+            "returned": 5
+          },
+          "results": [
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:d751565fe64274fb95ddb3a2d648148f6f167a5c192bdd0024b3522768d94a11",
+              "kind": "keyword_argument",
+              "location": {
+                "span": [
+                  7528,
+                  7547
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ngram_vector"
+              ],
+              "method": "ngram_vector",
+              "score": 1.0,
+              "signals": {
+                "ngram_vector": {
+                  "fusion_contribution": 1.0,
+                  "migration_rank_score": 1.0,
+                  "native_normalized_score": 0.30161052942276,
+                  "native_raw_score": 0.30161052942276,
+                  "profile_input": "ladybug-profile-input-v1-with-source-key",
+                  "score": 1.0,
+                  "vector_metric": "cosine"
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/364643a4590fbfc6c67350335644b8f526ef066e1a6894afbf52ddea155ec128/temporal.py",
+                "version": "sha256:48627bd0bc2d3998919c3fbbff270815fcde86dd18795773fc078a08775b4cd0"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:4d486c826a31323edb5bed0a851b5889972810b85662b35c8c46779932426976",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  3553,
+                  3589
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ngram_vector"
+              ],
+              "method": "ngram_vector",
+              "score": 0.75,
+              "signals": {
+                "ngram_vector": {
+                  "fusion_contribution": 0.75,
+                  "migration_rank_score": 0.75,
+                  "native_normalized_score": 0.5832858681678772,
+                  "native_raw_score": 0.5832858681678772,
+                  "profile_input": "ladybug-profile-input-v2-without-source-key",
+                  "score": 0.75,
+                  "vector_metric": "cosine"
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/19b6144ec244dde2aeb19cdc8ec30d346ebc720f531412b3107f98a9392414cf/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:029dbc402459d28718c7c3eb295762d1074b2958ddb38fafbff5d256f082d1ed"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:5c3a282cf1a489138127184214612cac99be191350759bb7727f413e6b254ff2",
+              "kind": "markdown_event",
+              "location": {
+                "span": [
+                  3553,
+                  3589
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ngram_vector"
+              ],
+              "method": "ngram_vector",
+              "score": 0.75,
+              "signals": {
+                "ngram_vector": {
+                  "fusion_contribution": 0.75,
+                  "migration_rank_score": 0.75,
+                  "native_normalized_score": 0.5832858681678772,
+                  "native_raw_score": 0.5832858681678772,
+                  "profile_input": "ladybug-profile-input-v2-without-source-key",
+                  "score": 0.75,
+                  "vector_metric": "cosine"
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/d0580f56ea0dcc077be78a29bd383289c5260585dd2e7d66b0fe30ec9293a505/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md",
+                "version": "sha256:80dfad712d0be62feac0ecbaaa260ea8de684483a321a91e0409ded63b7afb08"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:3da7aa77fdf26f973d9729f98343853e3f0e6056bdef73d3f9efce739de59b8c",
+              "kind": "keyword_argument",
+              "location": {
+                "span": [
+                  9468,
+                  9471
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ngram_vector"
+              ],
+              "method": "ngram_vector",
+              "score": 0.41666666666666663,
+              "signals": {
+                "ngram_vector": {
+                  "fusion_contribution": 0.41666666666666663,
+                  "migration_rank_score": 0.41666666666666663,
+                  "native_normalized_score": 0.2924650013446808,
+                  "native_raw_score": 0.2924650013446808,
+                  "profile_input": "ladybug-profile-input-v1-with-source-key",
+                  "score": 0.41666666666666663,
+                  "vector_metric": "cosine"
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/364643a4590fbfc6c67350335644b8f526ef066e1a6894afbf52ddea155ec128/temporal.py",
+                "version": "sha256:48627bd0bc2d3998919c3fbbff270815fcde86dd18795773fc078a08775b4cd0"
+              },
+              "verification": "candidate"
+            },
+            {
+              "currency": "unverified",
+              "id": "ukc:v1:79e3b7b7ecf078a0b74bdc1a4e48b598455e54f73677ead091fc461bcf9b0f50",
+              "kind": "keyword_argument",
+              "location": {
+                "span": [
+                  9563,
+                  9566
+                ],
+                "status": "known",
+                "unit": "utf8-byte"
+              },
+              "matched_methods": [
+                "ngram_vector"
+              ],
+              "method": "ngram_vector",
+              "score": 0.41666666666666663,
+              "signals": {
+                "ngram_vector": {
+                  "fusion_contribution": 0.41666666666666663,
+                  "migration_rank_score": 0.41666666666666663,
+                  "native_normalized_score": 0.2924650013446808,
+                  "native_raw_score": 0.2924650013446808,
+                  "profile_input": "ladybug-profile-input-v1-with-source-key",
+                  "score": 0.41666666666666663,
+                  "vector_metric": "cosine"
+                }
+              },
+              "source": {
+                "authority": "jitk-a2a",
+                "key": "remote/364643a4590fbfc6c67350335644b8f526ef066e1a6894afbf52ddea155ec128/temporal.py",
+                "version": "sha256:48627bd0bc2d3998919c3fbbff270815fcde86dd18795773fc078a08775b4cd0"
+              },
+              "verification": "candidate"
+            }
+          ],
+          "retrieval_receipt": {
+            "classification": "lead_only",
+            "event_id": "3b810e00c6e4a598140595480ea208b2",
+            "observed_at": "2026-12-10T23:40:40Z",
+            "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+          },
+          "verification": {
+            "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original",
+            "mode": "candidate",
+            "originals_read": false
+          }
+        },
+        "destination": "ladybug",
+        "errors": [],
+        "operation": "search",
+        "operation_id": null,
+        "outcome": "partial",
+        "scope": {
+          "project": "jitk-a2a"
+        }
+      },
+      "tool": "search_ladybug",
+      "wire_bytes": 7665
+    }
+  ],
+  "client": {
+    "elicitation_capability": true,
+    "owner": "stdio",
+    "protocol_version": "2025-11-25"
+  },
+  "tools": [
+    "answer_ladybug",
+    "capabilities_ladybug",
+    "enrich_ladybug",
+    "export_okf_ladybug",
+    "get_ladybug",
+    "list_projects_ladybug",
+    "maintain_ladybug",
+    "native_create_database_ladybug",
+    "native_guide_ladybug",
+    "native_list_databases_ladybug",
+    "native_list_sources_ladybug",
+    "native_observation_ladybug",
+    "native_register_database_ladybug",
+    "native_retrieval_feedback_ladybug",
+    "native_skill_ladybug",
+    "native_working_set_ladybug",
+    "neighbors_ladybug",
+    "resolve_ladybug",
+    "resonance_activate_ladybug",
+    "resonance_reinforce_ladybug",
+    "search_ladybug",
+    "status_ladybug",
+    "verify_ladybug"
+  ],
+  "provenance": {
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-profile/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

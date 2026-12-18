@@ -1,0 +1,638 @@
+{
+ "purpose": "UKC-15 (GPS part): examples/gps/source.txt admitted and navigated through the Rust MCP",
+ "provenance": {
+  "binary_commit": "f694b47",
+  "binary_sha256": "87135cc8185f8ccfb66e4442b240f70ce4d9b3d4bf25b1fa970c2867b346bf8d",
+  "build": "cargo build --release --offline in a detached worktree of f694b47",
+  "entrypoint": "jitk-ladybug mcp (stdio), driven by conformance-runs/drive.py with the official Python MCP client (mcp 2.3.0)",
+  "home": "<CR>/home: disposable JITK_HOME; anchor = a copy of a disposable jitk-a2a copy; never ~/jitk",
+  "date": "2026-12-09",
+  "redactions": "database_binding removed; signed retrieval_id values redacted; scratch paths shown as <CR>; exported OKF asset bodies replaced by count and sha256; edge_key content hashes shortened to 12 hex so secret scanners do not flag them"
+ },
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-gps",
+    "root": "<CR>/corpus/gps",
+    "confirm": true
+   },
+   "why": "UKC-15 GPS replay: the 28-line fixture examples/gps/source.txt, unchanged",
+   "ms": 341.6,
+   "reply_bytes": 583,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "native_create_database",
+    "destination": "ladybug",
+    "scope": null,
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "created": true,
+      "name": "kp-gps",
+      "authority": "kp-gps",
+      "database": "kp-gps.lbdb",
+      "root": "<CR>/corpus/gps",
+      "request_id": null,
+      "default_changed": false,
+      "reused_retained_sources": false,
+      "next": "select it with scope.project; admit sources with scan"
+     },
+     "database": "anchor.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 0
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-gps"
+    }
+   },
+   "why": null,
+   "ms": 62.8,
+   "reply_bytes": 680,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "scan",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-gps"
+    },
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "emitted": 1,
+      "admitted": 2,
+      "sources_completed": 1,
+      "failures": [],
+      "sources": [
+       {
+        "key": "source.txt",
+        "status": "admitted",
+        "count": 2
+       }
+      ],
+      "changed": 1,
+      "unchanged": 0,
+      "removed": 0,
+      "completion": true,
+      "observed_links": 0,
+      "deterministic_enrichment": {
+       "state": "not_scheduled",
+       "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope"
+      }
+     },
+     "database": "kp-gps.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 1
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-gps"
+    },
+    "method": "lexical",
+    "query": "SDK codebase",
+    "options": {
+     "limit": 10
+    }
+   },
+   "why": "the README's first lookup, 'SDK codebase'",
+   "ms": 38.8,
+   "reply_bytes": 1390,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "search",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-gps"
+    },
+    "outcome": "completed",
+    "data": {
+     "results": [],
+     "pagination": {
+      "limit": 10,
+      "returned": 0,
+      "matching": 0,
+      "matching_basis": "fused candidates within the stated candidate bounds",
+      "has_more": false,
+      "remaining": 0,
+      "next_cursor": null,
+      "continuation": "exhausted"
+     },
+     "coverage": {
+      "complete": true,
+      "limitations": [],
+      "basis": "admitted native knowledge; originals not read"
+     },
+     "graph": null,
+     "context": {
+      "ranked_coverage": null,
+      "method_hits": {
+       "lexical": 0
+      },
+      "profile_coverage": {},
+      "vector_diagnostics": {},
+      "source_groups": [],
+      "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations."
+     },
+     "verification": {
+      "mode": "candidate",
+      "originals_read": false,
+      "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"
+     },
+     "retrieval_receipt": {
+      "event_id": "306ac7d95f2dbb2168193630bb0bf6ac",
+      "classification": "no_evidence",
+      "observed_at": "2026-12-09T22:37:09Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-gps.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 2
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-gps"
+    },
+    "method": "ranked",
+    "query": "connecting an SDK to an application's codebase why useful",
+    "options": {
+     "limit": 5
+    }
+   },
+   "why": "the trial question, as an explicit ranked passage search",
+   "ms": 14.3,
+   "reply_bytes": 2577,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "search",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-gps"
+    },
+    "outcome": "completed",
+    "data": {
+     "graph": null,
+     "timings": {
+      "evidence_seconds": 0.000473,
+      "position_map_seconds": 0.006277,
+      "projection_seconds": 0.000159,
+      "rank_seconds": 0.000171,
+      "source_query_seconds": 0.002708,
+      "source_read_seconds": 0.000765,
+      "total_seconds": 0.010794
+     },
+     "coverage": {
+      "complete": true,
+      "limitations": [],
+      "sources_considered": 1,
+      "batch_size": 20,
+      "sources_searched": 1,
+      "remote_attempted": 0,
+      "matching_sources": 1,
+      "matching_positions": 1,
+      "returned_results": 1,
+      "results_truncated": false,
+      "rejected_positions": 0
+     },
+     "rejected_leads": [],
+     "results": [
+      {
+       "id": "ukc:v1:054511e7f0b07377caac349e9807a23fd6494c21f0eba25f4400d442ea5d484b",
+       "source": {
+        "authority": "kp-gps",
+        "key": "source.txt",
+        "version": "sha256:c8011e71a141e68d87b740ab138df63e5fe0c8a20f27d1b6100913dde9fb4e02"
+       },
+       "kind": "source",
+       "method": "ranked",
+       "matched_methods": [
+        "ranked"
+       ],
+       "score": 0.33243489526883324,
+       "currency": "exact",
+       "matched_terms": [
+        "codebase",
+        "connect",
+        "sdk"
+       ],
+       "excerpt_matches": [
+        "codebase",
+        "connect",
+        "sdk"
+       ],
+       "title_matches": [],
+       "expanded_terms": [],
+       "evidence": {
+        "text": "The SDK and the codebase become two connected knowledge graphs.\nThe SDK and codebase retain their own structures, but their connections become navigable knowledge.\nYou and the LLM are navigating the same knowledge.\nBloop was the glimpse. Context Surgery is the foundation. Mission UI is where the human gets to use it.\n",
+        "byte_span": [
+         1951,
+         2270
+        ],
+        "extent": "source_span",
+        "span_sha256": "8d1acbdbd28c85dd9a646c653febf536638561c27267a90232d9e072612a6be0"
+       }
+      }
+     ],
+     "pagination": {
+      "state": "ready",
+      "offset": 0,
+      "requested_limit": 5,
+      "page_limit": 5,
+      "matching_positions": 1,
+      "available_positions": 1,
+      "page_result_bytes": 930,
+      "remaining_positions": 0,
+      "has_more": false,
+      "next_cursor": null,
+      "snapshot_truncated": false,
+      "snapshot_verified_at": "2026-12-09T22:37:09.513865+00:00",
+      "cursor_ttl_seconds": 900,
+      "currency_basis": "original verified at snapshot creation; continuation checks admitted source versions and identities, not renewed provider access"
+     },
+     "retrieval_receipt": {
+      "event_id": "ed8bedf55bb048081ea003a9acf78224",
+      "classification": "verified_passage",
+      "observed_at": "2026-12-09T22:37:09Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-gps.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 3
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-gps"
+    },
+    "method": "structural",
+    "query": "source.txt",
+    "options": {
+     "limit": 60
+    }
+   },
+   "why": "every recorded position of the fixture (for neighbors and order)",
+   "ms": 4.1,
+   "reply_bytes": 2742,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "search",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-gps"
+    },
+    "outcome": "completed",
+    "data": {
+     "results": [
+      {
+       "id": "ukc:v1:054511e7f0b07377caac349e9807a23fd6494c21f0eba25f4400d442ea5d484b",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-gps",
+        "key": "source.txt",
+        "version": "sha256:c8011e71a141e68d87b740ab138df63e5fe0c8a20f27d1b6100913dde9fb4e02"
+       },
+       "kind": "source",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         0,
+         2270
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:e1190ece58cc688ddd4ca68d7100514e548c60eb73409641e6b90601c2d6dfcd",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-gps",
+        "key": "source.txt",
+        "version": "sha256:c8011e71a141e68d87b740ab138df63e5fe0c8a20f27d1b6100913dde9fb4e02"
+       },
+       "kind": "text",
+       "location": {
+        "status": "unknown",
+        "unit": "utf8-byte",
+        "span": null
+       }
+      }
+     ],
+     "pagination": {
+      "limit": 60,
+      "returned": 2,
+      "matching": 2,
+      "matching_basis": "fused candidates within the stated candidate bounds",
+      "has_more": false,
+      "remaining": 0,
+      "next_cursor": null,
+      "continuation": "exhausted"
+     },
+     "coverage": {
+      "complete": true,
+      "limitations": [],
+      "basis": "admitted native knowledge; originals not read"
+     },
+     "graph": null,
+     "context": {
+      "ranked_coverage": null,
+      "method_hits": {
+       "structural": 2
+      },
+      "profile_coverage": {},
+      "vector_diagnostics": {},
+      "source_groups": [
+       {
+        "source": {
+         "authority": "kp-gps",
+         "key": "source.txt",
+         "version": "sha256:c8011e71a141e68d87b740ab138df63e5fe0c8a20f27d1b6100913dde9fb4e02"
+        },
+        "ids": [
+         "ukc:v1:054511e7f0b07377caac349e9807a23fd6494c21f0eba25f4400d442ea5d484b",
+         "ukc:v1:e1190ece58cc688ddd4ca68d7100514e548c60eb73409641e6b90601c2d6dfcd"
+        ],
+        "methods": [
+         "structural"
+        ]
+       }
+      ],
+      "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations."
+     },
+     "verification": {
+      "mode": "candidate",
+      "originals_read": false,
+      "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"
+     },
+     "retrieval_receipt": {
+      "event_id": "ba4699e26211139e7d6ab9d274de5ae5",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:37:09Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-gps.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 4
+  },
+  {
+   "tool": "neighbors_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-gps"
+    },
+    "id": "ukc:v1:054511e7f0b07377caac349e9807a23fd6494c21f0eba25f4400d442ea5d484b"
+   },
+   "why": "GPS: the original trial traversed upstream/downstream passages; what graph does this reader record?",
+   "ms": 120.3,
+   "reply_bytes": 1444,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "neighbors",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-gps"
+    },
+    "outcome": "completed",
+    "data": {
+     "edges": [
+      {
+       "subject": "ukc:v1:054511e7f0b07377caac349e9807a23fd6494c21f0eba25f4400d442ea5d484b",
+       "target": "ukc:v1:e1190ece58cc688ddd4ca68d7100514e548c60eb73409641e6b90601c2d6dfcd",
+       "predicate": "contains",
+       "origin": "native-parser",
+       "qualification": "observed",
+       "order": 1,
+       "evidence": {
+        "child_key": "0/output",
+        "source_version": "sha256:c8011e71a141e68d87b740ab138df63e5fe0c8a20f27d1b6100913dde9fb4e02"
+       }
+      }
+     ],
+     "ids": [
+      "ukc:v1:054511e7f0b07377caac349e9807a23fd6494c21f0eba25f4400d442ea5d484b",
+      "ukc:v1:e1190ece58cc688ddd4ca68d7100514e548c60eb73409641e6b90601c2d6dfcd"
+     ],
+     "pagination": {
+      "edge_limit": 20,
+      "offset": 0,
+      "node_limit": 100,
+      "returned_edges": 1,
+      "has_more": false,
+      "next_cursor": null,
+      "continuation": "exhausted"
+     },
+     "coverage": {
+      "complete": true,
+      "limitations": [],
+      "hops": 1,
+      "node_limit": 100,
+      "edge_limit": 20,
+      "basis": "recorded native relations; originals not read"
+     },
+     "retrieval_receipt": {
+      "event_id": "bde3f30545120994ae1b20cac8432486",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:37:20Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-gps.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 5
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-gps"
+    },
+    "id": "ukc:v1:e1190ece58cc688ddd4ca68d7100514e548c60eb73409641e6b90601c2d6dfcd"
+   },
+   "why": "GPS: the single text unit",
+   "ms": 8.1,
+   "reply_bytes": 2093,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "get",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-gps"
+    },
+    "outcome": "completed",
+    "data": {
+     "record": {
+      "schema": "ukc/1",
+      "id": "ukc:v1:e1190ece58cc688ddd4ca68d7100514e548c60eb73409641e6b90601c2d6dfcd",
+      "source": {
+       "authority": "kp-gps",
+       "key": "source.txt",
+       "version": "sha256:c8011e71a141e68d87b740ab138df63e5fe0c8a20f27d1b6100913dde9fb4e02"
+      },
+      "kind": "text",
+      "unit_key": "0/output",
+      "normalization": "ladybug-universal-v1",
+      "location": {
+       "status": "unknown",
+       "unit": "utf8-byte",
+       "span": null
+      },
+      "relations": [],
+      "relations_truncated": false,
+      "proximity": {
+       "status": "unknown"
+      },
+      "values": {
+       "name": null,
+       "lexical": null
+      },
+      "values_status": "recorded",
+      "native": {
+       "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+       "observation_id": "ukc:v1:5305a27ff994fb61ddb64e27eaea20630134b4f60849845e5575b53801e758b4",
+       "storage": "native-typed-v1",
+       "value": null,
+       "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+      },
+      "evidence": {
+       "source_sha256": "c8011e71a141e68d87b740ab138df63e5fe0c8a20f27d1b6100913dde9fb4e02",
+       "span_sha256": null
+      },
+      "lifecycle": {
+       "touch": 0
+      },
+      "findings": [],
+      "evolution": {
+       "profile": "ladybug-logical-v1",
+       "author_sha256": "e42393c78ec28ff54c7e412c2883cbff68ba6c158a4b64e6e7c42226e772a274",
+       "machine_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+       "logical_sha256": "7a732eb8618b0b0fc484e2abc57f2fc86691f817422a51cd69e01ae7dcfc7a96"
+      }
+     },
+     "active": true,
+     "source_status": "not_checked",
+     "source_access": {
+      "mode": "ingest",
+      "read": false,
+      "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
+     },
+     "retrieval_receipt": {
+      "event_id": "17611bc766e7acc95c3f7e19920d3b29",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:37:20Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-gps.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 6
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-gps"
+    },
+    "id": "ukc:v1:054511e7f0b07377caac349e9807a23fd6494c21f0eba25f4400d442ea5d484b"
+   },
+   "why": "GPS: exact verified source bytes",
+   "ms": 5.6,
+   "reply_bytes": 6726,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "resolve",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-gps"
+    },
+    "outcome": "completed",
+    "data": {
+     "source": {
+      "id": "ukc:v1:054511e7f0b07377caac349e9807a23fd6494c21f0eba25f4400d442ea5d484b",
+      "kind": "source",
+      "locator": {
+       "authority": "kp-gps",
+       "key": "source.txt",
+       "version": "sha256:c8011e71a141e68d87b740ab138df63e5fe0c8a20f27d1b6100913dde9fb4e02",
+       "url": "file://<CR>/corpus/gps/source.txt"
+      },
+      "version": "sha256:c8011e71a141e68d87b740ab138df63e5fe0c8a20f27d1b6100913dde9fb4e02",
+      "integrity": {
+       "source_sha256": "c8011e71a141e68d87b740ab138df63e5fe0c8a20f27d1b6100913dde9fb4e02",
+       "span_sha256": "c8011e71a141e68d87b740ab138df63e5fe0c8a20f27d1b6100913dde9fb4e02"
+      },
+      "span": {
+       "status": "known",
+       "unit": "utf8-byte",
+       "span": [
+        0,
+        2270
+       ]
+      },
+      "bytes_base64": "SSB3YW50IHRvIHNoYXJlIHdpdGggeW91LiBJIHdhbnQgeW91IHRvIHRha2UgYSB2aWV3IG9rYXkgSSB3YW50IHlvdSB0byBnbyBiYWNrIGZvciBsaWtlIHRoZSBsYXN0IHRocmVlIGhvdXJzIG9mIG91ciBjb252ZXJzYXRpb24uCkEgY2xlYXIgY29udGV4dCBpcyB0aGUgbWluaW11bSBjb250ZXh0LgpUaGUgcmV0cmlldmFsIGlzIGF1dG9tYXRpYyBhbmQgZGV0ZXJtaW5pc3RpYy4gVGhlIExMTSBkb2Vzbid0IGhhdmUgdG8gZGVjaWRlIHRvIHJldHJpZXZlIGFueXRoaW5nLgpUaGUgY3VycmVudCBjb250ZXh0IGl0c2VsZiBpcyB0aGUgcXVlcnkuCldlIHByZXNlcnZlIHRoZSByYXcgZGF0YSBvdXRzaWRlIHRoZSBjb250ZXh0IHdpbmRvdywgY2xlYXIgdGhlIGNvbnRleHQsIGFuZCBvYnNlcnZlIHdoYXQgaGFwcGVucyBuZXh0LgpUaGUgYWdlbnQgdG9sZCB1cyB3aGF0IHdvcmtlZC4KSXQgZGlkbid0IG5lZWQgYWxsIHRoZSBpbmZvcm1hdGlvbi4gSXQgbmVlZGVkIGVub3VnaCBpbmZvcm1hdGlvbiB0byBtYWtlIHRoZSBjb25uZWN0aW9ucyBhbmQsIGNyaXRpY2FsbHksIGl0IGtuZXcgZXhhY3RseSB3aGVyZSB0byBmaW5kIHRoZSByZXN0LgpUaGUgb3JpZ2luYWwgaW5mb3JtYXRpb24gY2FuIHN0YXkgZXhhY3RseSB3aGVyZSBpdCBpcy4KV2UgZG9uJ3QgaGF2ZSB0byBtYWtlIGFsbCBpbmZvcm1hdGlvbiByZXNpZGUgaW4gdGhlIHNhbWUgcGxhY2UuIFdlIGhhdmUgdG8gbWFrZSBhbGwgaW5mb3JtYXRpb24gYWRkcmVzc2FibGUgZnJvbSB0aGUgc2FtZSBwbGFjZS4KRnV6enkgbWF0Y2hpbmcgaXMgdGhlIGhvbHkgZ3JhaWwgb2Yga25vd2xlZGdlLgpUaGUgZnV6enkgbWF0Y2ggb3BlbnMgdGhlIGRvb3IuIFRoZSBzdHJ1Y3R1cmUgZG9lcyB0aGUgcmVzdC4KVGhlIGFnZW50IGRpZG4ndCBuZWVkIHRoZSBhbnN3ZXIgaW4gaXRzIGluaXRpYWwgY29udGV4dC4gSXQgbmVlZGVkIGEgd2F5IHRvIGdldCB0byB0aGUgYW5zd2VyLgpUaGUgcmV0cmlldmFsIGNvdW50IGlzIG1haW50YWluZWQgYWdhaW5zdCB0aGUgaW5mb3JtYXRpb24ncyBpZGVudGl0eSwgc28gZGlmZmVyZW50IGFnZW50cywgY29udmVyc2F0aW9ucywgYW5kIGNvbnRleHQgd2luZG93cyBjb250cmlidXRlIHRvIHRoZSBzYW1lIGNvdW50LgpUaGUgc2l4dGggcmV0cmlldmFsIHRyaWdnZXJzIHRoZSBwcm9tb3Rpb24gYXV0b21hdGljYWxseS4KTW9zdCBvZiB0aGUgaW5mb3JtYXRpb24gd2UncmUgdGFsa2luZyBhYm91dCBpcyBpbW11dGFibGUuCk9uY2UgeW91J3ZlIGVucmljaGVkIGl0LCBpdCdzIGRvbmUuClRoZSBrbm93bGVkZ2UgZG9lc24ndCBjaGFuZ2UuIFRoZSBjb25uZWN0aW9ucyBncm93LgpUaGUgb3JpZ2luYWwgd29yZHMgcmVtYWluIGF1dGhvcml0YXRpdmUuIFRhZ3MgYW5kIHJlbGF0aW9uc2hpcHMgYXJlIG1ldGFkYXRhIGF0dGFjaGVkIHRvIHRoZW0uClNRTGl0ZSdzIEZUUzUgZG9jdW1lbnRhdGlvbiBleHBsaWNpdGx5IGRlc2NyaWJlcyBhbiBvcHRpb24gdG8gY3JlYXRlIGEgZnVsbC10ZXh0IHNlYXJjaCBpbmRleCB0aGF0IGRvZXMgbm90IHN0b3JlIGEgY29weSBvZiB0aGUgb3JpZ2luYWwgY29udGVudC4KU291cmNlIGxvY2F0aW9uIGdpdmVzIHlvdSBwcmVjaXNpb24uIEdyYXBoIGxvY2F0aW9uIGdpdmVzIHlvdSBjb25uZWN0aW9ucy4gVmVjdG9yIGxvY2F0aW9uIGdpdmVzIHlvdSBkaXNjb3ZlcnkuClB5dGhvbiBBU1QgYWxyZWFkeSBnaXZlcyB5b3Ugc291cmNlIHBvc2l0aW9uLgpWZWN0b3IgcG9zaXRpb25pbmcgaXMgdW5pdmVyc2FsLiBWZWN0b3Igc2VhcmNoaW5nIGlzIGp1c3Qgb25lIHdheSB3ZSB1c2UgaXQuCkdyYXBoIHBvc2l0aW9uIGlzIHdoZXJlIGEgbm9kZSBzaXRzIHJlbGF0aXZlIHRvIG90aGVyIG5vZGVzLgpUaGUgTExNIGRvZXNuJ3QgaGF2ZSB0byBjYXJyeSB0aGUga25vd2xlZGdlLiBJdCBoYXMgdG8ga25vdyBob3cgdG8gcmVhY2ggaXQuClRoZSBTREsgYW5kIHRoZSBjb2RlYmFzZSBiZWNvbWUgdHdvIGNvbm5lY3RlZCBrbm93bGVkZ2UgZ3JhcGhzLgpUaGUgU0RLIGFuZCBjb2RlYmFzZSByZXRhaW4gdGhlaXIgb3duIHN0cnVjdHVyZXMsIGJ1dCB0aGVpciBjb25uZWN0aW9ucyBiZWNvbWUgbmF2aWdhYmxlIGtub3dsZWRnZS4KWW91IGFuZCB0aGUgTExNIGFyZSBuYXZpZ2F0aW5nIHRoZSBzYW1lIGtub3dsZWRnZS4KQmxvb3Agd2FzIHRoZSBnbGltcHNlLiBDb250ZXh0IFN1cmdlcnkgaXMgdGhlIGZvdW5kYXRpb24uIE1pc3Npb24gVUkgaXMgd2hlcmUgdGhlIGh1bWFuIGdldHMgdG8gdXNlIGl0Lgo=",
+      "text": "I want to share with you. I want you to take a view okay I want you to go back for like the last three hours of our conversation.\nA clear context is the minimum context.\nThe retrieval is automatic and deterministic. The LLM doesn't have to decide to retrieve anything.\nThe current context itself is the query.\nWe preserve the raw data outside the context window, clear the context, and observe what happens next.\nThe agent told us what worked.\nIt didn't need all the information. It needed enough information to make the connections and, critically, it knew exactly where to find the rest.\nThe original information can stay exactly where it is.\nWe don't have to make all information reside in the same place. We have to make all information addressable from the same place.\nFuzzy matching is the holy grail of knowledge.\nThe fuzzy match opens the door. The structure does the rest.\nThe agent didn't need the answer in its initial context. It needed a way to get to the answer.\nThe retrieval count is maintained against the information's identity, so different agents, conversations, and context windows contribute to the same count.\nThe sixth retrieval triggers the promotion automatically.\nMost of the information we're talking about is immutable.\nOnce you've enriched it, it's done.\nThe knowledge doesn't change. The connections grow.\nThe original words remain authoritative. Tags and relationships are metadata attached to them.\nSQLite's FTS5 documentation explicitly describes an option to create a full-text search index that does not store a copy of the original content.\nSource location gives you precision. Graph location gives you connections. Vector location gives you discovery.\nPython AST already gives you source position.\nVector positioning is universal. Vector searching is just one way we use it.\nGraph position is where a node sits relative to other nodes.\nThe LLM doesn't have to carry the knowledge. It has to know how to reach it.\nThe SDK and the codebase become two connected knowledge graphs.\nThe SDK and codebase retain their own structures, but their connections become navigable knowledge.\nYou and the LLM are navigating the same knowledge.\nBloop was the glimpse. Context Surgery is the foundation. Mission UI is where the human gets to use it.\n",
+      "retrieval_id": "<signed receipt redacted>"
+     },
+     "retrieval_receipt": {
+      "event_id": "f83e0623af91e703203d4e89f3b240bf",
+      "classification": "verified_source",
+      "observed_at": "2026-12-09T22:37:20Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-gps.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 7
+  }
+ ]
+}

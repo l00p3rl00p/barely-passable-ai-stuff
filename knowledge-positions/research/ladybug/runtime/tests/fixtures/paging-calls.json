@@ -1,0 +1,402 @@
+{
+ "note": "Defect 5 export paging and get options.include_vectors.",
+ "originals": "write-originals",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-page",
+    "confirm": true,
+    "root": "${ORIGINALS}"
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-page"
+    },
+    "sources": [
+     "."
+    ]
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-page"
+    },
+    "method": "structural",
+    "query": "guide.md",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 17"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-page"
+    },
+    "method": "structural",
+    "query": "tool.py",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 29"
+   ]
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-page"
+    },
+    "method": "structural",
+    "query": "lib.rs",
+    "options": {
+     "limit": 200
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 33"
+   ]
+  },
+  {
+   "tool": "export_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-page"
+    },
+    "ids": [
+     "${2:data.results.0.id}",
+     "${2:data.results.1.id}",
+     "${2:data.results.2.id}",
+     "${2:data.results.3.id}",
+     "${2:data.results.4.id}",
+     "${2:data.results.5.id}",
+     "${2:data.results.6.id}",
+     "${2:data.results.7.id}",
+     "${2:data.results.8.id}",
+     "${2:data.results.9.id}",
+     "${2:data.results.10.id}",
+     "${2:data.results.11.id}",
+     "${2:data.results.12.id}",
+     "${2:data.results.13.id}",
+     "${2:data.results.14.id}",
+     "${2:data.results.15.id}",
+     "${2:data.results.16.id}",
+     "${3:data.results.0.id}",
+     "${3:data.results.1.id}",
+     "${3:data.results.2.id}",
+     "${3:data.results.3.id}",
+     "${3:data.results.4.id}",
+     "${3:data.results.5.id}",
+     "${3:data.results.6.id}",
+     "${3:data.results.7.id}",
+     "${3:data.results.8.id}",
+     "${3:data.results.9.id}",
+     "${3:data.results.10.id}",
+     "${3:data.results.11.id}",
+     "${3:data.results.12.id}",
+     "${3:data.results.13.id}",
+     "${3:data.results.14.id}",
+     "${3:data.results.15.id}",
+     "${3:data.results.16.id}",
+     "${3:data.results.17.id}",
+     "${3:data.results.18.id}",
+     "${3:data.results.19.id}",
+     "${3:data.results.20.id}",
+     "${3:data.results.21.id}",
+     "${3:data.results.22.id}",
+     "${3:data.results.23.id}",
+     "${3:data.results.24.id}",
+     "${3:data.results.25.id}",
+     "${3:data.results.26.id}",
+     "${3:data.results.27.id}",
+     "${3:data.results.28.id}",
+     "${4:data.results.0.id}",
+     "${4:data.results.1.id}",
+     "${4:data.results.2.id}",
+     "${4:data.results.3.id}",
+     "${4:data.results.4.id}",
+     "${4:data.results.5.id}",
+     "${4:data.results.6.id}",
+     "${4:data.results.7.id}",
+     "${4:data.results.8.id}",
+     "${4:data.results.9.id}",
+     "${4:data.results.10.id}",
+     "${4:data.results.11.id}",
+     "${4:data.results.12.id}",
+     "${4:data.results.13.id}",
+     "${4:data.results.14.id}",
+     "${4:data.results.15.id}",
+     "${4:data.results.16.id}",
+     "${4:data.results.17.id}",
+     "${4:data.results.18.id}",
+     "${4:data.results.19.id}",
+     "${4:data.results.20.id}",
+     "${4:data.results.21.id}",
+     "${4:data.results.22.id}",
+     "${4:data.results.23.id}",
+     "${4:data.results.24.id}",
+     "${4:data.results.25.id}",
+     "${4:data.results.26.id}",
+     "${4:data.results.27.id}",
+     "${4:data.results.28.id}",
+     "${4:data.results.29.id}",
+     "${4:data.results.30.id}",
+     "${4:data.results.31.id}",
+     "${4:data.results.32.id}"
+    ]
+   },
+   "expect": "partial",
+   "note": "defect 5: 79 ids are paged, not refused (50 is a page size, not an SDF/OKF limit); partial because ids remain",
+   "assert": [
+    "len(data.assets) == 50",
+    "data.pagination.has_more == true",
+    "data.pagination.total_ids == 79",
+    "data.pagination.returned == 50",
+    "data.assets.0.id == ${2:data.results.0.id}"
+   ]
+  },
+  {
+   "tool": "export_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-page"
+    },
+    "ids": [
+     "${2:data.results.0.id}",
+     "${2:data.results.1.id}",
+     "${2:data.results.2.id}",
+     "${2:data.results.3.id}",
+     "${2:data.results.4.id}",
+     "${2:data.results.5.id}",
+     "${2:data.results.6.id}",
+     "${2:data.results.7.id}",
+     "${2:data.results.8.id}",
+     "${2:data.results.9.id}",
+     "${2:data.results.10.id}",
+     "${2:data.results.11.id}",
+     "${2:data.results.12.id}",
+     "${2:data.results.13.id}",
+     "${2:data.results.14.id}",
+     "${2:data.results.15.id}",
+     "${2:data.results.16.id}",
+     "${3:data.results.0.id}",
+     "${3:data.results.1.id}",
+     "${3:data.results.2.id}",
+     "${3:data.results.3.id}",
+     "${3:data.results.4.id}",
+     "${3:data.results.5.id}",
+     "${3:data.results.6.id}",
+     "${3:data.results.7.id}",
+     "${3:data.results.8.id}",
+     "${3:data.results.9.id}",
+     "${3:data.results.10.id}",
+     "${3:data.results.11.id}",
+     "${3:data.results.12.id}",
+     "${3:data.results.13.id}",
+     "${3:data.results.14.id}",
+     "${3:data.results.15.id}",
+     "${3:data.results.16.id}",
+     "${3:data.results.17.id}",
+     "${3:data.results.18.id}",
+     "${3:data.results.19.id}",
+     "${3:data.results.20.id}",
+     "${3:data.results.21.id}",
+     "${3:data.results.22.id}",
+     "${3:data.results.23.id}",
+     "${3:data.results.24.id}",
+     "${3:data.results.25.id}",
+     "${3:data.results.26.id}",
+     "${3:data.results.27.id}",
+     "${3:data.results.28.id}",
+     "${4:data.results.0.id}",
+     "${4:data.results.1.id}",
+     "${4:data.results.2.id}",
+     "${4:data.results.3.id}",
+     "${4:data.results.4.id}",
+     "${4:data.results.5.id}",
+     "${4:data.results.6.id}",
+     "${4:data.results.7.id}",
+     "${4:data.results.8.id}",
+     "${4:data.results.9.id}",
+     "${4:data.results.10.id}",
+     "${4:data.results.11.id}",
+     "${4:data.results.12.id}",
+     "${4:data.results.13.id}",
+     "${4:data.results.14.id}",
+     "${4:data.results.15.id}",
+     "${4:data.results.16.id}",
+     "${4:data.results.17.id}",
+     "${4:data.results.18.id}",
+     "${4:data.results.19.id}",
+     "${4:data.results.20.id}",
+     "${4:data.results.21.id}",
+     "${4:data.results.22.id}",
+     "${4:data.results.23.id}",
+     "${4:data.results.24.id}",
+     "${4:data.results.25.id}",
+     "${4:data.results.26.id}",
+     "${4:data.results.27.id}",
+     "${4:data.results.28.id}",
+     "${4:data.results.29.id}",
+     "${4:data.results.30.id}",
+     "${4:data.results.31.id}",
+     "${4:data.results.32.id}"
+    ],
+    "options": {
+     "cursor": "${5:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.assets) == 29",
+    "data.pagination.has_more == false",
+    "data.pagination.offset == 50",
+    "data.pagination.next_cursor == null",
+    "data.assets.28.id == ${4:data.results.32.id}"
+   ]
+  },
+  {
+   "tool": "export_okf_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-page"
+    },
+    "ids": [
+     "${2:data.results.0.id}",
+     "${2:data.results.1.id}",
+     "${2:data.results.2.id}",
+     "${2:data.results.3.id}",
+     "${2:data.results.4.id}",
+     "${2:data.results.5.id}",
+     "${2:data.results.6.id}",
+     "${2:data.results.7.id}",
+     "${2:data.results.8.id}",
+     "${2:data.results.9.id}",
+     "${2:data.results.10.id}",
+     "${2:data.results.11.id}",
+     "${2:data.results.12.id}",
+     "${2:data.results.13.id}",
+     "${2:data.results.14.id}",
+     "${2:data.results.15.id}",
+     "${2:data.results.16.id}",
+     "${3:data.results.0.id}",
+     "${3:data.results.1.id}",
+     "${3:data.results.2.id}",
+     "${3:data.results.3.id}",
+     "${3:data.results.4.id}",
+     "${3:data.results.5.id}",
+     "${3:data.results.6.id}",
+     "${3:data.results.7.id}",
+     "${3:data.results.8.id}",
+     "${3:data.results.9.id}",
+     "${3:data.results.10.id}",
+     "${3:data.results.11.id}",
+     "${3:data.results.12.id}",
+     "${3:data.results.13.id}",
+     "${3:data.results.14.id}",
+     "${3:data.results.15.id}",
+     "${3:data.results.16.id}",
+     "${3:data.results.17.id}",
+     "${3:data.results.18.id}",
+     "${3:data.results.19.id}",
+     "${3:data.results.20.id}",
+     "${3:data.results.21.id}",
+     "${3:data.results.22.id}",
+     "${3:data.results.23.id}",
+     "${3:data.results.24.id}",
+     "${3:data.results.25.id}",
+     "${3:data.results.26.id}",
+     "${3:data.results.27.id}",
+     "${3:data.results.28.id}",
+     "${4:data.results.0.id}",
+     "${4:data.results.1.id}",
+     "${4:data.results.2.id}",
+     "${4:data.results.3.id}",
+     "${4:data.results.4.id}",
+     "${4:data.results.5.id}",
+     "${4:data.results.6.id}",
+     "${4:data.results.7.id}",
+     "${4:data.results.8.id}",
+     "${4:data.results.9.id}",
+     "${4:data.results.10.id}",
+     "${4:data.results.11.id}",
+     "${4:data.results.12.id}",
+     "${4:data.results.13.id}"
+    ],
+    "options": {
+     "cursor": "${5:data.pagination.next_cursor}"
+    }
+   },
+   "expect": "failed:invalid_input",
+   "note": "a cursor is bound to its exact id list",
+   "assert": [
+    "errors ~ \"does not belong to these ids\""
+   ]
+  },
+  {
+   "tool": "enrich_deterministic_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-page"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-page"
+    },
+    "id": "${2:data.results.0.id}",
+    "options": {
+     "include_vectors": true
+    }
+   },
+   "expect": "completed",
+   "note": "Req-11/40 vector clause: stored vector values, read-only, as export_okf records them",
+   "assert": [
+    "data.vectors.profiles ~ \"values_sha256\"",
+    "data.vectors.profiles.0.method == \"vector\"",
+    "len(data.vectors.profiles) == 3",
+    "len(data.vectors.profiles.0.values) == 512",
+    "data.vectors.profiles.0.status == \"recorded\"",
+    "len(data.vectors.profiles.2.values) == 256"
+   ]
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-page"
+    },
+    "id": "${2:data.results.0.id}"
+   },
+   "expect": "completed",
+   "note": "without the option nothing changes",
+   "assert": [
+    "data.vectors == null"
+   ]
+  }
+ ]
+}

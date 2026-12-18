@@ -1,0 +1,1715 @@
+{
+ "purpose": "OR-07 / SDF-ARCH-01 item 5: 1, 10 and 100 distinct one-line sources, then a repeated scan",
+ "provenance": {
+  "binary_commit": "f694b47",
+  "binary_sha256": "87135cc8185f8ccfb66e4442b240f70ce4d9b3d4bf25b1fa970c2867b346bf8d",
+  "build": "cargo build --release --offline in a detached worktree of f694b47",
+  "entrypoint": "jitk-ladybug mcp (stdio), driven by conformance-runs/drive.py with the official Python MCP client (mcp 2.3.0)",
+  "home": "<CR>/home: disposable JITK_HOME; anchor = a copy of a disposable jitk-a2a copy; never ~/jitk",
+  "date": "2026-12-09",
+  "redactions": "database_binding removed; signed retrieval_id values redacted; scratch paths shown as <CR>; exported OKF asset bodies replaced by count and sha256; edge_key content hashes shortened to 12 hex so secret scanners do not flag them"
+ },
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-s1",
+    "root": "<CR>/corpus/scale1",
+    "confirm": true
+   },
+   "why": null,
+   "ms": 515.3,
+   "reply_bytes": 583,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "native_create_database",
+    "destination": "ladybug",
+    "scope": null,
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "created": true,
+      "name": "kp-s1",
+      "authority": "kp-s1",
+      "database": "kp-s1.lbdb",
+      "root": "<CR>/corpus/scale1",
+      "request_id": null,
+      "default_changed": false,
+      "reused_retained_sources": false,
+      "next": "select it with scope.project; admit sources with scan"
+     },
+     "database": "anchor.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 0
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-s1"
+    }
+   },
+   "why": "OR-07: 1 distinct sources",
+   "ms": 108.0,
+   "reply_bytes": 674,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "scan",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-s1"
+    },
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "emitted": 1,
+      "admitted": 2,
+      "sources_completed": 1,
+      "failures": [],
+      "sources": [
+       {
+        "key": "f1.txt",
+        "status": "admitted",
+        "count": 2
+       }
+      ],
+      "changed": 1,
+      "unchanged": 0,
+      "removed": 0,
+      "completion": true,
+      "observed_links": 0,
+      "deterministic_enrichment": {
+       "state": "not_scheduled",
+       "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope"
+      }
+     },
+     "database": "kp-s1.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 1
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-s1"
+    }
+   },
+   "why": "OR-07: repeated input",
+   "ms": 7.5,
+   "reply_bytes": 492,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "scan",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-s1"
+    },
+    "outcome": "no_op",
+    "data": {
+     "receipt": {
+      "emitted": 0,
+      "admitted": 0,
+      "sources_completed": 1,
+      "failures": [],
+      "sources": [
+       {
+        "key": "f1.txt",
+        "status": "unchanged",
+        "count": 2
+       }
+      ],
+      "changed": 0,
+      "unchanged": 1,
+      "removed": 0,
+      "completion": true,
+      "observed_links": 0
+     },
+     "database": "kp-s1.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 2
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-s1"
+    },
+    "mode": "summary"
+   },
+   "why": null,
+   "ms": 15.9,
+   "reply_bytes": 1592,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "status",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-s1"
+    },
+    "outcome": "completed",
+    "data": {
+     "status": {
+      "mode": "summary",
+      "health": "not_audited",
+      "service": "available",
+      "records": {
+       "total": 2,
+       "active": 2,
+       "by_touch": {
+        "0": 2
+       }
+      },
+      "relations": 1,
+      "sources": 1,
+      "storage": {
+       "database_bytes": 135168,
+       "wal_bytes": 11067
+      },
+      "meaning": "service availability and native counts; integrity is a separate audit, source accessibility is not checked"
+     },
+     "identity": {
+      "framework_id": "jitk-kp-sdf",
+      "record_contract": "ukc/1",
+      "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+      "implementation_version": "0.7.0-alpha.1",
+      "implementation_language": "Rust",
+      "destination": "ladybug",
+      "runtime_dependencies": {
+       "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+       "python": false
+      },
+      "conformance": {
+       "status": "in_progress",
+       "evidence": "see runtime/README.md; Phase 1 not established"
+      }
+     },
+     "retrieval_metrics": {
+      "started_at": "2026-12-09T22:38:57Z",
+      "retrieval_operations": 0,
+      "by_operation": {},
+      "returned": {},
+      "caller_reported": {},
+      "reported": 0,
+      "unreported": 0,
+      "feedback_window": 0,
+      "feedback_window_limit": 4096,
+      "basis": "operation counts since this owner process started; feedback is caller-reported, never inferred"
+     },
+     "deterministic_enrichment": {
+      "state": "not_hosted",
+      "reason": "automatic touch 1 runs on the hosted owner (shared-service) only"
+     },
+     "database": "kp-s1.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 3
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-s10",
+    "root": "<CR>/corpus/scale10",
+    "confirm": true
+   },
+   "why": null,
+   "ms": 599.6,
+   "reply_bytes": 587,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "native_create_database",
+    "destination": "ladybug",
+    "scope": null,
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "created": true,
+      "name": "kp-s10",
+      "authority": "kp-s10",
+      "database": "kp-s10.lbdb",
+      "root": "<CR>/corpus/scale10",
+      "request_id": null,
+      "default_changed": false,
+      "reused_retained_sources": false,
+      "next": "select it with scope.project; admit sources with scan"
+     },
+     "database": "anchor.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 4
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-s10"
+    }
+   },
+   "why": "OR-07: 10 distinct sources",
+   "ms": 448.6,
+   "reply_bytes": 1158,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "scan",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-s10"
+    },
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "emitted": 10,
+      "admitted": 20,
+      "sources_completed": 10,
+      "failures": [],
+      "sources": [
+       {
+        "key": "f1.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f10.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f2.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f3.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f4.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f5.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f6.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f7.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f8.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f9.txt",
+        "status": "admitted",
+        "count": 2
+       }
+      ],
+      "changed": 10,
+      "unchanged": 0,
+      "removed": 0,
+      "completion": true,
+      "observed_links": 0,
+      "deterministic_enrichment": {
+       "state": "not_scheduled",
+       "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope"
+      }
+     },
+     "database": "kp-s10.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 5
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-s10"
+    }
+   },
+   "why": "OR-07: repeated input",
+   "ms": 40.7,
+   "reply_bytes": 983,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "scan",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-s10"
+    },
+    "outcome": "no_op",
+    "data": {
+     "receipt": {
+      "emitted": 0,
+      "admitted": 0,
+      "sources_completed": 10,
+      "failures": [],
+      "sources": [
+       {
+        "key": "f1.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f10.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f2.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f3.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f4.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f5.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f6.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f7.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f8.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f9.txt",
+        "status": "unchanged",
+        "count": 2
+       }
+      ],
+      "changed": 0,
+      "unchanged": 10,
+      "removed": 0,
+      "completion": true,
+      "observed_links": 0
+     },
+     "database": "kp-s10.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 6
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-s10"
+    },
+    "mode": "summary"
+   },
+   "why": null,
+   "ms": 14.3,
+   "reply_bytes": 1600,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "status",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-s10"
+    },
+    "outcome": "completed",
+    "data": {
+     "status": {
+      "mode": "summary",
+      "health": "not_audited",
+      "service": "available",
+      "records": {
+       "total": 20,
+       "active": 20,
+       "by_touch": {
+        "0": 20
+       }
+      },
+      "relations": 10,
+      "sources": 10,
+      "storage": {
+       "database_bytes": 135168,
+       "wal_bytes": 110450
+      },
+      "meaning": "service availability and native counts; integrity is a separate audit, source accessibility is not checked"
+     },
+     "identity": {
+      "framework_id": "jitk-kp-sdf",
+      "record_contract": "ukc/1",
+      "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+      "implementation_version": "0.7.0-alpha.1",
+      "implementation_language": "Rust",
+      "destination": "ladybug",
+      "runtime_dependencies": {
+       "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+       "python": false
+      },
+      "conformance": {
+       "status": "in_progress",
+       "evidence": "see runtime/README.md; Phase 1 not established"
+      }
+     },
+     "retrieval_metrics": {
+      "started_at": "2026-12-09T22:38:59Z",
+      "retrieval_operations": 0,
+      "by_operation": {},
+      "returned": {},
+      "caller_reported": {},
+      "reported": 0,
+      "unreported": 0,
+      "feedback_window": 0,
+      "feedback_window_limit": 4096,
+      "basis": "operation counts since this owner process started; feedback is caller-reported, never inferred"
+     },
+     "deterministic_enrichment": {
+      "state": "not_hosted",
+      "reason": "automatic touch 1 runs on the hosted owner (shared-service) only"
+     },
+     "database": "kp-s10.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 7
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-s100",
+    "root": "<CR>/corpus/scale100",
+    "confirm": true
+   },
+   "why": null,
+   "ms": 664.1,
+   "reply_bytes": 591,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "native_create_database",
+    "destination": "ladybug",
+    "scope": null,
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "created": true,
+      "name": "kp-s100",
+      "authority": "kp-s100",
+      "database": "kp-s100.lbdb",
+      "root": "<CR>/corpus/scale100",
+      "request_id": null,
+      "default_changed": false,
+      "reused_retained_sources": false,
+      "next": "select it with scope.project; admit sources with scan"
+     },
+     "database": "anchor.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 8
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-s100"
+    }
+   },
+   "why": "OR-07: 100 distinct sources",
+   "ms": 3019.6,
+   "reply_bytes": 6025,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "scan",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-s100"
+    },
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "emitted": 100,
+      "admitted": 200,
+      "sources_completed": 100,
+      "failures": [],
+      "sources": [
+       {
+        "key": "f1.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f10.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f100.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f11.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f12.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f13.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f14.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f15.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f16.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f17.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f18.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f19.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f2.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f20.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f21.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f22.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f23.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f24.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f25.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f26.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f27.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f28.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f29.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f3.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f30.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f31.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f32.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f33.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f34.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f35.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f36.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f37.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f38.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f39.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f4.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f40.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f41.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f42.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f43.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f44.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f45.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f46.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f47.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f48.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f49.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f5.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f50.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f51.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f52.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f53.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f54.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f55.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f56.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f57.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f58.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f59.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f6.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f60.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f61.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f62.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f63.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f64.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f65.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f66.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f67.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f68.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f69.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f7.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f70.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f71.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f72.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f73.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f74.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f75.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f76.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f77.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f78.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f79.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f8.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f80.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f81.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f82.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f83.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f84.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f85.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f86.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f87.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f88.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f89.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f9.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f90.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f91.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f92.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f93.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f94.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f95.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f96.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f97.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f98.txt",
+        "status": "admitted",
+        "count": 2
+       },
+       {
+        "key": "f99.txt",
+        "status": "admitted",
+        "count": 2
+       }
+      ],
+      "changed": 100,
+      "unchanged": 0,
+      "removed": 0,
+      "completion": true,
+      "observed_links": 0,
+      "deterministic_enrichment": {
+       "state": "not_scheduled",
+       "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope"
+      }
+     },
+     "database": "kp-s100.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 9
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-s100"
+    }
+   },
+   "why": "OR-07: repeated input",
+   "ms": 88.9,
+   "reply_bytes": 5938,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "scan",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-s100"
+    },
+    "outcome": "no_op",
+    "data": {
+     "receipt": {
+      "emitted": 0,
+      "admitted": 0,
+      "sources_completed": 100,
+      "failures": [],
+      "sources": [
+       {
+        "key": "f1.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f10.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f100.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f11.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f12.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f13.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f14.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f15.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f16.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f17.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f18.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f19.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f2.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f20.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f21.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f22.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f23.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f24.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f25.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f26.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f27.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f28.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f29.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f3.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f30.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f31.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f32.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f33.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f34.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f35.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f36.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f37.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f38.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f39.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f4.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f40.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f41.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f42.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f43.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f44.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f45.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f46.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f47.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f48.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f49.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f5.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f50.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f51.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f52.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f53.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f54.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f55.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f56.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f57.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f58.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f59.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f6.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f60.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f61.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f62.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f63.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f64.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f65.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f66.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f67.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f68.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f69.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f7.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f70.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f71.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f72.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f73.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f74.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f75.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f76.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f77.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f78.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f79.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f8.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f80.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f81.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f82.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f83.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f84.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f85.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f86.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f87.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f88.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f89.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f9.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f90.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f91.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f92.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f93.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f94.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f95.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f96.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f97.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f98.txt",
+        "status": "unchanged",
+        "count": 2
+       },
+       {
+        "key": "f99.txt",
+        "status": "unchanged",
+        "count": 2
+       }
+      ],
+      "changed": 0,
+      "unchanged": 100,
+      "removed": 0,
+      "completion": true,
+      "observed_links": 0
+     },
+     "database": "kp-s100.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 10
+  },
+  {
+   "tool": "status_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-s100"
+    },
+    "mode": "summary"
+   },
+   "why": null,
+   "ms": 5.5,
+   "reply_bytes": 1608,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "status",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-s100"
+    },
+    "outcome": "completed",
+    "data": {
+     "status": {
+      "mode": "summary",
+      "health": "not_audited",
+      "service": "available",
+      "records": {
+       "total": 200,
+       "active": 200,
+       "by_touch": {
+        "0": 200
+       }
+      },
+      "relations": 100,
+      "sources": 100,
+      "storage": {
+       "database_bytes": 135168,
+       "wal_bytes": 1104685
+      },
+      "meaning": "service availability and native counts; integrity is a separate audit, source accessibility is not checked"
+     },
+     "identity": {
+      "framework_id": "jitk-kp-sdf",
+      "record_contract": "ukc/1",
+      "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug/runtime",
+      "implementation_version": "0.7.0-alpha.1",
+      "implementation_language": "Rust",
+      "destination": "ladybug",
+      "runtime_dependencies": {
+       "native_destination": "lbug==0.23.1 (same storage engine as ladybug==0.23.1)",
+       "python": false
+      },
+      "conformance": {
+       "status": "in_progress",
+       "evidence": "see runtime/README.md; Phase 1 not established"
+      }
+     },
+     "retrieval_metrics": {
+      "started_at": "2026-12-09T22:39:04Z",
+      "retrieval_operations": 0,
+      "by_operation": {},
+      "returned": {},
+      "caller_reported": {},
+      "reported": 0,
+      "unreported": 0,
+      "feedback_window": 0,
+      "feedback_window_limit": 4096,
+      "basis": "operation counts since this owner process started; feedback is caller-reported, never inferred"
+     },
+     "deterministic_enrichment": {
+      "state": "not_hosted",
+      "reason": "automatic touch 1 runs on the hosted owner (shared-service) only"
+     },
+     "database": "kp-s100.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 11
+  }
+ ],
+ "physical_sizes_bytes": {
+  "kp-s1.lbdb": 696320,
+  "kp-s10.lbdb": 1363968,
+  "kp-s100.lbdb": 5312512,
+  "note": "stat after the owner exited (no .wal left); allocation vs logical payload was not separated"
+ }
+}

@@ -1,0 +1,63 @@
+{
+  "old_binary": "/private/tmp/claude-501/s/536559630717/scratchpad/legacy-target/release/jitk-ladybug",
+  "new_binary": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-target/release/jitk-ladybug",
+  "steps": [
+    {
+      "legacy_scan": "completed",
+      "current_scan": "completed",
+      "step": "built_both_layouts",
+      "ok": true
+    },
+    {
+      "legacy_storage": [
+        "external-reference-v1"
+      ],
+      "current_storage": [
+        "native-typed-v1"
+      ],
+      "meaning": "legacy reference rows kept no observation; current reference rows store the complete observation once (same observation id)",
+      "step": "native_observation_layout",
+      "ok": true
+    },
+    {
+      "hits": 200,
+      "step": "lexical_search_equal",
+      "ok": true
+    },
+    {
+      "hits": 200,
+      "step": "structural_search_equal",
+      "ok": true
+    },
+    {
+      "records": 200,
+      "differing": [],
+      "step": "get_equal",
+      "ok": true
+    },
+    {
+      "resolved": 5,
+      "step": "resolve_equal",
+      "ok": true
+    },
+    {
+      "outcome": "completed",
+      "current_outcome": "completed",
+      "errors": [
+        null,
+        []
+      ],
+      "differing": [],
+      "step": "export_equal",
+      "ok": true
+    }
+  ],
+  "legacy_commit": "55ea45ad438f50c4bde752da75e69ede75d89891",
+  "provenance": {
+    "commit": "3389d5417db4996b5d14c7da568f7ff1268435ca",
+    "binary_sha256": "265ed637fa27979f3ab259154762ee6793ec015ce0ff4d050629929761defa5b",
+    "database_copy": "/private/tmp/claude-501/s/536559630717/scratchpad/evidence-db-legacy/jitk-a2a.lbdb",
+    "database_source": "/private/tmp/claude-501/s/536559630717/scratchpad/dbcopy/jitk-a2a.lbdb",
+    "redactions": "database_binding removed from every result; signed retrieval receipts (retrieval_id, and assert values read from it) redacted; edge_key digests shortened to 12 hex (content-derived, but secret-shaped to scanners)"
+  }
+}

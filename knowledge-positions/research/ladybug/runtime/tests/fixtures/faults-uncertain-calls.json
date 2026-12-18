@@ -1,0 +1,21 @@
+{
+ "note": "Local write path class, uncertain outcome (contracts/native-ingestion.md:48; conformance/scanner-emitter-checklist.md:31 item 15). Runs only against the fault-injection build: JITK_LADYBUG_FAULT=commit_ack makes every acknowledged native COMMIT lose its acknowledgement (the write really lands; db::Tx::commit then returns the unknown-outcome error through the production mapping). The scan must report unknown, never failed or completed; status shows what landed; the same call repeated (same request_id) is a no-op with nothing duplicated.",
+ "originals": "write-originals",
+ "env": {"JITK_MCP_WORKSPACE": "1", "JITK_LADYBUG_FAULT": "commit_ack"},
+ "calls": [
+  {"tool": "native_create_database_ladybug", "args": {"name": "kp-unk", "confirm": true, "root": "${ORIGINALS}"}, "expect": "completed"},
+  {"tool": "scan_ladybug", "args": {"scope": {"project": "kp-unk"}, "sources": ["guide.md"], "request_id": "uncertain-scan-1"}, "expect": "unknown",
+   "note": "one attempt; the unacknowledged commit is reported as unknown_outcome, with no automatic retry",
+   "assert": ["errors ~ \"unknown_outcome\"", "errors ~ \"may or may not have applied\"", "data.recovery.automatic_retry == false",
+              "data.receipt.sources.0.status == \"unknown\"", "data.receipt.admitted == 0", "data.receipt.completion == false"]},
+  {"tool": "status_ladybug", "args": {"scope": {"project": "kp-unk"}, "mode": "summary"}, "expect": "completed",
+   "note": "reconcile: the write did land (one source, its positions active)",
+   "assert": ["data.status.sources == 1", "data.status.records.active > 0"]},
+  {"tool": "scan_ladybug", "args": {"scope": {"project": "kp-unk"}, "sources": ["guide.md"], "request_id": "uncertain-scan-1"}, "expect": "no_op",
+   "note": "the unknown result was not recorded under its request_id, so the repeat runs and finds the source unchanged: a safe retry",
+   "assert": ["data.receipt.sources.0.status == \"unchanged\"", "data.receipt.admitted == 0", "len(errors) == 0"]},
+  {"tool": "status_ladybug", "args": {"scope": {"project": "kp-unk"}, "mode": "summary"}, "expect": "completed",
+   "note": "nothing duplicated by the repeat",
+   "assert": ["data.status.records.total == ${2:data.status.records.total}", "data.status.records.active == ${2:data.status.records.active}", "data.status.sources == 1"]}
+ ]
+}

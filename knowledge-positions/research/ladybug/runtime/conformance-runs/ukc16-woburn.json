@@ -1,0 +1,1997 @@
+{
+ "purpose": "UKC-16: Woburn fixture (docs/authority-and-evidence.md:111-114, byte copy) admitted, then on-touch evidence-grounded enrichment of the same ID, repeated",
+ "provenance": {
+  "binary_commit": "f694b47",
+  "binary_sha256": "87135cc8185f8ccfb66e4442b240f70ce4d9b3d4bf25b1fa970c2867b346bf8d",
+  "build": "cargo build --release --offline in a detached worktree of f694b47",
+  "entrypoint": "jitk-ladybug mcp (stdio), driven by conformance-runs/drive.py with the official Python MCP client (mcp 2.3.0)",
+  "home": "<CR>/home: disposable JITK_HOME; anchor = a copy of a disposable jitk-a2a copy; never ~/jitk",
+  "date": "2026-12-09",
+  "redactions": "database_binding removed; signed retrieval_id values redacted; scratch paths shown as <CR>; exported OKF asset bodies replaced by count and sha256; edge_key content hashes shortened to 12 hex so secret scanners do not flag them"
+ },
+ "calls": [
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "kp-woburn",
+    "root": "<CR>/corpus/woburn",
+    "confirm": true
+   },
+   "why": "UKC-16: the literal Woburn fixture (authority-and-evidence.md:111-114, copied byte-for-byte)",
+   "ms": 441.7,
+   "reply_bytes": 595,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "native_create_database",
+    "destination": "ladybug",
+    "scope": null,
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "created": true,
+      "name": "kp-woburn",
+      "authority": "kp-woburn",
+      "database": "kp-woburn.lbdb",
+      "root": "<CR>/corpus/woburn",
+      "request_id": null,
+      "default_changed": false,
+      "reused_retained_sources": false,
+      "next": "select it with scope.project; admit sources with scan"
+     },
+     "database": "anchor.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 0
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    }
+   },
+   "why": "admit through the unchanged generic CommonMark/Markdown parser",
+   "ms": 106.1,
+   "reply_bytes": 687,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "scan",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "emitted": 1,
+      "admitted": 15,
+      "sources_completed": 1,
+      "failures": [],
+      "sources": [
+       {
+        "key": "woburn.md",
+        "status": "admitted",
+        "count": 15
+       }
+      ],
+      "changed": 1,
+      "unchanged": 0,
+      "removed": 0,
+      "completion": true,
+      "observed_links": 0,
+      "deterministic_enrichment": {
+       "state": "not_scheduled",
+       "reason": "automatic touch 1 runs on the hosted owner (shared-service); call enrich_deterministic_ladybug for this scope"
+      }
+     },
+     "database": "kp-woburn.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 1
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "method": "lexical",
+    "query": "01801",
+    "options": {
+     "limit": 10
+    }
+   },
+   "why": "the postal code survives as text",
+   "ms": 66.0,
+   "reply_bytes": 5103,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "search",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "outcome": "completed",
+    "data": {
+     "results": [
+      {
+       "id": "ukc:v1:3965b9b4166ef8c2288e7835855b4bf376ee9f927be78a81235b42066d5c4f50",
+       "method": "lexical",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "lexical"
+       ],
+       "signals": {
+        "lexical": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         24,
+         143
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:3ce6e6ea2d45fb2fe08b42d1c9bf1563f9c0055460f44b3370ec49af0da485c1",
+       "method": "lexical",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "lexical"
+       ],
+       "signals": {
+        "lexical": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         24,
+         143
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+       "method": "lexical",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "lexical"
+       ],
+       "signals": {
+        "lexical": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         26,
+         44
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:b1347c963f89dbdb34e2b9c8103192ddbbbc9ea80277d0dacec6a4cf6ae8c390",
+       "method": "lexical",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "lexical"
+       ],
+       "signals": {
+        "lexical": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         24,
+         45
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:b3e9bf285ba9efc05be27733d604cbac163b5fdc2af11500c62eccd46ff459ab",
+       "method": "lexical",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "lexical"
+       ],
+       "signals": {
+        "lexical": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         24,
+         45
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+       "method": "lexical",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "lexical"
+       ],
+       "signals": {
+        "lexical": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "source",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         0,
+         143
+        ]
+       }
+      }
+     ],
+     "pagination": {
+      "limit": 10,
+      "returned": 6,
+      "matching": 6,
+      "matching_basis": "fused candidates within the stated candidate bounds",
+      "has_more": false,
+      "remaining": 0,
+      "next_cursor": null,
+      "continuation": "exhausted"
+     },
+     "coverage": {
+      "complete": true,
+      "limitations": [],
+      "basis": "admitted native knowledge; originals not read"
+     },
+     "graph": null,
+     "context": {
+      "ranked_coverage": null,
+      "method_hits": {
+       "lexical": 6
+      },
+      "profile_coverage": {},
+      "vector_diagnostics": {},
+      "source_groups": [
+       {
+        "source": {
+         "authority": "kp-woburn",
+         "key": "woburn.md",
+         "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        },
+        "ids": [
+         "ukc:v1:3965b9b4166ef8c2288e7835855b4bf376ee9f927be78a81235b42066d5c4f50",
+         "ukc:v1:3ce6e6ea2d45fb2fe08b42d1c9bf1563f9c0055460f44b3370ec49af0da485c1",
+         "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+         "ukc:v1:b1347c963f89dbdb34e2b9c8103192ddbbbc9ea80277d0dacec6a4cf6ae8c390",
+         "ukc:v1:b3e9bf285ba9efc05be27733d604cbac163b5fdc2af11500c62eccd46ff459ab",
+         "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c"
+        ],
+        "methods": [
+         "lexical"
+        ]
+       }
+      ],
+      "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations."
+     },
+     "verification": {
+      "mode": "candidate",
+      "originals_read": false,
+      "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"
+     },
+     "retrieval_receipt": {
+      "event_id": "02e253df3ef704cccfe2043545a7aeb7",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:36:29Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-woburn.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 2
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "method": "structural",
+    "query": "woburn.md",
+    "options": {
+     "limit": 50
+    }
+   },
+   "why": "every admitted position of the fixture",
+   "ms": 4.1,
+   "reply_bytes": 10557,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "search",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "outcome": "completed",
+    "data": {
+     "results": [
+      {
+       "id": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         0,
+         24
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:3965b9b4166ef8c2288e7835855b4bf376ee9f927be78a81235b42066d5c4f50",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         24,
+         143
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:3ce6e6ea2d45fb2fe08b42d1c9bf1563f9c0055460f44b3370ec49af0da485c1",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         24,
+         143
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         26,
+         44
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         95,
+         142
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:655a23d3697579d4acab58982488fd3ecafef7facb2bc546ca10b2b38ca4664a",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         93,
+         143
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:ae6facb683108acec496e5fe687e101f038587b06202677d67a77c7719226a19",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         0,
+         24
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:b1347c963f89dbdb34e2b9c8103192ddbbbc9ea80277d0dacec6a4cf6ae8c390",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         24,
+         45
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:b3e9bf285ba9efc05be27733d604cbac163b5fdc2af11500c62eccd46ff459ab",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         24,
+         45
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "source",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         0,
+         143
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:d21d7c8a993a344855850ba80d15ec47579ba5beef6c5deca171d315e766f4b2",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         2,
+         23
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:dc14c421c18edba996538d9e592a0cde57a05f37cdb9090a1404091926a50759",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         45,
+         93
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:dd02cbf15214bc186e5640ddcd92d5e24f4e01061f737d7c7d9d13c369e0e7a7",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         45,
+         93
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         47,
+         92
+        ]
+       }
+      },
+      {
+       "id": "ukc:v1:ff1e81dc7f7c02d23c50ffe7554d8171974cc73a954cad460a9c329bab030dd5",
+       "method": "structural",
+       "currency": "unverified",
+       "verification": "candidate",
+       "score": 1.0,
+       "matched_methods": [
+        "structural"
+       ],
+       "signals": {
+        "structural": {
+         "score": 1.0,
+         "fusion_contribution": 1.0
+        }
+       },
+       "source": {
+        "authority": "kp-woburn",
+        "key": "woburn.md",
+        "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+       },
+       "kind": "markdown_event",
+       "location": {
+        "status": "known",
+        "unit": "utf8-byte",
+        "span": [
+         93,
+         143
+        ]
+       }
+      }
+     ],
+     "pagination": {
+      "limit": 50,
+      "returned": 15,
+      "matching": 15,
+      "matching_basis": "fused candidates within the stated candidate bounds",
+      "has_more": false,
+      "remaining": 0,
+      "next_cursor": null,
+      "continuation": "exhausted"
+     },
+     "coverage": {
+      "complete": true,
+      "limitations": [],
+      "basis": "admitted native knowledge; originals not read"
+     },
+     "graph": null,
+     "context": {
+      "ranked_coverage": null,
+      "method_hits": {
+       "structural": 15
+      },
+      "profile_coverage": {},
+      "vector_diagnostics": {},
+      "source_groups": [
+       {
+        "source": {
+         "authority": "kp-woburn",
+         "key": "woburn.md",
+         "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        },
+        "ids": [
+         "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
+         "ukc:v1:3965b9b4166ef8c2288e7835855b4bf376ee9f927be78a81235b42066d5c4f50",
+         "ukc:v1:3ce6e6ea2d45fb2fe08b42d1c9bf1563f9c0055460f44b3370ec49af0da485c1",
+         "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+         "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+         "ukc:v1:655a23d3697579d4acab58982488fd3ecafef7facb2bc546ca10b2b38ca4664a",
+         "ukc:v1:ae6facb683108acec496e5fe687e101f038587b06202677d67a77c7719226a19",
+         "ukc:v1:b1347c963f89dbdb34e2b9c8103192ddbbbc9ea80277d0dacec6a4cf6ae8c390",
+         "ukc:v1:b3e9bf285ba9efc05be27733d604cbac163b5fdc2af11500c62eccd46ff459ab",
+         "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+         "ukc:v1:d21d7c8a993a344855850ba80d15ec47579ba5beef6c5deca171d315e766f4b2",
+         "ukc:v1:dc14c421c18edba996538d9e592a0cde57a05f37cdb9090a1404091926a50759",
+         "ukc:v1:dd02cbf15214bc186e5640ddcd92d5e24f4e01061f737d7c7d9d13c369e0e7a7",
+         "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+         "ukc:v1:ff1e81dc7f7c02d23c50ffe7554d8171974cc73a954cad460a9c329bab030dd5"
+        ],
+        "methods": [
+         "structural"
+        ]
+       }
+      ],
+      "interpretation": "Matching signals are investigation leads, not independent factual corroboration; compare source provenance, exact evidence and graph relations."
+     },
+     "verification": {
+      "mode": "candidate",
+      "originals_read": false,
+      "meaning": "recorded identities, scores, metadata and locators; resolve an ID to verify its original"
+     },
+     "retrieval_receipt": {
+      "event_id": "2e078f7e094f650011533d290087065c",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:36:29Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-woburn.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 3
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c"
+   },
+   "why": "UKC-16 before: the source record (touch 0)",
+   "ms": 173.6,
+   "reply_bytes": 7875,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "get",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "outcome": "completed",
+    "data": {
+     "record": {
+      "schema": "ukc/1",
+      "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+      "source": {
+       "authority": "kp-woburn",
+       "key": "woburn.md",
+       "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+      },
+      "kind": "source",
+      "unit_key": "source",
+      "normalization": "ladybug-universal-v1",
+      "location": {
+       "status": "known",
+       "unit": "utf8-byte",
+       "span": [
+        0,
+        143
+       ]
+      },
+      "relations": [
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:ae6facb683108acec496e5fe687e101f038587b06202677d67a77c7719226a19",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 1,
+        "evidence": {
+         "child_key": "0/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:d21d7c8a993a344855850ba80d15ec47579ba5beef6c5deca171d315e766f4b2",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 2,
+        "evidence": {
+         "child_key": "1/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 3,
+        "evidence": {
+         "child_key": "2/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:3965b9b4166ef8c2288e7835855b4bf376ee9f927be78a81235b42066d5c4f50",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 4,
+        "evidence": {
+         "child_key": "3/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:b3e9bf285ba9efc05be27733d604cbac163b5fdc2af11500c62eccd46ff459ab",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 5,
+        "evidence": {
+         "child_key": "4/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 6,
+        "evidence": {
+         "child_key": "5/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:b1347c963f89dbdb34e2b9c8103192ddbbbc9ea80277d0dacec6a4cf6ae8c390",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 7,
+        "evidence": {
+         "child_key": "6/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:dc14c421c18edba996538d9e592a0cde57a05f37cdb9090a1404091926a50759",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 8,
+        "evidence": {
+         "child_key": "7/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 9,
+        "evidence": {
+         "child_key": "8/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:dd02cbf15214bc186e5640ddcd92d5e24f4e01061f737d7c7d9d13c369e0e7a7",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 10,
+        "evidence": {
+         "child_key": "9/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:655a23d3697579d4acab58982488fd3ecafef7facb2bc546ca10b2b38ca4664a",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 11,
+        "evidence": {
+         "child_key": "10/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 12,
+        "evidence": {
+         "child_key": "11/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:ff1e81dc7f7c02d23c50ffe7554d8171974cc73a954cad460a9c329bab030dd5",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 13,
+        "evidence": {
+         "child_key": "12/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:3ce6e6ea2d45fb2fe08b42d1c9bf1563f9c0055460f44b3370ec49af0da485c1",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 14,
+        "evidence": {
+         "child_key": "13/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       }
+      ],
+      "relations_truncated": false,
+      "proximity": {
+       "status": "unknown"
+      },
+      "values": {
+       "name": null,
+       "lexical": "# Woburn, Massachusetts\n- Postal code: 01801\n- Latitude (illustrative city point): 42.479261\n- Longitude (illustrative city point): -71.152278\n"
+      },
+      "values_status": "recorded",
+      "native": {
+       "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+       "observation_id": "ukc:v1:78e29f91e165dc748b742618ac0c7bab4c82d09e6ce51a9f565547b04a7a3d44",
+       "storage": "native-typed-v1",
+       "value": null,
+       "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+      },
+      "evidence": {
+       "source_sha256": "5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+       "span_sha256": "5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+      },
+      "lifecycle": {
+       "touch": 0
+      },
+      "findings": [],
+      "evolution": {
+       "profile": "ladybug-logical-v1",
+       "author_sha256": "aac39614d6c2fcd088e8f1f8ed78f3aefefa779546e4f6bb4326e7417c9a4327",
+       "machine_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+       "logical_sha256": "27b6dec4a4c79e438ccb27c13908a8e107c5637550ad0c1503711e57972d5b12"
+      }
+     },
+     "active": true,
+     "source_status": "not_checked",
+     "source_access": {
+      "mode": "ingest",
+      "read": false,
+      "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
+     },
+     "retrieval_receipt": {
+      "event_id": "f3bc3ee6c373888cb3f050a0a81dbd6a",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:36:39Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-woburn.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 4
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "id": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b"
+   },
+   "why": "UKC-16 before: the postal-code text position; is the postal code individually labeled?",
+   "ms": 8.5,
+   "reply_bytes": 2206,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "get",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "outcome": "completed",
+    "data": {
+     "record": {
+      "schema": "ukc/1",
+      "id": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+      "source": {
+       "authority": "kp-woburn",
+       "key": "woburn.md",
+       "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+      },
+      "kind": "markdown_event",
+      "unit_key": "5/event",
+      "normalization": "ladybug-universal-v1",
+      "location": {
+       "status": "known",
+       "unit": "utf8-byte",
+       "span": [
+        26,
+        44
+       ]
+      },
+      "relations": [],
+      "relations_truncated": false,
+      "proximity": {
+       "status": "unknown"
+      },
+      "values": {
+       "name": "Postal code: 01801",
+       "lexical": "Postal code: 01801"
+      },
+      "values_status": "recorded",
+      "native": {
+       "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+       "observation_id": "ukc:v1:78e29f91e165dc748b742618ac0c7bab4c82d09e6ce51a9f565547b04a7a3d44",
+       "storage": "native-typed-v1",
+       "value": null,
+       "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+      },
+      "evidence": {
+       "source_sha256": "5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+       "span_sha256": "9733234a98594ab99c517c9ffa9677c6bab4c9e2b00b59636e6282a48b56fa46"
+      },
+      "lifecycle": {
+       "touch": 0
+      },
+      "findings": [],
+      "evolution": {
+       "profile": "ladybug-logical-v1",
+       "author_sha256": "afc95c4112d9dd816d30d8233eb4a2d8dc1b61c811bd6dc5d5af941197d72eed",
+       "machine_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+       "logical_sha256": "bdb12f724c7188d6d64f984c81e10badd11962bc0e9f71fccef1a629282dce6f"
+      }
+     },
+     "active": true,
+     "source_status": "not_checked",
+     "source_access": {
+      "mode": "ingest",
+      "read": false,
+      "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
+     },
+     "retrieval_receipt": {
+      "event_id": "cc3a80facdfc7d0ff5d4178c1ea7ba47",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:36:39Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-woburn.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 5
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "request_id": "woburn-loc-1",
+    "target": {
+     "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+     "expected_source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Location facts recognised in the existing text: place label 'Woburn, Massachusetts'; postal code '01801' (string, leading zero kept); illustrative city point latitude 42.479261, longitude -71.152278. The original text is unchanged; the generic parser did not label these fields."
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+      "quote": "Postal code: 01801",
+      "qualification": "the literal postal-code line"
+     },
+     {
+      "id": "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+      "quote": "Latitude (illustrative city point): 42.479261",
+      "qualification": "the declared latitude of the illustrative point"
+     },
+     {
+      "id": "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+      "quote": "Longitude (illustrative city point): -71.152278",
+      "qualification": "the declared longitude of the illustrative point"
+     }
+    ]
+   },
+   "why": "UKC-16 on-touch: an evidence-grounded enricher (the caller, not an LLM run by the server) appends the recognised location facts to the SAME source ID; each fact quotes the original",
+   "ms": 493.7,
+   "reply_bytes": 2783,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "enrich",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "outcome": "completed",
+    "data": {
+     "receipt": {
+      "status": "accepted",
+      "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+      "touch": 2,
+      "operation_id": "woburn-loc-1",
+      "category": "discovery",
+      "evidence": [
+       "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+       "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+       "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990"
+      ],
+      "links": [
+       {
+        "predicate": "derived_from",
+        "target": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+        "edge_key": "d87923bd7cc2... (shortened)"
+       },
+       {
+        "predicate": "derived_from",
+        "target": "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+        "edge_key": "cc0849b98ee2... (shortened)"
+       },
+       {
+        "predicate": "derived_from",
+        "target": "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+        "edge_key": "b25f66ad2975... (shortened)"
+       }
+      ],
+      "visibility": {
+       "record": "readable now via get_ladybug (findings)",
+       "links": "traversable now via neighbors_ladybug"
+      },
+      "deterministic_first": {
+       "outcome": "completed",
+       "receipt": {
+        "affected": 1,
+        "access_coverage": 1,
+        "no_op": 0,
+        "failures": [],
+        "failed_positions": 0,
+        "deferred_positions": 0,
+        "selected": 1,
+        "originals_read": 0,
+        "results": [
+         {
+          "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+          "status": "complete",
+          "reason": "touch_1"
+         }
+        ],
+        "rule": "native-touch1-v1",
+        "llm_calls": 0,
+        "evidence": "recorded native observation; reference-only originals read through the registered locator and verified against the recorded version and observation digest",
+        "limitations": [
+         "semantic model unavailable; semantic profiles not derived (configure pinned local artifact)"
+        ]
+       }
+      },
+      "deterministic_refresh": {
+       "outcome": "no_op",
+       "receipt": {
+        "affected": 0,
+        "access_coverage": 1,
+        "no_op": 1,
+        "failures": [],
+        "failed_positions": 0,
+        "deferred_positions": 0,
+        "selected": 1,
+        "originals_read": 0,
+        "results": [
+         {
+          "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+          "status": "unchanged",
+          "reason": "profile_binding_refreshed"
+         }
+        ],
+        "rule": "native-touch1-v1",
+        "llm_calls": 0,
+        "evidence": "recorded native observation; reference-only originals read through the registered locator and verified against the recorded version and observation digest",
+        "limitations": [
+         "semantic model unavailable; semantic profiles not derived (configure pinned local artifact)"
+        ]
+       }
+      }
+     },
+     "database": "kp-woburn.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 6
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "request_id": "woburn-loc-1",
+    "target": {
+     "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+     "expected_source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Location facts recognised in the existing text: place label 'Woburn, Massachusetts'; postal code '01801' (string, leading zero kept); illustrative city point latitude 42.479261, longitude -71.152278. The original text is unchanged; the generic parser did not label these fields."
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+      "quote": "Postal code: 01801",
+      "qualification": "the literal postal-code line"
+     },
+     {
+      "id": "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+      "quote": "Latitude (illustrative city point): 42.479261",
+      "qualification": "the declared latitude of the illustrative point"
+     },
+     {
+      "id": "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+      "quote": "Longitude (illustrative city point): -71.152278",
+      "qualification": "the declared longitude of the illustrative point"
+     }
+    ]
+   },
+   "why": "UKC-16: repeat the same enrichment: no duplication",
+   "ms": 2.9,
+   "reply_bytes": 2957,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "enrich",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "outcome": "no_op",
+    "data": {
+     "receipt": {
+      "status": "accepted",
+      "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+      "touch": 2,
+      "operation_id": "woburn-loc-1",
+      "category": "discovery",
+      "evidence": [
+       "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+       "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+       "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990"
+      ],
+      "links": [
+       {
+        "predicate": "derived_from",
+        "target": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+        "edge_key": "d87923bd7cc2... (shortened)"
+       },
+       {
+        "predicate": "derived_from",
+        "target": "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+        "edge_key": "cc0849b98ee2... (shortened)"
+       },
+       {
+        "predicate": "derived_from",
+        "target": "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+        "edge_key": "b25f66ad2975... (shortened)"
+       }
+      ],
+      "visibility": {
+       "record": "readable now via get_ladybug (findings)",
+       "links": "traversable now via neighbors_ladybug"
+      },
+      "deterministic_first": {
+       "outcome": "completed",
+       "receipt": {
+        "affected": 1,
+        "access_coverage": 1,
+        "no_op": 0,
+        "failures": [],
+        "failed_positions": 0,
+        "deferred_positions": 0,
+        "selected": 1,
+        "originals_read": 0,
+        "results": [
+         {
+          "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+          "status": "complete",
+          "reason": "touch_1"
+         }
+        ],
+        "rule": "native-touch1-v1",
+        "llm_calls": 0,
+        "evidence": "recorded native observation; reference-only originals read through the registered locator and verified against the recorded version and observation digest",
+        "limitations": [
+         "semantic model unavailable; semantic profiles not derived (configure pinned local artifact)"
+        ]
+       }
+      },
+      "deterministic_refresh": {
+       "outcome": "no_op",
+       "receipt": {
+        "affected": 0,
+        "access_coverage": 1,
+        "no_op": 1,
+        "failures": [],
+        "failed_positions": 0,
+        "deferred_positions": 0,
+        "selected": 1,
+        "originals_read": 0,
+        "results": [
+         {
+          "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+          "status": "unchanged",
+          "reason": "profile_binding_refreshed"
+         }
+        ],
+        "rule": "native-touch1-v1",
+        "llm_calls": 0,
+        "evidence": "recorded native observation; reference-only originals read through the registered locator and verified against the recorded version and observation digest",
+        "limitations": [
+         "semantic model unavailable; semantic profiles not derived (configure pinned local artifact)"
+        ]
+       }
+      }
+     },
+     "database": "kp-woburn.lbdb",
+     "replay": {
+      "request_id": "woburn-loc-1",
+      "original_outcome": "completed",
+      "meaning": "this request_id was already applied; the recorded result is returned and nothing changed"
+     }
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 7
+  },
+  {
+   "tool": "get_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c"
+   },
+   "why": "UKC-16 after: same ID, original text unchanged, finding appended",
+   "ms": 25.4,
+   "reply_bytes": 10857,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "get",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "outcome": "completed",
+    "data": {
+     "record": {
+      "schema": "ukc/1",
+      "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+      "source": {
+       "authority": "kp-woburn",
+       "key": "woburn.md",
+       "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+      },
+      "kind": "source",
+      "unit_key": "source",
+      "normalization": "ladybug-universal-v1",
+      "location": {
+       "status": "known",
+       "unit": "utf8-byte",
+       "span": [
+        0,
+        143
+       ]
+      },
+      "relations": [
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:ae6facb683108acec496e5fe687e101f038587b06202677d67a77c7719226a19",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 1,
+        "evidence": {
+         "child_key": "0/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:d21d7c8a993a344855850ba80d15ec47579ba5beef6c5deca171d315e766f4b2",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 2,
+        "evidence": {
+         "child_key": "1/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:14bf7ff900273d7affb20d6ade0d95bd662ac8f4d6668e811e1c4ad334d769ea",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 3,
+        "evidence": {
+         "child_key": "2/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:3965b9b4166ef8c2288e7835855b4bf376ee9f927be78a81235b42066d5c4f50",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 4,
+        "evidence": {
+         "child_key": "3/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:b3e9bf285ba9efc05be27733d604cbac163b5fdc2af11500c62eccd46ff459ab",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 5,
+        "evidence": {
+         "child_key": "4/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 6,
+        "evidence": {
+         "child_key": "5/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:b1347c963f89dbdb34e2b9c8103192ddbbbc9ea80277d0dacec6a4cf6ae8c390",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 7,
+        "evidence": {
+         "child_key": "6/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:dc14c421c18edba996538d9e592a0cde57a05f37cdb9090a1404091926a50759",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 8,
+        "evidence": {
+         "child_key": "7/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 9,
+        "evidence": {
+         "child_key": "8/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:dd02cbf15214bc186e5640ddcd92d5e24f4e01061f737d7c7d9d13c369e0e7a7",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 10,
+        "evidence": {
+         "child_key": "9/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:655a23d3697579d4acab58982488fd3ecafef7facb2bc546ca10b2b38ca4664a",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 11,
+        "evidence": {
+         "child_key": "10/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 12,
+        "evidence": {
+         "child_key": "11/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:ff1e81dc7f7c02d23c50ffe7554d8171974cc73a954cad460a9c329bab030dd5",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 13,
+        "evidence": {
+         "child_key": "12/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:3ce6e6ea2d45fb2fe08b42d1c9bf1563f9c0055460f44b3370ec49af0da485c1",
+        "predicate": "contains",
+        "origin": "native-parser",
+        "qualification": "observed",
+        "order": 14,
+        "evidence": {
+         "child_key": "13/event",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+        "predicate": "derived_from",
+        "origin": "accepted-discovery",
+        "qualification": "the declared longitude of the illustrative point",
+        "evidence": {
+         "reference_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+         "operation_id": "woburn-loc-1",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+        "predicate": "derived_from",
+        "origin": "accepted-discovery",
+        "qualification": "the declared latitude of the illustrative point",
+        "evidence": {
+         "reference_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+         "operation_id": "woburn-loc-1",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       },
+       {
+        "subject": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+        "target": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+        "predicate": "derived_from",
+        "origin": "accepted-discovery",
+        "qualification": "the literal postal-code line",
+        "evidence": {
+         "reference_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+         "operation_id": "woburn-loc-1",
+         "source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+        }
+       }
+      ],
+      "relations_truncated": false,
+      "proximity": {
+       "status": "known",
+       "space": "ladybug-lexical-sha256-512-v1",
+       "dimensions": 512,
+       "encoder": "sha256 signed counts; Unicode casefold word runs; L2; float32 storage",
+       "input_sha256": "e548eecf781eb5bec214b07543dae5aed816b3484af3072ca506996014e64d4e"
+      },
+      "values": {
+       "name": null,
+       "lexical": "# Woburn, Massachusetts\n- Postal code: 01801\n- Latitude (illustrative city point): 42.479261\n- Longitude (illustrative city point): -71.152278\n"
+      },
+      "values_status": "recorded",
+      "native": {
+       "parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0",
+       "observation_id": "ukc:v1:78e29f91e165dc748b742618ac0c7bab4c82d09e6ce51a9f565547b04a7a3d44",
+       "storage": "native-typed-v1",
+       "value": null,
+       "value_status": "recorded_observation_not_expanded; use native_observation_ladybug"
+      },
+      "evidence": {
+       "source_sha256": "5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+       "span_sha256": "5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+      },
+      "lifecycle": {
+       "touch": 2
+      },
+      "findings": [
+       {
+        "evidence_quote": "Postal code: 01801",
+        "category": "discovery",
+        "explanation": "Location facts recognised in the existing text: place label 'Woburn, Massachusetts'; postal code '01801' (string, leading zero kept); illustrative city point latitude 42.479261, longitude -71.152278. The original text is unchanged; the generic parser did not label these fields.",
+        "evidence_id": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+        "operation_id": "woburn-loc-1",
+        "qualification": "the literal postal-code line",
+        "actor": "local-process",
+        "evidence_refs": [
+         {
+          "id": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+          "qualification": "the literal postal-code line",
+          "quote": "Postal code: 01801"
+         },
+         {
+          "id": "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+          "qualification": "the declared latitude of the illustrative point",
+          "quote": "Latitude (illustrative city point): 42.479261"
+         },
+         {
+          "id": "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+          "qualification": "the declared longitude of the illustrative point",
+          "quote": "Longitude (illustrative city point): -71.152278"
+         }
+        ]
+       }
+      ],
+      "evolution": {
+       "profile": "ladybug-logical-v1",
+       "author_sha256": "aac39614d6c2fcd088e8f1f8ed78f3aefefa779546e4f6bb4326e7417c9a4327",
+       "machine_sha256": "d80a8f818b0a0f32563239480e8f4d33feef28fbdc10e8a5af980d68aa6cf26c",
+       "logical_sha256": "7d05e6badab9424c0b1e2b2b60c52dbf6d4d83e344ee38d7ad6788646f7407ca"
+      }
+     },
+     "active": true,
+     "source_status": "not_checked",
+     "source_access": {
+      "mode": "ingest",
+      "read": false,
+      "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"
+     },
+     "retrieval_receipt": {
+      "event_id": "4b77a553d0496f607b2ad2b785b54f35",
+      "classification": "lead_only",
+      "observed_at": "2026-12-09T22:36:54Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-woburn.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 8
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c"
+   },
+   "why": "original bytes still verify",
+   "ms": 13.7,
+   "reply_bytes": 1748,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "resolve",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "outcome": "completed",
+    "data": {
+     "source": {
+      "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+      "kind": "source",
+      "locator": {
+       "authority": "kp-woburn",
+       "key": "woburn.md",
+       "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+       "url": "file://<CR>/corpus/woburn/woburn.md"
+      },
+      "version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+      "integrity": {
+       "source_sha256": "5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6",
+       "span_sha256": "5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+      },
+      "span": {
+       "status": "known",
+       "unit": "utf8-byte",
+       "span": [
+        0,
+        143
+       ]
+      },
+      "bytes_base64": "IyBXb2J1cm4sIE1hc3NhY2h1c2V0dHMKLSBQb3N0YWwgY29kZTogMDE4MDEKLSBMYXRpdHVkZSAoaWxsdXN0cmF0aXZlIGNpdHkgcG9pbnQpOiA0Mi40NzkyNjEKLSBMb25naXR1ZGUgKGlsbHVzdHJhdGl2ZSBjaXR5IHBvaW50KTogLTcxLjE1MjI3OAo=",
+      "text": "# Woburn, Massachusetts\n- Postal code: 01801\n- Latitude (illustrative city point): 42.479261\n- Longitude (illustrative city point): -71.152278\n",
+      "retrieval_id": "<signed receipt redacted>"
+     },
+     "retrieval_receipt": {
+      "event_id": "702f29452701385cc955d39d78f076b6",
+      "classification": "verified_source",
+      "observed_at": "2026-12-09T22:36:54Z",
+      "report": "After using this result, report once via native_retrieval_feedback_ladybug: jitk_sufficient, independent_verification or external_fallback."
+     },
+     "database": "kp-woburn.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 9
+  },
+  {
+   "tool": "enrich_ladybug",
+   "args": {
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "request_id": "woburn-loc-2",
+    "target": {
+     "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+     "expected_source_version": "sha256:5d1bba3cfef16adbb4b8f0ed4cdfda1d52735e591a55b9f44634b7ef269601e6"
+    },
+    "delta": {
+     "category": "discovery",
+     "explanation": "Location facts recognised in the existing text: place label 'Woburn, Massachusetts'; postal code '01801' (string, leading zero kept); illustrative city point latitude 42.479261, longitude -71.152278. The original text is unchanged; the generic parser did not label these fields."
+    },
+    "evidence": [
+     {
+      "id": "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+      "quote": "Postal code: 01801",
+      "qualification": "the literal postal-code line"
+     },
+     {
+      "id": "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+      "quote": "Latitude (illustrative city point): 42.479261",
+      "qualification": "the declared latitude of the illustrative point"
+     },
+     {
+      "id": "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990",
+      "quote": "Longitude (illustrative city point): -71.152278",
+      "qualification": "the declared longitude of the illustrative point"
+     }
+    ]
+   },
+   "why": "UKC-16: the same enrichment under a NEW request_id: content-level idempotence, not registry replay",
+   "ms": 162.9,
+   "reply_bytes": 774,
+   "protocol": "2025-11-25",
+   "result": {
+    "operation": "enrich",
+    "destination": "ladybug",
+    "scope": {
+     "project": "kp-woburn"
+    },
+    "outcome": "no_op",
+    "data": {
+     "receipt": {
+      "status": "no_op",
+      "id": "ukc:v1:d04b1c42e2df3ffa77916e88b0fc0ca9866c558137f68cd5c021623805fd561c",
+      "touch": 2,
+      "operation_id": "woburn-loc-1",
+      "evidence": [
+       "ukc:v1:4cfd316fd1c6cab2716c9f1c3233b1d1b028f55c7e0e8da8ea72911a8b7d411b",
+       "ukc:v1:fab38d1776acbbf78abf7bc4006edd3a70946d98cd05f1a40cae6218ac54188e",
+       "ukc:v1:5b234ab7fe5c8d78d73c012caf4dfc35645c2b941cd7c5d69afcdbc8c498d990"
+      ],
+      "visibility": {
+       "record": "already readable via get_ladybug"
+      },
+      "reason": "identical finding already accepted"
+     },
+     "database": "kp-woburn.lbdb"
+    },
+    "errors": [],
+    "operation_id": null
+   },
+   "index": 10
+  }
+ ]
+}
