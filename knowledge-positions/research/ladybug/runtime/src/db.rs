@@ -10,6 +10,7 @@ pub struct Db {
     pub path: PathBuf,
     pub authority: String,
     pub binding: String,
+    pub read_only: bool,
     db: Database,
     _lock: Option<File>,
 }
@@ -38,7 +39,7 @@ impl Db {
             if let Ok(mb) = mb.parse::<u64>() { cfg = cfg.buffer_pool_size(mb * 1024 * 1024) }
         }
         let db = Database::new(path, cfg).map_err(|e| e.to_string())?;
-        let mut me = Db { path: path.to_path_buf(), authority: String::new(), binding: database_binding(path), db, _lock: lock };
+        let mut me = Db { path: path.to_path_buf(), authority: String::new(), binding: database_binding(path), read_only, db, _lock: lock };
         me.authority = me.config("scope").ok().flatten()
             .and_then(|v| v["authority"].as_str().map(str::to_string))
             .unwrap_or_else(|| path.file_stem().unwrap_or_default().to_string_lossy().into_owned());
