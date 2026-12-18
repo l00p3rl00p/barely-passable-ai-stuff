@@ -90,14 +90,15 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
     let name = server.ws.anchor().name();
     let db_path = server.ws.anchor().path.clone();
     let anchor = server.ws.anchor().clone();
+    let read_only = anchor.read_only;
     let g = Arc::new(Gate { token, binding: server.ws.anchor().binding.clone(), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
     let handler = Mcp { server: Arc::new(server), stdio: false };
     // Hosted owner: automatic touch 1 after intake runs on its single background worker (lifecycle.md:70).
-    crate::touch1::start();
-    // Resume after a restart (review F5): positions a stopped or interrupted touch 1 left pending
-    // are selected again; with nothing pending this run is a no-op.
-    let resume = crate::touch1::schedule(&anchor, "owner_start", None);
-    eprintln!("JITK touch 1 at start: {}", resume["state"]);
+    if !read_only {
+        crate::touch1::start();
+        let resume = crate::touch1::schedule(&anchor, "owner_start", None);
+        eprintln!("JITK touch 1 at start: {}", resume["state"]);
+    }
     let mut cfg = StreamableHttpServerConfig::default();
     cfg.legacy_session_mode = false; // stateless: every POST is independent, no session survives an owner restart to go stale
     cfg.json_response = true;        // plain application/json for request/response tools
@@ -112,7 +113,7 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
         // The listener keeps running through the drain so new requests get an immediate 503.
         tokio::spawn(async move { let _ = axum::serve(listener, app).await; });
         // Announce the endpoint so another workspace owner can route calls for this database here.
-        let announced = announce(&db_path, port)?;
+        let announced = if read_only { None } else { Some(announce(&db_path, port)?) };
         eprintln!("JITK owner ready: {name} on 127.0.0.1:{port}");
         tokio::select! { _ = term.recv() => {}, _ = int.recv() => {} }
         g.draining.store(true, Ordering::SeqCst);
@@ -121,11 +122,13 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
         while g.inflight.load(Ordering::SeqCst) > 0 && Instant::now() < deadline { tokio::time::sleep(Duration::from_millis(50)).await }
         // Background touch 1 stops at its next transaction boundary inside the same window; the
         // writer lock is then held until exit, so no write transaction starts after the drain.
-        let stopped = tokio::task::spawn_blocking(move || crate::touch1::stop(deadline)).await.unwrap_or(false);
-        eprintln!("JITK shutdown: touch 1 {}", if stopped { "stopped at a transaction boundary" } else { "still writing at the deadline; its uncommitted transaction is not applied" });
+        if !read_only {
+            let stopped = tokio::task::spawn_blocking(move || crate::touch1::stop(deadline)).await.unwrap_or(false);
+            eprintln!("JITK shutdown: touch 1 {}", if stopped { "stopped at a transaction boundary" } else { "still writing at the deadline; its uncommitted transaction is not applied" });
+        }
         let left = g.inflight.load(Ordering::SeqCst);
         if left > 0 { eprintln!("JITK shutdown: {left} request(s) did not finish within the drain window; exiting; work still in flight is abandoned and an uncommitted native transaction is not applied") }
-        let _ = std::fs::remove_file(&announced);
+        if let Some(path) = announced { let _ = std::fs::remove_file(path); }
         eprintln!("JITK shutdown: listener closed; process exit releases the database and its lock");
         // Exit explicitly: open client connections and blocking-pool threads must not hold the process.
         std::process::exit(0)
