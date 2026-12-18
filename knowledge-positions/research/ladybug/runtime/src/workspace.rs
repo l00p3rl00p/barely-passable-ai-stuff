@@ -63,17 +63,17 @@ impl Workspace {
 
     fn path(&self, name: &str) -> PathBuf { self.dir.join(name).join(format!("{name}.lbdb")) }
 
-    /// The database for an explicit project. `workspace` false: only the anchor's project.
+    /// The database for an explicit project. Read-only consumers discover domains without write grants.
     pub fn route(&self, project: &str, workspace: bool) -> Result<Arc<Db>, Fault> {
         let bad = || fault("invalid_scope", "Project is absent, unavailable or ambiguous; select an exact managed database");
         if project == self.anchor.authority { return Ok(self.anchor.clone()) }
-        if !workspace || !valid_name(project) { return Err(bad()) }
+        if (!workspace && !self.anchor.read_only) || !valid_name(project) { return Err(bad()) }
         let p = self.path(project);
         if !p.is_file() || same_file(&p, &self.anchor.path) { return Err(bad()) }
         let mut slot = self.other.lock().unwrap();
         if let Some(d) = slot.as_ref() { if d.path == p { return Ok(d.clone()) } }
         *slot = None; // release our handle on the previous database before opening another
-        let d = Db::open(&p, true, false).map_err(|e| if e.starts_with("database_locked") {
+        let d = Db::open(&p, !self.anchor.read_only, self.anchor.read_only).map_err(|e| if e.starts_with("database_locked") {
             fault("database_busy", format!("{project} is owned by another process or still in use; retry shortly"))
         } else { fault("native_failure", e) })?;
         if d.authority != project {
@@ -92,7 +92,7 @@ impl Workspace {
             else { self.other.lock().unwrap().as_ref().filter(|d| d.path == p).map(|d| (d.clone(), "open")) };
         match open {
             Some((d, role)) => { e["authority"] = json!(d.authority); e["availability"] = json!("available"); e["role"] = json!(role); }
-            None => match Db::open(p, true, true) {
+            None => match Db::open(p, !self.anchor.read_only, true) {
                 Ok(d) => { e["authority"] = json!(d.authority); e["availability"] = json!("available"); }
                 Err(x) if x.starts_with("database_locked") => { e["authority"] = J::Null; e["availability"] = json!("busy"); e["reason"] = json!("owned by another process; authority not read"); }
                 Err(x) => { e["authority"] = J::Null; e["availability"] = json!("unavailable"); e["reason"] = json!(x); }
@@ -103,7 +103,9 @@ impl Workspace {
 
     /// list_databases: every managed database, its recorded authority and availability.
     pub fn list(&self) -> Done {
-        let default = std::fs::read_to_string(home().join("default-database")).ok().map(|s| PathBuf::from(s.trim()));
+        let pointer = home().join("default-database");
+        let default = std::fs::read_link(&pointer).ok().map(|p| if p.is_absolute() { p } else { home().join(p) })
+            .or_else(|| std::fs::read_to_string(&pointer).ok().map(|s| PathBuf::from(s.trim())));
         let mut names: Vec<String> = std::fs::read_dir(&self.dir).map(|rd| rd.filter_map(|e| e.ok())
             .filter_map(|e| e.file_name().to_str().map(str::to_string)).filter(|n| valid_name(n)).collect()).unwrap_or_default();
         names.sort();
@@ -121,6 +123,19 @@ impl Workspace {
             }
         }
         Ok(("completed", json!({"receipt": {"databases": rows, "routing": "scope.project selects one database explicitly; no implicit cross-project search"}})))
+    }
+
+    /// The canonical project list is derived from current discovery, not a registry.
+    pub fn list_read_projects(&self) -> Done {
+        let (_, inventory) = self.list()?;
+        let mut names = std::collections::BTreeSet::new();
+        for row in inventory["receipt"]["databases"].as_array().into_iter().flatten() {
+            if row["availability"] == "available" && (row["authority"] == row["name"] || row["role"] == "anchor") {
+                if let Some(name) = row["authority"].as_str() { names.insert(name.to_string()); }
+            }
+        }
+        let projects: Vec<J> = names.into_iter().map(|project| json!({"project": project})).collect();
+        Ok(("completed", json!({"projects": projects})))
     }
 
     /// create_database: one new, empty, independently named database. Never overwrites, never
