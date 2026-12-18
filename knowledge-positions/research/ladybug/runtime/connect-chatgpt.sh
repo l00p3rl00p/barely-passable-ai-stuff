@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install the independent Rust MCP and run its native HTTP transport; reuse the proven Tailscale ingress.
-# Existing Python owner, credentials, clients, and routes are not modified.
+# Permanently disable the old Python MCP launcher and launchd owners; preserve databases and all unrelated routes.
 set -euo pipefail
 ROOT="$HOME/jitk/jit-rust-ladybug"
 REPO="$1"
@@ -8,7 +8,8 @@ REF=origin/fix/rust-kp-read-mcp
 RUNTIME=knowledge-positions/research/ladybug/runtime
 BIN="$ROOT/bin/jitk-ladybug"
 PORT=61210
-HTTPS_PORT=10000
+HTTPS_PORT=443
+MOUNT=/jitk-rust
 BINDING=0dcf2cf52e738c93f93d74c30a13709ba8773855c23618d92ea790ffd2f83079
 JITK_HOME="$HOME/jitk/jit-ladybug"
 DB="$JITK_HOME/databases/jitk-knowledge/jitk-knowledge.lbdb"
@@ -27,9 +28,14 @@ fi
 import json,sys
 s=json.load(sys.stdin) or {}
 p=sys.argv[1]
-if p in (s.get("TCP") or {}) or any(k.endswith(":"+p) for k in (s.get("Web") or {})):
-    raise SystemExit("Requested Tailscale port already in use; no existing route changed.")
-' "$HTTPS_PORT"
+mount=sys.argv[2]
+web=[v for k,v in (s.get("Web") or {}).items() if k.endswith(":"+p)]
+if not web: raise SystemExit("Existing HTTPS ingress not found; no existing route changed.")
+for v in web:
+    for key in (v.get("Handlers") or {}):
+        if key!="/" and (key.rstrip("/")==mount or key.startswith(mount+"/")):
+            raise SystemExit("Rust mount already exists; no existing route changed.")
+' "$HTTPS_PORT" "$MOUNT"
 HOST="$("$TS" status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')"
 [ "$HOST" = alberts-macbook-air.tail68e23c.ts.net ] || fail "Unexpected Tailscale host $HOST."
 # Install the current Git revision only if needed, using the existing Cargo cache.
@@ -50,12 +56,49 @@ if [ ! -f "$TOKEN_BASE.mcp-token" ]; then
     unset TOKEN
 fi
 chmod 600 "$TOKEN_BASE.mcp-token"
+# Disable the Python MCP only after the Rust build and read probe succeeded.
+PY_LAUNCH="$JITK_HOME/bin/jitk-ladybug"
+GUI="gui/$(id -u)"
+if [ -x "$PY_LAUNCH" ]; then
+    # Capture managed labels before the native stop command removes their plists.
+    LABELS="$(python3 - "$HOME/Library/LaunchAgents" <<'PYLABELS'
+import glob,os,plistlib,sys
+for path in glob.glob(os.path.join(sys.argv[1],"org.jitk.jitk-ladybug*.plist")):
+    with open(path,"rb") as f: p=plistlib.load(f)
+    label=p.get("Label","")
+    if label=="org.jitk.jitk-ladybug" or label.startswith("org.jitk.jitk-ladybug-"):
+        print(label)
+PYLABELS
+)"
+    for dir in "$JITK_HOME"/databases/*; do
+        [ -d "$dir" ] || continue
+        domain="$(basename "$dir")"
+        [ -f "$dir/$domain.lbdb" ] || continue
+        JITK_DB="$domain" "$PY_LAUNCH" service-stop || printf 'Stop reported nonzero for %s; verifying launchd below.\n' "$domain" >&2
+    done
+    ACTIVE="$(launchctl list | awk '$3=="org.jitk.jitk-ladybug" || $3 ~ /^org\.jitk\.jitk-ladybug-/ {print $3}')"
+    while IFS= read -r label; do
+        [ -n "$label" ] || continue
+        launchctl disable "$GUI/$label"
+        if launchctl print "$GUI/$label" >/dev/null 2>&1; then
+            launchctl bootout "$GUI/$label"
+        fi
+    done < <(printf '%s\n%s\n' "$LABELS" "$ACTIVE" | sort -u)
+    # Prevent existing local clients from starting the old Python launcher again.
+    # Keep the original launcher as a recoverable file; never delete database files.
+    DISABLED="$PY_LAUNCH.disabled-$(date +%Y%m%d%H%M%S)"
+    mv "$PY_LAUNCH" "$DISABLED"
+    printf 'Disabled Python MCP launcher; preserved at %s\n' "$DISABLED"
+fi
+if launchctl list | awk '$3=="org.jitk.jitk-ladybug" || $3 ~ /^org\.jitk\.jitk-ladybug-/ {found=1} END {exit !found}'; then
+    fail "A Python Ladybug managed service remains loaded."
+fi
 export JITK_HOME JITK_DB="$DB" JITK_READ_MCP_TOKEN_BASE="$TOKEN_BASE"
 unset JITK_MCP_WORKSPACE
 MCP_PID=''
 FUNNEL=0
 cleanup(){
-    if [ "$FUNNEL" = 1 ]; then "$TS" funnel --https="$HTTPS_PORT" off >/dev/null 2>&1 || :; fi
+    if [ "$FUNNEL" = 1 ]; then "$TS" funnel --https="$HTTPS_PORT" --set-path="$MOUNT" off >/dev/null 2>&1 || :; fi
     if [ -n "$MCP_PID" ]; then kill "$MCP_PID" 2>/dev/null || :; wait "$MCP_PID" 2>/dev/null || :; fi
 }
 trap cleanup EXIT
@@ -97,9 +140,9 @@ PY
 }
 probe "http://127.0.0.1:$PORT/mcp"
 kill -0 "$MCP_PID" || fail "Rust MCP exited."
-"$TS" funnel --bg --https="$HTTPS_PORT" "http://127.0.0.1:$PORT"
+"$TS" funnel --bg --https="$HTTPS_PORT" --set-path="$MOUNT" "http://127.0.0.1:$PORT"
 FUNNEL=1
-probe "https://$HOST:$HTTPS_PORT/mcp"
+probe "https://$HOST$MOUNT/mcp"
 printf '\nREADY: independent Rust MCP. ChatGPT connection: %s/mcp\n' "$SETUP"
-printf 'Leave this terminal running for the read test. Ctrl-C stops only this Rust MCP and its new route.\n'
+printf 'Leave this terminal running for the read test. Ctrl-C stops only Rust and its mount. Python stays disabled.\n'
 wait "$MCP_PID"
