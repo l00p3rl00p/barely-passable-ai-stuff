@@ -143,45 +143,13 @@ PYPLIST
 launchctl enable "$GUI/$LABEL"
 launchctl bootstrap "$GUI" "$PLIST"
 printf 'Rust LaunchAgent installed: %s (not attached to terminal)\n' "$LABEL"
-probe(){
-    python3 - "$1" "$TOKEN_BASE.mcp-token" "$BINDING" <<'PY'
-import sys,json,time,urllib.request,urllib.error
-url,token_file,binding=sys.argv[1:]
-token=open(token_file).read().strip()
-headers={"Authorization":"Bearer "+token,"X-JITK-Database-Binding":binding,"MCP-Protocol-Version":"2025-06-18","Accept":"application/json, text/event-stream","Content-Type":"application/json"}
-def call(name):
-    payload=json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":name,"arguments":{}}}).encode()
-    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(url,data=payload,headers=headers),timeout=7) as r:
-        reply=json.load(r)
-    if 'error' in reply: raise RuntimeError(str(reply['error']))
-    result=reply['result']
-    if result.get("isError"): raise RuntimeError(str(result))
-    envelope=result.get("structuredContent") or next(json.loads(c["text"]) for c in result["content"] if c.get("type")=="text")
-    if envelope.get("outcome") not in ("completed","partial"): raise RuntimeError(str(envelope))
-    return envelope["data"]
-for i in range(15):
-    try:
-        d=call("capabilities_ladybug")
-        assert d["identity"]["implementation_language"]=="Rust" and d["identity"]["read_only"] is True
-        assert d["database_binding"]==binding
-        projects=call("list_projects_ladybug")["projects"]
-        print("Rust MCP verified at",url)
-        print("Discovered domains:",[p["project"] for p in projects])
-        break
-    except urllib.error.HTTPError as e:
-        raise SystemExit("MCP HTTP "+str(e.code)+": "+e.read(512).decode("utf-8","replace"))
-    except (urllib.error.URLError,OSError) as e:
-        if i==14: raise SystemExit("MCP transport: "+str(e))
-        time.sleep(1)
-else:
-    raise SystemExit("Native MCP endpoint unavailable: "+url)
-PY
-}
-probe "http://127.0.0.1:$PORT/mcp"
+# Transport configuration is an installation step; MCP reads are independent tests.
+# Do not wait for domain enumeration or remote RPCs after handing off to launchd.
 if [ "$ROUTE_STATE" = create ]; then
     "$TS" funnel --bg --https="$HTTPS_PORT" --set-path="$MOUNT" "http://127.0.0.1:$PORT"
 fi
-probe "https://$HOST$MOUNT/mcp"
-printf '\nREADY: Rust MCP is managed by launchd. ChatGPT connection: %s/mcp\n' "$SETUP"
-printf 'Log: %s/mcp.log\n' "$ROOT"
 launchctl print "$GUI/$LABEL" | grep -E 'state =|pid =' || true
+printf '\nINSTALLED: Rust LaunchAgent registered and Tailscale route configured.\n'
+printf 'ChatGPT connection: %s/mcp\n' "$SETUP"
+printf 'Log: %s/mcp.log\n' "$ROOT"
+printf 'Remote MCP reads and domain discovery are separate live tests; no installer wait.\n'
