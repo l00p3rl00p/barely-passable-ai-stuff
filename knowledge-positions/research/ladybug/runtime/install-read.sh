@@ -201,7 +201,7 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 130' INT
-trap 'exit 143' TERM
+trap 'exit 143' TERM HUP
 JITK_MCP_URL_KEY="$URL_KEY" "$BIN" shared-read-service "$PORT" &
 MCP_PID=$!
 # Validate the actual native endpoint before publishing the HTTPS route.
@@ -241,6 +241,27 @@ PYREMOTE
 kill -0 "$MCP_PID" || fail "Rust process exited."
 "$TS" funnel --bg --https="$HTTPS_PORT" "http://127.0.0.1:$PORT"
 FUNNEL_STARTED=1
+# Verify public HTTPS transport against the actual Rust implementation; never log the key.
+JITK_TEST_URL_KEY="$URL_KEY" python3 - "$HOST" "$HTTPS_PORT" <<'PYHTTPS'
+import json,os,sys,time,urllib.request,urllib.error
+url=f"https://{sys.argv[1]}:{sys.argv[2]}/mcp/"+os.environ["JITK_TEST_URL_KEY"]
+body=json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"capabilities_ladybug","arguments":{}}}).encode()
+headers={"Content-Type":"application/json","Accept":"application/json, text/event-stream","MCP-Protocol-Version":"2025-06-18"}
+for attempt in range(15):
+    try:
+        request=urllib.request.Request(url,data=body,headers=headers)
+        with urllib.request.urlopen(request,timeout=6) as response:
+            result=json.load(response)["result"]
+        envelope=result.get("structuredContent") or next(json.loads(c["text"]) for c in result["content"] if c.get("type")=="text")
+        assert envelope["data"]["identity"]["implementation_language"]=="Rust"
+        assert envelope["data"]["identity"]["read_only"] is True
+        print("Public HTTPS MCP verified: native Rust read-only implementation.")
+        break
+    except (OSError,urllib.error.URLError):
+        time.sleep(1)
+else:
+    raise SystemExit("Public HTTPS MCP did not respond; temporary route will be removed.")
+PYHTTPS
 printf '\nChatGPT MCP name: JITK Rust Ladybug\n'
 printf 'MCP URL (private credential; only paste into MCP settings): https://%s:%s/mcp/%s\n' "$HOST" "$HTTPS_PORT" "$URL_KEY"
 printf 'Authentication in ChatGPT: No authentication (native capability URL authenticates the request).\n'
