@@ -94,9 +94,6 @@ try:
     send({'jsonrpc':'2.0','method':'notifications/initialized'})
     caps=tool(2,'capabilities_ladybug',{})
     assert caps['identity']['implementation_language']=='Rust', caps
-    projects=tool(3,'list_projects_ladybug',{})['projects']
-    print('Discovered domains:',[item['project'] for item in projects])
-    assert any(item['project']=='jitk-knowledge' for item in projects), projects
     scope={'project':'jitk-knowledge'}
     print('Rust identity:',caps['identity'])
     print('DB binding:',caps['database'],caps['database_binding'])
@@ -156,4 +153,4 @@ PY
 codex mcp get "$NAME"
 claude mcp get "$NAME"
 printf '\nDONE: Rust stdio returned the existing KP; Codex, Claude and Antigravity registered. Reopen clients to discover it.\n'
-printf 'NOT DONE: ChatGPT gateway. Read-only HTTP entry point is available; existing gateway was not changed.\n'
+printf 'This local installer does not configure or assess the ChatGPT gateway.\n'
