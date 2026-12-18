@@ -61,6 +61,18 @@ An implementation MUST NOT impose arbitrary restrictions on the capabilities of 
 
 Paper I's historical knowledge-adoption phases (Core/JIT foundation and enrichment/evolution) are related but are not the implementation-phase labels above. Orchestration can accompany implementation throughout the phases; see [Orchestration using JITK](../docs/jitk-orchestration.md).
 
+## Reconciliation — preserve the SDF minimum and cumulative intellectual growth
+
+The Software Development Framework (SDF) defines minimum acceptable outcomes, not a single implementation. Multiple implementations may satisfy the same requirement through different native capabilities, algorithms or architectural choices. Conformance alone does not establish equivalence in capability, efficiency, reliability or accumulated knowledge.
+
+When reconciling branches, pull requests, competing implementations or successive revisions, the SDF is the minimum and cumulative intellectual growth is to be preserved. Recover the problem each change addressed, its governing requirements, relevant research, engineering decisions, lessons learned, tests and observed outcomes before deciding what to retain. Compare the actual code and evidence against that knowledge, not merely against the competing implementation, its author's explanation, commit chronology or the reviewer's preferred design. Do not invent a third design to resolve a disagreement already answered by established knowledge.
+
+Retain the useful, compatible capabilities and established improvements across the alternatives, not necessarily the union of their code. An alternative may be adopted, combined, superseded or rejected on the strength of the requirements and evidence. Preserve the reasoning, discoveries, evidence, limitations and applicable lessons, including those of alternatives whose code is not retained. Do not confuse preservation of intellectual growth with preserving obsolete implementations, duplicating mechanisms or retaining a demonstrated defect. Distinguish a demonstrated regression from an intentional trade-off, a new capability, an unverified hypothesis or an outstanding requirement. Apply existing knowledge where it resolves a disagreement; otherwise identify the actual unresolved question and obtain proportionate evidence.
+
+Reconciliation is cumulative development: neither a merge without textual conflicts nor minimum SDF conformance alone establishes that useful intellectual growth has survived. Verify preservation of the applicable capabilities and engineering improvements through the existing evidence and conformance process, with targeted verification for affected behavior. Report remaining uncertainty explicitly.
+
+This is development and reconciliation guidance applying existing conformance, native capability preservation and evidence requirements. It does not prescribe one implementation, introduce a runtime feature or require a new release gate.
+
 ## Framework release: 1.8.0
 
 SDF 1.8.0 formalizes mandatory [Work Event Emission](../conformance/requirements.md#work-event-emission-sdf-measure-01) from Phase 1 using OpenTelemetry spans, adds [operational sustainability checks](../conformance/requirements.md#operational-sustainability-sdf-ops-01) and clarifies the three implementation phases. Operational telemetry may use its native transport. Knowledge assets exported from it follow the pinned OKF contract. The common record (UKC/1) and public operations are unchanged.
