@@ -83,7 +83,12 @@ fn run() -> Result<(), String> {
             let p = port(args.get(1))?;
             let path = database()?;
             let db = std::sync::Arc::new(db::Db::open(&path, false, true)?);
-            let t = service::token(&path, true)?;
+            // A separately installed read MCP may use its own transport credential.
+            // Keep the existing database owner's token and writable path unchanged.
+            let t = match std::env::var_os("JITK_READ_MCP_TOKEN_BASE") {
+                Some(base) => service::token(std::path::Path::new(&base), false)?,
+                None => service::token(&path, true)?,
+            };
             service::serve_http(mcp::Server { ws: workspace::Workspace::new(db), workspace: false }, p, t)
         }
         "shared-service" => {
