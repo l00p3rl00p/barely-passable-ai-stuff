@@ -52,7 +52,7 @@ print("Installed official tunnel-client",release["tag_name"])
 PY
     fi
 fi
-"$CLI" version
+"$CLI" help quickstart >/dev/null
 printf '\nCreate or select a private tunnel: https://platform.openai.com/settings/organization/tunnels\n'
 printf 'Associate your ChatGPT account/workspace and use a runtime API key with Tunnels Read + Use.\n'
 printf 'Runtime keys: https://platform.openai.com/settings/organization/api-keys\n'
@@ -69,6 +69,8 @@ if [ -z "${CONTROL_PLANE_API_KEY:-}" ]; then
 fi
 [ -n "$CONTROL_PLANE_API_KEY" ] || fail "A runtime API key is required."
 export CONTROL_PLANE_API_KEY CONTROL_PLANE_TUNNEL_ID="$TUNNEL_ID"
+unset MCP_SERVER_URL MCP_COMMAND
+"$CLI" doctor --control-plane.tunnel-id "$TUNNEL_ID" --mcp.command "$LAUNCH" --health.listen-addr 127.0.0.1:0 --explain
 printf '\nChatGPT Plugins → Add custom MCP server → Connection: Tunnel\n'
 printf 'Name: JITK Rust Ladybug\nTunnel ID: %s\nAuthentication: No authentication (private tunnel access controls apply).\n' "$TUNNEL_ID"
 printf 'Keep this terminal running while connecting and testing. No existing Python server is changed.\n'
