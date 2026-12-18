@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the independent Rust MCP and run its native HTTP transport; reuse the proven Tailscale ingress.
+# Install Rust as a persistent macOS LaunchAgent; reuse Tailscale ingress.
 # Permanently disable the old Python MCP launcher and launchd owners; preserve databases and all unrelated routes.
 set -euo pipefail
 ROOT="$HOME/jitk/jit-rust-ladybug"
@@ -21,23 +21,41 @@ if [ -z "$TS" ] && [ -x /Applications/Tailscale.app/Contents/MacOS/Tailscale ]; 
     TS=/Applications/Tailscale.app/Contents/MacOS/Tailscale
 fi
 [ -n "$TS" ] || fail "Existing Tailscale CLI unavailable."
-if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
-    fail "Local port $PORT occupied; no existing process changed."
-fi
-"$TS" serve status --json | python3 -c '
+LABEL=org.jitk.rust-ladybug-read
+GUI="gui/$(id -u)"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+ROUTE_STATE="$("$TS" serve status --json | python3 -c '
 import json,sys
 s=json.load(sys.stdin) or {}
-p=sys.argv[1]
-mount=sys.argv[2]
+p,mount,port=sys.argv[1:]
 web=[v for k,v in (s.get("Web") or {}).items() if k.endswith(":"+p)]
-if not web: raise SystemExit("Existing HTTPS ingress not found; no existing route changed.")
+if not web: raise SystemExit("Existing HTTPS ingress not found.")
+matches=[]
 for v in web:
-    for key in (v.get("Handlers") or {}):
-        if key!="/" and (key.rstrip("/")==mount or key.startswith(mount+"/")):
-            raise SystemExit("Rust mount already exists; no existing route changed.")
-' "$HTTPS_PORT" "$MOUNT"
+    for key,handler in (v.get("Handlers") or {}).items():
+        if key.rstrip("/")==mount: matches.append(handler.get("Proxy","").rstrip("/"))
+        elif key.startswith(mount+"/"): raise SystemExit("Rust child route already exists.")
+if matches and any(x!="http://127.0.0.1:"+port for x in matches):
+    raise SystemExit("Rust mount points to another target; no existing route changed.")
+print("reuse" if matches else "create")
+' "$HTTPS_PORT" "$MOUNT" "$PORT")"
 HOST="$("$TS" status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')"
 [ "$HOST" = alberts-macbook-air.tail68e23c.ts.net ] || fail "Unexpected Tailscale host $HOST."
+# Stop only the managed Rust service or its exact previous process.
+if launchctl print "$GUI/$LABEL" >/dev/null 2>&1; then launchctl bootout "$GUI/$LABEL"; fi
+PIDS="$(lsof -nP -t -iTCP:"$PORT" -sTCP:LISTEN 2>/dev/null || true)"
+for pid in $PIDS; do
+    command_line="$(ps -p "$pid" -o command= || true)"
+    case "$command_line" in
+        "$BIN shared-read-service $PORT"|"$BIN shared-read-service $PORT "*) kill -TERM "$pid" ;;
+        *) fail "Port $PORT belongs to an unrelated process; refusing to stop it." ;;
+    esac
+done
+for i in {1..20}; do
+    if ! lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then break; fi
+    sleep 1
+done
+if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then fail "Old Rust listener did not release its port."; fi
 # Install the current Git revision only if needed, using the existing Cargo cache.
 git -C "$REPO" show "$REF:$RUNTIME/install-read.sh" | bash -s -- "$REPO"
 [ -x "$BIN" ] || fail "Rust MCP executable missing."
@@ -95,17 +113,36 @@ if launchctl list | awk '$3=="org.jitk.jitk-ladybug" || $3 ~ /^org\.jitk\.jitk-l
 fi
 export JITK_HOME JITK_DB="$DB" JITK_READ_MCP_TOKEN_BASE="$TOKEN_BASE"
 unset JITK_MCP_WORKSPACE
-MCP_PID=''
-FUNNEL=0
-cleanup(){
-    if [ "$FUNNEL" = 1 ]; then "$TS" funnel --https="$HTTPS_PORT" --set-path="$MOUNT" off >/dev/null 2>&1 || :; fi
-    if [ -n "$MCP_PID" ]; then kill "$MCP_PID" 2>/dev/null || :; wait "$MCP_PID" 2>/dev/null || :; fi
+# launchd owns Rust independently of the current shell.
+export JITK_MCP_PUBLIC_HOST="$HOST"
+mkdir -p "$HOME/Library/LaunchAgents"
+python3 - "$PLIST" "$LABEL" "$BIN" "$PORT" "$ROOT" <<'PYPLIST'
+import os, pathlib, plistlib, sys, tempfile
+path,label,binary,port,root=sys.argv[1:]
+p=pathlib.Path(path)
+if p.is_symlink(): raise SystemExit("Refusing symlink LaunchAgent")
+if p.exists():
+    old=plistlib.loads(p.read_bytes())
+    if old.get("Label")!=label or old.get("ProgramArguments",[])[:1]!=[binary]:
+        raise SystemExit("Refusing to replace another application's LaunchAgent")
+spec={
+    "Label":label,
+    "ProgramArguments":[binary,"shared-read-service",port],
+    "EnvironmentVariables":{k:os.environ[k] for k in ("JITK_HOME","JITK_DB","JITK_READ_MCP_TOKEN_BASE","JITK_MCP_PUBLIC_HOST")},
+    "RunAtLoad":True,"KeepAlive":True,"ThrottleInterval":10,
+    "StandardOutPath":root+"/mcp.log","StandardErrorPath":root+"/mcp.log"
 }
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM HUP
-"$BIN" shared-read-service "$PORT" &
-MCP_PID=$!
+fd,tmp=tempfile.mkstemp(dir=p.parent)
+try:
+    with os.fdopen(fd,"wb") as f: plistlib.dump(spec,f)
+    os.chmod(tmp,0o600)
+    os.replace(tmp,p)
+finally:
+    if os.path.exists(tmp): os.unlink(tmp)
+PYPLIST
+launchctl enable "$GUI/$LABEL"
+launchctl bootstrap "$GUI" "$PLIST"
+printf 'Rust LaunchAgent installed: %s (not attached to terminal)\n' "$LABEL"
 probe(){
     python3 - "$1" "$TOKEN_BASE.mcp-token" "$BINDING" <<'PY'
 import sys,json,time,urllib.request,urllib.error
@@ -114,7 +151,7 @@ token=open(token_file).read().strip()
 headers={"Authorization":"Bearer "+token,"X-JITK-Database-Binding":binding,"MCP-Protocol-Version":"2025-06-18","Accept":"application/json, text/event-stream","Content-Type":"application/json"}
 def call(name):
     payload=json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":name,"arguments":{}}}).encode()
-    with urllib.request.urlopen(urllib.request.Request(url,data=payload,headers=headers),timeout=7) as r:
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(url,data=payload,headers=headers),timeout=7) as r:
         reply=json.load(r)
     if 'error' in reply: raise RuntimeError(str(reply['error']))
     result=reply['result']
@@ -131,18 +168,20 @@ for i in range(15):
         print("Rust MCP verified at",url)
         print("Discovered domains:",[p["project"] for p in projects])
         break
+    except urllib.error.HTTPError as e:
+        raise SystemExit("MCP HTTP "+str(e.code)+": "+e.read(512).decode("utf-8","replace"))
     except (urllib.error.URLError,OSError) as e:
-        if isinstance(e,urllib.error.HTTPError) and e.code in (401,403,409): raise
+        if i==14: raise SystemExit("MCP transport: "+str(e))
         time.sleep(1)
 else:
     raise SystemExit("Native MCP endpoint unavailable: "+url)
 PY
 }
 probe "http://127.0.0.1:$PORT/mcp"
-kill -0 "$MCP_PID" || fail "Rust MCP exited."
-"$TS" funnel --bg --https="$HTTPS_PORT" --set-path="$MOUNT" "http://127.0.0.1:$PORT"
-FUNNEL=1
+if [ "$ROUTE_STATE" = create ]; then
+    "$TS" funnel --bg --https="$HTTPS_PORT" --set-path="$MOUNT" "http://127.0.0.1:$PORT"
+fi
 probe "https://$HOST$MOUNT/mcp"
-printf '\nREADY: independent Rust MCP. ChatGPT connection: %s/mcp\n' "$SETUP"
-printf 'Leave this terminal running for the read test. Ctrl-C stops only Rust and its mount. Python stays disabled.\n'
-wait "$MCP_PID"
+printf '\nREADY: Rust MCP is managed by launchd. ChatGPT connection: %s/mcp\n' "$SETUP"
+printf 'Log: %s/mcp.log\n' "$ROOT"
+launchctl print "$GUI/$LABEL" | grep -E 'state =|pid =' || true
