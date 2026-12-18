@@ -12,7 +12,7 @@ HTTPS_PORT=10000
 BINDING=0dcf2cf52e738c93f93d74c30a13709ba8773855c23618d92ea790ffd2f83079
 JITK_HOME="$HOME/jitk/jit-ladybug"
 DB="$JITK_HOME/databases/jitk-knowledge/jitk-knowledge.lbdb"
-SETUP="https://jitk-rust-ladybug.albert-mowatt.chatgpt.site"
+SETUP="https://q-jitk.albert-mowatt.chatgpt.site/rust"
 fail(){ printf '\nBLOCKED: %s\n' "$*" >&2; exit 1; }
 [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ] || fail "Expected Apple Silicon Mac."
 TS="$(command -v tailscale || true)"
@@ -38,7 +38,7 @@ git -C "$REPO" show "$REF:$RUNTIME/install-read.sh" | bash -s -- "$REPO"
 # Dedicated transport secret. This never overwrites the Python owner or database token.
 umask 077
 mkdir -p "$ROOT/credentials"
-TOKEN_BASE="$ROOT/credentials/chatgpt-rust"
+TOKEN_BASE="$ROOT/credentials/chatgpt-rust-q-jitk"
 [ ! -L "$TOKEN_BASE.mcp-token" ] || fail "Credential path is a symlink."
 if [ ! -f "$TOKEN_BASE.mcp-token" ]; then
     printf '\nOpen the private setup page: %s\n' "$SETUP"
