@@ -95,8 +95,9 @@ try:
     caps=tool(2,'capabilities_ladybug',{})
     assert caps['identity']['implementation_language']=='Rust', caps
     projects=tool(3,'list_projects_ladybug',{})['projects']
-    assert len(projects)==1, projects
-    scope={'project':projects[0]['project']}
+    print('Discovered domains:',[item['project'] for item in projects])
+    assert any(item['project']=='jitk-knowledge' for item in projects), projects
+    scope={'project':'jitk-knowledge'}
     print('Rust identity:',caps['identity'])
     print('DB binding:',caps['database'],caps['database_binding'])
     print('Project:',scope['project'])
