@@ -184,6 +184,7 @@ impl Server {
         runtime_identity["read_only"] = json!(db.read_only);
         Ok(("completed", json!({
             "identity": runtime_identity,
+            "domain_discovery": {"enabled": self.workspace || db.read_only, "list": "native_list_databases_ladybug", "selection": "scope.project selects one exact existing domain; no registration required"},
             "native_inventory": native_inventory,
             "algorithms": algorithms,
             "operations": operations,
@@ -276,13 +277,13 @@ impl Server {
     /// the managed databases, which native_list_databases already shows; otherwise the bound project).
     fn scope_fault(&self, why: impl Into<String>) -> Fault {
         let why = why.into();
-        let choices = if self.workspace {
+        let choices = if self.workspace || self.ws.anchor().read_only {
             self.ws.list().ok().map(|(_, d)| d["receipt"]["databases"].as_array().into_iter().flatten()
                 .filter(|r| r["availability"] == "available").filter_map(|r| r["authority"].as_str().map(str::to_string)).collect::<Vec<_>>())
                 .unwrap_or_default()
         } else { vec![self.ws.anchor().authority.clone()] };
         ops::fault("invalid_scope", format!("{why}. Select one project with scope:{{\"project\": NAME}}; available: {}{}",
-            choices.join(", "), if self.workspace { " (native_list_databases_ladybug lists them with availability)" } else { "" }))
+            choices.join(", "), if self.workspace || self.ws.anchor().read_only { " (native_list_databases_ladybug lists them with availability)" } else { "" }))
     }
 
     /// tools/call -> structured envelope. A mutation carrying `request_id` goes through the request
@@ -290,6 +291,8 @@ impl Server {
     /// effects"; personas.md:51 "a conflicting operation ID is rejected").
     pub fn call(&self, name: &str, a: &J) -> J {
         let op = name.strip_suffix("_ladybug").unwrap_or(name);
+        // A reader handles only its own read-only dispatch; never forward to a writable owner or use a mutation registry.
+        if self.ws.anchor().read_only { return self.dispatch(name, a) }
         if let Some(env) = self.via_owner(name, op, a) { return env }
         let mutation = MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
         match (mutation, a.get("request_id").and_then(J::as_str)) {
@@ -456,7 +459,7 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
         let scope = a.get("scope").cloned().unwrap_or(J::Null);
         let mut used: Option<std::sync::Arc<Db>> = None;
         // One native write transaction at a time: mutations and the touch-1 worker share one lock.
-        let writing = MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
+        let writing = known && !self.ws.anchor().read_only && MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
         let writer = if writing { Some(crate::touch1::writer()) } else { None };
         let result: Done = (|| {
             if !known {
@@ -481,6 +484,7 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
                 "native_delete_database" => self.ws.delete_plan(a).and_then(|_| Err(Fault { code: "approval_unavailable", outcome: "blocked",
                     message: format!("{APPROVAL_UNAVAILABLE}this owner serves stateless HTTP, which cannot send the approval prompt to the client. Nothing was deleted.") })),
                 "capabilities" => self.capabilities(db),
+                "list_projects" if db.read_only => self.ws.list_read_projects(),
                 "list_projects" => ops::list_projects(db),
                 "native_list_sources" => ops::list_sources(db),
                 // Contract default is the fresh audit (surface.json status_ladybug); mode:summary gives
