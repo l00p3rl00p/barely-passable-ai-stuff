@@ -52,6 +52,8 @@ const USAGE: &str = "usage: jitk-ladybug <command>
 
 commands:
   mcp                     MCP over stdio, owning the database (default when no command is given)
+  mcp-read                MCP over stdio, native read-only database; no lifecycle workers
+  shared-read-service PORT  loopback HTTP MCP with native read-only database; no lifecycle workers
   shared-service PORT     loopback HTTP MCP owner on 127.0.0.1:PORT (bounded drain on SIGTERM)
   shared-proxy PORT       stateless stdio proxy to the owner on PORT
   version                 print the server name and version
@@ -72,6 +74,17 @@ fn run() -> Result<(), String> {
         "mcp" => {
             let db = std::sync::Arc::new(db::Db::open(&database()?, true, false)?);
             service::serve_stdio(mcp::Server { ws: workspace::Workspace::new(db), workspace })
+        }
+        "mcp-read" => {
+            let db = std::sync::Arc::new(db::Db::open(&database()?, false, true)?);
+            service::serve_stdio(mcp::Server { ws: workspace::Workspace::new(db), workspace: false })
+        }
+        "shared-read-service" => {
+            let p = port(args.get(1))?;
+            let path = database()?;
+            let db = std::sync::Arc::new(db::Db::open(&path, false, true)?);
+            let t = service::token(&path, true)?;
+            service::serve_http(mcp::Server { ws: workspace::Workspace::new(db), workspace: false }, p, t)
         }
         "shared-service" => {
             let p = port(args.get(1))?;
