@@ -57,7 +57,7 @@ pub fn serve_stdio(server: Server) -> Result<(), String> {
 
 /// Admission gate in front of rmcp's Streamable HTTP service: drain refusal, bearer token,
 /// database binding, and the in-flight count the bounded drain waits on.
-struct Gate { token: String, binding: String, draining: AtomicBool, inflight: AtomicUsize }
+struct Gate { token: String, binding: String, url_capability: bool, draining: AtomicBool, inflight: AtomicUsize }
 
 /// Decrements the in-flight count even if the request future is dropped (client went away).
 struct Inflight(Arc<Gate>);
@@ -71,7 +71,8 @@ async fn gate(State(g): State<Arc<Gate>>, req: axum::extract::Request, next: axu
     // Header checks in their own scope: no borrow of the request may live across the await.
     let refused = {
         let header = |n: &str| req.headers().get(n).and_then(|v| v.to_str().ok()).map(str::to_string);
-        if header("authorization").as_deref() != Some(&format!("Bearer {}", g.token)) { Some((401, "unauthorized")) }
+        if g.url_capability { None } // Only mounted at the exact unguessable, read-only capability path.
+        else if header("authorization").as_deref() != Some(&format!("Bearer {}", g.token)) { Some((401, "unauthorized")) }
         // The binding is mandatory: a token alone never selects the database (spec :15 and :112 keep the
         // database-identity safeguard). A missing header is refused like a wrong one.
         else if header("x-jitk-database-binding").is_none() { Some((409, "database binding required: send X-JITK-Database-Binding for this owner's database")) }
@@ -91,7 +92,17 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
     let db_path = server.ws.anchor().path.clone();
     let anchor = server.ws.anchor().clone();
     let read_only = anchor.read_only;
-    let g = Arc::new(Gate { token, binding: server.ws.anchor().binding.clone(), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
+    // Optional, process-scoped capability URL for a direct remote read experiment.
+    // The default /mcp bearer + binding contract is unchanged. Never allow this
+    // transport mode on a writable owner, and never include the key in logs.
+    let url_key = std::env::var("JITK_MCP_URL_KEY").ok();
+    if let Some(ref key) = url_key {
+        if !read_only || key.len() != 64 || !key.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+            return Err("JITK_MCP_URL_KEY requires a read-only owner and a 256-bit lowercase hex key".into());
+        }
+    }
+    let route = url_key.as_ref().map(|key| format!("/mcp/{key}")).unwrap_or_else(|| "/mcp".to_string());
+    let g = Arc::new(Gate { token, binding: server.ws.anchor().binding.clone(), url_capability: url_key.is_some(), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
     let handler = Mcp { server: Arc::new(server), stdio: false };
     // Hosted owner: automatic touch 1 after intake runs on its single background worker (lifecycle.md:70).
     if !read_only {
@@ -105,7 +116,7 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
     cfg.sse_keep_alive = None;
     cfg.max_request_body_bytes = 8 * 1024 * 1024;
     let mcp = StreamableHttpService::new(move || Ok(handler.clone()), Arc::new(NeverSessionManager::default()), cfg);
-    let app = axum::Router::new().route_service("/mcp", mcp).route_layer(axum::middleware::from_fn_with_state(g.clone(), gate));
+    let app = axum::Router::new().route_service(&route, mcp).route_layer(axum::middleware::from_fn_with_state(g.clone(), gate));
     runtime().map_err(|e| e.to_string())?.block_on(async move {
         use tokio::signal::unix::{signal, SignalKind};
         let (mut term, mut int) = (signal(SignalKind::terminate()).map_err(|e| e.to_string())?, signal(SignalKind::interrupt()).map_err(|e| e.to_string())?);
