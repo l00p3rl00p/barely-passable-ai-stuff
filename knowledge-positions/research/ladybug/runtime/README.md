@@ -45,6 +45,11 @@ holds no session and reads the owner token per request. It starts before the own
 restarted itself. Proof: `tests/lifecycle.py`, with evidence in
 `tests/evidence/lifecycle-gateway-independence.json`.
 
+## Read-only MCP installation and operations
+
+See the [macOS read-only MCP runbook](READ-MCP-RUNBOOK.md) for the Git-backed installer,
+launchd lifecycle, independent retrieval checks and current deployment evidence.
+
 ## Build and test
 
 ```bash
