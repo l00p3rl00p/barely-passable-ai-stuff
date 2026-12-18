@@ -178,8 +178,12 @@ impl Server {
         // SDF-NATIVE-01 / MCP-06: discovered from the running engine (native_inventory.rs).
         let algos = &surface()["tools"]["neighbors_ladybug"]["input_schema"]["properties"]["filters"]["properties"]["algorithm"]["enum"];
         let (native_inventory, algorithms) = crate::native_inventory::inventory(db, &json!(METHODS), algos);
+        let mut runtime_identity = identity();
+        runtime_identity["database"] = json!(db.name());
+        runtime_identity["database_binding"] = json!(db.binding);
+        runtime_identity["read_only"] = json!(db.read_only);
         Ok(("completed", json!({
-            "identity": { let mut id = identity(); id["database"] = json!(db.name()); id["database_binding"] = json!(db.binding); id["read_only"] = json!(db.read_only); id },
+            "identity": runtime_identity,
             "native_inventory": native_inventory,
             "algorithms": algorithms,
             "operations": operations,
