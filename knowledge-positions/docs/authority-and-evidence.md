@@ -44,6 +44,18 @@ An SDF implementation **MUST NOT impose arbitrary restrictions on capabilities s
 
 The implementation exposes native capability in service of the SDF rather than artificially reducing it. Apply the [mandatory Native Capability Preservation check](../conformance/requirements.md#native-capability-preservation-sdf-native-01) to every implementation and applicable component boundary.
 
+### 1.0a Development reconciliation and cumulative intellectual growth (SDF-RECON-01)
+
+The Software Development Framework (SDF) defines minimum acceptable outcomes, not a single implementation. Multiple implementations may satisfy the same requirement through different native capabilities, algorithms or architectural choices. Conformance alone does not establish equivalence in capability, efficiency, reliability or accumulated knowledge.
+
+When reconciling branches, pull requests, competing implementations or successive revisions, the SDF is the minimum and cumulative intellectual growth MUST be preserved. The reconciler MUST recover the problem each change addressed, its governing requirements, relevant research, engineering decisions, lessons learned, tests and observed outcomes before deciding what to retain. Compare the actual code and evidence against that knowledge, not merely against the competing implementation, its author's explanation, commit chronology or the reviewer's preferred design. Do not invent a third design to resolve a disagreement already answered by established knowledge.
+
+The reconciler MUST retain the useful, compatible capabilities and established improvements across the alternatives, not necessarily the union of their code. An alternative may be adopted, combined, superseded or rejected on the strength of the requirements and evidence. The reconciler MUST preserve the reasoning, discoveries, evidence, limitations and applicable lessons, including those of alternatives whose code is not retained. Do not confuse preservation of intellectual growth with preserving obsolete implementations, duplicating mechanisms or retaining a demonstrated defect. Distinguish a demonstrated regression from an intentional trade-off, a new capability, an unverified hypothesis or an outstanding requirement. Apply existing knowledge where it resolves a disagreement; otherwise identify the actual unresolved question and obtain proportionate evidence.
+
+Reconciliation is cumulative development: neither a merge without textual conflicts nor minimum SDF conformance alone establishes that useful intellectual growth has survived. Verify preservation of the applicable capabilities and engineering improvements through the existing evidence and conformance process, with targeted verification for affected behavior. Report remaining uncertainty explicitly.
+
+This is a mandatory development-process requirement, not a new runtime operation, prescribed implementation or separate release gate. Verify it through the existing reconciliation evidence and affected conformance checks.
+
 ### 1.1 Verification against the actual experiments — executable evidence
 
 **The SDK rule comes from real code, not an analogy. These are two complementary tests, with different proven boundaries.**
