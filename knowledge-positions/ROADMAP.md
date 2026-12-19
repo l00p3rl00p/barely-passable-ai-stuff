@@ -253,3 +253,17 @@ The normal single-owner documentation-domain use case is implemented in the Lady
 ## Deferred research reference — selective memory and structural transfer (2026-12-03)
 
 [Original research and source-linked observations](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/182fa86e75b8c0b40b9daf8c6a1fe24956111c87/knowledge-positions/research/AGENTFIXES-AST-SELECTIVE-MEMORY.md). Retain the exploration, not a new delivery commitment or historical roadmap priority. Structural correspondence across differing vocabulary/languages can be investigated using temporary selected canonical graph working sets and existing algorithms; resemblance is not proof of equivalence. Explore configuration-to-intent traces, qualified calls and unresolved relationships with original evidence. The historical vector-only hybrid noise and exact-filename miss are regression leads, not established causes or justification for blanket similarity suppression. Compare actual methods and admitted-source coverage iteratively. Preserve valuable authorized original conversations rather than substituting telemetry or summaries; selective admission should reconcile stale prior identities, not erase the baseline. Explore native knowledge branching only where an actual target capability exists: preserve accepted discoveries and reconcile qualified competing interpretations without promising recovery of intellectual work never durably retained. No new branch subsystem, scanner, persistent signature index, solver or implementation authorized. The intermediate temporal roadmap proposal was explicitly reverted; keep temporal research exploratory under its existing Paper II work.
+
+## Recovered capabilities — single roadmap entry point
+
+Use this roadmap to discover outstanding work; detailed requirements and original implementations remain in the [Rust capability register](RUST-CAPABILITY-RECONCILIATION.md), governing requirements in [SDF](SDF/README.md), and historical dispositions in [branch closeout](BRANCH-CLOSEOUT.md). Closure of a historical branch does not imply implementation acceptance.
+
+| Capability | Authoritative detail | Status |
+|---|---|---|
+| Rust parity and operational acceptance, including exact installer identity O051 | [Rust capability register](RUST-CAPABILITY-RECONCILIATION.md) | Open; build gate remains in force |
+| Paper II mathematical retrieval and temporal research | [Original expressions, code and evidence](research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md#historical-executable-candidate--feature-and-original-expression-reconciled-2026-12-18) | Research, not production acceptance |
+| Native historical source working sets W026-TEMP | [Original implementation and acceptance](RUST-CAPABILITY-RECONCILIATION.md#historical-native-temporal-working-set-candidate--9c04b389) | Deferred research capability; Rust implementation open |
+| Work-event OpenTelemetry and OKF evidence O052 | [SDF-MEASURE-01](conformance/requirements.md#work-event-emission-sdf-measure-01), [Rust acceptance](RUST-CAPABILITY-RECONCILIATION.md#work-event-evidence--historical-sdf-correction-ec0c4500) | Required acceptance open |
+| Owner code-comment rules | [Application chapter](SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md#the-economics-of-information-and-improvement) | Owner to supply detailed rules |
+
+Every subsequently recovered outstanding capability must be referenced here before its branch closeout; do not duplicate its detailed specification.
