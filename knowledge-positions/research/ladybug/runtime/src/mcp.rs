@@ -166,7 +166,7 @@ impl Server {
         // Native extensions: exposed tools outside the canonical set, listed with schema, purpose
         // and effects (mcp-operations.md:77). Their names are the established public tool names.
         let tools = &surface()["tools"];
-        let extensions: Vec<J> = names.iter().filter_map(|n| {
+        let mut extensions: Vec<J> = names.iter().filter_map(|n| {
             let op = n.trim_end_matches("_ladybug");
             if CANONICAL.iter().any(|(c, _)| *c == op) { return None }
             let t = &tools[n];
@@ -175,6 +175,15 @@ impl Server {
                 "effects": {"read_only": h("read_only_hint"), "destructive": h("destructive_hint"), "idempotent": h("idempotent_hint"), "open_world": h("open_world_hint")},
                 "availability": if IMPLEMENTED.contains(&op) { "supported" } else { "unsupported" }}))
         }).collect();
+        if self.workspace && !self.ws.anchor().read_only {
+            extensions.extend(diagnostics::tools().into_iter().map(|t| {
+                let name = t["name"].as_str().unwrap_or("");
+                json!({"name": name.trim_end_matches("_ladybug"), "tool": name,
+                    "purpose": t["description"], "input_schema": t["inputSchema"],
+                    "effects": {"read_only": matches!(name, "logging_read_ladybug" | "logging_status_ladybug"), "destructive": false, "open_world": false},
+                    "availability": if diagnostics::available() { "supported" } else { "unsupported" }})
+            }));
+        }
         // SDF-NATIVE-01 / MCP-06: discovered from the running engine (native_inventory.rs).
         let algos = &surface()["tools"]["neighbors_ladybug"]["input_schema"]["properties"]["filters"]["properties"]["algorithm"]["enum"];
         let (native_inventory, algorithms) = crate::native_inventory::inventory(db, &json!(METHODS), algos);
@@ -622,7 +631,7 @@ impl ServerHandler for Mcp {
 
     async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
         let mut tools = self.server.tools();
-        if self.server.workspace && !self.server.ws.anchor().read_only {
+        if self.server.workspace && !self.server.ws.anchor().read_only && diagnostics::available() {
             tools.as_array_mut().unwrap().extend(diagnostics::tools());
         }
         model(json!({"tools": tools}))
@@ -640,7 +649,7 @@ impl ServerHandler for Mcp {
                 return Err(ErrorData::invalid_params("diagnostic controls accept no arguments", None));
             }
             let data = diagnostics::control(&name, &args).map_err(|e| ErrorData::internal_error(e,None))?;
-            return Self::tool_result(server.envelope(None,&name,J::Null,"completed",data,json!([])));
+            return Self::tool_result(server.envelope(None,name.trim_end_matches("_ladybug"),J::Null,"completed",data,json!([])));
         }
         // Protocol 2026-07-28 (SEP-2322 MRTR): the approval prompt travels as an input_required
         // result and comes back with the client's retry; earlier protocols use elicitation/create.
@@ -862,6 +871,7 @@ pub mod diagnostics {
         }
     }
     pub const NAMES: &[&str] = &["logging_enable_ladybug","logging_disable_ladybug","logging_clear_ladybug","logging_read_ladybug","logging_status_ladybug","logging_deep_analysis_ladybug"];
+    pub fn available() -> bool { FILTER.get().is_some() }
     pub fn tools() -> Vec<J> {
         NAMES.iter().map(|n| if *n == "logging_deep_analysis_ladybug" { json!({"name":n,"description":"Advanced native tracing diagnostics using tracing-subscriber EnvFilter directives. Discover library APIs and supported controls, or apply a target/span/field/level filter. No arbitrary code execution.","inputSchema":{"type":"object","properties":{"filter":{"type":"string","maxLength":2048,"description":"Native EnvFilter directive syntax; omit for library guidance"}},"additionalProperties":false}}) } else { json!({"name":n,"description":format!("Owner-local tracing diagnostics: {}. No knowledge changes.",n),"inputSchema":{"type":"object","properties":{},"additionalProperties":false}}) }).collect()
     }
