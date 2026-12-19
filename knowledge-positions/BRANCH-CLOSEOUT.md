@@ -38,7 +38,17 @@ Snapshot: 2026-12-18. Compared every existing branch against main using GitHub a
 | research/agentfixes-ast-selective-memory | 4 | Reconciliation and build applicability/evidence not closed |
 | research/arrow-access-monte-carlo | 5 | Reconciliation and build applicability/evidence not closed |
 | research/ladybug-0621-control | 1 | Reconciliation and build applicability/evidence not closed |
-| spec/unified-knowledge-context-sdk-20261120 | 37 | Reconciliation and build applicability/evidence not closed |
+
+
+## Individually reconciled branches
+
+### spec/unified-knowledge-context-sdk-20261120 — FINISHED — SUPERSEDED, KNOWLEDGE PRESERVED
+
+- Inspected tip: [66f22a3b1d3a207f91a344c8cffe6e51cec74dce](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/66f22a3b1d3a207f91a344c8cffe6e51cec74dce). Original purpose: executable shared UKC/1 record and native Rust OmniGraph ingestion candidate; [PR #5](https://github.com/l00p3rl00p/barely-passable-ai-stuff/pull/5). First unique commit 2026-11-21 00:14:13 UTC; 37 unique commits, 11 net changed files, divergence at fe3abff3a03972e0f93b81325e4579cc6dc8230b. Reviewed unique commit chronology/messages, net source, tests, workflow and specification structure.
+- Covered and recoverable: common identity, native parser capture, source evidence, graph/proximity, GPS field crosswalk and selective enrichment in current SDF contracts and Python reference; OKF roundtrip in current Rust. Historical SDK code/tests remain available at the pinned tip and are referenced in the Rust capability register. No old crate, workflow, mandatory vector computation, Touch-1 admission, debug-string serialization or NDJSON sidecar reinstated.
+- Missing evidence recovered into main: literal GPS fixture and three original verification probes under conformance/fixtures and conformance/probes. All four restored blobs verified identical to historical tip. Integration commits 83864568892f5d9bad85b7906527e2782d208b55, 058ecde4c17acbd8b07c449c1a394db3e05b8931, 171bf90a9da43a8750a73075b2b95c6d9d973ea6, 5eec79070d90b5225922d99cc63650ff87414b66. Evidence text corrected in readers/native-parser-fidelity.md, conformance/characterization.md, docs/authority-and-evidence.md (ed034d2, c41db71, b8b7e96).
+- Retained outcomes and acceptance references: [Rust capability register](RUST-CAPABILITY-RECONCILIATION.md#historical-sdk-reconciliation--pr-5-tip-66f22a3), integration commit 07c2dc550e593c2c6603ca92b25b15fca4bec41b. Added P001–P003 and O049–O050, including independent performance-target/completion reporting, complete native observations, opaque file discovery, labeled-field evidence and authoritative publication verification; existing stories linked to sources. No new architecture.
+- Build applicability: no application build required for historical probe restoration and documentation; no build dispatched or test executed. Historical results remain characterization; Python probes require original dependencies and GPS requires original Scratchpad code. Current Rust acceptance remains open under the existing conformance register, including mixed-format parser fidelity and field crosswalk. No claim of current runtime acceptance or demonstrated new regression. Branch integration disposition is superseded, not literally merged. Keep branch; do not reopen without changed tip or contradictory evidence.
 
 ## New Rust build branch gate
 
