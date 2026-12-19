@@ -621,13 +621,27 @@ impl ServerHandler for Mcp {
     }
 
     async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
-        model(json!({"tools": self.server.tools()}))
+        let mut tools = self.server.tools();
+        if self.server.workspace && !self.server.ws.anchor().read_only {
+            tools.as_array_mut().unwrap().extend(diagnostics::tools());
+        }
+        model(json!({"tools": tools}))
     }
 
     async fn call_tool(&self, r: CallToolRequestParams, c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
         let server = self.server.clone();
         let name = r.name.to_string();
         let args = r.arguments.map(J::Object).unwrap_or(J::Null);
+        if diagnostics::NAMES.contains(&name.as_str()) {
+            if !server.workspace || server.ws.anchor().read_only {
+                return Err(ErrorData::invalid_params("workspace authorization required", None));
+            }
+            if !args.is_null() && !args.as_object().is_some_and(|o| o.is_empty()) {
+                return Err(ErrorData::invalid_params("diagnostic controls accept no arguments", None));
+            }
+            let data = diagnostics::control(&name).map_err(|e| ErrorData::internal_error(e,None))?;
+            return Self::tool_result(server.envelope(None,&name,J::Null,"completed",data,json!([])));
+        }
         // Protocol 2026-07-28 (SEP-2322 MRTR): the approval prompt travels as an input_required
         // result and comes back with the client's retry; earlier protocols use elicitation/create.
         let mrtr = c.protocol_version().is_some_and(|v| v.as_str() >= rmcp::model::ProtocolVersion::V_2026_07_28.as_str());
@@ -635,7 +649,13 @@ impl ServerHandler for Mcp {
             return self.delete_with_mrtr(name, args, r.input_responses, r.request_state, c).await;
         }
         let env = if name == "native_delete_database_ladybug" && self.stdio { self.delete_with_approval(name, args, c).await? } else {
-            tokio::task::spawn_blocking(move || server.call(&name, &args)).await
+            tokio::task::spawn_blocking(move || {
+                let start = std::time::Instant::now();
+                tracing::debug!(tool=%name, phase="dispatch");
+                let result = server.call(&name, &args);
+                tracing::debug!(tool=%name, phase="complete", outcome=%result["outcome"], elapsed_ms=start.elapsed().as_millis() as u64);
+                result
+            }).await
                 .map_err(|e| ErrorData::internal_error(format!("tool task failed: {e}"), None))?
         };
         Self::tool_result(env)
@@ -810,5 +830,55 @@ mod identity_tests {
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), SPEC_REVISION, "SDF changed since the pinned revision: re-verify and re-pin");
         let readme = std::fs::read_to_string(kp.join("SDF/README.md")).unwrap();
         assert!(readme.contains(&format!("## Framework release: {SDF_VERSION}")), "SDF/README release differs from SDF_VERSION");
+    }
+}
+
+ // Owner-local diagnostic controls; tracing owns event formatting and filtering.
+pub mod diagnostics {
+    use std::{collections::VecDeque, io::{self, Write}, sync::{Mutex, OnceLock}};
+    use serde_json::{json, Value as J};
+    use tracing_subscriber::{filter::LevelFilter, reload, Registry, layer::SubscriberExt, util::SubscriberInitExt};
+    static EVENTS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+    static FILTER: OnceLock<reload::Handle<LevelFilter, Registry>> = OnceLock::new();
+    static ENABLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    pub struct Sink(Vec<u8>);
+    impl Write for Sink {
+        fn write(&mut self, b: &[u8]) -> io::Result<usize> { self.0.extend_from_slice(b); Ok(b.len()) }
+        fn flush(&mut self) -> io::Result<()> { Ok(()) }
+    }
+    impl Drop for Sink {
+        fn drop(&mut self) {
+            if self.0.is_empty() { return }
+            let line = String::from_utf8_lossy(&self.0).into_owned();
+            let mut events = EVENTS.lock().unwrap_or_else(|e| e.into_inner());
+            if events.len() >= 500 { events.pop_front(); }
+            events.push_back(line);
+        }
+    }
+    pub fn init() {
+        let (layer, handle) = reload::Layer::new(LevelFilter::OFF);
+        if tracing_subscriber::registry().with(layer).with(tracing_subscriber::fmt::layer().json().with_ansi(false).with_writer(|| Sink(Vec::new()))).try_init().is_ok() {
+            let _ = FILTER.set(handle);
+        }
+    }
+    pub const NAMES: &[&str] = &["logging_enable_ladybug","logging_disable_ladybug","logging_clear_ladybug","logging_read_ladybug","logging_status_ladybug"];
+    pub fn tools() -> Vec<J> {
+        NAMES.iter().map(|n| json!({"name":n,"description":format!("Owner-local tracing diagnostics: {}. No knowledge changes.",n),"inputSchema":{"type":"object","properties":{},"additionalProperties":false}})).collect()
+    }
+    pub fn control(name: &str) -> Result<J,String> {
+        use std::sync::atomic::Ordering::SeqCst;
+        let filter = FILTER.get().ok_or("tracing subscriber unavailable")?;
+        match name {
+            "logging_enable_ladybug" | "logging_disable_ladybug" => {
+                let on = name == "logging_enable_ladybug";
+                filter.reload(if on { LevelFilter::TRACE } else { LevelFilter::OFF }).map_err(|e| e.to_string())?;
+                ENABLED.store(on,SeqCst);
+            }
+            "logging_clear_ladybug" => EVENTS.lock().unwrap_or_else(|e| e.into_inner()).clear(),
+            "logging_read_ladybug" | "logging_status_ladybug" => (),
+            _ => return Err("unknown diagnostic operation".into())
+        }
+        let events = EVENTS.lock().unwrap_or_else(|e| e.into_inner());
+        Ok(json!({"enabled":ENABLED.load(SeqCst),"count":events.len(),"capacity":500,"retention":"owner process only","events":if name=="logging_read_ladybug" {events.iter().map(|s|serde_json::from_str::<J>(s).unwrap_or_else(|_|json!(s))).collect::<Vec<_>>()} else {vec![]}}))
     }
 }
