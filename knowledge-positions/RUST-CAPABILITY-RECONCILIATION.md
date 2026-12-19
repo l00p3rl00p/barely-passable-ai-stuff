@@ -1,0 +1,357 @@
+# JITK Rust capability reconciliation register
+
+2026-12-18 — initial inventory preserved from the operator's review. Python is a retired implementation and engineering reference, not a compatibility target. SDF is the minimum; preserve applicable architectural and intellectual advances. No arbitrary feature-count ceiling. No code implementation or build authorized by this register.
+
+## Evaluation method
+
+Organize by independently executable responsibility: 1 Universal Access (Apache Arrow object_store candidate); 2 Parse; 3 Emit; 4A KP writing; 4B KP utilization; 5 deterministic enrichment; 6 maintenance; 7 intelligence-directed enrichment. MCP access is parallel to Universal Access; MCP/API/CLI/SDK exposure and workspace routing are not compulsory processing stages. Combinatrix composes independently callable capabilities. Assign each outcome to its actual owning component after inspecting code and dependencies. Record actual package, library, binary, entry point, compile boundary and independent execution evidence; do not invent a crate per story. Prefer existing Rust libraries before custom construction. Examples and analogies are illustrative, not requirements. Each story needs observable acceptance criteria, source evidence, Rust disposition, and verification. Present means identified, not acceptance-tested. Regression means observed interface difference, not necessarily absent equivalent capability. Open means comparison outstanding. No tick until evidence supports it. Do not require Python parity for obsolete or defective mechanisms; retain rationale and useful outcomes.
+
+## Initial inventory (preserved IDs and dispositions)
+
+Actual count: 277. Earlier chat count 277 was inaccurate if different from this count. Initial component allocations below are provisional evaluation hypotheses, not architecture changes. User-story wording uses a consumer role and an observable outcome; detailed acceptance conditions and source citations remain to be completed per row. Initial sources: research/ladybug/mcp_seam.py, workspace.py, database_management.py, runtime/src/mcp.rs, runtime/src/ops.rs, runtime/src/workspace.rs, runtime/contract/surface.json. Expand from all actual implementation modules, tests, engineering records and authoritative contracts, including Access, Parse and Emit; do not assume this inventory exhaustive.
+
+### Exposure / workspace
+
+| ID | User story (desired outcome) | Initial Rust disposition | Verified |
+|---|---|---|---|
+| D001 | As a JITK consumer or operator, I need to discover current project. | Present | No |
+| D002 | As a JITK consumer or operator, I need to discover all authorized workspace projects through project discovery. | Regression | No |
+| D003 | As a JITK consumer or operator, I need to report project discovery completeness. | Regression | No |
+| D004 | As a JITK consumer or operator, I need to identify unavailable projects in project discovery. | Regression | No |
+| D005 | As a JITK consumer or operator, I need to report reasons for unavailable projects. | Regression | No |
+| D006 | As a JITK consumer or operator, I need to discover managed databases. | Present | No |
+| D007 | As a JITK consumer or operator, I need to identify database authority. | Present | No |
+| D008 | As a JITK consumer or operator, I need to identify default database. | Present | No |
+| D009 | As a JITK consumer or operator, I need to identify database availability. | Present | No |
+| D010 | As a JITK consumer or operator, I need to select a project per operation. | Present | No |
+| D011 | As a JITK consumer or operator, I need to switch projects without reconnecting. | Open | No |
+| D012 | As a JITK consumer or operator, I need to search successive domains through one MCP. | Open | No |
+| D013 | As a JITK consumer or operator, I need to resolve evidence in a different selected domain. | Open | No |
+| D014 | As a JITK consumer or operator, I need to preserve selected domain across continuation. | Open | No |
+| D015 | As a JITK consumer or operator, I need to preserve selected domain across operation polling. | Open | No |
+| D016 | As a JITK consumer or operator, I need to route to an existing active owner. | Open | No |
+| D017 | As a JITK consumer or operator, I need to access an idle managed database. | Open | No |
+| D018 | As a JITK consumer or operator, I need to detect ambiguous database names. | Present | No |
+| D019 | As a JITK consumer or operator, I need to reject unauthorized domain access. | Open | No |
+| D020 | As a JITK consumer or operator, I need to preserve independent database ownership. | Open | No |
+| D021 | As a JITK consumer or operator, I need to create an independent named database. | Present | No |
+| D022 | As a JITK consumer or operator, I need to bind a database to an existing source directory. | Open | No |
+| D023 | As a JITK consumer or operator, I need to create without changing the default database. | Open | No |
+| D024 | As a JITK consumer or operator, I need to register an existing database with Codex. | Open | No |
+| D025 | As a JITK consumer or operator, I need to register an existing database with Claude. | Open | No |
+| D026 | As a JITK consumer or operator, I need to register an existing database with Antigravity. | Open | No |
+| D027 | As a JITK consumer or operator, I need to detect registration collisions. | Open | No |
+| D028 | As a JITK consumer or operator, I need to discover registered sources. | Present | No |
+
+### 4B
+
+| ID | User story (desired outcome) | Initial Rust disposition | Verified |
+|---|---|---|---|
+| R001 | As a JITK consumer or operator, I need to exact canonical identity retrieval. | Present | No |
+| R002 | As a JITK consumer or operator, I need to exact source path retrieval. | Open | No |
+| R003 | As a JITK consumer or operator, I need to exact name retrieval. | Open | No |
+| R004 | As a JITK consumer or operator, I need to structural search. | Present | No |
+| R005 | As a JITK consumer or operator, I need to lexical search. | Present | No |
+| R006 | As a JITK consumer or operator, I need to fuzzy search. | Present | No |
+| R007 | As a JITK consumer or operator, I need to token-overlap search. | Present | No |
+| R008 | As a JITK consumer or operator, I need to vector similarity search. | Present | No |
+| R009 | As a JITK consumer or operator, I need to n-gram vector search. | Present | No |
+| R010 | As a JITK consumer or operator, I need to semantic vector search. | Present | No |
+| R011 | As a JITK consumer or operator, I need to ranked original-source retrieval. | Present | No |
+| R012 | As a JITK consumer or operator, I need to graph-based retrieval. | Present | No |
+| R013 | As a JITK consumer or operator, I need to resonance-based retrieval. | Present | No |
+| R014 | As a JITK consumer or operator, I need to hybrid retrieval. | Present | No |
+| R015 | As a JITK consumer or operator, I need to semble dense retrieval. | Open | No |
+| R016 | As a JITK consumer or operator, I need to semble learned-sparse retrieval. | Open | No |
+| R017 | As a JITK consumer or operator, I need to invoke Semble independently. | Open | No |
+| R018 | As a JITK consumer or operator, I need to combine Semble with other methods. | Open | No |
+| R019 | As a JITK consumer or operator, I need to select individual retrieval methods. | Present | No |
+| R020 | As a JITK consumer or operator, I need to select explicit combinations of methods. | Present | No |
+| R021 | As a JITK consumer or operator, I need to invoke default composite retrieval. | Present | No |
+| R022 | As a JITK consumer or operator, I need to return individual method contributions. | Present | No |
+| R023 | As a JITK consumer or operator, I need to retrieve without original-source acquisition. | Present | No |
+| R024 | As a JITK consumer or operator, I need to retrieve with original-source verification. | Present | No |
+| R025 | As a JITK consumer or operator, I need to retrieve reference-only source passages. | Open | No |
+| R026 | As a JITK consumer or operator, I need to report unavailable retrieval methods. | Present | No |
+| R027 | As a JITK consumer or operator, I need to report incomplete retrieval coverage. | Present | No |
+| RC001 | As a JITK consumer or operator, I need to limit returned results. | Present | No |
+| RC002 | As a JITK consumer or operator, I need to control candidate search size. | Open | No |
+| RC003 | As a JITK consumer or operator, I need to control processing batch size. | Open | No |
+| RC004 | As a JITK consumer or operator, I need to filter by source prefix. | Present | No |
+| RC005 | As a JITK consumer or operator, I need to filter by knowledge-position kind. | Open | No |
+| RC006 | As a JITK consumer or operator, I need to apply similarity threshold. | Open | No |
+| RC007 | As a JITK consumer or operator, I need to select vector distance metric. | Present | No |
+| RC008 | As a JITK consumer or operator, I need to control remote acquisition. | Open | No |
+| RC009 | As a JITK consumer or operator, I need to select graph expansion depth. | Open | No |
+| RC010 | As a JITK consumer or operator, I need to control graph node count. | Open | No |
+| RC011 | As a JITK consumer or operator, I need to control graph edge count. | Open | No |
+| RC012 | As a JITK consumer or operator, I need to filter relationship types. | Open | No |
+| RC013 | As a JITK consumer or operator, I need to select incoming relationships. | Open | No |
+| RC014 | As a JITK consumer or operator, I need to select outgoing relationships. | Open | No |
+| RC015 | As a JITK consumer or operator, I need to select bidirectional relationships. | Open | No |
+| RC016 | As a JITK consumer or operator, I need to continue retrieval using a cursor. | Open | No |
+| RC017 | As a JITK consumer or operator, I need to change page size during continuation. | Open | No |
+| RC018 | As a JITK consumer or operator, I need to continue without repeating discovery. | Open | No |
+| RC019 | As a JITK consumer or operator, I need to poll a running search. | Open | No |
+| RC020 | As a JITK consumer or operator, I need to reject mismatched continuation scope. | Open | No |
+| RC021 | As a JITK consumer or operator, I need to reject mismatched continuation query. | Open | No |
+| RC022 | As a JITK consumer or operator, I need to reject mismatched continuation options. | Open | No |
+| RC023 | As a JITK consumer or operator, I need to report remaining results. | Present | No |
+| RC024 | As a JITK consumer or operator, I need to distinguish candidate coverage from corpus coverage. | Present | No |
+| KP001 | As a JITK consumer or operator, I need to retrieve a known canonical KP. | Present | No |
+| KP002 | As a JITK consumer or operator, I need to retrieve recorded metadata. | Present | No |
+| KP003 | As a JITK consumer or operator, I need to retrieve source identity. | Present | No |
+| KP004 | As a JITK consumer or operator, I need to retrieve source version. | Present | No |
+| KP005 | As a JITK consumer or operator, I need to retrieve source coordinates. | Present | No |
+| KP006 | As a JITK consumer or operator, I need to retrieve recorded relationships. | Present | No |
+| KP007 | As a JITK consumer or operator, I need to retrieve existing enrichment. | Open | No |
+| KP008 | As a JITK consumer or operator, I need to retrieve native parser observation. | Present | No |
+| KP018 | As a JITK consumer or operator, I need to verify selected KP identities. | Open | No |
+| KP019 | As a JITK consumer or operator, I need to preserve KP identity during retrieval. | Open | No |
+| KP020 | As a JITK consumer or operator, I need to preserve touch state during retrieval. | Open | No |
+| G001 | As a JITK consumer or operator, I need to retrieve recorded graph edges. | Present | No |
+| G002 | As a JITK consumer or operator, I need to breadth-first traversal. | Present | No |
+| G003 | As a JITK consumer or operator, I need to depth-first traversal. | Present | No |
+| G004 | As a JITK consumer or operator, I need to shortest path. | Present | No |
+| G005 | As a JITK consumer or operator, I need to target reachability. | Present | No |
+| G006 | As a JITK consumer or operator, I need to reachable node set. | Present | No |
+| G007 | As a JITK consumer or operator, I need to topological sorting. | Present | No |
+| G008 | As a JITK consumer or operator, I need to union-find grouping. | Present | No |
+| G009 | As a JITK consumer or operator, I need to cycle detection. | Present | No |
+| G010 | As a JITK consumer or operator, I need to connected components. | Present | No |
+| G011 | As a JITK consumer or operator, I need to bipartite graph assessment. | Present | No |
+| G012 | As a JITK consumer or operator, I need to flood fill. | Present | No |
+| G013 | As a JITK consumer or operator, I need to minimum spanning forest. | Present | No |
+| G014 | As a JITK consumer or operator, I need to ancestor traversal. | Present | No |
+| G015 | As a JITK consumer or operator, I need to descendant traversal. | Present | No |
+| G016 | As a JITK consumer or operator, I need to neighborhood retrieval. | Present | No |
+| G017 | As a JITK consumer or operator, I need to direction-aware traversal. | Open | No |
+| G018 | As a JITK consumer or operator, I need to relationship-type filtering. | Open | No |
+| G019 | As a JITK consumer or operator, I need to bounded graph computation. | Open | No |
+| G020 | As a JITK consumer or operator, I need to report incomplete graph coverage. | Open | No |
+| G021 | As a JITK consumer or operator, I need to distinguish unreachable from unexamined. | Open | No |
+| G022 | As a JITK consumer or operator, I need to preserve original relationship provenance. | Open | No |
+| W001 | As a JITK consumer or operator, I need to select an explicit set of KPs. | Present | No |
+| W002 | As a JITK consumer or operator, I need to compare two KP sets. | Present | No |
+| W003 | As a JITK consumer or operator, I need to calculate set intersection. | Open | No |
+| W004 | As a JITK consumer or operator, I need to calculate set difference. | Open | No |
+| W005 | As a JITK consumer or operator, I need to filter selected KPs by source. | Open | No |
+| W006 | As a JITK consumer or operator, I need to filter selected KPs by kind. | Open | No |
+| W007 | As a JITK consumer or operator, I need to filter selected KPs by minimum touch. | Open | No |
+| W008 | As a JITK consumer or operator, I need to filter selected KPs by maximum touch. | Open | No |
+| W009 | As a JITK consumer or operator, I need to group KPs by source. | Open | No |
+| W010 | As a JITK consumer or operator, I need to group KPs by source version. | Open | No |
+| W011 | As a JITK consumer or operator, I need to group KPs by kind. | Open | No |
+| W012 | As a JITK consumer or operator, I need to group KPs by touch. | Open | No |
+| W013 | As a JITK consumer or operator, I need to return induced graph for selected KPs. | Open | No |
+| W014 | As a JITK consumer or operator, I need to filter induced graph relationships. | Open | No |
+| W015 | As a JITK consumer or operator, I need to limit working-set results. | Open | No |
+| W016 | As a JITK consumer or operator, I need to limit working-set edges. | Open | No |
+| W017 | As a JITK consumer or operator, I need to perform working-set computation without persistence. | Open | No |
+| W018 | As a JITK consumer or operator, I need to perform computation without original-source acquisition. | Open | No |
+| W019 | As a JITK consumer or operator, I need to perform computation without advancing touch. | Open | No |
+| W020 | As a JITK consumer or operator, I need to produce deterministic count answers. | Open | No |
+| W021 | As a JITK consumer or operator, I need to produce deterministic list answers. | Open | No |
+| W022 | As a JITK consumer or operator, I need to produce deterministic get answers. | Open | No |
+| W023 | As a JITK consumer or operator, I need to produce deterministic resolution answers. | Open | No |
+| W024 | As a JITK consumer or operator, I need to produce deterministic relationship answers. | Open | No |
+| W025 | As a JITK consumer or operator, I need to return supporting answer evidence. | Open | No |
+| W026 | As a JITK consumer or operator, I need to return additional investigative leads. | Open | No |
+| W027 | As a JITK consumer or operator, I need to report answer coverage. | Open | No |
+
+### 4B / 1
+
+| ID | User story (desired outcome) | Initial Rust disposition | Verified |
+|---|---|---|---|
+| KP009 | As a JITK consumer or operator, I need to resolve original source evidence. | Present | No |
+| KP010 | As a JITK consumer or operator, I need to verify original source version. | Present | No |
+| KP011 | As a JITK consumer or operator, I need to verify exact evidence span. | Present | No |
+| KP012 | As a JITK consumer or operator, I need to verify evidence integrity. | Present | No |
+| KP013 | As a JITK consumer or operator, I need to return resolution receipt. | Present | No |
+| KP014 | As a JITK consumer or operator, I need to resolve reference-only knowledge. | Present | No |
+| KP015 | As a JITK consumer or operator, I need to distinguish stale evidence. | Open | No |
+| KP016 | As a JITK consumer or operator, I need to distinguish inaccessible evidence. | Present | No |
+| KP017 | As a JITK consumer or operator, I need to distinguish missing evidence. | Open | No |
+
+### 2 / 4B
+
+| ID | User story (desired outcome) | Initial Rust disposition | Verified |
+|---|---|---|---|
+| KP021 | As a JITK consumer or operator, I need to execute native Tree-sitter queries. | Open | No |
+| KP022 | As a JITK consumer or operator, I need to return native grammar captures. | Open | No |
+| KP023 | As a JITK consumer or operator, I need to associate captures with canonical KPs. | Open | No |
+| KP024 | As a JITK consumer or operator, I need to return verified capture coordinates. | Open | No |
+| KP025 | As a JITK consumer or operator, I need to report unsupported grammar predicates. | Open | No |
+
+### 4A / 1–3
+
+| ID | User story (desired outcome) | Initial Rust disposition | Verified |
+|---|---|---|---|
+| A001 | As a JITK consumer or operator, I need to scan an identified source. | Present | No |
+| A002 | As a JITK consumer or operator, I need to scan multiple identified sources. | Open | No |
+| A003 | As a JITK consumer or operator, I need to scan a registered source root. | Present | No |
+| A004 | As a JITK consumer or operator, I need to scan a selected directory. | Open | No |
+| A009 | As a JITK consumer or operator, I need to admit source observations directly. | Open | No |
+| A019 | As a JITK consumer or operator, I need to report source admission outcomes. | Present | No |
+| A020 | As a JITK consumer or operator, I need to report partial acquisition failure. | Open | No |
+| A021 | As a JITK consumer or operator, I need to isolate failure to the affected source. | Open | No |
+| A022 | As a JITK consumer or operator, I need to prevent duplicate admission. | Open | No |
+
+### 1
+
+| ID | User story (desired outcome) | Initial Rust disposition | Verified |
+|---|---|---|---|
+| A005 | As a JITK consumer or operator, I need to acquire local sources. | Present | No |
+| A006 | As a JITK consumer or operator, I need to acquire remote HTTPS sources. | Present | No |
+| A007 | As a JITK consumer or operator, I need to select source acquisition mode. | Present | No |
+| A008 | As a JITK consumer or operator, I need to reference original content without duplicating it. | Present | No |
+
+### 6 / 4A
+
+| ID | User story (desired outcome) | Initial Rust disposition | Verified |
+|---|---|---|---|
+| A010 | As a JITK consumer or operator, I need to rescan an existing source. | Present | No |
+| A011 | As a JITK consumer or operator, I need to rescan multiple sources. | Open | No |
+| A012 | As a JITK consumer or operator, I need to rescan a selected directory. | Open | No |
+| A013 | As a JITK consumer or operator, I need to detect unchanged sources. | Present | No |
+| A014 | As a JITK consumer or operator, I need to detect changed sources. | Present | No |
+| A015 | As a JITK consumer or operator, I need to detect deleted sources. | Open | No |
+| A016 | As a JITK consumer or operator, I need to preserve unaffected knowledge during rescan. | Open | No |
+| A017 | As a JITK consumer or operator, I need to reconcile affected relationships. | Open | No |
+| A018 | As a JITK consumer or operator, I need to preserve accepted discoveries during source changes. | Open | No |
+
+### 5
+
+| ID | User story (desired outcome) | Initial Rust disposition | Verified |
+|---|---|---|---|
+| E001 | As a JITK consumer or operator, I need to deterministic enrichment. | Present | No |
+| E002 | As a JITK consumer or operator, I need to enrich selected KP identities. | Open | No |
+| E003 | As a JITK consumer or operator, I need to enrich selected sources. | Open | No |
+| E004 | As a JITK consumer or operator, I need to background deterministic enrichment. | Present | No |
+| E005 | As a JITK consumer or operator, I need to enrich idle managed domains. | Open | No |
+| E010 | As a JITK consumer or operator, I need to store explicitly supplied vectors. | Open | No |
+| E011 | As a JITK consumer or operator, I need to validate vector descriptors. | Open | No |
+| E012 | As a JITK consumer or operator, I need to validate vector values. | Open | No |
+
+### 7
+
+| ID | User story (desired outcome) | Initial Rust disposition | Verified |
+|---|---|---|---|
+| E006 | As a JITK consumer or operator, I need to record intelligence-directed discoveries. | Present | No |
+| E007 | As a JITK consumer or operator, I need to associate discoveries with evidence. | Open | No |
+| E008 | As a JITK consumer or operator, I need to require expected source version. | Open | No |
+| E009 | As a JITK consumer or operator, I need to reject stale enrichment targets. | Open | No |
+| E013 | As a JITK consumer or operator, I need to insert evidence-supported relationships. | Open | No |
+| E014 | As a JITK consumer or operator, I need to update existing qualified relationships. | Open | No |
+
+### 4B / 7
+
+| ID | User story (desired outcome) | Initial Rust disposition | Verified |
+|---|---|---|---|
+| E015 | As a JITK consumer or operator, I need to activate learned-use knowledge. | Present | No |
+| E016 | As a JITK consumer or operator, I need to activate resonance using a cue. | Present | No |
+| E017 | As a JITK consumer or operator, I need to activate resonance using a date. | Open | No |
+| E018 | As a JITK consumer or operator, I need to limit resonance results. | Open | No |
+| E019 | As a JITK consumer or operator, I need to reinforce successfully resolved knowledge. | Present | No |
+| E020 | As a JITK consumer or operator, I need to associate reinforcement with retrieval receipt. | Open | No |
+| E021 | As a JITK consumer or operator, I need to reset selected resonance observations. | Open | No |
+| E022 | As a JITK consumer or operator, I need to reset all resonance observations. | Open | No |
+| E023 | As a JITK consumer or operator, I need to record sufficient retrieval feedback. | Open | No |
+| E024 | As a JITK consumer or operator, I need to record independent verification feedback. | Open | No |
+| E025 | As a JITK consumer or operator, I need to record external fallback feedback. | Open | No |
+| E026 | As a JITK consumer or operator, I need to keep retrieval feedback separate from knowledge mutation. | Open | No |
+
+### 6
+
+| ID | User story (desired outcome) | Initial Rust disposition | Verified |
+|---|---|---|---|
+| M001 | As a JITK consumer or operator, I need to read storage summary. | Present | No |
+| M002 | As a JITK consumer or operator, I need to read touch counts. | Present | No |
+| M003 | As a JITK consumer or operator, I need to perform fresh integrity audit. | Present | No |
+| M004 | As a JITK consumer or operator, I need to report maintenance findings. | Present | No |
+| M005 | As a JITK consumer or operator, I need to apply deterministic repairs. | Present | No |
+| M006 | As a JITK consumer or operator, I need to verify repairs. | Open | No |
+| M007 | As a JITK consumer or operator, I need to audit without mutation. | Open | No |
+| M008 | As a JITK consumer or operator, I need to maintain without advancing touch. | Open | No |
+| M009 | As a JITK consumer or operator, I need to poll an ongoing audit. | Open | No |
+| M010 | As a JITK consumer or operator, I need to reset selected source knowledge. | Open | No |
+| M011 | As a JITK consumer or operator, I need to reset all knowledge. | Open | No |
+| M012 | As a JITK consumer or operator, I need to reset selected KP enrichment. | Open | No |
+| M013 | As a JITK consumer or operator, I need to reset all enrichment. | Open | No |
+| M014 | As a JITK consumer or operator, I need to reset knowledge and enrichment together. | Open | No |
+| M015 | As a JITK consumer or operator, I need to reset native schema. | Open | No |
+| M016 | As a JITK consumer or operator, I need to rebuild selected sources. | Open | No |
+| M017 | As a JITK consumer or operator, I need to rebuild complete knowledge base. | Open | No |
+| M018 | As a JITK consumer or operator, I need to restore accepted findings during rebuild. | Open | No |
+| M019 | As a JITK consumer or operator, I need to require confirmation for destructive operations. | Open | No |
+
+### 3 / 4A
+
+| ID | User story (desired outcome) | Initial Rust disposition | Verified |
+|---|---|---|---|
+| M020 | As a JITK consumer or operator, I need to export selected knowledge as OKF. | Present | No |
+| M021 | As a JITK consumer or operator, I need to export complete knowledge as OKF. | Open | No |
+| M022 | As a JITK consumer or operator, I need to import OKF assets. | Present | No |
+| M023 | As a JITK consumer or operator, I need to validate imported assets. | Open | No |
+| M024 | As a JITK consumer or operator, I need to preserve imported canonical identities. | Open | No |
+| M025 | As a JITK consumer or operator, I need to preserve imported evidence. | Open | No |
+| M026 | As a JITK consumer or operator, I need to preserve imported relationships. | Open | No |
+| M027 | As a JITK consumer or operator, I need to preserve imported vector data. | Open | No |
+| M028 | As a JITK consumer or operator, I need to reject invalid imports without partial corruption. | Open | No |
+
+### Exposure / shared operations
+
+| ID | User story (desired outcome) | Initial Rust disposition | Verified |
+|---|---|---|---|
+| O001 | As a JITK consumer or operator, I need to discover available operations. | Present | No |
+| O002 | As a JITK consumer or operator, I need to discover available extensions. | Present | No |
+| O003 | As a JITK consumer or operator, I need to discover available retrieval methods. | Present | No |
+| O004 | As a JITK consumer or operator, I need to discover available retrieval profiles. | Present | No |
+| O005 | As a JITK consumer or operator, I need to discover available graph algorithms. | Present | No |
+| O006 | As a JITK consumer or operator, I need to report implementation identity. | Present | No |
+| O007 | As a JITK consumer or operator, I need to report implementation version. | Present | No |
+| O008 | As a JITK consumer or operator, I need to report database binding. | Present | No |
+| O009 | As a JITK consumer or operator, I need to report SDF version. | Present | No |
+| O010 | As a JITK consumer or operator, I need to report SDF revision. | Open | No |
+| O011 | As a JITK consumer or operator, I need to expose MCP tool schemas. | Present | No |
+| O012 | As a JITK consumer or operator, I need to validate operation inputs. | Present | No |
+| O013 | As a JITK consumer or operator, I need to reject unknown input parameters. | Present | No |
+| O014 | As a JITK consumer or operator, I need to return typed operation failures. | Present | No |
+| O015 | As a JITK consumer or operator, I need to report queued operations. | Open | No |
+| O016 | As a JITK consumer or operator, I need to report running operations. | Open | No |
+| O017 | As a JITK consumer or operator, I need to report completed operations. | Present | No |
+| O018 | As a JITK consumer or operator, I need to report partial operations. | Present | No |
+| O019 | As a JITK consumer or operator, I need to report unknown outcomes. | Open | No |
+| O020 | As a JITK consumer or operator, I need to report no-op outcomes. | Open | No |
+| O021 | As a JITK consumer or operator, I need to report operation identifiers. | Present | No |
+| O022 | As a JITK consumer or operator, I need to poll operation status. | Open | No |
+| O023 | As a JITK consumer or operator, I need to accept explicit request identifiers. | Present | No |
+| O024 | As a JITK consumer or operator, I need to replay confirmed operation receipts. | Open | No |
+| O025 | As a JITK consumer or operator, I need to detect conflicting request identifiers. | Open | No |
+| O026 | As a JITK consumer or operator, I need to detect duplicate running requests. | Open | No |
+| O027 | As a JITK consumer or operator, I need to recover committed operation outcomes. | Open | No |
+| O028 | As a JITK consumer or operator, I need to reconcile interrupted operations. | Open | No |
+| O029 | As a JITK consumer or operator, I need to avoid blind mutation replay. | Open | No |
+| O030 | As a JITK consumer or operator, I need to support concurrent reads. | Open | No |
+| O031 | As a JITK consumer or operator, I need to coordinate concurrent writes. | Open | No |
+| O032 | As a JITK consumer or operator, I need to isolate unrelated source operations. | Open | No |
+| O033 | As a JITK consumer or operator, I need to isolate unrelated domain operations. | Open | No |
+| O034 | As a JITK consumer or operator, I need to preserve read consistency during publication. | Open | No |
+| O035 | As a JITK consumer or operator, I need to keep readiness responsive during long operations. | Open | No |
+| O036 | As a JITK consumer or operator, I need to expose MCP over stdio. | Present | No |
+| O037 | As a JITK consumer or operator, I need to expose MCP over HTTP. | Present | No |
+| O038 | As a JITK consumer or operator, I need to expose session-based execution. | Open | No |
+| O039 | As a JITK consumer or operator, I need to expose native skill guidance. | Present | No |
+| O040 | As a JITK consumer or operator, I need to expose MCP resources. | Open | No |
+| O041 | As a JITK consumer or operator, I need to expose MCP prompts. | Open | No |
+| O042 | As a JITK consumer or operator, I need to expose MCP completion support. | Open | No |
+| O043 | As a JITK consumer or operator, I need to provide operational choices for ambiguous intent. | Present | No |
+| O044 | As a JITK consumer or operator, I need to explain consequences of operational choices. | Open | No |
+| O045 | As a JITK consumer or operator, I need to separate guidance from mutation. | Open | No |
+| O046 | As a JITK consumer or operator, I need to preserve authorization across routed operations. | Open | No |
+| O047 | As a JITK consumer or operator, I need to preserve owner identity across routed operations. | Open | No |
+| O048 | As a JITK consumer or operator, I need to shut down without abandoning active operations. | Open | No |
+
+## Component evaluation records
+
+For each component record: purpose; inputs; outputs; independent invocation; actual compile target and dependency reuse; existing libraries; user-story IDs satisfied; missing outcomes; misplaced responsibilities; applicable evidence; acceptance criteria; verified results. Access, Parse and Emit require additional source-derived inventories, not invented placeholders treated as complete. Do not start implementation before requirements and user stories are clear.
