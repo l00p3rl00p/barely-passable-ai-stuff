@@ -30,7 +30,6 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 |---|---:|---|
 | archive/ladybug-2026-12-16 | 4 | Reconciliation and build applicability/evidence not closed |
 | fix/beasts-document-parsers | 29 | Reconciliation and build applicability/evidence not closed |
-| fix/dropbox-ingest-mode | 4 | Reconciliation and build applicability/evidence not closed |
 | fix/paper-one-ripgrep-lexical | 31 | Reconciliation and build applicability/evidence not closed |
 | fix/rust-kp-read-mcp | 29 | Reconciliation and build applicability/evidence not closed |
 | fix/semble-reuse-prepared-index | 13 | Reconciliation and build applicability/evidence not closed |
@@ -99,6 +98,12 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 - Inspected tip [ec0c4500bc464642bbed707e540345a1bdfafe06](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/ec0c4500bc464642bbed707e540345a1bdfafe06), sole unique commit 2026-12-12 15:44:38 UTC, three documentation paths. Feature: native work-event evidence using OpenTelemetry, portable OKF knowledge interchange and source-local rationale, without duplicate reporting. Original expression and current evolved SDF-MEASURE-01 distinction recorded in Rust story O052 and [integration ea073ab183f1c61afb281486ae6871926a1227e6](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/ea073ab183f1c61afb281486ae6871926a1227e6), verified.
 - Current conformance requirements and relocated Token-nomics chapter retain the applicable contract and rationale example. Historical human reminder to supply detailed code-comment rules remains open and is explicitly referenced; no rules invented. No original implementation code in branch; no code or normative regression introduced. No extra reporting store.
 - Documentation only, no application build/test required or triggered; actual Rust event emission acceptance remains open. No literal merge or branch deletion.
+
+### fix/dropbox-ingest-mode — FINISHED — SUPERSEDED, KNOWLEDGE PRESERVED
+
+- Inspected pinned tip [f2c45ed5ff02a909af8a5ec7b78949dabcf039de](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/f2c45ed5ff02a909af8a5ec7b78949dabcf039de). Feature: Explicit authorized Dropbox ingest as well as reference. Removed `if remote.kind(url)=='dropbox' and mode!='reference': raise ValueError(...)` from scan_remote and corresponding MCP restriction; retained version_conflict on changing registered mode.
+- Original sources: [research/ladybug/jitk_ladybug.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/f2c45ed5ff02a909af8a5ec7b78949dabcf039de/knowledge-positions/research/ladybug/jitk_ladybug.py), [research/ladybug/mcp_seam.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/f2c45ed5ff02a909af8a5ec7b78949dabcf039de/knowledge-positions/research/ladybug/mcp_seam.py), [research/ladybug/tests/test_dropbox_sources.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/f2c45ed5ff02a909af8a5ec7b78949dabcf039de/knowledge-positions/research/ladybug/tests/test_dropbox_sources.py). Preserved A023 in [capability register commit](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/a9af4f9c68be88b946dd9fefbb17b697022c2a99) and [roadmap commit](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/abebff8381cecb8a44a0d1f66cf60dbf7b64fc06); both verified. Historical code recoverable; current Rust acceptance open.
+- Documentation-only reconciliation; no application build or test dispatched. Original implementation remains recoverable, no retired Python runtime reinstated, no literal merge or deletion. Runtime acceptance remains open.
 
 ## New Rust build branch gate
 
