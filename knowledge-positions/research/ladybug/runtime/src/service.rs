@@ -100,16 +100,16 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
         eprintln!("JITK touch 1 at start: {}", resume["state"]);
     }
     let mut cfg = StreamableHttpServerConfig::default();
-    // Keep the SDK's loopback Host validation. A read-only remote operator may
-    // explicitly add one DNS hostname used by the authenticated reverse proxy.
+    // Keep the SDK's loopback Host validation. The authenticated reverse proxy
+    // may use one exact DNS hostname in read-only or explicitly granted workspace mode.
     // Never disable the allowlist or accept a wildcard.
     if let Ok(host) = std::env::var("JITK_MCP_PUBLIC_HOST") {
-        if !read_only || host.is_empty() || host.len() > 253
+        if (!read_only && !handler.server.workspace) || host.is_empty() || host.len() > 253
             || !host.contains('.')
             || !host.split('.').all(|label| !label.is_empty() && label.len() <= 63
                 && !label.starts_with('-') && !label.ends_with('-')
                 && label.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')) {
-            return Err("JITK_MCP_PUBLIC_HOST requires an exact DNS hostname and read-only mode".into());
+            return Err("JITK_MCP_PUBLIC_HOST requires an exact DNS hostname and read-only or explicitly granted workspace mode".into());
         }
         cfg.allowed_hosts.push(host);
     }
