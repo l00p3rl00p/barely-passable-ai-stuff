@@ -423,3 +423,25 @@ Actual historical [AST scanner, lines 350–382](https://github.com/l00p3rl00p/A
 ```
 
 Transfer the distinction between observed syntax, inferred target and unresolved finding, retaining location, literal callee and provenance. Do not treat historical numerical confidence constants or guessed target names as proof; no fabricated canonical endpoint, no assertion of execution from static wiring. The [existing relationships research](Knowledge_Graph_Relationships_and_Enrichment.md) already names these findings. Verify known and unknown targets, qualified conditional calls and incomplete coverage when that capability is selected; unknown is not absent. Source-backed graph primitives exist; automatic cross-file resolution and structural-signature correspondence remain unverified research, not new mandatory runtime features. Historical hybrid noise is a retrieval evaluation lead, not a demonstrated cause; use actual admitted sources, compare methods and distinguish redundant hits from independent evidence. No new mandatory implementation or build authorized.
+
+## Historical native temporal working-set candidate — 9c04b389
+
+**Feature:** optional read-time comparison of explicitly selected immutable historical source versions anchored to an already admitted active source KP. **Original expression:** existing native_working_set_ladybug accepts `{"temporal":{"id":"<selected source KP>","revisions":["<full SHA>","<full SHA>"],"needle":"<optional literal>"}}`; no new persistent KPs, touches or tool. Actual [working-set integration](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/9c04b389e750c75441a722c25d0f5a9d50eb9d09/knowledge-positions/research/ladybug/working_set.py), [history implementation](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/9c04b389e750c75441a722c25d0f5a9d50eb9d09/knowledge-positions/research/ladybug/temporal_graph.py), [MCP seam](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/9c04b389e750c75441a722c25d0f5a9d50eb9d09/knowledge-positions/research/ladybug/mcp_seam.py), [native test](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/9c04b389e750c75441a722c25d0f5a9d50eb9d09/knowledge-positions/research/ladybug/tests/test_temporal_working_set.py).
+
+Actual original code:
+```python
+    if 'temporal' in args:
+        from temporal_graph import history
+        request=args['temporal']
+        anchor=selected.get(request['id'])
+        if anchor is None or anchor['kind']!='source':
+            raise ValueError('temporal history requires an active selected source KP')
+        result['temporal']=history(k,anchor,request,history_authorized)
+        result['coverage']['complete'] &= result['temporal']['complete']
+```
+
+| ID | Outcome and acceptance | Status |
+|---|---|---|
+| W026-TEMP | When the optional temporal capability is selected for implementation, compare authorized exact historical originals using the active KP as anchor, verify Git object/tree/path identity and ancestry, return transient version references, changes and literal recurrence witnesses with source spans; unknown, stale, unauthorized, corrupted, shallow or disconnected history stays partial/failed. Ordinary working-set behavior unchanged; no new durable KPs, enrichment or touches. Test present/absent/present, unrelated branch, unknown commit, graft/replacement, symlink, corruption, stale source, denied access, repeated invocation and resource interruption. | Historical Python candidate recoverable at pinned tip; not found in current Python working_set.py or current Rust MCP surface. Deferred research capability, not a new mandatory SDF/release gate; Rust verification open. |
+
+Local Git fixture evidence reported by [candidate operational checkpoint](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/9c04b389e750c75441a722c25d0f5a9d50eb9d09/knowledge-positions/research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md): 2 KPs, 1 edge, 1 native source and 702,533 database/WAL bytes unchanged. Real authorized hosted GitHub history acceptance remained pending. Git ancestry is not event chronology or causality. Preserve candidate behavior and code reference without reviving Python or promoting exploratory research to production.
