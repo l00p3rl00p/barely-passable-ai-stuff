@@ -36,7 +36,6 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 | fix/rust-kp-read-mcp | 29 | Reconciliation and build applicability/evidence not closed |
 | fix/semble-reuse-prepared-index | 13 | Reconciliation and build applicability/evidence not closed |
 | paper-2-native-temporal-candidate | 1 | Reconciliation and build applicability/evidence not closed |
-| paper-2-research-prototype | 8 | Reconciliation and build applicability/evidence not closed |
 | research/arrow-access-monte-carlo | 5 | Reconciliation and build applicability/evidence not closed |
 | research/ladybug-0621-control | 1 | Reconciliation and build applicability/evidence not closed |
 
@@ -84,6 +83,12 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 - Existing graph relationship vocabulary, evidence qualification, bounded working sets, structural transfer and iterative retrieval already in main. Automatic cross-file resolution/structural-signature matching and native knowledge branching remain exploratory, not established capabilities or new requirements. Historical retrieval noise and old session failure observations are investigation leads, not current runtime proof.
 - Preserved missing attribution and consulted research precedents in ATTRIBUTION.md (f3e79c8c468eb81aabaa443b4480232a01e474ef); deferred research and selective capture/reconciliation lessons in ROADMAP.md (c7cd5a5b7225a198104bcf37ce7d239ca9bf665e); actual historical AgentFixes scanner excerpt independently fetched from pinned original, with evidence/uncertainty acceptance cross-reference in RUST-CAPABILITY-RECONCILIATION.md (80385c4fb9703cb9b74c0ecb6ce60dd08915b0df). Preserve intellectual growth and pinned original links, not near-verbatim conversation dump or old scanner. Existing user stories cover transferable outcomes; no new mandatory features.
 - Documentation-only disposition; no application build or test needed or triggered. Research hypotheses remain unverified; no runtime acceptance claimed. No branch deletion or literal merge.
+
+### paper-2-research-prototype — FINISHED — SUPERSEDED, KNOWLEDGE PRESERVED
+
+- Inspected tip [40214fb92850fc800e3f8b18b461b5246f634bb0](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/40214fb92850fc800e3f8b18b461b5246f634bb0), eight unique commits starting 2026-12-03 21:58:37 UTC, 13 research-only files. Original expression: executable read-time retrieval experiments, verified historical source differences, chronological recurrence witnesses and selected native KP to immutable Git history composition.
+- Existing Paper II and temporal research cover the concept and separate earlier pilot; corrected candidate-specific code, controls, results, evidence links and anchor semantics preserved in research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md, [integration b203a2bd49c4e3a22ab3ffb90b353d14f59e6891](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/b203a2bd49c4e3a22ab3ffb90b353d14f59e6891). Exact historical code recoverable at tip; no duplicated research corpus or obsolete runtime. Independent cold replay and native integration unverified; not a mandatory implementation commitment or a production acceptance claim.
+- Build applicability: research-only preservation, no application build or new test required or triggered. No literal merge or branch deletion.
 
 ## New Rust build branch gate
 
