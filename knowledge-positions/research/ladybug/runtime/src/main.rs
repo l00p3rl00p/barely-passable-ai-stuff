@@ -115,5 +115,6 @@ fn run() -> Result<(), String> {
 }
 
 fn main() {
+    mcp::diagnostics::init();
     if let Err(e) = run() { eprintln!("{e}"); std::process::exit(2) }
 }
