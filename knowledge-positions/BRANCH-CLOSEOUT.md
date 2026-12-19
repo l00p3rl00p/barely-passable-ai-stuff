@@ -2,6 +2,12 @@
 
 Snapshot: 2026-12-18. Compared every existing branch against main using GitHub ancestry. This register records integration separately from build and acceptance. A zero-ahead branch is fully contained in main; it is not evidence of a successful build. Historical branches with unique commits may be superseded, but require SDF-RECON-01 disposition before closure. Do not repeat reconciliation of a recorded closed branch unless its tip changes or new contradictory evidence appears.
 
+## Reconciliation procedure — contribution-first (2026-12-18)
+
+Before inspecting any outstanding branch, enumerate exact current tips and unique commit sets against main. Subtract already reconciled contributions at their pinned revisions; identify shared commit sets across remaining branches and inspect their effective deltas only once. Work oldest outstanding contribution first (author chronology of actual divergent commits, not branch label or behind count). If a branch is an ancestor of another, close the smaller branch when its shared contributions are resolved, then review only the descendant's additional changes. Check later overrides/reverts before inheriting a disposition; a shared SHA is evidence of common history, not proof of unchanged final behavior. Compare against current Python reference first, then Rust/SDF/research, and link existing user stories or add missing outcomes. Preserve transferable engineering lessons with actual source code examples and immutable evidence; do not bulk-copy obsolete benchmarks or reports. Commit only missing material, verify readback, and record each branch's disposition once. No new builds without joint approval.
+
+Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit occurrences, 90 distinct commit SHAs (42 repeated occurrences removed from review scope). The 13 commits ending at `37842cbdbc11680ece57bfe92ef413763cebc6b9` (fix/semble-reuse-prepared-index) are shared by fix/beasts-document-parsers and fix/paper-one-ripgrep-lexical. The next 16 ending at `4e30062d3f64507a6056dfc53e0c2f0a9c32d4eb` are shared by beasts and ripgrep; ripgrep alone adds 782ef789 and 332c6e24. Review the three as one incremental contribution chain, with individual closeouts. Other outstanding sets have no exact SHA overlap in this snapshot; equivalent behavior may still be present in main. Recheck tips if changed.
+
 ## Integration closed — merged or otherwise fully contained
 
 | Branch | Integration | Build acceptance |
