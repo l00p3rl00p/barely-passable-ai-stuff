@@ -129,7 +129,7 @@ The real read function additionally verifies the original source version and spa
 
 ### 1.2 Woburn GPS characterization — actual original code, not a hypothetical example
 
-The following literal Woburn fixture is reproduced inline. The separately referenced `conformance/fixtures/woburn-gps.md` is **not present on `main`**; the inline text is the available source for this illustrative example:
+The following literal Woburn fixture is reproduced inline. The original [Woburn fixture](../conformance/fixtures/woburn-gps.md) has been recovered byte-for-byte from historical SDK tip `66f22a3`:
 
 ~~~markdown
 # Woburn, Massachusetts
@@ -138,7 +138,7 @@ The following literal Woburn fixture is reproduced inline. The separately refere
 - Longitude (illustrative city point): -71.152278
 ~~~
 
-The coordinates identify **an illustrative point**, not an exact universal location of the entire city. An earlier characterization used the original Scratchpad `openkc_etl.py` functions (`ast_from_bytes`, `ast_to_okf`, `split_note`, `okf_to_ast`), not a substitute translation. Its associated `conformance/probes/original_openkc_gps_probe.py` runner is **not present on `main`**, so the observation cannot currently be rerun from this SDK checkout.
+The coordinates identify **an illustrative point**, not an exact universal location of the entire city. An earlier characterization used the original Scratchpad `openkc_etl.py` functions (`ast_from_bytes`, `ast_to_okf`, `split_note`, `okf_to_ast`), not a substitute translation. Its original [GPS probe](../conformance/probes/original_openkc_gps_probe.py) has been recovered byte-for-byte. Reproduction requires the unchanged original Scratchpad code; restoration itself does not establish a new execution result.
 
 **Characterization observed with the same original functions:**
 - Original source bytes preserved: **PASS**.
@@ -155,7 +155,7 @@ The original code did exactly what the early proof promised: **losslessly preser
 
 Those are **not three different knowledge records**, and copying these fields is **not** an AST→graph→vector conversion. The already observed values sit beside the source, and geographic/structural/graph/lexical consumers may use them directly if applicable. An adapter that does not recognize the field convention MUST report it unsupported rather than pretend it produced a complete named-value crosswalk.
 
-**Reproduction status:** No executable command is supplied here because the referenced probe is not checked into this branch. Reproduction requires an available probe or equivalent independently verified run against the unchanged original Scratchpad code. The results above are historical characterization claims, not current executable proof.
+**Reproduction status:** The restored probe documents its invocation with `--openkc-script` pointing to the unchanged original Scratchpad `openkc_etl.py`; `--require-field-crosswalk` checks the stronger mapping and is expected to fail on the historical original. The results above remain historical characterization claims, not current executable proof.
 
 Do **not** report this characterization as a completed UKC SDK conformance run. It identifies the missing SDK behavior with an actual original implementation and a new literal source fixture. A future implementation must pass a separate assertion that its declared field adapter writes and retrieves those labeled values from the same common record, not merely from a reparse of the raw source.
 
