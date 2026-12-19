@@ -210,3 +210,33 @@ This is an example of experience informing intuition: while applying a tool, rec
 
 **Future SDF implication:** preserve optional composable computation and outputs that can be used by another consumer or in a different application; avoid binding useful mathematical operations to an original purpose or a single investigation interface. The relevant test is whether the alternative use can actually be justified and exercised on authorized evidence, with resource and outcome verification appropriate to the new use. No extra operation, schema, KB, mandatory discovery step, or release promotion is implied. See [Paper II §6.4](paper-2.md#64-when-an-investigative-capability-becomes-an-application-capability) and the [SDF evaluation lesson](../SDF/IMPLEMENTATION-VERIFICATION-AND-LESSONS.md#cross-target-lesson-experience-intuition-and-capability-exaptation).
 
+
+## Historical executable candidate — feature and original expression (reconciled 2026-12-18)
+
+Original [prototype and replay evidence](https://github.com/l00p3rl00p/barely-passable-ai-stuff/tree/40214fb92850fc800e3f8b18b461b5246f634bb0/knowledge-positions/research/paper-2-prototype). This is a distinct corrected research candidate, not the older local `temporal_research.py` pilot or proof of a released native capability. Retain the exact source and results by immutable reference, not copied experiment corpora or a second production implementation.
+
+| Feature | Originally expressed as | Disposition |
+|---|---|---|
+| Reduce hash collision sensitivity | EvidenceIndex: median cosine over three independently salted 170-dimensional sketches versus single 512-dimensional sketch | Paper II §4A; optional research |
+| Exact candidate rescoring | Counter-based exact token cosine on shortlisted vector candidates, then rerank | §4B; optional research |
+| Score-aware fusion | Half normalized lexical score, half vector score, compared with reciprocal-rank sum | §4C; optional research |
+| Redundancy-aware evidence | Exact-text grouping retaining every member ID; group-aware nDCG uses consistent relevance grades and cutoff | §4D; retain distinct source/version occurrences, optional research |
+| Compare verified source states | source_deltas recomputes Git blob digest, checks exact repository/path/ref and ancestry receipts, counts additions/removals with Counter; watches sampled recurrence | Existing read-time research, corrected source below |
+| Evidence-qualified temporal recurrence | recurrence separates event intervals and known-at dates; checks observed qualified edges, globally feasible chronological path, explicit absence, contradictory state and node/edge witness | Corrected research, not native acceptance |
+| Compare earlier and later originals around admitted KP | native_temporal_diff verifies selected IDs, database binding, exact resolved source digest/byte span, original locator and ancestry; admitted version is anchor, not necessarily newest; returns scoped sampled diff with zero new KPs | Read-time application composition, not a new native MCP tool |
+
+Actual code excerpts from [temporal.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/40214fb92850fc800e3f8b18b461b5246f634bb0/knowledge-positions/research/paper-2-prototype/temporal.py):
+
+```python
+        for b in adj[a]:
+            arrival=max(t,by[b]["lo"])
+            if arrival<=by[b]["hi"]:q.append((b,gap or by[b]["state"]=="absent",arrival,path+[b],witness_edges+[edge_records[a,b]]))
+```
+
+```python
+    earlier,later=walk(reverse),walk(forward)
+    if earlier|later!=set(by):raise ValueError("disconnected historical snapshot")
+    relative={i:"anchor" if i==anchor["id"] else "ancestor" if i in earlier else "descendant" for i in by}
+```
+
+The first propagates feasible arrival across the whole path rather than accepting merely pairwise ordering; the second permits a selected admitted source to be older or newer than other verified samples. Actual retrieval implementation: [retrieval.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/40214fb92850fc800e3f8b18b461b5246f634bb0/knowledge-positions/research/paper-2-prototype/retrieval.py), including exact rescoring and preservation of duplicate group member IDs. Original [README and recorded controls](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/40214fb92850fc800e3f8b18b461b5246f634bb0/knowledge-positions/research/paper-2-prototype/README.md) report 28 temporal and 13 retrieval controls and a distinct 123-passage, three-query exploratory replay (C alone .4925 vs baseline .4357 and ABCD .4707 mean group-aware nDCG@10); all texts unique, D did not change that corpus ranking. These are historical candidate claims, not newly rerun, independent relevance validation or replacement for the different experiment already in Paper II. [Temporal results](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/40214fb92850fc800e3f8b18b461b5246f634bb0/knowledge-positions/research/paper-2-prototype/temporal_results.json), [replay results](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/40214fb92850fc800e3f8b18b461b5246f634bb0/knowledge-positions/research/paper-2-prototype/replay_results.json), [original input manifest](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/40214fb92850fc800e3f8b18b461b5246f634bb0/knowledge-positions/research/paper-2-prototype/hf_manifest.json). Original code and evidence recoverable; independent cold replay, native acceptance, generalized structured difference/lineage and comparative usefulness remain open. No production build or implementation commitment.
