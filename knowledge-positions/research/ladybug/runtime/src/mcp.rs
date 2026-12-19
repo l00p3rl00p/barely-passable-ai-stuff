@@ -651,6 +651,19 @@ impl ServerHandler for Mcp {
             let data = diagnostics::control(&name, &args).map_err(|e| ErrorData::internal_error(e,None))?;
             return Self::tool_result(server.envelope(None,name.trim_end_matches("_ladybug"),J::Null,"completed",data,json!([])));
         }
+        // A fresh read-only maintenance audit must not hold the calling agent.
+        // The job is owner-local, scoped, bounded and never substitutes cached health.
+        if name == "status_ladybug" && args.get("operation_id").is_some_and(|v| !v.is_null()) {
+            if server.validate(&name, &args).is_err() { return Self::tool_result(server.call(&name, &args)); }
+            let id = args["operation_id"].as_str().unwrap_or("");
+            if id.starts_with("status-audit-") {
+                return Self::tool_result(audit_jobs::poll(&server, &args, id));
+            }
+        }
+        if name == "status_ladybug" && args["mode"] != "summary" && args.get("operation_id").is_none()
+            && server.validate(&name, &args).is_ok() {
+            return Self::tool_result(audit_jobs::start(server, args));
+        }
         // Protocol 2026-07-28 (SEP-2322 MRTR): the approval prompt travels as an input_required
         // result and comes back with the client's retry; earlier protocols use elicitation/create.
         let mrtr = c.protocol_version().is_some_and(|v| v.as_str() >= rmcp::model::ProtocolVersion::V_2026_07_28.as_str());
@@ -900,5 +913,68 @@ pub mod diagnostics {
         }
         let events = EVENTS.lock().unwrap_or_else(|e| e.into_inner());
         Ok(json!({"enabled":ENABLED.load(SeqCst),"count":events.len(),"capacity":500,"retention":"owner process only","events":if name=="logging_read_ladybug" {events.iter().map(|s|serde_json::from_str::<J>(s).unwrap_or_else(|_|json!(s))).collect::<Vec<_>>()} else {vec![]}}))
+    }
+}
+
+ 
+// Fresh read-only audits: bounded owner-local Tokio jobs. No mutation receipts are stored here.
+mod audit_jobs {
+    use super::{Server, J, json};
+    use std::{collections::HashMap, sync::{Arc, Mutex, OnceLock}, time::{Instant, Duration}};
+    struct Job { scope: J, created: Instant, started: Option<Instant>, result: Option<J>, finished: Option<Instant> }
+    fn jobs() -> &'static Mutex<HashMap<String, Job>> {
+        static JOBS: OnceLock<Mutex<HashMap<String, Job>>> = OnceLock::new();
+        JOBS.get_or_init(|| Mutex::new(HashMap::new()))
+    }
+    fn response(server: &Server, scope: J, id: &str, job: &Job) -> J {
+        if let Some(result) = &job.result { let mut result = result.clone(); result["operation_id"] = json!(id); return result }
+        let mut env = server.envelope(None, "status", scope, "running", json!({
+            "status": {"operation_id": id, "state": if job.started.is_some() {"running"} else {"queued"},
+                "health":"unknown", "elapsed_ms":job.created.elapsed().as_millis() as u64,
+                "queue_wait_ms":job.started.map(|t|t.duration_since(job.created).as_millis() as u64).unwrap_or_else(||job.created.elapsed().as_millis() as u64)},
+            "recovery":{"action":"poll_status","automatic_retry":false,"retry_after_ms":250}
+        }), json!([]));
+        env["operation_id"] = json!(id); env
+    }
+    pub(super) fn poll(server: &Server, args: &J, id: &str) -> J {
+        let mut all = jobs().lock().unwrap_or_else(|e|e.into_inner());
+        all.retain(|_,j|j.finished.is_none_or(|t|t.elapsed()<Duration::from_secs(900)));
+        if let Some(job) = all.get(id).filter(|j| j.scope == args["scope"]) {
+            return response(server, args["scope"].clone(), id, job)
+        }
+        server.envelope(None,"status",args["scope"].clone(),"unknown",json!({"recovery":{"automatic_retry":false}}),
+            json!([{"code":"unknown_operation","message":"Audit receipt unavailable or outside selected scope; start a new fresh read-only audit."}]))
+    }
+    fn audit_nonce() -> Result<String, std::io::Error> {
+        use std::io::Read;
+        let mut bytes=[0u8;16];
+        std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+        Ok(hex::encode(bytes))
+    }
+    pub(super) fn start(server: Arc<Server>, args: J) -> J {
+        let scope = args["scope"].clone();
+        let mut all = jobs().lock().unwrap_or_else(|e|e.into_inner());
+        all.retain(|_,j|j.finished.is_none_or(|t|t.elapsed()<Duration::from_secs(900)));
+        if all.len() >= 64 {
+            return server.envelope(None,"status",scope,"blocked",json!({}),json!([{"code":"database_busy","message":"Audit receipt capacity reached; poll existing audits."}]))
+        }
+        let nonce = match audit_nonce() {
+            Ok(n)=>n, Err(_)=>return server.envelope(None,"status",scope,"failed",json!({}),json!([{"code":"native_failure","message":"Could not allocate audit ID"}]))
+        };
+        let id = format!("status-audit-{nonce}");
+        let job = Job {scope:scope.clone(),created:Instant::now(),started:None,result:None,finished:None};
+        let accepted = response(&server,scope,&id,&job);
+        all.insert(id.clone(),job); drop(all);
+        tokio::spawn(async move {
+            let worker_id=id.clone();
+            let worker=server.clone();
+            let result=tokio::task::spawn_blocking(move || {
+                if let Some(j)=jobs().lock().unwrap_or_else(|e|e.into_inner()).get_mut(&worker_id) { j.started=Some(Instant::now()); }
+                tracing::debug!(operation_id=%worker_id,phase="audit_start");
+                worker.call("status_ladybug",&args)
+            }).await.unwrap_or_else(|e|server.envelope(None,"status",J::Null,"failed",json!({}),json!([{"code":"native_failure","message":format!("audit worker failed: {e}")}])));
+            if let Some(j)=jobs().lock().unwrap_or_else(|e|e.into_inner()).get_mut(&id) { j.result=Some(result); j.finished=Some(Instant::now()); }
+        });
+        accepted
     }
 }
