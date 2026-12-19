@@ -35,7 +35,6 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 | fix/paper-one-ripgrep-lexical | 31 | Reconciliation and build applicability/evidence not closed |
 | fix/rust-kp-read-mcp | 29 | Reconciliation and build applicability/evidence not closed |
 | fix/semble-reuse-prepared-index | 13 | Reconciliation and build applicability/evidence not closed |
-| paper-2-native-temporal-candidate | 1 | Reconciliation and build applicability/evidence not closed |
 | research/arrow-access-monte-carlo | 5 | Reconciliation and build applicability/evidence not closed |
 | research/ladybug-0621-control | 1 | Reconciliation and build applicability/evidence not closed |
 
@@ -89,6 +88,12 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 - Inspected tip [40214fb92850fc800e3f8b18b461b5246f634bb0](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/40214fb92850fc800e3f8b18b461b5246f634bb0), eight unique commits starting 2026-12-03 21:58:37 UTC, 13 research-only files. Original expression: executable read-time retrieval experiments, verified historical source differences, chronological recurrence witnesses and selected native KP to immutable Git history composition.
 - Existing Paper II and temporal research cover the concept and separate earlier pilot; corrected candidate-specific code, controls, results, evidence links and anchor semantics preserved in research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md, [integration b203a2bd49c4e3a22ab3ffb90b353d14f59e6891](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/b203a2bd49c4e3a22ab3ffb90b353d14f59e6891). Exact historical code recoverable at tip; no duplicated research corpus or obsolete runtime. Independent cold replay and native integration unverified; not a mandatory implementation commitment or a production acceptance claim.
 - Build applicability: research-only preservation, no application build or new test required or triggered. No literal merge or branch deletion.
+
+### paper-2-native-temporal-candidate — FINISHED — SUPERSEDED, KNOWLEDGE PRESERVED
+
+- Inspected tip [9c04b389e750c75441a722c25d0f5a9d50eb9d09](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/9c04b389e750c75441a722c25d0f5a9d50eb9d09), sole unique commit 2026-12-03 22:24:40 UTC, seven paths. Feature: optional explicit historical source comparisons using existing native working-set operation, without creating persistent KPs. Original expression: temporal input with selected ID, full Git revisions and optional literal; native history verification and transient ancestry/change/recurrence output.
+- Historical Python candidate implementation and native test recoverable at pinned tip; feature not present in inspected current Python working_set.py or Rust MCP surface. Record feature, actual code, source references and conditional acceptance W026-TEMP in [Rust capability register, commit 20ce94eea4aadc84c247a017f0f61c9f36f01edf](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/20ce94eea4aadc84c247a017f0f61c9f36f01edf). Existing Paper II research remains exploratory; no mandatory new feature or Python restoration. Hosted Git history and Rust acceptance unverified.
+- Build applicability: documentation-only reconciliation of retired candidate; no new application build or test required or triggered. No literal merge/deletion. Preserve local historical evidence without generalizing it to production.
 
 ## New Rust build branch gate
 
