@@ -95,7 +95,11 @@ fn run() -> Result<(), String> {
             let p = port(args.get(1))?;
             let path = database()?;
             let db = std::sync::Arc::new(db::Db::open(&path, true, false)?);
-            let t = service::token(&path, true)?;
+            let t = match std::env::var_os("JITK_READ_MCP_TOKEN_BASE") {
+                Some(base) if workspace => service::token(std::path::Path::new(&base), false)?,
+                Some(_) => return Err("Dedicated remote owner credential requires explicit workspace grant".into()),
+                None => service::token(&path, true)?,
+            };
             service::serve_http(mcp::Server { ws: workspace::Workspace::new(db), workspace }, p, t)
         }
         "shared-proxy" => {
