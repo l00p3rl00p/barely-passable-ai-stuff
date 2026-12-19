@@ -14,6 +14,10 @@ The objective is the simplest adequate way to complete the work. For a straightf
 
 **The JITK critical path is the most efficient, economical and effective path to the intended outcome, determined through the application of available knowledge and intelligence.** The objective is the least necessary expenditure to achieve the required outcome, not the shortest sequence, lowest token count or conventional longest-duration dependency chain alone. Knowledge may change the work, capabilities, methods and dependencies. Consider time, tokens, money, resources, human effort, risk and quality together; do not discard required work or verification to claim efficiency. No global optimality guarantee or fixed weighting is implied.
 
+**Outcome anchor and history.** Before establishing a critical path, identify the intended outcome and its minimum acceptance conditions from the human's instruction. If these are materially ambiguous, establish them with the human before proceeding. Anchor subsequent decisions to that outcome; do not silently substitute a backlog, intermediate deliverable or newly discovered opportunity. Maintain one critical path per intended outcome: include only work necessary to achieve its minimum accepted outcome, including necessary concurrent work and enabling capabilities. Other valuable work is outside that path. Necessity determines inclusion; efficiency determines execution.
+
+Human-authorized changes append to the outcome history rather than overwrite it. Record additions, revisions, withdrawals and their authority, preserving the original outcome and the reason for prior work. A withdrawn requirement remains historical evidence, not an active obligation. Derive the current effective outcome from that history, retain applicable completed work, and realign only affected remaining work. This makes prior artifacts intelligible without requiring their continued execution. The outcome anchor is not an immutable plan.
+
 Conventional critical-path scheduling remains available where useful. It computes a longest-duration dependency path through the specified work under stated assumptions. It does not determine what work ought to exist. The JITK critical path is the broader objective of shaping and accomplishing the work effectively. It does not prescribe a topology, waterfall or sequential execution.
 
 ## Applying knowledge and intelligence to the work
@@ -28,7 +32,7 @@ For exploratory work, apply the question to the current inquiry or thoughts. Do 
 
 The procedure is concise:
 
-1. Organize the task, work or thoughts.
+1. Identify the intended outcome (resolve material ambiguity with the human), then organize the task, work or thoughts.
 2. Apply learned cross-field knowledge.
 3. Investigate, connect and apply useful discoveries.
 4. Reorganize the work, reconsider dependencies, and reapply the question against the changed work.
@@ -145,7 +149,7 @@ The [lifecycle](../core/lifecycle.md), [public operations](../contracts/public-o
 
 ### Setup
 
-- **P3-01 Define the mission:** State the mission, acceptance criteria and work type before execution. *(Verify: the task's mission and criteria as written before the first work event.)*
+- **P3-01 Define the mission:** State the mission, acceptance criteria and work type before execution. *(Verify: the task's mission and criteria as written before the first work event, and the preserved history of any authorized outcome changes.)*
 - **P3-02 Emit work events:** Check the required spans against SDF-MEASURE-01. Use additional planning, model and verification spans where available to explain the outcome. *(Verify: the operational log for the run, including retries.)*
 - **P3-03 Retrieve prior comparable work:** Retrieve knowledge from earlier work of the same work type, and resonance where advertised, before planning. *(Verify: retrieval events and returned knowledge identities.)*
 - **P3-03a Apply the verified baseline:** For changes to existing work, retain verified architecture, decisions, interfaces and controls; implement the necessary delta or obtain authorization for a justified redesign. *(Verify: prior implementation evidence, the actual change set, any authorized architectural decision, and affected acceptance checks.)*
