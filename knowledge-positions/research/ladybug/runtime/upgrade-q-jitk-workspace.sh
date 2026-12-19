@@ -31,7 +31,7 @@ if command -v brew >/dev/null && prefix="$(brew --prefix openssl@3 2>/dev/null)"
 NEW="$CARGO_TARGET_DIR/debug/jitk-ladybug"
 "$NEW" version
 python3 - "$PLIST" "$BIN" "$NEW" "$GUI" "$LABEL" "$REV" <<'PY'
-import json, os, pathlib, plistlib, shutil, subprocess, sys, tempfile, time, urllib.request
+import json, os, pathlib, plistlib, shutil, subprocess, sys, tempfile, time, urllib.request, urllib.error
 plist, binary, new=map(pathlib.Path,sys.argv[1:4]); gui,label,rev=sys.argv[4:]
 service=gui+"/"+label; original=plist.read_bytes(); cfg=plistlib.loads(original); env=cfg["EnvironmentVariables"]
 token=pathlib.Path(env["JITK_READ_MCP_TOKEN_BASE"]+".mcp-token").read_text().strip()
@@ -47,9 +47,12 @@ def atomic(path,data,mode):
         if os.path.exists(tmp): os.unlink(tmp)
 def call(i,method,params):
     body=json.dumps({"jsonrpc":"2.0","id":i,"method":method,"params":params}).encode()
-    req=urllib.request.Request("http://127.0.0.1:61210/mcp",data=body,headers={"Content-Type":"application/json","Accept":"application/json, text/event-stream","Authorization":"Bearer "+token,"X-JITK-Database-Binding":binding,"MCP-Protocol-Version":"2025-03-26"})
-    with urllib.request.urlopen(req,timeout=10) as response: obj=json.load(response)
-    assert obj.get("id")==i and "result" in obj, "native RPC failed"
+    req=urllib.request.Request("http://127.0.0.1:61210/mcp",data=body,headers={"Content-Type":"application/json","Accept":"application/json, text/event-stream","Authorization":"Bearer "+token,"X-JITK-Database-Binding":binding,"MCP-Protocol-Version":"2025-06-18"})
+    try:
+        with urllib.request.urlopen(req,timeout=15) as response: obj=json.load(response)
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"native HTTP {exc.code}: {exc.read(500).decode(errors='replace')}") from None
+    if obj.get("id")!=i or "result" not in obj: raise RuntimeError(f"native RPC rejected {method}: {obj.get('error', {})}")
     return obj["result"]
 with tempfile.TemporaryDirectory(dir=binary.parent) as tmp:
     backup=pathlib.Path(tmp)/"previous"; shutil.copy2(binary,backup)
@@ -62,11 +65,14 @@ with tempfile.TemporaryDirectory(dir=binary.parent) as tmp:
         cfg["ProgramArguments"][1]="shared-service"; env["JITK_MCP_WORKSPACE"]="1"
         atomic(binary,new.read_bytes(),0o755); atomic(plist,plistlib.dumps(cfg),0o600)
         run("launchctl","bootstrap",gui,str(plist))
+        last=None
         for _ in range(30):
             try:
                 caps=call(1,"tools/call",{"name":"capabilities_ladybug","arguments":{}})["structuredContent"]["data"]; break
-            except Exception: time.sleep(1)
-        else: raise RuntimeError("Native owner did not answer capabilities")
+            except Exception as exc:
+                last=exc
+                time.sleep(1)
+        else: raise RuntimeError(f"Native owner did not answer capabilities: {last}; inspect {cfg.get('StandardErrorPath')}")
         assert caps["identity"]["implementation_language"]=="Rust" and caps["identity"]["read_only"] is False
         assert caps["identity"]["database_binding"]==binding and caps["workspace"]["enabled"] is True
         tools={t["name"] for t in call(2,"tools/list",{})["tools"]}
@@ -76,6 +82,7 @@ with tempfile.TemporaryDirectory(dir=binary.parent) as tmp:
         run("launchctl","bootout",service,check=False)
         atomic(binary,backup.read_bytes(),0o755); atomic(plist,original,0o600)
         run("launchctl","bootstrap",gui,str(plist))
+        print("Previous LaunchAgent and binary restored.",file=sys.stderr)
         raise
     atomic(pathlib.Path(str(binary)+".git-revision"),(rev+"\n").encode(),0o600)
 PY
