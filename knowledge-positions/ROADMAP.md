@@ -271,3 +271,5 @@ Every subsequently recovered outstanding capability must be referenced here befo
 - **A023 — Explicit authorized Dropbox ingest as well as reference:** [original expression and acceptance](RUST-CAPABILITY-RECONCILIATION.md); Historical code recoverable; current Rust acceptance open.
 
 - **R028 / O053 — Reuse prepared Semble indexes and component-aware native upgrades:** [original expression and acceptance](RUST-CAPABILITY-RECONCILIATION.md); Historical code recoverable; current Rust acceptance open. Dropbox contribution already accounted for.
+
+- **P004 / O054 — Native document parsers and verified platform binaries:** [original implementation and acceptance](RUST-CAPABILITY-RECONCILIATION.md). Rust acceptance open.
