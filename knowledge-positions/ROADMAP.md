@@ -267,3 +267,5 @@ Use this roadmap to discover outstanding work; detailed requirements and origina
 | Owner code-comment rules | [Application chapter](SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md#the-economics-of-information-and-improvement) | Owner to supply detailed rules |
 
 Every subsequently recovered outstanding capability must be referenced here before its branch closeout; do not duplicate its detailed specification.
+
+- **A023 — Explicit authorized Dropbox ingest as well as reference:** [original expression and acceptance](RUST-CAPABILITY-RECONCILIATION.md); Historical code recoverable; current Rust acceptance open.
