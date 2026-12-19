@@ -29,7 +29,6 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 | Branch | Unique commits | Status |
 |---|---:|---|
 | fix/rust-kp-read-mcp | 29 | Reconciliation and build applicability/evidence not closed |
-| research/ladybug-0621-control | 1 | Reconciliation and build applicability/evidence not closed |
 
 
 ## Individually reconciled branches
@@ -125,6 +124,11 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 
 - [Pinned original experiment](https://github.com/l00p3rl00p/barely-passable-ai-stuff/tree/a01a055739373957f95c941984dfb37ff7beceaf/knowledge-positions/research/arrow-access-lab), five commits, isolated research crate and workflow. Original byte-range verification, adaptive allocation and knowledge-position experiment preserved via [roadmap integration](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/39fefec5f382766ae9ea9315c0b5190c5e7d958f). No observed experiment results verified; no production acceptance inferred. Research code remains recoverable at exact tip.
 - Documentation-only reconciliation; no build or experiment dispatched, no workflow restored or branch deleted.
+
+### research/ladybug-0621-control — FINISHED — SUPERSEDED, KNOWLEDGE PRESERVED
+
+- [Pinned tip](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/eaeabfb76560507322471368499b712b3e1d3a6f); sole workflow commit for historical 0.6.21 macOS package build. Original workflow and diagnostic limitation preserved in [roadmap](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/f69758457694f344bdcc7f2ae01ed15292ab5343). No live rollback or operational acceptance established.
+- Documentation-only; no build dispatched, no obsolete workflow reinstated, no branch deletion.
 
 ## New Rust build branch gate
 
