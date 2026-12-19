@@ -133,3 +133,37 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 ## New Rust build branch gate
 
 HOLD. Do not create the new branch until all outstanding branches have an evidence-backed disposition and applicable build evidence is established. Documentation-only and retired research branches must have explicit build applicability recorded rather than fabricated build success. No automatic builds; obtain joint approval before triggering builds. No branch deletion authorized by this register.
+
+## Administrative closure — 2026-12-18
+
+All 27 historical branches are CLOSED — PREVIOUSLY RECONCILED. Each has a branch-local CLOSEOUT.md commit recording the original reconciled tip and disposition. These administrative commits do not reopen reconciliation or change implementation. Only substantive changes after the closure commit or contradictory evidence warrant reopening. Branch refs remain preserved; no literal tags or deletion. Active branches: main and fix/rust-kp-read-mcp.
+
+| Branch | Verified administrative closure commit |
+|---|---|
+| archive/ladybug-2026-12-16 | [d053c91e7a742b503f9a5c0f5999210b20856bcf](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/d053c91e7a742b503f9a5c0f5999210b20856bcf/CLOSEOUT.md) |
+| codex/remove-ladybug-access | [e42711e5614dc597a1f843c06bd4295efbba1a35](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/e42711e5614dc597a1f843c06bd4295efbba1a35/CLOSEOUT.md) |
+| docs/scanner-emitter-conformance-checklist | [8b5936722a0f2525c890755227a66f28bfe73392](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8b5936722a0f2525c890755227a66f28bfe73392/CLOSEOUT.md) |
+| docs/sdf-otel-okf-work-evidence | [5e264d0d2af124e96b4d032b91ee944168067c68](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/5e264d0d2af124e96b4d032b91ee944168067c68/CLOSEOUT.md) |
+| fix/beasts-document-parsers | [e9d116dffe04d0db658e17265ed743a6ee18450d](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/e9d116dffe04d0db658e17265ed743a6ee18450d/CLOSEOUT.md) |
+| fix/dropbox-ingest-mode | [55d85ebd7b5bbfae5baf77bd3cf3c51f51628f1e](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/55d85ebd7b5bbfae5baf77bd3cf3c51f51628f1e/CLOSEOUT.md) |
+| fix/jitk-public-source-policy | [94d4a79a2836cf096e2ffd56fa595f31c39dc094](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/94d4a79a2836cf096e2ffd56fa595f31c39dc094/CLOSEOUT.md) |
+| fix/paper-one-ripgrep-lexical | [b4d3a8a74d86c73aa2bb8eebcb2877c4e3602e13](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/b4d3a8a74d86c73aa2bb8eebcb2877c4e3602e13/CLOSEOUT.md) |
+| fix/semble-reuse-prepared-index | [79e51af4a4d4e4a4630598b6a414ea37afe2dfcc](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/79e51af4a4d4e4a4630598b6a414ea37afe2dfcc/CLOSEOUT.md) |
+| ladybug-0.6.31-candidate | [6ecf964f0fff23be54646a34bcb7eb00d2dc44bf](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/6ecf964f0fff23be54646a34bcb7eb00d2dc44bf/CLOSEOUT.md) |
+| ladybug-sdf-1.2.0-conformance | [d1b08676c30895a314412c3f7b8f8e355f175ae6](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/d1b08676c30895a314412c3f7b8f8e355f175ae6/CLOSEOUT.md) |
+| ladybug-touch1-discovery | [d9cb64fc658c159bae8fb29953833dfab8a75375](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/d9cb64fc658c159bae8fb29953833dfab8a75375/CLOSEOUT.md) |
+| maintenance/retire-30-reference-tests | [96748a274a5defded139971fdfd33260123b01d2](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/96748a274a5defded139971fdfd33260123b01d2/CLOSEOUT.md) |
+| native-concurrency | [676529b176af5f8dca00b932ba97fb42b0c6b9a0](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/676529b176af5f8dca00b932ba97fb42b0c6b9a0/CLOSEOUT.md) |
+| paper-2-native-temporal-candidate | [8ae5e646e1489dd4297dae0d4651d01370031198](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/8ae5e646e1489dd4297dae0d4651d01370031198/CLOSEOUT.md) |
+| paper-2-research-prototype | [3b556361a9172cff2ec9d4147db2eec9b74466c3](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/3b556361a9172cff2ec9d4147db2eec9b74466c3/CLOSEOUT.md) |
+| pi01/public-https-acquisition | [a60ecfe065f54c38463d82995c84d2988dbe3304](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/a60ecfe065f54c38463d82995c84d2988dbe3304/CLOSEOUT.md) |
+| pi01/public-https-hardening | [33dba5b611a7d7059c2d30c5a76a5841a6cc4a02](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/33dba5b611a7d7059c2d30c5a76a5841a6cc4a02/CLOSEOUT.md) |
+| pi01/source-access-diagnostics | [6bf6aa2b071608a6afa1fcd09e8ae273cefddfe4](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/6bf6aa2b071608a6afa1fcd09e8ae273cefddfe4/CLOSEOUT.md) |
+| pi01/workspace-route-profile | [71f1f277599359d0baf170b91dffd3113b36b17d](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/71f1f277599359d0baf170b91dffd3113b36b17d/CLOSEOUT.md) |
+| release-1 | [9a921386891794d1809c749713edac98f61d6fec](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/9a921386891794d1809c749713edac98f61d6fec/CLOSEOUT.md) |
+| research/agentfixes-ast-selective-memory | [bd70462167e06dcc8220165e7000f5be1d11858d](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/bd70462167e06dcc8220165e7000f5be1d11858d/CLOSEOUT.md) |
+| research/arrow-access-monte-carlo | [b86de5bf6224217060c00986a78faa684434c0f7](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/b86de5bf6224217060c00986a78faa684434c0f7/CLOSEOUT.md) |
+| research/ladybug-0621-control | [c371c771133e9aa3af76d41baac7c8ed178c954c](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/c371c771133e9aa3af76d41baac7c8ed178c954c/CLOSEOUT.md) |
+| retire-scratchpad-extractor | [3428c527a8549e97a53c214a949dbc8a7172dc28](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/3428c527a8549e97a53c214a949dbc8a7172dc28/CLOSEOUT.md) |
+| rust-source-access-checker | [296081a4d4571901eae011c786b058f81fed6723](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/296081a4d4571901eae011c786b058f81fed6723/CLOSEOUT.md) |
+| spec/unified-knowledge-context-sdk-20261120 | [bbf95eee7adf0138a3d2715dcabf0bc69ec7e68a](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/bbf95eee7adf0138a3d2715dcabf0bc69ec7e68a/CLOSEOUT.md) |
