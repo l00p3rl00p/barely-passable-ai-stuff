@@ -465,3 +465,13 @@ Local Git fixture evidence reported by [candidate operational checkpoint](https:
 **Acceptance:** Exercise both modes through same verified acquisition, preserve scope, exact bytes, credential separation and mode conflict; no silent mode change. Existing A005–A008 apply.
 
 **Status:** Historical code recoverable; current Rust acceptance open.
+
+## Recovered R028 / O053 — Reuse prepared Semble indexes and component-aware native upgrades
+
+**Original expression:** Split prepare_chunks from search_prepared; owner-local PreparedIndexes with bounded cache and admitted snapshot binding. Installer fingerprints native source trees and host, checks executable digest, skips Cargo on unchanged inputs and retains stable Cargo target/source paths. Explicit legacy adoption is operator-attested, not signed provenance.
+
+**Original code/evidence:** [research/ladybug/semble_retrieval.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/37842cbdbc11680ece57bfe92ef413763cebc6b9/knowledge-positions/research/ladybug/semble_retrieval.py), [research/ladybug/tests/test_semble_retrieval.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/37842cbdbc11680ece57bfe92ef413763cebc6b9/knowledge-positions/research/ladybug/tests/test_semble_retrieval.py), [research/ladybug/install.sh](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/37842cbdbc11680ece57bfe92ef413763cebc6b9/knowledge-positions/research/ladybug/install.sh), [research/ladybug/native-adapter/build.sh](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/37842cbdbc11680ece57bfe92ef413763cebc6b9/knowledge-positions/research/ladybug/native-adapter/build.sh), [research/ladybug/RUNBOOK.md](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/37842cbdbc11680ece57bfe92ef413763cebc6b9/knowledge-positions/research/ladybug/RUNBOOK.md).
+
+**Acceptance:** R028: repeated searches reuse prepared dense/sparse indexes, source rescan invalidates stale snapshot, scope isolation and bounded cache. O053: exact unchanged verified component skips compilation, changed/corrupt inputs fail or follow authorized build policy; retain cache and verify actual upgrade. Later Beasts branch changes binary policy; do not reinstate implicit compile fallback.
+
+**Status:** Historical code recoverable; current Rust acceptance open. Dropbox contribution already accounted for.
