@@ -455,3 +455,13 @@ Local Git fixture evidence reported by [candidate operational checkpoint](https:
 | O052 | Emit actual work events with OpenTelemetry through the existing instrumentation path. Verify minimum fields, interruption/resumption, unknown rather than zero cost, overlapping intervals and cost attribution once, reproducible derived metrics and no separate store, using MEASURE-01–06. | Open |
 
 **Engineering expression:** keep brief rationale for decisions and behavior not evident from code at the relevant source boundary; derive documentation from actual artifacts where possible. This is already covered in [Token-nomics application chapter](SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md#the-economics-of-information-and-improvement). Historical [human reminder](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/ec0c4500bc464642bbed707e540345a1bdfafe06/HUMAN-REMINDERS.md) remains an open owner action: supply the detailed code-comment rules and link them from that subsection. Do not invent those rules, treat the reminder as delivered, or make it a new application build gate.
+
+## Recovered A023 — Explicit authorized Dropbox ingest as well as reference
+
+**Original expression:** Removed `if remote.kind(url)=='dropbox' and mode!='reference': raise ValueError(...)` from scan_remote and corresponding MCP restriction; retained version_conflict on changing registered mode.
+
+**Original code/evidence:** [research/ladybug/jitk_ladybug.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/f2c45ed5ff02a909af8a5ec7b78949dabcf039de/knowledge-positions/research/ladybug/jitk_ladybug.py), [research/ladybug/mcp_seam.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/f2c45ed5ff02a909af8a5ec7b78949dabcf039de/knowledge-positions/research/ladybug/mcp_seam.py), [research/ladybug/tests/test_dropbox_sources.py](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/f2c45ed5ff02a909af8a5ec7b78949dabcf039de/knowledge-positions/research/ladybug/tests/test_dropbox_sources.py).
+
+**Acceptance:** Exercise both modes through same verified acquisition, preserve scope, exact bytes, credential separation and mode conflict; no silent mode change. Existing A005–A008 apply.
+
+**Status:** Historical code recoverable; current Rust acceptance open.
