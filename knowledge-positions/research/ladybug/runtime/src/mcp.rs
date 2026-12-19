@@ -92,10 +92,18 @@ impl Server {
             let mut input = t["input_schema"].clone();
             let mut description = t["description"].as_str().unwrap_or("").to_string();
             if op == "search" {
+                if self.workspace {
+                    let single = input["properties"]["scope"].clone();
+                    input["properties"]["scope"] = json!({"oneOf":[single,
+                        {"type":"object","properties":{"projects":{"type":"array","items":{"type":"string","minLength":1},"minItems":1,"uniqueItems":true}},"required":["projects"],"additionalProperties":false},
+                        {"type":"object","properties":{"all":{"const":true}},"required":["all"],"additionalProperties":false}
+                    ]});
+                }
                 // Callable schema offers exactly the implemented methods (agrees with capabilities).
                 input["properties"]["method"]["enum"] = json!(METHODS);
                 input["properties"]["options"]["properties"]["methods"]["items"]["enum"] = json!(METHODS.iter().filter(|m| **m != "hybrid").collect::<Vec<_>>());
                 description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid fuses selected methods (default {}). ranked is the one method that reads and verifies originals at query time; it pages with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
+                if self.workspace { description.push_str(" Workspace search also accepts scope.projects (selected domains) or scope.all:true (all managed domains). Returns native receipts per domain, with independent pagination and coverage."); }
             } else if !IMPLEMENTED.contains(&op) {
                 description = format!("[Unsupported in this Rust runtime release; capabilities_ladybug reports availability] {description}");
             }
@@ -272,7 +280,42 @@ impl Server {
     /// tools/call -> structured envelope. A mutation carrying `request_id` goes through the request
     /// registry first (mcp-operations.md:13 "repeated acknowledged requests must not duplicate
     /// effects"; personas.md:51 "a conflicting operation ID is rejected").
+    /// Explicit workspace-wide retrieval; each domain retains its native receipt and cursor.
+    fn search_domains(&self, a: &J) -> J {
+        let scope = a["scope"].clone();
+        let fail = |message: &str| self.envelope(None, "search", scope.clone(), "failed", json!({}), json!([{"code":"invalid_scope","message":message}]));
+        if !self.workspace { return fail("Multi-domain search requires an authorized workspace"); }
+        if let Err(f) = self.validate("search_ladybug", a) { return self.envelope(None, "search", scope.clone(), f.outcome, json!({}), json!([{"code":f.code,"message":f.message}])); }
+        if a["options"]["cursor"].is_string() { return fail("Continue each domain separately using its native cursor"); }
+        let mut projects = std::collections::BTreeSet::new();
+        if scope["all"].as_bool() == Some(true) {
+            match self.ws.list() {
+                Ok((_, d)) => {
+                    for row in d["receipt"]["databases"].as_array().into_iter().flatten() {
+                        if let Some(p) = row["authority"].as_str().or_else(|| row["name"].as_str()) { projects.insert(p.to_string()); }
+                    }
+                }
+                Err(f) => return self.envelope(None, "search", scope.clone(), f.outcome, json!({}), json!([{"code":f.code,"message":f.message}])),
+            }
+        } else if let Some(ps) = scope["projects"].as_array() {
+            for p in ps.iter().filter_map(J::as_str) { projects.insert(p.to_string()); }
+        }
+        if projects.is_empty() { return fail("No domains selected"); }
+        let mut domains = Vec::new();
+        for project in projects {
+            let mut args = a.clone();
+            args["scope"] = json!({"project":project});
+            let receipt = self.call("search_ladybug", &args);
+            domains.push(receipt);
+        }
+        let complete = domains.iter().all(|d| d["outcome"] == "completed" || d["outcome"] == "no_op");
+        let any = domains.iter().any(|d| d["outcome"] == "completed" || d["outcome"] == "no_op" || d["outcome"] == "partial");
+        self.envelope(None, "search", scope, if complete {"completed"} else if any {"partial"} else {"failed"},
+            json!({"domains":domains,"coverage":{"complete":complete},"limit_basis":"per domain","ranking_basis":"native per-domain ranking"}), json!([]))
+    }
+
     pub fn call(&self, name: &str, a: &J) -> J {
+        if name == "search_ladybug" && (a["scope"].get("projects").is_some() || a["scope"].get("all").is_some()) { return self.search_domains(a); }
         let op = name.strip_suffix("_ladybug").unwrap_or(name);
         if let Some(env) = self.via_owner(name, op, a) { return env }
         let mutation = MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
