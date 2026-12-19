@@ -29,7 +29,6 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 | Branch | Unique commits | Status |
 |---|---:|---|
 | fix/rust-kp-read-mcp | 29 | Reconciliation and build applicability/evidence not closed |
-| research/arrow-access-monte-carlo | 5 | Reconciliation and build applicability/evidence not closed |
 | research/ladybug-0621-control | 1 | Reconciliation and build applicability/evidence not closed |
 
 
@@ -121,6 +120,11 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 
 - [Pinned tip](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/93fc9bf28686fcc9e99b9ec36522ce0949ada9b4); four documentation commits. Historical Python retirement, actual workload failures, reported WAL observations and successor acceptance preserved in [O055](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/dddbd29bf665c0989e5b15015bcec5c56d515761) and [roadmap](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/17f46eb4ded165331cc1e8066be38331f4f42ad4). Original audit code and evidence linked; causal hypothesis unverified. No change to active Rust direction.
 - Documentation-only; no build/test dispatched, no literal merge or deletion. Rust operational acceptance open.
+
+### research/arrow-access-monte-carlo — FINISHED — SUPERSEDED, KNOWLEDGE PRESERVED
+
+- [Pinned original experiment](https://github.com/l00p3rl00p/barely-passable-ai-stuff/tree/a01a055739373957f95c941984dfb37ff7beceaf/knowledge-positions/research/arrow-access-lab), five commits, isolated research crate and workflow. Original byte-range verification, adaptive allocation and knowledge-position experiment preserved via [roadmap integration](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/39fefec5f382766ae9ea9315c0b5190c5e7d958f). No observed experiment results verified; no production acceptance inferred. Research code remains recoverable at exact tip.
+- Documentation-only reconciliation; no build or experiment dispatched, no workflow restored or branch deleted.
 
 ## New Rust build branch gate
 
