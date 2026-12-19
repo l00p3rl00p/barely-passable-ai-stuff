@@ -275,3 +275,5 @@ Every subsequently recovered outstanding capability must be referenced here befo
 - **P004 / O054 — Native document parsers and verified platform binaries:** [original implementation and acceptance](RUST-CAPABILITY-RECONCILIATION.md). Rust acceptance open.
 
 - **R029 — Native lexical retrieval and bounded hybrid pass:** [original implementation and acceptance](RUST-CAPABILITY-RECONCILIATION.md#recovered-r029--native-lexical-retrieval-and-bounded-hybrid-pass). Rust acceptance open.
+
+- **O055 — Operational sustainability and checkpoint recovery:** [historical evidence and acceptance](RUST-CAPABILITY-RECONCILIATION.md#recovered-o055--operational-sustainability-and-checkpoint-recovery). Rust acceptance open.
