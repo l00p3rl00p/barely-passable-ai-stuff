@@ -636,10 +636,10 @@ impl ServerHandler for Mcp {
             if !server.workspace || server.ws.anchor().read_only {
                 return Err(ErrorData::invalid_params("workspace authorization required", None));
             }
-            if !args.is_null() && !args.as_object().is_some_and(|o| o.is_empty()) {
+            if !args.is_null() && !args.as_object().is_some_and(|o| o.is_empty() || (name == "logging_deep_analysis_ladybug" && o.keys().all(|k| k == "filter"))) {
                 return Err(ErrorData::invalid_params("diagnostic controls accept no arguments", None));
             }
-            let data = diagnostics::control(&name).map_err(|e| ErrorData::internal_error(e,None))?;
+            let data = diagnostics::control(&name, &args).map_err(|e| ErrorData::internal_error(e,None))?;
             return Self::tool_result(server.envelope(None,&name,J::Null,"completed",data,json!([])));
         }
         // Protocol 2026-07-28 (SEP-2322 MRTR): the approval prompt travels as an input_required
@@ -837,9 +837,9 @@ mod identity_tests {
 pub mod diagnostics {
     use std::{collections::VecDeque, io::{self, Write}, sync::{Mutex, OnceLock}};
     use serde_json::{json, Value as J};
-    use tracing_subscriber::{filter::LevelFilter, reload, Registry, layer::SubscriberExt, util::SubscriberInitExt};
+    use tracing_subscriber::{reload, Registry, layer::SubscriberExt, util::SubscriberInitExt};
     static EVENTS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
-    static FILTER: OnceLock<reload::Handle<LevelFilter, Registry>> = OnceLock::new();
+    static FILTER: OnceLock<reload::Handle<tracing_subscriber::EnvFilter, Registry>> = OnceLock::new();
     static ENABLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     pub struct Sink(Vec<u8>);
     impl Write for Sink {
@@ -856,22 +856,32 @@ pub mod diagnostics {
         }
     }
     pub fn init() {
-        let (layer, handle) = reload::Layer::new(LevelFilter::OFF);
+        let (layer, handle) = reload::Layer::new(tracing_subscriber::EnvFilter::new("off"));
         if tracing_subscriber::registry().with(layer).with(tracing_subscriber::fmt::layer().json().with_ansi(false).with_writer(|| Sink(Vec::new()))).try_init().is_ok() {
             let _ = FILTER.set(handle);
         }
     }
-    pub const NAMES: &[&str] = &["logging_enable_ladybug","logging_disable_ladybug","logging_clear_ladybug","logging_read_ladybug","logging_status_ladybug"];
+    pub const NAMES: &[&str] = &["logging_enable_ladybug","logging_disable_ladybug","logging_clear_ladybug","logging_read_ladybug","logging_status_ladybug","logging_deep_analysis_ladybug"];
     pub fn tools() -> Vec<J> {
-        NAMES.iter().map(|n| json!({"name":n,"description":format!("Owner-local tracing diagnostics: {}. No knowledge changes.",n),"inputSchema":{"type":"object","properties":{},"additionalProperties":false}})).collect()
+        NAMES.iter().map(|n| if *n == "logging_deep_analysis_ladybug" { json!({"name":n,"description":"Advanced native tracing diagnostics using tracing-subscriber EnvFilter directives. Discover library APIs and supported controls, or apply a target/span/field/level filter. No arbitrary code execution.","inputSchema":{"type":"object","properties":{"filter":{"type":"string","maxLength":2048,"description":"Native EnvFilter directive syntax; omit for library guidance"}},"additionalProperties":false}}) } else { json!({"name":n,"description":format!("Owner-local tracing diagnostics: {}. No knowledge changes.",n),"inputSchema":{"type":"object","properties":{},"additionalProperties":false}}) }).collect()
     }
-    pub fn control(name: &str) -> Result<J,String> {
+    pub fn control(name: &str, args: &J) -> Result<J,String> {
         use std::sync::atomic::Ordering::SeqCst;
         let filter = FILTER.get().ok_or("tracing subscriber unavailable")?;
         match name {
+            "logging_deep_analysis_ladybug" => {
+                if let Some(value) = args.get("filter") {
+                    let directive = value.as_str().ok_or("filter must be a string")?;
+                    if directive.len() > 2048 { return Err("filter too long".into()) }
+                    let parsed = tracing_subscriber::EnvFilter::builder().with_regex(false).parse(directive).map_err(|e|e.to_string())?;
+                    filter.reload(parsed).map_err(|e|e.to_string())?;
+                    ENABLED.store(directive.trim() != "off", SeqCst);
+                }
+                return Ok(json!({"libraries":["tracing","tracing-subscriber"],"documentation":"https://docs.rs/tracing-subscriber/latest/tracing_subscriber/filter/struct.EnvFilter.html","supported":["EnvFilter target, span, field and level directives","reload filter at runtime","read and clear via logging tools"],"examples":["warn,jitk_ladybug::mcp=trace","debug","off"],"enabled":ENABLED.load(SeqCst),"filter_applied":args.get("filter"),"limits":"Only exposed library controls; no arbitrary Rust execution. Regex matching disabled."}));
+            }
             "logging_enable_ladybug" | "logging_disable_ladybug" => {
                 let on = name == "logging_enable_ladybug";
-                filter.reload(if on { LevelFilter::TRACE } else { LevelFilter::OFF }).map_err(|e| e.to_string())?;
+                filter.reload(tracing_subscriber::EnvFilter::new(if on { "trace" } else { "off" })).map_err(|e| e.to_string())?;
                 ENABLED.store(on,SeqCst);
             }
             "logging_clear_ladybug" => EVENTS.lock().unwrap_or_else(|e| e.into_inner()).clear(),
