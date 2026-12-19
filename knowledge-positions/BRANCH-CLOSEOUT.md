@@ -29,7 +29,6 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 | Branch | Unique commits | Status |
 |---|---:|---|
 | archive/ladybug-2026-12-16 | 4 | Reconciliation and build applicability/evidence not closed |
-| fix/paper-one-ripgrep-lexical | 31 | Reconciliation and build applicability/evidence not closed |
 | fix/rust-kp-read-mcp | 29 | Reconciliation and build applicability/evidence not closed |
 | research/arrow-access-monte-carlo | 5 | Reconciliation and build applicability/evidence not closed |
 | research/ladybug-0621-control | 1 | Reconciliation and build applicability/evidence not closed |
@@ -113,6 +112,11 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 
 - Pinned [tip 4e30062d3f64507a6056dfc53e0c2f0a9c32d4eb](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/4e30062d3f64507a6056dfc53e0c2f0a9c32d4eb); reviewed 16 incremental commits after Semble. Native OpenDocument, RTF and DOC extraction, native-output coordinates, retrieval, exact binary release and empty archive member correction. Actual original Rust and Python source and smoke test references preserved in [P004 / O054](RUST-CAPABILITY-RECONCILIATION.md), verified blob c4acfcfb815adb17a4baf0b7ff1adb53a20f4c5e; [roadmap integration](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/a7032b9e32d3be03113a0f7edc31117d789a4048). Current shared extractor lacks inspected historical reader markers; implementation acceptance open.
 - Documentation-only reconciliation; no build or test dispatched, no literal merge or deletion. Historical source recoverable; no retired runtime reinstated.
+
+### fix/paper-one-ripgrep-lexical — FINISHED — SUPERSEDED, KNOWLEDGE PRESERVED
+
+- [Pinned tip](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/332c6e24a2a704e022dd08bb6e85640abbb1c9fe); two incremental commits after Beasts. Native ripgrep literal discovery, canonical position mapping and bounded hybrid strategy preserved in [R029](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/71de7c8980192ddaeb6ade5e00c653915ae39625) and [roadmap](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/3e9adb96d3417401ef120d8dcfd0b8240e195bed). Historical Python recoverable, Rust acceptance open.
+- Documentation-only; no build/test dispatched, no literal merge or deletion.
 
 ## New Rust build branch gate
 
