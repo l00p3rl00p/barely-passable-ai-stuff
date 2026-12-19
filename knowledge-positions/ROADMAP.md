@@ -269,3 +269,5 @@ Use this roadmap to discover outstanding work; detailed requirements and origina
 Every subsequently recovered outstanding capability must be referenced here before its branch closeout; do not duplicate its detailed specification.
 
 - **A023 — Explicit authorized Dropbox ingest as well as reference:** [original expression and acceptance](RUST-CAPABILITY-RECONCILIATION.md); Historical code recoverable; current Rust acceptance open.
+
+- **R028 / O053 — Reuse prepared Semble indexes and component-aware native upgrades:** [original expression and acceptance](RUST-CAPABILITY-RECONCILIATION.md); Historical code recoverable; current Rust acceptance open. Dropbox contribution already accounted for.
