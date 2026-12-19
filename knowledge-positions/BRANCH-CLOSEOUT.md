@@ -37,7 +37,6 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 | fix/semble-reuse-prepared-index | 13 | Reconciliation and build applicability/evidence not closed |
 | paper-2-native-temporal-candidate | 1 | Reconciliation and build applicability/evidence not closed |
 | paper-2-research-prototype | 8 | Reconciliation and build applicability/evidence not closed |
-| research/agentfixes-ast-selective-memory | 4 | Reconciliation and build applicability/evidence not closed |
 | research/arrow-access-monte-carlo | 5 | Reconciliation and build applicability/evidence not closed |
 | research/ladybug-0621-control | 1 | Reconciliation and build applicability/evidence not closed |
 
@@ -78,6 +77,13 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 - All contributions already covered and recoverable. Actual Python jitk_ladybug.py read_snapshot, mcp_seam.py native_worker and publication/read gates evolved in main; install.sh retains exact ref selection, fail-closed expected revision and installed identity verification. Existing test_install_release_selection.py, ORT-ARCH.json and ORT_TRACE.json match historical blobs exactly; test_request_concurrency.py retains the real source-delivery, snapshot, publication and cancellation tests. README/RUNBOOK/implementation manifest evolved; no historical release pin or default reinstated.
 - Actual code examples and observed before/after results already preserved in research/ladybug/LESSONS-LEARNED-AND-APPLIED.md, MCP-ACCEPTANCE.md and ORT_REPORT.md. Historical isolated 0.6.31 engineering GO/default live promotion BLOCK is not current acceptance. Existing release-selection regression and historical real installer execution are recoverable. No bulk evidence restoration.
 - Integration: existing Rust stories O024–O035/O048 linked to acceptance; added O051 for exact authorized release installation with no fallback, preserve configuration and actual entry-surface verification, commit [e544cb776f536eedc9fb7447db7c284a13fbeef4](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/e544cb776f536eedc9fb7447db7c284a13fbeef4), verified. No missing runtime code identified; no application build needed for documentation-only cross-reference. No new build/test triggered; historical acceptance is version-scoped and current Rust acceptance remains open. Branch equivalent, not literally merged.
+
+### research/agentfixes-ast-selective-memory — FINISHED — SUPERSEDED, KNOWLEDGE PRESERVED
+
+- Inspected tip [182fa86e75b8c0b40b9daf8c6a1fe24956111c87](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/182fa86e75b8c0b40b9daf8c6a1fe24956111c87), four unique commits starting 2026-12-03 17:20:03 UTC; three changed documents, no runtime code. Intermediate temporal roadmap proposal reverted. Original selective research note remains recoverable at exact tip.
+- Existing graph relationship vocabulary, evidence qualification, bounded working sets, structural transfer and iterative retrieval already in main. Automatic cross-file resolution/structural-signature matching and native knowledge branching remain exploratory, not established capabilities or new requirements. Historical retrieval noise and old session failure observations are investigation leads, not current runtime proof.
+- Preserved missing attribution and consulted research precedents in ATTRIBUTION.md (f3e79c8c468eb81aabaa443b4480232a01e474ef); deferred research and selective capture/reconciliation lessons in ROADMAP.md (c7cd5a5b7225a198104bcf37ce7d239ca9bf665e); actual historical AgentFixes scanner excerpt independently fetched from pinned original, with evidence/uncertainty acceptance cross-reference in RUST-CAPABILITY-RECONCILIATION.md (80385c4fb9703cb9b74c0ecb6ce60dd08915b0df). Preserve intellectual growth and pinned original links, not near-verbatim conversation dump or old scanner. Existing user stories cover transferable outcomes; no new mandatory features.
+- Documentation-only disposition; no application build or test needed or triggered. Research hypotheses remain unverified; no runtime acceptance claimed. No branch deletion or literal merge.
 
 ## New Rust build branch gate
 
