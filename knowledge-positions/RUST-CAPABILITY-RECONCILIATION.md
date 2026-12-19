@@ -401,3 +401,25 @@ No duplicate runtime or lesson required: [code-backed concurrency and installer 
 | ID | Outcome and acceptance criterion | Reference | Rust verification |
 |---|---|---|---|
 | O051 | As an operator I can install the exact authorized release through the established installer, verify resolved and installed identity, and preserve existing knowledge/configuration on ordinary upgrade. Invalid or unavailable explicit refs and mismatched expected identity fail before changing installation state; no fallback. Exercise the actual supported installation entry path, not only a package or isolated native runtime. | [Existing installer](research/ladybug/install.sh), [reference regression](research/ladybug/tests/test_install_release_selection.py), [install checklist](conformance/install-update-checklist.md) | Open |
+
+## Historical AgentFixes selective-memory research — 182fa86e
+
+Existing KP017, E007, E013–E014, G019–G020 and W013–W014 retain evidence-qualified uncertainty, bounded selected graph views and meaningful observed relationships. No automatic whole-codebase call resolver is implied by a parser capability.
+
+Actual historical [AST scanner, lines 350–382](https://github.com/l00p3rl00p/AgentFixes/blob/e76d74e42bf685f523b756ee4eda19fffa7e5211/agent/codebase-graph/ast_scanner.py#L350-L382), excerpt:
+
+```python
+        edge_type = "CALLS" if receiver else "calls_unresolved"
+        conf = call_confidence if receiver else 0.4
+        prov = call_provenance if receiver else "tree-sitter:unresolved"
+        _qualifier = call.get("flags") or None
+        structured["edges"].append(_edge(edge_type, caller, receiver or callee, line,
+                                          confidence=conf, provenance=prov,
+                                          file=rel_path, qualifier=_qualifier))
+        if not receiver:
+            structured["edges"].append(_edge("missing_receiver", rel_path, callee, line,
+                                              confidence=0.4, provenance="tree-sitter:unresolved",
+                                              file=rel_path))
+```
+
+Transfer the distinction between observed syntax, inferred target and unresolved finding, retaining location, literal callee and provenance. Do not treat historical numerical confidence constants or guessed target names as proof; no fabricated canonical endpoint, no assertion of execution from static wiring. The [existing relationships research](Knowledge_Graph_Relationships_and_Enrichment.md) already names these findings. Verify known and unknown targets, qualified conditional calls and incomplete coverage when that capability is selected; unknown is not absent. Source-backed graph primitives exist; automatic cross-file resolution and structural-signature correspondence remain unverified research, not new mandatory runtime features. Historical hybrid noise is a retrieval evaluation lead, not a demonstrated cause; use actual admitted sources, compare methods and distinguish redundant hits from independent evidence. No new mandatory implementation or build authorized.
