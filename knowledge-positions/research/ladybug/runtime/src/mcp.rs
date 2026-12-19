@@ -184,6 +184,7 @@ impl Server {
         runtime_identity["read_only"] = json!(db.read_only);
         Ok(("completed", json!({
             "identity": runtime_identity,
+            "workspace": {"enabled": self.workspace && !db.read_only},
             "domain_discovery": {"enabled": self.workspace || db.read_only, "list": "native_list_databases_ladybug", "selection": "scope.project selects one exact existing domain; no registration required"},
             "native_inventory": native_inventory,
             "algorithms": algorithms,
