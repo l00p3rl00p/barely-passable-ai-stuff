@@ -10,6 +10,8 @@ name = "jitk-ladybug"
 path = "src/main.rs"
 
 [dependencies]
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
 # Newest released lbug (user rule: always the newest version; no exact pins).
 lbug = "0.23.1"
 # float_roundtrip: exported vector values re-import bit-exact (values_sha256 is checked on import).
