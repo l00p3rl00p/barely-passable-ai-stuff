@@ -28,7 +28,6 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 
 | Branch | Unique commits | Status |
 |---|---:|---|
-| archive/ladybug-2026-12-16 | 4 | Reconciliation and build applicability/evidence not closed |
 | fix/rust-kp-read-mcp | 29 | Reconciliation and build applicability/evidence not closed |
 | research/arrow-access-monte-carlo | 5 | Reconciliation and build applicability/evidence not closed |
 | research/ladybug-0621-control | 1 | Reconciliation and build applicability/evidence not closed |
@@ -117,6 +116,11 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 
 - [Pinned tip](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/332c6e24a2a704e022dd08bb6e85640abbb1c9fe); two incremental commits after Beasts. Native ripgrep literal discovery, canonical position mapping and bounded hybrid strategy preserved in [R029](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/71de7c8980192ddaeb6ade5e00c653915ae39625) and [roadmap](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/3e9adb96d3417401ef120d8dcfd0b8240e195bed). Historical Python recoverable, Rust acceptance open.
 - Documentation-only; no build/test dispatched, no literal merge or deletion.
+
+### archive/ladybug-2026-12-16 — FINISHED — SUPERSEDED, KNOWLEDGE PRESERVED
+
+- [Pinned tip](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/93fc9bf28686fcc9e99b9ec36522ce0949ada9b4); four documentation commits. Historical Python retirement, actual workload failures, reported WAL observations and successor acceptance preserved in [O055](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/dddbd29bf665c0989e5b15015bcec5c56d515761) and [roadmap](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/17f46eb4ded165331cc1e8066be38331f4f42ad4). Original audit code and evidence linked; causal hypothesis unverified. No change to active Rust direction.
+- Documentation-only; no build/test dispatched, no literal merge or deletion. Rust operational acceptance open.
 
 ## New Rust build branch gate
 
