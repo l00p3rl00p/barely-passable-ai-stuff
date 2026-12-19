@@ -175,7 +175,8 @@ impl Server {
         let algos = &surface()["tools"]["neighbors_ladybug"]["input_schema"]["properties"]["filters"]["properties"]["algorithm"]["enum"];
         let (native_inventory, algorithms) = crate::native_inventory::inventory(db, &json!(METHODS), algos);
         Ok(("completed", json!({
-            "identity": identity(),
+            "identity": { let mut i = identity(); i["database"] = json!(db.name()); i["database_binding"] = json!(db.binding); i["read_only"] = json!(!self.workspace); i },
+            "workspace": {"enabled": self.workspace},
             "native_inventory": native_inventory,
             "algorithms": algorithms,
             "operations": operations,
