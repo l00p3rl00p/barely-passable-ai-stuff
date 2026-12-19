@@ -29,7 +29,6 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 | Branch | Unique commits | Status |
 |---|---:|---|
 | archive/ladybug-2026-12-16 | 4 | Reconciliation and build applicability/evidence not closed |
-| docs/sdf-otel-okf-work-evidence | 1 | Reconciliation and build applicability/evidence not closed |
 | fix/beasts-document-parsers | 29 | Reconciliation and build applicability/evidence not closed |
 | fix/dropbox-ingest-mode | 4 | Reconciliation and build applicability/evidence not closed |
 | fix/paper-one-ripgrep-lexical | 31 | Reconciliation and build applicability/evidence not closed |
@@ -94,6 +93,12 @@ Initial deduplication of the 13 outstanding pinned branches: 132 branch-commit o
 - Inspected tip [9c04b389e750c75441a722c25d0f5a9d50eb9d09](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/9c04b389e750c75441a722c25d0f5a9d50eb9d09), sole unique commit 2026-12-03 22:24:40 UTC, seven paths. Feature: optional explicit historical source comparisons using existing native working-set operation, without creating persistent KPs. Original expression: temporal input with selected ID, full Git revisions and optional literal; native history verification and transient ancestry/change/recurrence output.
 - Historical Python candidate implementation and native test recoverable at pinned tip; feature not present in inspected current Python working_set.py or Rust MCP surface. Record feature, actual code, source references and conditional acceptance W026-TEMP in [Rust capability register, commit 20ce94eea4aadc84c247a017f0f61c9f36f01edf](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/20ce94eea4aadc84c247a017f0f61c9f36f01edf). Existing Paper II research remains exploratory; no mandatory new feature or Python restoration. Hosted Git history and Rust acceptance unverified.
 - Build applicability: documentation-only reconciliation of retired candidate; no new application build or test required or triggered. No literal merge/deletion. Preserve local historical evidence without generalizing it to production.
+
+### docs/sdf-otel-okf-work-evidence — FINISHED — SUPERSEDED, KNOWLEDGE PRESERVED
+
+- Inspected tip [ec0c4500bc464642bbed707e540345a1bdfafe06](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/ec0c4500bc464642bbed707e540345a1bdfafe06), sole unique commit 2026-12-12 15:44:38 UTC, three documentation paths. Feature: native work-event evidence using OpenTelemetry, portable OKF knowledge interchange and source-local rationale, without duplicate reporting. Original expression and current evolved SDF-MEASURE-01 distinction recorded in Rust story O052 and [integration ea073ab183f1c61afb281486ae6871926a1227e6](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/ea073ab183f1c61afb281486ae6871926a1227e6), verified.
+- Current conformance requirements and relocated Token-nomics chapter retain the applicable contract and rationale example. Historical human reminder to supply detailed code-comment rules remains open and is explicitly referenced; no rules invented. No original implementation code in branch; no code or normative regression introduced. No extra reporting store.
+- Documentation only, no application build/test required or triggered; actual Rust event emission acceptance remains open. No literal merge or branch deletion.
 
 ## New Rust build branch gate
 
