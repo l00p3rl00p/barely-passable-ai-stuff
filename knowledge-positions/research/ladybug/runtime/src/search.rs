@@ -9,6 +9,8 @@
 use lbug::{LogicalType, Value};
 use serde_json::{json, Map, Value as J};
 use std::collections::HashMap;
+use std::sync::Mutex;
+use std::time::{Instant, Duration};
 
 use crate::db::Db;
 use crate::ops::{fault, Done, Fault};
@@ -220,6 +222,57 @@ fn page_offset(cursor: &str, binding: &str) -> Result<usize, Fault> {
     }
 }
 
+// Bounded owner-local continuation of the already fused candidate set, as in Python.
+struct FusedPage {
+    binding: String, request: String, created: Instant, rows: Vec<J>,
+    limitations: Vec<String>, ranked: J, graph: J, hits: Map<String,J>,
+    profiles: Map<String,J>, vectors: Map<String,J>,
+}
+static FUSED_PAGES: Mutex<Vec<(String,FusedPage)>> = Mutex::new(Vec::new());
+fn fused_request(db: &Db, a: &J) -> String {
+    let mut req = a.clone();
+    if let Some(o) = req["options"].as_object_mut() { o.remove("cursor"); o.remove("limit"); }
+    text::sha_hex(crate::admit::dump(&json!([db.authority, db.binding, req])).as_bytes())
+}
+fn fused_nonce() -> Result<String, Fault> {
+    use std::io::Read;
+    let mut bytes = [0u8;16];
+    std::fs::File::open("/dev/urandom").and_then(|mut f|f.read_exact(&mut bytes))
+        .map_err(|e| native(e.to_string()))?;
+    Ok(hex::encode(bytes))
+}
+fn fused_page(db: &Db, a: &J, key: &str, offset: usize, limit: usize, verify: bool) -> Done {
+    let binding = page_binding(db, &{
+        let mut a = a.clone();
+        if let Some(o) = a["options"].as_object_mut() { o.remove("limit"); }
+        a
+    })?;
+    let mut all = FUSED_PAGES.lock().unwrap_or_else(|e|e.into_inner());
+    all.retain(|(_,p)|p.created.elapsed() < Duration::from_secs(900));
+    let p = all.iter().find(|(id,_)|id == key).map(|(_,p)|p)
+        .ok_or_else(||fault("retrieval_cursor_expired","Fused retrieval snapshot expired; start a new search"))?;
+    if p.request != fused_request(db,a) || p.binding != binding {
+        return Err(fault("retrieval_cursor_scope_mismatch","Search scope, options or admitted knowledge changed; start a new search"))
+    }
+    if offset > p.rows.len() { return Err(fault("invalid_input","Invalid continuation offset")) }
+    let mut bytes = 0usize;
+    let mut rows = Vec::new();
+    for row in p.rows.iter().skip(offset).take(limit) {
+        let n = row.to_string().len();
+        if n > 1024*1024 { return Err(fault("retrieval_page_item_too_large","A result exceeds the page byte bound")) }
+        if bytes+n > 1024*1024 { break }
+        bytes+=n; rows.push(row.clone());
+    }
+    let end=offset+rows.len(); let more=end<p.rows.len();
+    let pagination=json!({"limit":limit,"offset":offset,"returned":rows.len(),"matching":p.rows.len(),
+        "matching_basis":"fused candidates within the stated candidate bounds","has_more":more,"remaining":p.rows.len()-end,
+        "next_cursor":if more {json!(format!("f1.{key}.{end}"))} else {J::Null},
+        "continuation":if more {"repeat the same search with options.cursor"} else {"exhausted"}});
+    let (l,r,g,h,pc,v)=(p.limitations.clone(),p.ranked.clone(),p.graph.clone(),p.hits.clone(),p.profiles.clone(),p.vectors.clone());
+    drop(all);
+    finish(db,verify,rows,pagination,l,r,g,h,pc,v)
+}
+
 /// retrieval.search. Ranked reads and verifies originals (crate::ranked) and pages with
 /// options.cursor; every other method answers from admitted knowledge without reading originals.
 pub fn search(db: &Db, a: &J) -> Done {
@@ -240,7 +293,12 @@ pub fn search(db: &Db, a: &J) -> Done {
     let enumerable = ENUMERABLE.contains(&method);
     // Default is verified evidence for the returned page; verification:"candidate" returns leads only.
     let verify = oj["verification"] != "candidate";
-    if oj.get("cursor").is_some() && !enumerable { return Err(fault("invalid_input", "cursor applies to ranked and to the enumerable methods (exact, structural, lexical); similarity and hybrid results are bounded")) }
+    if let Some(cursor) = oj["cursor"].as_str().filter(|_| !enumerable) {
+        let parts: Vec<&str> = cursor.split('.').collect();
+        if parts.len()!=3 || parts[0]!="f1" { return Err(fault("retrieval_cursor_expired","Unknown fused retrieval cursor")) }
+        let offset=parts[2].parse::<usize>().map_err(|_|fault("invalid_input","Invalid continuation offset"))?;
+        return fused_page(db,a,parts[1],offset,limit as usize,verify);
+    }
     let binding = if enumerable { Some(page_binding(db, a)?) } else { None };
     let offset = match (oj["cursor"].as_str(), &binding) { (Some(c), Some(b)) => page_offset(c, b)?, _ => 0 };
     let sc = Scope { prefix: oj["source_prefix"].as_str().unwrap_or("").into(), kind: oj["kind"].as_str().map(str::to_string) };
@@ -372,17 +430,24 @@ pub fn search(db: &Db, a: &J) -> Done {
         results = page;
         return finish(db, verify, results, pagination, limitations, ranked_cov, graph_view, method_hits, profile_cov, vector_diag);
     }
-    // Page truncation is not incomplete coverage (mcp-operations.md:105): coverage describes the
-    // sources searched; the page limit is reported in pagination. Non-ranked search keeps no
-    // snapshot, so there is no cursor (public-operations.md:39 "where enumerable"): a caller
-    // raises options.limit (max 200) or uses ranked, which pages from a bound snapshot.
-    let matching = results.len();
-    results.truncate(limit as usize);
-    let pagination = json!({"limit": limit, "returned": results.len(), "matching": matching,
-        "matching_basis": "fused candidates within the stated candidate bounds", "has_more": matching > results.len(),
-        "remaining": matching - results.len(), "next_cursor": null,
-        "continuation": if matching > results.len() { "not enumerable for this method: raise options.limit (max 200) or use method ranked, which pages with options.cursor" } else { "exhausted" }});
-    finish(db, verify, results, pagination, limitations, ranked_cov, graph_view, method_hits, profile_cov, vector_diag)
+    // Store the bounded fused result, never rerun fusion on continuation.
+    let key=fused_nonce()?;
+    let binding=page_binding(db,&{
+        let mut a=a.clone();
+        if let Some(o)=a["options"].as_object_mut(){o.remove("limit");}
+        a
+    })?;
+    let mut bytes=0usize;
+    let before=results.len();
+    results=results.into_iter().take_while(|r|{bytes+=r.to_string().len();bytes<=8*1024*1024}).collect();
+    if results.len()<before {limitations.push("fused snapshot byte budget reached".into());}
+    {
+        let mut all=FUSED_PAGES.lock().unwrap_or_else(|e|e.into_inner());
+        all.retain(|(_,p)|p.created.elapsed()<Duration::from_secs(900));
+        while all.len()>=16 {all.remove(0);}
+        all.push((key.clone(),FusedPage{binding,request:fused_request(db,a),created:Instant::now(),rows:results,limitations,ranked:ranked_cov,graph:graph_view,hits:method_hits,profiles:profile_cov,vectors:vector_diag}));
+    }
+    fused_page(db,a,&key,0,limit as usize,verify)
 }
 
 /// Source groups, coverage and verification for a result page (shared by both pagination styles).
