@@ -1,99 +1,125 @@
 #!/usr/bin/env bash
-# Upgrade existing Q JITK Rust LaunchAgent in place; no Python reinstall, route change or credential rotation.
+# Update the existing Q JITK Rust LaunchAgent in place from the CI-built artifact of the exact
+# branch revision. No local build, Python reinstall, route change or credential rotation.
+# Usage: upgrade-q-jitk-workspace.sh <repo-clone> [branch]   (branch defaults to the clone's)
 set -euo pipefail
 REPO="$1"
-ROOT="$HOME/jitk/jit-rust-ladybug"
-REL=knowledge-positions/research/ladybug/runtime
-REF=origin/fix/rust-kp-read-mcp
-BIN="$ROOT/bin/jitk-ladybug"
-PLIST="$HOME/Library/LaunchAgents/org.jitk.rust-ladybug-read.plist"
-LABEL=org.jitk.rust-ladybug-read
+BRANCH="${2:-$(git -C "$REPO" rev-parse --abbrev-ref HEAD)}"
+LABEL="${LABEL:-org.jitk.rust-ladybug-read}"
+PLIST="${PLIST:-$HOME/Library/LaunchAgents/$LABEL.plist}"
+WORKFLOW="${WORKFLOW:-ladybug-rust-read-build.yml}"
+ARTIFACT="${ARTIFACT:-jitk-ladybug-macos-$(uname -m)-install}"
+RUN_SCAN_LIMIT="${RUN_SCAN_LIMIT:-30}"
 GUI="gui/$(id -u)"
-PORT=61210
-REV="$(git -C "$REPO" rev-parse "$REF")"
-REPOSITORY=l00p3rl00p/barely-passable-ai-stuff
-WORKFLOW=ladybug-rust-read-build.yml
-[[ "$(uname -s)" = Darwin && "$(uname -m)" = arm64 ]]
-[[ -f "$PLIST" && -x "$BIN" ]]
+git -C "$REPO" fetch --quiet origin "$BRANCH"
+REV="$(git -C "$REPO" rev-parse "origin/$BRANCH")"
+REPOSITORY="$(git -C "$REPO" remote get-url origin | sed -E 's#^.*[:/]([^/:]+/[^/]+)$#\1#; s#\.git$##')"
+[[ -f "$PLIST" ]]
 command -v gh >/dev/null
 gh auth status --hostname github.com >/dev/null 2>&1 || { echo "Existing GitHub CLI authorization required: gh auth login" >&2; exit 1; }
+# Existing installation facts come from its own LaunchAgent, not from this script.
+eval "$(python3 - "$PLIST" <<'PY'
+import hashlib, os, pathlib, plistlib, shlex, sys
+p = pathlib.Path(sys.argv[1]); assert not p.is_symlink()
+d = plistlib.loads(p.read_bytes()); e = d["EnvironmentVariables"]
+a = d["ProgramArguments"]
+assert a[1] in ("shared-read-service", "shared-service")
+assert pathlib.Path(e["JITK_DB"]).is_file()
+assert pathlib.Path(e["JITK_READ_MCP_TOKEN_BASE"] + ".mcp-token").is_file()
+binding = hashlib.sha256(os.path.realpath(e["JITK_DB"]).encode()).hexdigest()
+print(f"BIN={shlex.quote(a[0])} PORT={shlex.quote(a[2])} BINDING={binding}")
+PY
+)"
+[[ -x "$BIN" ]]
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-RUN="$(gh run list --repo "$REPOSITORY" --workflow "$WORKFLOW" --branch fix/rust-kp-read-mcp --commit "$REV" --status success --event workflow_dispatch --limit 30 --json databaseId --jq '.[].databaseId' | while read -r id; do
-  if gh api "repos/$REPOSITORY/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.name=="jitk-ladybug-macos-arm64-install" and .expired==false) | .id' | grep -q .; then echo "$id"; break; fi
+RUN="$(gh run list --repo "$REPOSITORY" --workflow "$WORKFLOW" --branch "$BRANCH" --commit "$REV" --status success --event workflow_dispatch --limit "$RUN_SCAN_LIMIT" --json databaseId --jq '.[].databaseId' | while read -r id; do
+  if grep -q . < <(gh api "repos/$REPOSITORY/actions/runs/$id/artifacts" --jq ".artifacts[] | select(.name==\"$ARTIFACT\" and .expired==false) | .id"); then echo "$id"; break; fi
 done)"
 [[ -n "$RUN" ]] || { echo "No verified prebuilt artifact for $REV; existing installation unchanged." >&2; exit 1; }
-gh run download "$RUN" --repo "$REPOSITORY" --name jitk-ladybug-macos-arm64-install --dir "$STAGE"
-tar -xzf "$STAGE/jitk-ladybug-macos-arm64.tar.gz" -C "$STAGE"
+gh run download "$RUN" --repo "$REPOSITORY" --name "$ARTIFACT" --dir "$STAGE"
+tar -xzf "$STAGE"/*.tar.gz -C "$STAGE"
 [[ "$(cat "$STAGE/revision")" = "$REV" ]]
 (cd "$STAGE" && shasum -a 256 -c SHA256SUMS)
 NEW="$STAGE/jitk-ladybug"
 chmod 755 "$NEW"
-file "$NEW" | grep -q arm64
+[[ "$(file "$NEW")" == *"$(uname -m)"* ]]
+# Every non-system library the new binary links must exist on this Mac before anything is stopped.
+if [[ -f "$STAGE/libraries" ]]; then
+  while read -r lib; do
+    case "$lib" in /usr/lib/*|/System/*|@*) ;; *) [[ -e "$lib" ]] || { echo "Linked library missing on this Mac: $lib; existing installation unchanged." >&2; exit 1; } ;; esac
+  done < <(awk 'NR>1 {print $1}' "$STAGE/libraries")
+fi
 "$NEW" version
-python3 - "$PLIST" "$BIN" "$PORT" <<'PY'
-import plistlib, pathlib, sys
-p=pathlib.Path(sys.argv[1]); assert not p.is_symlink()
-d=plistlib.loads(p.read_bytes()); e=d["EnvironmentVariables"]
-assert d["Label"]=="org.jitk.rust-ladybug-read"
-assert d["ProgramArguments"] in ([sys.argv[2],"shared-read-service",sys.argv[3]],[sys.argv[2],"shared-service",sys.argv[3]])
-assert pathlib.Path(e["JITK_DB"]).is_file()
-assert pathlib.Path(e["JITK_READ_MCP_TOKEN_BASE"]+".mcp-token").is_file()
-PY
-python3 - "$PLIST" "$BIN" "$NEW" "$GUI" "$LABEL" "$REV" <<'PY'
+# Skills: refresh the existing packaged copies wherever agents already look for them.
+for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills"; do
+  [[ -d "$dir" ]] || continue
+  for source in "$REPO"/knowledge-positions/research/ladybug/skills/jitk "$REPO"/knowledge-positions/research/ladybug/skills/jitk-ladybug; do
+    destination="$dir/$(basename "$source")"
+    git -C "$REPO" cat-file -e "$REV:knowledge-positions/research/ladybug/skills/$(basename "$source")/SKILL.md"
+    mkdir -p "$destination"
+    git -C "$REPO" archive "$REV" "knowledge-positions/research/ladybug/skills/$(basename "$source")" | tar -x -C "$STAGE"
+    cp -R "$STAGE/knowledge-positions/research/ladybug/skills/$(basename "$source")/." "$destination/"
+    echo "Refreshed skill: $destination"
+  done
+done
+python3 - "$PLIST" "$BIN" "$NEW" "$GUI" "$LABEL" "$REV" "$PORT" "$BINDING" <<'PY'
 import json, os, pathlib, plistlib, shutil, subprocess, sys, tempfile, time, urllib.request, urllib.error
-plist, binary, new=map(pathlib.Path,sys.argv[1:4]); gui,label,rev=sys.argv[4:]
-service=gui+"/"+label; original=plist.read_bytes(); cfg=plistlib.loads(original); env=cfg["EnvironmentVariables"]
-token=pathlib.Path(env["JITK_READ_MCP_TOKEN_BASE"]+".mcp-token").read_text().strip()
-assert token and cfg["ProgramArguments"][2]=="61210"
-binding="0dcf2cf52e738c93f93d74c30a13709ba8773855c23618d92ea790ffd2f83079"
-def run(*args,check=True): return subprocess.run(args,check=check,stdout=subprocess.DEVNULL)
-def atomic(path,data,mode):
-    fd,tmp=tempfile.mkstemp(dir=path.parent)
+plist, binary, new = map(pathlib.Path, sys.argv[1:4]); gui, label, rev, port, binding = sys.argv[4:]
+service = gui + "/" + label; original = plist.read_bytes(); cfg = plistlib.loads(original); env = cfg["EnvironmentVariables"]
+token = pathlib.Path(env["JITK_READ_MCP_TOKEN_BASE"] + ".mcp-token").read_text().strip()
+assert token and cfg["ProgramArguments"][2] == port
+def run(*args, check=True): return subprocess.run(args, check=check, stdout=subprocess.DEVNULL)
+def atomic(path, data, mode):
+    fd, tmp = tempfile.mkstemp(dir=path.parent)
     try:
-        with os.fdopen(fd,"wb") as f: f.write(data)
-        os.chmod(tmp,mode); os.replace(tmp,path)
+        with os.fdopen(fd, "wb") as f: f.write(data)
+        os.chmod(tmp, mode); os.replace(tmp, path)
     finally:
         if os.path.exists(tmp): os.unlink(tmp)
-def call(i,method,params):
-    body=json.dumps({"jsonrpc":"2.0","id":i,"method":method,"params":params}).encode()
-    req=urllib.request.Request("http://127.0.0.1:61210/mcp",data=body,headers={"Content-Type":"application/json","Accept":"application/json, text/event-stream","Authorization":"Bearer "+token,"X-JITK-Database-Binding":binding,"MCP-Protocol-Version":"2025-06-18"})
+def call(i, method, params):
+    body = json.dumps({"jsonrpc": "2.0", "id": i, "method": method, "params": params}).encode()
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/mcp", data=body, headers={"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "Authorization": "Bearer " + token, "X-JITK-Database-Binding": binding, "MCP-Protocol-Version": "2025-06-18"})
     try:
-        with urllib.request.urlopen(req,timeout=15) as response: obj=json.load(response)
+        with urllib.request.urlopen(req, timeout=15) as response: obj = json.load(response)
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"native HTTP {exc.code}: {exc.read(500).decode(errors='replace')}") from None
-    if obj.get("id")!=i or "result" not in obj: raise RuntimeError(f"native RPC rejected {method}: {obj.get('error', {})}")
+    if obj.get("id") != i or "result" not in obj: raise RuntimeError(f"native RPC rejected {method}: {obj.get('error', {})}")
     return obj["result"]
+def capabilities(attempts=30):
+    last = None
+    for _ in range(attempts):
+        try: return call(1, "tools/call", {"name": "capabilities_ladybug", "arguments": {}})["structuredContent"]["data"]
+        except Exception as exc:
+            last = exc; time.sleep(1)
+    raise RuntimeError(f"Native owner did not answer capabilities: {last}; inspect {cfg.get('StandardErrorPath')}")
 with tempfile.TemporaryDirectory(dir=binary.parent) as tmp:
-    backup=pathlib.Path(tmp)/"previous"; shutil.copy2(binary,backup)
-    run("launchctl","bootout",service,check=False)
+    backup = pathlib.Path(tmp) / "previous"; shutil.copy2(binary, backup)
+    run("launchctl", "bootout", service, check=False)
     try:
         for _ in range(30):
-            if subprocess.run(["lsof","-nP","-iTCP:61210","-sTCP:LISTEN"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode != 0: break
+            if subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0: break
             time.sleep(1)
         else: raise RuntimeError("Existing listener did not release port")
-        cfg["ProgramArguments"][1]="shared-service"; env["JITK_MCP_WORKSPACE"]="1"
-        atomic(binary,new.read_bytes(),0o755); atomic(plist,plistlib.dumps(cfg),0o600)
-        run("launchctl","bootstrap",gui,str(plist))
-        last=None
-        for _ in range(30):
-            try:
-                caps=call(1,"tools/call",{"name":"capabilities_ladybug","arguments":{}})["structuredContent"]["data"]; break
-            except Exception as exc:
-                last=exc
-                time.sleep(1)
-        else: raise RuntimeError(f"Native owner did not answer capabilities: {last}; inspect {cfg.get('StandardErrorPath')}")
-        assert caps["identity"]["implementation_language"]=="Rust" and caps["identity"]["read_only"] is False
-        assert caps["identity"]["database_binding"]==binding and caps["workspace"]["enabled"] is True
-        tools={t["name"] for t in call(2,"tools/list",{})["tools"]}
-        assert {"scan_ladybug","import_okf_ladybug","enrich_ladybug","maintain_ladybug","search_ladybug"} <= tools, "Required tools not exposed"
-        print("PASS: existing native owner, writable workspace, verified binding;",len(tools),"tools")
+        cfg["ProgramArguments"][1] = "shared-service"; env["JITK_MCP_WORKSPACE"] = "1"
+        atomic(binary, new.read_bytes(), 0o755); atomic(plist, plistlib.dumps(cfg), 0o600)
+        run("launchctl", "bootstrap", gui, str(plist))
+        caps = capabilities()
+        assert caps["identity"]["implementation_language"] == "Rust" and caps["identity"]["read_only"] is False
+        assert caps["identity"]["database_binding"] == binding and caps["workspace"]["enabled"] is True
+        tools = {t["name"] for t in call(2, "tools/list", {})["tools"]}
+        assert {"scan_ladybug", "import_okf_ladybug", "enrich_ladybug", "maintain_ladybug", "search_ladybug"} <= tools, "Required tools not exposed"
+        print("PASS: existing native owner, writable workspace, verified binding;", len(tools), "tools")
     except BaseException:
-        run("launchctl","bootout",service,check=False)
-        atomic(binary,backup.read_bytes(),0o755); atomic(plist,original,0o600)
-        run("launchctl","bootstrap",gui,str(plist))
-        print("Previous LaunchAgent and binary restored.",file=sys.stderr)
+        run("launchctl", "bootout", service, check=False)
+        atomic(binary, backup.read_bytes(), 0o755); atomic(plist, original, 0o600)
+        run("launchctl", "bootstrap", gui, str(plist))
+        try:
+            prior = capabilities()
+            print("Previous LaunchAgent and binary restored and answering; binding", prior["identity"]["database_binding"] == binding and "verified." or "MISMATCH.", file=sys.stderr)
+        except Exception as exc:
+            print(f"ROLLBACK NOT CONFIRMED: previous owner restored but not answering: {exc}", file=sys.stderr)
         raise
-    atomic(pathlib.Path(str(binary)+".git-revision"),(rev+"\n").encode(),0o600)
+    atomic(pathlib.Path(str(binary) + ".git-revision"), (rev + "\n").encode(), 0o600)
 PY
-printf "\nInstalled existing Q JITK native workspace at %s. Refresh the existing gateway tool catalog; no route or credential changed.\n" "$REV"
+printf "\nInstalled existing Q JITK native workspace at %s. Refresh the existing gateway tool catalog; no route or credential changed.\nNext (AGENTS.md): use the actual Q JITK MCP to retrieve and resolve original evidence from the intended database; this script does not.\n" "$REV"

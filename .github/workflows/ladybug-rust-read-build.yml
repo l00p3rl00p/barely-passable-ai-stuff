@@ -30,16 +30,16 @@ jobs:
           cargo clippy --locked --all-targets -- -D warnings
           cargo build --locked
           git diff --exit-code -- Cargo.lock
-      - name: Test real authenticated recursive repository access
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUST_LOG: jitk_access=debug
+      - name: Test provider-neutral access over a configured route
         run: |
           set -euo pipefail
-          target/debug/jitk-access list https://github.com/l00p3rl00p/barely-passable-ai-stuff > tree.json
-          jq -e '.revision and (.files | length > 0)' tree.json
-          url="$(jq -er '.files[] | select(endswith("/knowledge-positions/research/paper.md"))' tree.json)"
-          target/debug/jitk-access read "$url" | jq -e '.bytes > 0 and (.sha256 | length == 64)'
+          root="$GITHUB_WORKSPACE"
+          printf '{"sources":[{"prefix":"file://%s","service":"fs","options":{"root":"%s"}}]}' "$root" "$root" > "$RUNNER_TEMP/access.json"
+          export JITK_ACCESS_CONFIG="$RUNNER_TEMP/access.json"
+          target/debug/jitk-access list "file://$root" | jq -e '.entries | length > 0'
+          file="knowledge-positions/research/paper.md"
+          expected="$(shasum -a 256 "$root/$file" | cut -d' ' -f1)"
+          target/debug/jitk-access read "file://$root/$file" | jq -e --arg h "$expected" '.sha256 == $h and .bytes > 0'
   build:
     needs: access
     if: ${{ !inputs.access_only }}
@@ -130,8 +130,8 @@ jobs:
           chmod 755 install-payload/jitk-ladybug
           printf '%s\n' "$GITHUB_SHA" > install-payload/revision
           (cd install-payload && shasum -a 256 jitk-ladybug > SHA256SUMS)
-          otool -L install-payload/jitk-ladybug
-          tar -czf jitk-ladybug-macos-arm64.tar.gz -C install-payload jitk-ladybug revision SHA256SUMS
+          otool -L install-payload/jitk-ladybug | tee install-payload/libraries
+          tar -czf jitk-ladybug-macos-arm64.tar.gz -C install-payload jitk-ladybug revision libraries SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: jitk-ladybug-macos-arm64-install
