@@ -3,9 +3,12 @@ on:
   workflow_dispatch:
   push:
     branches: [fix/rust-kp-read-mcp]
-    paths: ['.github/workflows/ladybug-rust-read-build.yml']
+    paths:
+      - '.github/workflows/ladybug-rust-read-build.yml'
+      - 'knowledge-positions/research/ladybug/runtime/**'
+      - 'knowledge-positions/languages/rust/**'
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: macos-15
@@ -29,6 +32,18 @@ jobs:
         with:
           path: .lbug-prebuilt
           key: lbug-0.23.1-${{ runner.os }}-${{ runner.arch }}
+      - name: Verify committed dependency lock before compilation
+        id: locked
+        run: cargo metadata --locked --format-version 1 > /dev/null
+      - name: Generate repair candidate when lock validation fails
+        if: failure() && steps.locked.outcome == 'failure'
+        run: cargo update --workspace
+      - uses: actions/upload-artifact@v4
+        if: failure() && steps.locked.outcome == 'failure'
+        with:
+          name: reconciled-cargo-lock
+          path: knowledge-positions/research/ladybug/runtime/Cargo.lock
+          if-no-files-found: error
       - name: Prepare verified native dependency
         run: |
           set -euo pipefail
@@ -46,40 +61,27 @@ jobs:
           echo "OPENSSL_ROOT_DIR=$prefix" >> "$GITHUB_ENV"
           echo "OPENSSL_DIR=$prefix" >> "$GITHUB_ENV"
           echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
-      - name: Reconcile workspace lock without upgrading unrelated locked packages
-        run: cargo update --workspace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: reconciled-cargo-lock
-          path: knowledge-positions/research/ladybug/runtime/Cargo.lock
-          if-no-files-found: error
-      - name: Build existing shared components
-        run: |
-          cargo build --locked -p jitk-extractor --timings
       - name: Compile application
+        env:
+          CARGO_INCREMENTAL: '1'
         run: |
           set -o pipefail
           cargo build --locked --bin jitk-ladybug --timings 2>&1 | tee build.log
       - name: Verify executable and warm rebuild
+        env:
+          CARGO_INCREMENTAL: '1'
         run: |
           file target/debug/jitk-ladybug
           target/debug/jitk-ladybug version
-          time cargo build --locked --bin jitk-ladybug
+          time cargo build --locked --bin jitk-ladybug --verbose
       - name: Run focused bootstrap regression tests
+        env:
+          CARGO_INCREMENTAL: '1'
         run: |
           cargo test --locked --bin jitk-ladybug repository_tests
           cargo test --locked --bin jitk-ladybug accepted_findings_contribute_to_profile_input
-      - name: Commit generated lock only after successful build and tests
-        if: github.ref == 'refs/heads/fix/rust-kp-read-mcp'
-        run: |
-          set -euo pipefail
-          if ! git diff --quiet -- Cargo.lock; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add -- Cargo.lock
-            git commit -m 'Reconcile Cargo.lock for validated native bootstrap'
-            git push origin HEAD:refs/heads/fix/rust-kp-read-mcp
-          fi
+      - name: Verify build did not change the committed lockfile
+        run: git diff --exit-code -- Cargo.lock
       - uses: actions/upload-artifact@v4
         if: always()
         with:
