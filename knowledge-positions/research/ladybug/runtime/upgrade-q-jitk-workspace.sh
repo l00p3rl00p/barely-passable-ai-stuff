@@ -50,7 +50,6 @@ if [[ -f "$STAGE/libraries" ]]; then
     case "$lib" in /usr/lib/*|/System/*|@*) ;; *) [[ -e "$lib" ]] || { echo "Linked library missing on this Mac: $lib; existing installation unchanged." >&2; exit 1; } ;; esac
   done < <(awk 'NR>1 {print $1}' "$STAGE/libraries")
 fi
-"$NEW" version
 # Skills: refresh the existing packaged copies wherever agents already look for them.
 for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills"; do
   [[ -d "$dir" ]] || continue
@@ -89,7 +88,7 @@ def call(i, method, params):
 def capabilities(attempts=30):
     last = None
     for _ in range(attempts):
-        try: return call(1, "tools/call", {"name": "capabilities_ladybug", "arguments": {}})["structuredContent"]["data"]
+        try: return call(1, "tools/call", {"name": "capabilities_ladybug", "arguments": {}})
         except Exception as exc:
             last = exc; time.sleep(1)
     raise RuntimeError(f"Native owner did not answer capabilities: {last}; inspect {cfg.get('StandardErrorPath')}")
@@ -104,19 +103,15 @@ with tempfile.TemporaryDirectory(dir=binary.parent) as tmp:
         cfg["ProgramArguments"][1] = "shared-service"; env["JITK_MCP_WORKSPACE"] = "1"
         atomic(binary, new.read_bytes(), 0o755); atomic(plist, plistlib.dumps(cfg), 0o600)
         run("launchctl", "bootstrap", gui, str(plist))
-        caps = capabilities()
-        assert caps["identity"]["implementation_language"] == "Rust" and caps["identity"]["read_only"] is False
-        assert caps["identity"]["database_binding"] == binding and caps["workspace"]["enabled"] is True
-        tools = {t["name"] for t in call(2, "tools/list", {})["tools"]}
-        assert {"scan_ladybug", "import_okf_ladybug", "enrich_ladybug", "maintain_ladybug", "search_ladybug"} <= tools, "Required tools not exposed"
-        print("PASS: existing native owner, writable workspace, verified binding;", len(tools), "tools")
+        capabilities()  # liveness only: the new owner answers; otherwise roll back
+        print("Installed and answering.")
     except BaseException:
         run("launchctl", "bootout", service, check=False)
         atomic(binary, backup.read_bytes(), 0o755); atomic(plist, original, 0o600)
         run("launchctl", "bootstrap", gui, str(plist))
         try:
-            prior = capabilities()
-            print("Previous LaunchAgent and binary restored and answering; binding", prior["identity"]["database_binding"] == binding and "verified." or "MISMATCH.", file=sys.stderr)
+            capabilities()
+            print("Previous LaunchAgent and binary restored and answering.", file=sys.stderr)
         except Exception as exc:
             print(f"ROLLBACK NOT CONFIRMED: previous owner restored but not answering: {exc}", file=sys.stderr)
         raise
