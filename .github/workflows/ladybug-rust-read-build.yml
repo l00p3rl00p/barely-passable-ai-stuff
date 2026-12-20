@@ -1,10 +1,48 @@
 name: Ladybug Rust read-path build
 on:
   workflow_dispatch:
+    inputs:
+      access_only:
+        description: Test Universal Access independently without building Ladybug
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
+  access:
+    runs-on: macos-15
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: knowledge-positions/languages/rust/access
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: knowledge-positions/languages/rust/access
+          cache-on-failure: true
+      - name: Validate standalone lock and run tests
+        run: |
+          cargo test --locked
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo build --locked
+          git diff --exit-code -- Cargo.lock
+      - name: Test real authenticated recursive repository access
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUST_LOG: jitk_access=debug
+        run: |
+          set -euo pipefail
+          target/debug/jitk-access list https://github.com/l00p3rl00p/barely-passable-ai-stuff > tree.json
+          jq -e '.revision and (.files | length > 0)' tree.json
+          url="$(jq -er '.files[] | select(endswith("/knowledge-positions/research/paper.md"))' tree.json)"
+          target/debug/jitk-access read "$url" | jq -e '.bytes > 0 and (.sha256 | length == 64)'
   build:
+    needs: access
+    if: ${{ !inputs.access_only }}
     runs-on: macos-15
     timeout-minutes: 30
     env:
