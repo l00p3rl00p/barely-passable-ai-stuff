@@ -20,7 +20,8 @@ use ureq::unversioned::resolver::{ResolvedSocketAddrs, Resolver};
 use crate::db::Db;
 use crate::ops::{fault, Done, Fault};
 
-const TIMEOUT: Duration = Duration::from_secs(20);
+/// Request timeout for the direct HTTPS path; JITK_LADYBUG_REMOTE_TIMEOUT_SECONDS overrides the default.
+fn timeout() -> Duration { Duration::from_secs(std::env::var("JITK_LADYBUG_REMOTE_TIMEOUT_SECONDS").ok().and_then(|v| v.parse().ok()).unwrap_or(20)) }
 
 /// remote_sources.public_address
 fn public(ip: IpAddr) -> bool {
@@ -86,27 +87,13 @@ impl Resolver for Bound {
 /// Byte cap for any original read (JITK_LADYBUG_REMOTE_MAX_BYTES, default 8 MiB).
 fn max_bytes() -> usize { std::env::var("JITK_LADYBUG_REMOTE_MAX_BYTES").ok().and_then(|v| v.parse().ok()).unwrap_or(8 * 1024 * 1024) }
 
-// Private source access requires the existing owner-controlled explicit host grant.
-pub(crate) fn github_private_allowed() -> bool {
-    approved("raw.githubusercontent.com", 443, "raw.githubusercontent.com")
-}
-
 pub fn fetch(url: &str) -> Result<Vec<u8>, J> {
-    if jitk_access::pinned_github(url) || jitk_access::handles_cloud(url) {
-        return jitk_access::read_blocking(url, max_bytes(), github_private_allowed())
-            .map_err(|reason| {
-                tracing::warn!(phase="read_original", reason=%reason);
-                let mut d = json!({"reason": reason});
-                match d["reason"].as_str() {
-                    Some("github_access_denied" | "github_public_http_403") => d["http_status"] = json!(403),
-                    Some("github_not_found" | "github_public_http_404") => d["http_status"] = json!(404),
-                    Some("github_cli_login_required" | "github_public_http_401") => d["http_status"] = json!(401),
-                    _ => {}
-                }
-                d
-            });
+    match jitk_access::read_blocking(url, max_bytes()) {
+        Ok(bytes) => Ok(bytes),
+        // No host route: a direct HTTPS locator keeps the existing hardened read.
+        Err(reason) if jitk_access::unrouted(&reason) && https_url(url).is_ok() => fetch_https(url),
+        Err(reason) => { tracing::warn!(phase="read_original", reason=%reason); Err(json!({"reason": reason})) }
     }
-    fetch_https(url)
 }
 
 fn fetch_https(url: &str) -> Result<Vec<u8>, J> {
@@ -114,10 +101,10 @@ fn fetch_https(url: &str) -> Result<Vec<u8>, J> {
     let (host, port, _) = https_url(url).map_err(|r| fail(r, None))?;
     let netloc = url.strip_prefix("https://").and_then(|r| r.split('/').next()).unwrap_or("").to_lowercase();
     let cap = max_bytes();
-    if !(1..=64 * 1024 * 1024).contains(&cap) { return Err(fail("invalid remote byte limit", None)) }
+    if cap == 0 { return Err(fail("invalid remote byte limit", None)) }
     // ureq 3: no redirects followed (a 3xx is returned, then refused below); status codes are
     // returned, not raised, so every status maps to the same reasons as before.
-    let config = ureq::Agent::config_builder().max_redirects(0).timeout_global(Some(TIMEOUT)).user_agent("JITK-Ladybug/0.5")
+    let config = ureq::Agent::config_builder().max_redirects(0).timeout_global(Some(timeout())).user_agent("JITK-Ladybug/0.5")
         .http_status_as_error(false).build();
     let agent = ureq::Agent::with_parts(config, ureq::unversioned::transport::DefaultConnector::default(), Bound { approved: approved(&host, port, &netloc) });
     let resp = match agent.get(url).header("Accept-Encoding", "identity").call() {
@@ -235,7 +222,8 @@ pub fn login(locator: &str) -> J {
 
 /// Whether a read failure means "needs a login" (then carries the hand-off), else None.
 pub fn needs_login(locator: &str, d: &J) -> Option<J> {
-    jitk_access::login_required(d["reason"].as_str().unwrap_or("")).then(|| login(locator))
+    let reason = d["reason"].as_str().unwrap_or("");
+    (jitk_access::login_required(reason) || reason == "http_access_denied").then(|| login(locator))
 }
 
 /// The original bytes of one admitted source and its locator: remote originals over hardened
@@ -245,7 +233,6 @@ pub fn read_original(db: &Db, key: &str) -> Result<(Vec<u8>, String), J> {
     match db.config(&format!("remote:{key}")).map_err(|e| json!({"reason": e}))? {
         Some(meta) => {
             let url = meta["url"].as_str().unwrap_or("").to_string();
-            
             Ok((fetch(&url).map_err(|mut d| { if let Some(l) = needs_login(&url, &d) { d["login"] = l } d })?, url))
         }
         None => {

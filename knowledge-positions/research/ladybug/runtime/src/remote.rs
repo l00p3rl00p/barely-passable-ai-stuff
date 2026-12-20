@@ -19,31 +19,9 @@ use crate::ops::{fault, unsupported, Done};
  * immutable commit-pinned raw URLs; the existing fetch and writer enforce the same
  * access, size, digest and reference-mode rules as individual remote files.
  */
-#[cfg(test)]
-use jitk_access::github_repository;
-#[cfg(test)]
-use jitk_access::segment;
-
-#[cfg(test)]
-mod repository_tests {
-    use super::*;
-    #[test]
-    fn repository_root_only() {
-        assert_eq!(github_repository("https://github.com/owner/repo.git/"), Some(("owner", "repo")));
-        assert_eq!(github_repository("https://github.com/owner/repo/blob/main/a.rs"), None);
-        assert_eq!(github_repository("https://github.com.evil/owner/repo"), None);
-        assert_eq!(github_repository("https://github.com/owner/.."), None);
-    }
-    #[test]
-    fn encode_path_segments() {
-        assert_eq!(segment("a b#?.rs"), "a%20b%23%3F.rs");
-        assert_eq!(segment("main/feature"), "main%2Ffeature");
-    }
-}
-
 pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     if selections.iter().any(|x| !crate::resolve::is_remote(x)) {
-        return Err(if selections.iter().all(|x| x.contains("://") && !x.starts_with("file:")) { unsupported("only HTTPS remote locators are admitted") }
+        return Err(if selections.iter().all(|x| x.contains("://") && !x.starts_with("file:")) { unsupported("remote locators need a host access route or a direct HTTPS locator") }
             else { fault("invalid_input", "mixed local and remote selections; scan remote sources in their own call") });
     }
     let mode = a["source_mode"].as_str().unwrap_or("ingest");
@@ -52,30 +30,22 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     let mut repositories = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for selection in selections {
-        if jitk_access::collection(selection) {
-            match jitk_access::list_blocking(selection, crate::resolve::github_private_allowed()) {
-                Ok(result) => {
-                    let mut files = Vec::new();
-                    if let Some(items) = result["files"].as_array() {
-                        files.extend(items.iter().filter_map(|v| v.as_str().map(str::to_owned)));
-                    } else if let Some(items) = result["entries"].as_array() {
-                        let scheme = selection.split_once("://").map(|p| p.0).unwrap_or("");
-                        files.extend(items.iter().filter(|e| e["kind"] == "file").filter_map(|e| e["path"].as_str()).map(|path| format!("{scheme}:///{}", path.trim_start_matches('/'))));
-                    }
-                    repositories.push(json!({"url":selection,"revision":result["revision"],"files_discovered":files.len(),"omitted":result["omitted"]}));
-                    for url in files { if seen.insert(url.clone()) { discovered.push(url); } }
-                }
-                Err(error) => rows.push(match crate::resolve::needs_login(selection, &json!({"reason":error})) {
-                    Some(login) => json!({"key":null,"url":selection,"status":"login_required","login":login,"reason":error}),
-                    None => json!({"key":null,"url":selection,"status":"failed","error":error}),
-                }),
+        match jitk_access::discover_blocking(selection) {
+            Ok(files) => {
+                repositories.push(json!({"url":selection,"files_discovered":files.len()}));
+                for url in files { if seen.insert(url.clone()) { discovered.push(url); } }
             }
-        } else if seen.insert(selection.clone()) { discovered.push(selection.clone()); }
+            // No host route for this locator: the locator itself is the single source to try.
+            Err(reason) if jitk_access::unrouted(&reason) => { if seen.insert(selection.clone()) { discovered.push(selection.clone()); } }
+            Err(error) => rows.push(match crate::resolve::needs_login(selection, &json!({"reason":error})) {
+                Some(login) => json!({"key":null,"url":selection,"status":"login_required","login":login,"reason":error}),
+                None => json!({"key":null,"url":selection,"status":"failed","error":error}),
+            }),
+        }
     }
     for url in &discovered {
-        // A provider that needs a login: hand it to the human and continue with the other sources.
-        if !url.starts_with("https://") && !jitk_access::handles_cloud(url) { rows.push(json!({"key":null,"url":url,"status":"failed","error":"unsupported_source_locator"})); continue }
-        let Some(key) = crate::text::remote_key(url) else { return Err(fault("invalid_input", format!("source_locator_invalid: {url}"))) };
+        // A source that needs a login is handed to the human and the other sources continue.
+        let Some(key) = crate::text::remote_key(url) else { rows.push(json!({"key":null,"url":url,"status":"failed","error":"source_locator_invalid"})); continue };
         let prior = db.config(&format!("remote:{key}")).map_err(|e| fault("native_error", e))?;
         if let Some(p) = &prior {
             if p["url"].as_str() != Some(url.as_str()) || p["mode"].as_str() != Some(mode) {

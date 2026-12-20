@@ -37,6 +37,9 @@ base64 = "0.23.1"
 hmac = "0.13.0"
 # Admission: the existing universal extractor and native serializer, linked in-process (no adapter subprocess).
 jitk-access = { path = "../../../languages/rust/access" }
+# The host build chooses which OpenDAL services this binary ships; Cargo unifies the features
+# with the access crate, which selects none and names no provider.
+opendal = { version = "0.60", features = ["services-fs", "services-http", "services-github", "services-dropbox", "services-gdrive"] }
 jitk-extractor = { path = "../../../languages/rust/extractor" }
 jitk-native-serialization = { path = "../../../languages/rust/serialization" }
 

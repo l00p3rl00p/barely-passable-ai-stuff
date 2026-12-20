@@ -1822,15 +1822,11 @@ name = "jitk-access"
 version = "0.1.0"
 dependencies = [
  "hex",
- "libc",
  "opendal",
  "serde_json",
- "sha1",
  "sha2",
  "tokio",
- "tracing",
  "tracing-subscriber",
- "ureq",
 ]
 
 [[package]]
@@ -1913,6 +1909,7 @@ dependencies = [
  "lbug",
  "libc",
  "model2vec-rs",
+ "opendal",
  "rmcp",
  "serde",
  "serde_json",
@@ -5236,7 +5233,6 @@ dependencies = [
  "percent-encoding",
  "rustls",
  "rustls-pki-types",
- "rustls-platform-verifier",
  "serde",
  "serde_json",
  "ureq-proto",
