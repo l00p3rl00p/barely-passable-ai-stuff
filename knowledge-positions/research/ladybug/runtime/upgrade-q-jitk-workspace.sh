@@ -12,7 +12,17 @@ GUI="gui/$(id -u)"
 PORT=61210
 REV="$(git -C "$REPO" rev-parse "$REF")"
 SOURCE="$ROOT/git-source"
+# Preserve the existing target location across upgrades; relocating it discards Cargo's usable cache.
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$REPO/$REL/target}" CARGO_INCREMENTAL=1
+case "$CARGO_TARGET_DIR" in /*) ;; *) CARGO_TARGET_DIR="$PWD/$CARGO_TARGET_DIR";; esac
+printf 'Cargo target cache: %s\n' "$CARGO_TARGET_DIR"
+if [[ -d "$CARGO_TARGET_DIR/debug/deps" ]]; then
+    printf 'Existing dependency build cache found. Cargo will reuse valid fingerprints.\n'
+else
+    printf 'No existing dependency build cache found at this location. Initial compilation may be required.\n'
+fi
+rustc --version
+cargo --version
 [[ "$(uname -s)" = Darwin && "$(uname -m)" = arm64 ]]
 [[ -f "$PLIST" && -x "$BIN" && -d "$SOURCE" ]]
 [[ -z "$(git -C "$SOURCE" status --porcelain)" ]]
@@ -27,7 +37,10 @@ assert pathlib.Path(e["JITK_READ_MCP_TOKEN_BASE"]+".mcp-token").is_file()
 PY
 git -C "$SOURCE" checkout --detach "$REV"
 if command -v brew >/dev/null && prefix="$(brew --prefix openssl@3 2>/dev/null)"; then export OPENSSL_ROOT_DIR="$prefix" OPENSSL_DIR="$prefix" CMAKE_PREFIX_PATH="$prefix"; fi
-(cd "$SOURCE/$REL" && cargo build --locked --bin jitk-ladybug)
+# Build only the selected binary; Cargo builds required shared crates in the same graph.
+# Preserve exact fingerprint invalidation reasons in the log rather than deleting caches or guessing.
+mkdir -p "$CARGO_TARGET_DIR"
+(cd "$SOURCE/$REL" && CARGO_LOG="${CARGO_LOG:-cargo::core::compiler::fingerprint=info}" cargo build --locked --bin jitk-ladybug --timings 2>&1 | tee "$CARGO_TARGET_DIR/jitk-upgrade-build.log")
 NEW="$CARGO_TARGET_DIR/debug/jitk-ladybug"
 "$NEW" version
 python3 - "$PLIST" "$BIN" "$NEW" "$GUI" "$LABEL" "$REV" <<'PY'
