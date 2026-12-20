@@ -1,6 +1,6 @@
 [package]
 name = "jitk-ladybug-runtime"
-version = "0.7.0-alpha.1"
+version = "0.7.0-alpha.2"
 edition = "2021"
 description = "Rust Ladybug JITK MCP runtime (replaces the Python runtime; same public MCP surface)"
 license = "MIT"
