@@ -12,6 +12,8 @@ title: "11. Lifecycles, updates, concurrency, storage and performance"
 
 ### Authoritative touch lifecycle
 
+Responsibility 7 (Enrichment) includes the scheduled or host-triggered deterministic Touch 1 assessment and subsequent opportunistic intelligence contributions. Before accepting an intelligence contribution, the writer MUST establish that the affected current-epoch Touch 1 assessment has completed; if pending, trigger it on demand. A successful no-op assessment suffices without manufacturing a Touch 1 mutation. Failed or unresolved required assessments do not authorize acceptance. This is an item-scoped prerequisite for accepting contributions, not for retrieval, reasoning, maintenance or unrelated admissions. Responsibility 6 (Maintenance) operates independently and consumes no touch. See the [numbered architecture](../docs/jitk-architecture-and-ingestion.md#1-architecture--numbered-logical-responsibilities).
+
 | Stage | Touch | Required behavior |
 |---|---|---|
 | Native parse and emit | None | Independent of KP; native output is preserved. |
