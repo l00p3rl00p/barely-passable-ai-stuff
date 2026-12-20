@@ -504,8 +504,15 @@ pub fn enrich_deterministic(db: &Db, a: &J) -> Done {
             select(db, &format!("n.id IN $ids AND NOT n.sourceKey IN $skip{src}"), p)?
         } else {
             p.extend([("rule", s(RULE)), ("deferred", s(DEFERRED)), ("marker", s(text::PROFILE_MARKER))]);
-            select(db, &format!("NOT n.sourceKey IN $skip{src} AND ((n.touch=0 AND (n.deterministicAssessment IS NULL OR (n.deterministicAssessment<>$rule AND n.deterministicAssessment<>$deferred)))
-                OR (n.touch IN [1,2] AND (n.candidateInput IS NULL OR n.candidateInput<>concat($marker,n.logicalHash))))"), p)?
+            let pending = format!("NOT n.sourceKey IN $skip{src} AND ((n.touch=0 AND (n.deterministicAssessment IS NULL OR (n.deterministicAssessment<>$rule AND n.deterministicAssessment<>$deferred)))
+                OR (n.touch IN [1,2] AND (n.candidateInput IS NULL OR n.candidateInput<>concat($marker,n.logicalHash))))");
+            // Choose one pending source first (unordered LIMIT 1, as the Python worker does), then
+            // select and order only that source's positions: a global ORDER BY over millions of
+            // pending positions exceeds the engine query timeout.
+            let one = db.q(&format!("MATCH (n:JItem) WHERE n.active=true AND {pending} RETURN n.sourceKey, n.version LIMIT 1"), p.clone()).map_err(|e| native(format!("select source: {e}")))?;
+            let Some((key, ver)) = one.first().and_then(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string()))) else { break };
+            p.extend([("one", s(&key)), ("ver", s(&ver))]);
+            select(db, &format!("n.sourceKey=$one AND n.version=$ver AND {pending}"), p)?
         };
         if batch.is_empty() { if ids.is_some() { continue } else { break } }
         seen += batch.len();
