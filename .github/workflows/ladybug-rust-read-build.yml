@@ -1,8 +1,11 @@
 name: Ladybug Rust read-path build
 on:
   workflow_dispatch:
+  push:
+    branches: [fix/rust-kp-read-mcp]
+    paths: ['.github/workflows/ladybug-rust-read-build.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -43,6 +46,13 @@ jobs:
           echo "OPENSSL_ROOT_DIR=$prefix" >> "$GITHUB_ENV"
           echo "OPENSSL_DIR=$prefix" >> "$GITHUB_ENV"
           echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
+      - name: Reconcile workspace lock without upgrading unrelated locked packages
+        run: cargo update --workspace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reconciled-cargo-lock
+          path: knowledge-positions/research/ladybug/runtime/Cargo.lock
+          if-no-files-found: error
       - name: Build existing shared components
         run: |
           cargo build --locked -p jitk-extractor --timings
@@ -55,6 +65,21 @@ jobs:
           file target/debug/jitk-ladybug
           target/debug/jitk-ladybug version
           time cargo build --locked --bin jitk-ladybug
+      - name: Run focused bootstrap regression tests
+        run: |
+          cargo test --locked --bin jitk-ladybug repository_tests
+          cargo test --locked --bin jitk-ladybug accepted_findings_contribute_to_profile_input
+      - name: Commit generated lock only after successful build and tests
+        if: github.ref == 'refs/heads/fix/rust-kp-read-mcp'
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet -- Cargo.lock; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -- Cargo.lock
+            git commit -m 'Reconcile Cargo.lock for validated native bootstrap'
+            git push origin HEAD:refs/heads/fix/rust-kp-read-mcp
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
