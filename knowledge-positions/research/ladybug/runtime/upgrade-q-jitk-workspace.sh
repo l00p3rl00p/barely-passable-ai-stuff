@@ -11,21 +11,26 @@ LABEL=org.jitk.rust-ladybug-read
 GUI="gui/$(id -u)"
 PORT=61210
 REV="$(git -C "$REPO" rev-parse "$REF")"
-SOURCE="$ROOT/git-source"
-# Preserve the existing target location across upgrades; relocating it discards Cargo's usable cache.
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$REPO/$REL/target}" CARGO_INCREMENTAL=1
-case "$CARGO_TARGET_DIR" in /*) ;; *) CARGO_TARGET_DIR="$PWD/$CARGO_TARGET_DIR";; esac
-printf 'Cargo target cache: %s\n' "$CARGO_TARGET_DIR"
-if [[ -d "$CARGO_TARGET_DIR/debug/deps" ]]; then
-    printf 'Existing dependency build cache found. Cargo will reuse valid fingerprints.\n'
-else
-    printf 'No existing dependency build cache found at this location. Initial compilation may be required.\n'
-fi
-rustc --version
-cargo --version
+REPOSITORY=l00p3rl00p/barely-passable-ai-stuff
+WORKFLOW=ladybug-rust-read-build.yml
 [[ "$(uname -s)" = Darwin && "$(uname -m)" = arm64 ]]
-[[ -f "$PLIST" && -x "$BIN" && -d "$SOURCE" ]]
-[[ -z "$(git -C "$SOURCE" status --porcelain)" ]]
+[[ -f "$PLIST" && -x "$BIN" ]]
+command -v gh >/dev/null
+gh auth status --hostname github.com >/dev/null 2>&1 || { echo "Existing GitHub CLI authorization required: gh auth login" >&2; exit 1; }
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+RUN="$(gh run list --repo "$REPOSITORY" --workflow "$WORKFLOW" --branch fix/rust-kp-read-mcp --commit "$REV" --status success --event workflow_dispatch --limit 30 --json databaseId --jq '.[].databaseId' | while read -r id; do
+  if gh api "repos/$REPOSITORY/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.name=="jitk-ladybug-macos-arm64-install" and .expired==false) | .id' | grep -q .; then echo "$id"; break; fi
+done)"
+[[ -n "$RUN" ]] || { echo "No verified prebuilt artifact for $REV; existing installation unchanged." >&2; exit 1; }
+gh run download "$RUN" --repo "$REPOSITORY" --name jitk-ladybug-macos-arm64-install --dir "$STAGE"
+tar -xzf "$STAGE/jitk-ladybug-macos-arm64.tar.gz" -C "$STAGE"
+[[ "$(cat "$STAGE/revision")" = "$REV" ]]
+(cd "$STAGE" && shasum -a 256 -c SHA256SUMS)
+NEW="$STAGE/jitk-ladybug"
+chmod 755 "$NEW"
+file "$NEW" | grep -q arm64
+"$NEW" version
 python3 - "$PLIST" "$BIN" "$PORT" <<'PY'
 import plistlib, pathlib, sys
 p=pathlib.Path(sys.argv[1]); assert not p.is_symlink()
@@ -35,14 +40,6 @@ assert d["ProgramArguments"] in ([sys.argv[2],"shared-read-service",sys.argv[3]]
 assert pathlib.Path(e["JITK_DB"]).is_file()
 assert pathlib.Path(e["JITK_READ_MCP_TOKEN_BASE"]+".mcp-token").is_file()
 PY
-git -C "$SOURCE" checkout --detach "$REV"
-if command -v brew >/dev/null && prefix="$(brew --prefix openssl@3 2>/dev/null)"; then export OPENSSL_ROOT_DIR="$prefix" OPENSSL_DIR="$prefix" CMAKE_PREFIX_PATH="$prefix"; fi
-# Build only the selected binary; Cargo builds required shared crates in the same graph.
-# Preserve exact fingerprint invalidation reasons in the log rather than deleting caches or guessing.
-mkdir -p "$CARGO_TARGET_DIR"
-(cd "$SOURCE/$REL" && CARGO_LOG="${CARGO_LOG:-cargo::core::compiler::fingerprint=info}" cargo build --locked --bin jitk-ladybug --timings 2>&1 | tee "$CARGO_TARGET_DIR/jitk-upgrade-build.log")
-NEW="$CARGO_TARGET_DIR/debug/jitk-ladybug"
-"$NEW" version
 python3 - "$PLIST" "$BIN" "$NEW" "$GUI" "$LABEL" "$REV" <<'PY'
 import json, os, pathlib, plistlib, shutil, subprocess, sys, tempfile, time, urllib.request, urllib.error
 plist, binary, new=map(pathlib.Path,sys.argv[1:4]); gui,label,rev=sys.argv[4:]
