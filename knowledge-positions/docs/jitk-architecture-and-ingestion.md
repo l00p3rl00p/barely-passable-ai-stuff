@@ -12,21 +12,64 @@ The [research paper](../research/paper.md) explains the broader endeavor. The [K
 
 **None of the core mechanisms requires an LLM.** A human, application, script or agent can use the same capabilities. Parsing, emitting, storing, deterministic knowledge projection, graph traversal, exact lookup, fuzzy matching, lexical search and ordinary maintenance can operate independently of model inference. Optional semantic contributions by an LLM do not define or control the system.
 
-## 1. Architecture — what exists
+## 1. Architecture — numbered logical responsibilities
+
+Numbers identify responsibilities for discussion, not mandatory sequential stages or processes.
+
+```mermaid
+flowchart TB
+    O["Authoritative sources"] --> A["1 · Universal Access"]
+    A --> S["2 · Scanner / Parser"]
+    S --> E["3 · Neuron Connector / Emitter"]
+    E --> D["Native storage (unnumbered infrastructure)"]
+    D --> W["4 · Knowledge Positions Writer — Touch 0"]
+    W --> K["Shared knowledge identity and positions"]
+    K --> U["5 · Knowledge Positions Utilization"]
+    K <--> M["6 · Maintenance — independent, no touch"]
+    K --> T["7 · Enrichment — Touch 1 assessment"]
+    T --> I["Touches 2/3 — qualified intelligence enrichment"]
+    I --> K
+    T --> K
+    U -.->|original resolution| A
+    U -.->|early enrichment request triggers pending Touch 1| T
+```
+
+| Number | Architectural responsibility |
+|---|---|
+| 1 | Universal Access — open, navigate, enumerate, read or seek authoritative resources; also usable independently for resolution. |
+| 2 | Scanner / Parser — preserve complete native parser output. |
+| 3 | Neuron Connector / Emitter — deliver complete native observations through an authorized destination interface and receive its acknowledgement. |
+| — | Native storage — infrastructure; not a numbered processing responsibility. |
+| 4 | Knowledge Positions Writer — admit representative, source-backed positions at Touch 0, independently of native ingestion. |
+| 5 | Knowledge Positions Utilization — independently use available location, relation, proximity and optional resonance capabilities; available from Touch 0. |
+| 6 | Maintenance — independently assess and reconcile currency, integrity and derived access; no enrichment touch. |
+| 7 | Enrichment — scheduled deterministic assessment (Touch 1) followed by optional qualified intelligence discoveries (Touches 2/3). |
+
+MCP Access is an independent invocation boundary, not a mandatory ingestion stage. Universal Access is independent of MCP Access and destination storage. Native ingestion remains functionally Parse → Emit; source access supports parsing, not a third transformation.
+
+### Implementation and environment (distinct from architecture)
+
+| Responsibility | Current implementation or candidate components |
+|---|---|
+| 1 | OpenDAL is the selected Rust access substrate; conformance is subject to operational evidence. |
+| 2 | Rust scanner and native parsing libraries (including Tree-sitter where applicable). |
+| 3 | Current destination-specific native emission; target environment below. |
+| Native storage | Ladybug is the current native Rust target; other engines may be used under the same contract. |
+| 4 | Target-native deterministic KP admission. |
+| 5 | Native retrieval and computation; Semble is a named retrieval component under evaluation, not a required dependency or a claim of installed integration. |
+| 6 | Independent native maintenance. |
+| 7 | Deterministic worker and controlled intelligence contribution boundary. |
+
+**Current environment:** the emitter uses destination-specific native writing implementations. **Target environment (not yet certified):** the emitter submits the complete native payload to an authorized destination MCP through Agent Gateway; the destination MCP invokes its existing native writer. If a needed native operation is absent, it can be implemented and exposed through an individually scoped virtual MCP. The gateway routes; it neither owns storage nor changes the payload. The goal is a genuinely universal emitter without duplicating native writing capabilities. The architecture remains unchanged across these environments.
 
 ```mermaid
 flowchart LR
-    S["Scanner<br/>Universal"] --> N["Neuron Connector<br/>Destination-specific"]
-    N --> D["Storage<br/>Native capabilities"]
+    E["3 · Emitter"] --> G["Agent Gateway — target transport"]
+    G --> M["Destination MCP / virtual MCP"]
+    M --> N["Existing or individually supplied native writer"]
+    N --> D["Native storage"]
+    D --> W["4 · KP Writer"]
 ```
-
-| Architectural entity | Responsibility |
-|---|---|
-| Scanner | Scans and parses sources using established native parsers. Supplies everything the parser produces. |
-| Neuron Connector | Serializes and emits everything supplied by the Scanner through the destination's native interface. |
-| Storage | Stores the information and acknowledges its own writes. |
-
-The Scanner is universal and destination-independent. The Neuron Connector is destination-specific; different destinations can use different connectors with the same Scanner. Storage is infrastructure, not another custom processing component. OmniGraph is one possible destination, not the definition of JITK.
 
 ## 2. Functional description — what we do
 
@@ -95,6 +138,8 @@ ETL (Extract → Transform → Load) and ELT (Extract → Load → Transform) ar
 
 ## 5. Where Knowledge Positions begins
 
+Touch 1 runs independently on a schedule or an applicable host trigger. Before accepting an intelligence contribution, complete the affected item's deterministic assessment; an early contribution triggers it on demand. A completed no-op assessment is sufficient and must not manufacture a Touch 1 mutation. Maintenance remains independent of enrichment, and retrieval is available from Touch 0.
+
 ```mermaid
 flowchart TB
     subgraph I["Native ingestion"]
@@ -116,7 +161,7 @@ Native ingestion is complete when storage acknowledges its write. It does not wa
 - **KP Deterministic Enricher:** independently improves location, relation and proximity access using actual target-native capabilities and source-backed evidence. No LLM or deletion.
 - **KP Maintainer:** independently checks native consistency/currency and explicitly reconciles or rebuilds disposable access using native capabilities. No LLM. Later qualified human or model discoveries are separate optional intelligence touches. See [lifecycle](../core/lifecycle.md).
 
-These five responsibilities (Scanner, Neuron Connector, KP Writer, KP Deterministic Enricher, KP Maintainer) are separated by native storage. They need not be separate processes or packages. The SDF is not itself a mandatory ingestion service or scheduler.
+These responsibilities are numbered in section 1; native storage separates ingestion from independent Knowledge Positions processing. They need not be separate processes or packages. The SDF is not itself a mandatory ingestion service or scheduler.
 
 ### One identity, many usable positions
 
@@ -135,25 +180,23 @@ These are complementary aspects of one record, not separate knowledge stores or 
 
 ```mermaid
 flowchart TB
-    O["Authoritative sources"] --> S["Scanner"]
-    S --> N["Neuron Connector"]
+    O["Authoritative sources"] --> A["1 · Universal Access"]
+    A --> S["2 · Scanner / Parser"]
+    S --> N["3 · Neuron Connector / Emitter"]
     N --> D["Native storage"]
-    D --> W["KP Writer"]
+    D --> W["4 · KP Writer — Touch 0"]
     W --> K["Shared knowledge identity and positions"]
-    K --> E["KP Deterministic Enricher"]
-    E -->|"Evidence-backed access"| K
-    K --> M["KP Maintainer"]
-    M -->|"Explicit scoped repair / rebuild"| K
-    K --- L["Exact / structural lookup"]
-    K --- G["Graph traversal"]
-    K --- F["Lexical / fuzzy search"]
-    K --- V["Compatible vector search"]
+    K <--> M["6 · Maintenance — independent"]
+    K --> T["7 · Enrichment — Touch 1 assessment"]
+    T --> I["Touches 2/3 — optional intelligence discoveries"]
+    T --> K
+    I --> K
+    K --> U["5 · Utilization — immediately available"]
+    U --> L["Exact / structural / graph / lexical / fuzzy / compatible vector"]
     L --> R["Results and source evidence"]
-    G --> R
-    F --> R
-    V --> R
     R --> C["Human, application, script or optional agent"]
-    O -.->|"Authorized direct source access"| R
+    A -.->|authorized original resolution| R
+    U -.->|early contribution triggers pending assessment| T
 ```
 
 JITK is broader than Knowledge Positions. Existing native search and direct source access can also be used without a common Knowledge Positions representation. Knowledge Positions strengthens continuity across methods where a compatible shared identity exists.
