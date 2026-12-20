@@ -858,3 +858,10 @@ The existing native two-owner regression was extended in [tests/test_workspace.p
 ```
 
 This is actual committed regression code; its new automated execution has not been observed. The actual Mac and ChatGPT journey did pass. Do not equate these two forms of evidence.
+
+
+## 2026-12-19 — Q JITK gateway 0.6.29 deployment
+
+- **Keep package identity separate from package directory and deployment state.** The requested Scratchpad source was `jitk/gateway/source/0.6.28` at commit `20d6fd03fe76f599c8ef95e8766f76f795ddc0a3`; its package metadata says 0.6.29. The private Site deployment completed as Site version 31. The Site's internal artifact repository is separate from the Scratchpad release source, so add the versioned source while preserving the existing root source, tests and MCP hosting manifest.
+- **Update the existing Site in place and verify bindings after deployment.** Site URL, credentials, database binding, MCP connection and environment revision 4 were preserved. Post-deployment capabilities reported Rust `0.7.0-alpha.1`, writable workspace enabled, `read_only: false`, and an exact database-binding match.
+- **A successful deployment does not prove the full live acceptance contract.** Native database listing succeeded and the live audit completed healthy with no findings or writes. Retrieval returned three results with a partial outcome (`source_changed` / `source_inaccessible`). The full 31-tool catalog and a controlled write with read-back were not independently verified and must remain reported as unverified.
