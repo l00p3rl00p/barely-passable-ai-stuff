@@ -229,13 +229,13 @@ pub fn login(locator: &str) -> J {
     json!({"code": "login_required", "locator": locator, "provider": provider,
         "sign_in": if https { json!(format!("https://{provider}/")) } else { J::Null }, "who": "human",
         "automatic_retry": false, "blocking": false,
-        "next": "sign in with the provider in your own browser or client, make the original readable to this runtime by that provider's normal means, then repeat the call; other sources were not held up",
+        "next": "check the existing provider login under the account running the MCP; renew its authorized session or Keychain-backed client login if necessary, then repeat the call; never send credentials to the agent",
         "credentials": "never accepted in locators, tool arguments, results or git"})
 }
 
 /// Whether a read failure means "needs a login" (then carries the hand-off), else None.
 pub fn needs_login(locator: &str, d: &J) -> Option<J> {
-    (!locator.starts_with("https://") || d["reason"] == "http_access_denied" || d["reason"] == "login_required").then(|| login(locator))
+    (!locator.starts_with("https://") || matches!(d["reason"].as_str(), Some("http_access_denied" | "login_required" | "github_cli_login_required" | "github_public_http_401" | "github_access_denied" | "github_public_http_403"))).then(|| login(locator))
 }
 
 /// The original bytes of one admitted source and its locator: remote originals over hardened
