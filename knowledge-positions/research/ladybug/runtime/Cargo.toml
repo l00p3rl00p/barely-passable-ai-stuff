@@ -36,6 +36,7 @@ model2vec-rs = { version = "0.6.0", default-features = false, features = ["onig"
 base64 = "0.23.1"
 hmac = "0.13.0"
 # Admission: the existing universal extractor and native serializer, linked in-process (no adapter subprocess).
+jitk-access = { path = "../../../languages/rust/access" }
 jitk-extractor = { path = "../../../languages/rust/extractor" }
 jitk-native-serialization = { path = "../../../languages/rust/serialization" }
 

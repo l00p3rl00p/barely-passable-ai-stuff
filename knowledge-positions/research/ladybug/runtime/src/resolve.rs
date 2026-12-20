@@ -86,7 +86,30 @@ impl Resolver for Bound {
 /// Byte cap for any original read (JITK_LADYBUG_REMOTE_MAX_BYTES, default 8 MiB).
 fn max_bytes() -> usize { std::env::var("JITK_LADYBUG_REMOTE_MAX_BYTES").ok().and_then(|v| v.parse().ok()).unwrap_or(8 * 1024 * 1024) }
 
+// Private source access requires the existing owner-controlled explicit host grant.
+pub(crate) fn github_private_allowed() -> bool {
+    approved("raw.githubusercontent.com", 443, "raw.githubusercontent.com")
+}
+
 pub fn fetch(url: &str) -> Result<Vec<u8>, J> {
+    if jitk_access::pinned_github(url) {
+        return jitk_access::read_pinned_github(url, max_bytes(), github_private_allowed())
+            .map_err(|reason| {
+                tracing::warn!(provider="github", phase="read_original", reason=%reason);
+                let mut d = json!({"reason": reason});
+                match d["reason"].as_str() {
+                    Some("github_access_denied" | "github_public_http_403") => d["http_status"] = json!(403),
+                    Some("github_not_found" | "github_public_http_404") => d["http_status"] = json!(404),
+                    Some("github_cli_login_required" | "github_public_http_401") => d["http_status"] = json!(401),
+                    _ => {}
+                }
+                d
+            });
+    }
+    fetch_https(url)
+}
+
+fn fetch_https(url: &str) -> Result<Vec<u8>, J> {
     let fail = |reason: &str, status: Option<u16>| { let mut d = json!({"reason": reason}); if let Some(s) = status { d["http_status"] = json!(s) } d };
     let (host, port, _) = https_url(url).map_err(|r| fail(r, None))?;
     let netloc = url.strip_prefix("https://").and_then(|r| r.split('/').next()).unwrap_or("").to_lowercase();

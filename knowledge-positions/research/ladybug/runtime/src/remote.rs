@@ -19,67 +19,12 @@ use crate::ops::{fault, unsupported, Done};
  * immutable commit-pinned raw URLs; the existing fetch and writer enforce the same
  * access, size, digest and reference-mode rules as individual remote files.
  */
-fn github_repository(url: &str) -> Option<(&str, &str)> {
-    let rest = url.strip_prefix("https://github.com/")?.trim_end_matches('/');
-    let (owner, repo) = rest.split_once('/')?;
-    let repo = repo.strip_suffix(".git").unwrap_or(repo);
-    let valid = |s: &str| !s.is_empty() && s != "." && s != ".." &&
-        s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
-    (valid(owner) && valid(repo)).then_some((owner, repo))
-}
-
-fn segment(s: &str) -> String {
-    let mut out = String::new();
-    for b in s.bytes() {
-        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
-            out.push(b as char);
-        } else {
-            out.push_str(&format!("%{b:02X}"));
-        }
-    }
-    out
-}
-
-fn github_json(url: &str) -> Result<J, String> {
-    let raw = crate::resolve::fetch(url).map_err(|d| format!("repository discovery: {d}"))?;
-    serde_json::from_slice(&raw).map_err(|e| format!("invalid GitHub discovery response: {e}"))
-}
-
-fn git_sha(v: &J) -> Result<&str, String> {
-    v.as_str().filter(|s| s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit()))
-        .ok_or_else(|| "repository discovery returned no valid Git object SHA".into())
-}
+use jitk_access::github_repository;
+#[cfg(test)]
+use jitk_access::segment;
 
 fn expand_repository(owner: &str, repo: &str) -> Result<(Vec<String>, Vec<J>, String), String> {
-    let api = format!("https://api.github.com/repos/{owner}/{repo}");
-    let meta = github_json(&api)?;
-    let branch = meta["default_branch"].as_str().filter(|s| !s.is_empty())
-        .ok_or("repository discovery returned no default branch")?;
-    let commit = github_json(&format!("{api}/commits/{}", segment(branch)))?;
-    let revision = git_sha(&commit["sha"])?.to_string();
-    let root = git_sha(&commit["commit"]["tree"]["sha"])?.to_string();
-    let mut todo = vec![(String::new(), root)];
-    let mut files = Vec::new();
-    let mut omitted = Vec::new();
-    while let Some((prefix, sha)) = todo.pop() {
-        let tree = github_json(&format!("{api}/git/trees/{sha}"))?;
-        if tree["truncated"].as_bool() != Some(false) {
-            return Err("GitHub returned an incomplete tree; repository discovery refused".into());
-        }
-        let entries = tree["tree"].as_array().ok_or("missing GitHub tree entries")?;
-        for entry in entries {
-            let name = entry["path"].as_str().filter(|s| !s.is_empty() && *s != "." && *s != ".." && !s.contains('/'))
-                .ok_or("invalid GitHub tree entry path")?;
-            let path = if prefix.is_empty() { segment(name) } else { format!("{prefix}/{}", segment(name)) };
-            match (entry["type"].as_str(), entry["mode"].as_str()) {
-                (Some("tree"), Some("040000")) => todo.push((path, git_sha(&entry["sha"])?.to_string())),
-                (Some("blob"), Some("100644" | "100755")) => files.push(format!("https://raw.githubusercontent.com/{owner}/{repo}/{revision}/{path}")),
-                _ => omitted.push(json!({"path":path,"type":entry["type"],"mode":entry["mode"],"reason":"not a regular repository file (symlink, submodule or unsupported entry)"})),
-            }
-        }
-    }
-    files.sort();
-    Ok((files, omitted, revision))
+    jitk_access::github_snapshot(owner, repo, crate::resolve::github_private_allowed())
 }
 
 #[cfg(test)]
