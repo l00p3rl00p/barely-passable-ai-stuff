@@ -3,7 +3,7 @@
 
 The complete [JITK architecture guide](docs/jitk-architecture-and-ingestion.md) includes the functional, runtime, terminology, Knowledge Positions and LLM-independent retrieval views. Deterministic ingestion and maintenance can run independently in a host's background execution; this is not a claim that the standalone library installs such automation.
 
-**Scanner → Neuron Connector → Storage.** Functionally: **Parse → Emit**. Serialization is inherent in emitting; native storage acknowledges its own writes. The [native ingestion contract](contracts/native-ingestion.md) governs this boundary. The following views describe Knowledge Positions and historical library capabilities, not additional stages of native ingestion.
+**1 Universal Access → 2 Scanner / Parser → 3 Neuron Connector / Emitter → native storage (unnumbered) → 4 Knowledge Positions Writer (Touch 0).** Independent responsibilities: **5 Utilization, 6 Maintenance, 7 Enrichment**. Functionally native ingestion remains **Parse → Emit**. See the numbered architecture, implementation inventory and current versus target environment in the [architecture guide](docs/jitk-architecture-and-ingestion.md#1-architecture--numbered-logical-responsibilities). Serialization is inherent in emitting; native storage acknowledges its own writes. The [native ingestion contract](contracts/native-ingestion.md) governs this boundary. The following views describe Knowledge Positions and historical library capabilities, not additional stages of native ingestion.
 ---
 type: MarkdownDocument
 title: "Architecture"
