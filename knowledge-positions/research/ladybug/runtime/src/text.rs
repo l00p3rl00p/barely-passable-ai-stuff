@@ -123,7 +123,7 @@ pub fn ngram_vector(t: &str) -> Option<Vec<f64>> {
 /// remote_sources.locator: the recorded source key of an HTTPS locator,
 /// `remote/<sha256(url)>/<sanitized last path segment>` (shared by scan and enrich selection).
 pub fn remote_key(url: &str) -> Option<String> {
-    let rest = url.strip_prefix("https://")?;
+    let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("dropbox://")).or_else(|| url.strip_prefix("gdrive://"))?;
     if url.contains(['?', '#', '\\']) || rest.is_empty() { return None }
     let path = rest.split_once('/').map(|x| x.1).unwrap_or("");
     let mut name: String = path.rsplit('/').next().unwrap_or("").chars().map(|c| if c.is_ascii_alphanumeric() || "._-".contains(c) { c } else { '_' }).collect();
