@@ -1,12 +1,6 @@
 name: Ladybug Rust read-path build
 on:
   workflow_dispatch:
-  push:
-    branches: [fix/rust-kp-read-mcp]
-    paths:
-      - '.github/workflows/ladybug-rust-read-build.yml'
-      - 'knowledge-positions/research/ladybug/runtime/**'
-      - 'knowledge-positions/languages/rust/**'
 permissions:
   contents: read
 jobs:
