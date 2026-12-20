@@ -348,6 +348,15 @@ impl Server {
         let target = if UNSCOPED.contains(&op) { Ok(self.ws.anchor().clone()) } else { self.validate(name, a).and_then(|_| self.route(op, a)) };
         let Ok(target) = target else { return self.dispatch(name, a) };
         if let Some(answer) = self.registry_check(op, &target, a, rq) { return answer }
+        // For queued maintenance, durably record the intent before any effects.
+        if op == "maintain" {
+            let _writer = crate::touch1::writer();
+            let rec = json!({"digest":Self::registry_digest(op,&target,a),"operation":op,"database":target.name(),"scope":a["scope"],"state":"pending"});
+            if let Err(e) = self.registry_write(rq,&rec) {
+                return self.envelope(Some(&target),op,a["scope"].clone(),"unknown",json!({"recovery":{"automatic_retry":false}}),
+                    json!([{"code":"unknown_outcome","message":format!("Could not durably record maintenance intent; no maintenance dispatched: {e}")}]));
+            }
+        }
         let env = self.dispatch(name, a);
         // Dispatch releases its writer guard before returning; serialize the registry write
         // with native mutations and background enrichment. delete_finish already holds it.
@@ -371,7 +380,12 @@ impl Server {
                 Some(self.envelope(Some(target), op, scope, "failed", json!({"recovery": {"action": "choose_distinct_request_id", "automatic_retry": false}}),
                     json!([{"code": "operation_conflict", "message": format!("request_id {rq:?} was already used for a different request ({} on {}); nothing changed. Use a new request_id for a new request.", prev["operation"].as_str().unwrap_or("?"), prev["database"].as_str().unwrap_or("this owner"))}])))
             }
+            Ok(Some(prev)) if prev["state"] == "pending" => {
+                Some(self.envelope(Some(target),op,a["scope"].clone(),"unknown",json!({"recovery":{"automatic_retry":false,"action":"inspect_status"}}),
+                    json!([{"code":"unknown_outcome","message":"A durable request intent exists without a terminal receipt; reconcile before retrying."}])))
+            }
             Ok(Some(prev)) => {
+                if op == "maintain" && !matches!(prev["result"]["outcome"].as_str(),Some("completed"|"no_op"|"partial")) {return Some(prev["result"].clone())}
                 // Same request again: report the recorded result; nothing is applied twice.
                 let mut env = prev["result"].clone();
                 env["outcome"] = json!("no_op");
@@ -386,20 +400,20 @@ impl Server {
         }
     }
 
-    /// Record an acknowledged result under its request_id (in the anchor). Callers hold REGISTRY.
+    fn registry_write(&self,rq:&str,rec:&J)->Result<(),String>{
+        let db=self.ws.anchor().clone();
+        let tx=db.begin()?;
+        tx.q("MERGE (n:JConfig {id:$id}) SET n.value=$v",vec![("id",lbug::Value::String(format!("mcp_request:{rq}"))),("v",crate::admit::value_list(crate::admit::encode(rec,None)))])?;
+        tx.commit()
+    }
+    /// Record acknowledged effects; maintenance also records terminal failures.
     fn registry_record(&self, op: &str, target: &Db, a: &J, rq: &str, env: J) -> J {
-        // Only acknowledged effects are recorded; a refused call can be corrected and retried with the same id.
-        if matches!(env["outcome"].as_str(), Some("completed" | "no_op" | "partial")) {
-            let db = self.ws.anchor().clone();
-            let rec = json!({"digest": Self::registry_digest(op, target, a), "operation": op, "database": target.name(), "result": env});
-            let w = (|| -> Result<(), String> {
-                let c = db.connection()?;
-                let mut p = c.prepare("MERGE (n:JConfig {id:$id}) SET n.value=$v").map_err(|e| e.to_string())?;
-                c.execute(&mut p, vec![("id", lbug::Value::String(format!("mcp_request:{rq}"))), ("v", crate::admit::value_list(crate::admit::encode(&rec, None)))]).map(|_| ()).map_err(|e| e.to_string())
-            })();
-            if let Err(e) = w {
-                let mut env = env;
-                env["errors"] = json!([{"code": "unknown_outcome", "message": format!("the operation finished but its request_id could not be recorded ({e}); a replay may apply again; inspect status")}]);
+        if op == "maintain" || matches!(env["outcome"].as_str(), Some("completed" | "no_op" | "partial")) {
+            let rec=json!({"digest":Self::registry_digest(op,target,a),"operation":op,"database":target.name(),"scope":a["scope"],"state":"terminal","result":env});
+            if let Err(e)=self.registry_write(rq,&rec){
+                let mut env=env;
+                env["outcome"]=json!("unknown");
+                env["errors"]=json!([{"code":"unknown_outcome","message":format!("The terminal receipt could not be recorded ({e}); inspect status before retrying.")}]);
                 return env;
             }
         }
@@ -656,6 +670,7 @@ impl ServerHandler for Mcp {
         if name == "status_ladybug" && args.get("operation_id").is_some_and(|v| !v.is_null()) {
             if server.validate(&name, &args).is_err() { return Self::tool_result(server.call(&name, &args)); }
             let id = args["operation_id"].as_str().unwrap_or("");
+            if id.starts_with("maintain-") { return Self::tool_result(audit_jobs::poll_maintenance(&server,&args,id)); }
             if id.starts_with("status-audit-") {
                 return Self::tool_result(audit_jobs::poll(&server, &args, id));
             }
@@ -663,6 +678,9 @@ impl ServerHandler for Mcp {
         if name == "status_ladybug" && args["mode"] != "summary" && args.get("operation_id").is_none()
             && server.validate(&name, &args).is_ok() {
             return Self::tool_result(audit_jobs::start(server, args));
+        }
+        if name == "maintain_ladybug" && args["apply"] == json!(true) && server.workspace && !server.ws.anchor().read_only && server.validate(&name,&args).is_ok() && server.route("maintain",&args).is_ok() {
+            return Self::tool_result(audit_jobs::start_maintenance(server,args));
         }
         // Protocol 2026-07-28 (SEP-2322 MRTR): the approval prompt travels as an input_required
         // result and comes back with the client's retry; earlier protocols use elicitation/create.
@@ -921,14 +939,14 @@ pub mod diagnostics {
 mod audit_jobs {
     use super::{Server, J, json};
     use std::{collections::HashMap, sync::{Arc, Mutex, OnceLock}, time::{Instant, Duration}};
-    struct Job { scope: J, created: Instant, started: Option<Instant>, result: Option<J>, finished: Option<Instant> }
+    struct Job { scope: J, request: J, operation: &'static str, created: Instant, started: Option<Instant>, result: Option<J>, finished: Option<Instant> }
     fn jobs() -> &'static Mutex<HashMap<String, Job>> {
         static JOBS: OnceLock<Mutex<HashMap<String, Job>>> = OnceLock::new();
         JOBS.get_or_init(|| Mutex::new(HashMap::new()))
     }
     fn response(server: &Server, scope: J, id: &str, job: &Job) -> J {
         if let Some(result) = &job.result { let mut result = result.clone(); result["operation_id"] = json!(id); return result }
-        let mut env = server.envelope(None, "status", scope, "running", json!({
+        let mut env = server.envelope(None, job.operation, scope, "running", json!({
             "status": {"operation_id": id, "state": if job.started.is_some() {"running"} else {"queued"},
                 "health":"unknown", "elapsed_ms":job.created.elapsed().as_millis() as u64,
                 "queue_wait_ms":job.started.map(|t|t.duration_since(job.created).as_millis() as u64).unwrap_or_else(||job.created.elapsed().as_millis() as u64)},
@@ -962,7 +980,7 @@ mod audit_jobs {
             Ok(n)=>n, Err(_)=>return server.envelope(None,"status",scope,"failed",json!({}),json!([{"code":"native_failure","message":"Could not allocate audit ID"}]))
         };
         let id = format!("status-audit-{nonce}");
-        let job = Job {scope:scope.clone(),created:Instant::now(),started:None,result:None,finished:None};
+        let job = Job {scope:scope.clone(),request:args.clone(),operation:"status",created:Instant::now(),started:None,result:None,finished:None};
         let accepted = response(&server,scope,&id,&job);
         all.insert(id.clone(),job); drop(all);
         tokio::spawn(async move {
@@ -977,4 +995,56 @@ mod audit_jobs {
         });
         accepted
     }
+    // Request IDs are durable registry keys; operation IDs encode the request ID for polling
+    // after restart. Scope and full arguments are checked before any replay.
+    pub(super) fn poll_maintenance(server:&Server,args:&J,id:&str)->J{
+        if server.route("maintain",args).is_err(){
+            if let Some(env)=server.via_owner("status_ladybug","status",args){return env;}
+        }
+        let all=jobs().lock().unwrap_or_else(|e|e.into_inner());
+        if let Some(job)=all.get(id).filter(|j|j.scope==args["scope"]&&j.operation=="maintain"){
+            return response(server,args["scope"].clone(),id,job);
+        }
+        drop(all);
+        if let Some(rq)=id.strip_prefix("maintain-").and_then(|s|hex::decode(s).ok()).and_then(|v|String::from_utf8(v).ok()){
+            if let Ok(Some(rec))=server.ws.anchor().config(&format!("mcp_request:{rq}")){
+                if rec["operation"]=="maintain" && rec["scope"]==args["scope"] && server.route("maintain",args).is_ok(){
+                    if rec["state"]=="terminal" {
+                        let mut result=rec["result"].clone();result["operation_id"]=json!(id);return result;
+                    }
+                    let mut env=server.envelope(None,"maintain",args["scope"].clone(),"unknown",json!({"recovery":{"automatic_retry":false,"action":"reconcile"}}),json!([{"code":"unknown_outcome","message":"Maintenance intent exists without a terminal receipt; reconcile before retrying."}]));
+                    env["operation_id"]=json!(id);return env;
+                }
+            }
+        }
+        server.envelope(None,"status",args["scope"].clone(),"unknown",json!({"recovery":{"automatic_retry":false}}),json!([{"code":"unknown_operation","message":"Maintenance operation not found in the authorized scope."}]))
+    }
+    pub(super) fn start_maintenance(server:Arc<Server>,mut args:J)->J{
+        let scope=args["scope"].clone();
+        if args.get("request_id").is_none(){
+            match audit_nonce(){Ok(n)=>args["request_id"]=json!(format!("maintenance-{n}")),Err(e)=>return server.envelope(None,"maintain",scope,"failed",json!({}),json!([{"code":"native_failure","message":e.to_string()}]))}
+        }
+        let rq=args["request_id"].as_str().unwrap_or("");
+        let id=format!("maintain-{}",hex::encode(rq.as_bytes()));
+        let mut all=jobs().lock().unwrap_or_else(|e|e.into_inner());
+        all.retain(|_,j|j.finished.is_none_or(|t|t.elapsed()<Duration::from_secs(900)));
+        if let Some(j)=all.get(&id){
+            if j.request!=args{return server.envelope(None,"maintain",scope,"failed",json!({}),json!([{"code":"operation_conflict","message":"Request ID already used with different arguments"}]));}
+            return response(&server,scope,&id,j);
+        }
+        if all.len()>=64{return server.envelope(None,"maintain",scope,"blocked",json!({}),json!([{"code":"database_busy","message":"Operation queue capacity reached"}]));}
+        let job=Job{scope:scope.clone(),request:args.clone(),operation:"maintain",created:Instant::now(),started:None,result:None,finished:None};
+        let accepted=response(&server,scope.clone(),&id,&job);
+        all.insert(id.clone(),job);drop(all);
+        tokio::spawn(async move{
+            let worker_id=id.clone();let worker=server.clone();
+            let result=tokio::task::spawn_blocking(move||{
+                if let Some(j)=jobs().lock().unwrap_or_else(|e|e.into_inner()).get_mut(&worker_id){j.started=Some(Instant::now());}
+                worker.call("maintain_ladybug",&args)
+            }).await.unwrap_or_else(|e|server.envelope(None,"maintain",scope,"unknown",json!({"recovery":{"automatic_retry":false}}),json!([{"code":"unknown_outcome","message":format!("Maintenance worker failed: {e}")}])));
+            if let Some(j)=jobs().lock().unwrap_or_else(|e|e.into_inner()).get_mut(&id){j.result=Some(result);j.finished=Some(Instant::now());}
+        });
+        accepted
+    }
+
 }
