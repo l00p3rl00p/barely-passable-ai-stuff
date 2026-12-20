@@ -54,56 +54,12 @@ fi
 for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills"; do
   [[ -d "$dir" ]] || continue
   for name in jitk jitk-ladybug; do
-    path="$(git -C "$REPO" ls-tree -r --name-only "$REV" | grep -E "(^|/)skills/$name/SKILL\.md$" | head -1)"
+    path="$(git -C "$REPO" ls-tree -r --name-only "$REV" | grep -E "(^|/)skills/$name/SKILL\.md$" | head -1 || true)"
     [[ -n "$path" ]] || continue
     mkdir -p "$dir/$name" "$STAGE/skills"
     git -C "$REPO" archive "$REV" "$(dirname "$path")" | tar -x -C "$STAGE/skills"
     cp -R "$STAGE/skills/$(dirname "$path")/." "$dir/$name/"
     echo "Refreshed skill: $dir/$name"
-  done
-done
-python3 - "$PLIST" <<'PY'
-import hashlib, os, pathlib, plistlib, shlex, sys
-p = pathlib.Path(sys.argv[1]); assert not p.is_symlink()
-d = plistlib.loads(p.read_bytes()); e = d["EnvironmentVariables"]
-a = d["ProgramArguments"]
-assert a[1] in ("shared-read-service", "shared-service")
-assert pathlib.Path(e["JITK_DB"]).is_file()
-assert pathlib.Path(e["JITK_READ_MCP_TOKEN_BASE"] + ".mcp-token").is_file()
-binding = hashlib.sha256(os.path.realpath(e["JITK_DB"]).encode()).hexdigest()
-print(f"BIN={shlex.quote(a[0])} PORT={shlex.quote(a[2])} BINDING={binding}")
-PY
-)"
-[[ -x "$BIN" ]]
-STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
-RUN="$(gh run list --repo "$REPOSITORY" --workflow "$WORKFLOW" --branch "$BRANCH" --commit "$REV" --status success --event workflow_dispatch --limit "$RUN_SCAN_LIMIT" --json databaseId --jq '.[].databaseId' | while read -r id; do
-  if grep -q . < <(gh api "repos/$REPOSITORY/actions/runs/$id/artifacts" --jq ".artifacts[] | select(.name==\"$ARTIFACT\" and .expired==false) | .id"); then echo "$id"; break; fi
-done)"
-[[ -n "$RUN" ]] || { echo "No verified prebuilt artifact for $REV; existing installation unchanged." >&2; exit 1; }
-gh run download "$RUN" --repo "$REPOSITORY" --name "$ARTIFACT" --dir "$STAGE"
-tar -xzf "$STAGE"/*.tar.gz -C "$STAGE"
-[[ "$(cat "$STAGE/revision")" = "$REV" ]]
-(cd "$STAGE" && shasum -a 256 -c SHA256SUMS)
-NEW="$STAGE/jitk-ladybug"
-chmod 755 "$NEW"
-[[ "$(file "$NEW")" == *"$(uname -m)"* ]]
-# Every non-system library the new binary links must exist on this Mac before anything is stopped.
-if [[ -f "$STAGE/libraries" ]]; then
-  while read -r lib; do
-    case "$lib" in /usr/lib/*|/System/*|@*) ;; *) [[ -e "$lib" ]] || { echo "Linked library missing on this Mac: $lib; existing installation unchanged." >&2; exit 1; } ;; esac
-  done < <(awk 'NR>1 {print $1}' "$STAGE/libraries")
-fi
-# Skills: refresh the existing packaged copies wherever agents already look for them.
-for dir in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/config/skills"; do
-  [[ -d "$dir" ]] || continue
-  for source in "$REPO"/knowledge-positions/research/ladybug/skills/jitk "$REPO"/knowledge-positions/research/ladybug/skills/jitk-ladybug; do
-    destination="$dir/$(basename "$source")"
-    git -C "$REPO" cat-file -e "$REV:knowledge-positions/research/ladybug/skills/$(basename "$source")/SKILL.md"
-    mkdir -p "$destination"
-    git -C "$REPO" archive "$REV" "knowledge-positions/research/ladybug/skills/$(basename "$source")" | tar -x -C "$STAGE"
-    cp -R "$STAGE/knowledge-positions/research/ladybug/skills/$(basename "$source")/." "$destination/"
-    echo "Refreshed skill: $destination"
   done
 done
 python3 - "$PLIST" "$BIN" "$NEW" "$GUI" "$LABEL" "$REV" "$PORT" "$BINDING" <<'PY'
