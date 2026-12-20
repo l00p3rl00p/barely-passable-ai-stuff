@@ -92,10 +92,10 @@ pub(crate) fn github_private_allowed() -> bool {
 }
 
 pub fn fetch(url: &str) -> Result<Vec<u8>, J> {
-    if jitk_access::pinned_github(url) {
-        return jitk_access::read_pinned_github(url, max_bytes(), github_private_allowed())
+    if jitk_access::pinned_github(url) || jitk_access::handles_cloud(url) {
+        return jitk_access::read_blocking(url, max_bytes(), github_private_allowed())
             .map_err(|reason| {
-                tracing::warn!(provider="github", phase="read_original", reason=%reason);
+                tracing::warn!(phase="read_original", reason=%reason);
                 let mut d = json!({"reason": reason});
                 match d["reason"].as_str() {
                     Some("github_access_denied" | "github_public_http_403") => d["http_status"] = json!(403),
@@ -235,7 +235,7 @@ pub fn login(locator: &str) -> J {
 
 /// Whether a read failure means "needs a login" (then carries the hand-off), else None.
 pub fn needs_login(locator: &str, d: &J) -> Option<J> {
-    (!locator.starts_with("https://") || matches!(d["reason"].as_str(), Some("http_access_denied" | "login_required" | "github_cli_login_required" | "github_public_http_401" | "github_access_denied" | "github_public_http_403"))).then(|| login(locator))
+    jitk_access::login_required(d["reason"].as_str().unwrap_or("")).then(|| login(locator))
 }
 
 /// The original bytes of one admitted source and its locator: remote originals over hardened
@@ -245,7 +245,7 @@ pub fn read_original(db: &Db, key: &str) -> Result<(Vec<u8>, String), J> {
     match db.config(&format!("remote:{key}")).map_err(|e| json!({"reason": e}))? {
         Some(meta) => {
             let url = meta["url"].as_str().unwrap_or("").to_string();
-            if !url.starts_with("https://") { return Err(json!({"reason": "login_required", "login": login(&url)})) }
+            
             Ok((fetch(&url).map_err(|mut d| { if let Some(l) = needs_login(&url, &d) { d["login"] = l } d })?, url))
         }
         None => {
