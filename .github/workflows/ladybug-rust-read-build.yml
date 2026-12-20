@@ -122,8 +122,18 @@ jobs:
             knowledge-positions/research/ladybug/runtime/build.log
             knowledge-positions/research/ladybug/runtime/target/cargo-timings/
           if-no-files-found: warn
+      - name: Package verified macOS installer payload
+        run: |
+          set -euo pipefail
+          mkdir -p install-payload
+          cp target/debug/jitk-ladybug install-payload/jitk-ladybug
+          chmod 755 install-payload/jitk-ladybug
+          printf '%s\n' "$GITHUB_SHA" > install-payload/revision
+          (cd install-payload && shasum -a 256 jitk-ladybug > SHA256SUMS)
+          otool -L install-payload/jitk-ladybug
+          tar -czf jitk-ladybug-macos-arm64.tar.gz -C install-payload jitk-ladybug revision SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: jitk-ladybug-macos-arm64-debug
-          path: knowledge-positions/research/ladybug/runtime/target/debug/jitk-ladybug
+          name: jitk-ladybug-macos-arm64-install
+          path: knowledge-positions/research/ladybug/runtime/jitk-ladybug-macos-arm64.tar.gz
           if-no-files-found: error
