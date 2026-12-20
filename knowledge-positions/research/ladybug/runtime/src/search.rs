@@ -231,6 +231,7 @@ struct FusedPage {
 static FUSED_PAGES: Mutex<Vec<(String,FusedPage)>> = Mutex::new(Vec::new());
 fn fused_request(db: &Db, a: &J) -> String {
     let mut req = a.clone();
+    if !req["options"].is_object(){req["options"]=json!({});}
     if let Some(o) = req["options"].as_object_mut() { o.remove("cursor"); o.remove("limit"); }
     text::sha_hex(crate::admit::dump(&json!([db.authority, db.binding, req])).as_bytes())
 }
@@ -244,6 +245,7 @@ fn fused_nonce() -> Result<String, Fault> {
 fn fused_page(db: &Db, a: &J, key: &str, offset: usize, limit: usize, verify: bool) -> Done {
     let binding = page_binding(db, &{
         let mut a = a.clone();
+        if !a["options"].is_object(){a["options"]=json!({});}
         if let Some(o) = a["options"].as_object_mut() { o.remove("limit"); }
         a
     })?;
@@ -434,6 +436,7 @@ pub fn search(db: &Db, a: &J) -> Done {
     let key=fused_nonce()?;
     let binding=page_binding(db,&{
         let mut a=a.clone();
+        if !a["options"].is_object(){a["options"]=json!({});}
         if let Some(o)=a["options"].as_object_mut(){o.remove("limit");}
         a
     })?;
@@ -454,6 +457,20 @@ pub fn search(db: &Db, a: &J) -> Done {
 #[allow(clippy::too_many_arguments)]
 fn finish(db: &Db, verify: bool, mut results: Vec<J>, pagination: J, mut limitations: Vec<String>, ranked_cov: J, graph_view: J, method_hits: Map<String, J>, profile_cov: Map<String, J>, vector_diag: Map<String, J>) -> Done {
     let verified = if verify { crate::resolve::attach_evidence(db, &mut results)? } else { 0 };
+    if verify && results.iter().any(|r|r["currency"]!="exact"){limitations.push("Some selected contextual evidence unavailable or changed".into());}
+    // Candidate retrieval exposes original locators without acquiring originals.
+    let mut locators=HashMap::new();
+    for hit in &mut results {
+        if hit.get("locator").is_some(){continue;}
+        let key=hit["source"]["key"].as_str().unwrap_or("").to_string();
+        if !locators.contains_key(&key){
+            let meta=if key.starts_with("remote/"){db.config(&format!("remote:{key}")).map_err(native)?}else{None};
+            locators.insert(key.clone(),meta);
+        }
+        if let Some(Some(meta))=locators.get(&key){
+            hit["locator"]=meta["url"].clone();hit["mode"]=meta["mode"].clone();
+        }
+    }
     let mut groups: Vec<J> = vec![];
     for r in &results {
         let key = r["source"]["key"].clone();
