@@ -19,13 +19,10 @@ use crate::ops::{fault, unsupported, Done};
  * immutable commit-pinned raw URLs; the existing fetch and writer enforce the same
  * access, size, digest and reference-mode rules as individual remote files.
  */
+#[cfg(test)]
 use jitk_access::github_repository;
 #[cfg(test)]
 use jitk_access::segment;
-
-fn expand_repository(owner: &str, repo: &str) -> Result<(Vec<String>, Vec<J>, String), String> {
-    jitk_access::github_snapshot(owner, repo, crate::resolve::github_private_allowed())
-}
 
 #[cfg(test)]
 mod repository_tests {
@@ -55,11 +52,17 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     let mut repositories = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for selection in selections {
-        if let Some((owner, repo)) = github_repository(selection) {
-            match expand_repository(owner, repo) {
-                Ok((files, omitted, revision)) => {
-                    tracing::debug!(repository=%selection, files=files.len(), phase="repository_discovered");
-                    repositories.push(json!({"url":selection,"revision":revision,"files_discovered":files.len(),"omitted":omitted}));
+        if jitk_access::collection(selection) {
+            match jitk_access::list_blocking(selection, crate::resolve::github_private_allowed()) {
+                Ok(result) => {
+                    let mut files = Vec::new();
+                    if let Some(items) = result["files"].as_array() {
+                        files.extend(items.iter().filter_map(|v| v.as_str().map(str::to_owned)));
+                    } else if let Some(items) = result["entries"].as_array() {
+                        let scheme = selection.split_once("://").map(|p| p.0).unwrap_or("");
+                        files.extend(items.iter().filter(|e| e["kind"] == "file").filter_map(|e| e["path"].as_str()).map(|path| format!("{scheme}:///{}", path.trim_start_matches('/'))));
+                    }
+                    repositories.push(json!({"url":selection,"revision":result["revision"],"files_discovered":files.len(),"omitted":result["omitted"]}));
                     for url in files { if seen.insert(url.clone()) { discovered.push(url); } }
                 }
                 Err(error) => rows.push(match crate::resolve::needs_login(selection, &json!({"reason":error})) {
@@ -71,7 +74,7 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     }
     for url in &discovered {
         // A provider that needs a login: hand it to the human and continue with the other sources.
-        if !url.starts_with("https://") { rows.push(json!({"key": null, "url": url, "status": "login_required", "login": crate::resolve::login(url)})); continue }
+        if !url.starts_with("https://") && !jitk_access::handles_cloud(url) { rows.push(json!({"key":null,"url":url,"status":"failed","error":"unsupported_source_locator"})); continue }
         let Some(key) = crate::text::remote_key(url) else { return Err(fault("invalid_input", format!("source_locator_invalid: {url}"))) };
         let prior = db.config(&format!("remote:{key}")).map_err(|e| fault("native_error", e))?;
         if let Some(p) = &prior {
