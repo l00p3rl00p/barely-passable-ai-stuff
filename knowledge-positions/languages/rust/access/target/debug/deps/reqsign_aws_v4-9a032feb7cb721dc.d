@@ -1,0 +1,10 @@
+/home/claude/barely-passable-ai-stuff/knowledge-positions/languages/rust/access/target/debug/deps/reqsign_aws_v4-9a032feb7cb721dc.d: /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/lib.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/assume_role.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/sign_request.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/s3_access_grants.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/provide_credential/mod.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/provide_credential/s3_express_session.rs
+
+/home/claude/barely-passable-ai-stuff/knowledge-positions/languages/rust/access/target/debug/deps/libreqsign_aws_v4-9a032feb7cb721dc.rmeta: /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/lib.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/assume_role.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/sign_request.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/s3_access_grants.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/provide_credential/mod.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/provide_credential/s3_express_session.rs
+
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/lib.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/assume_role.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/sign_request.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/s3_access_grants.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/provide_credential/mod.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqsign-aws-v4-4.0.0/src/provide_credential/s3_express_session.rs:

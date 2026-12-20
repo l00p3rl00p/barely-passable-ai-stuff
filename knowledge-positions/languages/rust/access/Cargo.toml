@@ -3,18 +3,17 @@ name = "jitk-access"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "Independent JITK Universal Access: native provider access, no parser or database"
+description = "Independent JITK Universal Access: provider-neutral source access over OpenDAL, no parser or database"
 
+# The crate selects no service. The host build enables the OpenDAL services it ships
+# by listing them on its own `opendal` dependency; Cargo unifies the features.
 [dependencies]
-opendal = { version = "0.60", features = ["services-fs", "services-dropbox", "services-gdrive", "services-github", "services-http"] }
+opendal = "0.60"
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "time", "macros"] }
-tracing = "0.1"
 sha2 = "0.11"
-sha1 = "0.11"
 hex = "0.4"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-libc = "0.2"
 
-
-ureq = { version = "3.6", default-features = false, features = ["rustls", "platform-verifier", "socks-proxy"] }
+[dev-dependencies]
+opendal = { version = "0.60", features = ["services-fs"] }

@@ -1,0 +1,13 @@
+/home/claude/barely-passable-ai-stuff/knowledge-positions/languages/rust/access/target/debug/deps/pkcs1-08fd4d73cf5f77f8.d: /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/lib.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/error.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/params.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/private_key.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/private_key/other_prime_info.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/public_key.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/traits.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/version.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/../README.md
+
+/home/claude/barely-passable-ai-stuff/knowledge-positions/languages/rust/access/target/debug/deps/libpkcs1-08fd4d73cf5f77f8.rmeta: /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/lib.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/error.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/params.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/private_key.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/private_key/other_prime_info.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/public_key.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/traits.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/version.rs /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/../README.md
+
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/lib.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/error.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/params.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/private_key.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/private_key/other_prime_info.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/public_key.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/traits.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/version.rs:
+/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkcs1-0.8.0/src/../README.md:
