@@ -294,19 +294,36 @@ pub fn http(endpoint: &str) -> Result<Operator> {
 pub fn github_operator(owner: &str, repo: &str, token: &str) -> Result<Operator> {
     Operator::new(Github::default().owner(owner).repo(repo).token(token)).map_err(op_error)
 }
+/// Existing QDev keyring uses service=name and account=name. The native macOS
+/// client reads that exact item; no new store, Python runtime or secret logging.
+fn credential(name: &str) -> Option<String> {
+    if let Ok(v) = std::env::var(name) {
+        if !v.trim().is_empty() { return Some(v); }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let argv = ["/usr/bin/security", "find-generic-password", "-s", name, "-a", name, "-w"].map(str::to_owned);
+        if let Ok(raw) = read_command(&argv, 16384, Duration::from_secs(5)) {
+            if let Ok(v) = String::from_utf8(raw) {
+                let v = v.trim_end_matches(['\r','\n']);
+                if !v.is_empty() { return Some(v.to_owned()); }
+            }
+        }
+    }
+    None
+}
 pub fn gdrive(root: &str) -> Result<Operator> {
     // OpenDAL's Google credential provider handles existing ADC, tokens and refresh.
     // The default requested scope is explicitly read-only.
     let mut b = Gdrive::default()
         .root(root)
         .scope("https://www.googleapis.com/auth/drive.readonly");
-    if let Ok(t) = std::env::var("JITK_GDRIVE_ACCESS_TOKEN") {
+    if let Some(t) = credential("JITK_GDRIVE_ACCESS_TOKEN") {
         b = b.access_token(&t);
-    } else if let Ok(refresh) = std::env::var("JITK_GDRIVE_REFRESH_TOKEN") {
+    } else if let Some(refresh) = credential("JITK_GDRIVE_REFRESH_TOKEN") {
         let client =
-            std::env::var("JITK_GDRIVE_CLIENT_ID").map_err(|_| "gdrive_client_id_missing")?;
-        let secret = std::env::var("JITK_GDRIVE_CLIENT_SECRET")
-            .map_err(|_| "gdrive_client_secret_missing")?;
+            credential("JITK_GDRIVE_CLIENT_ID").ok_or("gdrive_client_id_missing")?;
+        let secret = credential("JITK_GDRIVE_CLIENT_SECRET").ok_or("gdrive_client_secret_missing")?;
         b = b
             .refresh_token(&refresh)
             .client_id(&client)
@@ -315,6 +332,14 @@ pub fn gdrive(root: &str) -> Result<Operator> {
     Operator::new(b).map_err(op_error)
 }
 pub fn dropbox(root: &str, credentials: &Path) -> Result<Operator> {
+    if let Some(token) = credential("JITK_DROPBOX_ACCESS_TOKEN") {
+        return Operator::new(Dropbox::default().root(root).access_token(&token)).map_err(op_error);
+    }
+    if let Some(refresh) = credential("JITK_DROPBOX_REFRESH_TOKEN") {
+        let id = credential("JITK_DROPBOX_CLIENT_ID").ok_or("dropbox_client_id_missing")?;
+        let secret = credential("JITK_DROPBOX_CLIENT_SECRET").ok_or("dropbox_client_secret_missing")?;
+        return Operator::new(Dropbox::default().root(root).refresh_token(&refresh).client_id(&id).client_secret(&secret)).map_err(op_error);
+    }
     // Existing account-wide owner grant. Do not expand legacy per-file grants.
     let f = OpenOptions::new()
         .read(true)
@@ -462,4 +487,26 @@ pub async fn read_source(locator: &str, cap: usize, allow_private: bool) -> Resu
     }
     let (op, path) = provider_path(locator)?;
     read(&op, &path, cap).await
+}
+
+pub fn handles_cloud(locator: &str) -> bool {
+    locator.starts_with("dropbox:///") || locator.starts_with("gdrive:///")
+}
+pub fn collection(locator: &str) -> bool {
+    github_repository(locator).is_some() || (handles_cloud(locator) && locator.ends_with('/'))
+}
+pub fn list_blocking(locator: &str, allow_private: bool) -> Result<Value> {
+    tokio::runtime::Builder::new_current_thread().enable_all().build()
+        .map_err(|_| "access_runtime_unavailable")?.block_on(list_source(locator, allow_private))
+}
+pub fn read_blocking(locator: &str, cap: usize, allow_private: bool) -> Result<Vec<u8>> {
+    tokio::runtime::Builder::new_current_thread().enable_all().build()
+        .map_err(|_| "access_runtime_unavailable")?.block_on(read_source(locator, cap, allow_private))
+}
+pub fn login_required(reason: &str) -> bool {
+    matches!(reason, "native_provider_PermissionDenied" | "native_provider_ConfigInvalid" |
+        "dropbox_read_access_unconfigured" | "dropbox_account_access_not_authorized" |
+        "github_cli_login_required" | "github_public_http_401" | "github_access_denied" |
+        "github_public_http_403" | "http_access_denied" | "login_required")
+        || reason.ends_with("_token_missing") || reason.ends_with("_client_id_missing") || reason.ends_with("_client_secret_missing")
 }
