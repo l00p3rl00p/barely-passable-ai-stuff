@@ -11,7 +11,7 @@ use opendal::{
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
-use std::{fs::OpenOptions, io::Read, path::Path, time::Duration};
+use std::{fs::OpenOptions, io::Read, path::{Path, PathBuf}, time::Duration};
 
 pub type Result<T> = std::result::Result<T, String>;
 const CAP: usize = 64 * 1024 * 1024;
@@ -390,4 +390,76 @@ pub async fn read(op: &Operator, path: &str, cap: usize) -> Result<Vec<u8>> {
 }
 pub fn report_bytes(bytes: &[u8]) -> Value {
     json!({"bytes":bytes.len(),"sha256":hex::encode(Sha256::digest(bytes))})
+}
+
+/// Shared locator routing; credentials stay inside native provider operators.
+fn dropbox_credentials() -> Result<PathBuf> {
+    if let Some(home) = std::env::var_os("JITK_HOME") {
+        return Ok(PathBuf::from(home).join("dropbox-read.json"));
+    }
+    Ok(
+        PathBuf::from(std::env::var_os("HOME").ok_or("owner_home_unavailable")?)
+            .join("jitk/jit-ladybug/dropbox-read.json"),
+    )
+}
+pub fn provider_path(locator: &str) -> Result<(opendal::Operator, String)> {
+    for (prefix, provider) in [("dropbox:///", "dropbox"), ("gdrive:///", "gdrive")] {
+        if let Some(path) = locator.strip_prefix(prefix) {
+            if path
+                .split('/')
+                .any(|part| part == ".." || part == "." || part.contains('\\'))
+            {
+                return Err("invalid_source_path".into());
+            }
+            let op = if provider == "dropbox" {
+                dropbox("/", &dropbox_credentials()?)?
+            } else {
+                gdrive("/")?
+            };
+            return Ok((
+                op,
+                if path.is_empty() {
+                    "/".into()
+                } else {
+                    path.into()
+                },
+            ));
+        }
+    }
+    if let Some(path) = locator.strip_prefix("file://") {
+        let p = Path::new(path);
+        if !p.is_absolute() {
+            return Err("absolute_file_path_required".into());
+        }
+        if p.is_dir() {
+            return Ok((local(path)?, "/".into()));
+        }
+        let parent = p
+            .parent()
+            .and_then(Path::to_str)
+            .ok_or("invalid_file_path")?;
+        let name = p
+            .file_name()
+            .and_then(|s| s.to_str())
+            .ok_or("invalid_file_path")?;
+        return Ok((local(parent)?, name.into()));
+    }
+    Err("unsupported_source_locator".into())
+}
+
+pub async fn list_source(locator: &str, allow_private: bool) -> Result<Value> {
+    if let Some((owner, repo)) = github_repository(locator) {
+        let (files, omitted, revision) = github_snapshot(owner, repo, allow_private)?;
+        return Ok(json!({"revision":revision,"files":files,"omitted":omitted}));
+    }
+    let (op, path) = provider_path(locator)?;
+    let path = if path.ends_with('/') { path } else { format!("{path}/") };
+    Ok(json!({"entries":list(&op,&path).await?}))
+}
+pub async fn read_source(locator: &str, cap: usize, allow_private: bool) -> Result<Vec<u8>> {
+    if pinned_github(locator) {
+        return read_pinned_github(locator, cap, allow_private);
+    }
+    let (op, path) = provider_path(locator)?;
+    read(&op, &path, cap).await
 }
