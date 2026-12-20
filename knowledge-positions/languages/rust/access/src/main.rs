@@ -1,85 +1,11 @@
 use jitk_access as access;
 use serde_json::{json, Value};
-use std::path::{Path, PathBuf};
 
-fn dropbox_credentials() -> access::Result<PathBuf> {
-    if let Some(home) = std::env::var_os("JITK_HOME") {
-        return Ok(PathBuf::from(home).join("dropbox-read.json"));
-    }
-    Ok(
-        PathBuf::from(std::env::var_os("HOME").ok_or("owner_home_unavailable")?)
-            .join("jitk/jit-ladybug/dropbox-read.json"),
-    )
-}
-fn provider_path(locator: &str) -> access::Result<(opendal::Operator, String)> {
-    for (prefix, provider) in [("dropbox:///", "dropbox"), ("gdrive:///", "gdrive")] {
-        if let Some(path) = locator.strip_prefix(prefix) {
-            if path
-                .split('/')
-                .any(|part| part == ".." || part == "." || part.contains('\\'))
-            {
-                return Err("invalid_source_path".into());
-            }
-            let op = if provider == "dropbox" {
-                access::dropbox("/", &dropbox_credentials()?)?
-            } else {
-                access::gdrive("/")?
-            };
-            return Ok((
-                op,
-                if path.is_empty() {
-                    "/".into()
-                } else {
-                    path.into()
-                },
-            ));
-        }
-    }
-    if let Some(path) = locator.strip_prefix("file://") {
-        let p = Path::new(path);
-        if !p.is_absolute() {
-            return Err("absolute_file_path_required".into());
-        }
-        if p.is_dir() {
-            return Ok((access::local(path)?, "/".into()));
-        }
-        let parent = p
-            .parent()
-            .and_then(Path::to_str)
-            .ok_or("invalid_file_path")?;
-        let name = p
-            .file_name()
-            .and_then(|s| s.to_str())
-            .ok_or("invalid_file_path")?;
-        return Ok((access::local(parent)?, name.into()));
-    }
-    Err("unsupported_source_locator".into())
-}
 async fn execute(action: &str, locator: &str) -> access::Result<Value> {
     const CAP: usize = 64 * 1024 * 1024;
     match action {
-        "list" => {
-            if let Some((owner, repo)) = access::github_repository(locator) {
-                let (files, omitted, revision) = access::github_snapshot(owner, repo, false)?;
-                return Ok(json!({"revision":revision,"files":files,"omitted":omitted}));
-            }
-            let (op, path) = provider_path(locator)?;
-            let path = if path.ends_with('/') {
-                path
-            } else {
-                format!("{path}/")
-            };
-            Ok(json!({"entries":access::list(&op,&path).await?}))
-        }
-        "read" => {
-            let bytes = if access::pinned_github(locator) {
-                access::read_pinned_github(locator, CAP, false)?
-            } else {
-                let (op, path) = provider_path(locator)?;
-                access::read(&op, &path, CAP).await?
-            };
-            Ok(access::report_bytes(&bytes))
-        }
+        "list" => access::list_source(locator, false).await,
+        "read" => Ok(access::report_bytes(&access::read_source(locator, CAP, false).await?)),
         _ => Err("expected list or read".into()),
     }
 }
