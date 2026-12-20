@@ -62,7 +62,10 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
                     repositories.push(json!({"url":selection,"revision":revision,"files_discovered":files.len(),"omitted":omitted}));
                     for url in files { if seen.insert(url.clone()) { discovered.push(url); } }
                 }
-                Err(error) => rows.push(json!({"key":null,"url":selection,"status":"failed","error":error})),
+                Err(error) => rows.push(match crate::resolve::needs_login(selection, &json!({"reason":error})) {
+                    Some(login) => json!({"key":null,"url":selection,"status":"login_required","login":login,"reason":error}),
+                    None => json!({"key":null,"url":selection,"status":"failed","error":error}),
+                }),
             }
         } else if seen.insert(selection.clone()) { discovered.push(selection.clone()); }
     }
