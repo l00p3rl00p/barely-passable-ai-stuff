@@ -8,6 +8,21 @@ title: "UKC SDK component and capability map"
 
 **Purpose:** Package and expose existing capabilities under the [UKC/1 contract](../unified-knowledge-context.md). This is a **source inventory and integration map**, not a runtime, a new knowledge implementation, or a certification claim. No component changes authority merely by appearing here.
 
+## Numbered architecture crosswalk
+
+The [numbered architecture and environment view](jitk-architecture-and-ingestion.md#1-architecture--numbered-logical-responsibilities) is authoritative for logical responsibilities. This inventory distinguishes selected, candidate and observed components.
+
+| Responsibility | Component or implementation status |
+|---|---|
+| 1 Universal Access | OpenDAL selected for Rust; integrated conformance requires evidence. |
+| 2 Scanner / Parser | Rust and established native parsers including Tree-sitter where applicable. |
+| 3 Neuron Connector / Emitter | Current target-native writing; target environment routes complete observations through Agent Gateway to existing destination MCP writers or individually scoped virtual MCP operations. Target integration remains unverified. |
+| Native storage (unnumbered) | Ladybug current Rust target; other native destinations remain possible. |
+| 4 KP Writer | Target-native Touch 0 admission. |
+| 5 KP Utilization | Native search/traversal/computation; Semble is a named retrieval candidate, not a verified required dependency. |
+| 6 Maintenance | Independent native reconciliation; no touch. |
+| 7 Enrichment | Scheduled or on-demand Touch 1 assessment before accepted optional Touches 2/3. |
+
 ## Public contract and implementations
 
 The [public operations](../contracts/public-operations.md) define the language-neutral behavior. Existing code has its **own** functions and identity rules; similarly named functions are **not automatically UKC/1-compliant**. The [UKC-ID-1 identity profile](../core/identity.md), [native-record mapping](../readers/native-to-common.md), and [conformance suite](../conformance/requirements.md) remain the test of compatibility.
