@@ -104,7 +104,7 @@ impl Server {
                 // Callable schema offers exactly the implemented methods (agrees with capabilities).
                 input["properties"]["method"]["enum"] = json!(METHODS);
                 input["properties"]["options"]["properties"]["methods"]["items"]["enum"] = json!(METHODS.iter().filter(|m| **m != "hybrid").collect::<Vec<_>>());
-                description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid fuses selected methods (default {}). ranked is the one method that reads and verifies originals at query time; it pages with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
+                description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid fuses selected methods (default {}). ranked searches verified original passages. Ranked and fused retrieval page with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
             } else if !IMPLEMENTED.contains(&op) {
                 description = format!("[Unsupported in this Rust runtime release; capabilities_ladybug reports availability] {description}");
             }
@@ -123,7 +123,7 @@ impl Server {
         }).collect())
     }
 
-    /// Operations complete synchronously here, so operation_id is always null.
+    /// Synchronous envelopes default to null; queued operations attach their operation ID.
     /// `db` is the database the call actually acted on; None when no database was resolved (an
     /// unknown tool, invalid arguments or an unresolved scope), so an error never names a database
     /// the caller did not select (mcp-operations.md:11: never infer another target).
@@ -997,23 +997,33 @@ mod audit_jobs {
     }
     // Request IDs are durable registry keys; operation IDs encode the request ID for polling
     // after restart. Scope and full arguments are checked before any replay.
+    fn status_receipt(server:&Server,args:&J,id:&str,result:J)->J{
+        let outcome=result["outcome"].as_str().unwrap_or("unknown");
+        let state=if outcome=="running" {result["data"]["status"]["state"].as_str().unwrap_or("running")} else if outcome=="unknown" {"unknown"} else {"terminal"};
+        let mut env=server.envelope(None,"status",args["scope"].clone(),outcome,
+            json!({"identity":super::identity(),"status":{"operation_id":id,"state":state,"operation":"maintain","result_outcome":outcome,
+                "elapsed_ms":result["data"]["status"]["elapsed_ms"],"queue_wait_ms":result["data"]["status"]["queue_wait_ms"]},
+                "result":result,"recovery":{"automatic_retry":false,"action":if outcome=="running" {"poll_status"} else if outcome=="unknown" {"reconcile"} else {"inspect_receipt"}}}),
+            json!([]));
+        env["operation_id"]=json!(id);env
+    }
     pub(super) fn poll_maintenance(server:&Server,args:&J,id:&str)->J{
         if server.route("maintain",args).is_err(){
             if let Some(env)=server.via_owner("status_ladybug","status",args){return env;}
         }
         let all=jobs().lock().unwrap_or_else(|e|e.into_inner());
         if let Some(job)=all.get(id).filter(|j|j.scope==args["scope"]&&j.operation=="maintain"){
-            return response(server,args["scope"].clone(),id,job);
+            return status_receipt(server,args,id,response(server,args["scope"].clone(),id,job));
         }
         drop(all);
         if let Some(rq)=id.strip_prefix("maintain-").and_then(|s|hex::decode(s).ok()).and_then(|v|String::from_utf8(v).ok()){
             if let Ok(Some(rec))=server.ws.anchor().config(&format!("mcp_request:{rq}")){
                 if rec["operation"]=="maintain" && rec["scope"]==args["scope"] && server.route("maintain",args).is_ok(){
                     if rec["state"]=="terminal" {
-                        let mut result=rec["result"].clone();result["operation_id"]=json!(id);return result;
+                        let mut result=rec["result"].clone();result["operation_id"]=json!(id);return status_receipt(server,args,id,result);
                     }
                     let mut env=server.envelope(None,"maintain",args["scope"].clone(),"unknown",json!({"recovery":{"automatic_retry":false,"action":"reconcile"}}),json!([{"code":"unknown_outcome","message":"Maintenance intent exists without a terminal receipt; reconcile before retrying."}]));
-                    env["operation_id"]=json!(id);return env;
+                    env["operation_id"]=json!(id);return status_receipt(server,args,id,env);
                 }
             }
         }
