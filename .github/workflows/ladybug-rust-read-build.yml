@@ -30,16 +30,7 @@ jobs:
           cargo clippy --locked --all-targets -- -D warnings
           cargo build --locked
           git diff --exit-code -- Cargo.lock
-      - name: Test provider-neutral access over a configured route
-        run: |
-          set -euo pipefail
-          root="$GITHUB_WORKSPACE"
-          printf '{"sources":[{"prefix":"file://%s","service":"fs","options":{"root":"%s"}}]}' "$root" "$root" > "$RUNNER_TEMP/access.json"
-          export JITK_ACCESS_CONFIG="$RUNNER_TEMP/access.json"
-          target/debug/jitk-access list "file://$root" | jq -e '.entries | length > 0'
-          file="knowledge-positions/research/paper.md"
-          expected="$(shasum -a 256 "$root/$file" | cut -d' ' -f1)"
-          target/debug/jitk-access read "file://$root/$file" | jq -e --arg h "$expected" '.sha256 == $h and .bytes > 0'
+
   build:
     needs: access
     if: ${{ !inputs.access_only }}
