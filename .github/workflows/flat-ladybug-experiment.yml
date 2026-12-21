@@ -1,25 +1,38 @@
-name: Flat Ladybug storage experiment
+name: Single Paper One KP on measured baseline
 on:
   push:
     branches: [experiment/flat-ladybug-storage-20261220]
 permissions:
   contents: read
+  actions: read
 jobs:
   measure:
     runs-on: macos-15
     timeout-minutes: 20
     env:
-      LBUG_VERSION: '0.23.1'
-      LBUG_PREBUILT_CACHE_DIR: ${{ github.workspace }}/.flat-experiment/lbug-prebuilt
+      LBUG_PREBUILT_CACHE_DIR: ${{ github.workspace }}/.lbug-prebuilt
+      JITK_LADYBUG_MODEL_PATH: ${{ github.workspace }}/.kp-model
+      JITK_LADYBUG_MODEL_DIGEST: e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4
+      JITK_ACTOR: chatgpt-paper-review
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ef17c5aad9203b4a638f0298bc2394f7d9c42a37
+      - uses: actions/download-artifact@v4
+        with:
+          name: flat-ladybug-experiment
+          run-id: 50711365689
+          github-token: ${{ github.token }}
+          path: .baseline
       - uses: dtolnay/rust-toolchain@stable
-      - name: Prepare native library
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: knowledge-positions/research/ladybug/runtime
+          cache-on-failure: true
+      - name: Native dependency and established semantic model
         run: |
           set -euo pipefail
-          mkdir -p "$LBUG_PREBUILT_CACHE_DIR"
+          mkdir -p "$LBUG_PREBUILT_CACHE_DIR" "$JITK_LADYBUG_MODEL_PATH"
           archive="$LBUG_PREBUILT_CACHE_DIR/liblbug-static-osx-arm64.tar.gz"
           curl -fL --retry 2 https://github.com/LadybugDB/ladybug/releases/download/v0.23.1/liblbug-static-osx-arm64.tar.gz -o "$archive"
           echo "eded81f952d251e092fdf6b486f2db98db7e369a0731755166b7c9f2b0befb01  $archive" | shasum -a 256 -c -
@@ -27,76 +40,85 @@ jobs:
           echo "OPENSSL_ROOT_DIR=$prefix" >> "$GITHUB_ENV"
           echo "OPENSSL_DIR=$prefix" >> "$GITHUB_ENV"
           echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
-      - name: Compile minimal Rust experiment
+          for f in README.md config.json model.safetensors modules.json special_tokens_map.json tokenizer.json tokenizer_config.json; do
+            curl -fL --retry 2 "https://huggingface.co/minishlab/potion-base-8M/resolve/bf8b056651a2c21b8d2565580b8569da283cab23/$f" -o "$JITK_LADYBUG_MODEL_PATH/$f"
+          done
+          find .baseline -type f
+          db="$(find "$GITHUB_WORKSPACE/.baseline" -name flat.lbdb -type f | head -1)"
+          test -n "$db"
+          test "$(stat -f%z "$db")" = 50315264
+          echo "KP_BASELINE_DB=$db" >> "$GITHUB_ENV"
+          curl -fL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/d5785225048b3ac696905b635c8a18abfe90ca11/knowledge-positions/contracts/common-record.md -o "$RUNNER_TEMP/authoritative-schema.md"
+      - name: Write and verify precisely one KP using existing native code
+        working-directory: knowledge-positions/research/ladybug/runtime
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/.flat-experiment/flat/src"
-          cd "$GITHUB_WORKSPACE/.flat-experiment/flat"
-          cat > Cargo.toml <<'EOF'
-          [package]
-          name = "flat-ladybug"
-          version = "0.1.0"
-          edition = "2021"
-          [dependencies]
-          lbug = "=0.23.1"
-          EOF
-          cat > src/main.rs <<'EOF'
-          use lbug::{Connection, Database, SystemConfig, Value};
-          use std::{fs, path::Path, process::Command};
-          fn main() {
+          set -euo pipefail
+          cat >> src/admit.rs <<'RUST'
+          #[cfg(test)]
+          #[test]
+          fn single_paper_one_baseline_kp() {
+              use lbug::{Connection, Database, SystemConfig};
               let root = std::env::var("GITHUB_WORKSPACE").unwrap();
-              let temp = format!("{}/.flat-experiment", root);
-              let path = Path::new(&temp).join("flat.lbdb");
+              let path = std::path::PathBuf::from(std::env::var("KP_BASELINE_DB").unwrap());
+              let key = "knowledge-positions/research/paper.md";
+              let authority = "repo:l00p3rl00p/barely-passable-ai-stuff";
+              let raw = std::fs::read(std::path::Path::new(&root).join(key)).unwrap();
+              let version = format!("sha256:{}", sha_hex(&raw));
+              let body = std::str::from_utf8(&raw).unwrap();
               {
                   let db = Database::new(&path, SystemConfig::default()).unwrap();
                   let c = Connection::new(&db).unwrap();
-                  c.query("CREATE NODE TABLE SourceFile(path STRING, content STRING, encoding STRING, PRIMARY KEY(path))").unwrap();
-                  c.query("CHECKPOINT").unwrap();
+                  let count = c.query("MATCH (f:SourceFile) RETURN count(f)").unwrap().next().unwrap().unwrap();
+                  assert_eq!(count[0], Value::Int64(548));
+                  let mut p = c.prepare("MATCH (f:SourceFile {path:$k}) RETURN f.content").unwrap();
+                  let stored = c.execute(&mut p, vec![("k", s(key))]).unwrap().next().unwrap().unwrap();
+                  assert_eq!(stored[0], s(body));
+                  crate::schema::create(&c, authority, &root).unwrap();
               }
-              println!("EMPTY_DB_BYTES={}", fs::metadata(&path).unwrap().len());
-              let files = Command::new("git").args(["ls-files","-z"]).current_dir(&root).output().unwrap();
-              assert!(files.status.success());
-              let (mut count, mut bytes, skipped) = (0,0,0);
-              {
-                  let db = Database::new(&path, SystemConfig::default()).unwrap();
-                  let c = Connection::new(&db).unwrap();
-                  let mut stmt = c.prepare("CREATE (:SourceFile {path:$path, content:$content, encoding:$encoding})").unwrap();
-                  c.query("BEGIN TRANSACTION").unwrap();
-                  for f in files.stdout.split(|b| *b == 0).filter(|f| !f.is_empty()) {
-                      let name = std::str::from_utf8(f).unwrap();
-                      if !Path::new(&root).join(name).is_file() { println!("SKIPPED_NON_FILE={name}"); continue; }
-                      let raw = fs::read(Path::new(&root).join(name)).unwrap();
-                      let len = raw.len();
-                      match String::from_utf8(raw) {
-                          Ok(content) => {
-                              c.execute(&mut stmt, vec![("path",Value::String(name.into())),("content",Value::String(content)),("encoding",Value::String("utf8".into()))]).unwrap();
-                              count += 1; bytes += len;
-                          },
-                          Err(e) => { let hex: String = e.into_bytes().iter().map(|b| format!("{b:02x}")).collect(); c.execute(&mut stmt, vec![("path",Value::String(name.into())),("content",Value::String(hex)),("encoding",Value::String("hex".into()))]).unwrap(); count += 1; bytes += len; }
-                      }
-                  }
-                  c.query("COMMIT").unwrap();
-                  c.query("CHECKPOINT").unwrap();
-                  for row in c.query("MATCH (f:SourceFile) RETURN count(f)").unwrap() {
-                      println!("VERIFIED_ROW_COUNT={:?}",row.unwrap());
-                  }
+              let db = Db::open(&path, true, false).unwrap();
+              let obs = parse(key, &raw).unwrap();
+              assert!(obs.complete.is_ok());
+              let native_id = identity(authority, key, &version, "native", "source");
+              let (items, _) = records(authority, key, &version, &raw, &obs, false);
+              let item = &items[0];
+              let id = item.id.clone();
+              let tx = db.begin().unwrap();
+              store_observation(&tx, &native_id, key, &version, &raw, &obs, None).unwrap();
+              let create = format!("UNWIND $rows AS r CREATE (n:JItem {{{}}})", ITEM_FIELDS.split(',').map(|f| format!("{f}:r.{f}")).collect::<Vec<_>>().join(","));
+              tx.q(&create, vec![("rows", Value::List(item_type(), vec![item_value(item, key, &version, &native_id)]))]).unwrap();
+              tx.q("CREATE (r:JReceipt {sourceKey:$k,version:$v,count:1})", vec![("k",s(key)),("v",s(&version))]).unwrap();
+              tx.commit().unwrap();
+              let (out, data) = crate::enrich::enrich_deterministic(&db, &json!({"ids":[id],"scope":{"project":authority}})).unwrap_or_else(|e| panic!("{}",e.message));
+              println!("DETERMINISTIC={out} {data}");
+              let explanation = "Paper One establishes a source-backed shared identity across location, relation and proximity rather than a new search engine. The cold-session experiment used 28 selected passages, 42 edges and four requested source spans (288 of 2270 bytes, 12.69%); it demonstrated selective navigation, not token savings, semantic retrieval accuracy or automatic capture. The later clarifications separate native Parse/Emit from knowledge projection, preserve source authority and access, treat graph and vector methods as composable, and qualify Resonance as experience rather than truth. The manuscript's execution-boundary proposal exposes why prompt-only persistence is insufficient. Critical insight for this experiment: preserve the paper's complete native observations and one source identity while recording conclusions with their epistemic boundaries; do not turn the number of stored records into a proxy for knowledge gain. The later normative SDF governs current touch numbering, not the historical manuscript convention.";
+              let (_, accepted) = crate::tools::enrich(&db, &json!({"scope":{"project":authority},"target":{"id":id,"expected_source_version":version},"delta":{"category":"critical_insight","explanation":explanation},"evidence":[{"id":id,"quote":"The map is not the destination.","qualification":"source-backed"}],"request_id":"paper-one-baseline-review-v1"})).unwrap_or_else(|e| panic!("{}",e.message));
+              println!("ACCEPTED={accepted}");
+              let (_, got) = crate::ops::get(&db,&json!({"id":id,"options":{"include_vectors":true}})).unwrap_or_else(|e| panic!("{}",e.message));
+              assert_eq!(got["record"]["id"],json!(id));
+              assert_eq!(got["record"]["evidence"]["source_sha256"],json!(sha_hex(&raw)));
+              assert_eq!(got["record"]["location"]["span"],json!([0,raw.len()]));
+              assert_eq!(got["record"]["values"]["lexical"],json!(body));
+              assert_eq!(got["record"]["lifecycle"]["touch"],json!(2));
+              assert_eq!(got["record"]["findings"][0]["explanation"],json!(explanation));
+              for (i,d) in [512,512,256].iter().enumerate() {
+                  assert_eq!(got["vectors"]["profiles"][i]["values"].as_array().map(|a|a.len()),Some(*d));
               }
-              println!("LOADED_FILES={count} SOURCE_BYTES={bytes} SKIPPED_FILES={skipped} FINAL_DB_BYTES={}", fs::metadata(&path).unwrap().len());
+              assert_eq!(db.q("MATCH (n:JItem) RETURN count(n)",vec![]).unwrap()[0][0],json!(1));
+              assert_eq!(db.q("MATCH (f:SourceFile) RETURN count(f)",vec![]).unwrap()[0][0],json!(548));
+              let (_, export) = crate::export::export_okf(&db,&json!({"ids":[id]})).unwrap_or_else(|e| panic!("{}",e.message));
+              let report = json!({"record":got,"export":export,"native_observation_count":obs.rows.len(),"source_bytes":raw.len(),"kp_count":1,"baseline_rows":548});
+              std::fs::write(std::path::Path::new(&root).join(".baseline/kp-report.json"),serde_json::to_vec_pretty(&report).unwrap()).unwrap();
+              db.connection().unwrap().query("CHECKPOINT").unwrap();
+              drop(db);
+              println!("KP_ID={id} NATIVE_OBSERVATIONS={} FINAL_DB_BYTES={}",obs.rows.len(),std::fs::metadata(&path).unwrap().len());
           }
-          EOF
-          cargo build
-      - name: Measure flat storage
-        run: |
-          set -o pipefail
-          "$GITHUB_WORKSPACE/.flat-experiment/flat/target/debug/flat-ladybug" | tee "$GITHUB_WORKSPACE/.flat-experiment/measurement.txt"
-          ls -lh "$GITHUB_WORKSPACE/.flat-experiment"/flat.lbdb*
-          du -k "$GITHUB_WORKSPACE/.flat-experiment"/flat.lbdb*
-          cat "$GITHUB_WORKSPACE/.flat-experiment/measurement.txt" >> "$GITHUB_STEP_SUMMARY"
+          RUST
+          cargo test --locked single_paper_one_baseline_kp -- --nocapture
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: flat-ladybug-experiment
+          name: single-paper-one-kp
           path: |
-            ${{ github.workspace }}/.flat-experiment/flat.lbdb
-            ${{ github.workspace }}/.flat-experiment/measurement.txt
-            ${{ github.workspace }}/.flat-experiment/flat/target/debug/flat-ladybug
+            .baseline/**/flat.lbdb
+            .baseline/kp-report.json
           retention-days: 3
