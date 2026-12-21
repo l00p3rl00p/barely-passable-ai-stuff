@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 20
     env:
       LBUG_VERSION: '0.23.1'
-      LBUG_PREBUILT_CACHE_DIR: ${{ runner.temp }}/lbug-prebuilt
+      LBUG_PREBUILT_CACHE_DIR: ${{ github.workspace }}/.flat-experiment/lbug-prebuilt
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,8 +29,8 @@ jobs:
           echo "CMAKE_PREFIX_PATH=$prefix" >> "$GITHUB_ENV"
       - name: Compile minimal Rust experiment
         run: |
-          mkdir -p "$RUNNER_TEMP/flat/src"
-          cd "$RUNNER_TEMP/flat"
+          mkdir -p "$GITHUB_WORKSPACE/.flat-experiment/flat/src"
+          cd "$GITHUB_WORKSPACE/.flat-experiment/flat"
           cat > Cargo.toml <<'EOF'
           [package]
           name = "flat-ladybug"
@@ -44,7 +44,7 @@ jobs:
           use std::{fs, path::Path, process::Command};
           fn main() {
               let root = std::env::var("GITHUB_WORKSPACE").unwrap();
-              let temp = std::env::var("RUNNER_TEMP").unwrap();
+              let temp = format!("{}/.flat-experiment", root);
               let path = Path::new(&temp).join("flat.lbdb");
               {
                   let db = Database::new(&path, SystemConfig::default()).unwrap();
@@ -86,15 +86,15 @@ jobs:
       - name: Measure flat storage
         run: |
           set -o pipefail
-          "$RUNNER_TEMP/flat/target/debug/flat-ladybug" | tee "$RUNNER_TEMP/measurement.txt"
-          ls -lh "$RUNNER_TEMP"/flat.lbdb*
-          du -k "$RUNNER_TEMP"/flat.lbdb*
-          cat "$RUNNER_TEMP/measurement.txt" >> "$GITHUB_STEP_SUMMARY"
+          "$GITHUB_WORKSPACE/.flat-experiment/flat/target/debug/flat-ladybug" | tee "$GITHUB_WORKSPACE/.flat-experiment/measurement.txt"
+          ls -lh "$GITHUB_WORKSPACE/.flat-experiment"/flat.lbdb*
+          du -k "$GITHUB_WORKSPACE/.flat-experiment"/flat.lbdb*
+          cat "$GITHUB_WORKSPACE/.flat-experiment/measurement.txt" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: flat-ladybug-experiment
           path: |
-            ${{ runner.temp }}/flat.lbdb
-            ${{ runner.temp }}/measurement.txt
-            ${{ runner.temp }}/flat/target/debug/flat-ladybug
+            ${{ github.workspace }}/.flat-experiment/flat.lbdb
+            ${{ github.workspace }}/.flat-experiment/measurement.txt
+            ${{ github.workspace }}/.flat-experiment/flat/target/debug/flat-ladybug
           retention-days: 3
