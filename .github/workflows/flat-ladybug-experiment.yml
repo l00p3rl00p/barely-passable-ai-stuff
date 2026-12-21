@@ -1,4 +1,4 @@
-name: Single Paper One KP on measured baseline
+name: Independent single UKC KP on measured baseline
 on:
   push:
     branches: [experiment/flat-ladybug-storage-20261220]
@@ -25,10 +25,6 @@ jobs:
           github-token: ${{ github.token }}
           path: .baseline
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: knowledge-positions/research/ladybug/runtime
-          cache-on-failure: true
       - name: Native dependency and established semantic model
         run: |
           set -euo pipefail
@@ -49,76 +45,122 @@ jobs:
           test "$(stat -f%z "$db")" = 50315264
           echo "KP_BASELINE_DB=$db" >> "$GITHUB_ENV"
           curl -fL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/d5785225048b3ac696905b635c8a18abfe90ca11/knowledge-positions/contracts/common-record.md -o "$RUNNER_TEMP/authoritative-schema.md"
-      - name: Write and verify precisely one KP using existing native code
-        working-directory: knowledge-positions/research/ladybug/runtime
+      - name: Standalone writer — one source, one record, direct Cypher
         run: |
           set -euo pipefail
-          cat >> src/admit.rs <<'RUST'
-          #[cfg(test)]
-          #[test]
-          fn single_paper_one_baseline_kp() {
-              use lbug::{Connection, Database, SystemConfig};
-              let root = std::env::var("GITHUB_WORKSPACE").unwrap();
-              let path = std::path::PathBuf::from(std::env::var("KP_BASELINE_DB").unwrap());
-              let key = "knowledge-positions/research/paper.md";
-              let authority = "repo:l00p3rl00p/barely-passable-ai-stuff";
-              let raw = std::fs::read(std::path::Path::new(&root).join(key)).unwrap();
-              let version = format!("sha256:{}", sha_hex(&raw));
-              let body = std::str::from_utf8(&raw).unwrap();
-              {
-                  let db = Database::new(&path, SystemConfig::default()).unwrap();
-                  let c = Connection::new(&db).unwrap();
-                  let count = c.query("MATCH (f:SourceFile) RETURN count(f)").unwrap().next().unwrap().unwrap();
-                  assert_eq!(count[0], Value::Int64(548));
-                  let mut p = c.prepare("MATCH (f:SourceFile {path:$k}) RETURN f.content").unwrap();
-                  let stored = c.execute(&mut p, vec![("k", s(key))]).unwrap().next().unwrap().unwrap();
-                  assert_eq!(stored[0], s(body));
-                  crate::schema::create(&c, authority, &root).unwrap();
+          mkdir -p .kp-writer/src
+          cd .kp-writer
+          cat > Cargo.toml <<'TOML'
+          [package]
+          name = "independent-kp"
+          version = "0.1.0"
+          edition = "2021"
+          [dependencies]
+          lbug = "=0.23.1"
+          serde_json = {version="1", features=["float_roundtrip"]}
+          sha2 = "0.10"
+          hex = "0.4"
+          pulldown-cmark = "=0.13.0"
+          model2vec-rs = {version="=0.6.0",default-features=false,features=["onig"]}
+          TOML
+          cat > src/main.rs <<'RUST'
+          use lbug::{Connection,Database,SystemConfig,Value};
+          use serde_json::{json,Value as J};
+          use sha2::{Digest,Sha256};
+          use pulldown_cmark::{Parser,Options,Event,Tag};
+          use std::path::{Path,PathBuf};
+          fn sha(b:&[u8])->String {hex::encode(Sha256::digest(b))}
+          fn st(s:&str)->Value {Value::String(s.into())}
+          fn packed(v:&J)->String {serde_json::to_string(v).unwrap()}
+          fn main(){
+              let path=PathBuf::from(std::env::var("KP_BASELINE_DB").unwrap());
+              assert_eq!(std::fs::metadata(&path).unwrap().len(),50315264);
+              let root=PathBuf::from(std::env::var("GITHUB_WORKSPACE").unwrap());
+              let key="knowledge-positions/contracts/positions.md";
+              let authority="repo:l00p3rl00p/barely-passable-ai-stuff";
+              let original=std::fs::read(root.join(key)).unwrap();
+              let digest=sha(&original);
+              let version=format!("sha256:{digest}");
+              let id=format!("ukc:v1:{}",sha(packed(&json!(["ukc/1",authority,key,version,"source","source"])).as_bytes()));
+              let db=Database::new(&path,SystemConfig::default()).unwrap();
+              let c=Connection::new(&db).unwrap();
+              let mut p=c.prepare("MATCH (f:SourceFile {path:$k}) RETURN f.content").unwrap();
+              let row=c.execute(&mut p,vec![("k",st(key))]).unwrap().next().unwrap().unwrap();
+              let Value::String(body)=&row[0] else {panic!("source is not text")};
+              assert_eq!(body.as_bytes(),original);
+              let body=body.clone();
+              let mut events=vec![];
+              let mut relations=vec![];
+              for (order,(event,span)) in Parser::new_ext(&body,Options::all()).into_offset_iter().enumerate(){
+                  let lexical=&body[span.clone()];
+                  if let Event::Start(Tag::Link{dest_url,..})=&event {
+                      relations.push(json!({"subject":id,"predicate":"references","target":null,"target_locator":{"path":dest_url.as_ref(),"status":"unresolved"},"origin":"native-parser","qualification":"observed","direction":"directed","order":order,"evidence":{"source_version":version,"href":dest_url.as_ref(),"attributes":{"span":[span.start,span.end],"unit":"utf8-byte"}}}));
+                  }
+                  events.push(json!({"ordinal":order,"event":format!("{event:?}"),"span":[span.start,span.end],"lexical":lexical}));
               }
-              let db = Db::open(&path, true, false).unwrap();
-              let obs = parse(key, &raw).unwrap();
-              assert!(obs.complete.is_ok());
-              let native_id = identity(authority, key, &version, "native", "source");
-              let (items, _) = records(authority, key, &version, &raw, &obs, false);
-              let item = &items[0];
-              let id = item.id.clone();
-              let tx = db.begin().unwrap();
-              store_observation(&tx, &native_id, key, &version, &raw, &obs, None).unwrap();
-              let create = format!("UNWIND $rows AS r CREATE (n:JItem {{{}}})", ITEM_FIELDS.split(',').map(|f| format!("{f}:r.{f}")).collect::<Vec<_>>().join(","));
-              tx.q(&create, vec![("rows", Value::List(item_type(), vec![item_value(item, key, &version, &native_id)]))]).unwrap();
-              tx.q("CREATE (r:JReceipt {sourceKey:$k,version:$v,count:1})", vec![("k",s(key)),("v",s(&version))]).unwrap();
-              tx.commit().unwrap();
-              let (out, data) = crate::enrich::enrich_deterministic(&db, &json!({"ids":[id],"scope":{"project":authority}})).unwrap_or_else(|e| panic!("{}",e.message));
-              println!("DETERMINISTIC={out} {data}");
-              let explanation = "Paper One establishes a source-backed shared identity across location, relation and proximity rather than a new search engine. The cold-session experiment used 28 selected passages, 42 edges and four requested source spans (288 of 2270 bytes, 12.69%); it demonstrated selective navigation, not token savings, semantic retrieval accuracy or automatic capture. The later clarifications separate native Parse/Emit from knowledge projection, preserve source authority and access, treat graph and vector methods as composable, and qualify Resonance as experience rather than truth. The manuscript's execution-boundary proposal exposes why prompt-only persistence is insufficient. Critical insight for this experiment: preserve the paper's complete native observations and one source identity while recording conclusions with their epistemic boundaries; do not turn the number of stored records into a proxy for knowledge gain. The later normative SDF governs current touch numbering, not the historical manuscript convention.";
-              let (_, accepted) = crate::tools::enrich(&db, &json!({"scope":{"project":authority},"target":{"id":id,"expected_source_version":version},"delta":{"category":"critical_insight","explanation":explanation},"evidence":[{"id":id,"quote":"The map is not the destination.","qualification":"source-backed"}],"request_id":"paper-one-baseline-review-v1"})).unwrap_or_else(|e| panic!("{}",e.message));
-              println!("ACCEPTED={accepted}");
-              let (_, got) = crate::ops::get(&db,&json!({"id":id,"options":{"include_vectors":true}})).unwrap_or_else(|e| panic!("{}",e.message));
-              assert_eq!(got["record"]["id"],json!(id));
-              assert_eq!(got["record"]["evidence"]["source_sha256"],json!(sha_hex(&raw)));
-              assert_eq!(got["record"]["location"]["span"],json!([0,raw.len()]));
-              assert_eq!(got["record"]["values"]["lexical"],json!(body));
-              assert_eq!(got["record"]["lifecycle"]["touch"],json!(2));
-              assert_eq!(got["record"]["findings"][0]["explanation"],json!(explanation));
-              for (i,d) in [512,512,256].iter().enumerate() {
-                  assert_eq!(got["vectors"]["profiles"][i]["values"].as_array().map(|a|a.len()),Some(*d));
+              let native=json!({"events":events,"completion":"complete","options":"all","serialization":"ordered event debug text plus exact source span; reconstruct with pinned parser"});
+              let explanation="Location, Relation and Proximity are access aspects of one source-backed identity, not three records or a pipeline. Native structure and links are available as observed. Vector similarity provides candidates, not causal or semantic facts; original evidence closes the loop. Unknown proximity must not block other methods. Resonance is optional, read-only activation is distinct from eligible independent use, and neither changes truth nor consumes an enrichment touch.";
+              let quote="A vector never creates a causal or semantic relation by itself.";
+              assert!(body.contains(quote));
+              let finding=json!({"operation_id":"independent-positions-review-1","category":"critical_insight","explanation":explanation,"evidence":[{"id":id,"qualification":"source-backed","role":"support","attributes":{"quote":quote}}],"qualification":"accepted-source-backed","source_version":version,"actor":"ChatGPT"});
+              // Independently declared lexical profile, not falsely labeled as an existing encoder.
+              let mut v=vec![0f64;512];
+              for token in body.split(|ch:char|!ch.is_alphanumeric()&&ch!='_').filter(|x|!x.is_empty()){
+                  let h=Sha256::digest(token.to_lowercase().as_bytes());
+                  let i=u32::from_be_bytes([h[0],h[1],h[2],h[3]]) as usize%512;
+                  v[i]+=if h[4]&1==1 {1.} else {-1.};
               }
-              assert_eq!(db.q("MATCH (n:JItem) RETURN count(n)",vec![]).unwrap()[0][0],json!(1));
-              assert_eq!(db.q("MATCH (f:SourceFile) RETURN count(f)",vec![]).unwrap()[0][0],json!(548));
-              let (_, export) = crate::export::export_okf(&db,&json!({"ids":[id]})).unwrap_or_else(|e| panic!("{}",e.message));
-              let report = json!({"record":got,"export":export,"native_observation_count":obs.rows.len(),"source_bytes":raw.len(),"kp_count":1,"baseline_rows":548});
-              std::fs::write(std::path::Path::new(&root).join(".baseline/kp-report.json"),serde_json::to_vec_pretty(&report).unwrap()).unwrap();
-              db.connection().unwrap().query("CHECKPOINT").unwrap();
-              drop(db);
-              println!("KP_ID={id} NATIVE_OBSERVATIONS={} FINAL_DB_BYTES={}",obs.rows.len(),std::fs::metadata(&path).unwrap().len());
+              let norm=v.iter().map(|x|x*x).sum::<f64>().sqrt();
+              assert!(norm>0.);
+              v.iter_mut().for_each(|x|*x/=norm);
+              let model_path=PathBuf::from(std::env::var("JITK_LADYBUG_MODEL_PATH").unwrap());
+              let model_digest=std::env::var("JITK_LADYBUG_MODEL_DIGEST").unwrap();
+              let mut h=Sha256::new();
+              for f in ["README.md","config.json","model.safetensors","modules.json","special_tokens_map.json","tokenizer.json","tokenizer_config.json"] {
+                  h.update((f.len() as u64).to_be_bytes());h.update(f.as_bytes());h.update(Sha256::digest(std::fs::read(model_path.join(f)).unwrap()));
+              }
+              assert_eq!(hex::encode(h.finalize()),model_digest);
+              let read=|f:&str|std::fs::read(model_path.join(f)).unwrap();
+              let model=model2vec_rs::model::StaticModel::from_bytes(read("tokenizer.json"),read("model.safetensors"),read("config.json"),Some(false)).unwrap();
+              let raw=model.encode_with_args(&[body.clone()],None,1,Some(false)).remove(0);
+              assert_eq!(raw.len(),256);
+              let norm=raw.iter().map(|x|(*x as f64).powi(2)).sum::<f64>().sqrt();assert!(norm>0.);
+              let sem:Vec<f64>=raw.iter().map(|x|((*x as f64/norm) as f32) as f64).collect();
+              let lexspace="ukc-independent-unicode-lower-sha256-512-v1";
+              let semspace=format!("model2vec-rs-0.6.0-{model_digest}-l2-f32");
+              let profile=|method:&str,space:&str,vec:&Vec<f64>,desc:J|json!({"method":method,"space":space,"status":"recorded","dimensions":vec.len(),"values":vec,"values_sha256":sha(packed(&json!(vec)).as_bytes()),"descriptor":desc,"source_content_sha256":digest});
+              let lexical=profile("vector",lexspace,&v,json!({"space":lexspace,"dimensions":512,"encoder":"signed SHA256 feature hashing","encoder_version":"1","tokenization":"maximal Unicode alphanumeric or underscore runs","unicode":"Rust char lowercase","preprocessing":["split","lowercase"],"stop_words":[],"sign_convention":"digest byte 4 low bit 1 positive, else negative; first four bytes big-endian modulo 512","input_policy":"exact complete UTF-8 source","normalization":"L2","numeric_representation":"IEEE754 f64","serialization":"compact serde_json numeric array with float_roundtrip"}));
+              let semantic=profile("semantic_vector",&semspace,&sem,json!({"space":semspace,"dimensions":256,"encoder":"minishlab/potion-base-8M via model2vec-rs","encoder_version":"0.6.0; artifact bf8b056651a2c21b8d2565580b8569da283cab23","tokenization":"pinned tokenizer.json","unicode":"pinned tokenizer configuration","preprocessing":["model native encode_with_args, no max length override, batch 1, normalize false","L2 in f64 then cast f32"],"stop_words":[],"sign_convention":"native model signed components","input_policy":"exact complete UTF-8 source","normalization":"L2","numeric_representation":"IEEE754 f32 values represented losslessly in f64","serialization":"compact serde_json numeric array with float_roundtrip","model_digest":model_digest}));
+              let mut rec=json!({"schema":"ukc/1","id":id,"source":{"authority":authority,"key":key,"version":version,"locator":{"url":format!("https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/ef17c5aad9203b4a638f0298bc2394f7d9c42a37/{key}")}},"kind":"source","unit_key":"source","normalization":"literal-git-path-v1","location":{"status":"known","basis":"original-bytes","unit":"utf8-byte","span":[0,original.len()]},"relations":relations,"relations_truncated":false,"proximity":{"status":"recorded","profiles":[lexical,semantic]},"values":{"name":"The three positions and the optional Resonance profile","lexical":body},"native":{"parser":"pulldown-cmark@0.13.0","storage":"inline","value_status":"recorded","value":native,"payload_sha256":sha(packed(&native).as_bytes()),"completion":"complete"},"evidence":{"source_sha256":digest,"span_sha256":digest},"lifecycle":{"touch":2,"status":"current"},"findings":[finding]});
+              // Record accepted semantic contribution, explicitly scoped to this source.
+              let author=sha(packed(&json!({"source":rec["source"],"kind":rec["kind"],"unit_key":rec["unit_key"],"location":rec["location"],"values":rec["values"],"native":rec["native"],"relations":rec["relations"],"evidence":rec["evidence"]})).as_bytes());
+              let machine=sha(packed(&rec["findings"]).as_bytes());
+              rec["evolution"]=json!({"profile":"independent-sorted-json-v1","author_sha256":author,"machine_sha256":machine,"logical_sha256":sha(packed(&json!([author,machine])).as_bytes()),"canonicalization":"serde_json compact sorted object keys, exact arrays, UTF-8, SHA256","granularity":"source"});
+              // A canonical UKC record stored directly; physical projection only, no new logical schema.
+              c.query("CREATE NODE TABLE KnowledgePosition(id STRING, record STRING, lexical DOUBLE[512], semantic DOUBLE[256], PRIMARY KEY(id))").unwrap();
+              let list=|v:&Vec<f64>|Value::Array(lbug::LogicalType::Double,v.iter().map(|x|Value::Double(*x)).collect());
+              let mut stmt=c.prepare("CREATE (k:KnowledgePosition {id:$id,record:$record,lexical:$lexical,semantic:$semantic})").unwrap();
+              let encoded=packed(&rec);
+              c.execute(&mut stmt,vec![("id",st(&id)),("record",st(&encoded)),("lexical",list(&v)),("semantic",list(&sem))]).unwrap();
+              c.query("CHECKPOINT").unwrap();
+              let n=c.query("MATCH (k:KnowledgePosition) RETURN count(k)").unwrap().next().unwrap().unwrap();assert_eq!(n[0],Value::Int64(1));
+              let n=c.query("MATCH (f:SourceFile) RETURN count(f)").unwrap().next().unwrap().unwrap();assert_eq!(n[0],Value::Int64(548));
+              let mut p=c.prepare("MATCH (k:KnowledgePosition {id:$id}) RETURN k.record,k.lexical,k.semantic").unwrap();
+              let row=c.execute(&mut p,vec![("id",st(&id))]).unwrap().next().unwrap().unwrap();
+              assert_eq!(row[0],st(&encoded));assert_eq!(row[1],list(&v));assert_eq!(row[2],list(&sem));
+              let reread:J=serde_json::from_str(match &row[0]{Value::String(x)=>x,_=>panic!()}).unwrap();
+              assert_eq!(reread,rec);
+              std::fs::write(root.join(".baseline/kp-record.json"),serde_json::to_vec_pretty(&reread).unwrap()).unwrap();
+              drop(c);drop(db);
+              println!("KP_ID={id} KP_COUNT=1 SOURCE_FILES=548 SOURCE_BYTES={} EVENTS={} RELATIONS={} LEXICAL_DIM=512 SEMANTIC_DIM=256 FINAL_DB_BYTES={}",original.len(),events.len(),relations.len(),std::fs::metadata(&path).unwrap().len());
           }
           RUST
-          cargo test --locked single_paper_one_baseline_kp -- --nocapture
+          cargo run
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: single-paper-one-kp
+          name: independent-single-kp
           path: |
             .baseline/**/flat.lbdb
-            .baseline/kp-report.json
-          retention-days: 3
+            .baseline/kp-record.json
+          retention-days: 7
