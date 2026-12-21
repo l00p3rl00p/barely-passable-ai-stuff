@@ -139,3 +139,233 @@ A reviewer MUST be able to reconstruct the identity from its six inputs; resolve
 
 Physical implementations may add indexes, typed fields, native relationships, partitions, caches and domain-specific extensions. They MUST NOT introduce a replacement logical KP schema or make a target-specific field compulsory for all UKC/1 implementations. Any incompatible change to the shared contract requires explicit authorized schema evolution, not a silent implementation choice.
 
+
+## 3.4 Canonical logical data structure (normative)
+
+This section fixes the portable field names, nested value types, representations and validation semantics of the logical KP. It is part of the same UKC/1 schema, not a second schema. A physical implementation may use any lossless native representation. An existing interface with equivalent field names or split fields MUST provide a deterministic mapping to these logical values; it need not rewrite its database. This section does not assert existing implementations already provide all mappings.
+
+### Type notation and universal encoding
+
+- String = Unicode scalar sequence, serialized as UTF-8; Nonempty = string with at least one non-whitespace character. Preserve case and Unicode exactly unless a declared normalization explicitly applies.
+- ID = string matching ^ukc:v1:[0-9a-f]{64}$; Digest = exactly 64 lowercase hexadecimal SHA-256 characters, without a prefix. SourceVersion = nonempty opaque string; SHA-256-based source versions use sha256: followed by Digest.
+- UInt = nonnegative integer, exact; Int = signed integer, exact. Bool = true or false. Number = finite numeric value with declared precision; no NaN or Infinity in portable numeric arrays. Decimal and arbitrary precision integers must remain exact.
+- Date = Gregorian ISO 8601 YYYY-MM-DD; Instant = RFC 3339 timestamp including offset, preserving available precision. Native time without a verified offset retains its original literal and basis; do not fabricate a UTC instant.
+- T? means T or null. T[] is an ordered sequence, including empty; Map<T> is a mapping of unique string keys to T. A field marked R is required in the canonical logical projection; O is optional and omitted when unavailable. Null denotes unavailable/unknown only where allowed. Null supplied as a literal native value is not an unavailable field. Explicit status accompanies nullable position/observation values when interpretation matters. Missing optional fields do not imply false, zero, empty or not applicable.
+- NativeValue = null, bool, exact integer, finite real, string, ordered sequence of NativeValue, mapping of string keys to NativeValue, or lossless typed value. A type not directly represented by the transport is encoded with an explicitly identified native type and lossless value, e.g. binary as base64 bytes, arbitrary precision decimal as exact decimal string with scale, non-string-keyed maps as ordered typed key/value pairs, and nonfinite native floats as identified typed literals. Do not interpret an arbitrary source mapping as a type tag merely because its keys resemble one; the type descriptor is part of the transport mapping. Preserve ordering where source-native; do not round-trip numeric values through a lossy generic float. No universal native parser payload format is imposed.
+- In the tables below, a named structure is defined by its own table; Map<NativeValue> deliberately accepts source-native attributes and registered extensions, not undocumented substitutes for core fields. Unknown fields from an existing record or OKF asset survive losslessly. Known core field names retain their meanings. Arrays maintain order, and duplicate logical observations are not removed just because their values match.
+
+### KP root
+
+| Key | Type | Presence | Stored value / rule |
+|---|---|---|---|
+| schema | string | R | Exactly ukc/1. |
+| id | ID | R | Recomputed from source.authority, source.key, source.version, kind, unit_key and schema. |
+| source | Source | R | Authority and exact source revision; not a derived-index locator in place of the original. |
+| kind | Nonempty | R | Native unit kind; source, heading, function, event etc. are examples, not an exhaustive enum. |
+| unit_key | Nonempty | R | Stable adapter-defined unit key, recoverable for identity recomputation. |
+| normalization | Nonempty | R | Producer normalization profile/version for the identity inputs. |
+| location | Location | R | Exact observed positions, or explicit unavailable state. |
+| relations | Relation[] | R | All recorded relations in the represented record scope; empty does not imply exhaustive coverage. |
+| relations_truncated | Bool | O | True if this response is paginated or otherwise bounded. Omission is not proof of complete relation coverage; a full-record validator requires confirmed coverage. |
+| proximity | Proximity | R | Available descriptions and computed profile state. |
+| values | Map<NativeValue> | R | Native named literal values, e.g. name, title, lexical, attributes, flags and order; preserve original labels/types. |
+| values_status | Status or Nonempty | O | Describes availability/coverage of values, not the truth of the values. Existing documented status strings may be mapped. |
+| native | NativeObservation | R | Complete supplied native payload or verified reference. |
+| evidence | Evidence | R | Source and span integrity, and verification provenance. |
+| lifecycle | Lifecycle | R | Authoritative stage and source currency information. |
+| findings | Finding[] | O | Accepted intelligence discoveries only; empty if established none. Unaccepted proposals remain separately qualified. Existing equivalent governed payload mapping allowed. |
+| evolution | Evolution | O | Conditional ownership-sensitive profile; required when claiming that profile. |
+| temporal | Temporal | O | Additional typed temporal values not already represented in native fields; no duplication requirement. |
+| resonance | Resonance | O | Optional learned-use profile. |
+| legacy_id | Nonempty or Nonempty[] | O | Historical alias(es), never mislabeled as UKC-ID-1. |
+| extensions | Map<NativeValue> | O | Producer-qualified additive data only. |
+
+Status for portable missing-state fields: known, recorded, unknown, unavailable, not_applicable, partial, or not_recorded. For computed vectors also allow queued, failed, absent and stale. The existing absent/not_recorded states are not actual zero or empty. Producer-specific status may be retained alongside a deterministic mapping to these meanings; if unmappable report unknown and preserve the original. Lifecycle currency and finding qualification have separate types.
+
+### Source
+
+| Key | Type | Presence | Stored value / rule |
+|---|---|---|---|
+| authority | Nonempty | R | Stable owning namespace, independent of temporary storage or connection name. |
+| key | Nonempty | R | Normalized source identity within authority; preserve original native identity separately if different. |
+| version | SourceVersion | R | Observed exact version used for identity; never replace with latest at resolution. |
+| locator | Locator? | O | Original resolvable address; may derive from authority/key through declared resolver. |
+| routes | Locator[] | O | Alternate authorized routes to the same source/version, not substitutes. |
+| realm | Nonempty | O | Native access realm or namespace. |
+| access | Map<NativeValue> | O | Source-native requirements and restrictions, not credentials or a grant. |
+| native_id | NativeValue | O | Original source identifier, if distinct from key. |
+| attributes | Map<NativeValue> | O | Original source metadata. |
+
+Locator is a mapping with optional url (Nonempty), path (Nonempty), native_id (NativeValue), resolver (Nonempty), authority (Nonempty), key (Nonempty), version (SourceVersion), realm (Nonempty), mode (Nonempty), status (Status or documented native status), and attributes (Map<NativeValue>). A known locator must contain at least one usable address or native identity with a resolver; an unresolved locator can retain only the observed clue and explicit unresolved status. For local originals the source authority/key and configured resolver can suffice. Never serialize secrets merely to make a locator portable.
+
+### Location and coordinates
+
+| Key | Type | Presence | Stored value / rule |
+|---|---|---|---|
+| status | Status | R | known requires at least one verified coordinate or anchor; unknown/unavailable/not_applicable cannot claim verified coordinates. |
+| basis | Nonempty | O | Native parser, source anchor, verified span or other declared basis; required for an asserted coordinate, whether in this field or coordinate metadata. |
+| unit | Nonempty | O | Unit of primary span, required when span is present; utf8-byte is the standard byte unit. |
+| span | [UInt, UInt]? | O | Exactly two offsets, start inclusive/end exclusive for UTF-8 bytes; start <= end; check against source bounds. Other coordinate conventions explicitly declare boundary semantics. |
+| spans | Coordinate[] | O | Alternate or multiple verified ranges, preserve exact order and meaning. |
+| path | NativeValue[] | O | Ordered native structural address, no invented hierarchy. |
+| parent_path | NativeValue[]? | O | Native parent's path when supplied. |
+| depth | UInt | O | Observed native depth, basis declared. |
+| sibling_order | UInt | O | Native sibling ordinal, base declared. |
+| anchors | Locator[] | O | Original structural anchors, source-bound. |
+| version | SourceVersion | O | Coordinate version; defaults to this record's source.version only for coordinates on that same source. |
+| verification | Verification | O | Actual verification of positions, not a promise. |
+| attributes | Map<NativeValue> | O | Native positional metadata including columns, page/region, DOM and time coordinates. |
+
+Coordinate: mapping with R unit (Nonempty), basis (Nonempty), version (SourceVersion), R status (Status), and either range (ordered two-element array of exact values appropriate to unit), anchor (Locator), or native coordinate values (Map<NativeValue>); O boundary (Nonempty, e.g. half-open), ordinal_base (UInt), source (Source or locator), verification (Verification), attributes (Map<NativeValue>). A verified range declares ordering and units; range elements for utf8-byte must be UInt and half-open. Line/column, page rectangles, time spans and native structural ranges preserve their actual coordinate types. Character positions specify Unicode code points, UTF-16 code units or other actual basis, never equate them silently.
+
+### Relation
+
+| Key | Type | Presence | Stored value / rule |
+|---|---|---|---|
+| subject | ID | R | Canonical subject. |
+| predicate | Nonempty | R | Shared predicate or faithfully retained native label. |
+| target | ID? | R | Canonical object if resolved; null only when an unresolved target_locator is present. |
+| target_locator | Locator | O | Actual source/native clue when unresolved; may coexist with verified target. |
+| origin | Nonempty | R | Native observation, deterministic derivation, accepted discovery or other identified producer; preserve exact origin. |
+| qualification | Nonempty | R | Observed, derived, accepted/verified or other explicitly declared epistemic status. Candidate/proposed/disputed are distinct from accepted facts; preserve native qualification. |
+| evidence | RelationEvidence | R | Actual supporting source/version, reference, observation or finding; no fabricated evidence. |
+| direction | directed or undirected | O | Default directed subject to target when no contrary native declaration; reciprocal views are not a second factual assertion. |
+| order | UInt? | O | Native ordinal, nullable if unknown. |
+| native_predicate | Nonempty | O | Original label before proven canonical normalization. |
+| attributes | Map<NativeValue> | O | Native edge fields, weights, order basis and multiplicity information. |
+| edge_key | Nonempty | O | Stable native relation identity when supplied; do not collapse parallel relationships. |
+
+RelationEvidence: mapping of source_version (SourceVersion), source (Source), child_key (Nonempty), href (string), references (EvidenceRef[] or verified reference mapping), operation_id (Nonempty), actor (Nonempty), observed_at (Instant), verification (Verification), attributes (Map<NativeValue>), and retained native evidence. These keys are conditional; at least one actual resolvable supporting observation/reference is required for a qualified relation. Native child_key plus source_version in a source-bound relation is valid evidence. EvidenceRef identifies an existing ID, source/version with location, or verified source locator; may carry span_sha256 (Digest), qualification (Nonempty), and role (Nonempty). A candidate without supporting evidence must stay a lead, not an accepted graph fact.
+
+### Proximity
+
+| Key | Type | Presence | Stored value / rule |
+|---|---|---|---|
+| status | Status | R | Availability of recorded proximity descriptions, not semantic correctness. |
+| lexical | NativeValue? | O | Actual literal lexical input/descriptor or verified reference; can map to values.lexical without duplication. |
+| fuzzy | Map<NativeValue> | O | Native fuzzy descriptors with declared algorithm/profile and input basis. |
+| profiles | VectorProfile[] | O | Zero or more named compatible vector profiles, independent of each other. |
+| candidate_input | Nonempty | O | Recorded binding to the input/knowledge digest and profile; never fabricate from output alone. |
+| deterministic_assessment | Nonempty | O | Actual rule/version and completed assessment if available. |
+| attributes | Map<NativeValue> | O | Additional declared mathematical descriptions or native values. |
+
+VectorProfile:
+| Key | Type | Presence | Stored value / rule |
+|---|---|---|---|
+| method | Nonempty | R | e.g. vector, ngram_vector, semantic_vector; extensible. |
+| space | Nonempty? | R | Exact compatible space ID; null only for an unavailable/unconfigured profile. |
+| status | Status | R | recorded means actual values or verified lossless reference exist; absent, queued, stale, failed etc. explicitly distinct. |
+| dimensions | UInt? | R | Positive count for recorded vectors; null when unknown, never fabricated. |
+| values | Number[] | O | Ordered finite values in declared numeric representation; length equals dimensions. |
+| values_ref | Locator | O | Verified lossless vector reference if values not inline. |
+| values_sha256 | Digest? | R | Digest of declared canonical numeric serialization when recorded and digest applicable; record serialization/profile. |
+| descriptor | VectorDescriptor | O | Required for a recorded space, inline or resolved from the exact immutable declared profile registry. |
+| descriptor_ref | Locator | O | Verified immutable profile definition when descriptor not inline. |
+| source_content_sha256 | Digest | O | Actual digest of source/knowledge input where applicable. |
+| input_binding | Nonempty | O | Profile's declared input binding; preserve actual original/accepted knowledge basis. |
+
+VectorDescriptor: R space (Nonempty), dimensions (positive UInt), encoder (Nonempty algorithm/model), encoder_version (Nonempty exact release or immutable artifact identity), tokenization (Nonempty or Map<NativeValue>), unicode (Nonempty or Map<NativeValue>), preprocessing (ordered NativeValue[] or Map<NativeValue>), stop_words (string[] or declared immutable reference, empty if none), sign_convention (Nonempty), input_policy (Nonempty or Map<NativeValue>), normalization (Nonempty), numeric_representation (Nonempty including precision), serialization (Nonempty), O model_digest (Digest), attributes (Map<NativeValue>). Declare not_applicable for inapplicable descriptor properties rather than invent a method. An unavailable vector profile need not have a complete descriptor. Compare vectors only when space and descriptor semantics agree; do not assume dimensions alone establish compatibility. An existing transport's top-level vectors.profiles/candidate_input/deterministic_assessment maps to these logical fields; the compact proximity status may be retained without duplicating numeric values.
+
+### Native observation
+
+| Key | Type | Presence | Stored value / rule |
+|---|---|---|---|
+| parser | Nonempty? | R | Actual parser/adapter identity, null only if unknown. |
+| parser_version | Nonempty | O | Exact version if not already included in parser identity. |
+| observation_id | Nonempty? | O | Reference to retained observation, not necessarily a second KP. |
+| storage | Nonempty | R | Declared physical/logical representation or mapping (inline, verified_reference, native typed storage etc.); not a mandated engine. |
+| value_status | Nonempty | R | Actual availability/coverage, including known partial or not expanded; map documented native statuses. |
+| value | NativeValue | O | Faithful complete supplied payload, including null where actually supplied. |
+| payload_ref | Locator | O | Verified lossless reference when payload is not inline. |
+| payload_asset | Nonempty? | O | Exact portable bundle path, if carried. |
+| payload_sha256 | Digest | O | Actual digest of declared canonical payload serialization. |
+| completion | complete or partial_or_failed or unknown | O | Real adapter completion state, not guessed. |
+| diagnostic | NativeValue | O | Original diagnostics, preserve type and sequence. |
+| attributes | Map<NativeValue> | O | Native metadata, ordering, identifiers, types, fields, and available structural observations. |
+
+When the adapter supplies an ordered stream, retain its event order, kinds, original ordinals and payloads exactly (for example parser/payload/completion/diagnostic with payload entries kind/ordinal/payload). No universal AST or event representation is mandated. A complete stored native observation must be recoverable through value or a verified payload reference; a bounded response is not full evidence of preservation.
+
+### Evidence, verification and findings
+
+Evidence: R source_sha256 (Digest?) and span_sha256 (Digest?); O source_version (SourceVersion), references (EvidenceRef[]), verification (Verification), parser (Nonempty), parser_version (Nonempty), observations (NativeValue[]), attributes (Map<NativeValue>). Source digest is actual original bytes; if the native version is not a SHA-256 digest, do not derive one from the version label. Span digest hashes exactly the verified original bytes, not a summary or re-encoded string. Unknown digest is null; verify whenever original bytes and applicable span are available.
+
+Verification: R status (verified, unverified, failed, unavailable, partial, or not_applicable); O method (Nonempty), version (Nonempty rule/version), checked_at (Instant), actor (Nonempty), evidence (EvidenceRef[]), digest (Digest), details (Map<NativeValue>). A verified claim requires actual verification method and evidence; missing time/actor remains unknown.
+
+Finding:
+| Key | Type | Presence | Stored value / rule |
+|---|---|---|---|
+| operation_id | Nonempty | R | Stable operation identity for accepted delta and retry deduplication. |
+| category | discovery or critical_insight or investigation | R | Existing contribution category, or documented mapping from native category. |
+| explanation | Nonempty | R | Human-readable substantive knowledge, not only an edge or score. |
+| structured_delta | NativeValue | O | Additional typed useful knowledge. |
+| evidence | EvidenceRef[] | R | At least one actual supporting source reference. |
+| qualification | Nonempty | R | Accepted qualified observation/interpretation, not unreviewed proposition. |
+| source_version | SourceVersion | R | Expected target source version, must match at admission. |
+| actor | Nonempty | R | Bound by authorized writer, not assumed from text. |
+| accepted_at | Instant | O | Actual acceptance time when recorded. |
+| relations | Relation[] | O | Supported associated relationships, same schema. |
+| attributes | Map<NativeValue> | O | Original finding metadata; existing equivalent native representations retained. |
+
+Finding scope is the containing KP unless another explicit target ID is recorded. Multiple categories may be preserved as additional typed values. A bare unresolved question is not automatically an accepted finding. An independently addressable qualified finding uses the same KP root when materialized as a distinct knowledge item.
+
+### Lifecycle and evolution
+
+Lifecycle: R touch (integer enum 0,1,2,3); O status (current, source_changed, stale, deprecated, historical, draft, or documented native equivalent), deterministic_assessment (Verification or declared rule/result mapping), supersedes (ID[]), superseded_by (ID[]), epoch (SourceVersion or Nonempty), attributes (Map<NativeValue>). A current source version must not be asserted for stale evidence. A verified changed source starts a new epoch; only accepted substantive delta advances intelligence touch. An implementation may expose current status separately if mapped losslessly.
+
+Evolution: R profile (Nonempty), author_sha256 (Digest), machine_sha256 (Digest), logical_sha256 (Digest) when claiming the ownership-hash profile; O author_baseline_sha256 (Digest), machine_baseline_sha256 (Digest), logical_baseline_sha256 (Digest), granularity (Nonempty), canonicalization (Nonempty), attributes (Map<NativeValue>). The profile definition MUST specify the exact canonical byte serialization, ordered input structure, exclusions, hash algorithm and granularity; inline or referenced immutably. Baselines are last successful assessments, not aliases for current digests unless actually equal. Empty accepted machine state is hashed using the profile's exact empty representation, not all zero bytes. UKC-ID-1 is fixed independently of evolution profiles. Verify known profile digests, and report unsupported profiles instead of claiming compatibility.
+
+For the existing sorted-JSON logical digest pattern, recursively sort mapping keys by Unicode code-point order, preserve array order, use compact UTF-8 JSON with literal non-ASCII and standard escaping, and use the profile's declared exact numeric formatting. Hash the authoritative unit projection and accepted machine payload independently with SHA-256, then hash the compact JSON array of their two lowercase hex digests in author/machine order. An implementation-specific profile must identify the precise projections; this pattern does not silently change an existing producer's canonicalization or machine hash inputs.
+
+### Temporal and resonance
+
+Temporal: O event_at, observed_at, recorded_at, valid_from, valid_until (Instant?); native_time (NativeValue), time_basis (Nonempty), sequence (UInt or exact native ordered value), revision (Nonempty), parents (ID[] or native source revision references), attributes (Map<NativeValue>). Each supplied time retains original precision/zone and meaning; validity bounds must be ordered if comparable. An unknown end is not a proven infinite interval. Do not merge independent events on timestamp alone. Temporal relations use Relation; actual measured work events and plans use ordinary KPs where admitted.
+
+Resonance: R profile (Nonempty), R observations (Map<Map<UInt>> for daily-bucket-v1, or losslessly equivalent native event representation); O attributes (Map<NativeValue>). In daily-bucket-v1 each key is a nonblank activity cue, each nested key is a UTC Date and each count is a positive integer. Initialize empty, preserve repeat admission, reject future observations relative to scoring date, increment only eligible independent retrieval. Scoring is the declared profile, not stored truth or an enrichment touch. If using another profile, declare its exact observation and scoring representation; keep it additive.
+
+### Complete minimal fixture (canonical projection)
+
+The fixture below is deliberately a single source-unit KP with no available parser, vectors, or relationships; it tests honest missing-state and exact identity rather than falsely claiming all access methods were exercised. The source fixture is the exact three ASCII bytes abc (no newline). The version and both digests are SHA-256 of those bytes. For this fixture the full source is a native source unit, its byte span is known, and the literal text is supplied. The reference resolver is the accompanying fixture bytes. No optional profile is asserted.
+
+```json
+{
+  "schema": "ukc/1",
+  "id": "ukc:v1:b6a24e8f13474a46caae3c8dd7e7fddba50b5232c9cb4b12251255db423cb8f5",
+  "source": {
+    "authority": "repo:fixture",
+    "key": "abc.txt",
+    "version": "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  },
+  "kind": "source",
+  "unit_key": "source",
+  "normalization": "fixture-literal-v1",
+  "location": {"status":"known","basis":"original-bytes","unit":"utf8-byte","span":[0,3]},
+  "relations": [],
+  "relations_truncated": false,
+  "proximity": {"status":"unknown","profiles":[]},
+  "values": {"name":"abc.txt","lexical":"abc"},
+  "native": {"parser":null,"storage":"inline","value_status":"recorded","value":"abc"},
+  "evidence": {
+    "source_sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "span_sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  },
+  "lifecycle": {"touch":0},
+  "findings": []
+}
+```
+
+The identity must equal SHA-256 of the compact JSON array ["ukc/1","repo:fixture","abc.txt","sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad","source","source"], prefixed with ukc:v1:. On OKF export wrap this mapping in x-ukc, with nonempty type (e.g. SourceUnit) and original evidence retrievable. This fixture does not demonstrate semantic, graph, parser or full runtime conformance; use actual populated records for those tests.
+
+### Validation procedure (normative)
+
+1. Parse with duplicate-key rejection. Check the root, nested types, cardinality, required fields, finite numbers and declared native encodings. Preserve unknown/additive fields; reject any extension that overwrites canonical semantics.
+2. Recompute ID from exact six-string tuple and normalization. Verify source/version and coordinate bounds with authoritative source bytes and current access. Check digest equality against actual bytes. A version mismatch is source_changed, not a successful read.
+3. Compare actual supplied native observations, order, types, diagnostic and references against stored/recovered values. Distinguish unavailable data from corrupt retained data. Verify native payload integrity and completeness where applicable.
+4. For each relation check canonical subject, resolved target or honest unresolved locator, evidence, native direction/order and qualification. Verify completeness separately from truncated retrieval. Compare actual traversals against known stored edges; never infer semantic meaning from similarity.
+5. Validate each recorded vector's exact descriptor compatibility, dimensions, numeric encoding, input binding and values digest. Compute comparison using actual recorded vectors, not generated placeholder values. Unavailable profiles remain unavailable without blocking other access.
+6. Verify stage and optional ownership/evolution/resonance profiles against actual state. Reject invalid advances or unauthorized changes. Verify repeat admission is idempotent, source changes handled explicitly, and independently retained accepted findings remain recoverable.
+7. Verify portable OKF round trip including unknown extensions, native references and available vector values. Confirm every supported access route returns the same canonical identity. Report unavailable operations as such; presence of a field or a schema declaration alone is not conformance.
+
+### Extension permanence
+
+The canonical field definitions above are the common contract for all present and future compatible implementations. An extension may add descriptions, measurements, types, relationship vocabulary or optional capabilities without changing the canonical values or their meaning. It MUST declare its own producer-qualified identifier and version and round-trip independently. It cannot redefine an existing shared predicate or field, substitute another identity, impose an alternate mandatory representation, or make a target-specific extension necessary for ordinary KP access. Incompatible evolution requires explicitly authorized change to the common contract and a documented compatibility/migration path, not an implementation-local replacement.
+
