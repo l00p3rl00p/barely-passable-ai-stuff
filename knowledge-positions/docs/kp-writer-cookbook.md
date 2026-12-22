@@ -301,3 +301,72 @@ Comparison receipt: source/version; parser/version/configuration; native unit co
 - Manual SQLite experiment (2026-12-21, temporary database): identity.md 7 KPs, positions.md 8 KPs, 13 containment edges, 15 scanner-compatible 512-dimensional vectors; one parser observation, incomplete verified byte coordinates and metadata. This is an empirical comparison, not a certified golden fixture. Python/Rust exact counts on those same files were not executed. Do not turn 15 into a mandatory count. Preserve manual recognition of meaningful units as a useful grouping example, not permission to discard native events.
 
 **Acceptance:** a writer is correct when it faithfully admits all applicable supplied values under the canonical identity, preserves native evidence, and passes independent read-back. A parser limitation must be visible. A missing computed access method is not permission to fabricate a value or delay otherwise valid admission. This cookbook is the singular example reference; update it when a verified lesson improves construction, without changing the normative schema by example.
+
+
+## 13. Writer decision checks — before, during and after admission
+
+The writer must distinguish new admission, unchanged replay, changed source, accepted machine delta and corruption. Identity is not a content hash. The core evidence has two SHA-256 digests (source and span); the optional ownership profile has three (author, machine, logical), plus up to three last-successful assessment baselines. Canonical ID independently hashes the six-string tuple. Native payload and vector input/value digests apply when those profiles require them. Do not invent a fixed total hash count for all records.
+
+Illustrative Python decision fragment (existing record obtained from actual target; source version independently verified):
+```python
+def decide(existing, incoming, source_current, integrity_ok):
+    if not source_current:
+        return "source_changed"
+    if not integrity_ok:
+        return "integrity_failure"
+    if existing is None:
+        return "admit"
+    if existing["id"] != incoming["id"]:
+        return "identity_conflict"
+    if existing["evidence"] == incoming["evidence"] and existing["native"] == incoming["native"]:
+        return "reuse_preserve_accepted_state"
+    return "reconcile_conflict"
+```
+Rust equivalent illustrative decision:
+```rust
+fn decide(old: Option<&Value>, new: &Value, current: bool, integrity: bool) -> &'static str {
+    if !current { return "source_changed"; }
+    if !integrity { return "integrity_failure"; }
+    match old {
+        None => "admit",
+        Some(o) if o["id"] != new["id"] => "identity_conflict",
+        Some(o) if o["evidence"] == new["evidence"] && o["native"] == new["native"] =>
+            "reuse_preserve_accepted_state",
+        Some(_) => "reconcile_conflict",
+    }
+}
+```
+These conservative comparisons illustrate decisions, not complete equality profiles: compare declared authoritative projections and digests, excluding volatile verification timestamps and machine-owned values; separately validate accepted machine state. Resolve stable source/unit aliases to identify changed versions even when canonical IDs differ. Never overwrite accepted findings, resonance or lifecycle on replay. A changed authoritative version starts a new epoch; do not silently present old evidence as current. Use native uniqueness and transactional admission or equivalent atomic compare-and-write; concurrent retries must not duplicate records or edges. Read back committed state. Interrupted writes are unknown until reconciled.
+
+Acceptance examples: first admission adds expected records; identical replay adds zero; changed source produces the expected new identities and currency/supersession state; repeated accepted operation adds zero; corrupt digest or conflicting identity fails explicitly. Record counts before/after and actual digest comparisons. Use existing writer mechanisms rather than introducing another hash system.
+
+## 14. Clean retrieval baseline and dirty retrieval detection
+
+Motivation: the human reports retrieval degradation introduced during the Rust transition. The cause is not yet established. Preserve a small independently verified clean reference corpus and expected identities, source versions, native values, edges and query results. The authoritative sources remain durable; the database is a reconstructable projection. This is a diagnostic acceptance example, not a new mandatory service or automatic destructive action.
+
+Run the same deterministic probes against the clean baseline and suspect target, with identical source versions, scope, query parameters, compatible vector spaces and lifecycle stage. Include exact ID, exact source/span, lexical, structural, graph and compatible fuzzy/vector retrieval; compare counts, identities, evidence and declared ranking semantics. For ranked results account for ties and legitimate approximation; do not label a different valid ranking as corruption. Verify native index consistency using supported engine facilities.
+
+Illustrative Python exact-query probe:
+```python
+from collections import Counter
+def exact_probe(expected_ids, returned_ids):
+    expected, actual = Counter(expected_ids), Counter(returned_ids)
+    return {"missing":dict(expected-actual), "unexpected":dict(actual-expected),
+            "pass":expected == actual}
+```
+Rust equivalent:
+```rust
+fn counts(ids: &[String]) -> std::collections::BTreeMap<String,usize> {
+    let mut m = std::collections::BTreeMap::new();
+    for id in ids { *m.entry(id.clone()).or_insert(0) += 1; }
+    m
+}
+fn exact_probe(expected: &[String], actual: &[String]) -> bool {
+    counts(expected) == counts(actual)
+}
+```
+Use expected multiplicity appropriate to the query contract; repeated native observations are not automatically duplicates. Inspect stale versions, missing/extra identities, dangling edges, wrong domain, incorrect spans/hashes, incompatible vectors, incomplete index updates and duplicate admission. Compare direct native record read with retrieval result: correct stored records plus incorrect search results indicate retrieval/index defects, not necessarily corrupt storage. A clean rebuild that reproduces the failure indicates an unresolved code/configuration/source issue; rebuilding alone is not proof of repair.
+
+Diagnostic outcome: CLEAN (probes pass within tested scope), DIRTY (demonstrated invariant violation), or UNKNOWN (insufficient evidence). Report affected scope, failed probes, expected/actual counts and example IDs, source/version, writer/retrieval versions and evidence. Do not invent a numerical dirtiness threshold; an exact integrity violation is sufficient to flag a defect, while rebuild scope depends on observed extent and available repair. If corruption is widespread or reliable repair is unavailable, explicitly notify the human: "Dirty retrieval detected. I recommend rebuilding the affected database from its authoritative sources." Before destructive reset obtain authorization, verify source accessibility and preserve independently accepted findings or other non-reconstructable authorized state. Rebuild using the established installer/writer, then rerun the same probes and compare against the clean baseline. Never silently switch databases, substitute backup/reference data, or claim recovery without read-back.
+
+This section specifies example checks and reporting; it does not implement a detector or establish that the reported Rust regression has been reproduced.
