@@ -6,6 +6,8 @@ title: "3. One logical record: the representation contract"
 
 **Authoritative KP schema:** this document is the single implementation-neutral construction and validation reference. See §3.3 for the consolidated field definitions and cross-paper coverage.
 
+**Construction examples:** [Knowledge Position Writer Cookbook](../docs/kp-writer-cookbook.md) — generic Python/Rust examples, parser fidelity and first-write acceptance; the schema remains normative.
+
 [SDF guide](../SDF/README.md) · Next: [lifecycle and grouping](../core/lifecycle.md) · Build: [writer recipe](../docs/implementer-guide.md#recipe-c--target-kp-writer)
 
 **Lightweight by design.** The active knowledge record stores the identity, source/version locator, existing positional values and native relationships—not a duplicate of the source body or an exhaustive set of inferred connections. Deterministic capture is cheap; **on-touch enrichment** is selective. Untouched items remain lightweight. When an investigation reveals a useful, evidence-backed relation or attribute, it is added to the same identity. Existing native edges remain available; unrelated items are not enriched merely because one item was touched.
