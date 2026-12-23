@@ -41,6 +41,8 @@ fn ddl() -> Vec<String> {
 /// Create the full schema plus the scope record (authority and originals root) in one transaction
 /// on a brand-new, empty database. Fails rather than altering an existing schema.
 pub fn create(c: &Connection, authority: &str, root: &str) -> Result<(), String> {
+    // Every canonical identity is scoped by the authority: an empty one would scope nothing.
+    if authority.trim().is_empty() { return Err("invalid_input: authority must be nonempty".into()) }
     c.query("BEGIN TRANSACTION").map_err(|e| e.to_string())?;
     let run = || -> Result<(), String> {
         for q in ddl() { c.query(&q).map_err(|e| format!("{q}: {e}"))?; }

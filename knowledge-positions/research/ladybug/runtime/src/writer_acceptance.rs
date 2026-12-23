@@ -712,3 +712,52 @@ fn findings_rebind_only_to_an_exact_unique_unit() {
         t.close();
     }
 }
+
+/// B31: when a write commits but its acknowledgement is lost, the same request sent again must not
+/// apply anything twice. Uses the product's `commit_ack` fault point (the commit itself is real).
+/// The point is process-wide, so run alone:
+///   cargo test --release --features fault-injection lost_acknowledgement -- --ignored
+#[test]
+#[ignore]
+#[cfg(feature = "fault-injection")]
+fn lost_acknowledgement_resubmits_converge() {
+    let t = store("ack");
+    let scope = json!({"project": t.db.authority});
+    t.put("a.md", b"# Alpha\n\nThe writer records identity.\n\nThe reader verifies identity.\n");
+    assert_eq!(t.scan().0, "completed");
+    let row = |text: &str| t.db.q("MATCH (n:JItem) WHERE n.kind='markdown_event' AND n.spanHash=$h RETURN n.id,n.version ORDER BY n.id LIMIT 1", vec![("h", s(&sha_hex(text.as_bytes())))]).unwrap()[0].clone();
+    let (target, other) = (row("The writer records identity."), row("The reader verifies identity."));
+    let id = target[0].as_str().unwrap().to_string();
+
+    // Run `op` with the acknowledgement dropped, then again: report what the resubmit did.
+    let twice = |label: &str, op: &dyn Fn() -> Result<(String, J), String>| {
+        unsafe { std::env::set_var("JITK_LADYBUG_FAULT", "commit_ack") };
+        let lost = op();
+        unsafe { std::env::remove_var("JITK_LADYBUG_FAULT") };
+        let state = t.snapshot();
+        let again = op();
+        let same = t.snapshot() == state;
+        println!("B31 {label}: first={} second={} state_unchanged={same}", lost.map_or_else(|e| e.chars().take(60).collect(), |x| x.0), again.as_ref().map_or_else(|e| e.clone(), |x| x.0.clone()));
+        assert!(same, "{label}: the resubmitted request changed the store");
+    };
+    let call = |r: Result<(&'static str, J), crate::ops::Fault>| r.map(|(o, d)| (o.to_string(), d)).map_err(|f| format!("{}: {}", f.code, f.message));
+    // The first stage (deterministic) commits on its own; lose that acknowledgement first.
+    twice("enrich_deterministic", &|| call(crate::enrich::enrich_deterministic(&t.db, &json!({"ids": [id], "scope": scope}))));
+    twice("enrich", &|| call(crate::tools::enrich(&t.db, &json!({"target": {"id": id, "expected_source_version": target[1]},
+        "delta": {"category": "discovery", "explanation": "The reader verifies what the writer records."},
+        "evidence": [{"id": other[0], "quote": "verifies identity", "qualification": "quoted"}]}))));
+    // A retrieval receipt is issued for an enriched position, so resolve after the finding.
+    // Receipts are signed with the key the MCP server records; record one for this store.
+    t.db.q("MERGE (n:JConfig {id:'mcp_receipt_key'}) SET n.value=$v", vec![("v", crate::admit::value_list(crate::admit::encode(&json!("ab".repeat(32)), None)))]).unwrap();
+    let receipt = crate::resolve::resolve(&t.db, &json!({"id": id})).map_err(|f| f.message).unwrap().1;
+    assert!(receipt["source"]["retrieval_id"].is_string(), "{receipt}");
+    twice("resonance_reinforce", &|| call(crate::resonance::reinforce(&t.db, &json!({"id": id, "cue": "identity work", "retrieval_id": receipt["source"]["retrieval_id"]}))));
+    let assets = export_all(&t);
+    // Give reset_enrichment a deterministic-only position to clear.
+    crate::enrich::enrich_deterministic(&t.db, &json!({"ids": [other[0]], "scope": scope})).map_err(|f| f.message).unwrap();
+    twice("reset_enrichment", &|| call(crate::reset::reset_enrichment(&t.db, &json!({"scope": scope, "confirm": true}))));
+    twice("reset_knowledge", &|| call(crate::reset::reset_knowledge(&t.db, &json!({"scope": scope, "confirm": true}))));
+    twice("reset_all", &|| call(crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true}))));
+    twice("import_okf", &|| call(crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets}))));
+    t.close();
+}
