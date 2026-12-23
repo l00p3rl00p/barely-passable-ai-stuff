@@ -551,6 +551,33 @@ mod tests {
     use super::*;
 
     /// Markdown grouping on a hand-built observation: nested Start/End, unmatched End resets.
+    /// A profile computed from a record that has since changed, or for a superseded position, is
+    /// not published (Python proximity_candidates.publish_rows).
+    #[test]
+    fn profiles_are_published_only_for_the_record_they_were_derived_from() {
+        let dir = std::env::temp_dir().join(format!("jitk-enrich-guard-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("g.lbdb");
+        {
+            let d = lbug::Database::new(&path, lbug::SystemConfig::default()).unwrap();
+            crate::schema::create(&lbug::Connection::new(&d).unwrap(), "guard-test", dir.to_str().unwrap()).unwrap();
+        }
+        let db = Db::open(&path, false, false).unwrap();
+        for (id, active) in [("current", true), ("superseded", false)] {
+            db.q("CREATE (n:JItem {id:$id, active:$a, touch:2, logicalHash:'new'})", vec![("id", s(id)), ("a", Value::Bool(active))]).unwrap();
+        }
+        let delta = |id: &str, digest: &str| Delta { id: id.into(), digest: digest.into(), prior: vec![], touch: 2, group: None, vec: None,
+            ki_sha: String::new(), ngram: Some(vec![1.0 / 512f64.sqrt(); 512]), sem: None, office: None };
+        let bound = || db.q("MATCH (n:JItem) WHERE n.candidateInput IS NOT NULL OR n.ngramVec IS NOT NULL RETURN n.id", vec![]).unwrap();
+        write(&db, &[delta("current", "old"), delta("superseded", "new")], &None).unwrap();
+        assert!(bound().is_empty(), "{:?}", bound());
+        write(&db, &[delta("current", "new")], &None).unwrap();
+        assert_eq!(bound().len(), 1);
+        drop(db);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn markdown_groups_match_enclosing_start() {
         let ev = |i: i64, e: J| json!({"kind": "markdown", "ordinal": i, "payload": {"event": e}});

@@ -1,0 +1,16 @@
+{
+ "cases": 24,
+ "stored_observations": 240,
+ "ranked_results_compared": 140,
+ "mismatches": [],
+ "cases_where_python_split_a_tie_by_rounding": 0,
+ "engine": "0.23.1",
+ "extracted": [
+  "activation",
+  "dump",
+  "identity",
+  "sha",
+  "source_position",
+  "words"
+ ]
+}

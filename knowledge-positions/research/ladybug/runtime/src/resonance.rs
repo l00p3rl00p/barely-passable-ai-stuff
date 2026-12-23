@@ -90,7 +90,9 @@ pub fn rank(query: &str, obs: &[Obs], t: i64, limit: usize) -> Vec<Ranked> {
     let mut out: Vec<Ranked> = vec![];
     for (id, cues) in by {
         let mut best: Option<(f64, &str, i64)> = None;
-        for (cue, ob) in cues {
+        for (cue, mut ob) in cues {
+            // Sum in one order whatever order the rows arrived in, so identical histories tie exactly.
+            ob.sort_unstable();
             let cv = counts(cue);
             let dot: i64 = q.iter().map(|(w, n)| n * cv.get(w).copied().unwrap_or(0)).sum();
             let cn: i64 = cv.values().map(|n| n * n).sum();
@@ -253,6 +255,14 @@ mod tests {
         // Empty state and observations after the scoring date.
         assert!(rank("rust graph", &[], t, 20).is_empty());
         assert!(rank("rust graph", &[o("A", "rust graph", "2026-11-29", 5)], t, 20).is_empty());
+        // Identical histories tie exactly, whatever order their rows arrive in.
+        let mut mixed: Vec<Obs> = vec![];
+        for (item, days) in [("B", ["2025-01-15", "2026-11-01", "2026-11-27", "2026-11-28"]), ("A", ["2026-11-28", "2026-11-27", "2026-11-01", "2025-01-15"])] {
+            mixed.extend(days.iter().map(|d| o(item, "rust", d, 1)));
+        }
+        let same = rank("rust", &mixed, t, 20);
+        assert_eq!((same[0].0.as_str(), same[1].0.as_str()), ("A", "B"));
+        assert_eq!(same[0].1.to_bits(), same[1].1.to_bits());
         // Deterministic tie order: equal scores rank by canonical ID ascending.
         let tie = rank("rust", &[o("Z", "rust", "2026-11-28", 1), o("Y", "rust", "2026-11-28", 1)], t, 20);
         assert_eq!((tie[0].0.as_str(), tie[1].0.as_str()), ("Y", "Z"));

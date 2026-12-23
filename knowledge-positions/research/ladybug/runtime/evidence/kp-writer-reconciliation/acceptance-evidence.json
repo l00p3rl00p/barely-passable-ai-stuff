@@ -3,9 +3,9 @@
   "supersedes": "the single-fixture evidence previously in this file",
   "suite": {
     "command": "JITK_PDFIUM_LIB=<pdfium>/libpdfium.dylib JITK_LADYBUG_MODEL_PATH=<potion-base-8M> JITK_LADYBUG_MODEL_DIGEST=e894d7bc\u2026 cargo test --release --locked",
-    "passed": 70,
+    "passed": 72,
     "failed": 0,
-    "ignored": 6
+    "ignored": 7
   },
   "corpus": "corpus-counts.json",
   "historical_oracle": {

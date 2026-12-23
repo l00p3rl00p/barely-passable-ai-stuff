@@ -625,3 +625,20 @@ This section supersedes Addenda 3 to 5 wherever they differ. **Outcome: PARTIAL.
 **What the goal cannot reach as worded.** "Every Python safeguard matched" conflicts with: the cited contracts (B09, B32, B34, B43), the owner's no-Dropbox and login decision (B27, part of B26), and "preserve existing Rust capabilities" (B24, B25, B26's parser hint). B33's looser structural matching and import without originals (B40) were kept as deliberate differences; neither rests on a cited contract.
 
 **Final checks.** 70 passed, 0 failed, 6 ignored; lost-acknowledgement and interrupted-write tests passed; database copy `no_op` with identical counts (1.2 s warm, 11.6 s once); first admission 9.9 s; clippy same as `main`; `ruff` and `ty` pass. The Python comparison was not rerun: admission and enrichment output did not change.
+
+# Addendum 7, 2026-12-23: the unverified rows
+
+This section supersedes Addendum 6 wherever they differ. **Outcome: PARTIAL.**
+
+| Row | How it was checked | Now |
+|---|---|---|
+| B30 checkpoint failure | A real failure on lbug 0.23.1: the checkpoint files could not be created. The commit succeeded, the data survived reopening, the next checkpoint worked | equivalent |
+| B37 profile publication guard | A profile from an outdated record, or for a superseded position, is not published | equivalent |
+| B46 resonance ranking | The historical Python function and Rust on the same 240 stored observations: 24 cases, 140 results, 0 differences. The Python engine cannot open the Rust file (storage version 55 against 53), so the stored rows were loaded into a Python-made database | stronger |
+| B44 database administration | Not checked: outside the writer | unverified |
+
+**Defect fixed.** Resonance scores were summed in row order. Positions with identical histories could differ in the last digit and swap places between runs, against the documented tie order. The Python function sums the same way.
+
+**Classification (47): 19 equivalent, 15 stronger, 11 weaker, 1 missing, 1 unverified.**
+
+**Final checks.** 72 passed, 0 failed, 7 ignored; lost-acknowledgement and interrupted-write tests passed; database copy `no_op` (1.3 s warm, 11.9 s once); clippy same as `main`; `ruff` and `ty` pass (`ty` with the Python Ladybug environment). The writer comparison (`oracle.py`) was not rerun: admission and enrichment output did not change.

@@ -93,8 +93,8 @@ b("B28", "Per-source failure containment and native timeout", "equivalent", "adm
   "dirty_state_is_refused_or_restored", "Timeout is bounded to 1..300000 ms; an invalid setting uses the 60 s default where Python refused to start.")
 b("B29", "Transaction context, rollback and uncertain commit", "stronger", "db:begin db:commit db:uncertain ops:write_fault",
   "killed_admission_leaves_previous_epoch_and_retry_succeeds fault_wire", "Unacknowledged commit is reported as unknown_outcome.")
-b("B30", "Checkpoint after repair", "unverified", "maintain:maintain", "",
-  "Rust relies on the engine's WAL and automatic checkpoint; checkpoint-specific failure was not exercised.")
+b("B30", "Checkpoint after repair", 'equivalent', "maintain:maintain", "",
+  "Python recovered a 'committed, but the checkpoint failed' error with an explicit CHECKPOINT. On the current engine a real checkpoint failure is a warning: the commit succeeds, the data survives reopening and the next checkpoint works (a_failed_checkpoint_keeps_the_committed_write).")
 b("B31", "Uncertain outcome after a lost acknowledgement", 'weaker', "ops:write_fault db:commit",
   "lost_acknowledgement_resubmits_converge",
   "Python refused an unconfirmed request with unknown_outcome. Rust reports unknown_outcome and a resubmit applies nothing twice (enrich stages, reinforce, three resets, import; scan by fault_wire). A repeated maintain apply changed nothing, but the injected fault does not reach its commit. status now looks up an acknowledged request_id. Unlike Python it keeps no pending record, so a lost request reads as unknown ID. Project registration was not exercised: it rewrites a client's configuration.")
@@ -113,8 +113,8 @@ b("B36", 'Deterministic enrichment integrity and bounded batches', 'stronger', '
   'replay_accepts_and_preserves_enrichment',
   'oracle.py runs the historical rules on the same observations: all 4,163 part_of edges and 1,591 lexical vectors match; Rust adds 6 Office block edges '
   '(lifecycle.md block grouping allows it). Corpus of 12 sources.')
-b("B37", "Vector/profile derived access publication", "unverified", "enrich:enrich_deterministic maintain:checks", "",
-  'Lexical 512-d and n-gram vectors match the Python writer (1,591 each, oracle.py) and semantic query parity passes. Publication guards were not compared.')
+b("B37", "Vector/profile derived access publication", 'equivalent', "enrich:enrich_deterministic maintain:checks", "",
+  'Lexical 512-d and n-gram vectors match the Python writer (1,591 each, oracle.py) and semantic query parity passes. Both publish a profile only to an active position whose logicalHash is still the one it was derived from (profiles_are_published_only_for_the_record_they_were_derived_from).')
 b("B38", "Resets: explicit confirmation, staged rebuild, atomic, retain discoveries", 'stronger',
   "reset:confirmed reset:reset_knowledge reset:reset_enrichment reset:reset_all admit:rebuild admit:preflight", "replay_accepts_every_record_writer",
   'One transaction; nothing is cleared unless every original re-admits. reset_enrichment selects current ids, and resonance_reset (not implemented before this review) now clears learned use and replaces the receipt key.')
@@ -134,10 +134,10 @@ b("B43", "Project routing, authorization and service guards", "weaker", "mcp:val
   "Missing: per-request source admission authorization (mcp_seam.py:594). Kept: contracts/mcp-operations.md:25 makes rescan a required consumer call, so gating it would "
   "remove an existing Rust capability. Others have counterparts, including the empty-authority refusal.")
 b("B44", "Database creation, registration and naming governance", "unverified", "workspace:create tools:register_database", "",
-  "Administration around the writer; not re-reconciled line by line. Out of scope: the goal limits work to the writer and its governing checks.")
+  "Administration around the writer: outside the goal's writer scope, so not re-reconciled line by line and not claimed either way.")
 b("B45", "Interrupted intake ownership / resume of the same scope", "equivalent", "admit:scan db:open",
   "killed_admission_leaves_previous_epoch_and_retry_succeeds", 'Per-source atomicity: rerunning any scope completes it and relinks; no resume token needed. Rust has no intake sessions: each source commits atomically, so there is no session ownership to protect.')
-b("B46", "Resonance state governance (retrieval ranking)", "unverified", "tools:feedback", "", "Retrieval-side state; outside the KP writer.")
+b("B46", "Resonance state governance (retrieval ranking)", 'stronger', "tools:feedback", "", 'Receipt-gated, once-per-retrieval recording is tested. The Python ranking function and Rust agree on 140 ranked results from 240 stored observations (resonance_oracle.py). This comparison found that both summed in row order, so identical histories could swap places; Rust now sums in a fixed order.')
 b("B47", "Store's own files are never sources", "stronger", "admit:scan", "own_files_and_replaced_database", "New in Rust. Out of scope: the goal limits work to the writer and its governing checks.")
 
 # --------------------------------------------------------------------------- Python mapping

@@ -1118,3 +1118,64 @@ fn verify_reports_an_altered_accepted_edge() {
     assert!(checked().to_string().contains("accepted_edge_altered"), "{}", checked());
     t.close();
 }
+
+/// A real checkpoint failure (the engine cannot create its checkpoint files): the commit stands.
+#[test]
+fn a_failed_checkpoint_keeps_the_committed_write() {
+    use std::os::unix::fs::PermissionsExt;
+    let t = store("checkpoint");
+    t.db.q("CREATE (c:JConfig {id:'first'})", vec![]).unwrap();
+    t.db.q("CALL checkpoint_threshold=0", vec![]).unwrap();
+    let dir = t.db.path.parent().unwrap().to_path_buf();
+    let mode = |m| std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(m)).unwrap();
+    mode(0o555);
+    let tx = t.db.begin().unwrap();
+    tx.q("CREATE (c:JConfig {id:'during'})", vec![]).unwrap();
+    let commit = tx.commit();
+    let blocked = t.db.q("CHECKPOINT", vec![]);
+    mode(0o755);
+    assert!(blocked.is_err(), "the checkpoint was not actually prevented");
+    assert_eq!(commit, Ok(()));
+    t.db.q("CHECKPOINT", vec![]).unwrap();
+    let path = t.db.path.clone();
+    drop(t.db);
+    let again = Db::open(&path, false, false).unwrap();
+    assert_eq!(again.q("MATCH (c:JConfig) WHERE c.id IN ['first','during'] RETURN count(c)", vec![]).unwrap()[0][0], 2);
+    drop(again);
+    std::fs::remove_dir_all(t.dir).unwrap();
+}
+
+/// Writes learned use into a real database and records the stored rows and Rust's ranking, for
+/// resonance_oracle.py to rank the same rows with the historical Python function.
+#[test]
+#[ignore]
+fn resonance_ranking_for_the_python_oracle() {
+    let out = std::path::PathBuf::from(std::env::var("JITK_RESONANCE_OUT").expect("JITK_RESONANCE_OUT"));
+    std::fs::create_dir_all(&out).unwrap();
+    let t = store("ranking");
+    t.put("a.rs", (0..12).map(|i| format!("fn f{i}() {{}}\n")).collect::<String>().as_bytes());
+    assert_eq!(t.scan().0, "completed");
+    let ids: Vec<J> = t.q("MATCH (n:JItem) WHERE n.kind='function_item' RETURN n.id ORDER BY n.startByte").into_iter().map(|r| r[0].clone()).collect();
+    let cues = ["rust graph", "Rust Graph writer", "graph", "STRASSE straße", "résumé parsing", "writer identity check", "unrelated thing", "graph graph rust"];
+    let days = ["2026-11-28", "2026-11-27", "2026-11-01", "2025-01-15"];
+    for n in 0..240usize {
+        let (item, cue, day) = (&ids[(n * 7) % ids.len()], cues[(n * 5 + n / 11) % cues.len()], days[(n * 3 + n / 13) % days.len()]);
+        t.db.q("CREATE (u:JUse {id:$k,item:$i,cue:$c,day:$d})", vec![("k", s(&format!("u{n}"))), ("i", s(item.as_str().unwrap())), ("c", s(cue)), ("d", s(day))]).unwrap();
+    }
+    // One position is superseded: neither side may rank it.
+    t.db.q("MATCH (n:JItem {id:$id}) SET n.active=false", vec![("id", s(ids[0].as_str().unwrap()))]).unwrap();
+    let mut cases = vec![];
+    for cue in ["rust graph", "graph", "strasse", "Résumé", "writer check", "nothing matches this"] {
+        for date in ["2026-11-28", "2026-12-23"] {
+            for limit in [3, 100] {
+                let (_, d) = crate::resonance::activate(&t.db, &json!({"cue": cue, "date": date, "limit": limit})).map_err(|f| f.message).unwrap();
+                let results: Vec<J> = d["results"].as_array().unwrap().iter().map(|r| json!([r["id"], r["score"], r["cue"], r["count"]])).collect();
+                cases.push(json!({"cue": cue, "date": date, "limit": limit, "results": results}));
+            }
+        }
+    }
+    let items = t.q("MATCH (n:JItem) WHERE n.kind='function_item' RETURN n.id,n.sourceKey,n.version,n.startByte,n.endByte,n.locationUnit,n.spanHash,n.kind,n.unitKey,n.active,n.touch");
+    let uses = t.q("MATCH (u:JUse) RETURN u.id,u.item,u.cue,u.day");
+    std::fs::write(out.join("ranking.json"), serde_json::to_string(&json!({"authority": t.db.authority, "items": items, "uses": uses, "cases": cases})).unwrap()).unwrap();
+    t.close();
+}
