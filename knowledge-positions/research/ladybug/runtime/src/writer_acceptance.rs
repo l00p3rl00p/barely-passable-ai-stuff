@@ -778,7 +778,24 @@ fn lost_acknowledgement_resubmits_converge() {
     // maintain apply: clear a profile it can repair, lose that acknowledgement, resubmit.
     t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' SET n.candidateInput='pi2:stale'", vec![]).unwrap();
     twice("maintain", &|| call(crate::maintain::maintain(&t.db, &json!({"scope": scope, "apply": true}))));
-    t.close();
+    // Through the server: an unacknowledged request reads as unknown, and resubmitting it completes it.
+    t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' SET n.touch=n.touch", vec![]).unwrap();
+    let dir = t.dir.clone();
+    std::fs::write(t.root.join("late.rs"), "fn late() {}\n").unwrap();
+    let db = std::sync::Arc::new(t.db);
+    let server = crate::mcp::Server { ws: crate::workspace::Workspace::new(db.clone()), workspace: true };
+    let scan = json!({"scope": scope, "request_id": "lost-1", "sources": ["late.rs"]});
+    let status = || server.call("status_ladybug", &json!({"scope": scope, "operation_id": "lost-1"}))["data"]["status"]["state"].clone();
+    unsafe { std::env::set_var("JITK_LADYBUG_FAULT", "commit_ack") };
+    let lost = server.call("scan_ladybug", &scan);
+    unsafe { std::env::remove_var("JITK_LADYBUG_FAULT") };
+    println!("B31 server: first={} status={}", lost["outcome"], status());
+    assert_eq!(status(), "unknown", "{lost}");
+    let again = server.call("scan_ladybug", &scan);
+    assert!(matches!(again["outcome"].as_str(), Some("completed" | "no_op")), "{again}");
+    assert_eq!(status(), "completed");
+    drop((server, db));
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 /// Records a finding on `target`, citing `quoted`, then replaces the source and rescans.
@@ -806,7 +823,12 @@ fn findings_never_follow_changed_bytes_or_a_changed_block() {
     let gone = "fn beta() {}\n";
     // Markdown events have no native parent: the enclosing list is what tells two places apart.
     let md = |a: &str, b: &str| format!("# T\n\n{a}\nmiddle words\n\n{b}");
-    let cases: [EditCase; 4] = [
+    // A position inside a block follows only while that block's bytes are unchanged, as in Python.
+    let block = |sibling: &str| format!("mod m {{\n    fn wanted() -> u8 {{ 42 }}\n    fn other() {{ {sibling} }}\n}}\n");
+    let inner = "n.kind='function_item' AND n.name='wanted'";
+    let cases: [EditCase; 6] = [
+        ("unchanged block moved", "a.rs", block(""), format!("// above\n{}", block("")), inner, inner, "42", true),
+        ("sibling in the block changed", "a.rs", block(""), block("1;"), inner, inner, "42", false),
         ("finding on the source position", "a.rs", code.into(), gone.into(), "n.kind='source'", "n.kind='source'", "40 + 2", false),
         ("finding citing the source position", "a.rs", code.into(), gone.into(), "n.kind='function_item' AND n.name='beta'", "n.kind='source'", "40 + 2", false),
         // Item "- wanted words\n" starts at byte 5 in the first list; the finding cites the item itself.
@@ -1177,5 +1199,39 @@ fn resonance_ranking_for_the_python_oracle() {
     let items = t.q("MATCH (n:JItem) WHERE n.kind='function_item' RETURN n.id,n.sourceKey,n.version,n.startByte,n.endByte,n.locationUnit,n.spanHash,n.kind,n.unitKey,n.active,n.touch");
     let uses = t.q("MATCH (u:JUse) RETURN u.id,u.item,u.cue,u.day");
     std::fs::write(out.join("ranking.json"), serde_json::to_string(&json!({"authority": t.db.authority, "items": items, "uses": uses, "cases": cases})).unwrap()).unwrap();
+    t.close();
+}
+
+/// A bundle consistent with itself but not with the original is refused while the original is there.
+#[test]
+fn import_checks_a_bundle_against_an_original_that_is_present() {
+    let t = store("originals");
+    t.put("a.rs", b"fn alpha() {}\n");
+    assert_eq!(t.scan().0, "completed");
+    let row = t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' RETURN n.id,n.authorHash,n.machineHash,n.logicalHash,n.unitKey", vec![]).unwrap()[0].clone();
+    let mut assets = export_all(&t);
+    let scope = json!({"project": t.db.authority});
+    crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
+    let import = |assets: &[J]| crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets}));
+    // Rename alpha and recompute its hashes from the carried observation.
+    let at = assets.iter().position(|a| a["id"] == row[0]).unwrap();
+    let obs = assets.iter().find_map(|a| a["native_payload"]["observation"].as_object().map(|o| J::Object(o.clone()))).unwrap();
+    let native = crate::admit::native_units(&obs)[row[4].as_str().unwrap()].clone();
+    let lexical = "fn alpha() {}";
+    let author = |name: &str| sha(&crate::admit::dump(&json!({"kind": "function_item", "values": {"name": name, "lexical": lexical}, "native": native})));
+    assert_eq!(author("alpha"), row[1].as_str().unwrap(), "the recomputation must match the writer's");
+    let logical = sha(&format!("[\"{}\",\"{}\"]", author("omega"), row[2].as_str().unwrap()));
+    let original = assets[at]["content"].as_str().unwrap().to_string();
+    let forged = original.replace("\"name\":\"alpha\"", "\"name\":\"omega\"").replace(row[1].as_str().unwrap(), &author("omega")).replace(row[3].as_str().unwrap(), &logical);
+    assert_ne!(forged, original);
+    assets[at]["content"] = json!(forged);
+    let before = t.snapshot();
+    let refused = import(&assets).map(|x| x.1).expect_err("forged name");
+    assert!(refused.message.contains("differs from what the parser derives"), "{}", refused.message);
+    assert_eq!(t.snapshot(), before);
+    // Without the original the same bundle cannot be judged, and says so.
+    std::fs::remove_file(t.root.join("a.rs")).unwrap();
+    let (_, done) = import(&assets).map_err(|f| f.message).unwrap();
+    assert_eq!(done["receipt"]["checks"]["sources_not_checked_against_originals"], 1, "{done}");
     t.close();
 }

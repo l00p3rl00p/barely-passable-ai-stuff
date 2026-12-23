@@ -95,16 +95,15 @@ b("B29", "Transaction context, rollback and uncertain commit", "stronger", "db:b
   "killed_admission_leaves_previous_epoch_and_retry_succeeds fault_wire", "Unacknowledged commit is reported as unknown_outcome.")
 b("B30", "Checkpoint after repair", 'equivalent', "maintain:maintain", "",
   "Python recovered a 'committed, but the checkpoint failed' error with an explicit CHECKPOINT. On the current engine a real checkpoint failure is a warning: the commit succeeds, the data survives reopening and the next checkpoint works (a_failed_checkpoint_keeps_the_committed_write).")
-b("B31", "Uncertain outcome after a lost acknowledgement", 'weaker', "ops:write_fault db:commit",
+b("B31", "Uncertain outcome after a lost acknowledgement", 'equivalent', "ops:write_fault db:commit",
   "lost_acknowledgement_resubmits_converge",
-  "Python refused an unconfirmed request with unknown_outcome. Rust reports unknown_outcome and a resubmit applies nothing twice (enrich stages, reinforce, three resets, import; scan by fault_wire). A repeated maintain apply changed nothing, but the injected fault does not reach its commit. status now looks up an acknowledged request_id. Unlike Python it keeps no pending record, so a lost request reads as unknown ID. Project registration was not exercised: it rewrites a client's configuration.")
+  'Python refused an unconfirmed request with unknown_outcome and reported it as unknown through status. Rust reports unknown_outcome, status by operation_id reads unknown until a resubmit, and the resubmit applies nothing twice (enrich stages, reinforce, three resets, import, scan through the server and by fault_wire). A repeated maintain apply changed nothing, though the injected fault does not reach its commit.')
 b("B32", 'Missing source on rescan', 'weaker', 'tools:rescan reset:originals',
   '',
   'Python pruned it. Rust keeps it active, returns its recorded facts with availability qualified, and reports it on rescan. JITK-Ladybug-SDF-Conformance-Review.md:100 and runtime/PHASE1-CONFORMANCE.md:36 (R-4.2) require that. No operation removes it while the original is absent.')
-b("B33", "Accepted-finding reconciliation across source versions", "weaker", "admit:rebind_findings admit:rebind_one",
+b("B33", "Accepted-finding reconciliation across source versions", 'equivalent', "admit:rebind_findings admit:rebind_one",
   "findings_rebind_only_to_an_exact_unique_unit findings_never_follow_changed_bytes_or_a_changed_block findings_held_elsewhere_follow_an_exact_move",
-  "Exact unique bytes, kind, name and enclosing chain: rebound with history (core/lifecycle.md:130), including findings held by other sources "
-  "that cite the moved position. Python also matched on structural context, which Rust does not do.")
+  "Both rebind only exact unique bytes whose enclosing blocks are also byte-identical (Python lifecycle_anchors includes each parent's span hash; Rust identities does the same), tested with a moved block and a changed sibling. Rust also follows findings held by other sources (core/lifecycle.md:130).")
 b("B34", "Pruning obsolete inactive projections", "weaker", "admit:admit_items", "changed_and_returning_versions_stay_clean",
   "History is kept inactive (core/lifecycle.md:130 and :134); it costs storage but active retrieval stays clean.")
 b("B35", "Accepted-knowledge validation: category, evidence quote, version, subject/target, duplicate, freeze", "equivalent",
@@ -122,10 +121,10 @@ b("B39", "Interrupted multi-step rebuild and database replacement", "stronger", 
   "No intent/resume state exists because the rebuild is atomic and in place; the database file is never replaced.")
 b("B40", "OKF asset import", "weaker", "import:import_okf import:check_places import:check_findings",
   "import_refusals_write_nothing import_refuses_spans_and_evidence_the_bundle_contradicts export_import_byte_round_trip",
-  'Rust checks identity, key containment, lexical, span, containment, author, logical and machine hashes, touch, qualified evidence, backed relations, unmapped fields, unresolved findings and source links from the bundle itself. It reads no original (a Rust design comment, not a cited contract), so it does not prove the source exists or rerun the extractor.')
-b("B41", "Native edge payload writes and relation receipts", "weaker", "admit:edge_json admit:write_edges maintain:checks",
+  'Rust checks the bundle against itself (identity, containment, hashes, touch, evidence, relations, fields) and, where a local original is still the described version, against the parser (positions, spans, names, author hashes). Python refused an absent or changed original; Rust counts it and imports, so a restore without originals works.')
+b("B41", "Native edge payload writes and relation receipts", 'equivalent', "admit:edge_json admit:write_edges maintain:checks",
   "",
-  'Record and edge integrity are checked by verify, which now rebuilds each accepted relation and compares it with its key. status by operation_id covers acknowledged requests only; Python also recorded pending ones.')
+  'Record and edge integrity are checked by verify, which rebuilds each accepted relation and compares it with its key. status by operation_id reports acknowledged and unacknowledged requests.')
 b("B42", "Resolve, verify and identity refusals", "equivalent", "resolve:resolve ops:item_row maintain:verify",
   "dirty_state_is_refused_or_restored",
   "Each writer-relevant refusal has a counterpart (rust_refusal on each row), compared by reading. Search paging and native tree query are retrieval, out of scope.")
@@ -472,7 +471,7 @@ MORE: list[tuple[str, str, tuple[int, ...]]] = [
     ("mcp_seam.py", "import.rs::x-ukc schema is not ukc/1", (1134,)),
     ("mcp_seam.py", "import.rs::differs from this database's authority", (1136,)),
     ("mcp_seam.py", "import.rs::asset source key is not a relative path", (1138, 1139)),
-    ("mcp_seam.py", "none (import reads no original)", (1141, 1142)),
+    ("mcp_seam.py", "none (an absent or changed original is counted, not refused)", (1141, 1142)),
     ("mcp_seam.py", "import.rs::recorded span differs from the carried observation", (1151,)),
     ("mcp_seam.py", "import.rs::native observation id missing", (1146,)),
     ("mcp_seam.py", "import.rs::assets disagree about their shared native observation", (1156,)),

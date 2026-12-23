@@ -369,22 +369,47 @@ impl Server {
         let target = if UNSCOPED.contains(&op) { Ok(self.ws.anchor().clone()) } else { self.validate(name, a).and_then(|_| self.route(op, a)) };
         let Ok(target) = target else { return self.dispatch(name, a) };
         if let Some(answer) = self.registry_check(op, &target, a, rq) { return answer }
+        // Noted before the work so a lost reply can be seen by status. It never blocks a resubmit:
+        // only registry_check's `mcp_request:` record answers a repeated request.
+        self.note_pending(op, &target, rq);
         let env = self.dispatch(name, a);
+        if matches!(env["outcome"].as_str(), Some("failed" | "blocked" | "unsupported")) { self.clear_pending(rq) }
         // Dispatch releases its writer guard before returning; serialize the registry write
         // with native mutations and background enrichment. delete_finish already holds it.
         let _writer = crate::touch1::writer();
         self.registry_record(op, &target, a, rq, env)
     }
 
+    fn note_pending(&self, op: &str, target: &Db, rq: &str) {
+        let _writer = crate::touch1::writer();
+        let rec = json!({"operation": op, "database": target.name()});
+        // Best effort: an owner that cannot write it reports the request as unknown to status.
+        let _ = self.ws.anchor().q("MERGE (n:JConfig {id:$id}) SET n.value=$v", vec![("id", lbug::Value::String(format!("mcp_pending:{rq}"))), ("v", crate::admit::value_list(crate::admit::encode(&rec, None)))]);
+    }
+
+    fn clear_pending(&self, rq: &str) {
+        let _writer = crate::touch1::writer();
+        let _ = self.ws.anchor().q("MATCH (n:JConfig {id:$id}) DELETE n", vec![("id", lbug::Value::String(format!("mcp_pending:{rq}")))]);
+    }
+
     /// The recorded outcome of an acknowledged mutation, for the database it acted on. A request
     /// that was never acknowledged has no record: nothing is inferred about it.
     fn operation_status(&self, db: &Db, id: &str) -> Result<(&'static str, J), ops::Fault> {
         let unknown = || ops::fault("invalid_input", "Unknown operation ID: no acknowledged result is recorded for it in this project; inspect native state");
-        let rec = self.ws.anchor().config(&format!("mcp_request:{id}")).map_err(|e| ops::fault("unknown_outcome", format!("request registry unreadable ({e})")))?.ok_or_else(unknown)?;
+        let read = |prefix: &str| self.ws.anchor().config(&format!("{prefix}:{id}")).map_err(|e| ops::fault("unknown_outcome", format!("request registry unreadable ({e})")));
+        let (rec, acknowledged) = match read("mcp_request")? { Some(r) => (r, true), None => (read("mcp_pending")?.ok_or_else(unknown)?, false) };
         // A consumer owner cannot see operator operations, and no project sees another's.
         let operator = rec["operation"].as_str().is_none_or(|o| !matches!(o, "rescan" | "enrich" | "resonance_reinforce"));
         if rec["database"].as_str() != Some(db.name().as_str()) || (operator && !self.workspace) { return Err(unknown()) }
-        Ok(("completed", json!({"identity": identity(), "status": {"operation_id": id, "operation": rec["operation"], "state": "completed", "outcome": rec["result"]["outcome"]}})))
+        let mut status = json!({"operation_id": id, "operation": rec["operation"], "state": "completed", "outcome": rec["result"]["outcome"]});
+        let mut data = json!({"identity": identity()});
+        if !acknowledged {
+            status["state"] = json!("unknown");
+            status["outcome"] = json!("unknown");
+            data["recovery"] = json!({"action": "reconcile_native_state", "automatic_retry": false});
+        }
+        data["status"] = status;
+        Ok(("completed", data))
     }
 
     /// The digest names the target database explicitly (as well as the full arguments): the same

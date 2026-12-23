@@ -630,6 +630,13 @@ pub(crate) fn projection_mismatches(authority: &str, key: &str, version: &str, r
     })).map(|r| r.0.clone()).collect()))
 }
 
+/// The ids the current parser derives from these original bytes; None if it cannot read them fully.
+pub(crate) fn parsed_ids(authority: &str, key: &str, version: &str, raw: &[u8]) -> Result<Option<HashSet<String>>, String> {
+    let obs = parse(key, raw)?;
+    if obs.complete.is_err() { return Ok(None) }
+    Ok(Some(records(authority, key, version, raw, &obs, false).0.into_iter().map(|i| i.id).collect()))
+}
+
 /// Reads the proof inputs for many sources in two queries. Each source-filtered query scans the whole
 /// table, so one query per source made an unchanged scan cost sources x table size.
 fn load_proofs(db: &impl Reader, keys: &[String]) -> Result<HashMap<String, Proof>, String> {

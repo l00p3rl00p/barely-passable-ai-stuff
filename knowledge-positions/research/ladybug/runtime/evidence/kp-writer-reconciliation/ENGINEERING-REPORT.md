@@ -642,3 +642,24 @@ This section supersedes Addendum 6 wherever they differ. **Outcome: PARTIAL.**
 **Classification (47): 19 equivalent, 15 stronger, 11 weaker, 1 missing, 1 unverified.**
 
 **Final checks.** 72 passed, 0 failed, 7 ignored; lost-acknowledgement and interrupted-write tests passed; database copy `no_op` (1.3 s warm, 11.9 s once); clippy same as `main`; `ruff` and `ty` pass (`ty` with the Python Ladybug environment). The writer comparison (`oracle.py`) was not rerun: admission and enrichment output did not change.
+
+# Addendum 8, 2026-12-23: the choices revisited
+
+This section supersedes Addenda 6 and 7 wherever they differ. **Outcome: PARTIAL.**
+
+| Row | Change |
+|---|---|
+| B33 finding reconciliation | The record was wrong: Rust already requires every enclosing block to be byte-identical, as Python does. Tested with a moved block and a changed sibling. Now equivalent |
+| B31, B41 status of requests | A mutation with a `request_id` is noted before it runs. An unacknowledged one reads `unknown` through `status`; a resubmit is still accepted. This adds one write per such request. Now equivalent |
+| B40 import | Where a local original is still the described version, positions, spans, names and author hashes are checked against the parser. An absent or changed original is counted in `checks`, not refused. Still weaker |
+
+**Classification (47): 22 equivalent, 15 stronger, 8 weaker, 1 missing, 1 unverified.**
+
+| Still weaker or missing | Why |
+|---|---|
+| B09, B32, B34, B43 | Cited contracts |
+| B27 (missing), part of B26 | Owner decision: no Dropbox adapter, login is handed to the person |
+| B24, B25, B26 parser hint | Matching Python would narrow what Rust does or change source keys |
+| B40 | Refusing without originals would remove restoring from an export |
+
+**Final checks.** 73 passed, 0 failed, 7 ignored; lost-acknowledgement and interrupted-write tests passed; database copy `no_op` (1.3 s warm, 11.6 s once); clippy same as `main`; `ruff` passes. The writer comparison (`oracle.py`) was not rerun: admission and enrichment output did not change.

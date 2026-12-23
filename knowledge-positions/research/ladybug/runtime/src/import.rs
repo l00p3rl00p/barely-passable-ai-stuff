@@ -106,6 +106,40 @@ const RECORD_FIELDS: [&str; 22] = ["schema", "id", "source", "kind", "unit_key",
     "relations_incoming", "relations_incoming_truncated", "proximity", "values", "values_status", "native", "evidence", "lifecycle", "findings",
     "evolution", "vectors", "active", "limitations"];
 
+/// Where a local original is still the version a bundle describes, the bundle must agree with it:
+/// every position is one the parser derives from those bytes, with its name, author hash and span.
+/// An absent or changed original is counted, not refused, so a restore without originals works.
+fn check_originals(db: &Db, units: &[Unit], checks: &mut J) -> Result<(), Fault> {
+    let mut sources: BTreeMap<(&str, &str), Vec<&Unit>> = BTreeMap::new();
+    for u in units.iter().filter(|u| u.x["active"] == true) {
+        sources.entry((u.x["source"]["key"].as_str().unwrap_or(""), u.x["source"]["version"].as_str().unwrap_or(""))).or_default().push(u);
+    }
+    let (mut checked, mut unchecked) = (0, 0);
+    for ((key, version), units) in sources {
+        // Import never goes to the network.
+        let raw = if db.config(&format!("remote:{key}")).map_err(native)?.is_some() { None } else { crate::resolve::read_original(db, key).ok().map(|x| x.0) };
+        let Some(raw) = raw.filter(|r| format!("sha256:{}", sha_hex(r)) == version) else { unchecked += 1; continue };
+        let parsed = crate::admit::parsed_ids(&db.authority, key, version, &raw).map_err(|e| fault("corrupt_record", e))?;
+        let Some(parsed) = parsed else { unchecked += 1; continue };
+        let mut rows = vec![];
+        for u in units {
+            let x = &u.x;
+            if !parsed.contains(&u.id) { return Err(bad("corrupt_record", &u.id, "the parser derives no such position from the original")) }
+            let span = &x["location"]["span"];
+            if let (Some(a), Some(b), Some(h)) = (span[0].as_u64(), span[1].as_u64(), x["evidence"]["span_sha256"].as_str()) {
+                if raw.get(a as usize..b as usize).map(sha_hex).as_deref() != Some(h) { return Err(bad("corrupt_record", &u.id, "span digest differs from the original")) }
+            }
+            rows.push((u.id.clone(), x["values"]["name"].as_str().map(str::to_string), false, x["evolution"]["author_sha256"].as_str().map(str::to_string)));
+        }
+        let differing = crate::admit::projection_mismatches(&db.authority, key, version, &raw, &rows).map_err(|e| fault("corrupt_record", e))?.unwrap_or_default();
+        if let Some(id) = differing.first() { return Err(bad("corrupt_record", id, "name or author hash differs from what the parser derives from the original")) }
+        checked += 1;
+    }
+    checks["sources_checked_against_originals"] = json!(checked);
+    checks["sources_not_checked_against_originals"] = json!(unchecked);
+    Ok(())
+}
+
 // ---------------------------------------------------------------- validated plan
 
 /// One validated asset, ready to write.
@@ -436,6 +470,7 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
     // Positions, containment and accepted findings must agree with what the bundle itself carries.
     check_places(&units, &observations)?;
     check_findings(db, &units, &relations, &mut limitations)?;
+    check_originals(db, &units, &mut checks)?;
 
     // ---- 2. Compare with what this database already holds (never overwrite).
     // A source has one current version: neither the bundle nor the store may gain a second one.
