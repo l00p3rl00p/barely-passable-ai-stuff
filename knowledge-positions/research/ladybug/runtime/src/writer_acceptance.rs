@@ -403,7 +403,7 @@ fn replay_cost() {
     let version = format!("sha256:{}", sha_hex(big.as_bytes()));
     let count = t.n("MATCH (n:JItem) RETURN count(n)");
     let started = std::time::Instant::now();
-    for _ in 0..3 { assert!(verify_unchanged(&t.db, "writer-test", "a.md", &version, big.as_bytes(), count, None).unwrap().is_empty()) }
+    for _ in 0..3 { assert!(verify_unchanged(&t.db, "writer-test", "a.md", &version, big.as_bytes(), count, None).unwrap().0.is_empty()) }
     let proof = started.elapsed() / 3;
     let started = std::time::Instant::now();
     assert_eq!(admit_one(&t.db, "a.md", big.as_bytes(), None).unwrap()["status"], "unchanged");
@@ -603,5 +603,70 @@ fn import_refusals_write_nothing() {
     assert_eq!(t.scan().0, "completed");
     refused(&assets, "older version beside the current one", "duplicate_conflict", "different current version");
     assert_eq!(t.row("a.md")["status"], "unchanged");
+    t.close();
+}
+
+/// A changed name or name flag is refused on rescan with or without a stored row digest; a changed
+/// author hash is refused where a digest exists. A refused state never becomes the new baseline,
+/// and verify reports the same rows.
+#[test]
+fn forged_name_or_author_hash_is_refused() {
+    let zero = "0".repeat(64);
+    for (label, forge) in [("name", "SET n.name='forged'".to_string()), ("name flag", "SET n.nameFromSpan=NOT n.nameFromSpan".to_string()),
+                           ("author", format!("SET n.authorHash='{zero}', n.logicalHash=sha256(concat('[\"','{zero}','\",\"',n.machineHash,'\"]'))"))] {
+        for keep_digest in [true, false] {
+            // Without a digest an older store's author hash has nothing comparable (parser identity).
+            if label == "author" && !keep_digest { continue }
+            let t = store("forged");
+            t.put("a.rs", b"/// Adds.\nfn alpha() {}\nfn beta() {}\n");
+            assert_eq!(t.scan().0, "completed");
+            assert_eq!(t.row("a.rs")["status"], "unchanged");
+            if !keep_digest { t.q("MATCH (n:JConfig) WHERE n.id STARTS WITH 'rows:' DELETE n"); }
+            t.q(&format!("MATCH (n:JItem) WHERE n.kind<>'source' {forge}"));
+            for round in 0..2 {
+                let row = t.row("a.rs");
+                assert_eq!(row["status"], "failed", "{label} digest={keep_digest} round {round}: {row}");
+                assert!(row["error"].as_str().unwrap().contains("name or author hash differs"), "{label}: {row}");
+            }
+            let ids: Vec<J> = t.q("MATCH (n:JItem) WHERE n.kind<>'source' RETURN n.id").into_iter().map(|r| r[0].clone()).collect();
+            let report = crate::maintain::verify(&t.db, &json!({"ids": ids})).map_err(|f| f.message).unwrap().1;
+            assert_eq!(report["valid"], false, "{label} digest={keep_digest}: {report}");
+            assert!(report.to_string().contains("projection_mismatch"), "{label}: {report}");
+            t.close();
+        }
+    }
+    // A store written before digests existed proves itself once and records one.
+    let t = store("upgrade");
+    t.put("a.rs", b"fn alpha() {}\n");
+    assert_eq!(t.scan().0, "completed");
+    t.q("MATCH (n:JConfig) WHERE n.id STARTS WITH 'rows:' DELETE n");
+    assert_eq!(t.row("a.rs")["status"], "unchanged");
+    assert_eq!(t.n("MATCH (n:JConfig) WHERE n.id STARTS WITH 'rows:' RETURN count(n)"), 1);
+    t.close();
+}
+
+/// Skipping link planning on an unchanged scan never hides damage or a newly admitted target.
+#[test]
+fn observed_links_are_replanned_when_their_state_changes() {
+    let t = store("linkstate");
+    t.put("a.md", b"# A\n\n[b](b.md) and [c](c.md)\n");
+    t.put("b.md", b"# B\n");
+    assert_eq!(t.scan().0, "completed");
+    let links = || t.n("MATCH (:JItem)-[e:JEdge]->(:JItem) WHERE e.predicate='links_to' RETURN count(e)");
+    let state = || t.snapshot();
+    assert_eq!(links(), 1);
+    t.scan();
+    let settled = state();
+    t.scan();
+    assert_eq!(state(), settled, "an unchanged scan writes nothing");
+    for damage in ["MATCH (:JItem)-[e:JEdge]->(:JItem) WHERE e.predicate='links_to' DELETE e",
+                   "MATCH (:JItem)-[e:JEdge]->(:JItem) WHERE e.predicate='links_to' SET e.qualification='forged'"] {
+        t.q(damage);
+        t.scan();
+        assert_eq!(t.n("MATCH (:JItem)-[e:JEdge]->(:JItem) WHERE e.predicate='links_to' AND e.qualification='observed' RETURN count(e)"), 1, "{damage}");
+    }
+    t.put("c.md", b"# C\n");
+    t.scan();
+    assert_eq!(links(), 2);
     t.close();
 }

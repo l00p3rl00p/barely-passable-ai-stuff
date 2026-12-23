@@ -541,12 +541,71 @@ fn edge_json(subject: &str, target: &str, child_key: &str, version: &str, order:
 #[derive(Default)]
 struct Proof { rows: Vec<Vec<J>>, edges: Vec<Vec<J>> }
 
+/// One position's admission-owned columns, the unit of the per-source row digest. Touch, record,
+/// machine/logical hashes and vectors are excluded: enrichment owns and rewrites them.
+#[allow(clippy::too_many_arguments)]
+fn row_line(id: &str, kind: &str, unit: &str, span: [Option<u64>; 2], chars: [Option<u64>; 2], name: Option<&str>, name_ref: bool,
+            lexical: Option<&str>, native_id: &str, span_hash: Option<&str>, author: Option<&str>) -> String {
+    serde_json::to_string(&(id, kind, unit, span, chars, name, name_ref, lexical, native_id, span_hash, author)).expect("json")
+}
+
+fn row_digest(mut lines: Vec<String>) -> String { lines.sort(); sha(&lines.join("\n")) }
+
+fn digest_id(key: &str) -> String { format!("rows:{key}") }
+
+/// The row digest recorded for this source version, if any.
+fn stored_digest(db: &impl Reader, key: &str, version: &str) -> Result<Option<String>, String> {
+    Ok(db.rq("MATCH (n:JConfig {id:$id}) RETURN n.value", vec![("id", s(&digest_id(key)))])?.first()
+        .and_then(|r| crate::values::decode(&r[0], None).ok())
+        .filter(|d| d["version"] == json!(version))
+        .and_then(|d| d["digest"].as_str().map(str::to_string)))
+}
+
+/// Whether this source has a digest that its stored rows no longer match (verify's author check).
+pub(crate) fn digest_differs(db: &Db, key: &str, version: &str) -> Result<bool, String> {
+    let Some(stored) = stored_digest(db, key, version)? else { return Ok(false) };
+    let proof = load_proofs(db, &[key.to_string()])?.remove(key).unwrap_or_default();
+    Ok(proof_digest(&proof.rows) != stored)
+}
+
+fn proof_digest(rows: &[Vec<J>]) -> String {
+    row_digest(rows.iter().map(|r| row_line(r[0].as_str().unwrap_or(""), r[2].as_str().unwrap_or(""), r[3].as_str().unwrap_or(""),
+        [r[4].as_u64(), r[5].as_u64()], [r[12].as_u64(), r[13].as_u64()], r[16].as_str(), r[17].as_bool() == Some(true), r[14].as_str(),
+        r[6].as_str().unwrap_or(""), r[7].as_str(), r[8].as_str())).collect())
+}
+
+fn write_digest(tx: &Tx, key: &str, version: &str, digest: &str) -> Result<(), String> {
+    tx.q("MERGE (n:JConfig {id:$id}) SET n.value=$v", vec![("id", s(&digest_id(key))), ("v", value_list(encode(&json!({"version": version, "digest": digest}), None)))])?;
+    Ok(())
+}
+
+/// Ids whose stored name (and, with `check_author`, author hash) differ from what the parser derives
+/// from `raw`; neither column can be re-proved from the bytes alone. None: the parser could not say.
+/// An author hash covers the parser identity, which older stores did not keep across a parser
+/// upgrade, so it is only comparable where this writer recorded a row digest.
+pub(crate) fn projection_mismatches(authority: &str, key: &str, version: &str, raw: &[u8],
+                                    rows: &[(String, Option<String>, bool, Option<String>)], check_author: bool) -> Result<Option<Vec<String>>, String> {
+    let obs = parse(key, raw)?;
+    if obs.complete.is_err() { return Ok(None) }
+    let (items, _) = records(authority, key, version, raw, &obs, false);
+    let by_id: HashMap<&str, &Item> = items.iter().map(|i| (i.id.as_str(), i)).collect();
+    // A name equal to its span is stored as a flag by admission and literally by import_okf: compare
+    // what a reader sees, not which of the two forms holds it.
+    let full: Vec<char> = if obs.has_text() { obs.text(raw).chars().collect() } else { vec![] };
+    let span_name = |i: &Item| i.chars.map(|(a, b)| full[a..b].iter().collect::<String>());
+    Ok(Some(rows.iter().filter(|(id, name, name_ref, author)| by_id.get(id.as_str()).is_some_and(|i| {
+        let parsed = if i.name_ref { span_name(i) } else { i.name.clone() };
+        let stored = if *name_ref { span_name(i) } else { name.clone() };
+        parsed != stored || (*name_ref && !i.name_ref) || (check_author && author.as_deref().is_some_and(|a| a != i.author))
+    })).map(|r| r.0.clone()).collect()))
+}
+
 /// Reads the proof inputs for many sources in two queries. Each source-filtered query scans the whole
 /// table, so one query per source made an unchanged scan cost sources x table size.
 fn load_proofs(db: &impl Reader, keys: &[String]) -> Result<HashMap<String, Proof>, String> {
     let mut out: HashMap<String, Proof> = keys.iter().map(|k| (k.clone(), Proof::default())).collect();
     let param = || Value::List(T::String, keys.iter().map(|k| s(k)).collect());
-    for mut row in db.rq("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey IN $k RETURN n.sourceKey,n.id,n.version,n.kind,n.unitKey,n.startByte,n.endByte,n.nativeId,n.spanHash,n.authorHash,n.machineHash,n.logicalHash,n.touch,n.startChar,n.endChar,n.lexical,n.record",
+    for mut row in db.rq("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey IN $k RETURN n.sourceKey,n.id,n.version,n.kind,n.unitKey,n.startByte,n.endByte,n.nativeId,n.spanHash,n.authorHash,n.machineHash,n.logicalHash,n.touch,n.startChar,n.endChar,n.lexical,n.record,n.name,n.nameFromSpan",
         vec![("k", param())])? {
         let key = row.remove(0);
         if let Some(p) = key.as_str().and_then(|k| out.get_mut(k)) { p.rows.push(row) }
@@ -567,7 +626,9 @@ fn load_proofs(db: &impl Reader, keys: &[String]) -> Result<HashMap<String, Proo
 /// bounded number of positions. Loading ahead is safe: admitting one source rewrites only its own
 /// positions and containment edges, and the writer lock is held.
 #[derive(Default)]
-struct Proofs { sizes: std::collections::BTreeMap<String, i64>, loaded: HashMap<String, Proof> }
+struct Proofs { sizes: std::collections::BTreeMap<String, i64>, loaded: HashMap<String, Proof>,
+                /// Active positions per (source, version), read once per scan; None outside a scan.
+                counts: Option<HashMap<(String, String), i64>> }
 
 const PROOF_BATCH: i64 = 100_000;
 
@@ -575,7 +636,9 @@ impl Proofs {
     fn for_scan(db: &Db) -> Result<Proofs, String> {
         let sizes = db.q("MATCH (r:JReceipt) RETURN r.sourceKey,r.count", vec![])?.into_iter()
             .filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_i64().unwrap_or(0)))).collect();
-        Ok(Proofs { sizes, loaded: HashMap::new() })
+        let counts = db.q("MATCH (n:JItem) WHERE n.active=true RETURN n.sourceKey,n.version,count(n)", vec![])?.into_iter()
+            .filter_map(|r| Some(((r[0].as_str()?.to_string(), r[1].as_str()?.to_string()), r[2].as_i64()?))).collect();
+        Ok(Proofs { sizes, loaded: HashMap::new(), counts: Some(counts) })
     }
     fn take(&mut self, db: &Db, key: &str) -> Result<Proof, String> {
         if !self.loaded.contains_key(key) {
@@ -594,7 +657,7 @@ impl Proofs {
 }
 
 fn verify_unchanged(db: &impl Reader, authority: &str, key: &str, version: &str, raw: &[u8], expected_count: i64,
-                    proof: Option<Proof>) -> Result<HashSet<String>, String> {
+                    proof: Option<Proof>) -> Result<(HashSet<String>, Option<String>), String> {
     let bad = |what: &str, id: &str| Err(format!("corrupt_record: unchanged {what} ({id})"));
     let native_id = identity(authority, key, version, "native", "source");
     let native = db.rq("MATCH (n:JNative {id:$id}) RETURN n.sourceKey,n.version,n.payload,n.sourceText", vec![("id", s(&native_id))])?;
@@ -632,6 +695,10 @@ fn verify_unchanged(db: &impl Reader, authority: &str, key: &str, version: &str,
     if rows.len() as i64 != expected_count {
         return Err(format!("corrupt_record: unchanged receipt count {expected_count} but {} active positions exist", rows.len()));
     }
+    // Unchanged admission-owned columns need no row-by-row rehash against the original.
+    let computed = proof_digest(&rows);
+    let stored = stored_digest(db, key, version)?;
+    let proven = stored.as_deref() == Some(computed.as_str());
     // Most positions carry no record, so their expected machine hash is one constant.
     let empty_findings = sha("[]");
     let mut ids = HashSet::new();
@@ -641,13 +708,13 @@ fn verify_unchanged(db: &impl Reader, authority: &str, key: &str, version: &str,
         let id = r[0].as_str().unwrap_or("");
         let kind = r[2].as_str().unwrap_or("");
         let unit = r[3].as_str().unwrap_or("");
-        if r[1].as_str() != Some(version) || id != identity(authority, key, version, kind, unit) {
+        if r[1].as_str() != Some(version) || (!proven && id != identity(authority, key, version, kind, unit)) {
             return bad("position identity/version mismatch", id);
         }
         if r[6].as_str() != Some(native_id.as_str()) || r[11].as_i64().is_none() {
             return bad("position lacks its native observation or touch boundary", id);
         }
-        let body = match (r[4].as_i64(), r[5].as_i64()) {
+        let body = if proven { None } else { match (r[4].as_i64(), r[5].as_i64()) {
             (Some(a), Some(b)) if 0 <= a && a <= b && (b as usize) <= raw.len() => {
                 let body = &raw[a as usize..b as usize];
                 if r[7].as_str() != Some(sha_hex(body).as_str()) { return bad("position span hash mismatch", id) }
@@ -655,7 +722,7 @@ fn verify_unchanged(db: &impl Reader, authority: &str, key: &str, version: &str,
             }
             (None, None) if r[7].is_null() => None,
             _ => return bad("position has invalid span evidence", id),
-        };
+        } };
         // Lexical values are what retrieval returns: each recorded form must still be its span.
         if let (Some(_), Some(body)) = (utf8, body) {
             let span_text = String::from_utf8_lossy(body);
@@ -702,8 +769,17 @@ fn verify_unchanged(db: &impl Reader, authority: &str, key: &str, version: &str,
             return Err("corrupt_record: unchanged native-parser relationship is duplicate, incomplete, or inconsistent".into());
         }
     }
-    Ok(rows.iter().filter(|r| !(r[2] == "source" && r[3] == "source"))
-        .filter_map(|r| r[0].as_str()).filter(|id| !targets.contains(*id)).map(str::to_string).collect())
+    let missing = rows.iter().filter(|r| !(r[2] == "source" && r[3] == "source"))
+        .filter_map(|r| r[0].as_str()).filter(|id| !targets.contains(*id)).map(str::to_string).collect();
+    if proven { return Ok((missing, None)) }
+    // No matching digest (older receipt, or a row differs): the parser decides, not the stored rows.
+    let projected: Vec<_> = rows.iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), r[16].as_str().map(str::to_string),
+        r[17].as_bool() == Some(true), r[8].as_str().map(str::to_string))).collect();
+    match projection_mismatches(authority, key, version, raw, &projected, stored.is_some())? {
+        Some(bad_ids) if !bad_ids.is_empty() => bad("position name or author hash differs from the parsed original", &bad_ids[0]),
+        Some(_) => Ok((missing, Some(computed))),
+        None => Ok((missing, None)),
+    }
 }
 
 /// The replay decision for an unchanged receipt: prove the stored state, and restore observed
@@ -712,8 +788,11 @@ fn verify_unchanged(db: &impl Reader, authority: &str, key: &str, version: &str,
 /// transaction that is re-proved before COMMIT. Positions are never rewritten. Returns the number
 /// of edges restored.
 fn replay(db: &Db, key: &str, version: &str, raw: &[u8], count: i64, proof: Proof) -> Result<usize, String> {
-    let missing = verify_unchanged(db, &db.authority, key, version, raw, count, Some(proof))?;
-    if missing.is_empty() { return Ok(0) }
+    let (missing, digest) = verify_unchanged(db, &db.authority, key, version, raw, count, Some(proof))?;
+    if missing.is_empty() {
+        if let Some(d) = digest { let tx = db.begin()?; write_digest(&tx, key, version, &d)?; tx.commit()?; }
+        return Ok(0);
+    }
     let obs = parse(key, raw)?;
     obs.complete.as_ref().map_err(|e| format!("corrupt_record: unchanged relationships are missing and cannot be re-derived ({e})"))?;
     let (_, edges) = records(&db.authority, key, version, raw, &obs, false);
@@ -722,12 +801,12 @@ fn replay(db: &Db, key: &str, version: &str, raw: &[u8], count: i64, proof: Proo
     if restore.len() != missing.len() { return Err(gap()) }
     let tx = db.begin()?;
     write_edges(&tx, &restore)?;
-    if !verify_unchanged(&tx, &db.authority, key, version, raw, count, None)?.is_empty() { return Err(gap()) }
+    let (left, digest) = verify_unchanged(&tx, &db.authority, key, version, raw, count, None)?;
+    if !left.is_empty() { return Err(gap()) }
+    if let Some(d) = digest { write_digest(&tx, key, version, &d)?; }
     tx.commit()?;
     Ok(restore.len())
 }
-
-/// An `unchanged` source row; restored relationships are reported, never silent.
 fn unchanged_row(key: &str, count: i64, restored: usize) -> J {
     let mut row = json!({"key": key, "status": "unchanged", "count": count});
     if restored > 0 { row["repaired_relations"] = json!(restored) }
@@ -743,8 +822,12 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
 fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, proofs: &mut Proofs) -> Result<J, String> {
     let version = format!("sha256:{}", sha_hex(raw));
     let receipt = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count", vec![("k", s(key))])?;
-    let count = db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v AND n.active=true RETURN count(n)", vec![("k", s(key)), ("v", s(&version))])?;
-    let count = count.first().and_then(|r| r[0].as_i64()).unwrap_or(0);
+    // A scan visits each source once, so its own admissions cannot make a later source's count stale.
+    let count = match &proofs.counts {
+        Some(c) => c.get(&(key.to_string(), version.clone())).copied().unwrap_or(0),
+        None => db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v AND n.active=true RETURN count(n)", vec![("k", s(key)), ("v", s(&version))])?
+            .first().and_then(|r| r[0].as_i64()).unwrap_or(0),
+    };
     let same_version = receipt.first().map_or(false, |r| r[0].as_str() == Some(version.as_str()) && r[1].as_i64() == Some(count)) && count > 0;
     if same_version && recorded_extractor(db, key, &version)?.as_deref() == Some(PARSER) {
         let restored = replay(db, key, &version, raw, count, proofs.take(db, key)?)?;
@@ -797,7 +880,7 @@ fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, proofs: &
     // altered. Missing rows are recreated; a preserved row that is still wrong must not be reported
     // as admitted, so the result is proved before COMMIT and otherwise rolled back.
     let n = admit_items(&tx, &db.authority, key, &version, raw, &obs, reference, &native_id)?;
-    if damaged && !verify_unchanged(&tx, &db.authority, key, &version, raw, n.n as i64, None)?.is_empty() {
+    if damaged && !verify_unchanged(&tx, &db.authority, key, &version, raw, n.n as i64, None)?.0.is_empty() {
         return Err("corrupt_record: re-admission could not restore every observed relationship".into());
     }
     let still = live_accepted(&tx, key)?;
@@ -884,6 +967,10 @@ fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], o
     tx.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE (a.sourceKey=$k OR b.sourceKey=$k) AND a.active <> b.active AND e.origin IN ['native-parser','deterministic-enrichment'] DELETE e",
         vec![("k", s(key))])?;
     tx.q("MERGE (r:JReceipt {sourceKey:$k}) SET r.version=$v,r.count=$n", vec![("k", s(key)), ("v", s(&version)), ("n", Value::Int64(items.len() as i64))])?;
+    // From the parser's items, never from stored rows: a kept row that differs is caught on replay.
+    let digest = row_digest(items.iter().map(|i| row_line(&i.id, &i.kind, &i.unit, [i.span.map(|x| x.0 as u64), i.span.map(|x| x.1 as u64)],
+        [i.chars.map(|x| x.0 as u64), i.chars.map(|x| x.1 as u64)], i.name.as_deref(), i.name_ref, i.lexical.as_deref(), native_id, i.span_hash.as_deref(), Some(&i.author))).collect());
+    write_digest(tx, key, &version, &digest)?;
     Ok(Admitted { n: items.len(), removed, superseded })
 }
 
@@ -907,12 +994,35 @@ fn normalize(p: &Path) -> PathBuf {
 /// against recorded receipts (no re-reading or hashing of unrelated originals, spec §3.5).
 fn link_admitted(db: &Db, root: &Path, keys: &[String]) -> Result<usize, String> {
     crate::ops::injected("observed_links")?;
+    if keys.is_empty() { return Ok(0) }
+    // Planning decodes every linking source's observation. When everything it reads and writes is as
+    // the last completed pass left it, that pass's result still holds.
+    let before = link_state(db, root)?;
+    let stored = db.rq("MATCH (n:JConfig {id:'links'}) RETURN n.value", vec![])?.first().and_then(|r| crate::values::decode(&r[0], None).ok());
+    if let Some(s) = stored.filter(|s| s["state"] == json!(before)) { return Ok(s["edges"].as_u64().unwrap_or(0) as usize) }
     let (updates, edges) = link_plan(db, &db.authority, root, keys)?;
-    if edges.is_empty() { return Ok(0) }
     let tx = db.begin()?;
     link_write(&tx, &updates, &edges)?;
+    // Read inside the transaction, so the state recorded is the one this pass commits.
+    let state = link_state(&tx, root)?;
+    tx.q("MERGE (n:JConfig {id:'links'}) SET n.value=$v", vec![("v", value_list(encode(&json!({"state": state, "edges": edges.len()}), None)))])?;
     tx.commit()?;
     Ok(edges.len())
+}
+
+/// Fingerprint of what link planning reads (parser pin, root, admitted versions, linking positions)
+/// and writes (their records and the observed link edges).
+fn link_state(db: &impl Reader, root: &Path) -> Result<String, String> {
+    let mut parts = vec![PARSER.to_string(), root.display().to_string()];
+    for q in ["MATCH (r:JReceipt) RETURN r.sourceKey,r.version",
+              "MATCH (n:JItem) WHERE n.active=true AND n.hasLink=true RETURN n.id,n.version,n.unitKey,n.nativeId,n.record",
+              "MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE e.origin='native-parser' AND e.predicate='links_to' RETURN a.id,b.id,e.edgeKey,e.qualification,e.sourceVersion,e.data"] {
+        let mut rows: Vec<String> = db.rq(q, vec![])?.into_iter().map(|r| serde_json::to_string(&r).expect("json")).collect();
+        rows.sort();
+        parts.push(rows.len().to_string());
+        parts.extend(rows);
+    }
+    Ok(sha(&parts.join("\n")))
 }
 
 type LinkPlan = (Vec<(String, J)>, Vec<J>);
@@ -937,34 +1047,44 @@ fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String]) -> 
             .filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string()))).collect()
     };
     let mut edges = vec![]; let mut updates = vec![];
-    // One source at a time: its text read once, its observation decoded once, then dropped
-    // before the next source (rows are ordered by source).
-    let mut current: Option<((String, String), J)> = None;
-    for r in rows {
-        let (id, key, version, unit) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""), r[2].as_str().unwrap_or(""), r[3].as_str().unwrap_or(""));
-        // The event's native dest_url, read from the recorded observation chunk rows.
-        let seq: usize = match unit.split('/').next().and_then(|x| x.parse().ok()) { Some(x) => x, None => continue };
-        let ck = (key.to_string(), version.to_string());
-        if current.as_ref().map(|c| &c.0) != Some(&ck) {
-            drop(current.take()); // drop the previous source's observation first
-            let text = db.rq("MATCH (s:JNative {id:$id}) RETURN s.sourceText", vec![("id", s(r[4].as_str().unwrap_or("")))])?;
-            let text = text.first().and_then(|t| t[0].as_str().map(str::to_string));
-            current = Some((ck.clone(), recorded_observation(db, authority, key, version, text.as_deref())?));
+    // Rows are ordered by source. Observations are loaded for a few sources at a time, decoded on as
+    // many threads, then dropped before the next group (bounded memory, as before, times the group).
+    let groups: Vec<&[Vec<J>]> = rows.chunk_by(|a, b| a[1] == b[1] && a[2] == b[2]).collect();
+    let width = std::thread::available_parallelism().map_or(1, |n| n.get()).min(4);
+    for batch in groups.chunks(width) {
+        let mut loaded = vec![];
+        for g in batch {
+            let (key, version, native) = (g[0][1].as_str().unwrap_or(""), g[0][2].as_str().unwrap_or(""), g[0][4].as_str().unwrap_or(""));
+            let text = db.rq("MATCH (s:JNative {id:$id}) RETURN s.sourceText", vec![("id", s(native))])?
+                .first().and_then(|t| t[0].as_str().map(str::to_string));
+            loaded.push((observation_parts(db, authority, key, version)?, text));
         }
-        let obs = &current.as_ref().expect("current observation").1;
-        let Some(href) = obs["payload"][seq]["payload"]["event"]["Start"]["Link"]["dest_url"].as_str().map(str::to_string) else { continue };
-        let Some(target_key) = link_target(root, key, &href) else { continue };
-        let Some(target) = roots.get(&target_key) else { continue };
-        let e = json!({"subject": id, "target": target, "predicate": "links_to", "origin": "native-parser", "qualification": "observed",
-            "evidence": {"href": href, "source_version": version}});
-        let k = sha(&dump(&e));
-        // Preserve existing findings and proximity when an earlier identity is reactivated.
-        let mut ext = if r[5].is_null() { json!({"proximity": {"status": "unknown"}, "findings": [], "relation_keys": []}) } else { crate::values::decode(&r[5], None).map_err(str::to_string)? };
-        let relation_keys = ext["relation_keys"].as_array_mut().ok_or("invalid relation_keys in existing record")?;
-        relation_keys.retain(|v| v.as_str().is_some_and(|v| v == k || live.contains(&(id.to_string(), v.to_string()))));
-        if !relation_keys.iter().any(|v| v.as_str() == Some(k.as_str())) { relation_keys.push(json!(k)); }
-        updates.push((id.to_string(), ext));
-        edges.push(e);
+        let decoded: Vec<Result<J, String>> = std::thread::scope(|scope| {
+            let jobs: Vec<_> = loaded.into_iter().map(|(parts, text)| scope.spawn(move ||
+                crate::values::decode(&J::Array(parts), text.as_deref()).map_err(str::to_string))).collect();
+            jobs.into_iter().map(|j| j.join().unwrap_or_else(|_| Err("observation decode failed".into()))).collect()
+        });
+        for (g, obs) in batch.iter().zip(decoded) {
+            let obs = obs?;
+            for r in *g {
+                let (id, key, version, unit) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""), r[2].as_str().unwrap_or(""), r[3].as_str().unwrap_or(""));
+                // The event's native dest_url, read from the recorded observation chunk rows.
+                let seq: usize = match unit.split('/').next().and_then(|x| x.parse().ok()) { Some(x) => x, None => continue };
+                let Some(href) = obs["payload"][seq]["payload"]["event"]["Start"]["Link"]["dest_url"].as_str().map(str::to_string) else { continue };
+                let Some(target_key) = link_target(root, key, &href) else { continue };
+                let Some(target) = roots.get(&target_key) else { continue };
+                let e = json!({"subject": id, "target": target, "predicate": "links_to", "origin": "native-parser", "qualification": "observed",
+                    "evidence": {"href": href, "source_version": version}});
+                let k = sha(&dump(&e));
+                // Preserve existing findings and proximity when an earlier identity is reactivated.
+                let mut ext = if r[5].is_null() { json!({"proximity": {"status": "unknown"}, "findings": [], "relation_keys": []}) } else { crate::values::decode(&r[5], None).map_err(str::to_string)? };
+                let relation_keys = ext["relation_keys"].as_array_mut().ok_or("invalid relation_keys in existing record")?;
+                relation_keys.retain(|v| v.as_str().is_some_and(|v| v == k || live.contains(&(id.to_string(), v.to_string()))));
+                if !relation_keys.iter().any(|v| v.as_str() == Some(k.as_str())) { relation_keys.push(json!(k)); }
+                updates.push((id.to_string(), ext));
+                edges.push(e);
+            }
+        }
     }
     Ok((updates, edges))
 }
@@ -987,11 +1107,10 @@ fn link_write(tx: &Tx, updates: &[(String, J)], edges: &[J]) -> Result<(), Strin
 
 /// The stored observation of one source version, decoded from its chunk rows (link_plan reads
 /// each source once and looks up every Link Start event's dest_url in it).
-fn recorded_observation(db: &impl Reader, authority: &str, key: &str, version: &str, text: Option<&str>) -> Result<J, String> {
+fn observation_parts(db: &impl Reader, authority: &str, key: &str, version: &str) -> Result<Vec<J>, String> {
     let oid = identity(authority, key, version, "native", "source");
     let parts = db.rq("MATCH (c:JNativeChunk) WHERE c.observationId=$o AND c.payload IS NOT NULL RETURN c.payload ORDER BY c.ordinal", vec![("o", s(&oid))])?;
-    let rows: Vec<J> = parts.into_iter().flat_map(|r| r[0].as_array().cloned().unwrap_or_default()).collect();
-    crate::values::decode(&J::Array(rows), text).map_err(str::to_string)
+    Ok(parts.into_iter().flat_map(|r| r[0].as_array().cloned().unwrap_or_default()).collect())
 }
 
 /// Query function bound to one open transaction (lets a caller's own staged reads and writes join it).

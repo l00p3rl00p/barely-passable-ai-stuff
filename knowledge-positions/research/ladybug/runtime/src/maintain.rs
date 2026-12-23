@@ -362,6 +362,15 @@ pub fn verify(db: &Db, a: &J) -> Done {
             if spans.is_empty() { limitations.push(format!("{key}: original changed since admission (source_changed)")) }
             continue;
         }
+        // Name and author hash are parser outputs: span hashes cannot show that they changed.
+        let ids = Value::List(lbug::LogicalType::String, spans.iter().map(|s| Value::String(s.0.clone())).collect());
+        let projected: Vec<_> = db.q("MATCH (n:JItem) WHERE n.id IN $ids RETURN n.id,n.name,n.nameFromSpan,n.authorHash", vec![("ids", ids)]).map_err(native)?
+            .into_iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), r[1].as_str().map(str::to_string), r[2].as_bool() == Some(true), r[3].as_str().map(str::to_string))).collect();
+        let check_author = crate::admit::digest_differs(db, key, version).map_err(native)?;
+        match crate::admit::projection_mismatches(&db.authority, key, version, &raw, &projected, check_author) {
+            Ok(Some(bad)) => for id in bad { add(&id, "projection_mismatch", "conflict", "parser output vs recorded name and authorHash", "name and author hash are what the parser derives from the original", json!({"source": key})) },
+            Ok(None) | Err(_) => limitations.push(format!("{key}: name and author hash not re-derived (the parser could not read the original)")),
+        }
         for (id, a0, b0, h) in spans {
             spans_checked += 1;
             if !(a0 <= b0 && *b0 <= raw.len()) || sha(&raw[*a0..*b0]) != *h { add(id, "span_mismatch", "conflict", "original span sha256 vs recorded spanHash", "recorded span bytes hash to spanHash", json!("corrupt_record")) }
