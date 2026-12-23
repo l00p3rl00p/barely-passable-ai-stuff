@@ -124,6 +124,16 @@ fn corpus_read_back_and_repeat_admission() {
             std::fs::write(dir.join("originals").join(key), &raw).unwrap();
         }
     }
+    if let Some(dir) = &evidence {
+        let ids: Vec<String> = t.db.q("MATCH (n:JItem) WHERE n.active=true RETURN n.id ORDER BY n.id", vec![]).unwrap().iter().map(|r| r[0].as_str().unwrap().to_string()).collect();
+        for part in ids.chunks(200) { crate::enrich::enrich_deterministic(&t.db, &json!({"ids": part, "scope": {"project": "writer-test"}})).map_err(|f| f.message).unwrap(); }
+        std::fs::create_dir_all(dir.join("enriched")).unwrap();
+        for (key, _) in CORPUS {
+            let rows = t.db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.active=true RETURN n.id,n.touch,n.vec", vec![("k", s(key))]).unwrap();
+            let parts = t.db.q("MATCH (a:JItem {sourceKey:$k})-[e:JEdge {origin:'deterministic-enrichment'}]->(b:JItem) RETURN a.id,b.id,e.predicate", vec![("k", s(key))]).unwrap();
+            std::fs::write(dir.join("enriched").join(format!("{}.json", key.replace('/', "_"))), serde_json::to_vec(&json!({"rows": rows, "part_of": parts})).unwrap()).unwrap();
+        }
+    }
 
     let first = t.snapshot();
     let audit = crate::maintain::audit(&t.db, &json!({})).map_err(|f| f.message).unwrap();

@@ -376,5 +376,98 @@
   ],
   "positions": 12383,
   "relations": 12371,
+  "enrichment": [
+    {
+      "source": "binary/blob.bin",
+      "part_of": 0,
+      "extra_office_block_edges": 0,
+      "touch_0": 2
+    },
+    {
+      "source": "binary/paper.pdf",
+      "part_of": 0,
+      "extra_office_block_edges": 0,
+      "touch_0": 2
+    },
+    {
+      "source": "binary/pixel.png",
+      "part_of": 0,
+      "extra_office_block_edges": 0,
+      "touch_0": 3
+    },
+    {
+      "source": "code/compact_record.py",
+      "part_of": 0,
+      "extra_office_block_edges": 0,
+      "touch_0": 4059,
+      "vectors": 45,
+      "touch_1": 45
+    },
+    {
+      "source": "code/identity.rs",
+      "part_of": 0,
+      "extra_office_block_edges": 0,
+      "vectors": 62,
+      "touch_1": 62,
+      "touch_0": 2583
+    },
+    {
+      "source": "data/implementation.json",
+      "part_of": 0,
+      "extra_office_block_edges": 0,
+      "vectors": 1,
+      "touch_1": 1,
+      "touch_0": 1079
+    },
+    {
+      "source": "data/notes.yaml",
+      "part_of": 0,
+      "extra_office_block_edges": 0,
+      "vectors": 1,
+      "touch_1": 1,
+      "touch_0": 246
+    },
+    {
+      "source": "docs/common-record.md",
+      "part_of": 4076,
+      "extra_office_block_edges": 0,
+      "touch_0": 1,
+      "vectors": 1449,
+      "touch_1": 4175
+    },
+    {
+      "source": "docs/positions.md",
+      "part_of": 84,
+      "extra_office_block_edges": 0,
+      "vectors": 33,
+      "touch_1": 93
+    },
+    {
+      "source": "office/deck.pptx",
+      "part_of": 1,
+      "extra_office_block_edges": 3,
+      "touch_0": 6,
+      "extra_office_block_touch": 3,
+      "touch_1": 4
+    },
+    {
+      "source": "office/report.docx",
+      "part_of": 1,
+      "extra_office_block_edges": 2,
+      "touch_0": 9,
+      "extra_office_block_touch": 2,
+      "touch_1": 3
+    },
+    {
+      "source": "office/sheet.xlsx",
+      "part_of": 1,
+      "extra_office_block_edges": 1,
+      "touch_0": 7,
+      "extra_office_block_touch": 1,
+      "touch_1": 2
+    }
+  ],
+  "part_of": 4163,
+  "vectors": 1591,
   "mismatches": 0
 }
