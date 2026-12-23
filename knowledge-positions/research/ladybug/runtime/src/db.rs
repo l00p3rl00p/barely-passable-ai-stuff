@@ -12,6 +12,13 @@ pub struct Db {
     pub binding: String,
     db: Database,
     _lock: Option<File>,
+    /// (device, inode) of the file opened; a different file at this path must not be written past.
+    file: Option<(u64, u64)>,
+}
+
+fn file_identity(path: &Path) -> Option<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::metadata(path).ok().map(|m| (m.dev(), m.ino()))
 }
 
 /// sha256 of the resolved database path bytes (shared_service.database_binding).
@@ -38,7 +45,7 @@ impl Db {
             if let Ok(mb) = mb.parse::<u64>() { cfg = cfg.buffer_pool_size(mb * 1024 * 1024) }
         }
         let db = Database::new(path, cfg).map_err(|e| e.to_string())?;
-        let mut me = Db { path: path.to_path_buf(), authority: String::new(), binding: database_binding(path), db, _lock: lock };
+        let mut me = Db { path: path.to_path_buf(), authority: String::new(), binding: database_binding(path), db, _lock: lock, file: file_identity(path) };
         me.authority = me.config("scope").ok().flatten()
             .and_then(|v| v["authority"].as_str().map(str::to_string))
             .unwrap_or_else(|| path.file_stem().unwrap_or_default().to_string_lossy().into_owned());
@@ -63,6 +70,11 @@ impl Db {
 
     /// One native connection, for a multi-statement write transaction (admission).
     pub fn connection(&self) -> Result<Connection<'_>, String> {
+        // The engine keeps the originally opened file: after a replace or delete, a write would be
+        // acknowledged into a file nobody can read again.
+        if file_identity(&self.path) != self.file {
+            return Err("database_replaced: the database file changed on disk while open; nothing was written, reconnect".into());
+        }
         let conn = Connection::new(&self.db).map_err(|e| e.to_string())?;
         conn.set_query_timeout(std::env::var("JITK_LADYBUG_QUERY_TIMEOUT_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(60_000));
         Ok(conn)

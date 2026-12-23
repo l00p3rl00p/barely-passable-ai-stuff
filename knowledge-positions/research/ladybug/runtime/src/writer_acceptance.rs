@@ -1,0 +1,518 @@
+//! KP writer acceptance: the production writer against fresh, disposable Ladybug stores, using
+//! real repository files. No mocks. Damage is applied with deliberate writes to the disposable
+//! store and interruption by killing a real child process.
+//!
+//! JITK_WRITER_EVIDENCE=<dir> also writes what was read back, so `oracle.py` can compare it with
+//! the historical Python writer run on the same observations.
+use super::*;
+use lbug::{Connection, Database};
+
+struct Store { dir: PathBuf, root: PathBuf, db: Db }
+
+/// A new database bound to a new source root; never an existing store.
+fn store(name: &str) -> Store {
+    let dir = std::env::temp_dir().join(format!("jitk-kpw-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("originals")).unwrap();
+    std::fs::create_dir_all(dir.join("db")).unwrap();
+    let root = dir.join("originals").canonicalize().unwrap();
+    let path = dir.join("db/w.lbdb");
+    {
+        let d = Database::new(&path, lbug::SystemConfig::default()).unwrap();
+        crate::schema::create(&Connection::new(&d).unwrap(), "writer-test", root.to_str().unwrap()).unwrap();
+    }
+    let db = Db::open(&path, false, false).unwrap();
+    Store { dir, root, db }
+}
+
+impl Store {
+    fn put(&self, key: &str, body: &[u8]) {
+        let p = self.root.join(key);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, body).unwrap();
+    }
+    fn scan(&self) -> (&'static str, J) { scan(&self.db, &json!({})).map_err(|f| f.message).unwrap() }
+    fn row(&self, key: &str) -> J {
+        let (_, data) = self.scan();
+        data["receipt"]["sources"].as_array().unwrap().iter().find(|r| r["key"] == key).cloned().unwrap()
+    }
+    fn q(&self, query: &str) -> Vec<Vec<J>> { self.db.q(query, vec![]).unwrap() }
+    fn n(&self, query: &str) -> i64 { self.q(query)[0][0].as_i64().unwrap() }
+    /// Everything the writer persists, so "unchanged" can be proved byte for byte.
+    fn snapshot(&self) -> J {
+        json!({
+            "positions": self.q("MATCH (n:JItem) RETURN n.id,n.version,n.active,n.startByte,n.endByte,n.startChar,n.endChar,n.name,n.lexical,n.spanHash,n.authorHash,n.machineHash,n.logicalHash,n.touch,n.record ORDER BY n.id"),
+            "relations": self.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) RETURN a.id,b.id,e.edgeKey,e.predicate,e.origin,e.sourceVersion,e.ordinal,e.childKey ORDER BY a.id,e.edgeKey,b.id"),
+            "native": self.q("MATCH (n:JNative) RETURN n.id,n.version,n.payload,n.sourceText ORDER BY n.id"),
+            "chunks": self.q("MATCH (c:JNativeChunk) RETURN c.id,c.ordinal ORDER BY c.id"),
+            "receipts": self.q("MATCH (r:JReceipt) RETURN r.sourceKey,r.version,r.count ORDER BY r.sourceKey"),
+        })
+    }
+    fn close(self) { let dir = self.dir.clone(); drop(self); let _ = std::fs::remove_dir_all(dir); }
+}
+
+fn repo(path: &str) -> Vec<u8> { std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(path)).unwrap() }
+
+/// Real originals covering every writer unit family: Markdown events, Tree-sitter nodes, Office
+/// XML, transcoded-or-binary outputs and opaque bytes.
+const CORPUS: &[(&str, &str)] = &[
+    ("docs/positions.md", "../../../contracts/positions.md"),
+    ("docs/common-record.md", "../../../contracts/common-record.md"),
+    ("code/identity.rs", "src/text.rs"),
+    ("code/compact_record.py", "../compact_record.py"),
+    ("data/implementation.json", "../implementation.json"),
+    ("data/notes.yaml", "../../alpha/notes.yaml"),
+    ("office/report.docx", "tests/fixtures/parsers-originals/report.docx"),
+    ("office/sheet.xlsx", "tests/fixtures/parsers-originals/sheet.xlsx"),
+    ("office/deck.pptx", "tests/fixtures/parsers-originals/deck.pptx"),
+    ("binary/paper.pdf", "tests/fixtures/parsers-originals/paper.pdf"),
+    ("binary/pixel.png", "tests/fixtures/parsers-originals/pixel.png"),
+    ("binary/blob.bin", "tests/fixtures/parsers-originals/blob.bin"),
+];
+
+/// Parser expectation against written and read-back state, per source: counts by kind, relations,
+/// spans and all five hashes. Then three replays that must not change a byte.
+#[test]
+fn corpus_read_back_and_repeat_admission() {
+    let t = store("corpus");
+    for (key, from) in CORPUS { t.put(key, &repo(from)) }
+    let (outcome, data) = t.scan();
+    assert_eq!(outcome, "completed", "{data}");
+    assert_eq!(data["receipt"]["sources"].as_array().unwrap().len(), CORPUS.len());
+
+    let evidence = std::env::var("JITK_WRITER_EVIDENCE").ok().map(PathBuf::from);
+    let mut report = vec![];
+    for (key, _) in CORPUS {
+        let raw = std::fs::read(t.root.join(key)).unwrap();
+        let version = format!("sha256:{}", sha_hex(&raw));
+        let obs = parse(key, &raw).unwrap();
+        let (items, edges) = records("writer-test", key, &version, &raw, &obs, false);
+        let rows = t.db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.active=true RETURN n.id,n.kind,n.unitKey,n.startByte,n.endByte,n.startChar,n.endChar,n.name,n.lexical,n.nameFromSpan,n.spanHash,n.authorHash,n.machineHash,n.logicalHash,n.version,n.touch ORDER BY n.id", vec![("k", s(key))]).unwrap();
+        let actual: HashMap<&str, &Vec<J>> = rows.iter().map(|r| (r[0].as_str().unwrap(), r)).collect();
+        assert_eq!((rows.len(), actual.len()), (items.len(), items.len()), "{key}: duplicate or missing identity");
+        let mut kinds = BTreeMap::<&str, (i64, i64)>::new();
+        for r in &rows { kinds.entry(r[1].as_str().unwrap()).or_default().1 += 1 }
+        for i in &items {
+            kinds.entry(i.kind.as_str()).or_default().0 += 1;
+            let r = actual[i.id.as_str()];
+            assert_eq!((r[1].as_str(), r[2].as_str()), (Some(i.kind.as_str()), Some(i.unit.as_str())), "{key}");
+            assert_eq!((r[3].as_u64(), r[4].as_u64()), (i.span.map(|x| x.0 as u64), i.span.map(|x| x.1 as u64)), "{key} span");
+            assert_eq!((r[5].as_u64(), r[6].as_u64()), (i.chars.map(|x| x.0 as u64), i.chars.map(|x| x.1 as u64)), "{key} chars");
+            assert_eq!(r[10].as_str(), i.span_hash.as_deref(), "{key} span hash");
+            assert_eq!((r[11].as_str(), r[12].as_str(), r[13].as_str()), (Some(i.author.as_str()), Some(i.machine.as_str()), Some(i.logical.as_str())), "{key} evolution hashes");
+            assert_eq!((r[14].as_str(), r[15].as_i64()), (Some(version.as_str()), Some(0)), "{key}");
+        }
+        assert!(kinds.values().all(|(e, a)| e == a), "{key}: {kinds:?}");
+        let stored_edges = t.db.q("MATCH (a:JItem {sourceKey:$k})-[e:JEdge {origin:'native-parser',predicate:'contains'}]->(b:JItem) RETURN a.id,b.id,e.edgeKey", vec![("k", s(key))]).unwrap();
+        let expected_edges: HashSet<(String, String, String)> = edges.iter().map(|e| (e["subject"].as_str().unwrap().to_string(), e["target"].as_str().unwrap().to_string(), sha(&dump(e)))).collect();
+        let got: HashSet<(String, String, String)> = stored_edges.iter().map(|r| (r[0].as_str().unwrap().to_string(), r[1].as_str().unwrap().to_string(), r[2].as_str().unwrap().to_string())).collect();
+        assert_eq!(stored_edges.len(), edges.len(), "{key}: relation count");
+        assert_eq!(got, expected_edges, "{key}: relations");
+        // The stored parser observation round-trips to its recorded digest.
+        let native_id = identity("writer-test", key, &version, "native", "source");
+        crate::obs_stream::stable_digest(&t.db, &native_id, key, &version).unwrap_or_else(|e| panic!("{key}: {e}"));
+        report.push(json!({"source": key, "version": version, "bytes": raw.len(), "positions": {"expected": items.len(), "actual": rows.len()},
+            "by_kind": kinds, "contains": {"expected": edges.len(), "actual": stored_edges.len()}, "spans": items.iter().filter(|i| i.span.is_some()).count(),
+            "character_spans": items.iter().filter(|i| i.chars.is_some()).count(), "native_digest_verified": true}));
+        if let Some(dir) = &evidence {
+            let text = t.db.q("MATCH (n:JNative {id:$id}) RETURN n.sourceText", vec![("id", s(&native_id))]).unwrap()[0][0].clone();
+            let dumped = json!({"authority": "writer-test", "key": key, "raw": t.root.join(key).to_string_lossy(), "obs": obs.supplied(),
+                "source_text": text, "rows": rows, "edges": stored_edges});
+            std::fs::create_dir_all(dir.join("readback")).unwrap();
+            std::fs::write(dir.join("readback").join(format!("{}.json", key.replace('/', "_"))), serde_json::to_vec(&dumped).unwrap()).unwrap();
+            std::fs::create_dir_all(dir.join("originals").join(key).parent().unwrap()).unwrap();
+            std::fs::write(dir.join("originals").join(key), &raw).unwrap();
+        }
+    }
+
+    let first = t.snapshot();
+    let audit = crate::maintain::audit(&t.db, &json!({})).map_err(|f| f.message).unwrap();
+    assert_eq!(audit["health"]["status"], "healthy", "{}", audit["findings"]);
+    for round in 0..3 {
+        let (outcome, data) = t.scan();
+        assert_eq!(outcome, "no_op", "round {round}: {data}");
+        assert!(data["receipt"]["sources"].as_array().unwrap().iter().all(|r| r["status"] == "unchanged" && r.get("repaired_relations").is_none()), "{data}");
+        assert_eq!(t.snapshot(), first, "replay {round} changed the store");
+    }
+    if let Some(dir) = &evidence {
+        std::fs::write(dir.join("corpus-counts.json"), serde_json::to_vec_pretty(&json!({"sources": report, "replays": 3, "replays_changed_store": false, "audit": "healthy"})).unwrap()).unwrap();
+    }
+    t.close();
+}
+
+const DOC: &[u8] = b"# Alpha\n\nBody text.\n\n## Beta\n\n- one\n- two\n";
+
+/// Every defect the replay proof claims to see is refused without writing, the other source in the
+/// same scan still completes, and an absent containment edge is restored exactly.
+#[test]
+fn dirty_state_is_refused_or_restored() {
+    let item = "MATCH (n:JItem {sourceKey:'a.md',active:true}) WHERE n.kind='markdown_event' AND n.startByte IS NOT NULL WITH n ORDER BY n.id LIMIT 1 ";
+    let edge = "MATCH (:JItem {sourceKey:'a.md',active:true})-[e:JEdge {origin:'native-parser',predicate:'contains'}]->(:JItem) WITH e ORDER BY e.edgeKey LIMIT 1 ";
+    let damage: Vec<(&str, String)> = vec![
+        ("evolution hash chain", format!("{item}SET n.logicalHash='broken'")),
+        ("evolution hash chain", format!("{item}SET n.machineHash=n.authorHash, n.logicalHash=n.authorHash")),
+        ("span hash", format!("{item}SET n.spanHash='0000'")),
+        ("span evidence", format!("{item}SET n.endByte=100000")),
+        ("identity/version", format!("{item}SET n.version='sha256:other'")),
+        ("position span hash", "MATCH (n:JItem {sourceKey:'a.md'}) WHERE n.kind='markdown_event' AND n.startByte IS NOT NULL WITH n ORDER BY n.id LIMIT 1 SET n.spanHash='0000' WITH 1 AS one MATCH (m:JItem {sourceKey:'a.md'}) WHERE m.kind='markdown_event' AND m.spanHash<>'0000' WITH m ORDER BY m.id DESC LIMIT 1 DETACH DELETE m".into()),
+        ("native observation or touch", format!("{item}SET n.touch=NULL")),
+        ("lexical value differs", "MATCH (n:JItem {sourceKey:'a.md'}) WHERE n.startByte IS NOT NULL WITH n ORDER BY n.id LIMIT 1 SET n.lexical='dirty words'".into()),
+        ("character span differs", "MATCH (n:JItem {sourceKey:'a.md'}) WHERE n.startChar IS NOT NULL AND n.startChar>0 WITH n ORDER BY n.id LIMIT 1 SET n.startChar=0".into()),
+        ("source text differs", "MATCH (n:JNative {sourceKey:'a.md'}) SET n.sourceText='something else'".into()),
+        ("chunks are incomplete", "MATCH (c:JNativeChunk) WITH c ORDER BY c.id LIMIT 1 DELETE c".into()),
+        ("duplicate, incomplete, or inconsistent", format!("{edge}SET e.edgeKey='forged'")),
+        ("duplicate, incomplete, or inconsistent", "MATCH (a:JItem {sourceKey:'a.md'})-[e:JEdge {origin:'native-parser',predicate:'contains'}]->(b:JItem) WITH a,e,b ORDER BY e.edgeKey LIMIT 1 CREATE (a)-[:JEdge {edgeKey:e.edgeKey,predicate:e.predicate,origin:e.origin,qualification:e.qualification,ordinal:e.ordinal,childKey:e.childKey,sourceVersion:e.sourceVersion}]->(b)".into()),
+    ];
+    for (i, (expected, statement)) in damage.iter().enumerate() {
+        let t = store(&format!("dirty{i}"));
+        t.put("a.md", DOC);
+        t.put("z.md", b"# Zed\n\nUntouched.\n");
+        assert_eq!(t.scan().0, "completed");
+        t.q(statement);
+        let damaged = t.snapshot();
+        let (outcome, data) = t.scan();
+        let rows = data["receipt"]["sources"].as_array().unwrap();
+        assert_eq!(outcome, "partial", "{expected}: {data}");
+        assert_eq!(rows[0]["status"], "failed", "{expected}: {data}");
+        let error = rows[0]["error"].as_str().unwrap();
+        assert!(error.contains("corrupt_record") && error.contains(expected), "{expected}: {error}");
+        assert_eq!(rows[1]["status"], "unchanged", "one corrupt source must not stop the others");
+        assert_eq!(t.snapshot(), damaged, "{expected}: a refused replay wrote something");
+        t.close();
+    }
+
+    // A deleted position is recreated by re-admission, exactly as first written.
+    let t = store("missing-row");
+    t.put("a.md", DOC);
+    assert_eq!(t.scan().0, "completed");
+    let clean = t.snapshot();
+    t.q(&format!("{item}DETACH DELETE n"));
+    assert_eq!(t.row("a.md")["status"], "admitted");
+    assert_eq!(t.snapshot(), clean);
+    t.close();
+
+    let t = store("restore");
+    t.put("a.md", DOC);
+    assert_eq!(t.scan().0, "completed");
+    let clean = t.snapshot();
+    let total = t.n("MATCH ()-[e:JEdge]->() RETURN count(e)");
+    t.q("MATCH ()-[e:JEdge]->() WITH e ORDER BY e.edgeKey LIMIT 3 DELETE e");
+    let audit = crate::maintain::audit(&t.db, &json!({})).map_err(|f| f.message).unwrap();
+    assert_eq!(audit["health"]["checks"]["containment_missing"], json!(3), "{}", audit["findings"]);
+    let row = t.row("a.md");
+    assert_eq!((row["status"].as_str(), row["repaired_relations"].as_i64()), (Some("unchanged"), Some(3)), "{row}");
+    assert_eq!(t.n("MATCH ()-[e:JEdge]->() RETURN count(e)"), total);
+    assert_eq!(t.snapshot(), clean, "restored graph must equal the first admission");
+    assert!(t.row("a.md").get("repaired_relations").is_none());
+    t.close();
+}
+
+/// Changed sources, including a return to an earlier version, leave one current epoch, no
+/// duplicate identities or edges, and retrieval that only returns current values.
+#[test]
+fn changed_and_returning_versions_stay_clean() {
+    let t = store("versions");
+    let a: &[u8] = b"# Alpha\n\nApple paragraph.\n";
+    let b: &[u8] = b"# Alpha\n\nBanana paragraph.\n\n## Added\n\nMore.\n";
+    let mut seen = HashMap::<&[u8], J>::new();
+    let mut history = vec![];
+    for (step, body) in [a, b, a, b, a].into_iter().enumerate() {
+        t.put("a.md", body);
+        assert_eq!(t.row("a.md")["status"], "admitted", "step {step}");
+        assert_eq!(t.row("a.md")["status"], "unchanged", "step {step}");
+        let version = format!("sha256:{}", sha_hex(body));
+        let (items, edges) = records("writer-test", "a.md", &version, body, &parse("a.md", body).unwrap(), false);
+        let active = t.n("MATCH (n:JItem) WHERE n.active=true RETURN count(n)");
+        let current_edges = t.n("MATCH (x:JItem)-[e:JEdge]->(y:JItem) WHERE x.active=true AND y.active=true RETURN count(e)");
+        assert_eq!((active as usize, current_edges as usize), (items.len(), edges.len()), "step {step}");
+        assert_eq!(t.n("MATCH (x:JItem)-[e:JEdge]->(y:JItem) WHERE x.active<>y.active RETURN count(e)"), 0);
+        for (word, expected) in [("Apple", body == a), ("Banana", body == b)] {
+            let (_, out) = crate::search::search(&t.db, &json!({"query": word, "method": "lexical",
+                "options": {"limit": 200, "verification": "candidate"}})).map_err(|f| f.message).unwrap();
+            let hits = out["results"].as_array().unwrap();
+            assert_eq!(!hits.is_empty(), expected, "step {step} {word}: {out}");
+            assert!(hits.iter().all(|h| h["source"]["version"] == version));
+        }
+        // Returning to a version restores exactly the positions and relations it had.
+        let totals = json!({"items": t.n("MATCH (n:JItem) RETURN count(n)"), "edges": t.n("MATCH ()-[e:JEdge]->() RETURN count(e)")});
+        let epoch = t.snapshot()["relations"].clone();
+        if let Some(first) = seen.get(body) { assert_eq!(&epoch, first, "step {step}: relations drifted") }
+        if step >= 1 { seen.insert(body, epoch); }
+        history.push(totals);
+    }
+    assert_eq!(history[1], history[4], "repeated returns must not grow the store: {history:?}");
+    t.close();
+}
+
+/// Enrichment (deterministic, then an accepted discovery) survives replay: the position's hashes
+/// differ from admission and the replay proof must accept them.
+#[test]
+fn replay_accepts_and_preserves_enrichment() {
+    let t = store("enriched");
+    t.put("a.md", b"# Alpha\n\nThe writer records identity.\n\nThe reader verifies identity.\n");
+    assert_eq!(t.scan().0, "completed");
+    crate::enrich::enrich_deterministic(&t.db, &json!({})).map_err(|f| f.message).unwrap();
+    assert!(t.n("MATCH (n:JItem) WHERE n.touch=1 RETURN count(n)") > 0, "deterministic enrichment advanced nothing");
+    assert_eq!(t.row("a.md")["status"], "unchanged");
+    let at = |text: &str| {
+        let rows = t.db.q("MATCH (n:JItem) WHERE n.kind='markdown_event' AND n.spanHash=$h RETURN n.id,n.version ORDER BY n.id LIMIT 1", vec![("h", s(&sha_hex(text.as_bytes())))]).unwrap();
+        assert_eq!(rows.len(), 1, "{text}");
+        (rows[0][0].as_str().unwrap().to_string(), rows[0][1].clone())
+    };
+    let ((target, version), (other, _)) = (at("The writer records identity."), at("The reader verifies identity."));
+    let (outcome, data) = crate::tools::enrich(&t.db, &json!({"target": {"id": target, "expected_source_version": version},
+        "delta": {"category": "discovery", "explanation": "The reader verifies what the writer records."},
+        "evidence": [{"id": other, "quote": "verifies identity", "qualification": "quoted from the same source"}]})).map_err(|f| f.message).unwrap();
+    assert!(outcome == "completed" || outcome == "partial", "{outcome} {data}");
+    assert!(t.n("MATCH (n:JItem) WHERE n.touch=2 RETURN count(n)") == 1);
+    assert_ne!(t.q("MATCH (n:JItem) WHERE n.touch=2 RETURN n.machineHash")[0][0], json!(sha("[]")));
+    let enriched = t.snapshot();
+    let row = t.row("a.md");
+    assert_eq!(row["status"], "unchanged", "an enriched source is not corrupt: {row}");
+    assert_eq!(t.snapshot(), enriched);
+    t.close();
+}
+
+/// A skeleton (position without a touch) is completed once, without doubling its relations.
+#[test]
+fn interrupted_skeletons_complete_without_duplicate_relations() {
+    let t = store("skeleton");
+    t.put("a.md", DOC);
+    assert_eq!(t.scan().0, "completed");
+    let clean = t.snapshot();
+    t.q("MATCH (n:JItem) SET n.touch=NULL");
+    t.q("MATCH (r:JReceipt) SET r.count=0");
+    assert_eq!(t.row("a.md")["status"], "admitted");
+    assert_eq!(t.snapshot(), clean, "completion must reproduce the clean store");
+    t.close();
+}
+
+/// A parser-pin change takes the other unchanged path, which must apply the same proof.
+#[test]
+fn parser_pin_change_does_not_bless_dirty_state() {
+    let t = store("pin");
+    t.put("a.md", DOC);
+    assert_eq!(t.scan().0, "completed");
+    let version = format!("sha256:{}", sha_hex(DOC));
+    let id = identity("writer-test", "a.md", &version, "native", "source");
+    let mut meta = crate::values::decode(&t.db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(&id))]).unwrap()[0][0], None).unwrap();
+    meta["extractor"] = json!("jitk-extractor-0.0.9@older-pin");
+    t.db.q("MATCH (n:JNative {id:$id}) SET n.payload=$p", vec![("id", s(&id)), ("p", value_list(encode(&meta, None)))]).unwrap();
+    t.q("MATCH (n:JItem) WHERE n.kind='markdown_event' WITH n ORDER BY n.id LIMIT 1 SET n.logicalHash='broken'");
+    let row = t.row("a.md");
+    assert_eq!(row["status"], "failed", "{row}");
+    assert!(row["error"].as_str().unwrap().contains("hash chain"), "{row}");
+    t.close();
+}
+
+/// Re-admitting a link target must not pile up obsolete link keys on the linking position.
+#[test]
+fn relinking_does_not_accumulate_relation_keys() {
+    let t = store("links");
+    t.put("a.md", b"# A\n\nSee [b](b.md).\n");
+    let mut keys = vec![];
+    for i in 0..4 {
+        t.put("b.md", format!("# B\n\nRevision {i}.\n").as_bytes());
+        t.scan();
+        assert_eq!(t.n("MATCH (x:JItem)-[e:JEdge {predicate:'links_to'}]->(y:JItem) WHERE x.active=true AND y.active=true RETURN count(e)"), 1, "round {i}");
+        let record = t.q("MATCH (n:JItem) WHERE n.sourceKey='a.md' AND n.hasLink=true RETURN n.record")[0][0].clone();
+        keys.push(crate::values::decode(&record, None).unwrap()["relation_keys"].as_array().unwrap().len());
+    }
+    assert_eq!(keys, vec![1, 1, 1, 1]);
+    t.close();
+}
+
+/// A local file never takes over a registered remote source, a remote one never takes over a local
+/// original, and different bytes under a commit-pinned locator are refused.
+#[test]
+fn source_keys_are_not_taken_over() {
+    let t = store("keys");
+    let key = "remote/0000/doc.md";
+    t.put(key, b"# Local\n");
+    t.db.q("CREATE (n:JConfig {id:$id, value:$v})", vec![("id", s(&format!("remote:{key}"))), ("v", value_list(encode(&json!({"url": "https://example.org/doc.md", "mode": "ingest"}), None)))]).unwrap();
+    let row = t.row(key);
+    assert!(row["error"].as_str().unwrap().starts_with("version_conflict"), "{row}");
+    assert_eq!(t.n("MATCH (n:JItem) RETURN count(n)"), 0);
+    assert!(crate::remote::guard(&t.db, key, "https://example.org/doc.md", b"x").unwrap_err().starts_with("version_conflict"));
+    let pinned = format!("https://raw.githubusercontent.com/o/r/{}/d.md", "a".repeat(40));
+    admit_one(&t.db, "remote/1111/d.md", b"# One\n", None).unwrap();
+    assert!(crate::remote::guard(&t.db, "remote/1111/d.md", &pinned, b"# One\n").is_ok());
+    assert!(crate::remote::guard(&t.db, "remote/1111/d.md", &pinned, b"# Two\n").unwrap_err().starts_with("source_changed"));
+    let branch = "https://raw.githubusercontent.com/o/r/main/d.md";
+    assert!(crate::remote::guard(&t.db, "remote/1111/d.md", branch, b"# Two\n").is_ok());
+    t.close();
+}
+
+/// Child half of the interruption test: admits one large changed source and reports when the
+/// transaction is about to start. Does nothing unless the parent sets its environment.
+#[test]
+fn interrupted_admission_child() {
+    let (Ok(path), Ok(root)) = (std::env::var("JITK_KILL_DB"), std::env::var("JITK_KILL_ROOT")) else { return };
+    let db = Db::open(Path::new(&path), false, false).unwrap();
+    let raw = std::fs::read(Path::new(&root).join("a.md")).unwrap();
+    std::fs::write(Path::new(&root).join("../started"), b"1").unwrap();
+    admit_one(&db, "a.md", &raw, None).unwrap();
+    std::fs::write(Path::new(&root).join("../finished"), b"1").unwrap();
+}
+
+/// SIGKILL a real process in the middle of a real changed-source admission: the previous epoch is
+/// intact afterwards, and the retry admits the new one cleanly.
+#[test]
+fn killed_admission_leaves_previous_epoch_and_retry_succeeds() {
+    let t = store("kill");
+    t.put("a.md", DOC);
+    assert_eq!(t.scan().0, "completed");
+    let before = t.snapshot();
+    let big: String = (0..4000).map(|i| format!("## Section {i}\n\nParagraph {i} with [link](x.md) and `code`.\n\n")).collect();
+    t.put("a.md", big.as_bytes());
+    let Store { dir, root, db } = t;
+    let path = db.path.clone();
+    drop(db);
+    let run = |delay_ms: u64| {
+        let _ = std::fs::remove_file(dir.join("started"));
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["admit::acceptance::interrupted_admission_child", "--exact", "--nocapture"])
+            .env("JITK_KILL_DB", &path).env("JITK_KILL_ROOT", &root).spawn().unwrap();
+        while !dir.join("started").exists() { std::thread::sleep(std::time::Duration::from_millis(5)) }
+        std::thread::sleep(std::time::Duration::from_millis(delay_ms));
+        let _ = child.kill();
+        child.wait().unwrap();
+        !dir.join("finished").exists()
+    };
+    assert!(run(1500), "the admission finished before the kill; raise the source size");
+    let t = Store { db: Db::open(&path, false, false).unwrap(), dir: dir.clone(), root: root.clone() };
+    assert_eq!(t.snapshot(), before, "a killed admission left partial state");
+    assert_eq!(t.row("a.md")["status"], "admitted");
+    assert_eq!(t.row("a.md")["status"], "unchanged");
+    let version = format!("sha256:{}", sha_hex(big.as_bytes()));
+    let (items, _) = records("writer-test", "a.md", &version, big.as_bytes(), &parse("a.md", big.as_bytes()).unwrap(), false);
+    assert_eq!(t.n("MATCH (n:JItem) WHERE n.active=true RETURN count(n)") as usize, items.len());
+    t.close();
+}
+
+/// Cost of the replay proof on a large source. Run with --ignored --nocapture.
+#[test]
+#[ignore]
+fn replay_cost() {
+    let t = store("cost");
+    let big: String = (0..4000).map(|i| format!("## Section {i}\n\nParagraph {i} with [link](x.md) and `code`.\n\n")).collect();
+    t.put("a.md", big.as_bytes());
+    let started = std::time::Instant::now();
+    assert_eq!(t.scan().0, "completed");
+    let admit = started.elapsed();
+    let version = format!("sha256:{}", sha_hex(big.as_bytes()));
+    let count = t.n("MATCH (n:JItem) RETURN count(n)");
+    let started = std::time::Instant::now();
+    for _ in 0..3 { assert!(verify_unchanged(&t.db, "writer-test", "a.md", &version, big.as_bytes(), count, None).unwrap().is_empty()) }
+    let proof = started.elapsed() / 3;
+    let started = std::time::Instant::now();
+    assert_eq!(admit_one(&t.db, "a.md", big.as_bytes(), None).unwrap()["status"], "unchanged");
+    let replay = started.elapsed();
+    println!("{}", json!({"bytes": big.len(), "positions": count, "first_admission_ms": admit.as_millis(), "replay_proof_ms": proof.as_millis(), "unchanged_admission_ms": replay.as_millis()}));
+    t.close();
+}
+
+/// The store never admits its own files, and refuses to write once its file has been replaced.
+#[test]
+fn own_files_and_replaced_database() {
+    let dir = std::env::temp_dir().join(format!("jitk-kpw-inside-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let dir = dir.canonicalize().unwrap();
+    let path = dir.join("w.lbdb");
+    {
+        let d = Database::new(&path, lbug::SystemConfig::default()).unwrap();
+        crate::schema::create(&Connection::new(&d).unwrap(), "writer-test", dir.to_str().unwrap()).unwrap();
+    }
+    std::fs::write(dir.join("a.md"), b"# A\n").unwrap();
+    std::fs::write(dir.join("w.lbdb-notes.md"), b"# Sibling\n").unwrap();
+    let db = Db::open(&path, true, false).unwrap();
+    let (outcome, data) = scan(&db, &json!({})).map_err(|f| f.message).unwrap();
+    let keys: Vec<&str> = data["receipt"]["sources"].as_array().unwrap().iter().map(|r| r["key"].as_str().unwrap()).collect();
+    assert_eq!((outcome, keys), ("completed", vec!["a.md", "w.lbdb-notes.md"]), "{data}");
+    std::fs::rename(&path, dir.join("moved.bak")).unwrap();
+    std::fs::write(&path, b"another file").unwrap();
+    let error = admit_one(&db, "b.md", b"# B\n", None).unwrap_err();
+    assert!(error.starts_with("database_replaced"), "{error}");
+    drop(db);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Every operation that rewrites records or hashes leaves a store the unchanged path accepts:
+/// deterministic and accepted enrichment, both resets, and an export/import round trip.
+#[test]
+fn replay_accepts_every_record_writer() {
+    let t = store("writers");
+    t.put("a.md", b"# Alpha\n\nSee [b](b.md). The writer records identity.\n\nThe reader verifies identity.\n");
+    t.put("b.md", b"# Beta\n\nSecond source.\n");
+    assert_eq!(t.scan().0, "completed");
+    let scope = json!({"project": t.db.authority});
+    let settled = |step: &str| {
+        let before = t.snapshot();
+        let (outcome, data) = t.scan();
+        assert_eq!(outcome, "no_op", "{step}: {data}");
+        assert_eq!(data["receipt"]["failures"], json!([]), "{step}");
+        assert_eq!(t.snapshot(), before, "{step}: the unchanged scan wrote something");
+    };
+    settled("admission with links");
+    crate::enrich::enrich_deterministic(&t.db, &json!({})).map_err(|f| f.message).unwrap();
+    settled("deterministic enrichment");
+    let row = |text: &str| t.db.q("MATCH (n:JItem) WHERE n.kind='markdown_event' AND n.spanHash=$h AND n.active=true RETURN n.id,n.version ORDER BY n.id LIMIT 1", vec![("h", s(&sha_hex(text.as_bytes())))]).unwrap()[0].clone();
+    let (target, other) = (row("The reader verifies identity."), row("Second source."));
+    crate::tools::enrich(&t.db, &json!({"target": {"id": target[0], "expected_source_version": target[1]},
+        "delta": {"category": "discovery", "explanation": "Both sources describe the same record."},
+        "evidence": [{"id": other[0], "quote": "Second source", "qualification": "quoted from the second source"}]})).map_err(|f| f.message).unwrap();
+    assert_eq!(t.n("MATCH (n:JItem) WHERE n.touch=2 RETURN count(n)"), 1);
+    settled("accepted enrichment");
+    crate::reset::reset_enrichment(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
+    settled("reset_enrichment");
+    crate::reset::reset_knowledge(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
+    assert_eq!(t.n("MATCH (n:JItem) WHERE n.touch=2 RETURN count(n)"), 1, "accepted discovery retained");
+    settled("reset_knowledge");
+    let ids: Vec<J> = t.q("MATCH (n:JItem) WHERE n.active=true RETURN n.id ORDER BY n.id").into_iter().map(|r| r[0].clone()).collect();
+    let mut assets = vec![];
+    let mut cursor = J::Null;
+    loop {
+        let mut a = json!({"ids": ids});
+        if !cursor.is_null() { a["options"] = json!({"cursor": cursor}) }
+        let (_, d) = crate::export::export_okf(&t.db, &a).map_err(|f| f.message).unwrap();
+        assets.extend(d["assets"].as_array().unwrap().iter().cloned());
+        cursor = d["pagination"]["next_cursor"].clone();
+        if cursor.is_null() { break }
+    }
+    crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
+    crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets})).map_err(|f| f.message).unwrap();
+    // Import carries no source receipts (import.rs), so the next scan confirms each source once from
+    // its original: positions and relations must come back identical, and then it stays quiet.
+    let imported = t.snapshot();
+    assert_eq!(t.scan().0, "completed");
+    let confirmed = t.snapshot();
+    assert_eq!((&confirmed["positions"], &confirmed["relations"]), (&imported["positions"], &imported["relations"]));
+    settled("export, reset_all, import_okf");
+    t.close();
+}
+
+/// Older real data: scans a COPY of an existing database (JITK_COPY_DB) and reports what the
+/// writer says about each source. Never point it at an operational file.
+#[test]
+#[ignore]
+fn scan_of_a_database_copy() {
+    let path = PathBuf::from(std::env::var("JITK_COPY_DB").expect("JITK_COPY_DB"));
+    let db = Db::open(&path, true, false).unwrap();
+    let count = |q: &str| db.q(q, vec![]).unwrap()[0][0].as_i64().unwrap_or(0);
+    let counts = || json!({"positions": count("MATCH (n:JItem) RETURN count(n)"), "active": count("MATCH (n:JItem) WHERE n.active=true RETURN count(n)"),
+        "touched2": count("MATCH (n:JItem) WHERE n.touch>=2 RETURN count(n)"), "relations": count("MATCH ()-[e:JEdge]->() RETURN count(e)"),
+        "receipts": count("MATCH (r:JReceipt) RETURN count(r)")});
+    for round in 1..=2 {
+        let before = counts();
+        let started = std::time::Instant::now();
+        let (outcome, data) = scan(&db, &json!({})).map_err(|f| f.message).unwrap();
+        let ms = started.elapsed().as_millis() as u64;
+        let mut tally: std::collections::BTreeMap<String, usize> = Default::default();
+        for r in data["receipt"]["sources"].as_array().unwrap() {
+            let error = r["error"].as_str().map(|e| e.split(" (ukc").next().unwrap().chars().take(120).collect::<String>()).unwrap_or_default();
+            *tally.entry(format!("{} {error}", r["status"].as_str().unwrap_or(""))).or_default() += 1;
+        }
+        println!("{}", json!({"round": round, "outcome": outcome, "ms": ms, "statuses": tally, "before": before, "after": counts()}));
+    }
+}

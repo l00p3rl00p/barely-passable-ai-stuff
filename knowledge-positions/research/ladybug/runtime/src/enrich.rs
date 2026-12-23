@@ -208,7 +208,7 @@ fn select(db: &Db, sel: &str, extra: Vec<(&'static str, Value)>) -> Result<Vec<I
 
 /// Machine hash the recorded findings imply: absent record or no findings is sha256('[]').
 /// An undecodable record yields an impossible hash, so the integrity check fails closed.
-fn recorded_machine_hash(v: &J) -> String {
+pub(crate) fn recorded_machine_hash(v: &J) -> String {
     if v.is_null() { return crate::tools::machine_hash(&json!([])) }
     match crate::values::decode(v, None) {
         Ok(d) => crate::tools::machine_hash(if d["findings"].is_array() { &d["findings"] } else { &J::Null }),
