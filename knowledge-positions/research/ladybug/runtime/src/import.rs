@@ -113,7 +113,7 @@ fn bad(code: &'static str, at: &str, msg: impl std::fmt::Display) -> Fault { fau
 /// The recorded byte span of each position, and each native-parser `contains` relation, must be
 /// what the carried observation says. No original is read.
 fn check_places(units: &[Unit], observations: &BTreeMap<String, Observation>) -> Result<(), Fault> {
-    let mut places: HashMap<&str, HashMap<String, (String, Option<(usize, usize)>, String)>> = HashMap::new();
+    let mut places: HashMap<&str, HashMap<String, crate::admit::Place>> = HashMap::new();
     for u in units {
         let x = &u.x;
         let (kind, unit) = (x["kind"].as_str().unwrap_or(""), x["unit_key"].as_str().unwrap_or(""));

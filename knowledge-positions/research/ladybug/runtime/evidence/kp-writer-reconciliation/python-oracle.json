@@ -400,6 +400,7 @@
       "part_of": 0,
       "extra_office_block_edges": 0,
       "touch_0": 4059,
+      "ngram_vectors": 45,
       "vectors": 45,
       "touch_1": 45
     },
@@ -407,6 +408,7 @@
       "source": "code/identity.rs",
       "part_of": 0,
       "extra_office_block_edges": 0,
+      "ngram_vectors": 62,
       "vectors": 62,
       "touch_1": 62,
       "touch_0": 2583
@@ -415,6 +417,7 @@
       "source": "data/implementation.json",
       "part_of": 0,
       "extra_office_block_edges": 0,
+      "ngram_vectors": 1,
       "vectors": 1,
       "touch_1": 1,
       "touch_0": 1079
@@ -423,6 +426,7 @@
       "source": "data/notes.yaml",
       "part_of": 0,
       "extra_office_block_edges": 0,
+      "ngram_vectors": 1,
       "vectors": 1,
       "touch_1": 1,
       "touch_0": 246
@@ -432,6 +436,7 @@
       "part_of": 4076,
       "extra_office_block_edges": 0,
       "touch_0": 1,
+      "ngram_vectors": 1449,
       "vectors": 1449,
       "touch_1": 4175
     },
@@ -439,6 +444,7 @@
       "source": "docs/positions.md",
       "part_of": 84,
       "extra_office_block_edges": 0,
+      "ngram_vectors": 33,
       "vectors": 33,
       "touch_1": 93
     },

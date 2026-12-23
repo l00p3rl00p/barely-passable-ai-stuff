@@ -549,3 +549,37 @@ This section supersedes Addendum 2 wherever they differ.
 **Round trip on a copy of an older database:** export, reset, import and rescan of three sources succeeded, then a second rescan was unchanged. That copy predates five columns that export needs, so they were added to the disposable copy first. Neither `main` nor this branch upgrades such a store. Seen on the way and unchanged from `main`: a store holding only imported positions has no receipts, so `reset_all` reports `no_op` on it.
 
 **Final checks.** 61 passed, 0 failed, 6 ignored; Python comparison 12,383 positions, 4,163 grouping edges, 1,591 vectors, 0 mismatches; lost-acknowledgement and interrupted-write tests passed; database copy `no_op` with identical counts (1.24 to 1.27 s warm, 11.6 s once); first admission 9.7 to 9.8 s; clippy same as `main`. Two type-only edits to silence clippy came after the full suite; the rebinding tests and clippy were rerun after them.
+
+# Addendum 4, 2026-12-23: remaining closable safeguards
+
+This section supersedes Addendum 3 wherever they differ.
+
+**Outcome: PARTIAL.** What could be closed within the current contracts has been. The goal asks for every Python safeguard to be matched; some cannot be without breaking a contract or an existing Rust capability.
+
+| Fixed | Detail |
+|---|---|
+| A list item moved to another list was rebound | The test meant to catch this could not fail. Top-level Markdown blocks now count |
+| Findings held by other sources | Follow an exact move; their profile stays bound |
+| A file with no scope record or layout tag opened under its file name | Refused. Copies of all 8 existing databases still open |
+| Import | Refuses a key outside the root, a span or containment that differs from the carried observation, unquoted or unknown evidence, and a relation no finding supports. Evidence that is no longer current is kept and reported |
+| Remote registration | Its locator must derive the source key |
+| Replaced lock file | Refused (not exercised by a test) |
+
+All 378 Python `raise`s now have an individual `rust_refusal`: a Rust line, `none`, or `out_of_scope`. B27, B39, B44 and B46 share one disposition per behaviour.
+
+**Conflicts between the goal and the contracts, left as they are**
+
+| Item | Conflict |
+|---|---|
+| Source admission authorization | `mcp-operations.md:25` makes `rescan` a required consumer call; gating it removes a Rust capability |
+| Read-back after first write | `native-ingestion.md:54` |
+| Deleted sources stay retrievable | `PHASE1-CONFORMANCE.md:36` |
+| History pruning | `core/lifecycle.md:130` and `:134` keep history |
+| Import reading originals | Documented as not reading them |
+| Dropbox, authenticated GitHub fallback | Earlier owner decision |
+
+**Limit found, unchanged from `main`: a large source cannot be restored by export and import.** Import takes at most 500 assets and needs both ends of every relation. A 542-position file exported to 119 MB; the whole bundle and its first half were both refused. Exporting the 4,654-position `sorttable.js` was killed by the system (`SIGKILL`, most likely memory). Every asset repeats the file's parse data. Fixing this means changing the export format, which is outside the writer. This corrects Addendum 3, which did not report the failed large file.
+
+**Still unverified:** checkpoint failure (B30), derived-index publication guards (B37), database administration (B44), resonance ranking (B46).
+
+**Final checks.** 64 passed, 0 failed, 6 ignored. Python comparison: 12,383 positions, 4,163 grouping edges, 1,591 lexical and 1,591 n-gram vectors, 0 mismatches. Lost-acknowledgement and interrupted-write tests passed. Database copy `no_op` with identical counts (1.22 to 1.36 s warm, 11.5 s once). First admission 9.8 s. Clippy same as `main`. Signature and type-alias edits to silence clippy came after the evidence run; the plain suite (64 passed) and clippy were rerun on the final code.

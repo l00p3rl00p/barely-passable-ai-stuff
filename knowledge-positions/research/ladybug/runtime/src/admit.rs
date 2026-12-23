@@ -276,8 +276,11 @@ pub(crate) fn native_units(observation: &J) -> HashMap<String, J> {
     units(&obs, &[]).into_iter().skip(1).map(|u| (u.key, stable_unit(&u.native))).collect()
 }
 
-/// Each position of a carried observation by unit key: kind, byte span and enclosing unit key.
-pub(crate) fn unit_places(observation: &J) -> HashMap<String, (String, Option<(usize, usize)>, String)> {
+/// (kind, byte span, enclosing unit key) of one position.
+pub(crate) type Place = (String, Option<(usize, usize)>, String);
+
+/// Each position of a carried observation by unit key.
+pub(crate) fn unit_places(observation: &J) -> HashMap<String, Place> {
     let rows = observation["payload"].as_array().into_iter().flatten()
         .map(|r| (r["kind"].as_str().unwrap_or("").to_string(), r["payload"].clone())).collect();
     let us = units(&Observation { rows, complete: Ok(()), parser: OPAQUE }, &[]);
@@ -999,7 +1002,7 @@ fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], o
     let digest = row_digest(items.iter().map(|i| row_line(&i.id, &i.kind, &i.unit, [i.span.map(|x| x.0 as u64), i.span.map(|x| x.1 as u64)],
         [i.chars.map(|x| x.0 as u64), i.chars.map(|x| x.1 as u64)], i.name.as_deref(), i.name_ref, i.lexical.as_deref(), native_id, i.span_hash.as_deref(), Some(&i.author))).collect());
     write_digest(tx, key, &version, &digest)?;
-    let (superseded, rebound) = rebind_findings(tx, key, &version, &items, &edges, superseded)?;
+    let (superseded, rebound) = rebind_findings(tx, key, &items, &edges, superseded)?;
     Ok(Admitted { n: items.len(), removed, superseded, rebound })
 }
 
@@ -1053,7 +1056,7 @@ fn identities(units: &HashMap<String, Unit5>, parent: &HashMap<String, String>, 
 /// lifecycle.md:130: accepted findings follow their position to the new version only where the unit
 /// is independently verified (one exact counterpart on each side, and every cited position current or
 /// rebound the same way). Everything else stays on the retained history and is reported unresolved.
-fn rebind_findings(tx: &Tx, key: &str, version: &str, items: &[Item], edges: &[J], superseded: Vec<J>) -> Result<(Vec<J>, Vec<J>), String> {
+fn rebind_findings(tx: &Tx, key: &str, items: &[Item], edges: &[J], superseded: Vec<J>) -> Result<(Vec<J>, Vec<J>), String> {
     // Positions of other sources whose findings cite a position of this source that is now inactive.
     let citing = tx.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE e.origin='accepted-discovery' AND a.active=true AND b.active=false AND b.sourceKey=$k AND a.sourceKey<>$k RETURN DISTINCT a.id, b.version", vec![("k", s(key))])?;
     if superseded.is_empty() && citing.is_empty() { return Ok((superseded, vec![])) }
