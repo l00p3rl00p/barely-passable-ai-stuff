@@ -598,6 +598,11 @@ fn import_refusals_write_nothing() {
     assert!(text.contains("\"findings\":[]"), "no empty findings in asset:\n{text}");
     early[0]["content"] = json!(text.replacen("\"findings\":[]", &format!("\"findings\":{findings}"), 1));
     refused(&early, "finding at touch 0", "corrupt_record", "touch state does not permit");
+    // A forged author hash with its logical hash recomputed to match.
+    let mut bad = forge(&author, forged.clone());
+    let text = bad[0]["content"].as_str().unwrap().replace(&logical, &sha(&format!("[\"{forged}\",\"{machine}\"]")));
+    bad[0]["content"] = json!(text);
+    refused(&bad, "forged author hash", "corrupt_record", "author hash does not recompute");
     // A newer version of the source is current: the older bundle must not sit beside it.
     t.put("a.md", b"# Alpha\n\nRevised text.\n");
     assert_eq!(t.scan().0, "completed");

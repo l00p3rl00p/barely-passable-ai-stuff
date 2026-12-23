@@ -320,6 +320,30 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
         units.push(Unit { id, x, vectors });
     }
 
+    // The author hash covers kind, values and the position's parser node. Where the observation is
+    // carried the node is derived from it, so no original is read. The source position also covers
+    // the parser identity and is checked only when the asset records one.
+    let mut natives: HashMap<&str, HashMap<String, J>> = HashMap::new();
+    for u in &units {
+        let x = &u.x;
+        let Some(author) = x["evolution"]["author_sha256"].as_str() else { continue };
+        let obs_id = x["native"]["observation_id"].as_str().unwrap_or("");
+        let (kind, unit) = (x["kind"].as_str().unwrap_or(""), x["unit_key"].as_str().unwrap_or(""));
+        let native = if kind == "source" && unit == "source" {
+            match x["native"]["parser"].as_str() { Some(p) => json!({"parser": p}), None => continue }
+        } else {
+            let Some((id, Some(o))) = observations.get_key_value(obs_id).map(|(k, v)| (k, v.obs.as_ref())) else { continue };
+            match natives.entry(id.as_str()).or_insert_with(|| crate::admit::native_units(o)).get(unit) {
+                Some(n) => n.clone(),
+                None => return Err(bad("corrupt_record", &u.id, "the carried observation holds no such unit")),
+            }
+        };
+        if sha_hex(dump(&json!({"kind": kind, "values": x["values"], "native": native})).as_bytes()) != author {
+            return Err(bad("corrupt_record", &u.id, "author hash does not recompute from kind, values and the parser node"));
+        }
+        checks["author_hash"] = json!(checks["author_hash"].as_i64().unwrap_or(0) + 1);
+    }
+
     // ---- 2. Compare with what this database already holds (never overwrite).
     // A source has one current version: neither the bundle nor the store may gain a second one.
     let mut current: BTreeMap<String, String> = BTreeMap::new();

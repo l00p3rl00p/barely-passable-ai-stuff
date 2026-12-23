@@ -267,6 +267,15 @@ impl Observation {
 
 struct Unit { key: String, kind: String, name: Option<String>, span: Option<(usize, usize)>, parent: Option<usize>, native: J }
 
+/// The parser node of each position in a carried observation, by unit key, as the author hash covers
+/// it (volatile process ids removed). The source position is not included.
+pub(crate) fn native_units(observation: &J) -> HashMap<String, J> {
+    let rows = observation["payload"].as_array().into_iter().flatten()
+        .map(|r| (r["kind"].as_str().unwrap_or("").to_string(), r["payload"].clone())).collect();
+    let obs = Observation { rows, complete: Ok(()), parser: OPAQUE };
+    units(&obs, &[]).into_iter().skip(1).map(|u| (u.key, stable_unit(&u.native))).collect()
+}
+
 /// native_observations.writer_units + Kit.admission_units (source unit first).
 fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
     let mut out = vec![Unit { key: "source".into(), kind: "source".into(), name: None, span: Some((0, raw.len())), parent: None, native: json!({"parser": obs.parser}) }];
