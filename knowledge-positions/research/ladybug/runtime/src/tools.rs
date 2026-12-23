@@ -494,6 +494,16 @@ fn edge_row(e: &J) -> Value {
         ("sourceVersion".into(), opt(&ev["source_version"])), ("data".into(), value_list(encode(&J::Object(details), None)))])
 }
 
+/// Writes accepted-discovery relations: the one encoder for both enrichment and rebinding.
+pub(crate) fn write_accepted(tx: &crate::db::Tx, edges: &[J]) -> Result<(), String> {
+    let edge_type = LogicalType::Struct { fields: vec![("source".into(), LogicalType::String), ("target".into(), LogicalType::String), ("edgeKey".into(), LogicalType::String),
+        ("predicate".into(), LogicalType::String), ("origin".into(), LogicalType::String), ("qualification".into(), LogicalType::String), ("sourceVersion".into(), LogicalType::String),
+        ("data".into(), match value_list(vec![]) { Value::List(c, _) => LogicalType::List { child_type: Box::new(c) }, _ => unreachable!() })] };
+    let rows = Value::List(edge_type, edges.iter().map(edge_row).collect());
+    tx.q("UNWIND $rows AS r MATCH (a:JItem {id:r.source}),(b:JItem {id:r.target}) MERGE (a)-[e:JEdge {edgeKey:r.edgeKey}]->(b) SET e.predicate=r.predicate, e.origin=r.origin, e.qualification=r.qualification, e.sourceVersion=r.sourceVersion, e.data=r.data",
+        vec![("rows", rows)]).map(|_| ())
+}
+
 /// enrich_ladybug: accept one qualified intelligence delta for a current KP (core/lifecycle.md
 /// "Intelligence enrichment call"). The server never calls an LLM; it checks identity/version,
 /// evidence (each quote must occur in the verified original span), qualification, duplicates and
@@ -608,12 +618,7 @@ pub fn enrich(db: &Db, a: &J) -> Done {
         vec![("id", s(id)), ("v", s(expected)), ("t", Value::Int32(t[2].as_i64().unwrap_or(0).max(touch) as i32)), ("r", value_list(encode(&rec, None))),
              ("m", s(&machine)), ("l", s(&logical)), ("nt", Value::Int32(new_touch as i32))]).map_err(ro)?;
     if updated.is_empty() { return Err(fault("version_conflict", "the target changed while the delta was being validated; nothing was written")) }
-    let edge_type = LogicalType::Struct { fields: vec![("source".into(), LogicalType::String), ("target".into(), LogicalType::String), ("edgeKey".into(), LogicalType::String),
-        ("predicate".into(), LogicalType::String), ("origin".into(), LogicalType::String), ("qualification".into(), LogicalType::String), ("sourceVersion".into(), LogicalType::String),
-        ("data".into(), match value_list(vec![]) { Value::List(c, _) => LogicalType::List { child_type: Box::new(c) }, _ => unreachable!() })] };
-    let rows = Value::List(edge_type, edges.iter().map(edge_row).collect());
-    tx.q("UNWIND $rows AS r MATCH (a:JItem {id:r.source}),(b:JItem {id:r.target}) MERGE (a)-[e:JEdge {edgeKey:r.edgeKey}]->(b) SET e.predicate=r.predicate, e.origin=r.origin, e.qualification=r.qualification, e.sourceVersion=r.sourceVersion, e.data=r.data",
-        vec![("rows", rows)]).map_err(ro)?;
+    write_accepted(&tx, &edges).map_err(ro)?;
     tx.commit().map_err(|e| crate::ops::write_fault("commit", e))?;
 
     // Affected deterministic access refreshes immediately, without a further touch.

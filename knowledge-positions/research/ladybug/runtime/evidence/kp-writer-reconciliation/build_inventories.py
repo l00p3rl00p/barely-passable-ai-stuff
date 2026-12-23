@@ -42,7 +42,7 @@ b("B06", "Author/machine/logical evolution hashes and ownership", "stronger", "a
   "Replay proves identity, spans, lexical, names and the hash chain. Author hashes are protected by a per-source digest from admission; "
   "A store without a digest has every row checked, accepting only the two earlier forms (prior parser pin on the source position, empty lexical).")
 b("B07", "Compact record packing and typed native value crosswalk", "equivalent", "admit:encode values:decode values:build admit:value_list",
-  "corpus_read_back_and_repeat_admission export_import_byte_round_trip", "Typed rows; export/import round trip is byte identical.")
+  "corpus_read_back_and_repeat_admission export_import_byte_round_trip", 'Typed rows; export/import round trip is byte identical. The Python compact form does not exist in Rust, so its refusals have nothing to guard.')
 b("B08", "Complete native observation storage and source_changed refusal", "equivalent", "admit:store_observation admit:parse",
   "corpus_read_back_and_repeat_admission source_keys_are_not_taken_over", "Bytes and observation are stored from one in-memory read.")
 b("B09", "Native observation read-back / digest verification", "weaker", "obs_stream:stable_digest obs_stream:reparsed admit:verify_unchanged",
@@ -68,7 +68,7 @@ b("B16", "Preserve accepted enrichment on replay", "equivalent", "admit:admit_it
 b("B17", "Version reconciliation: retire old, activate current, advance receipt", "equivalent", "admit:admit_items",
   "changed_and_returning_versions_stay_clean", "A/B alternation plus lexical search stays clean.")
 b("B18", "Observed containment relations", "stronger", "admit:records admit:write_edges admit:edge_json admit:verify_unchanged",
-  "dirty_state_is_refused_or_restored", "Endpoints, child key, version, order, edge key and duplicate target re-proved.")
+  "dirty_state_is_refused_or_restored", 'Endpoints, child key, version, order, edge key and duplicate target re-proved. The one Python refusal without a counterpart guards edge data Rust derives from the stored edge.')
 b("B19", "Relationship gap diagnosis and repair", "stronger", "admit:replay maintain:checks",
   "dirty_state_is_refused_or_restored", "Python reconcile/repair_observed_edges had no caller at d053c91; Rust runs it on every unchanged receipt and audits containment_missing.")
 b("B20", "Cross-source Markdown links", "stronger", "admit:link_plan admit:link_write",
@@ -78,11 +78,11 @@ b("B21", "Write serialization and single owner per database", "equivalent", "db:
 b("B22", "Database file replaced while open", "equivalent", "db:connection db:file_identity",
   "own_files_and_replaced_database", "Every write connection checks device/inode.")
 b("B23", "Database/source-root separation and scope binding", "equivalent", "admit:scan workspace:create workspace:route",
-  "own_files_and_replaced_database", "Rust does not refuse a root containing the database; it never admits the database's own files and refuses such a root at creation.")
-b("B24", "Source selection, scoping and symlink containment", "equivalent", "admit:scan admit:files tools:rescan",
-  "own_files_and_replaced_database corpus_read_back_and_repeat_admission", "Escapes, duplicates and overlaps refused.")
-b("B25", "Source-key ownership: local vs remote, mode, pinned locator", "equivalent", "remote:guard remote:immutable_locator remote:scan admit:scan",
-  "source_keys_are_not_taken_over", "")
+  "own_files_and_replaced_database", "Rust does not refuse a root containing the database; it never admits the database's own files and refuses such a root at creation. Python's configuration-mismatch refusals need a second copy of authority and root, which Rust does not keep.")
+b("B24", "Source selection, scoping and symlink containment", 'weaker', "admit:scan admit:files tools:rescan",
+  "own_files_and_replaced_database corpus_read_back_and_repeat_admission", 'Escapes, duplicates and overlaps refused. No check against an earlier queued source identity, no 50-source cap on remote scans, and scoped selections accept a directory.')
+b("B25", "Source-key ownership: local vs remote, mode, pinned locator", 'weaker', "remote:guard remote:immutable_locator remote:scan admit:scan",
+  "source_keys_are_not_taken_over", ' No per-request fetch budget, admission authorization or queued intake identity check.')
 b("B26", "Guarded remote acquisition", "weaker", "resolve:https_url resolve:fetch remote:scan",
   "",
   "Locator, byte cap, framing and status refusals have counterparts (rust_refusal on each row). Missing: parser hint and the authenticated "
@@ -95,10 +95,9 @@ b("B29", "Transaction context, rollback and uncertain commit", "stronger", "db:b
   "killed_admission_leaves_previous_epoch_and_retry_succeeds fault_wire", "Unacknowledged commit is reported as unknown_outcome.")
 b("B30", "Checkpoint after repair", "unverified", "maintain:maintain", "",
   "Rust relies on the engine's WAL and automatic checkpoint; checkpoint-specific failure was not exercised.")
-b("B31", "Uncertain outcome after a lost acknowledgement", "equivalent", "ops:write_fault db:commit",
+b("B31", "Uncertain outcome after a lost acknowledgement", 'weaker', "ops:write_fault db:commit",
   "lost_acknowledgement_resubmits_converge",
-  "Python refused an unconfirmed request with unknown_outcome. Rust reports unknown_outcome and a resubmit applies nothing twice "
-  "(enrich stages, reinforce, three resets, import; scan by fault_wire). Maintain and project registration were not exercised.")
+  'Python refused an unconfirmed request with unknown_outcome. Rust reports unknown_outcome and a resubmit applies nothing twice (enrich stages, reinforce, three resets, import; scan by fault_wire). Maintain and project registration were not exercised. There is no operation-ID status lookup.')
 b("B32", 'Missing source on rescan', 'weaker', 'tools:rescan reset:originals',
   '',
   'Python pruned it. Rust keeps it active, returns its recorded facts with availability qualified, and reports it on rescan. JITK-Ladybug-SDF-Conformance-Review.md:100 and runtime/PHASE1-CONFORMANCE.md:36 (R-4.2) require that. No operation removes it while the original is absent.')
@@ -109,16 +108,16 @@ b("B33", "Accepted-finding reconciliation across source versions", "weaker", "ad
 b("B34", "Pruning obsolete inactive projections", "weaker", "admit:admit_items", "changed_and_returning_versions_stay_clean",
   "History is kept inactive (core/lifecycle.md:130 and :134); it costs storage but active retrieval stays clean.")
 b("B35", "Accepted-knowledge validation: category, evidence quote, version, subject/target, duplicate, freeze", "equivalent",
-  "tools:enrich", "accepted_knowledge_refusals_write_nothing replay_accepts_every_record_writer", "Each refusal leaves the store byte for byte unchanged.")
+  "tools:enrich", "accepted_knowledge_refusals_write_nothing replay_accepts_every_record_writer", 'Each refusal leaves the store byte for byte unchanged. The three unmatched refusals guard duplicate storage or a second evidence list that Rust does not have.')
 b("B36", 'Deterministic enrichment integrity and bounded batches', 'stronger', 'enrich:enrich_deterministic enrich:recorded_machine_hash',
   'replay_accepts_and_preserves_enrichment',
   'oracle.py runs the historical rules on the same observations: all 4,163 part_of edges and 1,591 lexical vectors match; Rust adds 6 Office block edges '
   '(lifecycle.md block grouping allows it). Corpus of 12 sources.')
 b("B37", "Vector/profile derived access publication", "unverified", "enrich:enrich_deterministic maintain:checks", "",
-  "Lexical 512-d vectors match the Python writer (1,591, oracle.py) and semantic query parity passes. n-gram vectors and publication guards were not compared.")
-b("B38", "Resets: explicit confirmation, staged rebuild, atomic, retain discoveries", "stronger",
+  'Lexical 512-d and n-gram vectors match the Python writer (1,591 each, oracle.py) and semantic query parity passes. Publication guards were not compared.')
+b("B38", "Resets: explicit confirmation, staged rebuild, atomic, retain discoveries", 'weaker',
   "reset:confirmed reset:reset_knowledge reset:reset_enrichment reset:reset_all admit:rebuild admit:preflight", "replay_accepts_every_record_writer",
-  "One transaction; nothing is cleared unless every original re-admits.")
+  'One transaction; nothing is cleared unless every original re-admits. A reset selects sources, not individual ids.')
 b("B39", "Interrupted multi-step rebuild and database replacement", "stronger", "reset:reset_knowledge admit:rebuild", "replay_accepts_every_record_writer",
   "No intent/resume state exists because the rebuild is atomic and in place; the database file is never replaced.")
 b("B40", "OKF asset import", "weaker", "import:import_okf import:check_places import:check_findings",
@@ -138,7 +137,7 @@ b("B43", "Project routing, authorization and service guards", "weaker", "mcp:val
 b("B44", "Database creation, registration and naming governance", "unverified", "workspace:create tools:register_database", "",
   "Administration around the writer; not re-reconciled line by line. Out of scope: the goal limits work to the writer and its governing checks.")
 b("B45", "Interrupted intake ownership / resume of the same scope", "equivalent", "admit:scan db:open",
-  "killed_admission_leaves_previous_epoch_and_retry_succeeds", "Per-source atomicity: rerunning any scope completes it and relinks; no resume token needed.")
+  "killed_admission_leaves_previous_epoch_and_retry_succeeds", 'Per-source atomicity: rerunning any scope completes it and relinks; no resume token needed. Rust has no intake sessions: each source commits atomically, so there is no session ownership to protect.')
 b("B46", "Resonance state governance (retrieval ranking)", "unverified", "tools:feedback", "", "Retrieval-side state; outside the KP writer.")
 b("B47", "Store's own files are never sources", "stronger", "admit:scan", "own_files_and_replaced_database", "New in Rust. Out of scope: the goal limits work to the writer and its governing checks.")
 

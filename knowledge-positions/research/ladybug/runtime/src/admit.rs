@@ -1129,7 +1129,7 @@ fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<String, Strin
         let refs = f["evidence_refs"].as_array().cloned().unwrap_or_else(|| vec![json!({"id": f["evidence_id"], "qualification": f["qualification"], "quote": f["evidence_quote"]})]);
         let cited_moved: Vec<String> = refs.iter().filter_map(|r| r["id"].as_str()).filter(|id| moved.contains_key(*id)).map(str::to_string).collect();
         if in_place && cited_moved.is_empty() { continue }
-        replaced.extend(cited_moved);
+        replaced.insert(f["operation_id"].to_string());
         rewritten += 1;
         // Every cited position must be current: moved with its source, or untouched in another.
         let mut bound = HashMap::new();
@@ -1164,13 +1164,18 @@ fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<String, Strin
     if rewritten == 0 { return Ok(None) }
     let mut keys: Vec<J> = target_record.as_ref().and_then(|r| r["relation_keys"].as_array().cloned()).unwrap_or_default();
     if in_place {
-        let ids = Value::List(T::String, replaced.iter().map(|x| s(x)).collect());
-        let p = || vec![("id", s(new_id)), ("old", ids.clone())];
-        let gone = tx.q("MATCH (a:JItem {id:$id})-[e:JEdge]->(b:JItem) WHERE e.origin='accepted-discovery' AND b.id IN $old RETURN e.edgeKey", p())?;
-        tx.q("MATCH (a:JItem {id:$id})-[e:JEdge]->(b:JItem) WHERE e.origin='accepted-discovery' AND b.id IN $old DELETE e", p())?;
-        keys.retain(|k| !gone.iter().any(|g| g[0] == *k));
+        // Every edge of a rewritten finding is replaced, including those to evidence that did not
+        // move; edges of the position's other findings are left alone.
+        let mut gone = vec![];
+        for row in tx.q("MATCH (a:JItem {id:$id})-[e:JEdge]->(:JItem) WHERE e.origin='accepted-discovery' RETURN e.edgeKey,e.data", vec![("id", s(new_id))])? {
+            let data = crate::values::decode(&row[1], None).map_err(str::to_string)?;
+            if replaced.contains(&data["evidence"]["operation_id"].to_string()) { gone.push(row[0].clone()); }
+        }
+        let old = Value::List(T::String, gone.iter().filter_map(J::as_str).map(s).collect());
+        tx.q("MATCH (a:JItem {id:$id})-[e:JEdge]->(:JItem) WHERE e.edgeKey IN $k DELETE e", vec![("id", s(new_id)), ("k", old)])?;
+        keys.retain(|k| !gone.contains(k));
     }
-    keys.extend(accepted.iter().map(|e| json!(sha(&dump(e)))));
+    for k in accepted.iter().map(|e| json!(sha(&dump(e)))) { if !keys.contains(&k) { keys.push(k) } }
     let proximity = target_record.as_ref().filter(|_| in_place).map_or_else(|| json!({"status": "unknown"}), |r| r["proximity"].clone());
     let record = json!({"proximity": proximity, "findings": findings, "relation_keys": keys});
     let machine = crate::tools::machine_hash(&record["findings"]);
@@ -1178,8 +1183,11 @@ fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<String, Strin
     tx.q("MATCH (n:JItem {id:$id}) SET n.record=$r, n.machineHash=$m, n.logicalHash=$l, n.touch=$t",
         vec![("id", s(new_id)), ("r", value_list(encode(&record, None))), ("m", s(&machine)), ("l", s(&logical)), ("t", Value::Int32(old[1].as_i64().unwrap_or(2) as i32))])?;
     // Only cited ids changed, not the content a proximity profile was derived from: keep it bound.
-    tx.q("MATCH (n:JItem {id:$id}) WHERE n.candidateInput STARTS WITH 'pi2:' SET n.candidateInput=concat('pi2:', n.logicalHash)", vec![("id", s(new_id))])?;
-    write_edges(tx, &accepted)?;
+    // Stores created before the profile columns existed have nothing to keep bound.
+    if tx.q("CALL table_info('JItem') RETURN name", vec![])?.iter().any(|r| r[0] == "candidateInput") {
+        tx.q("MATCH (n:JItem {id:$id}) WHERE n.candidateInput STARTS WITH 'pi2:' SET n.candidateInput=concat('pi2:', n.logicalHash)", vec![("id", s(new_id))])?;
+    }
+    crate::tools::write_accepted(tx, &accepted)?;
     Ok(Some(json!({"from": old_id, "to": new_id, "findings": rewritten})))
 }
 

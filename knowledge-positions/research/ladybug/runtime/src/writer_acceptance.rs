@@ -877,6 +877,11 @@ fn import_refuses_spans_and_evidence_the_bundle_contradicts() {
         "delta": {"category": "discovery", "explanation": "alpha returns the answer."},
         "evidence": [{"id": row[0], "quote": "40 + 2", "qualification": "quoted"}]})).map_err(|f| f.message).unwrap();
     let assets = export_all(&t);
+    // What the forged cases need from the store before it is cleared.
+    let held = t.db.q("MATCH (n:JItem {id:$id}) RETURN n.record,n.authorHash,n.machineHash,n.logicalHash,n.kind,n.unitKey", vec![("id", s(row[0].as_str().unwrap()))]).unwrap()[0].clone();
+    let findings = crate::values::decode(&held[0], None).unwrap()["findings"].clone();
+    let parent = t.db.q("MATCH (p:JItem)-[e:JEdge]->(n:JItem {id:$id}) WHERE e.origin='native-parser' RETURN p.id", vec![("id", s(row[0].as_str().unwrap()))]).unwrap()[0][0].clone();
+    let root = t.db.q("MATCH (n:JItem) WHERE n.kind='source' RETURN n.id", vec![]).unwrap()[0][0].clone();
     let scope = json!({"project": t.db.authority});
     crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
     let at = assets.iter().position(|a| a["id"] == row[0]).unwrap();
@@ -890,6 +895,39 @@ fn import_refuses_spans_and_evidence_the_bundle_contradicts() {
         assert!(f.message.contains(why), "{why}: {}", f.message);
         assert_eq!(t.snapshot(), before, "{why}: wrote");
     };
+    // Each forged asset keeps its hash chain consistent, so only the check under test can refuse it.
+    let forged = |edit: &dyn Fn(String) -> String, finding: Option<(&str, J)>, why: &str| {
+        let mut bad = assets.clone();
+        let mut text = edit(bad[at]["content"].as_str().unwrap().to_string());
+        if let Some((field, value)) = &finding {
+            let mut changed = findings.clone();
+            let before = format!("\"{field}\":{}", serde_json::to_string(&changed[0][*field]).unwrap());
+            changed[0][*field] = value.clone();
+            assert!(text.contains(&before), "{before} not in asset:\n{text}");
+            text = text.replace(&before, &format!("\"{field}\":{value}"));
+            let (author, machine, logical) = (held[1].as_str().unwrap(), crate::tools::machine_hash(&changed), held[3].as_str().unwrap());
+            text = text.replace(held[2].as_str().unwrap(), &machine).replace(logical, &sha(&format!("[\"{author}\",\"{machine}\"]")));
+        }
+        assert_ne!(text, bad[at]["content"].as_str().unwrap(), "{why}: nothing was forged");
+        bad[at]["content"] = json!(text);
+        let before = t.snapshot();
+        let f = crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": bad})).map(|x| x.1).expect_err(why);
+        assert!(f.message.contains(why), "{why}: {}", f.message);
+        assert_eq!(t.snapshot(), before, "{why}: wrote");
+    };
+    forged(&|x| x.replace(parent.as_str().unwrap(), root.as_str().unwrap()), None, "native containment differs");
+    forged(&|x| x, Some(("evidence_quote", json!("99 + 9"))), "the quote does not occur");
+    forged(&|x| x, Some(("qualification", json!(" "))), "needs a quote and a qualification");
+    forged(&|x| x, Some(("evidence_id", json!(format!("ukc:v1:{}", "0".repeat(64))))), "neither in this bundle nor in this database");
+    forged(&|x| x.replace("\"predicate\":\"derived_from\"", "\"predicate\":\"invented\""), None, "no carried finding supports");
+    // A key that leaves the root, with every identity recomputed for it.
+    let outside = crate::text::identity(&t.db.authority, "../a.rs", row[1].as_str().unwrap(), held[4].as_str().unwrap(), held[5].as_str().unwrap());
+    let mut bad = vec![assets[at].clone()];
+    let text = bad[0]["content"].as_str().unwrap().replace(row[0].as_str().unwrap(), &outside).replace("\"key\":\"a.rs\"", "\"key\":\"../a.rs\"");
+    bad[0]["content"] = json!(text);
+    bad[0]["id"] = json!(outside);
+    let f = crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": bad})).map(|x| x.1).expect_err("escaping key");
+    assert!(f.message.contains("not a relative path inside the root"), "{}", f.message);
     let end = "fn alpha() -> u8 {\n    40 + 2\n}".len();
     refused(&format!("\"span\":[0,{end}]"), &format!("\"span\":[0,{}]", end - 1), "span");
     let (o, d) = crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets})).map_err(|f| f.message).unwrap();
@@ -907,4 +945,71 @@ fn a_file_without_a_scope_record_is_refused_at_open() {
     drop(db);
     let refused = Db::open(&path, true, false).err().unwrap();
     assert!(refused.contains("lacks a native scope record"), "{refused}");
+}
+
+/// Moving cited evidence repeatedly must not grow the holder's accepted relations.
+#[test]
+fn rebinding_in_place_never_duplicates_relations() {
+    let cited = "fn alpha() -> u8 {\n    40 + 2\n}\n";
+    let t = store("no-dup");
+    t.put("a.rs", cited.as_bytes());
+    t.put("b.rs", b"fn beta() {}\n");
+    assert_eq!(t.scan().0, "completed");
+    let pick = |key: &str| t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' AND n.sourceKey=$k AND n.active=true RETURN n.id,n.version", vec![("k", s(key))]).unwrap()[0].clone();
+    let (a, b) = (pick("a.rs"), pick("b.rs"));
+    crate::tools::enrich(&t.db, &json!({"target": {"id": b[0], "expected_source_version": b[1]},
+        "delta": {"category": "discovery", "explanation": "beta depends on the answer.", "relationships": [{"subject": b[0], "predicate": "uses", "target": a[0]}]},
+        "evidence": [{"id": a[0], "quote": "40 + 2", "qualification": "quoted from alpha"}, {"id": b[0], "quote": "beta", "qualification": "quoted from beta"}]}))
+        .map_err(|f| f.message).unwrap();
+    let check = |label: &str| {
+        let edges = t.db.q("MATCH (x:JItem {id:$id})-[e:JEdge]->(y:JItem) WHERE e.origin='accepted-discovery' RETURN e.edgeKey,y.active", vec![("id", s(b[0].as_str().unwrap()))]).unwrap();
+        let keys: std::collections::BTreeSet<&str> = edges.iter().map(|r| r[0].as_str().unwrap()).collect();
+        assert_eq!((edges.len(), keys.len()), (3, 3), "{label}: {edges:?}");
+        assert!(edges.iter().all(|r| r[1] == true), "{label}: stale endpoint {edges:?}");
+        let raw = t.db.q("MATCH (n:JItem {id:$id}) RETURN n.record", vec![("id", s(b[0].as_str().unwrap()))]).unwrap();
+        let record = crate::values::decode(&raw[0][0], None).unwrap();
+        let mut recorded: Vec<&str> = record["relation_keys"].as_array().unwrap().iter().map(|k| k.as_str().unwrap()).collect();
+        recorded.sort();
+        assert_eq!(recorded, keys.into_iter().collect::<Vec<_>>(), "{label}: relation_keys differ from the accepted edges");
+    };
+    check("enriched");
+    for (label, text) in [("moved", format!("// one\n{cited}")), ("moved again", format!("// one\n// two\n{cited}")), ("returned", cited.to_string())] {
+        t.put("a.rs", text.as_bytes());
+        let row = t.row("a.rs");
+        assert!(row["rebound_findings"].is_array(), "{label}: {row}");
+        check(label);
+        assert_eq!(t.row("b.rs")["status"], "unchanged", "{label}");
+    }
+    t.close();
+}
+
+/// Stores created before the profile columns existed must still admit changes and rebind.
+#[test]
+fn rebinding_works_without_the_profile_columns() {
+    let body = "fn alpha() -> u8 {\n    40 + 2\n}\n";
+    let t = store("old-columns");
+    t.put("a.rs", body.as_bytes());
+    assert_eq!(t.scan().0, "completed");
+    let target = t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' RETURN n.id,n.version", vec![]).unwrap()[0].clone();
+    crate::tools::enrich(&t.db, &json!({"target": {"id": target[0], "expected_source_version": target[1]},
+        "delta": {"category": "discovery", "explanation": "alpha returns the answer."},
+        "evidence": [{"id": target[0], "quote": "40 + 2", "qualification": "quoted"}]})).map_err(|f| f.message).unwrap();
+    for column in ["deterministicAssessment", "ngramVec", "semanticVec", "candidateInput", "semanticSpace"] {
+        t.db.q(&format!("ALTER TABLE JItem DROP {column}"), vec![]).unwrap();
+    }
+    t.put("a.rs", format!("// above\n{body}").as_bytes());
+    let row = t.row("a.rs");
+    assert_eq!(row["status"], "admitted", "{row}");
+    assert!(row["rebound_findings"].is_array(), "{row}");
+    t.close();
+}
+
+#[test]
+fn a_remote_locator_must_derive_its_source_key() {
+    let t = store("locator");
+    let v = crate::admit::value_list(crate::admit::encode(&json!({"url": "https://example.com/a.md", "mode": "ingest"}), None));
+    t.db.q("CREATE (c:JConfig {id:'remote:remote/other/key.md', value:$v})", vec![("v", v)]).unwrap();
+    let refused = crate::resolve::read_original(&t.db, "remote/other/key.md").unwrap_err();
+    assert!(refused.to_string().contains("does not derive this source key"), "{refused}");
+    t.close();
 }
