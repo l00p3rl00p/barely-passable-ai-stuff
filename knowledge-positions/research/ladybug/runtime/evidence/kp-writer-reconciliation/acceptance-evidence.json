@@ -3,7 +3,7 @@
   "supersedes": "the single-fixture evidence previously in this file",
   "suite": {
     "command": "JITK_PDFIUM_LIB=<pdfium>/libpdfium.dylib JITK_LADYBUG_MODEL_PATH=<potion-base-8M> JITK_LADYBUG_MODEL_DIGEST=e894d7bc\u2026 cargo test --release --locked",
-    "passed": 56,
+    "passed": 59,
     "failed": 0,
     "ignored": 6
   },
@@ -28,11 +28,12 @@
   "unchanged_scan_ms_123385_positions": {
     "origin_main_warm": 1756,
     "this_branch_warm": [
-      2995,
-      2921,
-      3010
+      1234,
+      1279,
+      1253
     ],
-    "note": "origin/main does not compile with the locked serde_json; measured with this branch's mcp.rs"
+    "note": "origin/main does not compile with the locked serde_json; measured with this branch's mcp.rs",
+    "this_branch_first_scan_of_older_store": 11686
   },
   "replay_proof": {
     "positions": 48001,
@@ -47,9 +48,9 @@
       9817
     ],
     "this_branch": [
-      10981,
-      10027
+      9836,
+      9956
     ]
   },
-  "known_gap": "unchanged replay and verify do not recompute position name or author hash"
+  "known_gap": "a store admitted before row digests records its author hashes as found"
 }

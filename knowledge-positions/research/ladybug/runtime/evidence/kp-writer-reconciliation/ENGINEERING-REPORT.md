@@ -481,3 +481,50 @@ Limits: `origin/main` does not compile with the locked `serde_json`, so its timi
 ## Evidence
 
 `reconciliation.jsonl`, `python-writer-inventory.jsonl`, `rust-writer-inventory.jsonl` (`build_inventories.py`); `python-oracle.json` (`oracle.py`); `corpus-counts.json`; `fault-wire.json`; `acceptance-evidence.json`.
+
+# Addendum 2, 2026-12-23: remaining safeguards
+
+This section supersedes the earlier addendum wherever they differ.
+
+**Outcome: PARTIAL.** The gaps that could be closed within the current contracts are closed and tested. What remains is listed below. Classification of 47 behaviours: 20 equivalent, 14 stronger, 8 weaker, 1 missing, 4 unverified.
+
+## Closed since the previous addendum
+
+| Gap | Now |
+|---|---|
+| A changed `name` or author hash went undetected | Rescan refuses it and `verify` reports `projection_mismatch`. Admission records a per-source digest of the columns it owns (`JConfig rows:<key>`, no schema change) |
+| Unchanged rescan slower than before | 1.23 to 1.28 s against 1.76 s on `main` (123,385 positions) |
+| Findings not rebound (B33) | Rebound where bytes, kind, name and enclosing chain are unique on both sides and every cited position is current |
+| Import accepted a forged author hash | Recomputed from the carried observation |
+| Lost acknowledgement (B31) | Resubmitting enrich (both stages), reinforce, three resets and import applies nothing twice |
+| Enrichment parity (B36) | All 4,163 grouping edges and 1,591 lexical vectors match the Python writer; Rust adds 6 Office block edges |
+| Empty authority | Refused at schema creation |
+
+## Still not equal to the Python writer
+
+| Item | State | Reason |
+|---|---|---|
+| Older stores: author hashes | limit | A store admitted before this change has no digest, and the parser identity its author hashes covered was not kept. Its first rescan (about 11.5 s on 123k positions) proves names, then records author hashes as found |
+| Source admission authorization (B43) | weaker | `mcp-operations.md:25` makes `rescan` a required consumer call. Gating remote admission would remove an existing Rust capability: owner decision |
+| Deleted sources stay retrievable (B32) | weaker | Required by `PHASE1-CONFORMANCE.md:36` and the conformance review, line 100 |
+| First-write read-back (B09) | weaker | `native-ingestion.md:54` forbids it; the next rescan proves the stored rows |
+| Import does not check originals (B40) | weaker | Documented: import reads no original |
+| Parser hint, authenticated GitHub fallback (B26); Dropbox, owner reader (B27) | weaker / missing | Earlier owner decision on login adapters |
+| Operation-ID status (B41) | weaker | Refused as unsupported; resubmitting is safe |
+| Inactive history not pruned (B34) | weaker | `core/lifecycle.md:130` makes removal optional; rebinding and returning versions use the history |
+| Findings on other sources citing a moved position | weaker | Retained and reported, not rebound |
+| B30, B37 (n-gram and publication guards), B44, B46 | unverified | Checkpoint failure cannot be injected; B44 and B46 are outside the writer |
+
+Refusal-level comparison (a resolved `file:line` or `none`) covers the 80 Python `raise`s in B26, B41, B42 and B43. The other 298 are mapped many-to-one at behaviour level, not one by one.
+
+## Verification
+
+| Check | Result |
+|---|---|
+| `cargo test --release --locked` with PDFium and pinned model | 59 passed, 0 failed, 6 ignored |
+| Historical Python writer on the same observations | 12,383 positions, 12,371 relations, 4,163 grouping edges, 1,591 vectors, 0 mismatches |
+| Lost acknowledgement (`--features fault-injection lost_acknowledgement -- --ignored`) | passed |
+| Interrupted writes through the real binary | passed |
+| Copy of an existing database | `no_op`, counts identical |
+| First admission, 48,001 positions | 9.8 to 10.0 s (`main` 9.8 to 11.0 s) |
+| Clippy, rust-analyzer, `ruff`, `ty` | no new findings |

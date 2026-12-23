@@ -37,9 +37,10 @@ b("B04", "Text/binary boundary for lexical values", "equivalent", "admit:records
   "corpus_read_back_and_repeat_admission", "Only documented difference: Rust stores null where Python stored an empty string for binary/office text.")
 b("B05", "Byte/character spans and source/span evidence hashes", "stronger", "admit:records admit:verify_unchanged",
   "dirty_state_is_refused_or_restored", "Python never re-proved spans on an unchanged receipt; Rust does.")
-b("B06", "Author/machine/logical evolution hashes and ownership", "stronger", "admit:records admit:verify_unchanged enrich:recorded_machine_hash",
-  "replay_accepts_and_preserves_enrichment replay_accepts_every_record_writer", "Replay re-proves identity, span hash, lexical and the machine-to-logical chain. It does NOT recompute name or the author hash: "
-  "a forged name stays unchanged and verify reports valid. Python returned unchanged on counts alone, so not a regression.")
+b("B06", "Author/machine/logical evolution hashes and ownership", "stronger", "admit:records admit:verify_unchanged admit:projection_mismatches enrich:recorded_machine_hash",
+  "replay_accepts_and_preserves_enrichment replay_accepts_every_record_writer forged_name_or_author_hash_is_refused",
+  "Replay proves identity, spans, lexical, names and the hash chain. Author hashes are protected by a per-source digest from admission; "
+  "a store admitted before digests existed records its author hashes as found (the parser identity they covered was not kept).")
 b("B07", "Compact record packing and typed native value crosswalk", "equivalent", "admit:encode values:decode values:build admit:value_list",
   "corpus_read_back_and_repeat_admission export_import_byte_round_trip", "Typed rows; export/import round trip is byte identical.")
 b("B08", "Complete native observation storage and source_changed refusal", "equivalent", "admit:store_observation admit:parse",
@@ -50,9 +51,10 @@ b("B09", "Native observation read-back / digest verification", "weaker", "obs_st
   "Replay proves chunk count/contiguity and source text; the payload digest is verified only on demand (verify).")
 b("B10", "Completion gate: incomplete extraction publishes nothing", "stronger", "admit:admit_with",
   "dirty_state_is_refused_or_restored", "Also refuses to overwrite an observation that active positions still reference.")
-b("B11", "Unchanged-receipt shortcut", "stronger", "admit:replay admit:verify_unchanged admit:load_proofs",
-  "dirty_state_is_refused_or_restored parser_pin_change_does_not_bless_dirty_state replay_accepts_every_record_writer",
-  "Python returned unchanged on counts alone. name and author hash are not re-proved (see B06). Cost: about 1.2 s extra per 123k positions.")
+b("B11", "Unchanged-receipt shortcut", "stronger", "admit:replay admit:verify_unchanged admit:load_proofs admit:proof_digest",
+  "dirty_state_is_refused_or_restored parser_pin_change_does_not_bless_dirty_state replay_accepts_every_record_writer forged_name_or_author_hash_is_refused",
+  "Python returned unchanged on counts alone. Rust proves the rows and is faster than the previous Rust writer (1.26 s against 1.76 s, 123k positions); "
+  "a store without digests pays about 11.5 s once.")
 b("B12", "One native transaction publishes one source", "stronger", "db:begin db:commit admit:admit_with admit:admit_items",
   "killed_admission_leaves_previous_epoch_and_retry_succeeds", "Observation and positions commit together; a damaged same-version re-admission is re-proved before COMMIT.")
 b("B13", "Batch writes; partial batch is never accepted", "equivalent", "admit:admit_items admit:write_edges",
@@ -93,32 +95,37 @@ b("B29", "Transaction context, rollback and uncertain commit", "stronger", "db:b
   "killed_admission_leaves_previous_epoch_and_retry_succeeds fault_wire", "Unacknowledged commit is reported as unknown_outcome.")
 b("B30", "Checkpoint after repair", "unverified", "maintain:maintain", "",
   "Rust relies on the engine's WAL and automatic checkpoint; checkpoint-specific failure was not exercised.")
-b("B31", 'Request idempotency ledger', 'weaker', 'mcp:registry_check mcp:registry_record mcp:call_once',
-  'fault_wire',
-  'Rust records only acknowledged effects; an unconfirmed request is executed again where Python refused it with unknown_outcome (mcp-operations.md:13 asks for reconciliation before retry). resonance_reinforce dedupes on id+retrieval_id and enrich on operation or claim; only the scan replay is proven end to end (fault_wire).')
+b("B31", "Uncertain outcome after a lost acknowledgement", "equivalent", "ops:write_fault db:commit",
+  "lost_acknowledgement_resubmits_converge",
+  "Python refused an unconfirmed request with unknown_outcome. Rust reports unknown_outcome and a resubmit applies nothing twice "
+  "(enrich stages, reinforce, three resets, import; scan by fault_wire). Maintain and project registration were not exercised.")
 b("B32", 'Missing source on rescan', 'weaker', 'tools:rescan reset:originals',
   '',
   'Python pruned it. Rust keeps it active, returns its recorded facts with availability qualified, and reports it on rescan. JITK-Ladybug-SDF-Conformance-Review.md:100 and runtime/PHASE1-CONFORMANCE.md:36 (R-4.2) require that. No operation removes it while the original is absent.')
-b("B33", 'Accepted-finding reconciliation across source versions', 'weaker', 'tools:rescan reset:relink reset:retain',
-  'replay_accepts_every_record_writer',
-  'Python rebound verified findings to new coordinates. core/lifecycle.md:130 asks to rebind where independently verified and otherwise retain and flag; Rust never attempts that verification: it retains and reports them unresolved (identical IDs are reattached by reset_knowledge).')
+b("B33", "Accepted-finding reconciliation across source versions", "weaker", "admit:rebind_findings admit:rebind_one",
+  "findings_rebind_only_to_an_exact_unique_unit",
+  "Exact unique bytes, kind, name and enclosing chain: rebound with history (core/lifecycle.md:130). Python also matched on structural context "
+  "and rebound findings held by other sources that cite a moved position; Rust retains and reports those.")
 b("B34", "Pruning obsolete inactive projections", "weaker", "admit:admit_items", "changed_and_returning_versions_stay_clean",
   "History is kept inactive (core/lifecycle.md:130 and :134); it costs storage but active retrieval stays clean.")
 b("B35", "Accepted-knowledge validation: category, evidence quote, version, subject/target, duplicate, freeze", "equivalent",
   "tools:enrich", "accepted_knowledge_refusals_write_nothing replay_accepts_every_record_writer", "Each refusal leaves the store byte for byte unchanged.")
-b("B36", 'Deterministic enrichment integrity and bounded batches', 'unverified', 'enrich:enrich_deterministic enrich:recorded_machine_hash',
+b("B36", 'Deterministic enrichment integrity and bounded batches', 'stronger', 'enrich:enrich_deterministic enrich:recorded_machine_hash',
   'replay_accepts_and_preserves_enrichment',
-  'The Python rows hold branch conditions, no refusals. Rule-by-rule parity of deterministic enrichment was not compared. Tested: replay stays clean after it.')
+  'oracle.py runs the historical rules on the same observations: all 4,163 part_of edges and 1,591 lexical vectors match; Rust adds 6 Office block edges '
+  '(lifecycle.md block grouping allows it). Corpus of 12 sources.')
 b("B37", "Vector/profile derived access publication", "unverified", "enrich:enrich_deterministic maintain:checks", "",
-  "Derived, rebuildable access data; semantic parity needs the pinned local model, which is not configured here.")
+  "Lexical 512-d vectors match the Python writer (1,591, oracle.py) and semantic query parity passes. n-gram vectors and publication guards were not compared.")
 b("B38", "Resets: explicit confirmation, staged rebuild, atomic, retain discoveries", "stronger",
   "reset:confirmed reset:reset_knowledge reset:reset_enrichment reset:reset_all admit:rebuild admit:preflight", "replay_accepts_every_record_writer",
   "One transaction; nothing is cleared unless every original re-admits.")
 b("B39", "Interrupted multi-step rebuild and database replacement", "stronger", "reset:reset_knowledge admit:rebuild", "replay_accepts_every_record_writer",
   "No intent/resume state exists because the rebuild is atomic and in place; the database file is never replaced.")
-b("B40", 'Export/import of portable records with full validation', 'weaker', 'export:export_okf import:import_okf',
-  'import_refusals_write_nothing export_import_byte_round_trip replay_accepts_every_record_writer',
-  'Rust refuses: wrong authority, unrecomputable identity, lexical/span, logical and machine hash, touch/findings mismatch, payload digest, differing existing record, a second current version (last three checks on hashes, touch and version added here). Rust does NOT do what Python did: check the original exists and matches, compare the observation with real extractor output, recompute the author hash, requalify findings against current text, or check relation dependencies are current. import.rs documents that no original is read. Reviewer decision.')
+b("B40", "OKF asset import", "weaker", "import:import_okf",
+  "import_refusals_write_nothing export_import_byte_round_trip replay_accepts_every_record_writer",
+  "Rust refuses wrong authority, unrecomputable identity, lexical/span, author (from the carried observation), logical and machine hashes, "
+  "touch/findings mismatch, payload digest, differing records and a second current version. It reads no original (documented), so it does not "
+  "check the source exists, rerun the extractor, requalify findings or check dependencies are current.")
 b("B41", "Native edge payload writes and relation receipts", "weaker", "admit:edge_json admit:write_edges maintain:checks",
   "",
   "Record and edge integrity are checked by verify. Missing: operation-ID status (mcp.rs refuses it as unsupported) and edge payload shape.")
@@ -342,42 +349,53 @@ def _lines(mod: str, rust: str, *lines: int) -> dict[str, str]:
     return {f"{mod}.py:{n}": rust for n in lines}
 
 
+def rust_line(src: pathlib.Path, ref: str) -> str | None:
+    """'file.rs::text' -> 'src/file.rs:N'; None when the text is not there. Other values pass through."""
+    name, sep, needle = ref.partition("::")
+    if not sep or not name.endswith(".rs"):
+        return ref
+    for n, line in enumerate((src / name).read_text().splitlines(), 1):
+        if needle in line:
+            return f"src/{name}:{n}"
+    return None
+
+
 REFUSALS: dict[str, str] = {
-    **_lines("remote_sources", "contract/surface.json source_mode enum (no environment default exists)", 66),
+    **_lines("remote_sources", 'mcp.rs::fn validate', 66),
     **_lines("remote_sources", "none (no parser hint or Dropbox adapter)", 121, 125),
-    **_lines("remote_sources", "resolve.rs https_url source_locator_invalid", 129, 134, 135),
-    **_lines("remote_sources", "resolve.rs fetch byte cap 1..=64MiB", 160),
-    **_lines("remote_sources", "resolve.rs fetch source_request_timeout", 203, 323, 324),
-    **_lines("remote_sources", "resolve.rs fetch source_response_invalid", 284, 287, 289, 290, 313),
-    **_lines("remote_sources", "resolve.rs fetch source_too_large", 291, 294),
-    **_lines("remote_sources", "resolve.rs fetch source_response_incomplete", 293, 297),
-    **_lines("remote_sources", "resolve.rs fetch source_network_error", 307, 327),
-    **_lines("remote_sources", "resolve.rs fetch status to access reason", 317),
+    **_lines("remote_sources", 'resolve.rs::fn https_url', 129, 134, 135),
+    **_lines("remote_sources", 'resolve.rs::invalid remote byte limit', 160),
+    **_lines("remote_sources", 'resolve.rs::"source_request_timeout"', 203, 323, 324),
+    **_lines("remote_sources", 'resolve.rs::"source_response_invalid"', 284, 287, 289, 290, 313),
+    **_lines("remote_sources", 'resolve.rs::"source_too_large"', 291, 294),
+    **_lines("remote_sources", 'resolve.rs::"source_response_incomplete"', 293, 297),
+    **_lines("remote_sources", 'resolve.rs::"source_network_error"', 307, 327),
+    **_lines("remote_sources", 'resolve.rs::"http_access_denied"', 317),
     **_lines("remote_sources", "none (no authenticated GitHub fallback)", 378, 384),
-    **_lines("jitk_ladybug", "maintain.rs verify record_decode_failure", 1699),
-    **_lines("jitk_ladybug", "maintain.rs verify edge_endpoint_inactive/edge_version_stale (edge payload shape not checked)", 1726),
+    **_lines("jitk_ladybug", 'maintain.rs::"record_decode_fail', 1699),
+    **_lines("jitk_ladybug", 'maintain.rs::name: "edge_version_stale"', 1726),
     **_lines("mcp_seam", "none (mcp.rs refuses operation-ID status as unsupported)", 1335, 1337),
-    **_lines("jitk_ladybug", "ops.rs invalid_identity unknown_id", 454, 459, 2135),
-    **_lines("mcp_seam", "ops.rs invalid_identity unknown_id", 1403, 1535),
-    **_lines("jitk_ladybug", "resolve.rs identity recompute corrupt_record", 462, 1255),
-    **_lines("jitk_ladybug", "resolve.rs corrupt_record on unreadable native observation", 468, 470),
-    **_lines("mcp_seam", "resolve.rs failed() access reason", 1399, 1447),
+    **_lines("jitk_ladybug", 'ops.rs::"unknown_id"', 454, 459, 2135),
+    **_lines("mcp_seam", 'ops.rs::"unknown_id"', 1403, 1535),
+    **_lines("jitk_ladybug", 'resolve.rs::identity does not match recorded position', 462, 1255),
+    **_lines("jitk_ladybug", 'resolve.rs::else { "corrupt_record" }', 468, 470),
+    **_lines("mcp_seam", 'resolve.rs::let failed = |', 1399, 1447),
     **_lines("mcp_seam", "out_of_scope (search paging and options)", 1430, 1432, 1465, 1466, 1467, 1469),
-    **_lines("mcp_seam", "mcp.rs unsupported_operation", 1630),
+    **_lines("mcp_seam", 'mcp.rs::is not yet implemented in the Rust runtime', 1630),
     **_lines("native_tree_query", "out_of_scope (native tree query is retrieval)",
              14, 16, 18, 22, 25, 27, 29, 35, 37, 39, 42, 45, 47, 49, 53, 62),
-    **_lines("jitk_ladybug", "db.rs open refuses a missing database; schema.rs writes authority and root together", 123, 124),
-    **_lines("mcp_seam", "none found (authority is not checked for emptiness)", 319),
-    **_lines("mcp_seam", "mcp.rs invalid_scope", 509),
-    **_lines("mcp_seam", "tools.rs and resonance.rs version_conflict on a non-current record", 516),
-    **_lines("mcp_seam", "workspace.rs database availability", 583),
-    **_lines("mcp_seam", "mcp.rs unknown tool / unsupported_method / invalid_input", 584, 589, 590, 595),
-    **_lines("mcp_seam", "mcp.rs unauthorized for maintain apply and resets (workspace mode)", 592),
+    **_lines("jitk_ladybug", 'db.rs::Database does not exist', 123, 124),
+    **_lines("mcp_seam", 'schema.rs::authority must be nonempty', 319),
+    **_lines("mcp_seam", 'mcp.rs::"invalid_scope"', 509),
+    **_lines("mcp_seam", 'tools.rs::target is not current at expected_source_version', 516),
+    **_lines("mcp_seam", 'workspace.rs::Project is absent, unavailable or ambiguous', 583),
+    **_lines("mcp_seam", 'mcp.rs::unknown tool {name}', 584, 589, 590, 595),
+    **_lines("mcp_seam", 'mcp.rs::maintain apply:true requires operator authorization', 592),
     **_lines("mcp_seam", "none (no per-request source admission authorization)", 594),
-    **_lines("mcp_seam", "reset.rs confirm guard", 596),
-    **_lines("shared_service", "service.rs token file and value checks", 48, 51),
-    **_lines("shared_service", "db.rs database_replaced", 107),
-    **_lines("shared_service", "service.rs identity and readiness checks", 123, 128),
+    **_lines("mcp_seam", 'reset.rs::fn confirmed', 596),
+    **_lines("shared_service", 'service.rs::Shared MCP token must be an owner-only regular file', 48, 51),
+    **_lines("shared_service", 'db.rs::database_replaced:', 107),
+    **_lines("shared_service", 'service.rs::did not verify the requested database binding', 123, 128),
 }
 
 
@@ -423,7 +441,10 @@ for key in sorted(funcs, key=lambda k: (k[0], funcs[k].lineno)):
         if bid in ("B26", "B41", "B42", "B43") and py_rows[-1]["kind"] == "raise":
             key = f"{mod}:{line}"
             if key in REFUSALS:
-                py_rows[-1]["rust_refusal"] = REFUSALS[key]
+                where = rust_line(RT / "src", REFUSALS[key])
+                if where is None:
+                    problems.append(f"Rust counterpart not found for {key}: {REFUSALS[key]}")
+                py_rows[-1]["rust_refusal"] = where
             else:
                 problems.append(f"no Rust disposition for Python refusal {key} ({bid})")
 

@@ -727,9 +727,9 @@ fn findings_rebind_only_to_an_exact_unique_unit() {
 /// apply anything twice. Uses the product's `commit_ack` fault point (the commit itself is real).
 /// The point is process-wide, so run alone:
 ///   cargo test --release --features fault-injection lost_acknowledgement -- --ignored
+#[cfg(feature = "fault-injection")]
 #[test]
 #[ignore]
-#[cfg(feature = "fault-injection")]
 fn lost_acknowledgement_resubmits_converge() {
     let t = store("ack");
     let scope = json!({"project": t.db.authority});
