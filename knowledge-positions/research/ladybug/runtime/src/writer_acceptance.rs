@@ -564,10 +564,12 @@ fn import_refusals_write_nothing() {
     let assets = export_all(&t);
     assert!(assets.len() < 50);
     let scope = json!({"project": t.db.authority});
-    let refused = |assets: &[J], label: &str| {
+    let refused = |assets: &[J], label: &str, code: &str, why: &str| {
         let before = t.snapshot();
         let got = crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets}));
-        assert!(got.is_err(), "{label} was accepted: {:?}", got.map(|x| x.1));
+        let f = match got { Err(f) => f, Ok(x) => panic!("{label} was accepted: {}", x.1) };
+        assert_eq!(f.code, code, "{label}: {}", f.message);
+        assert!(f.message.contains(why), "{label}: {}", f.message);
         assert_eq!(t.snapshot(), before, "{label} wrote");
     };
     // The same bundle edited so the machine hash chain is self-consistent but not the findings'.
@@ -587,11 +589,19 @@ fn import_refusals_write_nothing() {
     bad[0]["content"] = json!(text);
     // An empty store would otherwise take it.
     crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
-    refused(&bad, "forged machine hash");
+    refused(&bad, "forged machine hash", "corrupt_record", "machine hash does not recompute");
+    // A finding at touch 0 whose machine and logical hashes are themselves consistent.
+    let findings = json!([{"category": "discovery", "explanation": "x"}]);
+    let real = crate::tools::machine_hash(&findings);
+    let mut early = forge(&machine, real.clone());
+    let text = early[0]["content"].as_str().unwrap().replace(&logical, &sha(&format!("[\"{author}\",\"{real}\"]")));
+    assert!(text.contains("\"findings\":[]"), "no empty findings in asset:\n{text}");
+    early[0]["content"] = json!(text.replacen("\"findings\":[]", &format!("\"findings\":{findings}"), 1));
+    refused(&early, "finding at touch 0", "corrupt_record", "touch state does not permit");
     // A newer version of the source is current: the older bundle must not sit beside it.
     t.put("a.md", b"# Alpha\n\nRevised text.\n");
     assert_eq!(t.scan().0, "completed");
-    refused(&assets, "older version beside the current one");
+    refused(&assets, "older version beside the current one", "duplicate_conflict", "different current version");
     assert_eq!(t.row("a.md")["status"], "unchanged");
     t.close();
 }

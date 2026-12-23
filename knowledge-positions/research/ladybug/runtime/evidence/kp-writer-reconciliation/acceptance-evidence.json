@@ -2,12 +2,10 @@
   "run_date": "2026-12-23",
   "supersedes": "the single-fixture evidence previously in this file",
   "suite": {
-    "command": "JITK_PDFIUM_LIB=<pdfium>/libpdfium.dylib cargo test --release --locked",
-    "passed": 55,
-    "failed": 1,
-    "ignored": 6,
-    "failed_test": "similarity::tests::semantic_query_matches_python_float32",
-    "reason": "no local model matches the pinned digest e894d7bc\u2026 (both cached minishlab snapshots refused)"
+    "command": "JITK_PDFIUM_LIB=<pdfium>/libpdfium.dylib JITK_LADYBUG_MODEL_PATH=<potion-base-8M> JITK_LADYBUG_MODEL_DIGEST=e894d7bc\u2026 cargo test --release --locked",
+    "passed": 56,
+    "failed": 0,
+    "ignored": 6
   },
   "corpus": "corpus-counts.json",
   "historical_oracle": {
@@ -29,7 +27,11 @@
   },
   "unchanged_scan_ms_123385_positions": {
     "origin_main_warm": 1756,
-    "this_branch_warm": 2921,
+    "this_branch_warm": [
+      2995,
+      2921,
+      3010
+    ],
     "note": "origin/main does not compile with the locked serde_json; measured with this branch's mcp.rs"
   },
   "replay_proof": {
@@ -48,5 +50,6 @@
       10981,
       10027
     ]
-  }
+  },
+  "known_gap": "unchanged replay and verify do not recompute position name or author hash"
 }

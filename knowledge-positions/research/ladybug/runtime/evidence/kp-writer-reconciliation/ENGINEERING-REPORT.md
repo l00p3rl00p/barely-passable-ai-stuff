@@ -408,14 +408,14 @@ The classifications above apply only to the writer and governing checks in this 
 
 This section supersedes anything above that it contradicts. The text above is kept as history.
 
-**Outcome: PARTIAL.** The reproduced writer defects are fixed and tested. One test cannot run here, several Python safeguards are still weaker or uncompared (below), and unchanged scans are slower. Confidence that the fixed items behave as described: about 85%. Confidence that nothing in the Python writer is left unaccounted for: about 60%, because most guards inherit a behaviour label and were not compared one by one.
+**Outcome: PARTIAL.** The reproduced writer defects are fixed and tested. One corruption case is still not detected (below), several Python safeguards are still weaker or uncompared (below), and unchanged scans are slower. Confidence that the fixed items behave as described: about 85%. Confidence that nothing in the Python writer is left unaccounted for: about 60%, because most guards inherit a behaviour label and were not compared one by one.
 
 ## Corrections to the report above
 
 | Claim above | Correction |
 |---|---|
 | Inventories of 1,121 Python and 2,530 Rust entries covering every writer behaviour | Too narrow. The old generator used a hand-written owner list over five files, and its Rust pattern missed functions with return types. Regenerated: 526 Python functions in 34 modules, 319 in the writer closure, 6,940 entries of which 1,180 are guards; 16,685 Rust entries. |
-| Nine reconciliation rows | Replaced by 47 behaviour rows in `reconciliation.jsonl`. The generator fails on an unmapped writer function, a missing Rust function or a missing test. It does **not** prove each guard was compared: every guard row carries `mapping` (`line_range` 176, `function` 449, `enclosing_default` 73, `file_default` 482). Classification: 18 equivalent, 13 stronger, 6 weaker, 1 missing, 9 unverified. |
+| Nine reconciliation rows | Replaced by 47 behaviour rows in `reconciliation.jsonl`. The generator fails on an unmapped writer function, a missing Rust function or a missing test. It does **not** prove each guard was compared: every guard row carries `mapping` (`line_range` 176, `function` 449, `enclosing_default` 73, `file_default` 482). Classification: 19 equivalent, 13 stronger, 9 weaker, 1 missing, 5 unverified. The 80 Python refusals in B26, B41, B42 and B43 each carry `rust_refusal` (a counterpart or `none`), read by hand and not executed. |
 | The new unchanged-receipt gate was safe | It rejected valid enriched positions as corrupt (a regression introduced by this branch), and the extractor-pin path skipped it. Both fixed. |
 | `acceptance-evidence.json` single fixture | Replaced by the files listed under Evidence. |
 
@@ -441,31 +441,37 @@ Whether any of these produced the dirty retrieval you saw was **not established*
 | Item | State | Why not changed here |
 |---|---|---|
 | Deleted source stays active and retrievable (B32) | weaker | `JITK-Ladybug-SDF-Conformance-Review.md:100` and `runtime/PHASE1-CONFORMANCE.md:36` require its facts to stay retrievable with availability qualified. No operation removes them. |
-| Unchanged scan is about 66% slower (1.76 s to 2.92 s, 123,385 positions) | cost | Every position is now re-proved. First admission is unchanged. Departs from "preserve performance". |
+| Unchanged scan is about 70% slower (1.76 s to about 2.9–3.0 s, 123,385 positions) | cost | Every position is now re-proved. First admission is unchanged. Departs from "preserve performance". |
 | Import does not check originals (B40) | weaker | No original check, extractor comparison, author-hash recompute, finding requalification or dependency currency. `import.rs` documents that no original is read. |
 | First-write read-back (B09) | weaker | Cookbook section 10 asks for it; `native-ingestion.md:54` forbids it in the ingestion path. |
 | Accepted findings are not rebound across source versions (B33) | weaker | `core/lifecycle.md:130` asks to rebind where verified, else retain and flag. Rust only retains and flags. |
 | Inactive history is not pruned (B34) | weaker | Storage cost only; active retrieval stays clean. |
 | Unconfirmed request is executed again instead of `unknown_outcome` (B31) | weaker | Only the scan replay is proven a no-op (`fault_wire`). |
 | Dropbox, owner reader, GitHub token acquisition (B27) | missing | Earlier owner decision not to build login adapters. Nothing is written. |
-| B26, B36, B41, B42, B43 | unverified | Guards not compared refusal by refusal. |
-| B30, B37, B44, B46 | unverified | Checkpoint failure, semantic vectors, database administration, resonance state. |
+| **A changed `name` or author hash is not detected (B06, B11)** | gap | Reproduced: with names forged, rescan returns `unchanged` and `verify` returns `valid: true`. Search reads `name`. Detecting it means re-parsing every source. Python's rescan did not check this either. |
+| Remote parser hint and authenticated GitHub fallback (B26); operation-ID status (B41); source admission authorization and empty-authority check (B43) | weaker | No Rust counterpart. |
+| B36 | unverified | Enrichment rules not compared one by one. |
+| B30, B37 | unverified | Checkpoint failure, semantic vector publication. |
+| B44, B46 | unverified, out of scope | Database administration, resonance ranking. |
 
 ## Verification (2026-12-23)
 
-Command (the corpus test needs PDFium):
+Command (needs PDFium and the pinned model; an earlier run here failed only because the model path was unset):
 
 ```bash
-JITK_PDFIUM_LIB="$HOME/Library/Application Support/jitk/pdfium/libpdfium.dylib" cargo test --release --locked
+JITK_PDFIUM_LIB="$HOME/Library/Application Support/jitk/pdfium/libpdfium.dylib" \
+JITK_LADYBUG_MODEL_PATH="$HOME/jitk/jit-ladybug/models/potion-base-8M/bf8b056651a2c21b8d2565580b8569da283cab23" \
+JITK_LADYBUG_MODEL_DIGEST=e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4 \
+cargo test --release --locked
 ```
 
 | Check | Result |
 |---|---|
-| Full suite | 55 passed, **1 failed** (semantic parity: no local model matches the pinned digest), 6 ignored |
+| Full suite | 56 passed, 0 failed, 6 ignored |
 | Historical Python writer on the same observations | 12,383 positions, 12,371 relations, 0 mismatches; Rust stores null where Python stored "" for binary/office text |
 | Interrupted writes through the real binary | 8 of 8 steps |
 | Existing database copy, two unchanged scans | `no_op`, counts identical |
-| Unchanged scan, 123,385 positions, warm | main 1.76 s, this branch 2.92 s |
+| Unchanged scan, 123,385 positions, warm | main 1.76 s, this branch 2.92, 3.00 and 3.01 s |
 | First admission, 48,001 positions | main 9.8 to 11.0 s, this branch 10.0 to 11.0 s |
 | Clippy, rust-analyzer | no new warnings, no errors |
 | `ruff`, `ty` | pass |

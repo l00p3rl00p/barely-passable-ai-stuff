@@ -38,7 +38,8 @@ b("B04", "Text/binary boundary for lexical values", "equivalent", "admit:records
 b("B05", "Byte/character spans and source/span evidence hashes", "stronger", "admit:records admit:verify_unchanged",
   "dirty_state_is_refused_or_restored", "Python never re-proved spans on an unchanged receipt; Rust does.")
 b("B06", "Author/machine/logical evolution hashes and ownership", "stronger", "admit:records admit:verify_unchanged enrich:recorded_machine_hash",
-  "replay_accepts_and_preserves_enrichment replay_accepts_every_record_writer", "Re-proved on replay, including enriched rows.")
+  "replay_accepts_and_preserves_enrichment replay_accepts_every_record_writer", "Replay re-proves identity, span hash, lexical and the machine-to-logical chain. It does NOT recompute name or the author hash: "
+  "a forged name stays unchanged and verify reports valid. Python returned unchanged on counts alone, so not a regression.")
 b("B07", "Compact record packing and typed native value crosswalk", "equivalent", "admit:encode values:decode values:build admit:value_list",
   "corpus_read_back_and_repeat_admission export_import_byte_round_trip", "Typed rows; export/import round trip is byte identical.")
 b("B08", "Complete native observation storage and source_changed refusal", "equivalent", "admit:store_observation admit:parse",
@@ -51,7 +52,7 @@ b("B10", "Completion gate: incomplete extraction publishes nothing", "stronger",
   "dirty_state_is_refused_or_restored", "Also refuses to overwrite an observation that active positions still reference.")
 b("B11", "Unchanged-receipt shortcut", "stronger", "admit:replay admit:verify_unchanged admit:load_proofs",
   "dirty_state_is_refused_or_restored parser_pin_change_does_not_bless_dirty_state replay_accepts_every_record_writer",
-  "Python returned unchanged on counts alone. Cost: about 1.2 s extra per 123k positions.")
+  "Python returned unchanged on counts alone. name and author hash are not re-proved (see B06). Cost: about 1.2 s extra per 123k positions.")
 b("B12", "One native transaction publishes one source", "stronger", "db:begin db:commit admit:admit_with admit:admit_items",
   "killed_admission_leaves_previous_epoch_and_retry_succeeds", "Observation and positions commit together; a damaged same-version re-admission is re-proved before COMMIT.")
 b("B13", "Batch writes; partial batch is never accepted", "equivalent", "admit:admit_items admit:write_edges",
@@ -80,9 +81,10 @@ b("B24", "Source selection, scoping and symlink containment", "equivalent", "adm
   "own_files_and_replaced_database corpus_read_back_and_repeat_admission", "Escapes, duplicates and overlaps refused.")
 b("B25", "Source-key ownership: local vs remote, mode, pinned locator", "equivalent", "remote:guard remote:immutable_locator remote:scan admit:scan",
   "source_keys_are_not_taken_over", "")
-b("B26", 'Remote acquisition: HTTPS only, public address, no redirect, size and time caps, complete body', 'unverified', 'resolve:fetch resolve:https_url resolve:public',
-  'unapproved_private_address_is_refused_by_the_resolver address_policy',
-  'Not compared refusal by refusal: these guards inherit this row by function or file default. Tested: the address policy and unapproved private address refusal.')
+b("B26", "Guarded remote acquisition", "weaker", "resolve:https_url resolve:fetch remote:scan",
+  "",
+  "Locator, byte cap, framing and status refusals have counterparts (rust_refusal on each row). Missing: parser hint and the authenticated "
+  "GitHub fallback. Compared by reading, not executed refusal by refusal.")
 b("B27", "Authenticated remote adapters: Dropbox, configured owner reader, GitHub token", "missing", "resolve:login resolve:needs_login", "",
   "Deliberately not rebuilt (owner decision: no Dropbox adapter; login is handed to the human). Nothing is written for such a source.")
 b("B28", "Per-source failure containment and native timeout", "equivalent", "admit:scan admit:error_row db:query_timeout_ms",
@@ -106,7 +108,7 @@ b("B35", "Accepted-knowledge validation: category, evidence quote, version, subj
   "tools:enrich", "accepted_knowledge_refusals_write_nothing replay_accepts_every_record_writer", "Each refusal leaves the store byte for byte unchanged.")
 b("B36", 'Deterministic enrichment integrity and bounded batches', 'unverified', 'enrich:enrich_deterministic enrich:recorded_machine_hash',
   'replay_accepts_and_preserves_enrichment',
-  'Not compared refusal by refusal: these guards inherit this row by function or file default. Tested: replay stays clean after deterministic enrichment.')
+  'The Python rows hold branch conditions, no refusals. Rule-by-rule parity of deterministic enrichment was not compared. Tested: replay stays clean after it.')
 b("B37", "Vector/profile derived access publication", "unverified", "enrich:enrich_deterministic maintain:checks", "",
   "Derived, rebuildable access data; semantic parity needs the pinned local model, which is not configured here.")
 b("B38", "Resets: explicit confirmation, staged rebuild, atomic, retain discoveries", "stronger",
@@ -117,21 +119,21 @@ b("B39", "Interrupted multi-step rebuild and database replacement", "stronger", 
 b("B40", 'Export/import of portable records with full validation', 'weaker', 'export:export_okf import:import_okf',
   'import_refusals_write_nothing export_import_byte_round_trip replay_accepts_every_record_writer',
   'Rust refuses: wrong authority, unrecomputable identity, lexical/span, logical and machine hash, touch/findings mismatch, payload digest, differing existing record, a second current version (last three checks on hashes, touch and version added here). Rust does NOT do what Python did: check the original exists and matches, compare the observation with real extractor output, recompute the author hash, requalify findings against current text, or check relation dependencies are current. import.rs documents that no original is read. Reviewer decision.')
-b("B41", 'Maintenance audit and set-based repair', 'unverified', 'maintain:maintain maintain:audit maintain:run_checks',
-  'replay_accepts_every_record_writer',
-  'Not compared refusal by refusal: these guards inherit this row by function or file default. Tested: the store stays clean after the record writers.')
-b("B42", 'Read-time record verification', 'unverified', 'maintain:verify resolve:resolve',
-  'dirty_state_is_refused_or_restored',
-  'Not compared refusal by refusal: these guards inherit this row by function or file default. Tested: replay refuses damaged rows.')
-b("B43", 'Call validation, scope routing, authority and typed faults', 'unverified', 'mcp:validate mcp:route mcp:dispatch',
-  'fault_wire',
-  'Not compared refusal by refusal: these guards inherit this row by function or file default. Tested: the fault-wire request paths.')
+b("B41", "Native edge payload writes and relation receipts", "weaker", "admit:edge_json admit:write_edges maintain:checks",
+  "",
+  "Record and edge integrity are checked by verify. Missing: operation-ID status (mcp.rs refuses it as unsupported) and edge payload shape.")
+b("B42", "Resolve, verify and identity refusals", "equivalent", "resolve:resolve ops:item_row maintain:verify",
+  "dirty_state_is_refused_or_restored",
+  "Each writer-relevant refusal has a counterpart (rust_refusal on each row), compared by reading. Search paging and native tree query are retrieval, out of scope.")
+b("B43", "Project routing, authorization and service guards", "weaker", "mcp:validate db:open service:token",
+  "",
+  "Missing: per-request source admission authorization (mcp_seam.py:594) and an empty-authority check (:319). Others have counterparts.")
 b("B44", "Database creation, registration and naming governance", "unverified", "workspace:create tools:register_database", "",
-  "Administration around the writer; not re-reconciled line by line.")
+  "Administration around the writer; not re-reconciled line by line. Out of scope: the goal limits work to the writer and its governing checks.")
 b("B45", "Interrupted intake ownership / resume of the same scope", "equivalent", "admit:scan db:open",
   "killed_admission_leaves_previous_epoch_and_retry_succeeds", "Per-source atomicity: rerunning any scope completes it and relinks; no resume token needed.")
 b("B46", "Resonance state governance (retrieval ranking)", "unverified", "tools:feedback", "", "Retrieval-side state; outside the KP writer.")
-b("B47", "Store's own files are never sources", "stronger", "admit:scan", "own_files_and_replaced_database", "New in Rust.")
+b("B47", "Store's own files are never sources", "stronger", "admit:scan", "own_files_and_replaced_database", "New in Rust. Out of scope: the goal limits work to the writer and its governing checks.")
 
 # --------------------------------------------------------------------------- Python mapping
 # "Class.method" or function -> behaviour; (lo, hi, behaviour) overrides apply to that line range.
@@ -333,6 +335,52 @@ def source_of(n: ast.AST) -> str:
     return ast.unparse(n).split("\n")[0]
 
 
+# Each Python refusal in B26/B41/B42/B43, against the Rust refusal that answers it (static reading,
+# not an execution). "none" means no counterpart was found; "out_of_scope" is retrieval, which the
+# goal excludes. The generator fails if a `raise` in these behaviours is missing here.
+def _lines(mod: str, rust: str, *lines: int) -> dict[str, str]:
+    return {f"{mod}.py:{n}": rust for n in lines}
+
+
+REFUSALS: dict[str, str] = {
+    **_lines("remote_sources", "contract/surface.json source_mode enum (no environment default exists)", 66),
+    **_lines("remote_sources", "none (no parser hint or Dropbox adapter)", 121, 125),
+    **_lines("remote_sources", "resolve.rs https_url source_locator_invalid", 129, 134, 135),
+    **_lines("remote_sources", "resolve.rs fetch byte cap 1..=64MiB", 160),
+    **_lines("remote_sources", "resolve.rs fetch source_request_timeout", 203, 323, 324),
+    **_lines("remote_sources", "resolve.rs fetch source_response_invalid", 284, 287, 289, 290, 313),
+    **_lines("remote_sources", "resolve.rs fetch source_too_large", 291, 294),
+    **_lines("remote_sources", "resolve.rs fetch source_response_incomplete", 293, 297),
+    **_lines("remote_sources", "resolve.rs fetch source_network_error", 307, 327),
+    **_lines("remote_sources", "resolve.rs fetch status to access reason", 317),
+    **_lines("remote_sources", "none (no authenticated GitHub fallback)", 378, 384),
+    **_lines("jitk_ladybug", "maintain.rs verify record_decode_failure", 1699),
+    **_lines("jitk_ladybug", "maintain.rs verify edge_endpoint_inactive/edge_version_stale (edge payload shape not checked)", 1726),
+    **_lines("mcp_seam", "none (mcp.rs refuses operation-ID status as unsupported)", 1335, 1337),
+    **_lines("jitk_ladybug", "ops.rs invalid_identity unknown_id", 454, 459, 2135),
+    **_lines("mcp_seam", "ops.rs invalid_identity unknown_id", 1403, 1535),
+    **_lines("jitk_ladybug", "resolve.rs identity recompute corrupt_record", 462, 1255),
+    **_lines("jitk_ladybug", "resolve.rs corrupt_record on unreadable native observation", 468, 470),
+    **_lines("mcp_seam", "resolve.rs failed() access reason", 1399, 1447),
+    **_lines("mcp_seam", "out_of_scope (search paging and options)", 1430, 1432, 1465, 1466, 1467, 1469),
+    **_lines("mcp_seam", "mcp.rs unsupported_operation", 1630),
+    **_lines("native_tree_query", "out_of_scope (native tree query is retrieval)",
+             14, 16, 18, 22, 25, 27, 29, 35, 37, 39, 42, 45, 47, 49, 53, 62),
+    **_lines("jitk_ladybug", "db.rs open refuses a missing database; schema.rs writes authority and root together", 123, 124),
+    **_lines("mcp_seam", "none found (authority is not checked for emptiness)", 319),
+    **_lines("mcp_seam", "mcp.rs invalid_scope", 509),
+    **_lines("mcp_seam", "tools.rs and resonance.rs version_conflict on a non-current record", 516),
+    **_lines("mcp_seam", "workspace.rs database availability", 583),
+    **_lines("mcp_seam", "mcp.rs unknown tool / unsupported_method / invalid_input", 584, 589, 590, 595),
+    **_lines("mcp_seam", "mcp.rs unauthorized for maintain apply and resets (workspace mode)", 592),
+    **_lines("mcp_seam", "none (no per-request source admission authorization)", 594),
+    **_lines("mcp_seam", "reset.rs confirm guard", 596),
+    **_lines("shared_service", "service.rs token file and value checks", 48, 51),
+    **_lines("shared_service", "db.rs database_replaced", 107),
+    **_lines("shared_service", "service.rs identity and readiness checks", 123, 128),
+}
+
+
 def py_behaviour(mod: str, qual: str, line: int) -> tuple[str | None, str]:
     """(behaviour id, how it was assigned): explicit line range, this function, an enclosing class or function, or the file."""
     parts = qual.split(".")
@@ -372,6 +420,12 @@ for key in sorted(funcs, key=lambda k: (k[0], funcs[k].lineno)):
         if not bid and kind in GUARDS:
             problems.append(f"python guard unmapped: {mod}:{line} {text}")
         py_rows.append(base | {"kind": kind, "line": line, "column": col, "source": text[:200], "behaviour": bid, "mapping": how})
+        if bid in ("B26", "B41", "B42", "B43") and py_rows[-1]["kind"] == "raise":
+            key = f"{mod}:{line}"
+            if key in REFUSALS:
+                py_rows[-1]["rust_refusal"] = REFUSALS[key]
+            else:
+                problems.append(f"no Rust disposition for Python refusal {key} ({bid})")
 
 # --------------------------------------------------------------------------- Rust analysis
 # Writer files: every non-test function must map. Other files are inventoried as out of scope.
