@@ -21,6 +21,11 @@ fn file_identity(path: &Path) -> Option<(u64, u64)> {
     std::fs::metadata(path).ok().map(|m| (m.dev(), m.ino()))
 }
 
+/// The query budget: 1..=300000 ms, else the default. Zero would disable the native timeout.
+fn query_timeout_ms() -> u64 {
+    std::env::var("JITK_LADYBUG_QUERY_TIMEOUT_MS").ok().and_then(|v| v.parse().ok()).filter(|v| (1..=300_000).contains(v)).unwrap_or(60_000)
+}
+
 /// sha256 of the resolved database path bytes (shared_service.database_binding).
 pub fn database_binding(path: &Path) -> String {
     let p = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
@@ -57,7 +62,7 @@ impl Db {
     /// Parameterized read. Rows as JSON arrays.
     pub fn q(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> {
         let conn = Connection::new(&self.db).map_err(|e| e.to_string())?;
-        let timeout = std::env::var("JITK_LADYBUG_QUERY_TIMEOUT_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(60_000);
+        let timeout = query_timeout_ms();
         conn.set_query_timeout(timeout);
         let rows = if params.is_empty() {
             conn.query(query).map_err(|e| e.to_string())?
@@ -76,7 +81,7 @@ impl Db {
             return Err("database_replaced: the database file changed on disk while open; nothing was written, reconnect".into());
         }
         let conn = Connection::new(&self.db).map_err(|e| e.to_string())?;
-        conn.set_query_timeout(std::env::var("JITK_LADYBUG_QUERY_TIMEOUT_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(60_000));
+        conn.set_query_timeout(query_timeout_ms());
         Ok(conn)
     }
 

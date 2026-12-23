@@ -401,3 +401,64 @@ This report does **not** claim whole-framework SDF conformance. The following ar
 | Independent review and PR | [SDF-RECON-01](../../../../../conformance/requirements.md#development-reconciliation-sdf-recon-01) | **Unverified/not yet performed** | The branch is pushed, but no PR or independent review result exists yet. |
 
 The classifications above apply only to the writer and governing checks in this reconciliation. They do not imply that MCP, installation, deterministic-answer, work-event, orchestration, or whole-framework requirements were executed merely because the writer satisfies a related record invariant.
+
+---
+
+# Addendum 2026-12-23: corrections and completion pass
+
+This section supersedes anything above that it contradicts. The text above is kept as history.
+
+## Corrections to the report above
+
+| Claim above | Correction |
+|---|---|
+| Inventories of 1,121 Python and 2,530 Rust entries covering every writer behaviour | Too narrow. The old generator used a hand-written owner list over five files, and its Rust pattern missed functions with return types. Regenerated: 526 Python functions in 34 modules, 319 in the writer closure, 6,940 entries of which 1,180 are guards; 16,626 Rust entries. |
+| Nine reconciliation rows | Replaced by 47 behaviour rows in `reconciliation.jsonl`. The generator fails on any unmapped writer function or guard, missing Rust function or missing test. |
+| The new unchanged-receipt gate was safe | It rejected valid enriched positions as corrupt (a regression introduced by this branch), and the extractor-pin path skipped it. Both fixed. |
+| `acceptance-evidence.json` single fixture | Replaced by the files listed under Evidence. |
+
+## Does missing writer governance contribute to dirty retrieval?
+
+It can. These states were reproducible in the Rust writer and are now refused or repaired (`src/writer_acceptance.rs`):
+
+- damaged rows accepted as `unchanged`, or re-admitted over and kept;
+- containment edges missing, duplicated or inconsistent;
+- `relation_keys` growing each time a link target changed;
+- duplicate relations after completing an interrupted skeleton;
+- an incomplete parse replacing the observation that active positions cite;
+- a local file or changed pinned download taking over an existing source key;
+- the database's own files admitted as sources.
+
+Whether any of these produced the dirty retrieval you saw was **not established**. A copy of one existing database (123,385 positions, 94 sources) passed the new proof clean.
+
+**Still open:** a deleted source stays active and retrievable. `rescan` reports it, but every reset refuses while an original is missing, so nothing removes it. The old message told users to reset; it was wrong and is corrected.
+
+## Decisions for the reviewer
+
+| Item | State | Why not changed here |
+|---|---|---|
+| Deleted source stays retrievable (B32) | weaker | Spec section 4 keeps it; an explicit remove operation is a destructive product choice. |
+| First-write read-back (B09) | weaker | Cookbook section 10 asks for it; `native-ingestion.md:54` forbids it in the ingestion path. |
+| Accepted findings are not rebound across source versions (B33) | weaker | `core/lifecycle.md:130` permits retain-and-report. |
+| Inactive history is not pruned (B34) | weaker | Storage cost only; active retrieval stays clean. |
+| Unconfirmed request replays instead of `unknown_outcome` (B31) | weaker | Replay is a proven no-op (`fault_wire`); changing it would regress that. |
+| Dropbox, owner reader, GitHub token acquisition (B27) | missing | Earlier owner decision not to build login adapters. Nothing is written. |
+| B30, B37, B44, B46 | unverified | Checkpoint failure, semantic vectors (no model), database administration, resonance state. |
+
+## Verification (2026-12-23)
+
+| Check | Result |
+|---|---|
+| `cargo test --release --locked` | 54 passed, **1 failed** (semantic parity: no model configured), 6 ignored |
+| Historical Python writer on the same observations | 12,383 positions, 12,371 relations, 0 mismatches; Rust stores null where Python stored "" for binary/office text |
+| Interrupted writes through the real binary | 8 of 8 steps |
+| Existing database copy, two unchanged scans | `no_op`, counts identical |
+| Unchanged scan, 123,385 positions, warm | main 1.76 s, this branch 3.00 s |
+| Clippy | same warnings as main |
+| `ruff`, `ty` | pass |
+
+Limits: `origin/main` does not compile with the locked `serde_json`, so its timing used this branch's `mcp.rs`. A second existing database could not be checked because its source root is gone. rust-analyzer diagnostics were not run separately from clippy.
+
+## Evidence
+
+`reconciliation.jsonl`, `python-writer-inventory.jsonl`, `rust-writer-inventory.jsonl` (`build_inventories.py`); `python-oracle.json` (`oracle.py`); `corpus-counts.json`; `fault-wire.json`; `acceptance-evidence.json`.

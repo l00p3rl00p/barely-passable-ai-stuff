@@ -516,3 +516,35 @@ fn scan_of_a_database_copy() {
         println!("{}", json!({"round": round, "outcome": outcome, "ms": ms, "statuses": tally, "before": before, "after": counts()}));
     }
 }
+
+/// Accepted knowledge is refused for each unqualified, stale, conflicting or frozen submission, and a
+/// refusal writes nothing.
+#[test]
+fn accepted_knowledge_refusals_write_nothing() {
+    let t = store("refusals");
+    t.put("a.md", b"# Alpha\n\nThe writer records identity.\n\nThe reader verifies identity.\n");
+    assert_eq!(t.scan().0, "completed");
+    let row = |text: &str| t.db.q("MATCH (n:JItem) WHERE n.kind='markdown_event' AND n.spanHash=$h RETURN n.id,n.version ORDER BY n.id LIMIT 1", vec![("h", s(&sha_hex(text.as_bytes())))]).unwrap()[0].clone();
+    let (target, other) = (row("The writer records identity."), row("The reader verifies identity."));
+    let call = |explanation: &str, quote: &str, version: &J| json!({"target": {"id": target[0], "expected_source_version": version},
+        "delta": {"category": "discovery", "explanation": explanation},
+        "evidence": [{"id": other[0], "quote": quote, "qualification": "quoted from the same source"}]});
+    let refused = |request: J, code: &str| {
+        let before = t.snapshot();
+        let got = crate::tools::enrich(&t.db, &request).map(|x| x.1).map_err(|f| f.code);
+        assert_eq!(got.as_ref().err().copied(), Some(code), "{request} -> {got:?}");
+        assert_eq!(t.snapshot(), before, "a refusal wrote: {request}");
+    };
+    // Deterministic touch 1 first, so later refusals cannot be explained by that stage running.
+    crate::enrich::enrich_deterministic(&t.db, &json!({})).map_err(|f| f.message).unwrap();
+    refused(call("Is this the same record?", "verifies identity", &target[1]), "unqualified_relation");
+    refused(call("The reader checks it.", "text that is not there", &target[1]), "unqualified_relation");
+    refused(call("The reader checks it.", "", &target[1]), "unqualified_relation");
+    refused(call("The reader checks it.", "verifies identity", &json!("sha256:00")), "version_conflict");
+    crate::tools::enrich(&t.db, &call("First finding.", "verifies identity", &target[1])).map_err(|f| f.message).unwrap();
+    refused(call("First finding.", "reader verifies", &target[1]), "duplicate_conflict");
+    crate::tools::enrich(&t.db, &call("Second finding.", "reader verifies", &target[1])).map_err(|f| f.message).unwrap();
+    refused(call("Third finding.", "verifies", &target[1]), "frozen");
+    assert_eq!(t.row("a.md")["status"], "unchanged");
+    t.close();
+}

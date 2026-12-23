@@ -1,0 +1,1255 @@
+{
+  "sources": [
+    {
+      "source": "docs/positions.md",
+      "version": "sha256:587775945bf34c8d3bb2265d3f6e9550bf6f45b74a0a94eeec02d67b778aa8b3",
+      "bytes": 2310,
+      "positions": {
+        "expected": 93,
+        "actual": 93
+      },
+      "by_kind": {
+        "markdown_event": [
+          92,
+          92
+        ],
+        "source": [
+          1,
+          1
+        ]
+      },
+      "contains": {
+        "expected": 92,
+        "actual": 92
+      },
+      "spans": 93,
+      "character_spans": 93,
+      "native_digest_verified": true
+    },
+    {
+      "source": "docs/common-record.md",
+      "version": "sha256:8da93d35c8c63fc5cf7b2163fb0b00a0119fb413619b788f4c7a57ad965efd5b",
+      "bytes": 60559,
+      "positions": {
+        "expected": 4176,
+        "actual": 4176
+      },
+      "by_kind": {
+        "markdown_event": [
+          4175,
+          4175
+        ],
+        "source": [
+          1,
+          1
+        ]
+      },
+      "contains": {
+        "expected": 4175,
+        "actual": 4175
+      },
+      "spans": 4176,
+      "character_spans": 4176,
+      "native_digest_verified": true
+    },
+    {
+      "source": "code/identity.rs",
+      "version": "sha256:1932bf4a1c70ec4eef28e109ac3e1f5c70eae08e8cf549da12b895bb2e916d92",
+      "bytes": 6865,
+      "positions": {
+        "expected": 2645,
+        "actual": 2645
+      },
+      "by_kind": {
+        "!": [
+          19,
+          19
+        ],
+        "\"": [
+          44,
+          44
+        ],
+        "#": [
+          2,
+          2
+        ],
+        "%": [
+          2,
+          2
+        ],
+        "&": [
+          33,
+          33
+        ],
+        "(": [
+          161,
+          161
+        ],
+        ")": [
+          161,
+          161
+        ],
+        "*": [
+          5,
+          5
+        ],
+        "+": [
+          1,
+          1
+        ],
+        "+=": [
+          3,
+          3
+        ],
+        ",": [
+          55,
+          55
+        ],
+        "-": [
+          2,
+          2
+        ],
+        "->": [
+          13,
+          13
+        ],
+        ".": [
+          91,
+          91
+        ],
+        "..": [
+          2,
+          2
+        ],
+        "/": [
+          19,
+          19
+        ],
+        "//": [
+          23,
+          23
+        ],
+        ":": [
+          31,
+          31
+        ],
+        "::": [
+          53,
+          53
+        ],
+        ";": [
+          42,
+          42
+        ],
+        "<": [
+          26,
+          26
+        ],
+        "=": [
+          30,
+          30
+        ],
+        "==": [
+          5,
+          5
+        ],
+        "=>": [
+          5,
+          5
+        ],
+        ">": [
+          26,
+          26
+        ],
+        "?": [
+          5,
+          5
+        ],
+        "[": [
+          37,
+          37
+        ],
+        "]": [
+          37,
+          37
+        ],
+        "_": [
+          3,
+          3
+        ],
+        "arguments": [
+          116,
+          116
+        ],
+        "array_expression": [
+          3,
+          3
+        ],
+        "array_type": [
+          2,
+          2
+        ],
+        "as": [
+          6,
+          6
+        ],
+        "assignment_expression": [
+          1,
+          1
+        ],
+        "attribute": [
+          2,
+          2
+        ],
+        "attribute_item": [
+          2,
+          2
+        ],
+        "binary_expression": [
+          19,
+          19
+        ],
+        "block": [
+          42,
+          42
+        ],
+        "boolean_literal": [
+          1,
+          1
+        ],
+        "call_expression": [
+          116,
+          116
+        ],
+        "char_literal": [
+          8,
+          8
+        ],
+        "closure_expression": [
+          11,
+          11
+        ],
+        "closure_parameters": [
+          11,
+          11
+        ],
+        "compound_assignment_expr": [
+          3,
+          3
+        ],
+        "const": [
+          3,
+          3
+        ],
+        "const_item": [
+          3,
+          3
+        ],
+        "crate": [
+          3,
+          3
+        ],
+        "declaration_list": [
+          1,
+          1
+        ],
+        "doc_comment": [
+          21,
+          21
+        ],
+        "dyn": [
+          1,
+          1
+        ],
+        "dynamic_type": [
+          1,
+          1
+        ],
+        "else": [
+          8,
+          8
+        ],
+        "else_clause": [
+          7,
+          7
+        ],
+        "expression_statement": [
+          22,
+          22
+        ],
+        "false": [
+          1,
+          1
+        ],
+        "field_expression": [
+          87,
+          87
+        ],
+        "field_identifier": [
+          85,
+          85
+        ],
+        "float_literal": [
+          12,
+          12
+        ],
+        "fn": [
+          13,
+          13
+        ],
+        "for": [
+          8,
+          8
+        ],
+        "for_expression": [
+          8,
+          8
+        ],
+        "function_item": [
+          13,
+          13
+        ],
+        "function_type": [
+          1,
+          1
+        ],
+        "generic_function": [
+          1,
+          1
+        ],
+        "generic_type": [
+          22,
+          22
+        ],
+        "identifier": [
+          332,
+          332
+        ],
+        "if": [
+          13,
+          13
+        ],
+        "if_expression": [
+          13,
+          13
+        ],
+        "in": [
+          8,
+          8
+        ],
+        "index_expression": [
+          21,
+          21
+        ],
+        "inner_doc_comment_marker": [
+          3,
+          3
+        ],
+        "integer_literal": [
+          35,
+          35
+        ],
+        "let": [
+          26,
+          26
+        ],
+        "let_declaration": [
+          26,
+          26
+        ],
+        "line_comment": [
+          23,
+          23
+        ],
+        "macro_invocation": [
+          13,
+          13
+        ],
+        "match": [
+          2,
+          2
+        ],
+        "match_arm": [
+          5,
+          5
+        ],
+        "match_block": [
+          2,
+          2
+        ],
+        "match_expression": [
+          2,
+          2
+        ],
+        "match_pattern": [
+          5,
+          5
+        ],
+        "mod": [
+          1,
+          1
+        ],
+        "mod_item": [
+          1,
+          1
+        ],
+        "mutable_specifier": [
+          11,
+          11
+        ],
+        "outer_doc_comment_marker": [
+          18,
+          18
+        ],
+        "parameter": [
+          22,
+          22
+        ],
+        "parameters": [
+          14,
+          14
+        ],
+        "parenthesized_expression": [
+          1,
+          1
+        ],
+        "primitive_type": [
+          34,
+          34
+        ],
+        "pub": [
+          14,
+          14
+        ],
+        "range_expression": [
+          1,
+          1
+        ],
+        "reference_expression": [
+          9,
+          9
+        ],
+        "reference_pattern": [
+          2,
+          2
+        ],
+        "reference_type": [
+          20,
+          20
+        ],
+        "return": [
+          3,
+          3
+        ],
+        "return_expression": [
+          3,
+          3
+        ],
+        "scoped_identifier": [
+          40,
+          40
+        ],
+        "scoped_type_identifier": [
+          4,
+          4
+        ],
+        "scoped_use_list": [
+          2,
+          2
+        ],
+        "source": [
+          1,
+          1
+        ],
+        "source_file": [
+          1,
+          1
+        ],
+        "string_content": [
+          20,
+          20
+        ],
+        "string_literal": [
+          22,
+          22
+        ],
+        "super": [
+          1,
+          1
+        ],
+        "token_tree": [
+          27,
+          27
+        ],
+        "try_expression": [
+          5,
+          5
+        ],
+        "tuple_expression": [
+          3,
+          3
+        ],
+        "tuple_pattern": [
+          4,
+          4
+        ],
+        "tuple_struct_pattern": [
+          5,
+          5
+        ],
+        "type_arguments": [
+          23,
+          23
+        ],
+        "type_cast_expression": [
+          6,
+          6
+        ],
+        "type_identifier": [
+          45,
+          45
+        ],
+        "unary_expression": [
+          6,
+          6
+        ],
+        "use": [
+          5,
+          5
+        ],
+        "use_declaration": [
+          5,
+          5
+        ],
+        "use_list": [
+          2,
+          2
+        ],
+        "use_wildcard": [
+          1,
+          1
+        ],
+        "visibility_modifier": [
+          14,
+          14
+        ],
+        "{": [
+          47,
+          47
+        ],
+        "|": [
+          22,
+          22
+        ],
+        "||": [
+          4,
+          4
+        ],
+        "}": [
+          47,
+          47
+        ]
+      },
+      "contains": {
+        "expected": 2644,
+        "actual": 2644
+      },
+      "spans": 2645,
+      "character_spans": 2645,
+      "native_digest_verified": true
+    },
+    {
+      "source": "code/compact_record.py",
+      "version": "sha256:fee8dc4696d31bb68511d847c0f2eb1d0e49c17404434c8bf7cb2c1e7d443dc2",
+      "bytes": 9914,
+      "positions": {
+        "expected": 4104,
+        "actual": 4104
+      },
+      "by_kind": {
+        "!=": [
+          10,
+          10
+        ],
+        "(": [
+          158,
+          158
+        ],
+        ")": [
+          158,
+          158
+        ],
+        "**": [
+          1,
+          1
+        ],
+        "+": [
+          13,
+          13
+        ],
+        ",": [
+          229,
+          229
+        ],
+        ".": [
+          64,
+          64
+        ],
+        ":": [
+          98,
+          98
+        ],
+        ";": [
+          7,
+          7
+        ],
+        "=": [
+          87,
+          87
+        ],
+        "==": [
+          13,
+          13
+        ],
+        "[": [
+          143,
+          143
+        ],
+        "]": [
+          143,
+          143
+        ],
+        "aliased_import": [
+          1,
+          1
+        ],
+        "and": [
+          6,
+          6
+        ],
+        "argument_list": [
+          95,
+          95
+        ],
+        "as": [
+          1,
+          1
+        ],
+        "assignment": [
+          52,
+          52
+        ],
+        "attribute": [
+          64,
+          64
+        ],
+        "binary_operator": [
+          13,
+          13
+        ],
+        "block": [
+          30,
+          30
+        ],
+        "boolean_operator": [
+          10,
+          10
+        ],
+        "call": [
+          101,
+          101
+        ],
+        "comment": [
+          5,
+          5
+        ],
+        "comparison_operator": [
+          39,
+          39
+        ],
+        "concatenated_string": [
+          2,
+          2
+        ],
+        "conditional_expression": [
+          16,
+          16
+        ],
+        "def": [
+          6,
+          6
+        ],
+        "default_parameter": [
+          2,
+          2
+        ],
+        "dictionary": [
+          19,
+          19
+        ],
+        "dictionary_comprehension": [
+          3,
+          3
+        ],
+        "dictionary_splat": [
+          1,
+          1
+        ],
+        "dotted_name": [
+          7,
+          7
+        ],
+        "else": [
+          18,
+          18
+        ],
+        "else_clause": [
+          2,
+          2
+        ],
+        "expression_statement": [
+          54,
+          54
+        ],
+        "for": [
+          17,
+          17
+        ],
+        "for_in_clause": [
+          14,
+          14
+        ],
+        "for_statement": [
+          3,
+          3
+        ],
+        "from": [
+          1,
+          1
+        ],
+        "function_definition": [
+          6,
+          6
+        ],
+        "generator_expression": [
+          6,
+          6
+        ],
+        "identifier": [
+          507,
+          507
+        ],
+        "if": [
+          40,
+          40
+        ],
+        "if_clause": [
+          5,
+          5
+        ],
+        "if_statement": [
+          19,
+          19
+        ],
+        "import": [
+          3,
+          3
+        ],
+        "import_from_statement": [
+          1,
+          1
+        ],
+        "import_statement": [
+          2,
+          2
+        ],
+        "in": [
+          23,
+          23
+        ],
+        "integer": [
+          12,
+          12
+        ],
+        "interpolation": [
+          1,
+          1
+        ],
+        "is": [
+          10,
+          10
+        ],
+        "is not": [
+          7,
+          7
+        ],
+        "keyword_argument": [
+          33,
+          33
+        ],
+        "list": [
+          12,
+          12
+        ],
+        "list_comprehension": [
+          5,
+          5
+        ],
+        "module": [
+          1,
+          1
+        ],
+        "none": [
+          24,
+          24
+        ],
+        "not": [
+          12,
+          12
+        ],
+        "not in": [
+          2,
+          2
+        ],
+        "not_operator": [
+          3,
+          3
+        ],
+        "or": [
+          4,
+          4
+        ],
+        "pair": [
+          66,
+          66
+        ],
+        "parameters": [
+          6,
+          6
+        ],
+        "parenthesized_expression": [
+          6,
+          6
+        ],
+        "pattern_list": [
+          10,
+          10
+        ],
+        "raise": [
+          9,
+          9
+        ],
+        "raise_statement": [
+          9,
+          9
+        ],
+        "return": [
+          6,
+          6
+        ],
+        "return_statement": [
+          6,
+          6
+        ],
+        "set": [
+          8,
+          8
+        ],
+        "slice": [
+          2,
+          2
+        ],
+        "source": [
+          1,
+          1
+        ],
+        "string": [
+          324,
+          324
+        ],
+        "string_content": [
+          324,
+          324
+        ],
+        "string_end": [
+          324,
+          324
+        ],
+        "string_start": [
+          324,
+          324
+        ],
+        "subscript": [
+          126,
+          126
+        ],
+        "true": [
+          2,
+          2
+        ],
+        "tuple": [
+          45,
+          45
+        ],
+        "{": [
+          31,
+          31
+        ],
+        "}": [
+          31,
+          31
+        ]
+      },
+      "contains": {
+        "expected": 4103,
+        "actual": 4103
+      },
+      "spans": 4104,
+      "character_spans": 4104,
+      "native_digest_verified": true
+    },
+    {
+      "source": "data/implementation.json",
+      "version": "sha256:faafa0c1d72b3862a52e0ec4f0d77f7cbbeb1f76a0563444dd55e281314ac22f",
+      "bytes": 7890,
+      "positions": {
+        "expected": 1080,
+        "actual": 1080
+      },
+      "by_kind": {
+        "\"": [
+          354,
+          354
+        ],
+        ",": [
+          78,
+          78
+        ],
+        ":": [
+          100,
+          100
+        ],
+        "[": [
+          1,
+          1
+        ],
+        "]": [
+          1,
+          1
+        ],
+        "array": [
+          1,
+          1
+        ],
+        "document": [
+          1,
+          1
+        ],
+        "false": [
+          1,
+          1
+        ],
+        "number": [
+          1,
+          1
+        ],
+        "object": [
+          29,
+          29
+        ],
+        "pair": [
+          100,
+          100
+        ],
+        "source": [
+          1,
+          1
+        ],
+        "string": [
+          177,
+          177
+        ],
+        "string_content": [
+          177,
+          177
+        ],
+        "{": [
+          29,
+          29
+        ],
+        "}": [
+          29,
+          29
+        ]
+      },
+      "contains": {
+        "expected": 1079,
+        "actual": 1079
+      },
+      "spans": 1080,
+      "character_spans": 1080,
+      "native_digest_verified": true
+    },
+    {
+      "source": "data/notes.yaml",
+      "version": "sha256:8221804fcac5ebaaaec7bfe4b28af03c276c9b018c16b849ae845e58e8c99461",
+      "bytes": 1302,
+      "positions": {
+        "expected": 247,
+        "actual": 247
+      },
+      "by_kind": {
+        ",": [
+          6,
+          6
+        ],
+        "-": [
+          4,
+          4
+        ],
+        ":": [
+          24,
+          24
+        ],
+        "[": [
+          5,
+          5
+        ],
+        "]": [
+          5,
+          5
+        ],
+        "block_mapping": [
+          8,
+          8
+        ],
+        "block_mapping_pair": [
+          24,
+          24
+        ],
+        "block_node": [
+          12,
+          12
+        ],
+        "block_sequence": [
+          4,
+          4
+        ],
+        "block_sequence_item": [
+          4,
+          4
+        ],
+        "document": [
+          1,
+          1
+        ],
+        "flow_node": [
+          51,
+          51
+        ],
+        "flow_sequence": [
+          5,
+          5
+        ],
+        "plain_scalar": [
+          46,
+          46
+        ],
+        "source": [
+          1,
+          1
+        ],
+        "stream": [
+          1,
+          1
+        ],
+        "string_scalar": [
+          46,
+          46
+        ]
+      },
+      "contains": {
+        "expected": 246,
+        "actual": 246
+      },
+      "spans": 247,
+      "character_spans": 247,
+      "native_digest_verified": true
+    },
+    {
+      "source": "office/report.docx",
+      "version": "sha256:8c569b89f59f970a0ccf40923ae551533c5dea145cddbf651e09811ea9e958b7",
+      "bytes": 527,
+      "positions": {
+        "expected": 12,
+        "actual": 12
+      },
+      "by_kind": {
+        "office_archive": [
+          1,
+          1
+        ],
+        "office_xml_node": [
+          10,
+          10
+        ],
+        "source": [
+          1,
+          1
+        ]
+      },
+      "contains": {
+        "expected": 11,
+        "actual": 11
+      },
+      "spans": 1,
+      "character_spans": 0,
+      "native_digest_verified": true
+    },
+    {
+      "source": "office/sheet.xlsx",
+      "version": "sha256:0322d0699c315ce0314b3ffc0bd707ca55cd65b3cf7dc276bbda65329562be8b",
+      "bytes": 450,
+      "positions": {
+        "expected": 9,
+        "actual": 9
+      },
+      "by_kind": {
+        "office_archive": [
+          1,
+          1
+        ],
+        "office_xml_node": [
+          7,
+          7
+        ],
+        "source": [
+          1,
+          1
+        ]
+      },
+      "contains": {
+        "expected": 8,
+        "actual": 8
+      },
+      "spans": 1,
+      "character_spans": 0,
+      "native_digest_verified": true
+    },
+    {
+      "source": "office/deck.pptx",
+      "version": "sha256:81fc09cc145242c3a1008c4a58b11e5d15e9f3a88b40b139d7232db4e30dde1a",
+      "bytes": 479,
+      "positions": {
+        "expected": 10,
+        "actual": 10
+      },
+      "by_kind": {
+        "office_archive": [
+          1,
+          1
+        ],
+        "office_xml_node": [
+          8,
+          8
+        ],
+        "source": [
+          1,
+          1
+        ]
+      },
+      "contains": {
+        "expected": 9,
+        "actual": 9
+      },
+      "spans": 1,
+      "character_spans": 0,
+      "native_digest_verified": true
+    },
+    {
+      "source": "binary/paper.pdf",
+      "version": "sha256:e19312f9545910c1b32c0987b709f9568e0bcf527ca4c8806a7c121c16a65a68",
+      "bytes": 599,
+      "positions": {
+        "expected": 2,
+        "actual": 2
+      },
+      "by_kind": {
+        "pdf_page_text": [
+          1,
+          1
+        ],
+        "source": [
+          1,
+          1
+        ]
+      },
+      "contains": {
+        "expected": 1,
+        "actual": 1
+      },
+      "spans": 1,
+      "character_spans": 0,
+      "native_digest_verified": true
+    },
+    {
+      "source": "binary/pixel.png",
+      "version": "sha256:97a40407e71c8a32c241e2d4d2d9986f8fb9fe1f34e614ff369dfa16334144a2",
+      "bytes": 100,
+      "positions": {
+        "expected": 3,
+        "actual": 3
+      },
+      "by_kind": {
+        "image_dimensions": [
+          1,
+          1
+        ],
+        "image_metadata": [
+          1,
+          1
+        ],
+        "source": [
+          1,
+          1
+        ]
+      },
+      "contains": {
+        "expected": 2,
+        "actual": 2
+      },
+      "spans": 1,
+      "character_spans": 0,
+      "native_digest_verified": true
+    },
+    {
+      "source": "binary/blob.bin",
+      "version": "sha256:b5f11b189d3640a011422d673742d548c52158b414cbc9cbc9f0c5add82eab7f",
+      "bytes": 11,
+      "positions": {
+        "expected": 2,
+        "actual": 2
+      },
+      "by_kind": {
+        "source": [
+          1,
+          1
+        ],
+        "unsupported": [
+          1,
+          1
+        ]
+      },
+      "contains": {
+        "expected": 1,
+        "actual": 1
+      },
+      "spans": 1,
+      "character_spans": 0,
+      "native_digest_verified": true
+    }
+  ],
+  "replays": 3,
+  "replays_changed_store": false,
+  "audit": "healthy"
+}

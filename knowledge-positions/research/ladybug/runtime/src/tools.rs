@@ -463,7 +463,7 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     missing.sort(); missing.dedup();
     for k in &missing {
         unresolved.push(json!({"source_key": k, "status": "source_inaccessible", "records": "retained (not removed)",
-            "action": "Restore the file to re-verify it, or remove its knowledge deliberately with an explicit reset; search hits for it stay marked unverified and resolve reports source_inaccessible."}));
+            "action": "Restore the file to re-verify it. Resets refuse while this original is missing, so its knowledge stays; search hits for it stay marked unverified and resolve reports source_inaccessible."}));
     }
     let rc = data["receipt"].as_object_mut().ok_or_else(|| fault("native_error", "scan receipt missing"))?;
     rc.insert("missing_sources".into(), json!(missing));

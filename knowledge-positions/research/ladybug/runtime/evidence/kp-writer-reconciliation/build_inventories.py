@@ -1,157 +1,466 @@
-"""Build source-referenced Python/Rust KP-writer AST inventories.
+"""Build the Python/Rust KP-writer inventories and their reconciliation.
 
-Python uses the standard AST. Rust uses ast-grep's Tree-sitter parser; no text-regex
-substitute is accepted. Each Python entry carries a reconciliation disposition id.
+    python3 -I build_inventories.py <historical-python-ladybug-dir> <runtime-dir> <output-dir>
+
+Python is read with the standard `ast`; Rust with ast-grep (Tree-sitter). No text-regex
+substitute. The behaviour table below is the reviewed part: every writer function on both sides
+and every Python guard must land in a behaviour, and every Rust reference and test name must
+exist, or this script exits non-zero.
 """
-from __future__ import annotations
-
-import argparse
 import ast
-import hashlib
+import collections
 import json
+import pathlib
+import re
 import subprocess
-from pathlib import Path
-from typing import Any
+import sys
 
-PY_FILES = (
-    "jitk_ladybug.py",
-    "native_observations.py",
-    "compact_record.py",
-    "native_bulk.py",
-    "native_values.py",
-)
-RUST_FILES = ("admit.rs", "db.rs", "schema.rs", "obs_stream.rs", "values.rs", "maintain.rs", "touch1.rs")
-NODE_TYPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Call, ast.If, ast.Match, ast.For, ast.While, ast.With, ast.Try, ast.Raise, ast.Return, ast.Assert)
-PY_OWNERS = {
-    "jitk_ladybug.py": {
-        "identity", "dump", "sha", "__init__", "__enter__", "__exit__", "tx", "q", "key", "path", "source_bytes", "remote_meta",
-        "unpack_row", "reconstruct_relations", "records", "save", "edge_references", "edge", "admission_units", "make_records",
-        "store_observation", "store_observations", "read_observation", "scan_one", "scan_batch", "admit_pending", "observed_edge_gaps",
-        "repair_observed_edges", "reconcile_observed_edges", "finalize_scan", "checkpoint_if_needed", "observed_link", "link_sources", "scan",
-        "rescan", "rescan_many", "reconcile_lifecycle",
-    },
-    "native_observations.py": {"stable_unit", "stable_observation", "stable_observation_digest", "writer_units", "parse", "decode_payload"},
-    "compact_record.py": {"nullable", "pack_finding", "unpack_finding", "pack", "unpack", "pack_edge", "unpack_edge", "knowledge_input"},
-    "native_bulk.py": {"execute", "copy_table"},
-    "native_values.py": {"encode", "decode"},
+PY_DIR, RT, OUT = (pathlib.Path(a).resolve() for a in sys.argv[1:4])
+
+# --------------------------------------------------------------------------- behaviour table
+# id: (name, classification, rust refs "file:fn", tests, disposition)
+T = "writer_acceptance.rs"
+B: dict[str, tuple[str, str, str, str, str]] = {}
+
+
+def b(i: str, name: str, cls: str, rust: str, tests: str, note: str) -> None:
+    B[i] = (name, cls, rust, tests, note)
+
+
+b("B01", "Canonical UKC identity and compact JSON", "equivalent", "admit:dump text:identity",
+  "corpus_read_back_and_repeat_admission", "oracle.py runs the historical functions on the same observations: 0 mismatches.")
+b("B02", "Source version = SHA-256 of original bytes", "equivalent", "admit:admit_with",
+  "corpus_read_back_and_repeat_admission", "Asserted per source on read-back.")
+b("B03", "One source root plus parser unit crosswalk, native hierarchy and names", "equivalent", "admit:records",
+  "corpus_read_back_and_repeat_admission", "Counts by kind, relations and names match the historical functions (oracle.py).")
+b("B04", "Text/binary boundary for lexical values", "equivalent", "admit:records",
+  "corpus_read_back_and_repeat_admission", "Only documented difference: Rust stores null where Python stored an empty string for binary/office text.")
+b("B05", "Byte/character spans and source/span evidence hashes", "stronger", "admit:records admit:verify_unchanged",
+  "dirty_state_is_refused_or_restored", "Python never re-proved spans on an unchanged receipt; Rust does.")
+b("B06", "Author/machine/logical evolution hashes and ownership", "stronger", "admit:records admit:verify_unchanged enrich:recorded_machine_hash",
+  "replay_accepts_and_preserves_enrichment replay_accepts_every_record_writer", "Re-proved on replay, including enriched rows.")
+b("B07", "Compact record packing and typed native value crosswalk", "equivalent", "admit:encode values:decode values:build admit:value_list",
+  "corpus_read_back_and_repeat_admission export_import_byte_round_trip", "Typed rows; export/import round trip is byte identical.")
+b("B08", "Complete native observation storage and source_changed refusal", "equivalent", "admit:store_observation admit:parse",
+  "corpus_read_back_and_repeat_admission source_keys_are_not_taken_over", "Bytes and observation are stored from one in-memory read.")
+b("B09", "Native observation read-back / digest verification", "weaker", "obs_stream:stable_digest obs_stream:reparsed admit:verify_unchanged",
+  "dirty_state_is_refused_or_restored",
+  "No write-time read-back: native-ingestion.md:54 forbids it (cookbook section 10 asks for first-write read-back: reviewer decision). "
+  "Replay proves chunk count/contiguity and source text; the payload digest is verified only on demand (verify).")
+b("B10", "Completion gate: incomplete extraction publishes nothing", "stronger", "admit:admit_with",
+  "dirty_state_is_refused_or_restored", "Also refuses to overwrite an observation that active positions still reference.")
+b("B11", "Unchanged-receipt shortcut", "stronger", "admit:replay admit:verify_unchanged admit:load_proofs",
+  "dirty_state_is_refused_or_restored parser_pin_change_does_not_bless_dirty_state replay_accepts_every_record_writer",
+  "Python returned unchanged on counts alone. Cost: about 1.2 s extra per 123k positions.")
+b("B12", "One native transaction publishes one source", "stronger", "db:begin db:commit admit:admit_with admit:admit_items",
+  "killed_admission_leaves_previous_epoch_and_retry_succeeds", "Observation and positions commit together; a damaged same-version re-admission is re-proved before COMMIT.")
+b("B13", "Batch writes; partial batch is never accepted", "equivalent", "admit:admit_items admit:write_edges",
+  "corpus_read_back_and_repeat_admission", "UNWIND statements inside one transaction: a statement fails whole and rolls back. Python's COPY-warning check has no COPY to guard.")
+b("B14", "Duplicate node prevention", "equivalent", "schema:create text:identity",
+  "corpus_read_back_and_repeat_admission changed_and_returning_versions_stay_clean", "Primary key on canonical identity.")
+b("B15", "Interrupted skeleton recovery without duplicate relations", "stronger", "admit:admit_items",
+  "interrupted_skeletons_complete_without_duplicate_relations", "Skeleton containment edges are removed before rewrite.")
+b("B16", "Preserve accepted enrichment on replay", "equivalent", "admit:admit_items admit:replay",
+  "replay_accepts_and_preserves_enrichment", "Snapshot equality, including records and hashes.")
+b("B17", "Version reconciliation: retire old, activate current, advance receipt", "equivalent", "admit:admit_items",
+  "changed_and_returning_versions_stay_clean", "A/B alternation plus lexical search stays clean.")
+b("B18", "Observed containment relations", "stronger", "admit:records admit:write_edges admit:edge_json admit:verify_unchanged",
+  "dirty_state_is_refused_or_restored", "Endpoints, child key, version, order, edge key and duplicate target re-proved.")
+b("B19", "Relationship gap diagnosis and repair", "stronger", "admit:replay maintain:checks",
+  "dirty_state_is_refused_or_restored", "Python reconcile/repair_observed_edges had no caller at d053c91; Rust runs it on every unchanged receipt and audits containment_missing.")
+b("B20", "Cross-source Markdown links", "stronger", "admit:link_plan admit:link_write",
+  "relinking_does_not_accumulate_relation_keys", "Stale relation_keys are dropped.")
+b("B21", "Write serialization and single owner per database", "equivalent", "db:open touch1:writer mcp:dispatch",
+  "killed_admission_leaves_previous_epoch_and_retry_succeeds", "Same <db>.lock flock as Python plus one in-process writer guard.")
+b("B22", "Database file replaced while open", "equivalent", "db:connection db:file_identity",
+  "own_files_and_replaced_database", "Every write connection checks device/inode.")
+b("B23", "Database/source-root separation and scope binding", "equivalent", "admit:scan workspace:create workspace:route",
+  "own_files_and_replaced_database", "Rust does not refuse a root containing the database; it never admits the database's own files and refuses such a root at creation.")
+b("B24", "Source selection, scoping and symlink containment", "equivalent", "admit:scan admit:files tools:rescan",
+  "own_files_and_replaced_database corpus_read_back_and_repeat_admission", "Escapes, duplicates and overlaps refused.")
+b("B25", "Source-key ownership: local vs remote, mode, pinned locator", "equivalent", "remote:guard remote:immutable_locator remote:scan admit:scan",
+  "source_keys_are_not_taken_over", "")
+b("B26", "Remote acquisition: HTTPS only, public address, no redirect, size and time caps, complete body", "equivalent",
+  "resolve:fetch resolve:https_url resolve:public", "unapproved_private_address_is_refused_by_the_resolver address_policy", "")
+b("B27", "Authenticated remote adapters: Dropbox, configured owner reader, GitHub token", "missing", "resolve:login resolve:needs_login", "",
+  "Deliberately not rebuilt (owner decision: no Dropbox adapter; login is handed to the human). Nothing is written for such a source.")
+b("B28", "Per-source failure containment and native timeout", "equivalent", "admit:scan admit:error_row db:query_timeout_ms",
+  "dirty_state_is_refused_or_restored", "Timeout is bounded to 1..300000 ms; an invalid setting uses the 60 s default where Python refused to start.")
+b("B29", "Transaction context, rollback and uncertain commit", "stronger", "db:begin db:commit db:uncertain ops:write_fault",
+  "killed_admission_leaves_previous_epoch_and_retry_succeeds fault_wire", "Unacknowledged commit is reported as unknown_outcome.")
+b("B30", "Checkpoint after repair", "unverified", "maintain:maintain", "",
+  "Rust relies on the engine's WAL and automatic checkpoint; checkpoint-specific failure was not exercised.")
+b("B31", "Request idempotency ledger", "weaker", "mcp:registry_check mcp:registry_record mcp:call_once", "fault_wire",
+  "Rust records only acknowledged effects, so an unconfirmed request replays as a safe no_op (proven by fault_wire) "
+  "where Python refused it with unknown_outcome. No duplicate effects either way. Recording intent first would regress that proven replay.")
+b("B32", "Missing source on rescan", "weaker", "tools:rescan reset:originals", "",
+  "Python pruned it. Rust retains and reports it (spec section 4), and no reset removes it while the original is absent: "
+  "its positions stay active and retrievable (dirty-retrieval contributor). Reviewer decision.")
+b("B33", "Accepted-finding reconciliation across source versions", "weaker", "tools:rescan reset:relink reset:retain", "replay_accepts_every_record_writer",
+  "Python rebound verified findings to new coordinates. Rust retains them inactive and reports them unresolved "
+  "(permitted by core/lifecycle.md:130); identical IDs are reattached by reset_knowledge.")
+b("B34", "Pruning obsolete inactive projections", "weaker", "admit:admit_items", "changed_and_returning_versions_stay_clean",
+  "History is kept inactive (core/lifecycle.md:130 and :134); it costs storage but active retrieval stays clean.")
+b("B35", "Accepted-knowledge validation: category, evidence quote, version, subject/target, duplicate, freeze", "equivalent",
+  "tools:enrich", "accepted_knowledge_refusals_write_nothing replay_accepts_every_record_writer", "Each refusal leaves the store byte for byte unchanged.")
+b("B36", "Deterministic enrichment integrity and bounded batches", "equivalent", "enrich:enrich_deterministic enrich:recorded_machine_hash",
+  "replay_accepts_and_preserves_enrichment", "")
+b("B37", "Vector/profile derived access publication", "unverified", "enrich:enrich_deterministic maintain:checks", "",
+  "Derived, rebuildable access data; semantic parity needs the pinned local model, which is not configured here.")
+b("B38", "Resets: explicit confirmation, staged rebuild, atomic, retain discoveries", "stronger",
+  "reset:confirmed reset:reset_knowledge reset:reset_enrichment reset:reset_all admit:rebuild admit:preflight", "replay_accepts_every_record_writer",
+  "One transaction; nothing is cleared unless every original re-admits.")
+b("B39", "Interrupted multi-step rebuild and database replacement", "stronger", "reset:reset_knowledge admit:rebuild", "replay_accepts_every_record_writer",
+  "No intent/resume state exists because the rebuild is atomic and in place; the database file is never replaced.")
+b("B40", "Export/import of portable records with full validation", "equivalent", "export:export_okf import:import_okf",
+  "export_import_byte_round_trip replay_accepts_every_record_writer", "")
+b("B41", "Maintenance audit and set-based repair", "equivalent", "maintain:maintain maintain:audit maintain:run_checks",
+  "replay_accepts_every_record_writer", "")
+b("B42", "Read-time record verification", "equivalent", "maintain:verify resolve:resolve", "dirty_state_is_refused_or_restored", "")
+b("B43", "Call validation, scope routing, authority and typed faults", "equivalent", "mcp:validate mcp:route mcp:dispatch",
+  "fault_wire", "Includes schema validation and destructive-confirm checks.")
+b("B44", "Database creation, registration and naming governance", "unverified", "workspace:create tools:register_database", "",
+  "Administration around the writer; not re-reconciled line by line.")
+b("B45", "Interrupted intake ownership / resume of the same scope", "equivalent", "admit:scan db:open",
+  "killed_admission_leaves_previous_epoch_and_retry_succeeds", "Per-source atomicity: rerunning any scope completes it and relinks; no resume token needed.")
+b("B46", "Resonance state governance (retrieval ranking)", "unverified", "tools:feedback", "", "Retrieval-side state; outside the KP writer.")
+b("B47", "Store's own files are never sources", "stronger", "admit:scan", "own_files_and_replaced_database", "New in Rust.")
+
+# --------------------------------------------------------------------------- Python mapping
+# "Class.method" or function -> behaviour; (lo, hi, behaviour) overrides apply to that line range.
+PY_FILE_DEFAULT = {"compact_record.py": "B07", "native_values.py": "B07", "native_bulk.py": "B13", "database_management.py": "B44",
+                   "database_selection.py": "B44", "shared_service.py": "B43", "remote_sources.py": "B26", "workspace.py": "B44",
+                   "deterministic_enrichment.py": "B36", "proximity_candidates.py": "B37", "native_query.py": "B28",
+                   "native_observations.py": "B08", "rebuild_recovery.py": "B39", "source_inventory.py": "B39", "native_tree_query.py": "B42"}
+PY_FN = {
+    "dump": "B01", "sha": "B01", "identity": "B01", "words": "B37", "failure_phase": "B28", "failure_category": "B28",
+    "vector": "B37", "knowledge_input": "B37", "deterministic_proximity": "B36",
+    "PublicationGate": "B21", "Kit.__init__": "B23", "Kit.verify_file_identity": "B22", "Kit.close": "B21", "Kit.q": "B28",
+    "Kit.read_snapshot": "B21", "Kit.intake_connection": "B21", "Kit.tx": "B29", "Kit.path": "B24", "Kit.remote_meta": "B25",
+    "Kit.extractor_key": "B25", "Kit.list_sources": "B24", "Kit.source_bytes": "B25", "Kit.scan_remote": "B25", "Kit.files": "B24",
+    "Kit.key": "B24", "Kit.unpack_row": "B07", "Kit.reconstruct_relations": "B18", "Kit.get": "B42", "Kit.recorded_get": "B42",
+    "Kit.records": "B42", "Kit.save": "B12", "Kit.search_text": "B04", "Kit.edge_references": "B18", "Kit.edge": "B18",
+    "Kit.admission_units": "B03", "Kit.make_records": "B03", "Kit.store_observations": "B08", "Kit.store_observation": "B08",
+    "Kit.read_observation": "B09", "Kit.scan_one": "B11", "Kit.scan_batch": "B11", "Kit.admit_pending": "B12",
+    "Kit.observed_edge_gaps": "B19", "Kit.repair_observed_edges": "B19", "Kit.reconcile_observed_edges": "B19",
+    "Kit.finalize_scan": "B30", "Kit.checkpoint_if_needed": "B30", "Kit.observed_link": "B20", "Kit.link_sources": "B20",
+    "Kit.scan": "B28", "Kit.rescan": "B32", "Kit.lifecycle_anchors": "B33", "Kit.anchor_key": "B33", "Kit.lifecycle_resolver": "B33",
+    "Kit.scope_match": "B24", "Kit.rescan_remote_many": "B25", "Kit.rescan_many": "B32", "Kit.finish_rescan": "B32",
+    "Kit.prune_obsolete": "B34", "Kit.retain_use_anchors": "B46", "Kit.retained_use_anchors": "B46", "Kit.retained_use_items": "B46",
+    "Kit.reconcile_lifecycle": "B33", "Kit.remove_finding_edges": "B33", "Kit.remove_attached_finding": "B33",
+    "Kit.detach_for_reconciliation": "B33", "Kit.source_position": "B42", "Kit.reset_resonance": "B46",
+    "Kit.admission_coverage": "B41", "Kit.refresh": "B37", "Kit.enrich_deterministic": "B36", "Kit.deterministic_group_edge": "B36",
+    "Kit._enrich_deterministic": "B36", "Kit.attached_findings": "B35", "Kit.retained_entries": "B33", "Kit.refresh_retained": "B33",
+    "Kit.defer_reset_retained": "B38", "Kit.unresolved_retained": "B33", "Kit.events": "B35", "Kit.retain_finding": "B35",
+    "Kit.finding_refs": "B35", "Kit.current": "B35", "Kit.validate_finding": "B35", "Kit.finding_edges": "B35", "Kit.enrich": "B35",
+    "Kit.enrich_delta": "B35", "Kit.accept_finding": "B35", "Kit.vector_ok": "B37", "Kit.audit_batches": "B41",
+    "Kit.audit_snapshot": "B41", "Kit.snapshot_state": "B41", "Kit.maintain": "B41", "Kit.storage_status": "B41",
+    "Kit.status_summary": "B41", "Kit.status": "B41", "Kit.require_reset": "B38", "Kit.reset_enrichment": "B38",
+    "Kit.prepare_reset_dependencies": "B38", "Kit.reset_all": "B38", "Kit._reset_all": "B38", "Kit.reset_knowledge": "B38",
+    "Kit.reset_knowledge_many": "B38", "Kit.native_observation": "B42", "Kit.capabilities": "B43", "Kit.verify_record": "B42",
+    "Kit.verify": "B42", "Kit.export_okf": "B40", "Kit.export_asset": "B40", "Kit.validate_okf_asset": "B40", "Kit.reset_schema": "B38",
+    "cooperative_scan": "B45", "deterministic_enrichment.py:begin_cooperative": "B45", "deterministic_enrichment.py:finish_cooperative": "B45",
+    "remote_sources.py:immutable_locator": "B25", "remote_sources.py:owner_reader": "B27", "remote_sources.py:validate_dropbox_config": "B27",
+    "remote_sources.py:read_dropbox_config": "B27", "remote_sources.py:_read_dropbox_config_file": "B27",
+    "remote_sources.py:dropbox_credentials": "B27", "remote_sources.py:access_token": "B27", "remote_sources.py:fetch_dropbox": "B27",
+    "remote_sources.py:dropbox_locator": "B27", "remote_sources.py:dropbox_content_hash": "B27",
+    "native_observations.py:acquire_source": "B27", "native_observations.py:AcquiredSource": "B27",
+    "arr": "B43", "obj": "B43", "schema": "B43", "output_schema": "B43", "Fault": "B43", "native_worker": "B21", "IntakeGate": "B21",
+    "Seam": "B43", "Seam.check_intake_keys": "B24", "Seam.sources": "B24", "Seam.put_request": "B31", "Seam.request": "B31",
+    "Seam.confirmed_request": "B31", "Seam.replay_request": "B31", "Seam.request_digest": "B31", "Seam.request_visible": "B31",
+    "Seam.probe_committed_request": "B31", "Seam.live_duplicate": "B31", "Seam.live_request_running": "B31",
+    "Seam.validate_external": "B35", "Seam.import_assets": "B40", "serve_session": "B43", "owner_touch1": "B36",
+    "owner_maintenance": "B41", "rebuild_recovery.py:status": "B39",
+}
+PY_RANGE = {
+    "Kit.__init__": [(123, 124, "B43"), (130, 141, "B21"), (138, 141, "B21"), (151, 162, "B23")],
+    "Kit.scan_remote": [(344, 358, "B25"), (361, 361, "B10")],
+    "Kit.scan_batch": [(624, 627, "B25"), (631, 631, "B11"), (635, 637, "B28")],
+    "Kit.admit_pending": [(655, 659, "B10"), (666, 676, "B05"), (681, 681, "B12"), (687, 687, "B15")],
+    "Kit.store_observations": [(564, 564, "B08"), (586, 586, "B12")],
+    "Kit._enrich_deterministic": [(1491, 1492, "B05")],
+    "Seam._invoke": [(997, 1000, "B24"), (1003, 1016, "B31"), (1040, 1072, "B28")],
+    "Seam.execute": [(1292, 1324, "B44"), (1330, 1352, "B41"), (1353, 1393, "B24"), (1394, 1481, "B42"), (1482, 1498, "B35"),
+                     (1499, 1531, "B41"), (1532, 1555, "B42"), (1556, 1600, "B38"), (1601, 1607, "B40"), (1608, 1621, "B46"),
+                     (1622, 1640, "B42")],
 }
 
+# --------------------------------------------------------------------------- Python analysis
+STOP_MOD = {"retrieval.py": "retrieval", "ranked_pages.py": "ranked retrieval", "semble_retrieval.py": "optional retrieval",
+            "retrieval_metrics.py": "retrieval telemetry", "working_set.py": "retrieval analysis", "diagnostics.py": "operator diagnostics",
+            "managed_service.py": "service installation", "clean_install.py": "installation", "install_probe.py": "installation probe",
+            "install_lock.py": "installation", "operation_guidance.py": "guidance text", "skill_resources.py": "skill text",
+            "model_artifact.py": "model provisioning"}
+STOP_FN = dict.fromkeys(["Kit.search", "Kit.retrieve", "Kit.search_context", "Kit.resolve", "Kit.neighbors", "Kit.bounded_neighbors",
+                         "Kit.vector_matches", "Kit.count_matches", "Kit.exact_matches", "Kit.reinforce", "Kit.activation"], "retrieval")
+ROOTS = ([("jitk_ladybug.py", "Kit." + n) for n in (
+    "__init__", "scan", "rescan", "rescan_many", "rescan_remote_many", "scan_remote", "scan_one", "scan_batch", "enrich",
+    "accept_finding", "enrich_deterministic", "maintain", "reset_enrichment", "reset_all", "reset_knowledge",
+    "reset_knowledge_many", "export_okf", "validate_okf_asset", "verify_record", "admission_coverage")]
+    + [("mcp_seam.py", n) for n in ("Seam.invoke", "Seam.import_assets", "IntakeGate.__aenter__", "IntakeGate.__aexit__",
+                                    "IntakeGate.shared", "serve_session", "owner_touch1", "owner_maintenance")]
+    + [("jitk_ladybug.py", n) for n in ("PublicationGate.__enter__", "PublicationGate.__exit__", "PublicationGate.receipt_write",
+                                        "cooperative_scan")]
+    + [("rebuild_recovery.py", n) for n in ("begin", "active", "status", "step", "remove_scope")]
+    + [("source_inventory.py", n) for n in ("preserve_rebuild_state", "reset_database", "write_inventory")])
+GENERIC = {"get", "close", "run", "q", "items", "parse", "encode", "decode", "start", "stop", "step", "records", "status", "save",
+           "page", "search", "read", "call", "resources", "tools", "prompts", "key", "path", "files", "verify"}
+TX = {"tx", "intake_connection", "read_snapshot", "checkpoint_if_needed", "PublicationGate", "receipt_write", "verify_file_identity"}
+GUARDS = {"raise", "assert", "except", "guard", "txcall"}
 
-def disposition(owner: str, source: str) -> str:
-    groups = {
-        "REC-IDENTITY": {"identity", "make_records", "records"},
-        "REC-TRANSACTION": {"tx", "admit_pending", "scan_batch", "scan", "rescan", "rescan_many"},
-        "REC-NATIVE": {"store_observation", "store_observations", "read_observation", "stable_observation", "stable_observation_digest", "parse"},
-        "REC-VALUES": {"encode", "decode", "pack", "unpack", "pack_edge", "unpack_edge", "save"},
-        "REC-RELATIONS": {"edge", "observed_edge_gaps", "repair_observed_edges", "reconcile_observed_edges", "observed_link", "link_sources", "reconstruct_relations"},
-        "REC-UNITS": {"writer_units", "admission_units", "make_records", "knowledge_input"},
-        "REC-PUBLICATION": {"enter", "exit", "finalize_scan", "checkpoint_if_needed"},
-    }
-    for key, names in groups.items():
-        if owner in names:
-            return key
-    if source in {"native_bulk.py", "native_values.py", "compact_record.py"}:
-        return "REC-NATIVE-STORAGE"
-    return "REC-SUPPORTING"
-
-
-class PyVisitor(ast.NodeVisitor):
-    def __init__(self, path: Path, relative: str):
-        self.path, self.relative = path, relative
-        self.text = path.read_text()
-        self.owner: list[str] = []
-        self.rows: list[dict[str, Any]] = []
-
-    def generic_visit(self, node: ast.AST) -> None:
-        pushed = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        node_owner = node.name if pushed else (self.owner[-1] if self.owner else "<module>")
-        if isinstance(node, NODE_TYPES) and hasattr(node, "lineno") and node_owner in PY_OWNERS[self.path.name]:
-            segment = ast.get_source_segment(self.text, node) or type(node).__name__
-            self.rows.append({
-                "implementation": "python-history",
-                "source": self.relative,
-                "owner": node_owner,
-                "ast_kind": type(node).__name__,
-                "start_line": node.lineno,
-                "end_line": getattr(node, "end_lineno", node.lineno),
-                "source_sha256": hashlib.sha256(segment.encode()).hexdigest(),
-                "source_excerpt": " ".join(segment.split())[:300],
-                "disposition_id": disposition(node_owner, self.path.name),
-            })
-        if pushed:
-            self.owner.append(node.name)
-        super().generic_visit(node)
-        if pushed:
-            self.owner.pop()
-
-
-def python_rows(root: Path) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
-    for name in PY_FILES:
-        path = root / name
-        tree = ast.parse(path.read_text(), filename=str(path))
-        visitor = PyVisitor(path, name)
-        visitor.visit(tree)
-        rows.extend(visitor.rows)
-    return rows
+mods = {p.name: ast.parse(p.read_text()) for p in sorted(PY_DIR.glob("*.py")) if not p.name.startswith("test")}
+funcs: dict[tuple[str, str], ast.FunctionDef | ast.AsyncFunctionDef] = {}
+imports: dict[str, dict] = {}
+for mod, tree in mods.items():
+    def walk(node: ast.AST, prefix: str, mod: str = mod) -> None:
+        for c in ast.iter_child_nodes(node):
+            if isinstance(c, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                funcs[(mod, prefix + c.name)] = c
+                walk(c, prefix + c.name + ".")
+            elif isinstance(c, ast.ClassDef):
+                walk(c, prefix + c.name + ".")
+            else:
+                walk(c, prefix)
+    walk(tree, "")
+    imports[mod] = {}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom) and n.module:
+            for a in n.names:
+                imports[mod][a.asname or a.name] = (n.module.split(".")[-1] + ".py", a.name)
+        elif isinstance(n, ast.Import):
+            for a in n.names:
+                imports[mod][a.asname or a.name] = (a.name.split(".")[-1] + ".py", None)
+by_name = collections.defaultdict(list)
+for key in funcs:
+    by_name[key[1].split(".")[-1]].append(key)
 
 
-def ast_grep(pattern: str, path: Path) -> list[dict[str, Any]]:
-    run = subprocess.run(
-        ["ast-grep", "--lang", "rust", "--pattern", pattern, "--json=stream", str(path)],
-        check=False,
-        text=True,
-        capture_output=True,
-    )
+def resolve(mod: str, qual: str, call: ast.Call) -> list:
+    """Callees of one call: self, local, imported, or an unambiguous method name."""
+    f = call.func
+    parts = qual.split(".")
+    if isinstance(f, ast.Name):
+        for i in range(len(parts), 0, -1):
+            k = (mod, ".".join(parts[:i] + [f.id]))
+            if k in funcs:
+                return [k]
+        for k in ((mod, f.id), imports[mod].get(f.id), (mod, f.id + ".__init__")):
+            if k in funcs:
+                return [k]
+        return []
+    if not isinstance(f, ast.Attribute):
+        return []
+    if isinstance(f.value, ast.Name):
+        if f.value.id == "self" and (mod, f"{parts[0]}.{f.attr}") in funcs:
+            return [(mod, f"{parts[0]}.{f.attr}")]
+        imp = imports[mod].get(f.value.id)
+        if imp and imp[1] is None:
+            return [(imp[0], f.attr)] if (imp[0], f.attr) in funcs else []
+    found = [k for k in by_name.get(f.attr, []) if "." in k[1]]
+    if f.attr in ("q", "tx", "path", "key", "files", "records", "status", "verify", "save"):
+        return [k for k in found if k[1] == "Kit." + f.attr]
+    return found if len(found) == 1 and f.attr not in GENERIC else []
+
+
+def own(node: ast.AST):
+    """Nodes of one function, excluding functions and classes nested in it."""
+    stack = list(ast.iter_child_nodes(node))
+    while stack:
+        n = stack.pop()
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
+        yield n
+        stack.extend(ast.iter_child_nodes(n))
+
+
+missing_roots = [r for r in ROOTS if r not in funcs]
+assert not missing_roots, missing_roots
+closure: dict[tuple[str, str], str] = {}
+todo = [(r, "root") for r in ROOTS]
+while todo:
+    key, via = todo.pop()
+    mod, qual = key
+    if key in closure or mod in STOP_MOD or qual in STOP_FN:
+        continue
+    closure[key] = via
+    for n in ast.walk(funcs[key]):
+        at = f"{mod}:{getattr(n, 'lineno', 0)}"
+        if isinstance(n, ast.Call):
+            todo += [(t, at) for t in resolve(mod, qual, n)]
+        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "self":
+            callback = (mod, f"{qual.split('.')[0]}.{n.attr}")
+            if callback in funcs:
+                todo.append((callback, at))
+    todo += [(k, "nested") for k in funcs if k[0] == mod and k[1].startswith(qual + ".")]
+
+
+def entry_kind(n: ast.AST) -> str | None:
+    if isinstance(n, ast.Raise):
+        return "raise"
+    if isinstance(n, ast.Assert):
+        return "assert"
+    if isinstance(n, ast.ExceptHandler):
+        return "except"
+    if isinstance(n, ast.If):
+        exits = (ast.Raise, ast.Return, ast.Continue, ast.Break)
+        return "guard" if any(isinstance(x, exits) for s in n.body + n.orelse for x in ast.walk(s)) else "if"
+    if isinstance(n, (ast.For, ast.AsyncFor, ast.While)):
+        return "loop"
+    if isinstance(n, (ast.With, ast.AsyncWith)):
+        return "with"
+    if isinstance(n, ast.Try):
+        return "try"
+    if isinstance(n, ast.Return):
+        return "return"
+    if isinstance(n, ast.Call):
+        name = n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "")
+        return "txcall" if name in TX else "call"
+    return None
+
+
+def source_of(n: ast.AST) -> str:
+    if isinstance(n, (ast.If, ast.While, ast.Assert)):
+        return ast.unparse(n.test)
+    if isinstance(n, ast.ExceptHandler) and n.type:
+        return ast.unparse(n.type)
+    return ast.unparse(n).split("\n")[0]
+
+
+def py_behaviour(mod: str, qual: str, line: int) -> str | None:
+    parts = qual.split(".")
+    names = [".".join(parts[:i]) for i in range(len(parts), 0, -1)]
+    for name in names:
+        for lo, hi, bid in PY_RANGE.get(name, []):
+            if lo <= line <= hi:
+                return bid
+        for k in (f"{mod}:{name}", name):
+            if k in PY_FN:
+                return PY_FN[k]
+    return PY_FILE_DEFAULT.get(mod)
+
+
+problems: list[str] = []
+py_rows: list[dict] = []
+for key in sorted(funcs, key=lambda k: (k[0], funcs[k].lineno)):
+    mod, qual = key
+    node = funcs[key]
+    base = {"language": "python", "file": mod, "function": qual}
+    if key not in closure:
+        why = STOP_MOD.get(mod) or STOP_FN.get(qual) or "not reachable from a writer or governance root"
+        py_rows.append(base | {"kind": "function", "line": node.lineno, "disposition": "out_of_scope", "reason": why})
+        continue
+    bid = py_behaviour(mod, qual, node.lineno)
+    if not bid:
+        problems.append(f"python function unmapped: {mod}:{qual}:{node.lineno}")
+        continue
+    py_rows.append(base | {"kind": "function", "line": node.lineno, "behaviour": bid, "reached_via": closure[key]})
+    found = []
+    for n in own(node):
+        kind = entry_kind(n)
+        if kind:
+            found.append((n.lineno, n.col_offset, kind, source_of(n)))
+    for line, col, kind, text in sorted(found):
+        bid = py_behaviour(mod, qual, line)
+        if not bid and kind in GUARDS:
+            problems.append(f"python guard unmapped: {mod}:{line} {text}")
+        py_rows.append(base | {"kind": kind, "line": line, "column": col, "source": text[:200], "behaviour": bid})
+
+# --------------------------------------------------------------------------- Rust analysis
+# Writer files: every non-test function must map. Other files are inventoried as out of scope.
+RS_FILE_DEFAULT = {"admit.rs": "B12", "db.rs": "B29", "remote.rs": "B25", "maintain.rs": "B41", "reset.rs": "B38", "import.rs": "B40",
+                   "export.rs": "B40", "enrich.rs": "B36", "tools.rs": "B43", "mcp.rs": "B43", "obs_stream.rs": "B09",
+                   "values.rs": "B07", "schema.rs": "B14", "workspace.rs": "B44", "resolve.rs": "B26", "touch1.rs": "B36",
+                   "text.rs": "B01", "service.rs": "B43", "ops.rs": "B43"}
+RS_FN = {
+    "admit:identity": "B01", "admit:dump": "B01", "admit:sha": "B01", "admit:records": "B03", "admit:units_of": "B03",
+    "admit:parse": "B08", "admit:preflight": "B38", "admit:store_observation": "B08", "admit:encode": "B07", "admit:value_list": "B07",
+    "admit:verify_unchanged": "B11", "admit:load_proofs": "B11", "admit:for_scan": "B11", "admit:take": "B11", "admit:rq": "B11",
+    "admit:replay": "B19", "admit:edge_json": "B18", "admit:write_edges": "B18", "admit:link_plan": "B20", "admit:link_write": "B20",
+    "admit:scan": "B24", "admit:files": "B24", "admit:error_row": "B28", "admit:rebuild": "B38", "admit:recorded_extractor": "B11",
+    "admit:retired_accepted": "B33", "admit:active_relations": "B33", "admit:retired_notes": "B33", "admit:unchanged_row": "B11",
+    "db:open": "B21", "db:connection": "B22", "db:file_identity": "B22", "db:query_timeout_ms": "B28", "db:q": "B28",
+    "db:database_binding": "B23", "tools:enrich": "B35", "tools:rescan": "B32", "tools:feedback": "B46", "tools:observe": "B46",
+    "tools:register_database": "B44", "tools:client_file": "B44", "tools:native_observation": "B42",
+    "reset:originals": "B38", "reset:relink": "B33", "reset:retain": "B33", "maintain:verify": "B42",
+    "mcp:registry_check": "B31", "mcp:registry_record": "B31", "mcp:registry_digest": "B31", "mcp:call_once": "B31",
+    "resolve:login": "B27", "resolve:needs_login": "B27", "resolve:resolve": "B42", "resolve:resolve_one": "B42",
+}
+PATTERN_KINDS = ["function_item", "call_expression", "macro_invocation", "if_expression", "match_expression", "match_arm",
+                 "for_expression", "while_expression", "loop_expression", "try_expression", "return_expression", "let_declaration"]
+
+
+def ast_grep(path: pathlib.Path, kind: str) -> list[dict]:
+    rule = json.dumps({"id": kind, "language": "rust", "rule": {"kind": kind}})
+    run = subprocess.run(["ast-grep", "scan", "--inline-rules", rule, "--json=compact", str(path)], capture_output=True, text=True, check=False)
     if run.returncode not in (0, 1):
-        raise RuntimeError(run.stderr)
-    return [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
+        sys.exit(f"ast-grep failed on {path.name}: {run.stderr}")
+    return json.loads(run.stdout or "[]")
 
 
-def rust_rows(root: Path) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
-    for name in RUST_FILES:
-        path = root / name
-        functions = ast_grep("fn $F($$$ARGS) { $$$BODY }", path)
-        ranges = [(x["range"]["start"]["line"], x["range"]["end"]["line"], x["metaVariables"]["single"]["F"]["text"]) for x in functions]
-        matches: list[tuple[str, dict[str, Any]]] = []
-        for kind, pattern in (("function", "fn $F($$$ARGS) { $$$BODY }"), ("call", "$F($$$ARGS)"), ("condition", "if $COND { $$$BODY }"), ("branch", "match $VALUE { $$$ARMS }")):
-            matches.extend((kind, x) for x in ast_grep(pattern, path))
-        for kind, item in matches:
-            start = item["range"]["start"]["line"]
-            owner = next((fn for a, b, fn in sorted(ranges, key=lambda r: r[1] - r[0]) if a <= start <= b), "<module>")
-            excerpt = " ".join(item["text"].split())
-            rows.append({
-                "implementation": "rust-current",
-                "source": name,
-                "owner": owner,
-                "ast_kind": kind,
-                "start_line": start + 1,
-                "end_line": item["range"]["end"]["line"] + 1,
-                "source_sha256": hashlib.sha256(item["text"].encode()).hexdigest(),
-                "source_excerpt": excerpt[:300],
-                "governance_state": "implemented",
-            })
-    return sorted(rows, key=lambda r: (r["source"], r["start_line"], r["ast_kind"], r["source_sha256"]))
+rs_rows: list[dict] = []
+rs_functions: dict[str, int] = {}
+for path in sorted((RT / "src").glob("*.rs")):
+    name, lines = path.name, path.read_text().splitlines()
+    # Test code: the trailing #[cfg(test)] module(s) and dedicated test files.
+    test_from = next((i for i, text in enumerate(lines) if text.startswith("#[cfg(test)]") and i + 1 < len(lines)
+                      and lines[i + 1].startswith("mod ")), len(lines))
+    if name in ("writer_acceptance.rs", "fault_wire.rs", "testdb.rs"):
+        continue
+    fns = []
+    for m in ast_grep(path, "function_item"):
+        start, end = m["range"]["start"]["line"], m["range"]["end"]["line"]
+        got = re.search(r"\bfn\s+([A-Za-z_0-9]+)", m["text"])
+        if start < test_from and got:
+            fns.append((start, end, got.group(1)))
+            rs_functions.setdefault(f"{name[:-3]}:{got.group(1)}", start + 1)
 
+    def owner(line: int, fns: list = fns) -> str | None:
+        inside = [f for f in fns if f[0] <= line <= f[1]]
+        return min(inside, key=lambda f: f[1] - f[0])[2] if inside else None
 
-def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
-    path.write_text("".join(json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n" for row in rows))
+    for kind in PATTERN_KINDS:
+        for m in ast_grep(path, kind):
+            line = m["range"]["start"]["line"]
+            if line >= test_from:
+                continue
+            fn = owner(line)
+            row = {"language": "rust", "file": name, "function": fn or "<item>", "kind": kind, "line": line + 1,
+                   "column": m["range"]["start"]["column"], "source": m["text"].split("\n")[0][:200]}
+            if name not in RS_FILE_DEFAULT:
+                row |= {"disposition": "out_of_scope", "reason": "retrieval, serving or guidance module"}
+            else:
+                row["behaviour"] = RS_FN.get(f"{name[:-3]}:{fn}", RS_FILE_DEFAULT[name])
+            rs_rows.append(row)
+rs_rows.sort(key=lambda r: (r["file"], r["line"], r["column"], r["kind"]))
 
+# --------------------------------------------------------------------------- checks and output
+tests = set()
+for path in (RT / "src").glob("*.rs"):
+    tests |= set(re.findall(r"#\[test\]\s*(?:#\[ignore\]\s*)?fn\s+([a-z_0-9]+)", path.read_text()))
+rec_rows = []
+for bid, (name, cls, rust, named, note) in B.items():
+    refs = []
+    for ref in rust.split():
+        if ref not in rs_functions:
+            problems.append(f"{bid}: no such Rust function {ref}")
+        else:
+            refs.append(f"src/{ref.split(':')[0]}.rs:{rs_functions[ref]} {ref.split(':')[1]}")
+    problems += [f"{bid}: no such test {t}" for t in named.split() if t not in tests]
+    mine = [r for r in py_rows if r.get("behaviour") == bid]
+    python = sorted({f"{r['file']}:{r['line']} {r['function']}" for r in mine if r["kind"] == "function"}) or sorted(
+        {f"{r['file']}:{r['line']} {r['function']}" for r in mine})[:5]
+    rec_rows.append({"id": bid, "behaviour": name, "classification": cls, "python": python, "rust": refs, "tests": named.split(),
+                     "disposition": note, "python_entries": len(mine), "python_guards": sum(r["kind"] in GUARDS for r in mine),
+                     "rust_entries": sum(r.get("behaviour") == bid for r in rs_rows)})
+problems += [f"behaviour id used but undefined: {r['behaviour']}" for r in py_rows + rs_rows if r.get("behaviour") and r["behaviour"] not in B]
+if problems:
+    print("\n".join(sorted(set(problems))), file=sys.stderr)
+    sys.exit(f"{len(set(problems))} unreconciled item(s); nothing written")
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--python-root", type=Path, required=True)
-    parser.add_argument("--rust-root", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
-    args.output.mkdir(parents=True, exist_ok=True)
-    py = python_rows(args.python_root)
-    rust = rust_rows(args.rust_root)
-    write_jsonl(args.output / "python-writer-inventory.jsonl", py)
-    write_jsonl(args.output / "rust-writer-inventory.jsonl", rust)
-    print(json.dumps({"python_entries": len(py), "rust_entries": len(rust), "python_files": list(PY_FILES), "rust_files": list(RUST_FILES)}, sort_keys=True))
-
-
-if __name__ == "__main__":
-    main()
+OUT.mkdir(parents=True, exist_ok=True)
+for filename, rows in (("python-writer-inventory.jsonl", py_rows), ("rust-writer-inventory.jsonl", rs_rows), ("reconciliation.jsonl", rec_rows)):
+    (OUT / filename).write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
+print(json.dumps({"python_modules": len(mods), "python_functions": len(funcs), "python_writer_functions": len(closure),
+                  "python_entries": len(py_rows), "python_guards": sum(r["kind"] in GUARDS for r in py_rows),
+                  "rust_entries": len(rs_rows), "behaviours": len(B),
+                  "classification": dict(collections.Counter(v[1] for v in B.values()))}, indent=1))
