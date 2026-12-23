@@ -817,3 +817,17 @@ fn findings_never_follow_changed_bytes_or_a_changed_block() {
         t.close();
     }
 }
+
+#[test]
+fn another_native_layout_is_refused_at_open() {
+    let t = store("layout");
+    t.q("MATCH (c:JConfig {id:'scope'}) DELETE c");
+    let v = crate::admit::value_list(crate::admit::encode(&json!({"authority": "writer-test", "root": "/nowhere", "native_layout": "other-v1"}), None));
+    t.db.q("CREATE (c:JConfig {id:'scope', value:$v})", vec![("v", v)]).unwrap();
+    let path = t.db.path.clone();
+    t.db.q("CHECKPOINT", vec![]).unwrap();
+    let Store { db, .. } = t;
+    drop(db);
+    let refused = Db::open(&path, true, false).err().unwrap();
+    assert!(refused.starts_with("native_layout_upgrade_required"), "{refused}");
+}

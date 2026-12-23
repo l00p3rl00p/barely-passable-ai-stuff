@@ -51,8 +51,12 @@ impl Db {
         }
         let db = Database::new(path, cfg).map_err(|e| e.to_string())?;
         let mut me = Db { path: path.to_path_buf(), authority: String::new(), binding: database_binding(path), db, _lock: lock, file: file_identity(path) };
-        me.authority = me.config("scope").ok().flatten()
-            .and_then(|v| v["authority"].as_str().map(str::to_string))
+        let scope = me.config("scope").ok().flatten();
+        // A store tagged with another native layout is never read or written as this one.
+        if let Some(found) = scope.as_ref().and_then(|v| v["native_layout"].as_str()).filter(|x| *x != crate::schema::NATIVE_LAYOUT) {
+            return Err(format!("native_layout_upgrade_required: this database is laid out as {found}; rebuild it into a fresh database"));
+        }
+        me.authority = scope.and_then(|v| v["authority"].as_str().map(str::to_string))
             .unwrap_or_else(|| path.file_stem().unwrap_or_default().to_string_lossy().into_owned());
         Ok(me)
     }
