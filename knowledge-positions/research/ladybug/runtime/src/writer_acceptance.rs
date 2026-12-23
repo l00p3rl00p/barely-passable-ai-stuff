@@ -630,8 +630,6 @@ fn forged_name_or_author_hash_is_refused() {
     for (label, forge) in [("name", "SET n.name='forged'".to_string()), ("name flag", "SET n.nameFromSpan=NOT n.nameFromSpan".to_string()),
                            ("author", format!("SET n.authorHash='{zero}', n.logicalHash=sha256(concat('[\"','{zero}','\",\"',n.machineHash,'\"]'))"))] {
         for keep_digest in [true, false] {
-            // Without a digest an older store's author hash has nothing comparable (parser identity).
-            if label == "author" && !keep_digest { continue }
             let t = store("forged");
             t.put("a.rs", b"/// Adds.\nfn alpha() {}\nfn beta() {}\n");
             assert_eq!(t.scan().0, "completed");
@@ -657,6 +655,14 @@ fn forged_name_or_author_hash_is_refused() {
     t.q("MATCH (n:JConfig) WHERE n.id STARTS WITH 'rows:' DELETE n");
     assert_eq!(t.row("a.rs")["status"], "unchanged");
     assert_eq!(t.n("MATCH (n:JConfig) WHERE n.id STARTS WITH 'rows:' RETURN count(n)"), 1);
+    // The prior parser pin hashed the source position differently; that form alone is accepted.
+    let prior = sha(&dump(&json!({"kind": "source", "values": {"name": J::Null, "lexical": "fn alpha() {}\n"},
+        "native": {"parser": "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0"}})));
+    for (author, status) in [(prior, "unchanged"), ("0".repeat(64), "failed")] {
+        t.q("MATCH (n:JConfig) WHERE n.id STARTS WITH 'rows:' DELETE n");
+        t.q(&format!("MATCH (n:JItem) WHERE n.kind='source' SET n.authorHash='{author}', n.logicalHash=sha256(concat('[\"','{author}','\",\"',n.machineHash,'\"]'))"));
+        assert_eq!(t.row("a.rs")["status"], status, "{author}");
+    }
     t.close();
 }
 
@@ -770,4 +776,44 @@ fn lost_acknowledgement_resubmits_converge() {
     twice("reset_all", &|| call(crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true}))));
     twice("import_okf", &|| call(crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets}))));
     t.close();
+}
+
+/// Records a finding on `target`, citing `quoted`, then replaces the source and rescans.
+fn finding_then_edit(name: &str, before: &str, after: &str, target: &str, cited: &str, quote: &str) -> (Store, J) {
+    let t = store("rebind-edge");
+    t.put(name, before.as_bytes());
+    assert_eq!(t.scan().0, "completed");
+    let one = |filter: &str| t.db.q(&format!("MATCH (n:JItem) WHERE {filter} RETURN n.id,n.version ORDER BY size(n.unitKey), n.unitKey LIMIT 1"), vec![]).unwrap()[0].clone();
+    let (a, b) = (one(target), one(cited));
+    crate::tools::enrich(&t.db, &json!({"target": {"id": a[0], "expected_source_version": a[1]},
+        "delta": {"category": "discovery", "explanation": "a recorded finding."},
+        "evidence": [{"id": b[0], "quote": quote, "qualification": "quoted"}]})).map_err(|f| f.message).unwrap();
+    t.put(name, after.as_bytes());
+    let row = t.row(name);
+    assert_eq!(row["status"], "admitted", "{row}");
+    (t, row)
+}
+
+#[test]
+fn findings_never_follow_changed_bytes_or_a_changed_block() {
+    let code = "fn alpha() -> u8 {\n    40 + 2\n}\nfn beta() {}\n";
+    let gone = "fn beta() {}\n";
+    // Markdown events have no native parent: the enclosing list is what tells two places apart.
+    let md = |a: &str, b: &str| format!("# T\n\n{a}\nmiddle words\n\n{b}");
+    let cases: [(&str, &str, String, String, &str, &str, &str, bool); 4] = [
+        ("finding on the source position", "a.rs", code.into(), gone.into(), "n.kind='source'", "n.kind='source'", "40 + 2", false),
+        ("finding citing the source position", "a.rs", code.into(), gone.into(), "n.kind='function_item' AND n.name='beta'", "n.kind='source'", "40 + 2", false),
+        ("item moved to another list", "a.md", md("- wanted words\n- two\n", "* three\n"), md("- two\n", "* three\n* wanted words\n"),
+            "n.kind='markdown_event' AND n.startByte=7 AND n.endByte>n.startByte", "n.kind='source'", "wanted words", false),
+        ("paragraph moved", "a.md", "# T\n\nwanted words\n\nother\n".into(), "# T\n\nother\n\nwanted words\n".into(),
+            "n.kind='markdown_event' AND n.startByte=5 AND n.endByte=18", "n.kind='markdown_event' AND n.startByte=5 AND n.endByte=18", "wanted words", true),
+    ];
+    for (label, name, before, after, target, cited, quote, follows) in cases {
+        let (t, row) = finding_then_edit(name, &before, &after, target, cited, quote);
+        assert_eq!(row["rebound_findings"].is_array(), follows, "{label}: {row}");
+        assert_eq!(row["superseded_findings"].is_array(), !follows, "{label}: {row}");
+        assert_eq!(t.n("MATCH (n:JItem) WHERE n.active=true AND n.touch=2 RETURN count(n)"), i64::from(follows), "{label}: {row}");
+        assert_eq!(t.row(name)["status"], "unchanged", "{label}");
+        t.close();
+    }
 }

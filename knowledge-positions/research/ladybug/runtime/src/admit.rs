@@ -570,13 +570,6 @@ fn stored_digest(db: &impl Reader, key: &str, version: &str) -> Result<Option<St
         .and_then(|d| d["digest"].as_str().map(str::to_string)))
 }
 
-/// Whether this source has a digest that its stored rows no longer match (verify's author check).
-pub(crate) fn digest_differs(db: &Db, key: &str, version: &str) -> Result<bool, String> {
-    let Some(stored) = stored_digest(db, key, version)? else { return Ok(false) };
-    let proof = load_proofs(db, &[key.to_string()])?.remove(key).unwrap_or_default();
-    Ok(proof_digest(&proof.rows) != stored)
-}
-
 fn proof_digest(rows: &[Vec<J>]) -> String {
     row_digest(rows.iter().map(|r| row_line(r[0].as_str().unwrap_or(""), r[2].as_str().unwrap_or(""), r[3].as_str().unwrap_or(""),
         [r[4].as_u64(), r[5].as_u64()], [r[12].as_u64(), r[13].as_u64()], r[16].as_str(), r[17].as_bool() == Some(true), r[14].as_str(),
@@ -588,12 +581,25 @@ fn write_digest(tx: &Tx, key: &str, version: &str, digest: &str) -> Result<(), S
     Ok(())
 }
 
-/// Ids whose stored name (and, with `check_author`, author hash) differ from what the parser derives
-/// from `raw`; neither column can be re-proved from the bytes alone. None: the parser could not say.
-/// An author hash covers the parser identity, which older stores did not keep across a parser
-/// upgrade, so it is only comparable where this writer recorded a row digest.
+/// The one earlier parser pin in this repository's history. Its identity is part of the source
+/// position's author hash.
+const PRIOR_PARSER: &str = "jitk-extractor-0.1.0@619967b9df02cf71a56c8697f4e3fab1eccbfaf0";
+
+/// The two author hashes older writers recorded that differ from today's: the source position under
+/// the prior parser pin, and a unit with no lexical value hashed as the empty string.
+fn earlier_author(u: &Unit, obs: &Observation, raw: &[u8], author: &str) -> bool {
+    let (lexical, native) = if u.kind == "source" && u.key == "source" {
+        let full = if obs.has_text() && std::str::from_utf8(raw).is_err() && obs.transcoded().is_some() { obs.text(raw).to_string() }
+            else { String::from_utf8_lossy(raw).into_owned() };
+        (json!(full), json!({"parser": PRIOR_PARSER}))
+    } else { (json!(""), stable_unit(&u.native)) };
+    sha(&dump(&json!({"kind": u.kind, "values": {"name": u.name, "lexical": lexical}, "native": native}))) == author
+}
+
+/// Ids whose stored name or author hash differ from what the parser derives from the original.
+/// None when the observation is not complete enough to say.
 pub(crate) fn projection_mismatches(authority: &str, key: &str, version: &str, raw: &[u8],
-                                    rows: &[(String, Option<String>, bool, Option<String>)], check_author: bool) -> Result<Option<Vec<String>>, String> {
+                                    rows: &[(String, Option<String>, bool, Option<String>)]) -> Result<Option<Vec<String>>, String> {
     let obs = parse(key, raw)?;
     if obs.complete.is_err() { return Ok(None) }
     let (items, _) = records(authority, key, version, raw, &obs, false);
@@ -602,10 +608,11 @@ pub(crate) fn projection_mismatches(authority: &str, key: &str, version: &str, r
     // what a reader sees, not which of the two forms holds it.
     let full: Vec<char> = if obs.has_text() { obs.text(raw).chars().collect() } else { vec![] };
     let span_name = |i: &Item| i.chars.map(|(a, b)| full[a..b].iter().collect::<String>());
+    let parsed_units: HashMap<String, Unit> = units(&obs, raw).into_iter().map(|u| (u.key.clone(), u)).collect();
     Ok(Some(rows.iter().filter(|(id, name, name_ref, author)| by_id.get(id.as_str()).is_some_and(|i| {
         let parsed = if i.name_ref { span_name(i) } else { i.name.clone() };
         let stored = if *name_ref { span_name(i) } else { name.clone() };
-        parsed != stored || (*name_ref && !i.name_ref) || (check_author && author.as_deref().is_some_and(|a| a != i.author))
+        parsed != stored || (*name_ref && !i.name_ref) || author.as_deref().is_some_and(|a| a != i.author && !parsed_units.get(&i.unit).is_some_and(|u| earlier_author(u, &obs, raw, a)))
     })).map(|r| r.0.clone()).collect()))
 }
 
@@ -784,7 +791,7 @@ fn verify_unchanged(db: &impl Reader, authority: &str, key: &str, version: &str,
     // No matching digest (older receipt, or a row differs): the parser decides, not the stored rows.
     let projected: Vec<_> = rows.iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), r[16].as_str().map(str::to_string),
         r[17].as_bool() == Some(true), r[8].as_str().map(str::to_string))).collect();
-    match projection_mismatches(authority, key, version, raw, &projected, stored.is_some())? {
+    match projection_mismatches(authority, key, version, raw, &projected)? {
         Some(bad_ids) if !bad_ids.is_empty() => bad("position name or author hash differs from the parsed original", &bad_ids[0]),
         Some(_) => Ok((missing, Some(computed))),
         None => Ok((missing, None)),
@@ -987,11 +994,33 @@ fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], o
 
 /// What a position must share across two versions of its source to be the same logical unit: exact
 /// bytes, kind, name form and the same chain of enclosing units (the whole-source root excluded).
-type Unit4 = (String, String, Option<String>, bool);
+/// Kind, span hash, name, name flag, and for a Markdown event its place among events of the same
+/// span (which separates a block's Start from its End without depending on byte positions).
+type Unit5 = (String, String, Option<String>, bool, usize);
 
-fn identities(units: &HashMap<String, Unit4>, parent: &HashMap<String, String>, root: &str) -> HashMap<String, Vec<String>> {
+/// Markdown events carry no native parent: their enclosing blocks are the strictly larger event
+/// spans around them (a Start event spans its whole block). Takes (start, end, sequence, id) and
+/// returns child -> parent and id -> place among equal spans.
+fn blocks(mut spans: Vec<(u64, u64, u64, String)>) -> (HashMap<String, String>, HashMap<String, usize>) {
+    spans.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)).then(a.2.cmp(&b.2)));
+    let (mut open, mut parents, mut ranks): (Vec<(u64, u64, String)>, HashMap<String, String>, HashMap<String, usize>) = Default::default();
+    let mut last = (u64::MAX, u64::MAX, 0usize);
+    for (a, b, _, id) in spans {
+        while open.last().is_some_and(|(x, y, _)| !(*x <= a && b <= *y)) { open.pop(); }
+        last = if (last.0, last.1) == (a, b) { (a, b, last.2 + 1) } else { (a, b, 0) };
+        ranks.insert(id.clone(), last.2);
+        if let Some((_, _, parent)) = open.iter().rev().find(|(x, y, _)| (*x, *y) != (a, b)) { parents.insert(id.clone(), parent.clone()); }
+        if last.2 == 0 { open.push((a, b, id)); }
+    }
+    (parents, ranks)
+}
+
+fn sequence(unit_key: &str) -> u64 { unit_key.split('/').next().and_then(|x| x.parse().ok()).unwrap_or(0) }
+
+fn identities(units: &HashMap<String, Unit5>, parent: &HashMap<String, String>, root: &str) -> HashMap<String, Vec<String>> {
     let mut out: HashMap<String, Vec<String>> = HashMap::new();
-    for id in units.keys() {
+    // The source position is the whole file: a changed version never has an exact counterpart of it.
+    for id in units.keys().filter(|x| x.as_str() != root) {
         let (mut chain, mut at) = (vec![], Some(id));
         // Nor is the parser's document node directly under the root: any edit changes its bytes.
         while let Some(x) = at.filter(|x| x.as_str() != root && (*x == id || parent.get(*x).map(String::as_str) != Some(root))) {
@@ -1010,10 +1039,13 @@ fn identities(units: &HashMap<String, Unit4>, parent: &HashMap<String, String>, 
 /// rebound the same way). Everything else stays on the retained history and is reported unresolved.
 fn rebind_findings(tx: &Tx, key: &str, version: &str, items: &[Item], edges: &[J], superseded: Vec<J>) -> Result<(Vec<J>, Vec<J>), String> {
     if superseded.is_empty() { return Ok((superseded, vec![])) }
-    let new_units: HashMap<String, Unit4> = items.iter().filter(|i| i.span.is_some_and(|(a, b)| b > a))
-        .filter_map(|i| Some((i.id.clone(), (i.kind.clone(), i.span_hash.clone()?, i.name.clone(), i.name_ref)))).collect();
+    let (new_blocks, new_ranks) = blocks(items.iter().filter(|i| i.kind == "markdown_event")
+        .filter_map(|i| i.span.filter(|(a, b)| b > a).map(|(a, b)| (a as u64, b as u64, sequence(&i.unit), i.id.clone()))).collect());
+    let new_units: HashMap<String, Unit5> = items.iter().filter(|i| i.span.is_some_and(|(a, b)| b > a))
+        .filter_map(|i| Some((i.id.clone(), (i.kind.clone(), i.span_hash.clone()?, i.name.clone(), i.name_ref, new_ranks.get(&i.id).copied().unwrap_or(0))))).collect();
     let parent_of = |e: &J| (e["target"].as_str().unwrap_or("").to_string(), e["subject"].as_str().unwrap_or("").to_string());
-    let new_parent: HashMap<String, String> = edges.iter().map(parent_of).collect();
+    let mut new_parent: HashMap<String, String> = edges.iter().map(parent_of).collect();
+    new_parent.extend(new_blocks);
     let root = |items: &[Item]| items.iter().find(|i| i.kind == "source" && i.unit == "source").map(|i| i.id.clone()).unwrap_or_default();
     let new_ids = identities(&new_units, &new_parent, &root(items));
 
@@ -1026,10 +1058,13 @@ fn rebind_findings(tx: &Tx, key: &str, version: &str, items: &[Item], edges: &[J
         let p = || vec![("k", s(key)), ("v", s(old_version))];
         let rows = tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v RETURN n.id,n.kind,n.spanHash,n.name,n.nameFromSpan,n.startByte,n.endByte,n.unitKey", p())?;
         let old_root = rows.iter().find(|r| r[1] == "source" && r[7] == "source").and_then(|r| r[0].as_str()).unwrap_or("").to_string();
-        let old_units: HashMap<String, Unit4> = rows.iter().filter(|r| r[6].as_u64() > r[5].as_u64())
-            .filter_map(|r| Some((r[0].as_str()?.to_string(), (r[1].as_str()?.to_string(), r[2].as_str()?.to_string(), r[3].as_str().map(str::to_string), r[4].as_bool() == Some(true))))).collect();
-        let old_parent: HashMap<String, String> = tx.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE b.sourceKey=$k AND b.version=$v AND e.origin='native-parser' AND e.predicate='contains' RETURN b.id,a.id", p())?
+        let (old_blocks, old_ranks) = blocks(rows.iter().filter(|r| r[1] == "markdown_event" && r[6].as_u64() > r[5].as_u64())
+            .filter_map(|r| Some((r[5].as_u64()?, r[6].as_u64()?, sequence(r[7].as_str()?), r[0].as_str()?.to_string()))).collect());
+        let old_units: HashMap<String, Unit5> = rows.iter().filter(|r| r[6].as_u64() > r[5].as_u64())
+            .filter_map(|r| Some((r[0].as_str()?.to_string(), (r[1].as_str()?.to_string(), r[2].as_str()?.to_string(), r[3].as_str().map(str::to_string), r[4].as_bool() == Some(true), old_ranks.get(r[0].as_str()?).copied().unwrap_or(0))))).collect();
+        let mut old_parent: HashMap<String, String> = tx.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE b.sourceKey=$k AND b.version=$v AND e.origin='native-parser' AND e.predicate='contains' RETURN b.id,a.id", p())?
             .into_iter().filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string()))).collect();
+        old_parent.extend(old_blocks);
         for (identity_key, old) in identities(&old_units, &old_parent, &old_root) {
             if let (1, Some([new])) = (old.len(), new_ids.get(&identity_key).map(Vec::as_slice)) { moved.insert(old[0].clone(), new.clone()); }
         }

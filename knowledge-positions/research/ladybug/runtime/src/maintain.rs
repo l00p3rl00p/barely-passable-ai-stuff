@@ -366,8 +366,7 @@ pub fn verify(db: &Db, a: &J) -> Done {
         let ids = Value::List(lbug::LogicalType::String, spans.iter().map(|s| Value::String(s.0.clone())).collect());
         let projected: Vec<_> = db.q("MATCH (n:JItem) WHERE n.id IN $ids RETURN n.id,n.name,n.nameFromSpan,n.authorHash", vec![("ids", ids)]).map_err(native)?
             .into_iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), r[1].as_str().map(str::to_string), r[2].as_bool() == Some(true), r[3].as_str().map(str::to_string))).collect();
-        let check_author = crate::admit::digest_differs(db, key, version).map_err(native)?;
-        match crate::admit::projection_mismatches(&db.authority, key, version, &raw, &projected, check_author) {
+        match crate::admit::projection_mismatches(&db.authority, key, version, &raw, &projected) {
             Ok(Some(bad)) => for id in bad { add(&id, "projection_mismatch", "conflict", "parser output vs recorded name and authorHash", "name and author hash are what the parser derives from the original", json!({"source": key})) },
             Ok(None) | Err(_) => limitations.push(format!("{key}: name and author hash not re-derived (the parser could not read the original)")),
         }
