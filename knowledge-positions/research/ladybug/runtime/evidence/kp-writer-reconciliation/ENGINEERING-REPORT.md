@@ -408,12 +408,14 @@ The classifications above apply only to the writer and governing checks in this 
 
 This section supersedes anything above that it contradicts. The text above is kept as history.
 
+**Outcome: PARTIAL.** The reproduced writer defects are fixed and tested. One test cannot run here, several Python safeguards are still weaker or uncompared (below), and unchanged scans are slower. Confidence that the fixed items behave as described: about 85%. Confidence that nothing in the Python writer is left unaccounted for: about 60%, because most guards inherit a behaviour label and were not compared one by one.
+
 ## Corrections to the report above
 
 | Claim above | Correction |
 |---|---|
-| Inventories of 1,121 Python and 2,530 Rust entries covering every writer behaviour | Too narrow. The old generator used a hand-written owner list over five files, and its Rust pattern missed functions with return types. Regenerated: 526 Python functions in 34 modules, 319 in the writer closure, 6,940 entries of which 1,180 are guards; 16,626 Rust entries. |
-| Nine reconciliation rows | Replaced by 47 behaviour rows in `reconciliation.jsonl`. The generator fails on any unmapped writer function or guard, missing Rust function or missing test. |
+| Inventories of 1,121 Python and 2,530 Rust entries covering every writer behaviour | Too narrow. The old generator used a hand-written owner list over five files, and its Rust pattern missed functions with return types. Regenerated: 526 Python functions in 34 modules, 319 in the writer closure, 6,940 entries of which 1,180 are guards; 16,685 Rust entries. |
+| Nine reconciliation rows | Replaced by 47 behaviour rows in `reconciliation.jsonl`. The generator fails on an unmapped writer function, a missing Rust function or a missing test. It does **not** prove each guard was compared: every guard row carries `mapping` (`line_range` 176, `function` 449, `enclosing_default` 73, `file_default` 482). Classification: 18 equivalent, 13 stronger, 6 weaker, 1 missing, 9 unverified. |
 | The new unchanged-receipt gate was safe | It rejected valid enriched positions as corrupt (a regression introduced by this branch), and the extractor-pin path skipped it. Both fixed. |
 | `acceptance-evidence.json` single fixture | Replaced by the files listed under Evidence. |
 
@@ -425,6 +427,7 @@ It can. These states were reproducible in the Rust writer and are now refused or
 - containment edges missing, duplicated or inconsistent;
 - `relation_keys` growing each time a link target changed;
 - duplicate relations after completing an interrupted skeleton;
+- import accepting a hash chain that did not match the findings, or a second current version of a source;
 - an incomplete parse replacing the observation that active positions cite;
 - a local file or changed pinned download taking over an existing source key;
 - the database's own files admitted as sources.
@@ -437,27 +440,37 @@ Whether any of these produced the dirty retrieval you saw was **not established*
 
 | Item | State | Why not changed here |
 |---|---|---|
-| Deleted source stays retrievable (B32) | weaker | Spec section 4 keeps it; an explicit remove operation is a destructive product choice. |
+| Deleted source stays active and retrievable (B32) | weaker | `JITK-Ladybug-SDF-Conformance-Review.md:100` and `runtime/PHASE1-CONFORMANCE.md:36` require its facts to stay retrievable with availability qualified. No operation removes them. |
+| Unchanged scan is about 66% slower (1.76 s to 2.92 s, 123,385 positions) | cost | Every position is now re-proved. First admission is unchanged. Departs from "preserve performance". |
+| Import does not check originals (B40) | weaker | No original check, extractor comparison, author-hash recompute, finding requalification or dependency currency. `import.rs` documents that no original is read. |
 | First-write read-back (B09) | weaker | Cookbook section 10 asks for it; `native-ingestion.md:54` forbids it in the ingestion path. |
-| Accepted findings are not rebound across source versions (B33) | weaker | `core/lifecycle.md:130` permits retain-and-report. |
+| Accepted findings are not rebound across source versions (B33) | weaker | `core/lifecycle.md:130` asks to rebind where verified, else retain and flag. Rust only retains and flags. |
 | Inactive history is not pruned (B34) | weaker | Storage cost only; active retrieval stays clean. |
-| Unconfirmed request replays instead of `unknown_outcome` (B31) | weaker | Replay is a proven no-op (`fault_wire`); changing it would regress that. |
+| Unconfirmed request is executed again instead of `unknown_outcome` (B31) | weaker | Only the scan replay is proven a no-op (`fault_wire`). |
 | Dropbox, owner reader, GitHub token acquisition (B27) | missing | Earlier owner decision not to build login adapters. Nothing is written. |
-| B30, B37, B44, B46 | unverified | Checkpoint failure, semantic vectors (no model), database administration, resonance state. |
+| B26, B36, B41, B42, B43 | unverified | Guards not compared refusal by refusal. |
+| B30, B37, B44, B46 | unverified | Checkpoint failure, semantic vectors, database administration, resonance state. |
 
 ## Verification (2026-12-23)
 
+Command (the corpus test needs PDFium):
+
+```bash
+JITK_PDFIUM_LIB="$HOME/Library/Application Support/jitk/pdfium/libpdfium.dylib" cargo test --release --locked
+```
+
 | Check | Result |
 |---|---|
-| `cargo test --release --locked` | 54 passed, **1 failed** (semantic parity: no model configured), 6 ignored |
+| Full suite | 55 passed, **1 failed** (semantic parity: no local model matches the pinned digest), 6 ignored |
 | Historical Python writer on the same observations | 12,383 positions, 12,371 relations, 0 mismatches; Rust stores null where Python stored "" for binary/office text |
 | Interrupted writes through the real binary | 8 of 8 steps |
 | Existing database copy, two unchanged scans | `no_op`, counts identical |
-| Unchanged scan, 123,385 positions, warm | main 1.76 s, this branch 3.00 s |
-| Clippy | same warnings as main |
+| Unchanged scan, 123,385 positions, warm | main 1.76 s, this branch 2.92 s |
+| First admission, 48,001 positions | main 9.8 to 11.0 s, this branch 10.0 to 11.0 s |
+| Clippy, rust-analyzer | no new warnings, no errors |
 | `ruff`, `ty` | pass |
 
-Limits: `origin/main` does not compile with the locked `serde_json`, so its timing used this branch's `mcp.rs`. A second existing database could not be checked because its source root is gone. rust-analyzer diagnostics were not run separately from clippy.
+Limits: `origin/main` does not compile with the locked `serde_json`, so its timings used this branch's `mcp.rs`. A second existing database could not be checked because its source root is gone.
 
 ## Evidence
 

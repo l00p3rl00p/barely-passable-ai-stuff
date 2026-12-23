@@ -548,3 +548,50 @@ fn accepted_knowledge_refusals_write_nothing() {
     assert_eq!(t.row("a.md")["status"], "unchanged");
     t.close();
 }
+
+fn export_all(t: &Store) -> Vec<J> {
+    let ids: Vec<J> = t.q("MATCH (n:JItem) WHERE n.active=true RETURN n.id ORDER BY n.id").into_iter().map(|r| r[0].clone()).collect();
+    crate::export::export_okf(&t.db, &json!({"ids": ids})).map_err(|f| f.message).unwrap().1["assets"].as_array().unwrap().clone()
+}
+
+/// import_okf refuses assets whose hashes or touch state disagree with their findings, and never
+/// adds a second active version of a source. A refusal writes nothing.
+#[test]
+fn import_refusals_write_nothing() {
+    let t = store("import");
+    t.put("a.md", b"# Alpha\n\nOriginal text.\n");
+    assert_eq!(t.scan().0, "completed");
+    let assets = export_all(&t);
+    assert!(assets.len() < 50);
+    let scope = json!({"project": t.db.authority});
+    let refused = |assets: &[J], label: &str| {
+        let before = t.snapshot();
+        let got = crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets}));
+        assert!(got.is_err(), "{label} was accepted: {:?}", got.map(|x| x.1));
+        assert_eq!(t.snapshot(), before, "{label} wrote");
+    };
+    // The same bundle edited so the machine hash chain is self-consistent but not the findings'.
+    let forge = |from: &str, to: String| -> Vec<J> {
+        let mut out = assets.clone();
+        let text = out[0]["content"].as_str().unwrap().to_string();
+        assert!(text.contains(from), "{from} not in asset:\n{text}");
+        out[0]["content"] = json!(text.replace(from, &to));
+        out
+    };
+    let id = assets[0]["id"].as_str().unwrap().to_string();
+    let row = t.db.q("MATCH (n:JItem {id:$i}) RETURN n.authorHash,n.machineHash,n.logicalHash", vec![("i", s(&id))]).unwrap()[0].clone();
+    let [author, machine, logical] = [0, 1, 2].map(|i| row[i].as_str().unwrap().to_string());
+    let forged = "0".repeat(64);
+    let mut bad = forge(&machine, forged.clone());
+    let text = bad[0]["content"].as_str().unwrap().replace(&logical, &sha(&format!("[\"{author}\",\"{forged}\"]")));
+    bad[0]["content"] = json!(text);
+    // An empty store would otherwise take it.
+    crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
+    refused(&bad, "forged machine hash");
+    // A newer version of the source is current: the older bundle must not sit beside it.
+    t.put("a.md", b"# Alpha\n\nRevised text.\n");
+    assert_eq!(t.scan().0, "completed");
+    refused(&assets, "older version beside the current one");
+    assert_eq!(t.row("a.md")["status"], "unchanged");
+    t.close();
+}

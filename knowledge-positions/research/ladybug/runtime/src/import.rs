@@ -231,6 +231,16 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
             checks["logical_hash"] = json!(checks["logical_hash"].as_i64().unwrap_or(0) + 1);
         }
 
+        // The machine hash is what the carried findings imply, and findings exist only as far as the
+        // touch state allows (one per intelligence touch, none before touch 2).
+        if let (Some(ma), Some(findings)) = (ev["machine_sha256"].as_str(), x["findings"].as_array()) {
+            if crate::tools::machine_hash(&x["findings"]) != ma { return Err(bad("corrupt_record", &at, "machine hash does not recompute from the recorded findings")) }
+            let touch = x["lifecycle"]["touch"].as_i64();
+            if touch.is_some_and(|t| !(0..=3).contains(&t) || findings.len() as i64 > (t - 1).max(0)) {
+                return Err(bad("corrupt_record", &at, "touch state does not permit the recorded findings"));
+            }
+        }
+
         // Native observation: typed payloads must hash to the recorded digest; reference-only
         // observations need their resolvable locator.
         let np = &asset["native_payload"];
@@ -311,6 +321,23 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
     }
 
     // ---- 2. Compare with what this database already holds (never overwrite).
+    // A source has one current version: neither the bundle nor the store may gain a second one.
+    let mut current: BTreeMap<String, String> = BTreeMap::new();
+    for u in units.iter().filter(|u| u.x["active"] == true) {
+        let (key, version) = (u.x["source"]["key"].as_str().unwrap_or(""), u.x["source"]["version"].as_str().unwrap_or(""));
+        if current.insert(key.into(), version.into()).is_some_and(|other| other != version) {
+            return Err(fault("duplicate_conflict", format!("the bundle holds two current versions of {key}; nothing was imported")));
+        }
+    }
+    let keys: Vec<String> = current.keys().cloned().collect();
+    for part in keys.chunks(BATCH) {
+        for r in db.q("MATCH (n:JItem) WHERE n.active=true AND n.sourceKey IN $k RETURN DISTINCT n.sourceKey,n.version", vec![("k", str_list(part))]).map_err(native)? {
+            let key = r[0].as_str().unwrap_or("");
+            if current.get(key).map(String::as_str) != r[1].as_str() {
+                return Err(fault("duplicate_conflict", format!("{key} already has a different current version here; existing knowledge is never overwritten, nothing was imported")));
+            }
+        }
+    }
     let ids: Vec<String> = units.iter().map(|u| u.id.clone()).collect();
     let existing: HashSet<String> = db.q("MATCH (n:JItem) WHERE n.id IN $ids RETURN n.id", vec![("ids", str_list(&ids))]).map_err(native)?
         .into_iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect();

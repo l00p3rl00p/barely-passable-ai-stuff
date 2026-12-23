@@ -80,8 +80,9 @@ b("B24", "Source selection, scoping and symlink containment", "equivalent", "adm
   "own_files_and_replaced_database corpus_read_back_and_repeat_admission", "Escapes, duplicates and overlaps refused.")
 b("B25", "Source-key ownership: local vs remote, mode, pinned locator", "equivalent", "remote:guard remote:immutable_locator remote:scan admit:scan",
   "source_keys_are_not_taken_over", "")
-b("B26", "Remote acquisition: HTTPS only, public address, no redirect, size and time caps, complete body", "equivalent",
-  "resolve:fetch resolve:https_url resolve:public", "unapproved_private_address_is_refused_by_the_resolver address_policy", "")
+b("B26", 'Remote acquisition: HTTPS only, public address, no redirect, size and time caps, complete body', 'unverified', 'resolve:fetch resolve:https_url resolve:public',
+  'unapproved_private_address_is_refused_by_the_resolver address_policy',
+  'Not compared refusal by refusal: these guards inherit this row by function or file default. Tested: the address policy and unapproved private address refusal.')
 b("B27", "Authenticated remote adapters: Dropbox, configured owner reader, GitHub token", "missing", "resolve:login resolve:needs_login", "",
   "Deliberately not rebuilt (owner decision: no Dropbox adapter; login is handed to the human). Nothing is written for such a source.")
 b("B28", "Per-source failure containment and native timeout", "equivalent", "admit:scan admit:error_row db:query_timeout_ms",
@@ -90,21 +91,22 @@ b("B29", "Transaction context, rollback and uncertain commit", "stronger", "db:b
   "killed_admission_leaves_previous_epoch_and_retry_succeeds fault_wire", "Unacknowledged commit is reported as unknown_outcome.")
 b("B30", "Checkpoint after repair", "unverified", "maintain:maintain", "",
   "Rust relies on the engine's WAL and automatic checkpoint; checkpoint-specific failure was not exercised.")
-b("B31", "Request idempotency ledger", "weaker", "mcp:registry_check mcp:registry_record mcp:call_once", "fault_wire",
-  "Rust records only acknowledged effects, so an unconfirmed request replays as a safe no_op (proven by fault_wire) "
-  "where Python refused it with unknown_outcome. No duplicate effects either way. Recording intent first would regress that proven replay.")
-b("B32", "Missing source on rescan", "weaker", "tools:rescan reset:originals", "",
-  "Python pruned it. Rust retains and reports it (spec section 4), and no reset removes it while the original is absent: "
-  "its positions stay active and retrievable (dirty-retrieval contributor). Reviewer decision.")
-b("B33", "Accepted-finding reconciliation across source versions", "weaker", "tools:rescan reset:relink reset:retain", "replay_accepts_every_record_writer",
-  "Python rebound verified findings to new coordinates. Rust retains them inactive and reports them unresolved "
-  "(permitted by core/lifecycle.md:130); identical IDs are reattached by reset_knowledge.")
+b("B31", 'Request idempotency ledger', 'weaker', 'mcp:registry_check mcp:registry_record mcp:call_once',
+  'fault_wire',
+  'Rust records only acknowledged effects; an unconfirmed request is executed again where Python refused it with unknown_outcome (mcp-operations.md:13 asks for reconciliation before retry). resonance_reinforce dedupes on id+retrieval_id and enrich on operation or claim; only the scan replay is proven end to end (fault_wire).')
+b("B32", 'Missing source on rescan', 'weaker', 'tools:rescan reset:originals',
+  '',
+  'Python pruned it. Rust keeps it active, returns its recorded facts with availability qualified, and reports it on rescan. JITK-Ladybug-SDF-Conformance-Review.md:100 and runtime/PHASE1-CONFORMANCE.md:36 (R-4.2) require that. No operation removes it while the original is absent.')
+b("B33", 'Accepted-finding reconciliation across source versions', 'weaker', 'tools:rescan reset:relink reset:retain',
+  'replay_accepts_every_record_writer',
+  'Python rebound verified findings to new coordinates. core/lifecycle.md:130 asks to rebind where independently verified and otherwise retain and flag; Rust never attempts that verification: it retains and reports them unresolved (identical IDs are reattached by reset_knowledge).')
 b("B34", "Pruning obsolete inactive projections", "weaker", "admit:admit_items", "changed_and_returning_versions_stay_clean",
   "History is kept inactive (core/lifecycle.md:130 and :134); it costs storage but active retrieval stays clean.")
 b("B35", "Accepted-knowledge validation: category, evidence quote, version, subject/target, duplicate, freeze", "equivalent",
   "tools:enrich", "accepted_knowledge_refusals_write_nothing replay_accepts_every_record_writer", "Each refusal leaves the store byte for byte unchanged.")
-b("B36", "Deterministic enrichment integrity and bounded batches", "equivalent", "enrich:enrich_deterministic enrich:recorded_machine_hash",
-  "replay_accepts_and_preserves_enrichment", "")
+b("B36", 'Deterministic enrichment integrity and bounded batches', 'unverified', 'enrich:enrich_deterministic enrich:recorded_machine_hash',
+  'replay_accepts_and_preserves_enrichment',
+  'Not compared refusal by refusal: these guards inherit this row by function or file default. Tested: replay stays clean after deterministic enrichment.')
 b("B37", "Vector/profile derived access publication", "unverified", "enrich:enrich_deterministic maintain:checks", "",
   "Derived, rebuildable access data; semantic parity needs the pinned local model, which is not configured here.")
 b("B38", "Resets: explicit confirmation, staged rebuild, atomic, retain discoveries", "stronger",
@@ -112,13 +114,18 @@ b("B38", "Resets: explicit confirmation, staged rebuild, atomic, retain discover
   "One transaction; nothing is cleared unless every original re-admits.")
 b("B39", "Interrupted multi-step rebuild and database replacement", "stronger", "reset:reset_knowledge admit:rebuild", "replay_accepts_every_record_writer",
   "No intent/resume state exists because the rebuild is atomic and in place; the database file is never replaced.")
-b("B40", "Export/import of portable records with full validation", "equivalent", "export:export_okf import:import_okf",
-  "export_import_byte_round_trip replay_accepts_every_record_writer", "")
-b("B41", "Maintenance audit and set-based repair", "equivalent", "maintain:maintain maintain:audit maintain:run_checks",
-  "replay_accepts_every_record_writer", "")
-b("B42", "Read-time record verification", "equivalent", "maintain:verify resolve:resolve", "dirty_state_is_refused_or_restored", "")
-b("B43", "Call validation, scope routing, authority and typed faults", "equivalent", "mcp:validate mcp:route mcp:dispatch",
-  "fault_wire", "Includes schema validation and destructive-confirm checks.")
+b("B40", 'Export/import of portable records with full validation', 'weaker', 'export:export_okf import:import_okf',
+  'import_refusals_write_nothing export_import_byte_round_trip replay_accepts_every_record_writer',
+  'Rust refuses: wrong authority, unrecomputable identity, lexical/span, logical and machine hash, touch/findings mismatch, payload digest, differing existing record, a second current version (last three checks on hashes, touch and version added here). Rust does NOT do what Python did: check the original exists and matches, compare the observation with real extractor output, recompute the author hash, requalify findings against current text, or check relation dependencies are current. import.rs documents that no original is read. Reviewer decision.')
+b("B41", 'Maintenance audit and set-based repair', 'unverified', 'maintain:maintain maintain:audit maintain:run_checks',
+  'replay_accepts_every_record_writer',
+  'Not compared refusal by refusal: these guards inherit this row by function or file default. Tested: the store stays clean after the record writers.')
+b("B42", 'Read-time record verification', 'unverified', 'maintain:verify resolve:resolve',
+  'dirty_state_is_refused_or_restored',
+  'Not compared refusal by refusal: these guards inherit this row by function or file default. Tested: replay refuses damaged rows.')
+b("B43", 'Call validation, scope routing, authority and typed faults', 'unverified', 'mcp:validate mcp:route mcp:dispatch',
+  'fault_wire',
+  'Not compared refusal by refusal: these guards inherit this row by function or file default. Tested: the fault-wire request paths.')
 b("B44", "Database creation, registration and naming governance", "unverified", "workspace:create tools:register_database", "",
   "Administration around the writer; not re-reconciled line by line.")
 b("B45", "Interrupted intake ownership / resume of the same scope", "equivalent", "admit:scan db:open",
@@ -326,17 +333,18 @@ def source_of(n: ast.AST) -> str:
     return ast.unparse(n).split("\n")[0]
 
 
-def py_behaviour(mod: str, qual: str, line: int) -> str | None:
+def py_behaviour(mod: str, qual: str, line: int) -> tuple[str | None, str]:
+    """(behaviour id, how it was assigned): explicit line range, this function, an enclosing class or function, or the file."""
     parts = qual.split(".")
     names = [".".join(parts[:i]) for i in range(len(parts), 0, -1)]
     for name in names:
         for lo, hi, bid in PY_RANGE.get(name, []):
             if lo <= line <= hi:
-                return bid
+                return bid, "line_range"
         for k in (f"{mod}:{name}", name):
             if k in PY_FN:
-                return PY_FN[k]
-    return PY_FILE_DEFAULT.get(mod)
+                return PY_FN[k], "function" if name == qual else "enclosing_default"
+    return PY_FILE_DEFAULT.get(mod), "file_default"
 
 
 problems: list[str] = []
@@ -349,21 +357,21 @@ for key in sorted(funcs, key=lambda k: (k[0], funcs[k].lineno)):
         why = STOP_MOD.get(mod) or STOP_FN.get(qual) or "not reachable from a writer or governance root"
         py_rows.append(base | {"kind": "function", "line": node.lineno, "disposition": "out_of_scope", "reason": why})
         continue
-    bid = py_behaviour(mod, qual, node.lineno)
+    bid, how = py_behaviour(mod, qual, node.lineno)
     if not bid:
         problems.append(f"python function unmapped: {mod}:{qual}:{node.lineno}")
         continue
-    py_rows.append(base | {"kind": "function", "line": node.lineno, "behaviour": bid, "reached_via": closure[key]})
+    py_rows.append(base | {"kind": "function", "line": node.lineno, "behaviour": bid, "mapping": how, "reached_via": closure[key]})
     found = []
     for n in own(node):
         kind = entry_kind(n)
         if kind:
             found.append((n.lineno, n.col_offset, kind, source_of(n)))
     for line, col, kind, text in sorted(found):
-        bid = py_behaviour(mod, qual, line)
+        bid, how = py_behaviour(mod, qual, line)
         if not bid and kind in GUARDS:
             problems.append(f"python guard unmapped: {mod}:{line} {text}")
-        py_rows.append(base | {"kind": kind, "line": line, "column": col, "source": text[:200], "behaviour": bid})
+        py_rows.append(base | {"kind": kind, "line": line, "column": col, "source": text[:200], "behaviour": bid, "mapping": how})
 
 # --------------------------------------------------------------------------- Rust analysis
 # Writer files: every non-test function must map. Other files are inventoried as out of scope.
@@ -462,5 +470,6 @@ for filename, rows in (("python-writer-inventory.jsonl", py_rows), ("rust-writer
     (OUT / filename).write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
 print(json.dumps({"python_modules": len(mods), "python_functions": len(funcs), "python_writer_functions": len(closure),
                   "python_entries": len(py_rows), "python_guards": sum(r["kind"] in GUARDS for r in py_rows),
+                  "guard_mapping": dict(collections.Counter(r["mapping"] for r in py_rows if r["kind"] in GUARDS and r.get("behaviour"))),
                   "rust_entries": len(rs_rows), "behaviours": len(B),
                   "classification": dict(collections.Counter(v[1] for v in B.values()))}, indent=1))
