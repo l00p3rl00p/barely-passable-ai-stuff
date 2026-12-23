@@ -103,9 +103,9 @@ b("B32", 'Missing source on rescan', 'weaker', 'tools:rescan reset:originals',
   '',
   'Python pruned it. Rust keeps it active, returns its recorded facts with availability qualified, and reports it on rescan. JITK-Ladybug-SDF-Conformance-Review.md:100 and runtime/PHASE1-CONFORMANCE.md:36 (R-4.2) require that. No operation removes it while the original is absent.')
 b("B33", "Accepted-finding reconciliation across source versions", "weaker", "admit:rebind_findings admit:rebind_one",
-  "findings_rebind_only_to_an_exact_unique_unit",
-  "Exact unique bytes, kind, name and enclosing chain (Markdown blocks from event spans), never the whole-file position: rebound with history (core/lifecycle.md:130). Python also matched on structural context "
-  "and rebound findings held by other sources that cite a moved position; Rust retains and reports those.")
+  "findings_rebind_only_to_an_exact_unique_unit findings_never_follow_changed_bytes_or_a_changed_block findings_held_elsewhere_follow_an_exact_move",
+  "Exact unique bytes, kind, name and enclosing chain: rebound with history (core/lifecycle.md:130), including findings held by other sources "
+  "that cite the moved position. Python also matched on structural context, which Rust does not do.")
 b("B34", "Pruning obsolete inactive projections", "weaker", "admit:admit_items", "changed_and_returning_versions_stay_clean",
   "History is kept inactive (core/lifecycle.md:130 and :134); it costs storage but active retrieval stays clean.")
 b("B35", "Accepted-knowledge validation: category, evidence quote, version, subject/target, duplicate, freeze", "equivalent",
@@ -121,11 +121,10 @@ b("B38", "Resets: explicit confirmation, staged rebuild, atomic, retain discover
   "One transaction; nothing is cleared unless every original re-admits.")
 b("B39", "Interrupted multi-step rebuild and database replacement", "stronger", "reset:reset_knowledge admit:rebuild", "replay_accepts_every_record_writer",
   "No intent/resume state exists because the rebuild is atomic and in place; the database file is never replaced.")
-b("B40", "OKF asset import", "weaker", "import:import_okf",
-  "import_refusals_write_nothing export_import_byte_round_trip replay_accepts_every_record_writer",
-  "Rust refuses wrong authority, unrecomputable identity, lexical/span, author (from the carried observation), logical and machine hashes, "
-  "touch/findings mismatch, payload digest, differing records and a second current version. It reads no original (documented), so it does not "
-  "check the source exists, rerun the extractor, requalify findings or check dependencies are current.")
+b("B40", "OKF asset import", "weaker", "import:import_okf import:check_places import:check_findings",
+  "import_refusals_write_nothing import_refuses_spans_and_evidence_the_bundle_contradicts export_import_byte_round_trip",
+  "Rust checks identity, key containment, lexical, span, containment, author, logical and machine hashes, touch, qualified evidence and backed "
+  "relations from the bundle itself. It reads no original (documented), so it does not prove the source exists or rerun the extractor.")
 b("B41", "Native edge payload writes and relation receipts", "weaker", "admit:edge_json admit:write_edges maintain:checks",
   "",
   "Record and edge integrity are checked by verify. Missing: operation-ID status (mcp.rs refuses it as unsupported) and edge payload shape.")
@@ -134,7 +133,8 @@ b("B42", "Resolve, verify and identity refusals", "equivalent", "resolve:resolve
   "Each writer-relevant refusal has a counterpart (rust_refusal on each row), compared by reading. Search paging and native tree query are retrieval, out of scope.")
 b("B43", "Project routing, authorization and service guards", "weaker", "mcp:validate db:open service:token",
   "",
-  "Missing: per-request source admission authorization (mcp_seam.py:594) and an empty-authority check (:319). Others have counterparts.")
+  "Missing: per-request source admission authorization (mcp_seam.py:594). Kept: contracts/mcp-operations.md:25 makes rescan a required consumer call, so gating it would "
+  "remove an existing Rust capability. Others have counterparts, including the empty-authority refusal.")
 b("B44", "Database creation, registration and naming governance", "unverified", "workspace:create tools:register_database", "",
   "Administration around the writer; not re-reconciled line by line. Out of scope: the goal limits work to the writer and its governing checks.")
 b("B45", "Interrupted intake ownership / resume of the same scope", "equivalent", "admit:scan db:open",
@@ -384,7 +384,8 @@ REFUSALS: dict[str, str] = {
     **_lines("mcp_seam", 'mcp.rs::is not yet implemented in the Rust runtime', 1630),
     **_lines("native_tree_query", "out_of_scope (native tree query is retrieval)",
              14, 16, 18, 22, 25, 27, 29, 35, 37, 39, 42, 45, 47, 49, 53, 62),
-    **_lines("jitk_ladybug", 'db.rs::Database does not exist', 123, 124),
+    **_lines("jitk_ladybug", 'schema.rs::pub fn create', 123),
+    **_lines("jitk_ladybug", 'db.rs::Database does not exist', 124),
     **_lines("mcp_seam", 'schema.rs::authority must be nonempty', 319),
     **_lines("mcp_seam", 'mcp.rs::"invalid_scope"', 509),
     **_lines("mcp_seam", 'tools.rs::target is not current at expected_source_version', 516),
@@ -426,7 +427,7 @@ MORE: list[tuple[str, str, tuple[int, ...]]] = [
     ("mcp_seam.py", "remote.rs::mixed local and remote selections", (1357,)),
     ("mcp_seam.py", "admit.rs::Reference mode requires explicit remote sources", (1374,)),
     # remote admission
-    ("jitk_ladybug.py", "none (the recorded URL is not re-derived to its key at read time)", (323,)),
+    ("jitk_ladybug.py", "resolve.rs::does not derive this source key", (323,)),
     ("jitk_ladybug.py", "none (no per-request fetch budget)", (325,)),
     ("jitk_ladybug.py", "none (no per-request source admission authorization; owner decision)", (331,)),
     ("jitk_ladybug.py", "none (no queued intake identity check)", (334, 626)),
@@ -438,8 +439,10 @@ MORE: list[tuple[str, str, tuple[int, ...]]] = [
     # database binding
     ("jitk_ladybug.py", "admit.rs::The store's own files are never sources", (125, 167)),
     ("jitk_ladybug.py", "out_of_scope (re-raise of an underlying error)", (154, 173)),
-    ("jitk_ladybug.py", "db.rs::native_layout_upgrade_required", (159, 162)),
-    ("jitk_ladybug.py", "none (authority and root are read from the database, so there is no second copy to disagree)", (169, 171, 190, 193)),
+    ("jitk_ladybug.py", "db.rs::unrecognized database layout", (159,)),
+    ("jitk_ladybug.py", "db.rs::native_layout_upgrade_required", (162,)),
+    ("jitk_ladybug.py", "db.rs::database lacks a native scope record", (171,)),
+    ("jitk_ladybug.py", "none (authority and root are read from the database, so there is no second copy to disagree)", (169, 190, 193)),
     # accepted discoveries
     ("jitk_ladybug.py", "none (retained findings are keyed by operation id, a primary key)", (1566, 1573)),
     ("jitk_ladybug.py", "tools.rs::delta.category must be discovery", (1593,)),
@@ -470,8 +473,9 @@ MORE: list[tuple[str, str, tuple[int, ...]]] = [
     ("mcp_seam.py", "import.rs::the same id appears twice", (1132,)),
     ("mcp_seam.py", "import.rs::x-ukc schema is not ukc/1", (1134,)),
     ("mcp_seam.py", "import.rs::differs from this database's authority", (1136,)),
-    ("mcp_seam.py", "resolve.rs::source key is not a relative path", (1138, 1139)),
-    ("mcp_seam.py", "none (import reads no original)", (1141, 1142, 1151)),
+    ("mcp_seam.py", "import.rs::asset source key is not a relative path", (1138, 1139)),
+    ("mcp_seam.py", "none (import reads no original)", (1141, 1142)),
+    ("mcp_seam.py", "import.rs::recorded span differs from the carried observation", (1151,)),
     ("mcp_seam.py", "import.rs::native observation id missing", (1146,)),
     ("mcp_seam.py", "import.rs::assets disagree about their shared native observation", (1156,)),
     ("mcp_seam.py", "import.rs::the carried observation holds no such unit", (1159,)),
@@ -481,12 +485,49 @@ MORE: list[tuple[str, str, tuple[int, ...]]] = [
     ("mcp_seam.py", "import.rs::vector profile {i} is not", (1176,)),
     ("mcp_seam.py", "import.rs::relation without subject, target or predicate", (1178,)),
     ("mcp_seam.py", "import.rs::machine hash does not recompute", (1180,)),
-    ("mcp_seam.py", "none (finding qualification and evidence currency are not requalified on import)", (1190, 1201)),
-    ("mcp_seam.py", "none (relations are not rederived from the originals)", (1228,)),
+    ("mcp_seam.py", "import.rs::accepted evidence needs a quote and a qualification", (1190,)),
+    ("mcp_seam.py", "import.rs::is neither in this bundle nor in this database", (1201,)),
+    ("mcp_seam.py", "import.rs::native containment differs from the carried observation", (1228,)),
     ("mcp_seam.py", "import.rs::relation endpoint(s) are neither", (1234,)),
-    ("mcp_seam.py", "none (dependency currency is not checked on import)", (1236,)),
+    ("mcp_seam.py", "import.rs::is not current", (1236,)),
     ("mcp_seam.py", "import.rs::already has a different current version", (1245, 1251)),
     ("mcp_seam.py", "import.rs::already exist here with different content", (1248,)),
+]
+MORE += [
+    ("deterministic_enrichment.py", "none (no cooperative intake sessions; one writer lock)", (110, 111, 113, 123)),
+    ("jitk_ladybug.py", "out_of_scope (re-raise of an underlying error)", (40, 267, 273, 277, 287, 636)),
+    ("mcp_seam.py", "out_of_scope (re-raise of an underlying error)", (262,)),
+    ("native_bulk.py", "out_of_scope (bulk COPY transport; Rust writes with set-based UNWIND)", (20, 55, 65, 70)),
+    ("native_observations.py", "out_of_scope (subprocess transport; the extractor is linked into Rust)", (13, 15, 21, 29, 47)),
+    ("native_query.py", "out_of_scope (read cancellation and sessions are retrieval)", (108, 115, 149, 150)),
+    ("native_query.py", "db.rs::fn query_timeout_ms", (40,)),
+    ("jitk_ladybug.py", "db.rs::database_locked: another native owner", (132, 141)),
+    ("jitk_ladybug.py", "db.rs::the database lock was replaced while acquiring it", (136,)),
+    ("jitk_ladybug.py", "db.rs::Database does not exist", (137,)),
+    ("jitk_ladybug.py", "db.rs::database_replaced:", (201, 202)),
+    ("jitk_ladybug.py", "out_of_scope (a Rust transaction owns its connection and cannot nest)", (256,)),
+    ("jitk_ladybug.py", "admit.rs::universal extraction incomplete", (361,)),
+    ("jitk_ladybug.py", "none (export derives edge data from the stored edge)", (513,)),
+    ("jitk_ladybug.py", "tools.rs::original no longer matches the admitted version", (564, 597)),
+    ("jitk_ladybug.py", "tools.rs::no stored observation for this position", (593,)),
+    ("jitk_ladybug.py", "tools.rs::re-parsed observation does not match", (600,)),
+    ("jitk_ladybug.py", "tools.rs::unknown observation storage", (604,)),
+    ("jitk_ladybug.py", "tools.rs::observation chunk", (606,)),
+    ("jitk_ladybug.py", "tools.rs::stored observation does not match its recorded digest", (611,)),
+    ("jitk_ladybug.py", "admit.rs::corrupt_record: unchanged", (1492,)),
+    ("jitk_ladybug.py", "reset.rs::fn confirmed", (1941,)),
+    ("jitk_ladybug.py", "out_of_scope (the extractor is linked into Rust)", (2049,)),
+    ("jitk_ladybug.py", "reset.rs::selected original(s) are missing", (2056,)),
+    ("mcp_seam.py", "tools.rs::a different finding already exists", (717,)),
+    ("mcp_seam.py", "none (there is no operation-ID status lookup)", (1013,)),
+    ("mcp_seam.py", "mcp.rs::was already used for a different request", (1014,)),
+    ("mcp_seam.py", "mcp.rs::fn registry_check", (1016,)),
+    ("mcp_seam.py", "none (a reset selects sources, not individual ids)", (1558,)),
+    ("mcp_seam.py", "reset.rs::selected original(s) are missing", (1576,)),
+    ("proximity_candidates.py", "out_of_scope (Rust slices the knowledge input it just built)", (39,)),
+    ("proximity_candidates.py", "similarity.rs::semantic model not configured", (74,)),
+    ("proximity_candidates.py", "similarity.rs::model artifact digest mismatch", (83,)),
+    ("proximity_candidates.py", "similarity.rs::unsupported Model2Vec dimensions", (120, 200)),
 ]
 # Whole behaviours with one disposition for every refusal.
 BLANKET = {
@@ -496,7 +537,7 @@ BLANKET = {
     "B46": "out_of_scope (resonance ranking is retrieval)",
 }
 # Behaviours where every refusal needs its own counterpart.
-PER_REFUSAL = {"B07", "B23", "B24", "B25", "B26", "B35", "B40", "B41", "B42", "B43"}
+PER_REFUSAL = {f"B{n:02d}" for n in range(1, 48)} - set(BLANKET)
 for _mod, _where, _nums in MORE:
     for _n in _nums:
         REFUSALS[f"{_mod}:{_n}"] = _where

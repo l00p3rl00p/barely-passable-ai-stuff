@@ -43,6 +43,9 @@ impl Db {
             if unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
                 return Err("database_locked: another native owner holds this database".into());
             }
+            // A lock file replaced between open and flock would leave two owners each "holding" it.
+            let same = |m: std::io::Result<std::fs::Metadata>| m.ok().map(|m| (std::os::unix::fs::MetadataExt::dev(&m), std::os::unix::fs::MetadataExt::ino(&m)));
+            if same(f.metadata()) != same(std::fs::metadata(&lp)) { return Err("database_locked: the database lock was replaced while acquiring it".into()) }
             Some(f)
         } else { None };
         let mut cfg = SystemConfig::default().read_only(read_only);

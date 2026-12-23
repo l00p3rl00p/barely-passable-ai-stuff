@@ -23,19 +23,20 @@ WANTED = {
     "jitk_ladybug.py": {"dump", "sha", "identity", "admission_units", "make_records", "words", "vector", "knowledge_input", "deterministic_proximity"},
     "native_observations.py": {"decode_payload", "writer_units", "stable_unit", "markdown_group"},
     "deterministic_enrichment.py": {"targets", "group_edge", "vector_candidate"},
+    "proximity_candidates.py": {"lexical_ngram", "_normalize"},
 }
-CONSTANTS = {"TEXT_OUTPUT_KINDS", "SPACE", "MAX_VECTOR_BYTES", "_WORD", "_DRAWING", "_SHEET"}
+CONSTANTS = {"TEXT_OUTPUT_KINDS", "SPACE", "MAX_VECTOR_BYTES", "_WORD", "_DRAWING", "_SHEET", "DIMENSIONS"}
 
 
 def historical(root: Path) -> dict[str, Any]:
-    scope: dict[str, Any] = {"hashlib": hashlib, "json": json, "math": math, "re": re}
+    scope: dict[str, Any] = {"hashlib": hashlib, "json": json, "math": math, "re": re, "blake2b": hashlib.blake2b, "Counter": Counter}
     for name, wanted in WANTED.items():
         tree = ast.parse((root / name).read_text())
         found = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name in wanted]
         missing = wanted - {n.name for n in found}
         assert not missing, f"{name}: {missing}"
         exec(compile(ast.Module(body=list(found), type_ignores=[]), name, "exec"), scope)  # noqa: S102
-    for name in ("jitk_ladybug.py", "native_retrieval.py", "deterministic_enrichment.py", "native_observations.py"):
+    for name in ("jitk_ladybug.py", "native_retrieval.py", "deterministic_enrichment.py", "native_observations.py", "proximity_candidates.py"):
         for node in ast.parse((root / name).read_text()).body:
             if isinstance(node, ast.Assign) and any(getattr(x, "id", "") in CONSTANTS for x in node.targets):
                 exec(compile(ast.Module(body=[node], type_ignores=[]), name, "exec"), scope)  # noqa: S102
@@ -96,7 +97,7 @@ def enrichment(py: dict[str, Any], case: dict[str, Any], enriched: dict[str, Any
     kit.admission_units = lambda key, raw, obs: py["admission_units"](kit, key, raw, obs)
     records = py["make_records"](kit, case["key"], raw, obs)
     groups = py["targets"](obs, py["writer_units"](obs))
-    stored = {r[0]: (r[1], r[2]) for r in enriched["rows"]}
+    stored = {r[0]: (r[1], r[2], r[3]) for r in enriched["rows"]}
     edges, touched = set(), Counter()
     actual = {tuple(e) for e in enriched["part_of"]}
     kinds = {r["id"]: r["kind"] for r in records}
@@ -111,7 +112,12 @@ def enrichment(py: dict[str, Any], case: dict[str, Any], enriched: dict[str, Any
         known = bool(proximity) and proximity["status"] == "known"
         if edge:
             edges.add((edge["subject"], edge["target"], edge["predicate"]))
-        touch, vec = stored[r["id"]]
+        touch, vec, ngram = stored[r["id"]]
+        if ngram is not None:
+            text = py["knowledge_input"](r)[len(r["source"]["key"]) + 1 :]
+            wanted = py["lexical_ngram"](text)
+            assert wanted is not None and max(abs(a - b) for a, b in zip(ngram, [struct.unpack("f", struct.pack("f", x))[0] for x in wanted], strict=True)) < 1e-6, (case["key"], r["unit_key"], "ngram")
+            touched["ngram_vectors"] += 1
         expected = int(bool(edge) or known)
         if touch != expected:
             # Only an Office block edge Python did not draw may advance a position further.
