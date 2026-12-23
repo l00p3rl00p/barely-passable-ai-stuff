@@ -670,3 +670,40 @@ fn observed_links_are_replanned_when_their_state_changes() {
     assert_eq!(links(), 2);
     t.close();
 }
+
+/// An accepted finding follows its unit to a new version only when the unit's bytes, name and
+/// enclosing chain are found exactly once on each side; otherwise it is retained and reported.
+#[test]
+fn findings_rebind_only_to_an_exact_unique_unit() {
+    let body = "fn alpha() -> u8 {\n    40 + 2\n}\n";
+    for (label, revised, follows) in [
+        ("moved", format!("// a new comment above\n{body}"), true),
+        ("changed", body.replace("40 + 2", "41 + 1"), false),
+        ("duplicated", format!("// x\n{body}{body}"), false),
+    ] {
+        let t = store("rebind");
+        t.put("a.rs", body.as_bytes());
+        assert_eq!(t.scan().0, "completed");
+        let target = t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' RETURN n.id,n.version", vec![]).unwrap()[0].clone();
+        let id = target[0].as_str().unwrap();
+        crate::tools::enrich(&t.db, &json!({"target": {"id": id, "expected_source_version": target[1]},
+            "delta": {"category": "discovery", "explanation": "alpha returns the answer."},
+            "evidence": [{"id": id, "quote": "40 + 2", "qualification": "quoted from the function"}]})).map_err(|f| f.message).unwrap();
+        t.put("a.rs", revised.as_bytes());
+        let row = t.row("a.rs");
+        assert_eq!(row["status"], "admitted", "{label}: {row}");
+        let current = t.n("MATCH (n:JItem) WHERE n.active=true AND n.touch=2 RETURN count(n)");
+        assert_eq!(current, i64::from(follows), "{label}: {row}");
+        assert_eq!(row["rebound_findings"].is_array(), follows, "{label}: {row}");
+        assert_eq!(row["superseded_findings"].is_array(), !follows, "{label}: {row}");
+        assert_eq!(t.n("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE e.origin='accepted-discovery' AND a.active=true AND b.active=true RETURN count(e)"), i64::from(follows), "{label}");
+        assert_eq!(t.row("a.rs")["status"], "unchanged", "{label}: rebound state must prove clean");
+        // Returning to the first version must not record the contribution twice.
+        t.put("a.rs", body.as_bytes());
+        assert_eq!(t.row("a.rs")["status"], "admitted", "{label}");
+        assert_eq!(t.n("MATCH (n:JItem) WHERE n.active=true AND n.touch=2 RETURN count(n)"), 1, "{label}");
+        assert_eq!(t.n("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE e.origin='accepted-discovery' AND a.active=true AND b.active=true RETURN count(e)"), 1, "{label}");
+        assert_eq!(t.row("a.rs")["status"], "unchanged", "{label}");
+        t.close();
+    }
+}
