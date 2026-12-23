@@ -51,13 +51,14 @@ impl Db {
         }
         let db = Database::new(path, cfg).map_err(|e| e.to_string())?;
         let mut me = Db { path: path.to_path_buf(), authority: String::new(), binding: database_binding(path), db, _lock: lock, file: file_identity(path) };
-        let scope = me.config("scope").ok().flatten();
-        // A store tagged with another native layout is never read or written as this one.
-        if let Some(found) = scope.as_ref().and_then(|v| v["native_layout"].as_str()).filter(|x| *x != crate::schema::NATIVE_LAYOUT) {
-            return Err(format!("native_layout_upgrade_required: this database is laid out as {found}; rebuild it into a fresh database"));
+        // Fail closed: a file without this writer's scope record, or laid out differently, is never
+        // read or written as one of its databases (the previous writer refused the same cases).
+        let scope = me.config("scope").map_err(|e| format!("unrecognized database layout; rebuild it into a fresh database ({e})"))?
+            .ok_or("database lacks a native scope record; explicit initialization required")?;
+        if scope["native_layout"].as_str() != Some(crate::schema::NATIVE_LAYOUT) {
+            return Err(format!("native_layout_upgrade_required: this database is laid out as {}; rebuild it into a fresh database", scope["native_layout"]));
         }
-        me.authority = scope.and_then(|v| v["authority"].as_str().map(str::to_string))
-            .unwrap_or_else(|| path.file_stem().unwrap_or_default().to_string_lossy().into_owned());
+        me.authority = scope["authority"].as_str().filter(|a| !a.is_empty()).ok_or("database scope record names no authority")?.to_string();
         Ok(me)
     }
 

@@ -164,9 +164,15 @@ fn receipt(db: &Db, id: &str, version: &str) -> Result<Option<String>, Fault> {
 
 /// Local original under the admitted root. The key is a relative POSIX path recorded at
 /// admission; after resolving symlinks the file must still lie inside the root.
+/// A source key is a relative path that cannot leave its root.
+pub(crate) fn contained_key(key: &str) -> bool {
+    let rel = std::path::Path::new(key);
+    !key.is_empty() && !rel.is_absolute() && rel.components().all(|c| matches!(c, std::path::Component::Normal(_)))
+}
+
 fn local_path(root: &str, key: &str) -> Result<std::path::PathBuf, J> {
     let rel = std::path::Path::new(key);
-    if key.is_empty() || rel.is_absolute() || rel.components().any(|c| !matches!(c, std::path::Component::Normal(_))) {
+    if !contained_key(key) {
         return Err(json!({"reason": "source key is not a relative path inside the root"}));
     }
     let root = std::fs::canonicalize(root).map_err(|e| json!({"reason": format!("originals root unavailable: {e}")}))?;
@@ -223,6 +229,9 @@ pub fn read_original(db: &Db, key: &str) -> Result<(Vec<u8>, String), J> {
         Some(meta) => {
             let url = meta["url"].as_str().unwrap_or("").to_string();
             if !url.starts_with("https://") { return Err(json!({"reason": "login_required", "login": login(&url)})) }
+            // The key is derived from the locator at admission; a registration that no longer
+            // derives it would serve another source's bytes under this key.
+            if crate::text::remote_key(&url).as_deref() != Some(key) { return Err(json!({"reason": "corrupt_record: the registered locator does not derive this source key"})) }
             Ok((fetch(&url).map_err(|mut d| { if let Some(l) = needs_login(&url, &d) { d["login"] = l } d })?, url))
         }
         None => {

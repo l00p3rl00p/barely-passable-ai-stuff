@@ -110,6 +110,77 @@ struct Observation { id: String, key: String, version: String, meta: J, obs: Opt
 
 fn bad(code: &'static str, at: &str, msg: impl std::fmt::Display) -> Fault { fault(code, format!("asset {at}: {msg}; nothing was imported")) }
 
+/// The recorded byte span of each position, and each native-parser `contains` relation, must be
+/// what the carried observation says. No original is read.
+fn check_places(units: &[Unit], observations: &BTreeMap<String, Observation>) -> Result<(), Fault> {
+    let mut places: HashMap<&str, HashMap<String, (String, Option<(usize, usize)>, String)>> = HashMap::new();
+    for u in units {
+        let x = &u.x;
+        let (kind, unit) = (x["kind"].as_str().unwrap_or(""), x["unit_key"].as_str().unwrap_or(""));
+        if kind == "source" && unit == "source" { continue }
+        let obs_id = x["native"]["observation_id"].as_str().unwrap_or("");
+        let Some((id, Some(o))) = observations.get_key_value(obs_id).map(|(k, v)| (k, v.obs.as_ref())) else { continue };
+        let known = places.entry(id.as_str()).or_insert_with(|| crate::admit::unit_places(o));
+        let Some((_, span, parent)) = known.get(unit) else { return Err(bad("corrupt_record", &u.id, "the carried observation holds no such unit")) };
+        let recorded = &x["location"]["span"];
+        if let (Some((a, b)), Some(ra), Some(rb)) = (span, recorded[0].as_u64(), recorded[1].as_u64()) {
+            if (ra as usize, rb as usize) != (*a, *b) { return Err(bad("corrupt_record", &u.id, "recorded span differs from the carried observation")) }
+        }
+        let source = &x["source"];
+        let (authority, key, version) = (source["authority"].as_str().unwrap_or(""), source["key"].as_str().unwrap_or(""), source["version"].as_str().unwrap_or(""));
+        let parent_kind = known.get(parent).map_or("source", |p| p.0.as_str());
+        let expected = identity(authority, key, version, parent_kind, parent);
+        for r in x["relations_incoming"].as_array().into_iter().chain(x["relations"].as_array()).flatten() {
+            if r["origin"] == "native-parser" && r["target"].as_str() == Some(u.id.as_str()) && r["subject"].as_str() != Some(expected.as_str()) {
+                return Err(bad("unqualified_relation", &u.id, "native containment differs from the carried observation"));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Accepted findings on current positions need an operation, quoted and qualified evidence that
+/// exists, and every accepted relation must belong to a carried finding. Evidence that is no
+/// longer current stays (core/lifecycle.md:130 retains and flags it) and is reported.
+fn check_findings(db: &Db, units: &[Unit], relations: &BTreeMap<String, J>, limitations: &mut BTreeSet<String>) -> Result<(), Fault> {
+    let by_id: HashMap<&str, &Unit> = units.iter().map(|u| (u.id.as_str(), u)).collect();
+    let refs_of = |f: &J| -> Vec<J> { f["evidence_refs"].as_array().cloned()
+        .unwrap_or_else(|| vec![json!({"id": f["evidence_id"], "qualification": f["qualification"], "quote": f["evidence_quote"]})]) };
+    for u in units.iter().filter(|u| u.x["active"] == true) {
+        for f in u.x["findings"].as_array().into_iter().flatten() {
+            if f["operation_id"].as_str().is_none_or(str::is_empty) { return Err(bad("unqualified_relation", &u.id, "accepted finding without an operation id")) }
+            for r in refs_of(f) {
+                let (cited, quote) = (r["id"].as_str().unwrap_or(""), r["quote"].as_str().unwrap_or(""));
+                if quote.trim().is_empty() || r["qualification"].as_str().is_none_or(|q| q.trim().is_empty()) {
+                    return Err(bad("unqualified_relation", &u.id, "accepted evidence needs a quote and a qualification"));
+                }
+                let (active, kind, lexical) = match by_id.get(cited) {
+                    Some(c) => (c.x["active"] == true, c.x["kind"].as_str().unwrap_or("").to_string(), c.x["values"]["lexical"].as_str().map(str::to_string)),
+                    None => {
+                        let row = db.q("MATCH (n:JItem {id:$id}) RETURN n.active,n.kind,n.lexical", vec![("id", Value::String(cited.into()))]).map_err(native)?;
+                        let Some(row) = row.first() else { return Err(bad("unqualified_relation", &u.id, format!("cited evidence {cited} is neither in this bundle nor in this database"))) };
+                        (row[0].as_bool() == Some(true), row[1].as_str().unwrap_or("").to_string(), row[2].as_str().map(str::to_string))
+                    }
+                };
+                if !active { limitations.insert(format!("{}: evidence {cited} is not current", u.id)); continue }
+                // An Office node's text is its decoded content, not its XML bytes: nothing to compare.
+                if kind != "office_xml_node" && lexical.is_some_and(|text| !text.contains('\u{FFFD}') && !text.contains(quote)) {
+                    return Err(bad("unqualified_relation", &u.id, "the quote does not occur in the cited position"));
+                }
+            }
+        }
+    }
+    for r in relations.values().filter(|r| r["origin"] == "accepted-discovery") {
+        let (subject, target, predicate) = (r["subject"].as_str().unwrap_or(""), r["target"].as_str().unwrap_or(""), &r["predicate"]);
+        let Some(u) = by_id.get(subject) else { continue };
+        let backed = u.x["findings"].as_array().into_iter().flatten().any(|f| f["operation_id"] == r["evidence"]["operation_id"]
+            && (predicate == "derived_from" && refs_of(f).iter().any(|e| e["id"] == target)
+                || f["structured_delta"]["relationships"].as_array().into_iter().flatten().any(|x| x["target"] == target && x["predicate"] == *predicate)));
+        if !backed { return Err(bad("unqualified_relation", subject, "accepted relation that no carried finding supports")) }
+    }
+    Ok(())
+}
+
 /// Relation as stored: (key, subject, target, columns). Admission's plain form (data NULL) when the
 /// relation has exactly that shape; otherwise the relation itself is stored as self-describing
 /// data, which the shared decoder (ops::edge) returns unchanged. Either way get/neighbors/export
@@ -210,6 +281,7 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
             return Err(bad("invalid_identity", &at, format!("asset authority {authority:?} differs from this database's authority {:?}; canonical identities are authority-scoped, import into a database of that authority", db.authority)));
         }
         if !seen_ids.insert(id.clone()) { return Err(bad("invalid_input", &at, "the same id appears twice in this import")) }
+        if !crate::resolve::contained_key(key) { return Err(bad("invalid_scope", &at, "asset source key is not a relative path inside the root")) }
         checks["identity"] = json!(checks["identity"].as_i64().unwrap() + 1);
         // Recorded values against the record's own evidence. A lexical value recorded for a byte span
         // is that span's text, so its bytes must hash to the recorded span digest. The one exception
@@ -343,6 +415,10 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
         }
         checks["author_hash"] = json!(checks["author_hash"].as_i64().unwrap_or(0) + 1);
     }
+
+    // Positions, containment and accepted findings must agree with what the bundle itself carries.
+    check_places(&units, &observations)?;
+    check_findings(db, &units, &relations, &mut limitations)?;
 
     // ---- 2. Compare with what this database already holds (never overwrite).
     // A source has one current version: neither the bundle nor the store may gain a second one.

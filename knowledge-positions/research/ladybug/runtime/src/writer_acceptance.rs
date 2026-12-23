@@ -806,8 +806,9 @@ fn findings_never_follow_changed_bytes_or_a_changed_block() {
     let cases: [EditCase; 4] = [
         ("finding on the source position", "a.rs", code.into(), gone.into(), "n.kind='source'", "n.kind='source'", "40 + 2", false),
         ("finding citing the source position", "a.rs", code.into(), gone.into(), "n.kind='function_item' AND n.name='beta'", "n.kind='source'", "40 + 2", false),
-        ("item moved to another list", "a.md", md("- wanted words\n- two\n", "* three\n"), md("- two\n", "* three\n* wanted words\n"),
-            "n.kind='markdown_event' AND n.startByte=7 AND n.endByte>n.startByte", "n.kind='source'", "wanted words", false),
+        // Item "- wanted words\n" starts at byte 5 in the first list; the finding cites the item itself.
+        ("item moved to another list", "a.md", md("- wanted words\n- two\n", "- three\n"), md("- two\n", "- three\n- wanted words\n"),
+            "n.kind='markdown_event' AND n.startByte=7 AND n.endByte=19", "n.kind='markdown_event' AND n.startByte=7 AND n.endByte=19", "wanted words", false),
         ("paragraph moved", "a.md", "# T\n\nwanted words\n\nother\n".into(), "# T\n\nother\n\nwanted words\n".into(),
             "n.kind='markdown_event' AND n.startByte=5 AND n.endByte=18", "n.kind='markdown_event' AND n.startByte=5 AND n.endByte=18", "wanted words", true),
     ];
@@ -833,4 +834,77 @@ fn another_native_layout_is_refused_at_open() {
     drop(db);
     let refused = Db::open(&path, true, false).err().unwrap();
     assert!(refused.starts_with("native_layout_upgrade_required"), "{refused}");
+}
+
+/// A finding held by one source that cites a position of another follows that position when it
+/// moves unchanged, and stays (reported) when it changes.
+#[test]
+fn findings_held_elsewhere_follow_an_exact_move() {
+    let cited = "fn alpha() -> u8 {\n    40 + 2\n}\n";
+    for (label, revised, follows) in [("moved", format!("// comment\n{cited}"), true), ("changed", cited.replace("40 + 2", "41 + 1"), false)] {
+        let t = store("elsewhere");
+        t.put("a.rs", cited.as_bytes());
+        t.put("b.rs", b"fn beta() {}\n");
+        assert_eq!(t.scan().0, "completed");
+        let pick = |key: &str| t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' AND n.sourceKey=$k RETURN n.id,n.version", vec![("k", s(key))]).unwrap()[0].clone();
+        let (a, b) = (pick("a.rs"), pick("b.rs"));
+        crate::tools::enrich(&t.db, &json!({"target": {"id": b[0], "expected_source_version": b[1]},
+            "delta": {"category": "discovery", "explanation": "beta depends on the answer."},
+            "evidence": [{"id": a[0], "quote": "40 + 2", "qualification": "quoted from alpha"}]})).map_err(|f| f.message).unwrap();
+        t.put("a.rs", revised.as_bytes());
+        let row = t.row("a.rs");
+        assert_eq!(row["status"], "admitted", "{label}: {row}");
+        assert_eq!(row["rebound_findings"].is_array(), follows, "{label}: {row}");
+        let live = t.n("MATCH (x:JItem)-[e:JEdge]->(y:JItem) WHERE e.origin='accepted-discovery' AND x.active=true AND y.active=true RETURN count(e)");
+        let stale = t.n("MATCH (x:JItem)-[e:JEdge]->(y:JItem) WHERE e.origin='accepted-discovery' AND x.active=true AND y.active=false RETURN count(e)");
+        assert_eq!((live, stale), if follows { (1, 0) } else { (0, 1) }, "{label}");
+        let report = crate::maintain::verify(&t.db, &json!({"ids": [b[0]]})).map_err(|f| f.message).unwrap().1;
+        assert_eq!(report["valid"] == true, follows, "{label}: {report}");
+        assert_eq!(t.row("a.rs")["status"], "unchanged", "{label}");
+        assert_eq!(t.row("b.rs")["status"], "unchanged", "{label}");
+        t.close();
+    }
+}
+
+/// Import compares spans and accepted evidence with what the bundle itself carries.
+#[test]
+fn import_refuses_spans_and_evidence_the_bundle_contradicts() {
+    let t = store("import-places");
+    t.put("a.rs", b"fn alpha() -> u8 {\n    40 + 2\n}\n");
+    assert_eq!(t.scan().0, "completed");
+    let row = t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' RETURN n.id,n.version", vec![]).unwrap()[0].clone();
+    crate::tools::enrich(&t.db, &json!({"target": {"id": row[0], "expected_source_version": row[1]},
+        "delta": {"category": "discovery", "explanation": "alpha returns the answer."},
+        "evidence": [{"id": row[0], "quote": "40 + 2", "qualification": "quoted"}]})).map_err(|f| f.message).unwrap();
+    let assets = export_all(&t);
+    let scope = json!({"project": t.db.authority});
+    crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
+    let at = assets.iter().position(|a| a["id"] == row[0]).unwrap();
+    let refused = |from: &str, to: &str, why: &str| {
+        let mut bad = assets.clone();
+        let text = bad[at]["content"].as_str().unwrap().to_string();
+        assert!(text.contains(from), "{from} not in asset:\n{text}");
+        bad[at]["content"] = json!(text.replacen(from, to, 1));
+        let before = t.snapshot();
+        let f = crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": bad})).map(|x| x.1).expect_err(why);
+        assert!(f.message.contains(why), "{why}: {}", f.message);
+        assert_eq!(t.snapshot(), before, "{why}: wrote");
+    };
+    let end = "fn alpha() -> u8 {\n    40 + 2\n}".len();
+    refused(&format!("\"span\":[0,{end}]"), &format!("\"span\":[0,{}]", end - 1), "span");
+    let (o, d) = crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets})).map_err(|f| f.message).unwrap();
+    assert_eq!(o, "completed", "the untouched bundle imports: {d}");
+    t.close();
+}
+
+#[test]
+fn a_file_without_a_scope_record_is_refused_at_open() {
+    let t = store("noscope");
+    t.q("MATCH (c:JConfig {id:'scope'}) DELETE c");
+    t.db.q("CHECKPOINT", vec![]).unwrap();
+    let path = t.db.path.clone();
+    let Store { db, .. } = t;
+    drop(db);
+    let refused = Db::open(&path, true, false).err().unwrap();
+    assert!(refused.contains("lacks a native scope record"), "{refused}");
 }

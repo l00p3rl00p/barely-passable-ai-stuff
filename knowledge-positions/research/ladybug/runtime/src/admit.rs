@@ -276,6 +276,17 @@ pub(crate) fn native_units(observation: &J) -> HashMap<String, J> {
     units(&obs, &[]).into_iter().skip(1).map(|u| (u.key, stable_unit(&u.native))).collect()
 }
 
+/// Each position of a carried observation by unit key: kind, byte span and enclosing unit key.
+pub(crate) fn unit_places(observation: &J) -> HashMap<String, (String, Option<(usize, usize)>, String)> {
+    let rows = observation["payload"].as_array().into_iter().flatten()
+        .map(|r| (r["kind"].as_str().unwrap_or("").to_string(), r["payload"].clone())).collect();
+    let us = units(&Observation { rows, complete: Ok(()), parser: OPAQUE }, &[]);
+    us.iter().skip(1).map(|u| {
+        let parent = u.parent.and_then(|p| us.get(p + 1)).map_or("source", |p| p.key.as_str());
+        (u.key.clone(), (u.kind.clone(), u.span, parent.to_string()))
+    }).collect()
+}
+
 /// native_observations.writer_units + Kit.admission_units (source unit first).
 fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
     let mut out = vec![Unit { key: "source".into(), kind: "source".into(), name: None, span: Some((0, raw.len())), parent: None, native: json!({"parser": obs.parser}) }];
@@ -1026,8 +1037,9 @@ fn identities(units: &HashMap<String, Unit5>, parent: &HashMap<String, String>, 
     // The source position is the whole file: a changed version never has an exact counterpart of it.
     for id in units.keys().filter(|x| x.as_str() != root) {
         let (mut chain, mut at) = (vec![], Some(id));
-        // Nor is the parser's document node directly under the root: any edit changes its bytes.
-        while let Some(x) = at.filter(|x| x.as_str() != root && (*x == id || parent.get(*x).map(String::as_str) != Some(root))) {
+        // Nor is a parser's document node directly under the root: any edit changes its bytes. A
+        // Markdown event directly under the root is a real block (a top-level list) and stays.
+        while let Some(x) = at.filter(|x| x.as_str() != root && (*x == id || units.get(*x).is_some_and(|u| u.0 == "markdown_event") || parent.get(*x).map(String::as_str) != Some(root))) {
             let Some(u) = units.get(x) else { break };
             // The unit itself keeps its name; an enclosing unit is identified by kind and bytes.
             chain.push(if x == id { serde_json::to_string(u).expect("json") } else { format!("{}:{}", u.0, u.1) });
@@ -1042,7 +1054,9 @@ fn identities(units: &HashMap<String, Unit5>, parent: &HashMap<String, String>, 
 /// is independently verified (one exact counterpart on each side, and every cited position current or
 /// rebound the same way). Everything else stays on the retained history and is reported unresolved.
 fn rebind_findings(tx: &Tx, key: &str, version: &str, items: &[Item], edges: &[J], superseded: Vec<J>) -> Result<(Vec<J>, Vec<J>), String> {
-    if superseded.is_empty() { return Ok((superseded, vec![])) }
+    // Positions of other sources whose findings cite a position of this source that is now inactive.
+    let citing = tx.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE e.origin='accepted-discovery' AND a.active=true AND b.active=false AND b.sourceKey=$k AND a.sourceKey<>$k RETURN DISTINCT a.id, b.version", vec![("k", s(key))])?;
+    if superseded.is_empty() && citing.is_empty() { return Ok((superseded, vec![])) }
     let (new_blocks, new_ranks) = blocks(items.iter().filter(|i| i.kind == "markdown_event")
         .filter_map(|i| i.span.filter(|(a, b)| b > a).map(|(a, b)| (a as u64, b as u64, sequence(&i.unit), i.id.clone()))).collect());
     let new_units: HashMap<String, Unit5> = items.iter().filter(|i| i.span.is_some_and(|(a, b)| b > a))
@@ -1055,7 +1069,7 @@ fn rebind_findings(tx: &Tx, key: &str, version: &str, items: &[Item], edges: &[J
 
     // Where each position of every superseded version now lives, if exactly one counterpart exists.
     let mut moved: HashMap<String, String> = HashMap::new();
-    let mut versions: Vec<&str> = superseded.iter().filter_map(|x| x["superseded_version"].as_str()).collect();
+    let mut versions: Vec<&str> = superseded.iter().filter_map(|x| x["superseded_version"].as_str()).chain(citing.iter().filter_map(|r| r[1].as_str())).collect();
     versions.sort();
     versions.dedup();
     for old_version in versions {
@@ -1077,30 +1091,43 @@ fn rebind_findings(tx: &Tx, key: &str, version: &str, items: &[Item], edges: &[J
     let (mut kept, mut rebound) = (vec![], vec![]);
     for note in superseded {
         let old_id = note["id"].as_str().unwrap_or("").to_string();
-        match rebind_one(tx, version, &old_id, &moved)? {
+        let Some(new_id) = moved.get(&old_id) else { kept.push(note); continue };
+        match rebind_one(tx, &old_id, new_id, &moved)? {
             Some(n) => rebound.push(n),
             None => kept.push(note),
         }
     }
+    let holders: std::collections::BTreeSet<&str> = citing.iter().filter_map(|r| r[0].as_str()).collect();
+    for holder in holders {
+        rebound.extend(rebind_one(tx, holder, holder, &moved)?);
+    }
     Ok((kept, rebound))
 }
 
-fn rebind_one(tx: &Tx, version: &str, old_id: &str, moved: &HashMap<String, String>) -> Result<Option<J>, String> {
-    let Some(new_id) = moved.get(old_id) else { return Ok(None) };
+/// Moves the findings of `old_id` onto `new_id`, rewriting cited ids through `moved`. With
+/// `old_id == new_id` the position itself did not move: only findings citing a moved position are
+/// rewritten, and their superseded accepted edges are replaced (the old ids stay in binding_history).
+fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<String, String>) -> Result<Option<J>, String> {
+    let in_place = old_id == new_id;
     let old = tx.q("MATCH (n:JItem {id:$id}) RETURN n.record,n.touch,n.version", vec![("id", s(old_id))])?;
-    let new = tx.q("MATCH (n:JItem {id:$id}) WHERE n.active=true RETURN n.record,n.authorHash", vec![("id", s(new_id))])?;
+    let new = tx.q("MATCH (n:JItem {id:$id}) WHERE n.active=true RETURN n.record,n.authorHash,n.version", vec![("id", s(new_id))])?;
     let (Some(old), Some(new)) = (old.first(), new.first()) else { return Ok(None) };
     if old[0].is_null() { return Ok(None) }
     let record = crate::values::decode(&old[0], None).map_err(str::to_string)?;
     let target_record = if new[0].is_null() { None } else { Some(crate::values::decode(&new[0], None).map_err(str::to_string)?) };
     // A returning version already carries its findings: never record a contribution twice.
-    if target_record.as_ref().is_some_and(|r| r["findings"].as_array().is_some_and(|f| !f.is_empty())) { return Ok(None) }
+    if !in_place && target_record.as_ref().is_some_and(|r| r["findings"].as_array().is_some_and(|f| !f.is_empty())) { return Ok(None) }
+    let version = new[2].as_str().unwrap_or("");
     let mut findings = record["findings"].as_array().cloned().unwrap_or_default();
     if findings.is_empty() { return Ok(None) }
 
-    let mut accepted = vec![];
+    let (mut accepted, mut replaced, mut rewritten) = (vec![], std::collections::BTreeSet::new(), 0usize);
     for f in &mut findings {
         let refs = f["evidence_refs"].as_array().cloned().unwrap_or_else(|| vec![json!({"id": f["evidence_id"], "qualification": f["qualification"], "quote": f["evidence_quote"]})]);
+        let cited_moved: Vec<String> = refs.iter().filter_map(|r| r["id"].as_str()).filter(|id| moved.contains_key(*id)).map(str::to_string).collect();
+        if in_place && cited_moved.is_empty() { continue }
+        replaced.extend(cited_moved);
+        rewritten += 1;
         // Every cited position must be current: moved with its source, or untouched in another.
         let mut bound = HashMap::new();
         for r in &refs {
@@ -1131,15 +1158,26 @@ fn rebind_one(tx: &Tx, version: &str, old_id: &str, moved: &HashMap<String, Stri
         accepted.extend(relations.iter().map(|r| json!({"subject": new_id, "target": r["target"], "predicate": r["predicate"], "origin": "accepted-discovery",
             "qualification": r["qualification"], "evidence": {"source_version": version, "reference_version": versions[r["target"].as_str().unwrap_or("")], "operation_id": op, "references": new_refs}})));
     }
+    if rewritten == 0 { return Ok(None) }
     let mut keys: Vec<J> = target_record.as_ref().and_then(|r| r["relation_keys"].as_array().cloned()).unwrap_or_default();
+    if in_place {
+        let ids = Value::List(T::String, replaced.iter().map(|x| s(x)).collect());
+        let p = || vec![("id", s(new_id)), ("old", ids.clone())];
+        let gone = tx.q("MATCH (a:JItem {id:$id})-[e:JEdge]->(b:JItem) WHERE e.origin='accepted-discovery' AND b.id IN $old RETURN e.edgeKey", p())?;
+        tx.q("MATCH (a:JItem {id:$id})-[e:JEdge]->(b:JItem) WHERE e.origin='accepted-discovery' AND b.id IN $old DELETE e", p())?;
+        keys.retain(|k| !gone.iter().any(|g| g[0] == *k));
+    }
     keys.extend(accepted.iter().map(|e| json!(sha(&dump(e)))));
-    let record = json!({"proximity": {"status": "unknown"}, "findings": findings, "relation_keys": keys});
+    let proximity = target_record.as_ref().filter(|_| in_place).map_or_else(|| json!({"status": "unknown"}), |r| r["proximity"].clone());
+    let record = json!({"proximity": proximity, "findings": findings, "relation_keys": keys});
     let machine = crate::tools::machine_hash(&record["findings"]);
     let logical = sha(&dump(&json!([new[1], machine])));
     tx.q("MATCH (n:JItem {id:$id}) SET n.record=$r, n.machineHash=$m, n.logicalHash=$l, n.touch=$t",
         vec![("id", s(new_id)), ("r", value_list(encode(&record, None))), ("m", s(&machine)), ("l", s(&logical)), ("t", Value::Int32(old[1].as_i64().unwrap_or(2) as i32))])?;
+    // Only cited ids changed, not the content a proximity profile was derived from: keep it bound.
+    tx.q("MATCH (n:JItem {id:$id}) WHERE n.candidateInput STARTS WITH 'pi2:' SET n.candidateInput=concat('pi2:', n.logicalHash)", vec![("id", s(new_id))])?;
     write_edges(tx, &accepted)?;
-    Ok(Some(json!({"from": old_id, "to": new_id, "findings": findings.len()})))
+    Ok(Some(json!({"from": old_id, "to": new_id, "findings": rewritten})))
 }
 
 // ---------------------------------------------------------------- observed cross-source links
