@@ -794,13 +794,16 @@ fn finding_then_edit(name: &str, before: &str, after: &str, target: &str, cited:
     (t, row)
 }
 
+/// (label, source name, before, after, target filter, cited filter, quote, follows).
+type EditCase = (&'static str, &'static str, String, String, &'static str, &'static str, &'static str, bool);
+
 #[test]
 fn findings_never_follow_changed_bytes_or_a_changed_block() {
     let code = "fn alpha() -> u8 {\n    40 + 2\n}\nfn beta() {}\n";
     let gone = "fn beta() {}\n";
     // Markdown events have no native parent: the enclosing list is what tells two places apart.
     let md = |a: &str, b: &str| format!("# T\n\n{a}\nmiddle words\n\n{b}");
-    let cases: [(&str, &str, String, String, &str, &str, &str, bool); 4] = [
+    let cases: [EditCase; 4] = [
         ("finding on the source position", "a.rs", code.into(), gone.into(), "n.kind='source'", "n.kind='source'", "40 + 2", false),
         ("finding citing the source position", "a.rs", code.into(), gone.into(), "n.kind='function_item' AND n.name='beta'", "n.kind='source'", "40 + 2", false),
         ("item moved to another list", "a.md", md("- wanted words\n- two\n", "* three\n"), md("- two\n", "* three\n* wanted words\n"),

@@ -40,7 +40,7 @@ b("B05", "Byte/character spans and source/span evidence hashes", "stronger", "ad
 b("B06", "Author/machine/logical evolution hashes and ownership", "stronger", "admit:records admit:verify_unchanged admit:projection_mismatches enrich:recorded_machine_hash",
   "replay_accepts_and_preserves_enrichment replay_accepts_every_record_writer forged_name_or_author_hash_is_refused",
   "Replay proves identity, spans, lexical, names and the hash chain. Author hashes are protected by a per-source digest from admission; "
-  "a store admitted before digests existed records its author hashes as found (the parser identity they covered was not kept).")
+  "A store without a digest has every row checked, accepting only the two earlier forms (prior parser pin on the source position, empty lexical).")
 b("B07", "Compact record packing and typed native value crosswalk", "equivalent", "admit:encode values:decode values:build admit:value_list",
   "corpus_read_back_and_repeat_admission export_import_byte_round_trip", "Typed rows; export/import round trip is byte identical.")
 b("B08", "Complete native observation storage and source_changed refusal", "equivalent", "admit:store_observation admit:parse",
@@ -104,7 +104,7 @@ b("B32", 'Missing source on rescan', 'weaker', 'tools:rescan reset:originals',
   'Python pruned it. Rust keeps it active, returns its recorded facts with availability qualified, and reports it on rescan. JITK-Ladybug-SDF-Conformance-Review.md:100 and runtime/PHASE1-CONFORMANCE.md:36 (R-4.2) require that. No operation removes it while the original is absent.')
 b("B33", "Accepted-finding reconciliation across source versions", "weaker", "admit:rebind_findings admit:rebind_one",
   "findings_rebind_only_to_an_exact_unique_unit",
-  "Exact unique bytes, kind, name and enclosing chain: rebound with history (core/lifecycle.md:130). Python also matched on structural context "
+  "Exact unique bytes, kind, name and enclosing chain (Markdown blocks from event spans), never the whole-file position: rebound with history (core/lifecycle.md:130). Python also matched on structural context "
   "and rebound findings held by other sources that cite a moved position; Rust retains and reports those.")
 b("B34", "Pruning obsolete inactive projections", "weaker", "admit:admit_items", "changed_and_returning_versions_stay_clean",
   "History is kept inactive (core/lifecycle.md:130 and :134); it costs storage but active retrieval stays clean.")
@@ -398,6 +398,109 @@ REFUSALS: dict[str, str] = {
     **_lines("shared_service", 'service.rs::did not verify the requested database binding', 123, 128),
 }
 
+# Per-refusal counterparts for the writer behaviours: (module, counterpart, lines).
+MORE: list[tuple[str, str, tuple[int, ...]]] = [
+    # logical record codec
+    ("compact_record.py", "none (Rust stores one typed record; there is no compact form to validate)", (38, 46, 52, 57, 98, 111, 120, 123, 132)),
+    ("native_values.py", "out_of_scope (JSON values cannot hold other types)", (35, 40)),
+    ("native_values.py", "values.rs::missing native value", (45,)),
+    ("native_values.py", "values.rs::invalid source reference", (59,)),
+    ("native_values.py", "values.rs::invalid native value tag", (61,)),
+    ("native_values.py", "values.rs::invalid native root", (64,)),
+    ("native_values.py", "values.rs::invalid native parent", (65,)),
+    ("native_values.py", "values.rs::duplicate native field", (69,)),
+    ("native_values.py", "values.rs::invalid native container", (72,)),
+    ("jitk_ladybug.py", "values.rs::invalid source reference", (408,)),
+    ("jitk_ladybug.py", "admit.rs::native-parser relationship is duplicate", (418,)),
+    # source selection and identity
+    ("jitk_ladybug.py", "resolve.rs::original resolves outside the admitted root", (291,)),
+    ("jitk_ladybug.py", "resolve.rs::originals root unavailable", (376,)),
+    ("mcp_seam.py", "none (a queued request is not compared with an earlier source identity; one writer lock)", (414, 1000)),
+    ("mcp_seam.py", "admit.rs::Selected source is absent", (524, 1381, 1382)),
+    ("mcp_seam.py", "admit.rs::Duplicate source locator", (528, 543)),
+    ("mcp_seam.py", "remote.rs::only HTTPS remote locators are admitted", (530,)),
+    ("mcp_seam.py", "admit.rs::Source escapes bound project", (532,)),
+    ("mcp_seam.py", "none (scoped selections accept a directory inside the root)", (534, 538)),
+    ("mcp_seam.py", "admit.rs::Overlapping source selections", (548,)),
+    ("mcp_seam.py", "none (no 50-source cap on a remote scan)", (1356,)),
+    ("mcp_seam.py", "remote.rs::mixed local and remote selections", (1357,)),
+    ("mcp_seam.py", "admit.rs::Reference mode requires explicit remote sources", (1374,)),
+    # remote admission
+    ("jitk_ladybug.py", "none (the recorded URL is not re-derived to its key at read time)", (323,)),
+    ("jitk_ladybug.py", "none (no per-request fetch budget)", (325,)),
+    ("jitk_ladybug.py", "none (no per-request source admission authorization; owner decision)", (331,)),
+    ("jitk_ladybug.py", "none (no queued intake identity check)", (334, 626)),
+    ("jitk_ladybug.py", "none (no Dropbox adapter; owner decision)", (336,)),
+    ("jitk_ladybug.py", "remote.rs::source already registered in", (337, 338)),
+    ("jitk_ladybug.py", "remote.rs::a local original holds this source key", (339,)),
+    ("jitk_ladybug.py", "remote.rs::bytes behind a commit-pinned locator differ", (358,)),
+    ("jitk_ladybug.py", "admit.rs::this key is a registered remote source", (627,)),
+    # database binding
+    ("jitk_ladybug.py", "admit.rs::The store's own files are never sources", (125, 167)),
+    ("jitk_ladybug.py", "out_of_scope (re-raise of an underlying error)", (154, 173)),
+    ("jitk_ladybug.py", "db.rs::native_layout_upgrade_required", (159, 162)),
+    ("jitk_ladybug.py", "none (authority and root are read from the database, so there is no second copy to disagree)", (169, 171, 190, 193)),
+    # accepted discoveries
+    ("jitk_ladybug.py", "none (retained findings are keyed by operation id, a primary key)", (1566, 1573)),
+    ("jitk_ladybug.py", "tools.rs::delta.category must be discovery", (1593,)),
+    ("jitk_ladybug.py", "tools.rs::target is not current at expected_source_version", (1595,)),
+    ("jitk_ladybug.py", "tools.rs::at least one evidence reference is required", (1597,)),
+    ("jitk_ladybug.py", "tools.rs::needs a quote and a qualification", (1599,)),
+    ("jitk_ladybug.py", "tools.rs::is not current\")", (1600,)),
+    ("jitk_ladybug.py", "tools.rs::the quote does not occur", (1601,)),
+    ("jitk_ladybug.py", "tools.rs::relationship subject must be the target id", (1604,)),
+    ("jitk_ladybug.py", "tools.rs::relationship target must be one of the evidence", (1605,)),
+    ("jitk_ladybug.py", "tools.rs::\"unknown_id\"", (1611,)),
+    ("jitk_ladybug.py", "tools.rs::a different finding already exists", (1636, 1640, 1645)),
+    ("jitk_ladybug.py", "tools.rs::touch 3 reached", (1642,)),
+    ("jitk_ladybug.py", "tools.rs::the target changed while the delta was being validated", (1648,)),
+    ("mcp_seam.py", "tools.rs::delta.category must be discovery", (1108,)),
+    ("mcp_seam.py", "none (Rust takes one evidence list; there is no second list to disagree)", (1111,)),
+    ("mcp_seam.py", "tools.rs::relationship target must be one of the evidence", (1113,)),
+    ("mcp_seam.py", "tools.rs::a different finding already exists", (1114,)),
+    ("mcp_seam.py", "tools.rs::relationship subject must be the target id", (1495,)),
+    # OKF import
+    ("jitk_ladybug.py", "none (export_okf does not rerun a source audit before writing an asset)", (2167,)),
+    ("jitk_ladybug.py", "import.rs::frontmatter is not a mapping", (2185, 2187)),
+    ("jitk_ladybug.py", "import.rs::OKF `type` is missing", (2190,)),
+    ("jitk_ladybug.py", "none (asset source and native links are not compared)", (2192,)),
+    ("jitk_ladybug.py", "import.rs::id does not recompute from", (2193,)),
+    ("jitk_ladybug.py", "import.rs::lexical value does not match", (2196,)),
+    ("mcp_seam.py", "none (unmapped asset fields are not refused)", (1128,)),
+    ("mcp_seam.py", "import.rs::the same id appears twice", (1132,)),
+    ("mcp_seam.py", "import.rs::x-ukc schema is not ukc/1", (1134,)),
+    ("mcp_seam.py", "import.rs::differs from this database's authority", (1136,)),
+    ("mcp_seam.py", "resolve.rs::source key is not a relative path", (1138, 1139)),
+    ("mcp_seam.py", "none (import reads no original)", (1141, 1142, 1151)),
+    ("mcp_seam.py", "import.rs::native observation id missing", (1146,)),
+    ("mcp_seam.py", "import.rs::assets disagree about their shared native observation", (1156,)),
+    ("mcp_seam.py", "import.rs::the carried observation holds no such unit", (1159,)),
+    ("mcp_seam.py", "import.rs::touch state does not permit", (1163, 1165)),
+    ("mcp_seam.py", "none (finding resolution status is not checked)", (1167,)),
+    ("mcp_seam.py", "import.rs::logical hash does not recompute", (1171,)),
+    ("mcp_seam.py", "import.rs::vector profile {i} is not", (1176,)),
+    ("mcp_seam.py", "import.rs::relation without subject, target or predicate", (1178,)),
+    ("mcp_seam.py", "import.rs::machine hash does not recompute", (1180,)),
+    ("mcp_seam.py", "none (finding qualification and evidence currency are not requalified on import)", (1190, 1201)),
+    ("mcp_seam.py", "none (relations are not rederived from the originals)", (1228,)),
+    ("mcp_seam.py", "import.rs::relation endpoint(s) are neither", (1234,)),
+    ("mcp_seam.py", "none (dependency currency is not checked on import)", (1236,)),
+    ("mcp_seam.py", "import.rs::already has a different current version", (1245, 1251)),
+    ("mcp_seam.py", "import.rs::already exist here with different content", (1248,)),
+]
+# Whole behaviours with one disposition for every refusal.
+BLANKET = {
+    "B27": "none (no authenticated remote adapters; owner decision, login is handed to the person)",
+    "B39": "out_of_scope (database rebuild and inventory tooling; Rust rebuilds with reset_all and reset_knowledge)",
+    "B44": "out_of_scope (database administration, not the KP writer)",
+    "B46": "out_of_scope (resonance ranking is retrieval)",
+}
+# Behaviours where every refusal needs its own counterpart.
+PER_REFUSAL = {"B07", "B23", "B24", "B25", "B26", "B35", "B40", "B41", "B42", "B43"}
+for _mod, _where, _nums in MORE:
+    for _n in _nums:
+        REFUSALS[f"{_mod}:{_n}"] = _where
+
 
 def py_behaviour(mod: str, qual: str, line: int) -> tuple[str | None, str]:
     """(behaviour id, how it was assigned): explicit line range, this function, an enclosing class or function, or the file."""
@@ -438,14 +541,15 @@ for key in sorted(funcs, key=lambda k: (k[0], funcs[k].lineno)):
         if not bid and kind in GUARDS:
             problems.append(f"python guard unmapped: {mod}:{line} {text}")
         py_rows.append(base | {"kind": kind, "line": line, "column": col, "source": text[:200], "behaviour": bid, "mapping": how})
-        if bid in ("B26", "B41", "B42", "B43") and py_rows[-1]["kind"] == "raise":
+        if py_rows[-1]["kind"] == "raise":
             key = f"{mod}:{line}"
-            if key in REFUSALS:
-                where = rust_line(RT / "src", REFUSALS[key])
+            ref = REFUSALS.get(key) or BLANKET.get(bid)
+            if ref:
+                where = rust_line(RT / "src", ref)
                 if where is None:
-                    problems.append(f"Rust counterpart not found for {key}: {REFUSALS[key]}")
+                    problems.append(f"Rust counterpart not found for {key}: {ref}")
                 py_rows[-1]["rust_refusal"] = where
-            else:
+            elif bid in PER_REFUSAL:
                 problems.append(f"no Rust disposition for Python refusal {key} ({bid})")
 
 # --------------------------------------------------------------------------- Rust analysis

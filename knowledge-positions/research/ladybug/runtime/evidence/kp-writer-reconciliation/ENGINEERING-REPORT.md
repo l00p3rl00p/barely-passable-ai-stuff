@@ -528,3 +528,24 @@ Refusal-level comparison (a resolved `file:line` or `none`) covers the 80 Python
 | Copy of an existing database | `no_op`, counts identical |
 | First admission, 48,001 positions | 9.8 to 10.0 s (`main` 9.8 to 11.0 s) |
 | Clippy, rust-analyzer, `ruff`, `ty` | no new findings |
+
+# Addendum 3, 2026-12-23: review fixes
+
+This section supersedes Addendum 2 wherever they differ.
+
+**Outcome: PARTIAL.** A second review found defects in the new code; they are fixed and tested. Classification of 47 behaviours: 20 equivalent, 14 stronger, 8 weaker, 1 missing, 4 unverified.
+
+| Defect | Fix |
+|---|---|
+| A finding on the whole-file position could be rebound to changed content | The source position is never rebound |
+| Markdown blocks were not part of a unit's identity | Enclosing blocks come from event spans; a block's Start and End are told apart |
+| Older stores skipped the author-hash check | Every row is checked; only the two earlier forms are also accepted (prior parser pin on the source position, 94 rows; empty lexical, 2 rows) |
+| A database tagged with another native layout was opened | Refused at open |
+
+**Refusal dispositions.** Of 378 Python `raise`s: 122 name a Rust line, 83 have none, 117 are outside the writer, and 56 (B05, B08 to B10, B13, B18, B21, B22, B28, B29, B31, B37, B38, B45) are mapped at behaviour level only. Each row is in `python-writer-inventory.jsonl` as `rust_refusal`.
+
+**`none` entries worth a reviewer's eye:** import reads no original and does not requalify findings; no per-request admission authorization, remote fetch budget or 50-source cap; unmapped OKF fields are not refused.
+
+**Round trip on a copy of an older database:** export, reset, import and rescan of three sources succeeded, then a second rescan was unchanged. That copy predates five columns that export needs, so they were added to the disposable copy first. Neither `main` nor this branch upgrades such a store. Seen on the way and unchanged from `main`: a store holding only imported positions has no receipts, so `reset_all` reports `no_op` on it.
+
+**Final checks.** 61 passed, 0 failed, 6 ignored; Python comparison 12,383 positions, 4,163 grouping edges, 1,591 vectors, 0 mismatches; lost-acknowledgement and interrupted-write tests passed; database copy `no_op` with identical counts (1.24 to 1.27 s warm, 11.6 s once); first admission 9.7 to 9.8 s; clippy same as `main`. Two type-only edits to silence clippy came after the full suite; the rebinding tests and clippy were rerun after them.

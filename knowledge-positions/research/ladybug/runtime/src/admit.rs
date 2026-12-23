@@ -998,12 +998,16 @@ fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], o
 /// span (which separates a block's Start from its End without depending on byte positions).
 type Unit5 = (String, String, Option<String>, bool, usize);
 
+/// (child id -> enclosing block id, id -> place among events of the same span).
+type Blocks = (HashMap<String, String>, HashMap<String, usize>);
+
 /// Markdown events carry no native parent: their enclosing blocks are the strictly larger event
 /// spans around them (a Start event spans its whole block). Takes (start, end, sequence, id) and
 /// returns child -> parent and id -> place among equal spans.
-fn blocks(mut spans: Vec<(u64, u64, u64, String)>) -> (HashMap<String, String>, HashMap<String, usize>) {
+fn blocks(mut spans: Vec<(u64, u64, u64, String)>) -> Blocks {
     spans.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)).then(a.2.cmp(&b.2)));
-    let (mut open, mut parents, mut ranks): (Vec<(u64, u64, String)>, HashMap<String, String>, HashMap<String, usize>) = Default::default();
+    let mut open: Vec<(u64, u64, String)> = vec![];
+    let (mut parents, mut ranks) = Blocks::default();
     let mut last = (u64::MAX, u64::MAX, 0usize);
     for (a, b, _, id) in spans {
         while open.last().is_some_and(|(x, y, _)| !(*x <= a && b <= *y)) { open.pop(); }
