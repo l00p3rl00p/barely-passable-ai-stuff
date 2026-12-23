@@ -583,3 +583,23 @@ All 378 Python `raise`s now have an individual `rust_refusal`: a Rust line, `non
 **Still unverified:** checkpoint failure (B30), derived-index publication guards (B37), database administration (B44), resonance ranking (B46).
 
 **Final checks.** 64 passed, 0 failed, 6 ignored. Python comparison: 12,383 positions, 4,163 grouping edges, 1,591 lexical and 1,591 n-gram vectors, 0 mismatches. Lost-acknowledgement and interrupted-write tests passed. Database copy `no_op` with identical counts (1.22 to 1.36 s warm, 11.5 s once). First admission 9.8 s. Clippy same as `main`. Signature and type-alias edits to silence clippy came after the evidence run; the plain suite (64 passed) and clippy were rerun on the final code.
+
+# Addendum 5, 2026-12-23: review corrections
+
+This section supersedes Addendum 4 wherever they differ. **Outcome: PARTIAL.**
+
+**Defects fixed in the rebinding code**
+
+| Defect | Fix |
+|---|---|
+| A finding with a relationship could crash the writer when rebound | Rebinding writes accepted relations with the same encoder as `enrich` |
+| A finding citing moved and unmoved evidence would gain duplicate relations | All of that finding's edges are replaced by operation ID |
+| On a store without the profile columns, rebinding failed the whole admission | The profile update runs only where the column exists |
+
+Import refusals for containment, quote, qualification, unknown evidence, unsupported relation and an escaping key, and the remote-locator check, now each have a forged-input test.
+
+**Classification (47): 17 equivalent, 13 stronger, 12 weaker, 1 missing, 4 unverified.** B24, B25, B31 and B38 were downgraded: each has a Python refusal with no Rust counterpart that the row did not account for. B07, B18, B23, B35 and B45 keep their rating, with the reason in the row. 83 of the 378 Python refusals have no Rust counterpart (`rust_refusal` starting `none`).
+
+**The large-file export, both runs.** In the first run all 4,654 positions of `sorttable.js` exported and the process died afterwards, during the import stage, with no signal captured. In the second run it was killed (`SIGKILL`) before the export finished. Memory exhaustion is the likely cause and is not proven. In neither run was that file restored.
+
+**Final checks.** 67 passed, 0 failed, 6 ignored; lost-acknowledgement and interrupted-write tests passed; database copy `no_op` with identical counts; first admission 9.8 s; clippy same as `main`; `ruff` and `ty` pass. The Python comparison (Addendum 4) was not rerun: admission and enrichment output did not change.
