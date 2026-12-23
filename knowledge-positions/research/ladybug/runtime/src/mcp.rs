@@ -66,8 +66,8 @@ pub struct Server { pub ws: crate::workspace::Workspace, pub workspace: bool }
 /// (contracts/public-operations.md:13-23). Checked against the repository by
 /// tests::spec_revision_matches_repository: a later SDF change fails the test until re-pinned,
 /// so the runtime never silently claims a revision it was not built against.
-pub const SDF_VERSION: &str = "1.7.1";
-pub const SPEC_REVISION: &str = "4c2ea1a533b6d30b2c583c20bceb13e08a73de39";
+pub const SDF_VERSION: &str = "1.9.0";
+pub const SPEC_REVISION: &str = "2b039670cc561351c170928856c48ef5a0ade6a8";
 
 pub fn identity() -> J {
     json!({"framework_id": "jitk-kp-sdf", "sdf_version": SDF_VERSION, "spec_revision": SPEC_REVISION, "record_contract": "ukc/1",
@@ -174,8 +174,14 @@ impl Server {
         // SDF-NATIVE-01 / MCP-06: discovered from the running engine (native_inventory.rs).
         let algos = &surface()["tools"]["neighbors_ladybug"]["input_schema"]["properties"]["filters"]["properties"]["algorithm"]["enum"];
         let (native_inventory, algorithms) = crate::native_inventory::inventory(db, &json!(METHODS), algos);
+        // serde_json 1.0.157 no longer accepts a statement block as an object value inside
+        // json!; prepare the same capability identity before entering the macro.
+        let mut capability_identity = identity();
+        capability_identity["database"] = json!(db.name());
+        capability_identity["database_binding"] = json!(db.binding);
+        capability_identity["read_only"] = json!(!self.workspace);
         Ok(("completed", json!({
-            "identity": { let mut i = identity(); i["database"] = json!(db.name()); i["database_binding"] = json!(db.binding); i["read_only"] = json!(!self.workspace); i },
+            "identity": capability_identity,
             "workspace": {"enabled": self.workspace},
             "native_inventory": native_inventory,
             "algorithms": algorithms,

@@ -1,0 +1,50 @@
+{
+  "database": "fresh disposable Ladybug database created by admission_integrity_blocks_dirty_unchanged_state",
+  "parser_to_writer_readback": {
+    "native_digest_verified": true,
+    "expected_first_positions": 7,
+    "actual_first_positions": 7
+  },
+  "repeated_admission": {
+    "first_replay_status": "unchanged",
+    "changed_replay_status": "unchanged",
+    "byte_for_byte_logical_snapshots_equal": true
+  },
+  "changed_source": {
+    "version": "sha256:e26613c648b319d857011ab2859b6c4cda04238f2047fa66796a04e3d6f3fd5e",
+    "expected_active_positions": 13,
+    "actual_active_positions": 13,
+    "expected_by_kind": {
+      "markdown_event": 12,
+      "source": 1
+    },
+    "actual_by_kind": {
+      "markdown_event": 12,
+      "source": 1
+    }
+  },
+  "relationships": {
+    "expected_contains": 12,
+    "actual_contains": 12,
+    "complete": true
+  },
+  "hashes_and_positions": {
+    "expected_rows": 13,
+    "matched_rows": 13,
+    "fields": [
+      "byte span",
+      "character span",
+      "span_sha256",
+      "author_sha256",
+      "machine_sha256",
+      "logical_sha256",
+      "source version"
+    ]
+  },
+  "clean_retrieval": {
+    "method": "lexical candidate over admitted values",
+    "query": "Body changed",
+    "hits": 4,
+    "all_hits_current_version": true
+  }
+}

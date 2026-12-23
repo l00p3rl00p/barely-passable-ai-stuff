@@ -519,6 +519,99 @@ fn recorded_extractor(db: &Db, key: &str, version: &str) -> Result<Option<String
     Ok(meta["extractor"].as_str().map(str::to_string))
 }
 
+/// Prove that the persisted state behind an unchanged receipt is still fit for retrieval.
+///
+/// A receipt and matching count are only an admission hint: neither proves that the rows, their
+/// native observation, or their parser relationships survived intact.  This bounded check reads
+/// only the selected source and rejects dirty state instead of blessing it as `unchanged` or
+/// silently overwriting enrichment.  The next safe action after a rejection is explicit
+/// maintenance/rebuild; ordinary replay must never turn corruption into apparent success.
+fn verify_unchanged(db: &Db, key: &str, version: &str, raw: &[u8], expected_count: i64) -> Result<(), String> {
+    let native_id = identity(&db.authority, key, version, "native", "source");
+    let native = db.q("MATCH (n:JNative {id:$id}) RETURN n.sourceKey,n.version,n.payload", vec![("id", s(&native_id))])?;
+    let Some(n) = native.first() else { return Err("corrupt_record: unchanged native observation is missing".into()) };
+    if n[0].as_str() != Some(key) || n[1].as_str() != Some(version) {
+        return Err("corrupt_record: unchanged native observation source/version mismatch".into());
+    }
+    let meta = crate::values::decode(&n[2], None).map_err(|_| "corrupt_record: unchanged native metadata does not decode")?;
+    match meta["storage"].as_str() {
+        Some("native-typed-v1") => {
+            let count = meta["count"].as_u64().ok_or("corrupt_record: unchanged native chunk count is absent")? as usize;
+            let chunks = db.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id RETURN c.ordinal ORDER BY c.ordinal", vec![("id", s(&native_id))])?;
+            if chunks.len() != count || chunks.iter().enumerate().any(|(i, r)| r[0].as_u64() != Some(i as u64)) {
+                return Err("corrupt_record: unchanged native chunks are incomplete or non-contiguous".into());
+            }
+        }
+        // Legacy reference rows have no stored chunks. Their recorded stable digest is the
+        // integrity boundary; deep verification re-acquires the original through verify/resolve.
+        Some("external-reference-v1") if meta["stable_sha256"].as_str().is_some_and(|v| v.len() == 64) => {}
+        _ => return Err("corrupt_record: unchanged native storage metadata is unsupported".into()),
+    }
+
+    let rows = db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.active=true RETURN n.id,n.version,n.kind,n.unitKey,n.startByte,n.endByte,n.nativeId,n.spanHash,n.authorHash,n.machineHash,n.logicalHash,n.touch ORDER BY n.id",
+        vec![("k", s(key))])?;
+    if rows.len() as i64 != expected_count {
+        return Err(format!("corrupt_record: unchanged receipt count {expected_count} but {} active positions exist", rows.len()));
+    }
+    let expected_machine = sha(&dump(&json!([])));
+    let mut ids = HashSet::new();
+    let mut units = HashMap::new();
+    let mut sources = 0usize;
+    for r in &rows {
+        let id = r[0].as_str().unwrap_or("");
+        let row_version = r[1].as_str().unwrap_or("");
+        let kind = r[2].as_str().unwrap_or("");
+        let unit = r[3].as_str().unwrap_or("");
+        if row_version != version || id != identity(&db.authority, key, version, kind, unit) {
+            return Err(format!("corrupt_record: unchanged position identity/version mismatch ({id})"));
+        }
+        if r[6].as_str() != Some(native_id.as_str()) || r[11].as_i64().is_none() {
+            return Err(format!("corrupt_record: unchanged position lacks its native observation or touch boundary ({id})"));
+        }
+        match (r[4].as_i64(), r[5].as_i64()) {
+            (Some(a), Some(b)) if 0 <= a && a <= b && (b as usize) <= raw.len() => {
+                if r[7].as_str() != Some(sha_hex(&raw[a as usize..b as usize]).as_str()) {
+                    return Err(format!("corrupt_record: unchanged position span hash mismatch ({id})"));
+                }
+            }
+            (None, None) if r[7].is_null() => {}
+            _ => return Err(format!("corrupt_record: unchanged position has invalid span evidence ({id})")),
+        }
+        let author = r[8].as_str().filter(|v| v.len() == 64).ok_or_else(|| format!("corrupt_record: unchanged position lacks author hash ({id})"))?;
+        let machine = r[9].as_str().unwrap_or("");
+        let logical = r[10].as_str().unwrap_or("");
+        if machine != expected_machine || logical != sha(&dump(&json!([author, machine]))) {
+            return Err(format!("corrupt_record: unchanged position evolution hash chain mismatch ({id})"));
+        }
+        if kind == "source" && unit == "source" { sources += 1 }
+        ids.insert(id.to_string());
+        units.insert(id.to_string(), unit.to_string());
+    }
+    if sources != 1 { return Err(format!("corrupt_record: unchanged source has {sources} canonical source positions")) }
+
+    let edges = db.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.active=true AND b.active=true AND e.origin='native-parser' AND e.predicate='contains' AND (a.sourceKey=$k OR b.sourceKey=$k) RETURN a.id,b.id,e.childKey,e.sourceVersion,e.qualification,e.ordinal,e.edgeKey",
+        vec![("k", s(key))])?;
+    let mut targets = HashSet::new();
+    for e in &edges {
+        let a = e[0].as_str().unwrap_or("");
+        let b = e[1].as_str().unwrap_or("");
+        let child = e[2].as_str().unwrap_or("");
+        if !ids.contains(a) || !ids.contains(b) || units.get(b).map(String::as_str) != Some(child)
+            || e[3].as_str() != Some(version) || e[4].as_str() != Some("observed")
+            || e[5].as_i64().is_none() || e[6].as_str().is_none_or(|v| v.len() != 64)
+            || !targets.insert(b.to_string())
+        {
+            return Err("corrupt_record: unchanged native-parser relationship is duplicate, incomplete, or inconsistent".into());
+        }
+    }
+    let non_source: HashSet<&str> = rows.iter().filter(|r| !(r[2] == "source" && r[3] == "source"))
+        .filter_map(|r| r[0].as_str()).collect();
+    if targets.len() != non_source.len() || !non_source.iter().all(|id| targets.contains(*id)) {
+        return Err(format!("corrupt_record: unchanged relationship coverage is {}/{} positions", targets.len(), non_source.len()));
+    }
+    Ok(())
+}
+
 /// One source: emit its observation and write its touch-0 KPs in one native transaction.
 pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>) -> Result<J, String> {
     let version = format!("sha256:{}", sha_hex(raw));
@@ -527,6 +620,7 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
     let count = count.first().and_then(|r| r[0].as_i64()).unwrap_or(0);
     let same_version = receipt.first().map_or(false, |r| r[0].as_str() == Some(version.as_str()) && r[1].as_i64() == Some(count)) && count > 0;
     if same_version && recorded_extractor(db, key, &version)?.as_deref() == Some(PARSER) {
+        verify_unchanged(db, key, &version, raw, count)?;
         return Ok(json!({"key": key, "status": "unchanged", "count": count}));
     }
     let obs = parse(key, raw)?;
@@ -975,6 +1069,127 @@ mod tests {
         assert!(data["receipt"]["unresolved_findings"].is_null(), "the note is reported once, at the change");
         drop(db);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Real fresh Ladybug store: repeated admission is clean and idempotent; changed bytes create
+    /// a new active version; and a receipt/count pair cannot conceal missing relationships or a
+    /// broken hash chain.  The corruption probes are deliberate writes to this disposable test
+    /// database, not mocks or simulated query results.
+    #[test]
+    fn admission_integrity_blocks_dirty_unchanged_state() {
+        let dir = std::env::temp_dir().join(format!("jitk-writer-integrity-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let root = dir.join("originals");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir_all(dir.join("db")).unwrap();
+        let path = dir.join("db/writer.lbdb");
+        {
+            let d = Database::new(&path, lbug::SystemConfig::default()).unwrap();
+            create_schema(&Connection::new(&d).unwrap(), "writer-test", root.to_str().unwrap());
+        }
+        let db = Db::open(&path, false, false).unwrap();
+        let first = b"# Alpha\n\nBody.\n";
+        let first_obs = parse("a.md", first).unwrap();
+        let first_version = format!("sha256:{}", sha_hex(first));
+        let (first_items, first_edges) = records(&db.authority, "a.md", &first_version, first, &first_obs, false);
+        assert_eq!(admit_one(&db, "a.md", first, None).unwrap()["status"], "admitted");
+        let first_native = identity(&db.authority, "a.md", &first_version, "native", "source");
+        crate::obs_stream::stable_digest(&db, &first_native, "a.md", &first_version)
+            .expect("actual stored observation round-trips through the streaming digest reader");
+        let snapshot = |db: &Db, key: &str| json!({
+            "positions": db.q("MATCH (n:JItem) WHERE n.sourceKey=$k RETURN n.id,n.version,n.active,n.spanHash,n.authorHash,n.machineHash,n.logicalHash ORDER BY n.id", vec![("k", s(key))]).unwrap(),
+            "relations": db.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.sourceKey=$k OR b.sourceKey=$k RETURN a.id,b.id,e.edgeKey,e.predicate,e.origin,e.sourceVersion ORDER BY e.edgeKey", vec![("k", s(key))]).unwrap(),
+            "native": db.q("MATCH (n:JNative {sourceKey:$k}) RETURN n.id,n.version ORDER BY n.id", vec![("k", s(key))]).unwrap(),
+            "receipt": db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count", vec![("k", s(key))]).unwrap(),
+        });
+        let initial_snapshot = snapshot(&db, "a.md");
+        assert_eq!(initial_snapshot["positions"].as_array().unwrap().len(), first_items.len());
+        assert_eq!(initial_snapshot["relations"].as_array().unwrap().len(), first_edges.len());
+        let before = db.q("MATCH (n:JItem) WHERE n.sourceKey='a.md' AND n.active=true RETURN count(n)", vec![]).unwrap()[0][0].clone();
+        assert_eq!(admit_one(&db, "a.md", first, None).unwrap()["status"], "unchanged");
+        assert_eq!(db.q("MATCH (n:JItem) WHERE n.sourceKey='a.md' AND n.active=true RETURN count(n)", vec![]).unwrap()[0][0], before);
+        assert_eq!(snapshot(&db, "a.md"), initial_snapshot, "repeated admission progressively contaminated the store");
+
+        let changed = b"# Alpha\n\nBody changed.\n\n## Added\n\nMore.\n";
+        let changed_obs = parse("a.md", changed).unwrap();
+        let version = format!("sha256:{}", sha_hex(changed));
+        let (expected_items, expected_edges) = records(&db.authority, "a.md", &version, changed, &changed_obs, false);
+        assert_eq!(admit_one(&db, "a.md", changed, None).unwrap()["status"], "admitted");
+        assert_eq!(db.q("MATCH (n:JItem) WHERE n.sourceKey='a.md' AND n.active=true AND n.version=$v RETURN count(n)", vec![("v", s(&version))]).unwrap()[0][0],
+            db.q("MATCH (r:JReceipt {sourceKey:'a.md'}) RETURN r.count", vec![]).unwrap()[0][0]);
+
+        let mut expected_by_kind = BTreeMap::<String, i64>::new();
+        for item in &expected_items { *expected_by_kind.entry(item.kind.clone()).or_default() += 1 }
+        let actual_kind_rows = db.q("MATCH (n:JItem) WHERE n.sourceKey='a.md' AND n.active=true RETURN n.kind,count(n) ORDER BY n.kind", vec![]).unwrap();
+        let actual_by_kind: BTreeMap<String, i64> = actual_kind_rows.iter().map(|r| (r[0].as_str().unwrap().to_string(), r[1].as_i64().unwrap())).collect();
+        assert_eq!(actual_by_kind, expected_by_kind);
+        let actual_edges = db.q("MATCH (:JItem {sourceKey:'a.md',active:true})-[e:JEdge {origin:'native-parser',predicate:'contains'}]->(:JItem {sourceKey:'a.md',active:true}) RETURN count(e)", vec![]).unwrap()[0][0].as_i64().unwrap();
+        assert_eq!(actual_edges as usize, expected_edges.len());
+        let actual_rows = db.q("MATCH (n:JItem) WHERE n.sourceKey='a.md' AND n.active=true RETURN n.id,n.startByte,n.endByte,n.startChar,n.endChar,n.spanHash,n.authorHash,n.machineHash,n.logicalHash,n.version ORDER BY n.id", vec![]).unwrap();
+        let actual: HashMap<String, Vec<J>> = actual_rows.into_iter().map(|r| (r[0].as_str().unwrap().to_string(), r)).collect();
+        for item in &expected_items {
+            let row = &actual[&item.id];
+            assert_eq!(row[1].as_i64(), item.span.map(|x| x.0 as i64));
+            assert_eq!(row[2].as_i64(), item.span.map(|x| x.1 as i64));
+            assert_eq!(row[3].as_i64(), item.chars.map(|x| x.0 as i64));
+            assert_eq!(row[4].as_i64(), item.chars.map(|x| x.1 as i64));
+            assert_eq!(row[5].as_str(), item.span_hash.as_deref());
+            assert_eq!(row[6].as_str(), Some(item.author.as_str()));
+            assert_eq!(row[7].as_str(), Some(item.machine.as_str()));
+            assert_eq!(row[8].as_str(), Some(item.logical.as_str()));
+            assert_eq!(row[9].as_str(), Some(version.as_str()));
+        }
+        let (_, retrieval) = crate::search::search(&db, &json!({"query": "Body changed", "method": "lexical",
+            "options": {"limit": 200, "verification": "candidate", "source_prefix": "a.md"}})).unwrap();
+        let hits = retrieval["results"].as_array().unwrap();
+        assert!(!hits.is_empty() && hits.iter().all(|r| r["source"]["version"] == version));
+        let clean = snapshot(&db, "a.md");
+        assert_eq!(admit_one(&db, "a.md", changed, None).unwrap()["status"], "unchanged");
+        assert_eq!(snapshot(&db, "a.md"), clean, "changed-version replay contaminated the store");
+        if let Ok(out) = std::env::var("JITK_WRITER_EVIDENCE") {
+            let evidence = json!({
+                "database": "fresh disposable Ladybug database created by admission_integrity_blocks_dirty_unchanged_state",
+                "parser_to_writer_readback": {"native_digest_verified": true, "expected_first_positions": first_items.len(), "actual_first_positions": initial_snapshot["positions"].as_array().unwrap().len()},
+                "repeated_admission": {"first_replay_status": "unchanged", "changed_replay_status": "unchanged", "byte_for_byte_logical_snapshots_equal": true},
+                "changed_source": {"version": version, "expected_active_positions": expected_items.len(), "actual_active_positions": actual.len(),
+                    "expected_by_kind": expected_by_kind, "actual_by_kind": actual_by_kind},
+                "relationships": {"expected_contains": expected_edges.len(), "actual_contains": actual_edges, "complete": true},
+                "hashes_and_positions": {"expected_rows": expected_items.len(), "matched_rows": expected_items.len(), "fields": ["byte span","character span","span_sha256","author_sha256","machine_sha256","logical_sha256","source version"]},
+                "clean_retrieval": {"method": "lexical candidate over admitted values", "query": "Body changed", "hits": hits.len(), "all_hits_current_version": true},
+            });
+            std::fs::write(out, serde_json::to_vec_pretty(&evidence).unwrap()).unwrap();
+        }
+
+        db.q("MATCH (:JItem {sourceKey:'a.md',active:true})-[e:JEdge {origin:'native-parser',predicate:'contains'}]->(:JItem) WITH e LIMIT 1 DELETE e", vec![]).unwrap();
+        let e = admit_one(&db, "a.md", changed, None).unwrap_err();
+        assert!(e.contains("corrupt_record") && e.contains("relationship coverage"), "{e}");
+
+        let other = b"# Beta\n\nOther.\n";
+        admit_one(&db, "b.md", other, None).unwrap();
+        db.q("MATCH (n:JItem {sourceKey:'b.md',active:true}) WITH n LIMIT 1 SET n.logicalHash='broken'", vec![]).unwrap();
+        let e = admit_one(&db, "b.md", other, None).unwrap_err();
+        assert!(e.contains("corrupt_record") && e.contains("hash chain"), "{e}");
+    }
+
+    /// Dropping the actual native transaction before COMMIT rolls it back.  This exercises the
+    /// production transaction owner and engine, proving an interrupted pre-commit writer does not
+    /// leave a receipt that a later admission could mistake for success.
+    #[test]
+    fn interrupted_admission_transaction_rolls_back() {
+        let dir = std::env::temp_dir().join(format!("jitk-writer-rollback-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("writer.lbdb");
+        {
+            let d = Database::new(&path, lbug::SystemConfig::default()).unwrap();
+            create_schema(&Connection::new(&d).unwrap(), "rollback-test", dir.to_str().unwrap());
+        }
+        let db = Db::open(&path, false, false).unwrap();
+        {
+            let tx = db.begin().unwrap();
+            tx.q("CREATE (r:JReceipt {sourceKey:'interrupted.md',version:'sha256:deadbeef',count:99})", vec![]).unwrap();
+        }
+        assert_eq!(db.q("MATCH (r:JReceipt {sourceKey:'interrupted.md'}) RETURN count(r)", vec![]).unwrap()[0][0], json!(0));
     }
 
     /// Real admission into a fresh disposable database. Run with JITK_ADMIT_TEST_DIR=<empty dir>;
