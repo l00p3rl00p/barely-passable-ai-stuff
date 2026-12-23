@@ -97,7 +97,7 @@ b("B30", "Checkpoint after repair", "unverified", "maintain:maintain", "",
   "Rust relies on the engine's WAL and automatic checkpoint; checkpoint-specific failure was not exercised.")
 b("B31", "Uncertain outcome after a lost acknowledgement", 'weaker', "ops:write_fault db:commit",
   "lost_acknowledgement_resubmits_converge",
-  'Python refused an unconfirmed request with unknown_outcome. Rust reports unknown_outcome and a resubmit applies nothing twice (enrich stages, reinforce, three resets, import; scan by fault_wire). Maintain and project registration were not exercised. There is no operation-ID status lookup.')
+  "Python refused an unconfirmed request with unknown_outcome. Rust reports unknown_outcome and a resubmit applies nothing twice (enrich stages, reinforce, three resets, import; scan by fault_wire). A repeated maintain apply changed nothing, but the injected fault does not reach its commit. status now looks up an acknowledged request_id. Unlike Python it keeps no pending record, so a lost request reads as unknown ID. Project registration was not exercised: it rewrites a client's configuration.")
 b("B32", 'Missing source on rescan', 'weaker', 'tools:rescan reset:originals',
   '',
   'Python pruned it. Rust keeps it active, returns its recorded facts with availability qualified, and reports it on rescan. JITK-Ladybug-SDF-Conformance-Review.md:100 and runtime/PHASE1-CONFORMANCE.md:36 (R-4.2) require that. No operation removes it while the original is absent.')
@@ -115,18 +115,17 @@ b("B36", 'Deterministic enrichment integrity and bounded batches', 'stronger', '
   '(lifecycle.md block grouping allows it). Corpus of 12 sources.')
 b("B37", "Vector/profile derived access publication", "unverified", "enrich:enrich_deterministic maintain:checks", "",
   'Lexical 512-d and n-gram vectors match the Python writer (1,591 each, oracle.py) and semantic query parity passes. Publication guards were not compared.')
-b("B38", "Resets: explicit confirmation, staged rebuild, atomic, retain discoveries", 'weaker',
+b("B38", "Resets: explicit confirmation, staged rebuild, atomic, retain discoveries", 'stronger',
   "reset:confirmed reset:reset_knowledge reset:reset_enrichment reset:reset_all admit:rebuild admit:preflight", "replay_accepts_every_record_writer",
-  'One transaction; nothing is cleared unless every original re-admits. A reset selects sources, not individual ids.')
+  'One transaction; nothing is cleared unless every original re-admits. reset_enrichment selects current ids, and resonance_reset (not implemented before this review) now clears learned use and replaces the receipt key.')
 b("B39", "Interrupted multi-step rebuild and database replacement", "stronger", "reset:reset_knowledge admit:rebuild", "replay_accepts_every_record_writer",
   "No intent/resume state exists because the rebuild is atomic and in place; the database file is never replaced.")
 b("B40", "OKF asset import", "weaker", "import:import_okf import:check_places import:check_findings",
   "import_refusals_write_nothing import_refuses_spans_and_evidence_the_bundle_contradicts export_import_byte_round_trip",
-  "Rust checks identity, key containment, lexical, span, containment, author, logical and machine hashes, touch, qualified evidence and backed "
-  "relations from the bundle itself. It reads no original (documented), so it does not prove the source exists or rerun the extractor.")
+  'Rust checks identity, key containment, lexical, span, containment, author, logical and machine hashes, touch, qualified evidence, backed relations, unmapped fields, unresolved findings and source links from the bundle itself. It reads no original (a Rust design comment, not a cited contract), so it does not prove the source exists or rerun the extractor.')
 b("B41", "Native edge payload writes and relation receipts", "weaker", "admit:edge_json admit:write_edges maintain:checks",
   "",
-  "Record and edge integrity are checked by verify. Missing: operation-ID status (mcp.rs refuses it as unsupported) and edge payload shape.")
+  'Record and edge integrity are checked by verify, which now rebuilds each accepted relation and compares it with its key. status by operation_id covers acknowledged requests only; Python also recorded pending ones.')
 b("B42", "Resolve, verify and identity refusals", "equivalent", "resolve:resolve ops:item_row maintain:verify",
   "dirty_state_is_refused_or_restored",
   "Each writer-relevant refusal has a counterpart (rust_refusal on each row), compared by reading. Search paging and native tree query are retrieval, out of scope.")
@@ -373,7 +372,7 @@ REFUSALS: dict[str, str] = {
     **_lines("remote_sources", "none (no authenticated GitHub fallback)", 378, 384),
     **_lines("jitk_ladybug", 'maintain.rs::"record_decode_fail', 1699),
     **_lines("jitk_ladybug", 'maintain.rs::name: "edge_version_stale"', 1726),
-    **_lines("mcp_seam", "none (mcp.rs refuses operation-ID status as unsupported)", 1335, 1337),
+    **_lines("mcp_seam", "mcp.rs::fn operation_status", 1335, 1337),
     **_lines("jitk_ladybug", 'ops.rs::"unknown_id"', 454, 459, 2135),
     **_lines("mcp_seam", 'ops.rs::"unknown_id"', 1403, 1535),
     **_lines("jitk_ladybug", 'resolve.rs::identity does not match recorded position', 462, 1255),
@@ -465,10 +464,10 @@ MORE: list[tuple[str, str, tuple[int, ...]]] = [
     ("jitk_ladybug.py", "none (export_okf does not rerun a source audit before writing an asset)", (2167,)),
     ("jitk_ladybug.py", "import.rs::frontmatter is not a mapping", (2185, 2187)),
     ("jitk_ladybug.py", "import.rs::OKF `type` is missing", (2190,)),
-    ("jitk_ladybug.py", "none (asset source and native links are not compared)", (2192,)),
+    ("jitk_ladybug.py", "import.rs::source links do not match", (2192,)),
     ("jitk_ladybug.py", "import.rs::id does not recompute from", (2193,)),
     ("jitk_ladybug.py", "import.rs::lexical value does not match", (2196,)),
-    ("mcp_seam.py", "none (unmapped asset fields are not refused)", (1128,)),
+    ("mcp_seam.py", "import.rs::unmapped field", (1128,)),
     ("mcp_seam.py", "import.rs::the same id appears twice", (1132,)),
     ("mcp_seam.py", "import.rs::x-ukc schema is not ukc/1", (1134,)),
     ("mcp_seam.py", "import.rs::differs from this database's authority", (1136,)),
@@ -479,7 +478,7 @@ MORE: list[tuple[str, str, tuple[int, ...]]] = [
     ("mcp_seam.py", "import.rs::assets disagree about their shared native observation", (1156,)),
     ("mcp_seam.py", "import.rs::the carried observation holds no such unit", (1159,)),
     ("mcp_seam.py", "import.rs::touch state does not permit", (1163, 1165)),
-    ("mcp_seam.py", "none (finding resolution status is not checked)", (1167,)),
+    ("mcp_seam.py", "import.rs::an unresolved finding cannot be imported", (1167,)),
     ("mcp_seam.py", "import.rs::logical hash does not recompute", (1171,)),
     ("mcp_seam.py", "import.rs::vector profile {i} is not", (1176,)),
     ("mcp_seam.py", "import.rs::relation without subject, target or predicate", (1178,)),
@@ -518,10 +517,10 @@ MORE += [
     ("jitk_ladybug.py", "out_of_scope (the extractor is linked into Rust)", (2049,)),
     ("jitk_ladybug.py", "reset.rs::selected original(s) are missing", (2056,)),
     ("mcp_seam.py", "tools.rs::a different finding already exists", (717,)),
-    ("mcp_seam.py", "none (there is no operation-ID status lookup)", (1013,)),
+    ("mcp_seam.py", "mcp.rs::fn operation_status", (1013,)),
     ("mcp_seam.py", "mcp.rs::was already used for a different request", (1014,)),
     ("mcp_seam.py", "mcp.rs::fn registry_check", (1016,)),
-    ("mcp_seam.py", "none (a reset selects sources, not individual ids)", (1558,)),
+    ("mcp_seam.py", "resonance.rs::pub fn reset(", (1558,)),
     ("mcp_seam.py", "reset.rs::selected original(s) are missing", (1576,)),
     ("proximity_candidates.py", "out_of_scope (Rust slices the knowledge input it just built)", (39,)),
     ("proximity_candidates.py", "similarity.rs::semantic model not configured", (74,)),

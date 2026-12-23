@@ -603,3 +603,25 @@ Import refusals for containment, quote, qualification, unknown evidence, unsuppo
 **The large-file export, both runs.** In the first run all 4,654 positions of `sorttable.js` exported and the process died afterwards, during the import stage, with no signal captured. In the second run it was killed (`SIGKILL`) before the export finished. Memory exhaustion is the likely cause and is not proven. In neither run was that file restored.
 
 **Final checks.** 67 passed, 0 failed, 6 ignored; lost-acknowledgement and interrupted-write tests passed; database copy `no_op` with identical counts; first admission 9.8 s; clippy same as `main`; `ruff` and `ty` pass. The Python comparison (Addendum 4) was not rerun: admission and enrichment output did not change.
+
+# Addendum 6, 2026-12-23: gaps closed after the goal check
+
+This section supersedes Addenda 3 to 5 wherever they differ. **Outcome: PARTIAL.**
+
+| Gap | Now |
+|---|---|
+| `resonance_reset` was not implemented at all; earlier rounds missed it | Implemented in the workspace surface, tested through the server entrypoint |
+| `verify` did not report an altered accepted relation | Each accepted relation is rebuilt and compared with its key, in `verify` and the audit |
+| `status` by `operation_id` answered `unsupported` | Returns the recorded result of an acknowledged request, per project |
+| Import accepted unmapped fields, unresolved findings and mismatched source links | Refused, each with a forged-input test |
+| `reset_enrichment` accepted ids that were no longer current | Refused |
+
+**Classification (47): 17 equivalent, 14 stronger, 11 weaker, 1 missing, 4 unverified.** 76 of 378 Python refusals have no Rust counterpart.
+
+**Found, not changed (also on `main`).** Accepting a finding does not rebind the position's search profile. A position at touch 3 stays reported as `profile_unbound`, because it is frozen and is not re-profiled. Changing this would change which profiles retrieval uses.
+
+**Not exercised.** `maintain` under a lost acknowledgement (the injected fault does not reach its commit; a repeat apply changed nothing) and resubmitted project registration (it rewrites a client's configuration).
+
+**What the goal cannot reach as worded.** "Every Python safeguard matched" conflicts with: the cited contracts (B09, B32, B34, B43), the owner's no-Dropbox and login decision (B27, part of B26), and "preserve existing Rust capabilities" (B24, B25, B26's parser hint). B33's looser structural matching and import without originals (B40) were kept as deliberate differences; neither rests on a cited contract.
+
+**Final checks.** 70 passed, 0 failed, 6 ignored; lost-acknowledgement and interrupted-write tests passed; database copy `no_op` with identical counts (1.2 s warm, 11.6 s once); first admission 9.9 s; clippy same as `main`; `ruff` and `ty` pass. The Python comparison was not rerun: admission and enrichment output did not change.

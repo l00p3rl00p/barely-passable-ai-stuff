@@ -150,6 +150,33 @@ pub fn activate(db: &Db, a: &J) -> Done {
         "meaning": "Recorded learned use, a lead toward possibly reusable prior experience; absence is not a knowledge gap. Activation changed nothing."})))
 }
 
+// ---------------------------------------------------------------- resonance_reset
+
+/// resonance_reset_ladybug: clear learned use, for the whole project or the given current ids, and
+/// replace the receipt signing key so earlier receipts cannot put it back. One transaction; no
+/// knowledge table is touched.
+pub fn reset(db: &Db, a: &J) -> Done {
+    crate::reset::confirmed(a, "resonance_reset")?;
+    let ids: Option<Vec<Value>> = a["ids"].as_array().map(|x| x.iter().filter_map(J::as_str).map(s).collect());
+    let list = |i: &[Value]| vec![("ids", Value::List(lbug::LogicalType::String, i.to_vec()))];
+    if let Some(ids) = &ids {
+        let current = db.q("MATCH (n:JItem) WHERE n.id IN $ids AND n.active=true RETURN n.id", list(ids)).map_err(native)?;
+        if current.len() != ids.len() { return Err(fault("invalid_input", "Reset selection must contain active IDs in the bound project; nothing changed")) }
+    }
+    let (sel, params) = match &ids { Some(i) => (" WHERE u.item IN $ids", list(i)), None => ("", vec![]) };
+    let cleared = db.q(&format!("MATCH (u:JUse){sel} RETURN count(u)"), params.clone()).map_err(native)?.first().and_then(|r| r[0].as_i64()).unwrap_or(0);
+    let mut key = [0u8; 32];
+    std::io::Read::read_exact(&mut std::fs::File::open("/dev/urandom").map_err(|e| fault("native_error", e.to_string()))?, &mut key).map_err(|e| fault("native_error", e.to_string()))?;
+    let tx = db.begin().map_err(native)?;
+    tx.q(&format!("MATCH (u:JUse){sel} DELETE u"), params).map_err(|e| fault("read_only", format!("resonance_reset requires a writable database: {e}")))?;
+    // A database that never signed a receipt has no key to replace.
+    let key = crate::admit::value_list(crate::admit::encode(&json!(hex::encode(key)), None));
+    tx.q("MATCH (c:JConfig {id:'mcp_receipt_key'}) SET c.value=$v", vec![("v", key)]).map_err(native)?;
+    tx.commit().map_err(|e| crate::ops::write_fault("commit", e))?;
+    Ok((if cleared == 0 { "no_op" } else { "completed" }, json!({"receipt": {"scope": a["scope"], "cleared_learned_use": cleared,
+        "resonance_effect": "cleared", "receipts": "earlier retrieval receipts are no longer valid", "knowledge": "unchanged"}})))
+}
+
 // ---------------------------------------------------------------- resonance_reinforce
 
 /// Verify a signed retrieval receipt `nonce.hmac(key, json([authority,id,version,nonce]))` issued

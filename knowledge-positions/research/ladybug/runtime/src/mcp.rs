@@ -26,7 +26,7 @@ fn surface() -> &'static J {
 pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "native_list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve",
     "verify", "maintain", "scan", "enrich_deterministic", "native_list_databases", "native_create_database", "export_okf",
     "import_okf", "native_guide", "native_skill", "native_observation", "native_retrieval_feedback", "resonance_activate", "resonance_reinforce",
-    "rescan", "enrich", "native_register_database", "reset_knowledge", "reset_enrichment", "reset_all", "native_delete_database"];
+    "rescan", "enrich", "native_register_database", "reset_knowledge", "reset_enrichment", "reset_all", "resonance_reset", "native_delete_database"];
 /// Search methods implemented over admitted values.
 pub const METHODS: &[&str] = crate::search::METHODS;
 
@@ -43,7 +43,7 @@ pub const CANONICAL: &[(&str, &str)] = &[("capabilities", "R"), ("list_projects"
 /// maintain is a mutation only with apply:true.
 const MUTATIONS: &[&str] = &["scan", "rescan", "enrich_deterministic", "enrich", "maintain", "import_okf", "resonance_reinforce",
     "native_create_database", "native_delete_database",
-    "reset_knowledge", "reset_enrichment", "reset_all"];
+    "reset_knowledge", "reset_enrichment", "reset_all", "resonance_reset"];
 
 const UNSCOPED: &[&str] = &["capabilities", "list_projects", "native_skill", "native_guide", "native_list_databases", "native_create_database", "native_delete_database", "native_register_database"];
 
@@ -376,6 +376,17 @@ impl Server {
         self.registry_record(op, &target, a, rq, env)
     }
 
+    /// The recorded outcome of an acknowledged mutation, for the database it acted on. A request
+    /// that was never acknowledged has no record: nothing is inferred about it.
+    fn operation_status(&self, db: &Db, id: &str) -> Result<(&'static str, J), ops::Fault> {
+        let unknown = || ops::fault("invalid_input", "Unknown operation ID: no acknowledged result is recorded for it in this project; inspect native state");
+        let rec = self.ws.anchor().config(&format!("mcp_request:{id}")).map_err(|e| ops::fault("unknown_outcome", format!("request registry unreadable ({e})")))?.ok_or_else(unknown)?;
+        // A consumer owner cannot see operator operations, and no project sees another's.
+        let operator = rec["operation"].as_str().is_none_or(|o| !matches!(o, "rescan" | "enrich" | "resonance_reinforce"));
+        if rec["database"].as_str() != Some(db.name().as_str()) || (operator && !self.workspace) { return Err(unknown()) }
+        Ok(("completed", json!({"identity": identity(), "status": {"operation_id": id, "operation": rec["operation"], "state": "completed", "outcome": rec["result"]["outcome"]}})))
+    }
+
     /// The digest names the target database explicitly (as well as the full arguments): the same
     /// request_id against another project is a different request.
     fn registry_digest(op: &str, target: &Db, a: &J) -> String {
@@ -518,8 +529,9 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
                 "list_projects" => ops::list_projects(db),
                 "native_list_sources" => ops::list_sources(db),
                 // Contract default is the fresh audit (surface.json status_ladybug); mode:summary gives
-                // native counts. Operations here finish synchronously, so there are no operation IDs to poll.
-                "status" if a.get("operation_id").is_some_and(|x| !x.is_null()) => Err(crate::ops::unsupported("operation-ID status: Rust runtime operations complete synchronously and issue no operation IDs")),
+                // native counts. Operations finish synchronously; an operation_id is the request_id of a
+                // mutation whose result was recorded, looked up here without running anything.
+                "status" if a.get("operation_id").is_some_and(|x| !x.is_null()) => self.operation_status(db, a["operation_id"].as_str().unwrap_or("")),
                 "status" if a["mode"] != "summary" => crate::maintain::audit(db, &a["scope"]).map(|r| ("completed", json!({
                     "identity": identity(),
                     "status": {"mode": "audit", "service": "available", "health": r["health"], "findings": r["findings"], "coverage": r["coverage"]}}))),
@@ -555,11 +567,12 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
                 "rescan" => crate::tools::rescan(db, a),
                 // Destructive resets (mcp-operations.md:29-31, :49): confirm:true never replaces
                 // authorization; the grant is the operator's workspace mode, as for maintain apply.
-                "reset_knowledge" | "reset_enrichment" | "reset_all" if !self.workspace => Err(ops::fault("unauthorized",
+                "reset_knowledge" | "reset_enrichment" | "reset_all" | "resonance_reset" if !self.workspace => Err(ops::fault("unauthorized",
                     format!("{op} requires operator authorization (owner started with JITK_MCP_WORKSPACE=1); nothing changed"))),
                 "reset_knowledge" => crate::reset::reset_knowledge(db, a),
                 "reset_enrichment" => crate::reset::reset_enrichment(db, a),
                 "reset_all" => crate::reset::reset_all(db, a),
+                "resonance_reset" => crate::resonance::reset(db, a),
                 "enrich" => crate::tools::enrich(db, a),
                 "native_register_database" => crate::tools::register_database(a),
                 _ => Err(ops::unsupported(format!("{op} is not yet implemented in the Rust runtime"))),

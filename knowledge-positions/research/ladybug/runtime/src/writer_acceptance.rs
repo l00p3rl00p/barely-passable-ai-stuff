@@ -775,6 +775,9 @@ fn lost_acknowledgement_resubmits_converge() {
     twice("reset_knowledge", &|| call(crate::reset::reset_knowledge(&t.db, &json!({"scope": scope, "confirm": true}))));
     twice("reset_all", &|| call(crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true}))));
     twice("import_okf", &|| call(crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets}))));
+    // maintain apply: clear a profile it can repair, lose that acknowledgement, resubmit.
+    t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' SET n.candidateInput='pi2:stale'", vec![]).unwrap();
+    twice("maintain", &|| call(crate::maintain::maintain(&t.db, &json!({"scope": scope, "apply": true}))));
     t.close();
 }
 
@@ -901,10 +904,10 @@ fn import_refuses_spans_and_evidence_the_bundle_contradicts() {
         let mut text = edit(bad[at]["content"].as_str().unwrap().to_string());
         if let Some((field, value)) = &finding {
             let mut changed = findings.clone();
-            let before = format!("\"{field}\":{}", serde_json::to_string(&changed[0][*field]).unwrap());
+            let before = crate::admit::dump(&changed[0]);
             changed[0][*field] = value.clone();
             assert!(text.contains(&before), "{before} not in asset:\n{text}");
-            text = text.replace(&before, &format!("\"{field}\":{value}"));
+            text = text.replace(&before, &crate::admit::dump(&changed[0]));
             let (author, machine, logical) = (held[1].as_str().unwrap(), crate::tools::machine_hash(&changed), held[3].as_str().unwrap());
             text = text.replace(held[2].as_str().unwrap(), &machine).replace(logical, &sha(&format!("[\"{author}\",\"{machine}\"]")));
         }
@@ -920,6 +923,9 @@ fn import_refuses_spans_and_evidence_the_bundle_contradicts() {
     forged(&|x| x, Some(("qualification", json!(" "))), "needs a quote and a qualification");
     forged(&|x| x, Some(("evidence_id", json!(format!("ukc:v1:{}", "0".repeat(64))))), "neither in this bundle nor in this database");
     forged(&|x| x.replace("\"predicate\":\"derived_from\"", "\"predicate\":\"invented\""), None, "no carried finding supports");
+    forged(&|x| x.replacen("\"x-ukc\":{", "\"x-ukc\":{\"extra\":1,", 1), None, "unmapped field");
+    forged(&|x| x, Some(("status", json!("unresolved"))), "unresolved finding");
+    forged(&|x| x.replacen("\"resource\":\"/references/native/", "\"resource\":\"/references/other/", 1), None, "source links do not match");
     // A key that leaves the root, with every identity recomputed for it.
     let outside = crate::text::identity(&t.db.authority, "../a.rs", row[1].as_str().unwrap(), held[4].as_str().unwrap(), held[5].as_str().unwrap());
     let mut bad = vec![assets[at].clone()];
@@ -978,6 +984,7 @@ fn rebinding_in_place_never_duplicates_relations() {
         let row = t.row("a.rs");
         assert!(row["rebound_findings"].is_array(), "{label}: {row}");
         check(label);
+        assert_eq!(crate::maintain::audit(&t.db, &json!({"project": t.db.authority})).map_err(|f| f.message).unwrap()["findings"], json!([]), "{label}");
         assert_eq!(t.row("b.rs")["status"], "unchanged", "{label}");
     }
     t.close();
@@ -1011,5 +1018,103 @@ fn a_remote_locator_must_derive_its_source_key() {
     t.db.q("CREATE (c:JConfig {id:'remote:remote/other/key.md', value:$v})", vec![("v", v)]).unwrap();
     let refused = crate::resolve::read_original(&t.db, "remote/other/key.md").unwrap_err();
     assert!(refused.to_string().contains("does not derive this source key"), "{refused}");
+    t.close();
+}
+
+/// resonance_reset through the server entrypoint: confirmation, operator grant, selection, receipts.
+#[test]
+fn resonance_reset_clears_learned_use_and_nothing_else() {
+    let t = store("resonance-reset");
+    t.put("a.rs", b"fn alpha() {}\nfn beta() {}\n");
+    assert_eq!(t.scan().0, "completed");
+    t.db.q("MERGE (n:JConfig {id:'mcp_receipt_key'}) SET n.value=$v", vec![("v", crate::admit::value_list(crate::admit::encode(&json!("ab".repeat(32)), None)))]).unwrap();
+    let ids: Vec<J> = t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' RETURN n.id ORDER BY n.startByte", vec![]).unwrap().into_iter().map(|r| r[0].clone()).collect();
+    let dir = t.dir.clone();
+    let db = std::sync::Arc::new(t.db);
+    let server = crate::mcp::Server { ws: crate::workspace::Workspace::new(db.clone()), workspace: true };
+    let scope = json!({"project": db.authority});
+    let call = |tool: &str, mut args: J| { args["scope"] = scope.clone(); server.call(tool, &args) };
+    let uses = || db.q("MATCH (u:JUse) RETURN u.item ORDER BY u.item", vec![]).unwrap().len();
+    let knowledge = || db.q("MATCH (n:JItem) RETURN n.id,n.touch,n.active,n.record ORDER BY n.id", vec![]).unwrap();
+    let mut receipts = vec![];
+    for id in &ids {
+        let r = call("resolve_ladybug", json!({"id": id}));
+        let receipt = r["data"]["source"]["retrieval_id"].clone();
+        assert!(receipt.is_string(), "{r}");
+        let done = call("resonance_reinforce_ladybug", json!({"id": id, "cue": "reset check", "retrieval_id": receipt}));
+        assert_eq!(done["outcome"], "completed", "{done}");
+        receipts.push(receipt);
+    }
+    let before = knowledge();
+    let refused = call("resonance_reset_ladybug", json!({"confirm": false}));
+    assert_eq!(refused["errors"][0]["code"], "confirmation_required", "{refused}");
+    let unknown = call("resonance_reset_ladybug", json!({"confirm": true, "ids": [format!("ukc:v1:{}", "0".repeat(64))]}));
+    assert_eq!(unknown["errors"][0]["code"], "invalid_input", "{unknown}");
+    assert_eq!(uses(), 2);
+    let one = call("resonance_reset_ladybug", json!({"confirm": true, "ids": [ids[0]], "request_id": "reset-one"}));
+    assert_eq!((one["outcome"].as_str(), one["data"]["receipt"]["cleared_learned_use"].as_i64()), (Some("completed"), Some(1)), "{one}");
+    assert_eq!(uses(), 1);
+    // The same request again is answered from the registry, not applied twice.
+    let replay = call("resonance_reset_ladybug", json!({"confirm": true, "ids": [ids[0]], "request_id": "reset-one"}));
+    assert_eq!(replay["outcome"], "no_op", "{replay}");
+    // An earlier receipt cannot put the cleared use back.
+    let old = call("resonance_reinforce_ladybug", json!({"id": ids[0], "cue": "reset check", "retrieval_id": receipts[0]}));
+    assert_eq!(old["errors"][0]["code"], "invalid_input", "{old}");
+    assert_eq!(call("resonance_reset_ladybug", json!({"confirm": true}))["outcome"], "completed");
+    assert_eq!(uses(), 0);
+    assert_eq!(call("resonance_reset_ladybug", json!({"confirm": true}))["outcome"], "no_op");
+    assert_eq!(knowledge(), before, "a resonance reset changed knowledge");
+    let consumer = crate::mcp::Server { ws: crate::workspace::Workspace::new(db.clone()), workspace: false };
+    let denied = consumer.call("resonance_reset_ladybug", &json!({"scope": scope, "confirm": true}));
+    assert_ne!(denied["outcome"], "completed", "{denied}");
+    drop((server, consumer, db));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// status by operation_id reports only recorded results, per project, and runs nothing.
+#[test]
+fn operation_status_reports_only_recorded_results() {
+    let t = store("operation-status");
+    t.put("a.rs", b"fn alpha() {}\n");
+    let dir = t.dir.clone();
+    let db = std::sync::Arc::new(t.db);
+    let server = crate::mcp::Server { ws: crate::workspace::Workspace::new(db.clone()), workspace: true };
+    let scope = json!({"project": db.authority});
+    let status = |server: &crate::mcp::Server, id: &str| server.call("status_ladybug", &json!({"scope": scope, "operation_id": id}));
+    assert_eq!(status(&server, "scan-1")["errors"][0]["code"], "invalid_input");
+    let scan = server.call("scan_ladybug", &json!({"scope": scope, "request_id": "scan-1"}));
+    assert_eq!(scan["outcome"], "completed", "{scan}");
+    let count = || db.q("MATCH (n:JItem) RETURN count(n)", vec![]).unwrap()[0][0].clone();
+    let before = count();
+    let found = status(&server, "scan-1");
+    assert_eq!((found["data"]["status"]["state"].as_str(), found["data"]["status"]["outcome"].as_str()), (Some("completed"), Some("completed")), "{found}");
+    assert_eq!(count(), before);
+    // The same id from a consumer owner looks exactly like one that never existed.
+    let consumer = crate::mcp::Server { ws: crate::workspace::Workspace::new(db.clone()), workspace: false };
+    assert_eq!(status(&consumer, "scan-1")["errors"], status(&consumer, "never-sent")["errors"]);
+    drop((server, consumer, db));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// An accepted relation whose stored details were altered must be reported by verify.
+#[test]
+fn verify_reports_an_altered_accepted_edge() {
+    let t = store("forged-edge");
+    t.put("a.rs", b"fn alpha() -> u8 { 42 }\n");
+    assert_eq!(t.scan().0, "completed");
+    let target = t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' RETURN n.id,n.version", vec![]).unwrap()[0].clone();
+    // A relationship edge carries its finding's references; a clean store must report nothing.
+    let audit = || crate::maintain::audit(&t.db, &json!({"project": t.db.authority})).map_err(|f| f.message).unwrap();
+    crate::tools::enrich(&t.db, &json!({"target": {"id": target[0], "expected_source_version": target[1]},
+        "delta": {"category": "discovery", "explanation": "alpha is constant and relates to itself.", "relationships": [{"subject": target[0], "predicate": "restates", "target": target[0]}]},
+        "evidence": [{"id": target[0], "quote": "42", "qualification": "quoted"}]})).map_err(|f| f.message).unwrap();
+    let clean = audit()["findings"].clone();
+    assert_eq!(clean, json!([]), "a freshly enriched store reported findings");
+    let checked = || crate::maintain::verify(&t.db, &json!({"ids": [target[0]], "scope": {"project": t.db.authority}})).map_err(|f| f.message).unwrap().1;
+    assert!(!checked().to_string().contains("accepted_edge_altered"));
+    let forged = crate::admit::value_list(crate::admit::encode(&json!({"evidence": {"operation_id": "never-accepted"}}), None));
+    t.db.q("MATCH ()-[e:JEdge]->() WHERE e.origin='accepted-discovery' SET e.data=$d", vec![("d", forged)]).unwrap();
+    assert!(audit()["findings"].to_string().contains("accepted_edge_altered"), "{}", audit()["findings"]);
+    assert!(checked().to_string().contains("accepted_edge_altered"), "{}", checked());
     t.close();
 }

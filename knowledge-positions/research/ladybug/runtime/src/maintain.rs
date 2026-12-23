@@ -149,6 +149,34 @@ fn checks() -> Vec<Check> {
 
 fn first_i64(rows: &[Vec<J>]) -> i64 { rows.first().and_then(|r| r[0].as_i64()).unwrap_or(0) }
 
+/// Accepted relations (from all positions, or only `ids`) that are no longer what was accepted: the
+/// edge rebuilt from its columns, details and the finding that carries it must hash to its stored
+/// key, and the position's record must list that key. Returns (position id, edge key).
+fn altered_accepted_edges(db: &Db, ids: Option<Value>) -> Result<Vec<(String, J)>, Fault> {
+    let (sel, params) = match ids { Some(i) => (" AND a.id IN $ids", vec![("ids", i)]), None => ("", vec![]) };
+    let rows = db.q(&format!("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.active=true AND e.origin='accepted-discovery'{sel}
+        RETURN a.id,b.id,e.edgeKey,e.predicate,e.origin,e.qualification,e.sourceVersion,e.data,a.record"), params).map_err(native)?;
+    Ok(rows.into_iter().filter_map(|r| {
+        let id = r[0].as_str().unwrap_or("").to_string();
+        let intact = || -> Option<bool> {
+            let mut evidence = crate::values::decode(&r[7], None).ok()?;
+            let from_finding = evidence.get("references_from_finding").is_some();
+            let mut evidence = evidence.get_mut("evidence")?.take();
+            let record = crate::values::decode(&r[8], None).ok()?;
+            if !record["relation_keys"].as_array()?.contains(&r[2]) { return Some(false) }
+            if let Some(v) = r[6].as_str() { evidence["source_version"] = json!(v) }
+            if from_finding {
+                let f = record["findings"].as_array()?.iter().find(|f| f["operation_id"] == evidence["operation_id"])?;
+                evidence["references"] = f.get("evidence_refs").cloned()
+                    .unwrap_or_else(|| json!([{"id": f["evidence_id"], "qualification": f["qualification"], "quote": f["evidence_quote"]}]));
+            }
+            let edge = json!({"subject": r[0], "target": r[1], "predicate": r[3], "origin": r[4], "qualification": r[5], "evidence": evidence});
+            Some(r[2] == sha(crate::admit::dump(&edge).as_bytes()))
+        };
+        (intact() != Some(true)).then(|| (id, r[2].clone()))
+    }).collect())
+}
+
 /// Run every native check; return findings plus per-check counts. No writes.
 fn run_checks(db: &Db) -> Result<(Vec<J>, Map<String, J>), Fault> {
     let mut findings = vec![];
@@ -164,6 +192,14 @@ fn run_checks(db: &Db) -> Result<(Vec<J>, Map<String, J>), Fault> {
             "observed": {"count": n}, "evidence": {"sample_ids": sample, "sample_limit": SAMPLE},
             "discrepancy": format!("{n} active position(s)/relation(s) violate: {}", c.expected),
             "repairable": c.repair.is_some(), "repair": c.repair.map(|r| r.1)}));
+    }
+    let altered = altered_accepted_edges(db, None)?;
+    counts.insert("accepted_edge_altered".into(), json!(altered.len()));
+    if !altered.is_empty() {
+        findings.push(json!({"check": "accepted_edge_altered", "classification": "conflict", "method": "rust sha256 recompute from edge, details and finding",
+            "expected": "an accepted relation hashes to its recorded key", "observed": {"count": altered.len()},
+            "evidence": {"sample_ids": altered.iter().take(SAMPLE as usize).map(|x| &x.0).collect::<Vec<_>>(), "sample_limit": SAMPLE},
+            "discrepancy": "an accepted relation or its evidence was altered after acceptance", "repairable": false, "repair": null}));
     }
     // Rust-side identity recompute for rows the engine cannot JSON-encode (rule 1 in module docs).
     let rows = db.q(&format!("MATCH (n:JItem) WHERE n.active=true AND ({}) RETURN n.id,n.sourceKey,n.version,n.kind,n.unitKey", needs_rust_identity("n")), identity_params(db)).map_err(native)?;
@@ -312,7 +348,7 @@ pub fn verify(db: &Db, a: &J) -> Done {
     let refs = db.q("UNWIND $ids AS i MATCH (n:JItem {id:i}) OPTIONAL MATCH (s:JNative {id:n.nativeId}) OPTIONAL MATCH (r:JReceipt {sourceKey:n.sourceKey})
         RETURN i, s IS NOT NULL, s.version=n.version AND s.sourceKey=n.sourceKey, r IS NOT NULL, r.version=n.version", vec![("ids", list.clone())]).map_err(native)?;
     let edges = db.q("UNWIND $ids AS i MATCH (a:JItem)-[e:JEdge]-(b:JItem) WHERE a.id=i AND (a.active <> b.active OR (e.sourceVersion IS NOT NULL AND e.sourceVersion <> a.version AND e.sourceVersion <> b.version))
-        RETURN i, e.edgeKey, a.active <> b.active", vec![("ids", list)]).map_err(native)?;
+        RETURN i, e.edgeKey, a.active <> b.active", vec![("ids", list.clone())]).map_err(native)?;
     let mut findings: Vec<J> = vec![];
     let mut add = |id: &str, check: &str, class: &str, method: &str, expected: &str, observed: J| findings.push(json!({"id": id, "check": check, "classification": class, "method": method, "expected": expected, "observed": observed}));
     // (source key, recorded version, [(id, startByte, endByte, spanHash)])
@@ -349,6 +385,7 @@ pub fn verify(db: &Db, a: &J) -> Done {
         if r[2].as_bool() == Some(true) { add(id, "edge_endpoint_inactive", "missing", "native cypher", "relation endpoints are active", json!({"edge_key": r[1]})) }
         else { add(id, "edge_version_stale", "conflict", "native cypher", "relation evidence version equals an endpoint version", json!({"edge_key": r[1]})) }
     }
+    for (id, key) in altered_accepted_edges(db, Some(list))? { add(&id, "accepted_edge_altered", "conflict", "rust sha256 recompute", "an accepted relation hashes to its recorded key", json!({"edge_key": key})) }
     // Originals: explicit and bounded (rule 3). Inaccessible originals are unchecked coverage, not defects.
     let mut limitations: Vec<String> = vec![];
     let (mut checked, mut spans_checked) = (0usize, 0usize);

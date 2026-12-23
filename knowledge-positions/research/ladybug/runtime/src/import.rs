@@ -101,6 +101,11 @@ fn frontmatter(content: &str) -> Result<J, String> {
     Ok(v)
 }
 
+/// Every field export_okf writes into `x-ukc`; anything else would be silently dropped here.
+const RECORD_FIELDS: [&str; 22] = ["schema", "id", "source", "kind", "unit_key", "normalization", "location", "relations", "relations_truncated",
+    "relations_incoming", "relations_incoming_truncated", "proximity", "values", "values_status", "native", "evidence", "lifecycle", "findings",
+    "evolution", "vectors", "active", "limitations"];
+
 // ---------------------------------------------------------------- validated plan
 
 /// One validated asset, ready to write.
@@ -273,6 +278,12 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
         let id = x["id"].as_str().unwrap_or("").to_string();
         if asset["id"].as_str().is_some_and(|i| i != id) { return Err(bad("invalid_identity", &at, "asset id differs from its x-ukc id")) }
         if x["schema"] != "ukc/1" { return Err(bad("corrupt_record", &at, "x-ukc schema is not ukc/1")) }
+        if let Some(extra) = x.as_object().into_iter().flatten().map(|f| f.0).find(|f| !RECORD_FIELDS.contains(&f.as_str())) {
+            return Err(bad("corrupt_record", &at, format!("x-ukc carries the unmapped field {extra:?}")));
+        }
+        if x["findings"].as_array().is_some_and(|f| f.iter().any(|f| f["status"] == "unresolved")) {
+            return Err(bad("unqualified_relation", &at, "an unresolved finding cannot be imported as accepted knowledge"));
+        }
         let src = &x["source"];
         let (authority, key, version) = (src["authority"].as_str().unwrap_or(""), src["key"].as_str().unwrap_or(""), src["version"].as_str().unwrap_or(""));
         let (kind, unit) = (x["kind"].as_str().unwrap_or(""), x["unit_key"].as_str().unwrap_or(""));
@@ -321,6 +332,12 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
         if obs_id != identity(authority, key, version, "native", "source") { return Err(bad("invalid_identity", &at, "native observation id does not recompute")) }
         let storage = np["storage"].as_str().unwrap_or("");
         if x["native"]["storage"].as_str() != Some(storage) { return Err(bad("corrupt_record", &at, "native storage differs between record and payload")) }
+        // The concept's own links name the same native asset and original as its record.
+        let linked = |id: &str| front["sources"].as_array().into_iter().flatten().find(|s| s["id"] == id).map(|s| s["resource"].clone()).unwrap_or(J::Null);
+        let carried = np["asset"].as_str().map(|p| json!(format!("/{p}"))).unwrap_or(J::Null);
+        if x["native"]["payload_asset"] != carried || linked("native-observation") != carried || linked("original") != x["source"]["locator"]["url"] {
+            return Err(bad("corrupt_record", &at, "the concept's source links do not match its native payload and original"));
+        }
         let mut meta = match storage {
             "native-typed-v1" => {
                 let digest = np["sha256"].as_str().unwrap_or("");

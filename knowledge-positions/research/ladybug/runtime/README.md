@@ -84,6 +84,10 @@ tools-a2a, unicode), failing on any outcome or `assert` mismatch. Fixtures may h
 Changes to `contract/surface.json` after it was captured from `mcp_seam.py`. The same record is in
 that file's top-level `changes` list.
 
+- **2026-12-23: `resonance_reset_ladybug` added** (workspace list only). The Python writer offered it
+  and this runtime did not. It clears learned use (all, or given current ids) and replaces the receipt
+  signing key. `status_ladybug` with `operation_id` now returns the recorded result of an acknowledged
+  `request_id` for that project, instead of `unsupported`.
 - **2026-12-08: `import_okf_ladybug` added.** The user asked for it ("make an import"; the MCP is a
   fully realized application, not an operations center).
   - Lists: `workspace_tools` only. The SDF classes import as C/A: an administrative call that writes
