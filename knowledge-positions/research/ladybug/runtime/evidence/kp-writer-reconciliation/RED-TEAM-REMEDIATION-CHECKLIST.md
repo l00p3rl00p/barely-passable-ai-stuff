@@ -105,9 +105,15 @@ Initial scores/statuses are provisional reviewer judgments. Source references be
 | [ ] P06 | False wiring | Partial; 80% | Major seams statically traced; all 33 changed files and installed path not fully audited | Trace each file to intent, trigger, caller and seam test; evidence artifacts need provenance not runtime edges | PR changed files; main.rs; service.rs | P0 | Pending | Open | Pending | Pending | — |
 | [ ] P07 | Release claims | Partial; 65% | Author tests do not discharge independent MCP-12 acceptance | Independently execute applicable production-path checks; record observed results and revisions | MCP-12; Addendum 14 | P0 | Pending | Open | Pending | Pending | — |
 
+## Bootstrap priority — use JITK to build JITK
+
+The immediate engineering priority is a working, responsive JITK bootstrap in the intended environment, not completion of every downstream feature before JITK can be used. Reuse the existing installer, Q JITK registration, native runtime and authorized knowledge domain. Identify the actual installed revision; prove live discovery, retrieval and exact evidence resolution against the JITK engineering corpus, including relevant architecture, SDF, prior decisions and lessons. Diagnose actual blockers (including the observed startup buffer-pool exhaustion); make the smallest necessary correction and repeat the same consumer probe. Do not substitute a different database or create a parallel service to claim success.
+
+Once the bootstrap is usable, use JITK for subsequent engineering investigations and reconciliation: retrieve relevant existing knowledge before building, resolve original evidence, reuse established mechanisms, and retain qualified discoveries through the existing durable knowledge lifecycle. Git, code and executable tests remain authoritative for implementation verification. Record actual JITK calls, evidence used, resulting engineering decisions and elapsed time; distinguish a working bootstrap from full release acceptance. If JITK is unavailable or insufficient, record the actual failure or coverage gap, use authorized original evidence as necessary to repair it, and re-test. Do not make full release conformance a prerequisite for bootstrap use. Map bootstrap evidence to G01/G02/G03, Y01/Y05 and MCP-11; all other applicable release gates remain open until verified.
+
 ## Execution order — one critical path, not 41 independent builds
 
-Install/identify candidate → prove responsive live retrieval under background activity → establish durable discovery recovery and verify the corrected source inventory and representation boundaries → surgical fixes for demonstrated failures → independent acceptance and evidence reconciliation. Parallel necessary tests are permitted. Conditional improvements are not automatically release blockers.
+Bootstrap the intended installed JITK and prove useful source-backed engineering retrieval → use JITK to continue JITK engineering → correct the off-track implementation and prove responsive retrieval under background activity, durable discovery recovery and corrected boundaries → independent acceptance and evidence reconciliation. Parallel necessary tests are permitted. Conditional improvements are not automatically release blockers.
 
 ## Required release and regression evidence
 
