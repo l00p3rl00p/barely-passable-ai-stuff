@@ -98,14 +98,14 @@ b("B30", "Checkpoint after repair", 'equivalent', "maintain:maintain", "",
 b("B31", "Uncertain outcome after a lost acknowledgement", 'equivalent', "ops:write_fault db:commit",
   "lost_acknowledgement_resubmits_converge",
   'Python refused an unconfirmed request with unknown_outcome and reported it as unknown through status. Rust reports unknown_outcome, status by operation_id reads unknown until a resubmit, and the resubmit applies nothing twice (enrich stages, reinforce, three resets, import, scan through the server and by fault_wire). A repeated maintain apply changed nothing, though the injected fault does not reach its commit.')
-b("B32", 'Missing source on rescan', 'weaker', 'tools:rescan reset:originals',
-  '',
-  'Python pruned it. Rust keeps it active, returns its recorded facts with availability qualified, and reports it on rescan. JITK-Ladybug-SDF-Conformance-Review.md:100 and runtime/PHASE1-CONFORMANCE.md:36 (R-4.2) require that. No operation removes it while the original is absent.')
+b("B32", 'Missing source on rescan', 'stronger', 'tools:rescan reset:originals',
+  'a_deleted_source_is_kept_and_reported',
+  "Python pruned a deleted file's records. Rust keeps them unchanged (R-4.2, runtime/PHASE1-CONFORMANCE.md:36), rescan reports the file as missing, resolve returns source_inaccessible and verify fails it. Limits: ordinary search hits look the same as hits from present files (every candidate is labelled unverified), and plain scan does not mention the missing file.")
 b("B33", "Accepted-finding reconciliation across source versions", 'equivalent', "admit:rebind_findings admit:rebind_one",
   "findings_rebind_only_to_an_exact_unique_unit findings_never_follow_changed_bytes_or_a_changed_block findings_held_elsewhere_follow_an_exact_move",
   "Both rebind only exact unique bytes whose enclosing blocks are also byte-identical (Python lifecycle_anchors includes each parent's span hash; Rust identities does the same), tested with a moved block and a changed sibling. Rust also follows findings held by other sources (core/lifecycle.md:130).")
-b("B34", "Pruning obsolete inactive projections", "weaker", "admit:admit_items", "changed_and_returning_versions_stay_clean",
-  "History is kept inactive (core/lifecycle.md:130 and :134); it costs storage but active retrieval stays clean.")
+b("B34", "Pruning obsolete inactive projections", 'stronger', "admit:admit_items", 'changed_and_returning_versions_stay_clean',
+  'Python deleted obsolete version history. Rust keeps it inactive, as core/lifecycle.md requires supersession history to be preserved; search returns only the current version and returning to a version adds nothing. Cost: each new distinct version adds stored rows.')
 b("B35", "Accepted-knowledge validation: category, evidence quote, version, subject/target, duplicate, freeze", "equivalent",
   "tools:enrich", "accepted_knowledge_refusals_write_nothing replay_accepts_every_record_writer", 'Each refusal leaves the store byte for byte unchanged. The three unmatched refusals guard duplicate storage or a second evidence list that Rust does not have.')
 b("B36", 'Deterministic enrichment integrity and bounded batches', 'stronger', 'enrich:enrich_deterministic enrich:recorded_machine_hash',

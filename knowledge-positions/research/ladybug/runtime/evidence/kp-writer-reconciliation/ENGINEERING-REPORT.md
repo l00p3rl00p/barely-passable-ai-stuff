@@ -663,3 +663,31 @@ This section supersedes Addenda 6 and 7 wherever they differ. **Outcome: PARTIAL
 | B40 | Refusing without originals would remove restoring from an export |
 
 **Final checks.** 73 passed, 0 failed, 7 ignored; lost-acknowledgement and interrupted-write tests passed; database copy `no_op` (1.3 s warm, 11.6 s once); clippy same as `main`; `ruff` passes. The writer comparison (`oracle.py`) was not rerun: admission and enrichment output did not change.
+
+# Addendum 9, 2026-12-23: retention rows corrected
+
+This section supersedes Addendum 8 wherever they differ. **Outcome: PARTIAL.**
+
+**The "irrecoverable blocker" reported after Addendum 8 is withdrawn.** It read the goal as "copy every Python safeguard". The goal says to preserve or improve every outcome, so a contract-required difference that is safer is not a blocker.
+
+| Row | Now | Evidence |
+|---|---|---|
+| B32 deleted source | stronger | `a_deleted_source_is_kept_and_reported`: records unchanged, `rescan` lists the file, `resolve` says `source_inaccessible`, `verify` fails it (R-4.2) |
+| B34 obsolete versions | stronger | `changed_and_returning_versions_stay_clean`: history kept inactive, search returns only the current version (`core/lifecycle.md` requires supersession history) |
+
+Limits that bear on the dirty-retrieval question:
+
+- Ordinary search does not distinguish a deleted source: every candidate hit is labelled `unverified`, present or not.
+- Plain `scan` returns `no_op` and does not mention the missing file; `rescan` does.
+- Kept history grows with each new distinct version.
+
+**Classification (47): 22 equivalent, 17 stronger, 6 weaker, 1 missing, 1 unverified.**
+
+| Open | What is lost or unproven |
+|---|---|
+| B09 | No read-back right after a first write; a bad write is found by the next scan's proof or by `verify` |
+| B24, B25, B26 | Python's extra remote limits, key scoping and parser hint |
+| B27 | Dropbox and authenticated reader (owner decision) |
+| B40 | Import accepts an export whose original is absent or changed, counting it in `checks` |
+| B43 | No separate authorization before admitting a source |
+| B44 | Database administration: outside the writer, not verified |

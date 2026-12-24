@@ -1235,3 +1235,34 @@ fn import_checks_a_bundle_against_an_original_that_is_present() {
     assert_eq!(done["receipt"]["checks"]["sources_not_checked_against_originals"], 1, "{done}");
     t.close();
 }
+
+/// A deleted source keeps its records (R-4.2) and callers are told where that shows: rescan,
+/// resolve and verify. Plain scan and search hits carry no missing-source mark.
+#[test]
+fn a_deleted_source_is_kept_and_reported() {
+    let t = store("deleted");
+    t.put("gone.rs", b"fn vanished() {}\n");
+    assert_eq!(t.scan().0, "completed");
+    let id = t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' RETURN n.id", vec![]).unwrap()[0][0].clone();
+    let before = t.snapshot();
+    std::fs::remove_file(t.root.join("gone.rs")).unwrap();
+    let (dir, db) = (t.dir.clone(), std::sync::Arc::new(t.db));
+    let server = crate::mcp::Server { ws: crate::workspace::Workspace::new(db.clone()), workspace: true };
+    let scope = json!({"project": db.authority});
+    let call = |name: &str, mut a: J| { a["scope"] = scope.clone(); server.call(name, &a) };
+    let rescan = call("rescan_ladybug", json!({"request_id": "gone-1"}));
+    assert_eq!(rescan["outcome"], "partial", "{rescan}");
+    assert_eq!(rescan["data"]["receipt"]["missing_sources"], json!(["gone.rs"]));
+    let got = call("get_ladybug", json!({"id": id}));
+    assert_eq!(got["data"]["record"]["values"]["lexical"], "fn vanished() {}", "{got}");
+    let resolved = call("resolve_ladybug", json!({"id": id}));
+    assert_eq!(resolved["errors"][0]["code"], "source_inaccessible", "{resolved}");
+    let verified = call("verify_ladybug", json!({"ids": [id]}));
+    assert_eq!(verified["data"]["valid"], false, "{verified}");
+    assert!(verified["data"]["coverage"]["limitations"][0].as_str().unwrap().starts_with("gone.rs: original inaccessible"), "{verified}");
+    drop(server);
+    let db = std::sync::Arc::into_inner(db).expect("sole owner");
+    let kept = Store { dir, root: t.root, db };
+    assert_eq!(kept.snapshot(), before, "nothing about the kept records may change");
+    kept.close();
+}
