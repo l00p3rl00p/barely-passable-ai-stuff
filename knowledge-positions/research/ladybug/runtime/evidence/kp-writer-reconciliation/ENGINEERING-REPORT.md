@@ -742,3 +742,9 @@ Commit `928d7bebb3db83188d93821274d5c2f72562a609` (only this report changed afte
 | Lost acknowledgement; interrupted write | passed; passed |
 | Database copy (123,385 positions) | `no_op`, counts unchanged, 11.9 s once then 1.3 s |
 | Clippy; `ruff`; `ty`; inventory regeneration | same as `main`; passed; passed; no diff |
+
+# Addendum 11, 2026-12-23: inventory depth
+
+The 2,423 Python entries that took their behaviour from their file now take it from their function: 125 functions, placed from each function's calls and docstring, not a line-by-line reading. `mapping` is now `function` (5,384), `line_range` (757) or `enclosing_default` (592); 207 entries are out of scope. Ratings are unchanged: 22 equivalent, 17 stronger, 7 weaker, 1 missing. Outcome stays **PARTIAL**. No code changed; checks for `928d7be` still apply.
+
+Found while placing them, all database administration under B44 and not built: scheduled maintenance of idle databases, automatic renaming of copied files, and source-inventory export files. Full reset does not depend on that export: it records the cleared source list in the database, in the same transaction.
