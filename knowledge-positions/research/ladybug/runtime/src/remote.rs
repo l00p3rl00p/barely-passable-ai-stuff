@@ -32,8 +32,8 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
                 continue;
             }
         }
-        let raw = match crate::resolve::fetch(url) {
-            Ok(raw) => raw,
+        let (raw, media) = match crate::resolve::fetch_typed(url) {
+            Ok(r) => r,
             Err(d) => {
                 rows.push(match crate::resolve::needs_login(url, &d) {
                     Some(login) => json!({"key": key, "url": url, "status": "login_required", "login": login}),
@@ -47,7 +47,11 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
             continue;
         }
         if prior.is_none() {
-            let meta = json!({"url": url, "mode": mode});
+            let mut meta = json!({"url": url, "mode": mode});
+            // Only HTML, only for a route with no suffix (remote_sources.format_hint).
+            if std::path::Path::new(&key).extension().is_none() && matches!(media.as_deref(), Some("text/html" | "application/xhtml+xml")) {
+                meta["parser_hint"] = json!("html");
+            }
             // Explicit transaction: its COMMIT is classified (db::Tx::commit); an unacknowledged
             // registration is unknown_outcome, not a plain failure. A repeat finds it registered.
             let reg = || -> Result<(), String> {

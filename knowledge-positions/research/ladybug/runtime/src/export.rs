@@ -152,6 +152,7 @@ pub fn export_okf(db: &Db, a: &J) -> Done {
         let remote = db.config(&format!("remote:{key}")).map_err(native)?;
         let url = remote.as_ref().and_then(|m| m["url"].as_str().map(str::to_string));
         rec["source"]["locator"] = match &url { Some(u) => json!({"url": u, "mode": remote.as_ref().unwrap()["mode"]}), None => json!({"status": "local_original", "url": null}) };
+        if let Some(hint) = remote.as_ref().and_then(|m| m.get("parser_hint")) { rec["source"]["locator"]["parser_hint"] = hint.clone(); }
 
         // Native payload: included and digest-verified when stored; reference-only otherwise.
         let obs_id = rec["native"]["observation_id"].as_str().unwrap_or("").to_string();

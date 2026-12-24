@@ -182,6 +182,15 @@ fn positioned_bytes(rows: &[(String, J)]) -> u64 {
     }).sum()
 }
 
+/// The name the parser selects a format by. An extensionless remote route that was served as HTML
+/// is parsed as HTML; its key and every identity stay as they are. The hint is recorded once, at
+/// registration, so a source admitted without one keeps the parser it was admitted with.
+pub(crate) fn parser_key(db: &Db, key: &str) -> Result<String, String> {
+    if key.starts_with("remote/") && Path::new(key).extension().is_none()
+        && db.config(&format!("remote:{key}"))?.is_some_and(|m| m["parser_hint"] == "html") { return Ok(format!("{key}.html")) }
+    Ok(key.into())
+}
+
 fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
     let max_bytes = max_positioned_bytes();
     let mut rows = vec![];
@@ -525,7 +534,7 @@ fn write_edges(tx: &Tx, edges: &[J]) -> Result<(), String> {
 /// to refuse before clearing anything when a selected source would fail (watchdog #18).
 pub(crate) fn preflight(db: &Db, key: &str, raw: &[u8]) -> Result<usize, String> {
     let version = format!("sha256:{}", sha_hex(raw));
-    let obs = parse(key, raw)?;
+    let obs = parse(&parser_key(db, key)?, raw)?;
     if let Err(e) = &obs.complete { return Err(format!("universal extraction incomplete: {e}")) }
     let (items, _) = records(&db.authority, key, &version, raw, &obs, false);
     Ok(items.len())
@@ -612,9 +621,9 @@ fn earlier_author(u: &Unit, obs: &Observation, raw: &[u8], author: &str) -> bool
 
 /// Ids whose stored name or author hash differ from what the parser derives from the original.
 /// None when the observation is not complete enough to say.
-pub(crate) fn projection_mismatches(authority: &str, key: &str, version: &str, raw: &[u8],
+pub(crate) fn projection_mismatches(authority: &str, key: &str, parse_as: &str, version: &str, raw: &[u8],
                                     rows: &[(String, Option<String>, bool, Option<String>)]) -> Result<Option<Vec<String>>, String> {
-    let obs = parse(key, raw)?;
+    let obs = parse(parse_as, raw)?;
     if obs.complete.is_err() { return Ok(None) }
     let (items, _) = records(authority, key, version, raw, &obs, false);
     let by_id: HashMap<&str, &Item> = items.iter().map(|i| (i.id.as_str(), i)).collect();
@@ -631,8 +640,8 @@ pub(crate) fn projection_mismatches(authority: &str, key: &str, version: &str, r
 }
 
 /// The ids the current parser derives from these original bytes; None if it cannot read them fully.
-pub(crate) fn parsed_ids(authority: &str, key: &str, version: &str, raw: &[u8]) -> Result<Option<HashSet<String>>, String> {
-    let obs = parse(key, raw)?;
+pub(crate) fn parsed_ids(authority: &str, key: &str, parse_as: &str, version: &str, raw: &[u8]) -> Result<Option<HashSet<String>>, String> {
+    let obs = parse(parse_as, raw)?;
     if obs.complete.is_err() { return Ok(None) }
     Ok(Some(records(authority, key, version, raw, &obs, false).0.into_iter().map(|i| i.id).collect()))
 }
@@ -693,7 +702,7 @@ impl Proofs {
     }
 }
 
-fn verify_unchanged(db: &impl Reader, authority: &str, key: &str, version: &str, raw: &[u8], expected_count: i64,
+fn verify_unchanged(db: &impl Reader, authority: &str, (key, parse_as): (&str, &str), version: &str, raw: &[u8], expected_count: i64,
                     proof: Option<Proof>) -> Result<(HashSet<String>, Option<String>), String> {
     let bad = |what: &str, id: &str| Err(format!("corrupt_record: unchanged {what} ({id})"));
     let native_id = identity(authority, key, version, "native", "source");
@@ -812,7 +821,7 @@ fn verify_unchanged(db: &impl Reader, authority: &str, key: &str, version: &str,
     // No matching digest (older receipt, or a row differs): the parser decides, not the stored rows.
     let projected: Vec<_> = rows.iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), r[16].as_str().map(str::to_string),
         r[17].as_bool() == Some(true), r[8].as_str().map(str::to_string))).collect();
-    match projection_mismatches(authority, key, version, raw, &projected)? {
+    match projection_mismatches(authority, key, parse_as, version, raw, &projected)? {
         Some(bad_ids) if !bad_ids.is_empty() => bad("position name or author hash differs from the parsed original", &bad_ids[0]),
         Some(_) => Ok((missing, Some(computed))),
         None => Ok((missing, None)),
@@ -825,12 +834,12 @@ fn verify_unchanged(db: &impl Reader, authority: &str, key: &str, version: &str,
 /// transaction that is re-proved before COMMIT. Positions are never rewritten. Returns the number
 /// of edges restored.
 fn replay(db: &Db, key: &str, version: &str, raw: &[u8], count: i64, proof: Proof) -> Result<usize, String> {
-    let (missing, digest) = verify_unchanged(db, &db.authority, key, version, raw, count, Some(proof))?;
+    let (missing, digest) = verify_unchanged(db, &db.authority, (key, &parser_key(db, key)?), version, raw, count, Some(proof))?;
     if missing.is_empty() {
         if let Some(d) = digest { let tx = db.begin()?; write_digest(&tx, key, version, &d)?; tx.commit()?; }
         return Ok(0);
     }
-    let obs = parse(key, raw)?;
+    let obs = parse(&parser_key(db, key)?, raw)?;
     obs.complete.as_ref().map_err(|e| format!("corrupt_record: unchanged relationships are missing and cannot be re-derived ({e})"))?;
     let (_, edges) = records(&db.authority, key, version, raw, &obs, false);
     let restore: Vec<J> = edges.into_iter().filter(|e| e["target"].as_str().is_some_and(|t| missing.contains(t))).collect();
@@ -838,7 +847,7 @@ fn replay(db: &Db, key: &str, version: &str, raw: &[u8], count: i64, proof: Proo
     if restore.len() != missing.len() { return Err(gap()) }
     let tx = db.begin()?;
     write_edges(&tx, &restore)?;
-    let (left, digest) = verify_unchanged(&tx, &db.authority, key, version, raw, count, None)?;
+    let (left, digest) = verify_unchanged(&tx, &db.authority, (key, &parser_key(db, key)?), version, raw, count, None)?;
     if !left.is_empty() { return Err(gap()) }
     if let Some(d) = digest { write_digest(&tx, key, version, &d)?; }
     tx.commit()?;
@@ -873,7 +882,7 @@ fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, proofs: &
     // Receipt for these very bytes whose row count no longer matches, under the current parser.
     let damaged = !same_version && receipt.first().is_some_and(|r| r[0].as_str() == Some(version.as_str()))
         && recorded_extractor(db, key, &version)?.as_deref() == Some(PARSER);
-    let obs = parse(key, raw)?;
+    let obs = parse(&parser_key(db, key)?, raw)?;
     let native_id = identity(&db.authority, key, &version, "native", "source");
     // Same original, observation recorded by another extractor pin: when the new parse has the
     // same stable native digest, nothing the positions came from changed. Only the recorded
@@ -917,7 +926,7 @@ fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, proofs: &
     // altered. Missing rows are recreated; a preserved row that is still wrong must not be reported
     // as admitted, so the result is proved before COMMIT and otherwise rolled back.
     let n = admit_items(&tx, &db.authority, key, &version, raw, &obs, reference, &native_id)?;
-    if damaged && !verify_unchanged(&tx, &db.authority, key, &version, raw, n.n as i64, None)?.0.is_empty() {
+    if damaged && !verify_unchanged(&tx, &db.authority, (key, &parser_key(db, key)?), &version, raw, n.n as i64, None)?.0.is_empty() {
         return Err("corrupt_record: re-admission could not restore every observed relationship".into());
     }
     let still = live_accepted(&tx, key)?;
@@ -1357,7 +1366,7 @@ pub(crate) fn rebuild(db: &Db, root: Option<&Path>, originals: &[crate::reset::O
     for (key, raw, reference) in originals {
         let (key, raw, reference) = (key, raw.as_slice(), reference.as_deref());
         let version = format!("sha256:{}", sha_hex(raw));
-        let obs = parse(key, raw).map_err(|e| format!("{key}: {e}"))?;
+        let obs = parse(&parser_key(db, key)?, raw).map_err(|e| format!("{key}: {e}"))?;
         if let Err(e) = &obs.complete { return Err(format!("{key}: universal extraction incomplete: {e}")) }
         let native_id = identity(&db.authority, key, &version, "native", "source");
         store_observation(&tx, &native_id, key, &version, raw, &obs, reference)?;
@@ -1380,6 +1389,14 @@ pub(crate) fn rebuild(db: &Db, root: Option<&Path>, originals: &[crate::reset::O
 fn bound_root(db: &Db) -> Result<PathBuf, Fault> {
     let scope = db.config("scope").map_err(|e| fault("native_error", e))?.ok_or_else(|| fault("invalid_scope", "Database has no native scope binding"))?;
     PathBuf::from(scope["root"].as_str().ok_or_else(|| fault("invalid_scope", "Scope binding lacks a root"))?).canonicalize().map_err(|_| fault("source_inaccessible", "Bound source root is unavailable"))
+}
+
+/// Where each explicit local selection points now; an alias can be retargeted while a scan waits.
+pub(crate) fn selected_targets(db: &Db, a: &J) -> Vec<Option<PathBuf>> {
+    let Ok(root) = bound_root(db) else { return vec![] };
+    a["sources"].as_array().into_iter().flatten().filter_map(J::as_str).filter(|s| !crate::resolve::is_remote(s))
+        .map(|s| s.strip_prefix("file://").unwrap_or(s))
+        .map(|s| if Path::new(s).is_absolute() { PathBuf::from(s) } else { root.join(s) }.canonicalize().ok()).collect()
 }
 
 /// Kit.files: regular files below a selection, sorted, no symlinks, no .git.

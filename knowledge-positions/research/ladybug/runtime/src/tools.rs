@@ -661,7 +661,7 @@ pub fn register_database(a: &J) -> Done {
     let binary = home.join("bin/jitk-ladybug");
     if !binary.is_file() { return Err(blocked("binary_unavailable", "the jitk-ladybug binary is not installed under JITK_HOME/bin; install Ladybug first")) }
     let mut env: Vec<(String, String)> = vec![("JITK_HOME".into(), home.display().to_string()), ("JITK_DB".into(), path.display().to_string())];
-    for k in ["JITK_MCP_WORKSPACE", "JITK_LADYBUG_REMOTE_HOSTS", "JITK_LADYBUG_MODEL_PATH", "JITK_LADYBUG_MODEL_DIGEST"] { if let Ok(v) = std::env::var(k) { env.push((k.into(), v)) } }
+    for k in ["JITK_MCP_WORKSPACE", "JITK_PDFIUM_LIB", "JITK_LADYBUG_REMOTE_HOSTS", "JITK_LADYBUG_MODEL_PATH", "JITK_LADYBUG_MODEL_DIGEST"] { if let Ok(v) = std::env::var(k) { env.push((k.into(), v)) } }
     let file = client_file(client);
     match client {
         "antigravity" => {

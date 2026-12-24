@@ -123,6 +123,16 @@ impl Workspace {
         Ok(("completed", json!({"receipt": {"databases": rows, "routing": "scope.project selects one database explicitly; no implicit cross-project search"}})))
     }
 
+    /// A copied store keeps its original's authority. Connecting a client to it would give one
+    /// authority two connections, so it is refused while the original exists.
+    pub fn refuse_copy(&self, name: &str) -> Result<(), Fault> {
+        let listed = self.list()?.1;
+        if listed["receipt"]["databases"].as_array().into_iter().flatten().any(|r| r["name"] == name && r["availability"] == "ambiguous_project") {
+            return Err(fault("duplicate_conflict", format!("{name} is a copy of another managed database's authority; not registered")));
+        }
+        Ok(())
+    }
+
     /// create_database: one new, empty, independently named database. Never overwrites, never
     /// changes the default or any active binding.
     /// The existing managed directory a requested name collides with, as it is spelled on disk.
@@ -282,7 +292,10 @@ impl Workspace {
                 if !p.is_dir() { return Err(fault("invalid_input", "root must be an existing directory")) }
                 // A root may not sit inside the managed-database area: it would bind another
                 // database's store files as originals.
-                if let Ok(area) = self.dir.canonicalize() { if p.starts_with(&area) { return Err(fault("invalid_input", "root must be outside the managed databases directory")) } }
+                // Nor may it contain that area: scans would admit the stores as originals.
+                let area = self.dir.ancestors().find_map(|a| Some(a.canonicalize().ok()?.join(self.dir.strip_prefix(a).ok()?))).unwrap_or_else(|| self.dir.clone());
+                if p.starts_with(&area) { return Err(fault("invalid_input", "root must be outside the managed databases directory")) }
+                if area.starts_with(&p) { return Err(fault("invalid_input", "database must be outside source scope: the root contains the managed databases directory")) }
                 p
             }
             None => dir.join("sources"),
@@ -319,5 +332,38 @@ impl Workspace {
         Ok(("completed", json!({"receipt": {"created": true, "name": name, "authority": name, "database": format!("{name}.lbdb"),
             "root": root.to_string_lossy(), "request_id": request, "default_changed": false, "reused_retained_sources": reuse,
             "next": "select it with scope.project; admit sources with scan"}})))
+    }
+}
+
+#[cfg(test)]
+mod governance {
+    use super::*;
+
+    /// The root may not contain the stores, and a copied store is not registrable.
+    #[test]
+    fn roots_and_copies_are_refused() {
+        let base = std::env::temp_dir().join(format!("jitk-ws-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("anchor")).unwrap();
+        let path = base.join("anchor/a.lbdb");
+        {
+            let d = lbug::Database::new(&path, lbug::SystemConfig::default()).unwrap();
+            crate::schema::create(&lbug::Connection::new(&d).unwrap(), "a", base.join("anchor").to_str().unwrap()).unwrap();
+        }
+        let ws = Workspace { dir: base.join("home/databases"), anchor: Arc::new(Db::open(&path, false, false).unwrap()), other: Mutex::new(None) };
+        std::fs::create_dir_all(base.join("home")).unwrap();
+        let make = |name: &str, root: Option<PathBuf>| ws.create(&json!({"confirm": true, "name": name, "root": root}));
+        for root in [base.clone(), base.join("home")] {
+            let refused = make("inside", Some(root)).map(|_| ()).expect_err("root containing the stores");
+            assert!(refused.message.contains("outside source scope"), "{}", refused.message);
+        }
+        assert!(!ws.path("inside").exists());
+        make("real", None).map_err(|f| f.message).unwrap();
+        std::fs::create_dir_all(ws.dir.join("copy")).unwrap();
+        std::fs::copy(ws.path("real"), ws.path("copy")).unwrap();
+        assert_eq!(ws.refuse_copy("copy").expect_err("a copy").code, "duplicate_conflict");
+        ws.refuse_copy("real").map_err(|f| f.message).unwrap();
+        drop(ws);
+        std::fs::remove_dir_all(base).unwrap();
     }
 }

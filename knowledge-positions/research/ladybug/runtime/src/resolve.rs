@@ -86,7 +86,10 @@ impl Resolver for Bound {
 /// Byte cap for any original read (JITK_LADYBUG_REMOTE_MAX_BYTES, default 8 MiB).
 fn max_bytes() -> usize { std::env::var("JITK_LADYBUG_REMOTE_MAX_BYTES").ok().and_then(|v| v.parse().ok()).unwrap_or(8 * 1024 * 1024) }
 
-pub fn fetch(url: &str) -> Result<Vec<u8>, J> {
+pub fn fetch(url: &str) -> Result<Vec<u8>, J> { fetch_typed(url).map(|r| r.0) }
+
+/// `fetch`, with the media type the response declares (without parameters).
+pub(crate) fn fetch_typed(url: &str) -> Result<(Vec<u8>, Option<String>), J> {
     let fail = |reason: &str, status: Option<u16>| { let mut d = json!({"reason": reason}); if let Some(s) = status { d["http_status"] = json!(s) } d };
     let (host, port, _) = https_url(url).map_err(|r| fail(r, None))?;
     let netloc = url.strip_prefix("https://").and_then(|r| r.split('/').next()).unwrap_or("").to_lowercase();
@@ -105,6 +108,7 @@ pub fn fetch(url: &str) -> Result<Vec<u8>, J> {
     };
     let status = resp.status().as_u16();
     if status != 200 { return Err(fail(match status { 401 | 403 => "http_access_denied", 404 => "http_not_found_or_denied", 300..=399 => "http_redirect_refused", _ => "http_error" }, Some(status))) }
+    let media = resp.headers().get("Content-Type").and_then(|v| v.to_str().ok()).map(|v| v.split(';').next().unwrap_or("").trim().to_ascii_lowercase());
     // Exact framing: a declared length must be consistent, within the cap, and fully delivered.
     let lengths: Vec<&str> = resp.headers().get_all("Content-Length").iter().map(|v| v.to_str().unwrap_or("")).collect();
     let expected = if lengths.is_empty() { None } else {
@@ -118,7 +122,7 @@ pub fn fetch(url: &str) -> Result<Vec<u8>, J> {
     resp.into_body().into_with_config().limit(u64::MAX).reader().take(cap as u64 + 1).read_to_end(&mut raw).map_err(|_| fail("source_response_incomplete", None))?;
     if raw.len() > cap { return Err(fail("source_too_large", None)) }
     if expected.is_some_and(|n| n != raw.len()) { return Err(fail("source_response_incomplete", None)) }
-    Ok(raw)
+    Ok((raw, media))
 }
 
 /// Selective local resolution: verify the complete source incrementally while retaining

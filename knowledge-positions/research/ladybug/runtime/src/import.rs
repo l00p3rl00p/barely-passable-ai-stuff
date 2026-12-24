@@ -119,7 +119,7 @@ fn check_originals(db: &Db, units: &[Unit], checks: &mut J) -> Result<(), Fault>
         // Import never goes to the network.
         let raw = if db.config(&format!("remote:{key}")).map_err(native)?.is_some() { None } else { crate::resolve::read_original(db, key).ok().map(|x| x.0) };
         let Some(raw) = raw.filter(|r| format!("sha256:{}", sha_hex(r)) == version) else { unchecked += 1; continue };
-        let parsed = crate::admit::parsed_ids(&db.authority, key, version, &raw).map_err(|e| fault("corrupt_record", e))?;
+        let parsed = crate::admit::parsed_ids(&db.authority, key, key, version, &raw).map_err(|e| fault("corrupt_record", e))?;
         let Some(parsed) = parsed else { unchecked += 1; continue };
         let mut rows = vec![];
         for u in units {
@@ -131,7 +131,7 @@ fn check_originals(db: &Db, units: &[Unit], checks: &mut J) -> Result<(), Fault>
             }
             rows.push((u.id.clone(), x["values"]["name"].as_str().map(str::to_string), false, x["evolution"]["author_sha256"].as_str().map(str::to_string)));
         }
-        let differing = crate::admit::projection_mismatches(&db.authority, key, version, &raw, &rows).map_err(|e| fault("corrupt_record", e))?.unwrap_or_default();
+        let differing = crate::admit::projection_mismatches(&db.authority, key, key, version, &raw, &rows).map_err(|e| fault("corrupt_record", e))?.unwrap_or_default();
         if let Some(id) = differing.first() { return Err(bad("corrupt_record", id, "name or author hash differs from what the parser derives from the original")) }
         checked += 1;
     }
@@ -405,7 +405,11 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
 
         // Source registration (remote locator) when the record has one.
         if let Some(url) = src["locator"]["url"].as_str() {
-            let reg = json!({"url": url, "mode": src["locator"]["mode"]});
+            let mut reg = json!({"url": url, "mode": src["locator"]["mode"]});
+            if let Some(hint) = src["locator"].get("parser_hint") {
+                if hint != "html" { return Err(bad("corrupt_record", &at, "unknown parser hint")) }
+                reg["parser_hint"] = hint.clone();
+            }
             if remotes.get(key).is_some_and(|r| *r != reg) { return Err(bad("corrupt_record", &at, "assets disagree about the source locator")) }
             remotes.insert(key.into(), reg);
         }
@@ -555,7 +559,7 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
     }
     for (key, reg) in &remotes {
         if let Some(m) = stored_regs.get(&format!("remote:{key}")) {
-            if m["url"] != reg["url"] || m["mode"] != reg["mode"] { conflicts.push(format!("source registration {key}")) }
+            if m["url"] != reg["url"] || m["mode"] != reg["mode"] || m["parser_hint"] != reg["parser_hint"] { conflicts.push(format!("source registration {key}")) }
         }
     }
     if !conflicts.is_empty() {

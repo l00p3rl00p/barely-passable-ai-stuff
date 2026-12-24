@@ -58,6 +58,9 @@ That needs a client that can show a human approval prompt over a direct stdio co
 /// What the human answered in the client's approval prompt, as the server checked it.
 pub enum Decision { Approved, ExportFirst, Refused(&'static str, String) }
 
+/// Where a scan's explicit local selections pointed when the call arrived.
+type Intended = Option<Vec<Option<std::path::PathBuf>>>;
+
 /// One owner: its anchor database plus, in workspace mode, explicit routing to other managed databases.
 pub struct Server { pub ws: crate::workspace::Workspace, pub workspace: bool }
 
@@ -325,13 +328,15 @@ impl Server {
         if name == "search_ladybug" && (a["scope"].get("projects").is_some() || a["scope"].get("all").is_some()) { return self.search_domains(a); }
         let op = name.strip_suffix("_ladybug").unwrap_or(name);
         if let Some(env) = self.via_owner(name, op, a) { return env }
+        // Explicit selections are resolved before any wait (request registry, writer) and compared after.
+        let intended = if matches!(op, "scan" | "rescan") && a["sources"].is_array() { self.route(op, a).ok().map(|db| crate::admit::selected_targets(&db, a)) } else { None };
         let mutation = MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
         match (mutation, a.get("request_id").and_then(J::as_str)) {
             (true, Some(rq)) => {
                 let _g = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
-                self.call_once(name, op, a, rq)
+                self.call_once(name, op, a, rq, &intended)
             }
-            _ => self.dispatch(name, a),
+            _ => self.dispatch(name, a, &intended),
         }
     }
 
@@ -361,18 +366,18 @@ impl Server {
     /// unscoped create_database records it in the owner's anchor database, because the database it
     /// creates does not exist yet. The digest binds the operation and its full arguments (canonical
     /// JSON), so the same id with any other operation, name or payload is refused.
-    fn call_once(&self, name: &str, op: &str, a: &J, rq: &str) -> J {
+    fn call_once(&self, name: &str, op: &str, a: &J, rq: &str, intended: &Intended) -> J {
         // The registry is server-wide: one table in the owner's anchor database for every mutation,
         // whichever database it targets, so one request_id can never produce effects in two
         // databases (mcp-operations.md:13). The target database still has to resolve first; an
         // invalid call goes the normal path, which reports it and records nothing.
         let target = if UNSCOPED.contains(&op) { Ok(self.ws.anchor().clone()) } else { self.validate(name, a).and_then(|_| self.route(op, a)) };
-        let Ok(target) = target else { return self.dispatch(name, a) };
+        let Ok(target) = target else { return self.dispatch(name, a, intended) };
         if let Some(answer) = self.registry_check(op, &target, a, rq) { return answer }
         // Noted before the work so a lost reply can be seen by status. It never blocks a resubmit:
         // only registry_check's `mcp_request:` record answers a repeated request.
         self.note_pending(op, &target, rq);
-        let env = self.dispatch(name, a);
+        let env = self.dispatch(name, a, intended);
         if matches!(env["outcome"].as_str(), Some("failed" | "blocked" | "unsupported")) { self.clear_pending(rq) }
         // Dispatch releases its writer guard before returning; serialize the registry write
         // with native mutations and background enrichment. delete_finish already holds it.
@@ -470,7 +475,7 @@ impl Server {
     /// Err is the finished envelope to return; Ok is the plan to put to the human.
     pub fn delete_prepare(&self, name: &str, a: &J) -> Result<crate::workspace::DeletePlan, J> {
         let op = "native_delete_database";
-        if !self.tool_names().iter().any(|n| n == name) || self.validate(name, a).is_err() { return Err(self.dispatch(name, a)) }
+        if !self.tool_names().iter().any(|n| n == name) || self.validate(name, a).is_err() { return Err(self.dispatch(name, a, &None)) }
         let anchor = self.ws.anchor().clone();
         if let Some(rq) = a.get("request_id").and_then(J::as_str) {
             let _g = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
@@ -520,7 +525,7 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
     }
 
     /// One tools/call without the request registry.
-    fn dispatch(&self, name: &str, a: &J) -> J {
+    fn dispatch(&self, name: &str, a: &J, intended: &Intended) -> J {
         let op = name.strip_suffix("_ladybug").unwrap_or(name);
         let known = self.tool_names().iter().any(|n| n == name);
         let scope = a.get("scope").cloned().unwrap_or(J::Null);
@@ -542,6 +547,9 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
             let db = self.route(op, a).map_err(|f| if f.code == "invalid_scope" { self.scope_fault(f.message.trim_end_matches('.').to_string()) } else { f })?;
             used = Some(db.clone());
             let db = &*db;
+            if intended.as_ref().is_some_and(|before| *before != crate::admit::selected_targets(db, a)) {
+                return Err(ops::fault("source_changed", "Explicit source identity changed while queued; retry using the intended exact source; nothing changed"))
+            }
             match op {
                 "native_list_databases" => self.ws.list(),
                 "native_create_database" => self.ws.create(a),
@@ -599,7 +607,7 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
                 "reset_all" => crate::reset::reset_all(db, a),
                 "resonance_reset" => crate::resonance::reset(db, a),
                 "enrich" => crate::tools::enrich(db, a),
-                "native_register_database" => crate::tools::register_database(a),
+                "native_register_database" => { self.ws.refuse_copy(a["name"].as_str().unwrap_or(""))?; crate::tools::register_database(a) }
                 _ => Err(ops::unsupported(format!("{op} is not yet implemented in the Rust runtime"))),
             }
         })();

@@ -106,6 +106,8 @@ that file's top-level `changes` list.
     - An identical existing position is preserved, never rewritten. A different one is a
       `duplicate_conflict`.
     - The recorded touch state is kept. Nothing is enriched, and no original is read.
+    - *Correction, 2026-12-23:* a local original that is still the described version is now read, and
+      the bundle is checked against it. An absent or changed original is counted in `checks`, not refused.
     - At most 500 assets and 64 MiB per call. A larger input is refused whole, never truncated.
 
 - **2026-12-09: five extension tools renamed to `native_*`.** The user asked for it ("They should be

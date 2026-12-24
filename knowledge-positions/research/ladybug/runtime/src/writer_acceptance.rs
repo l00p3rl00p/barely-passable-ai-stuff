@@ -413,7 +413,7 @@ fn replay_cost() {
     let version = format!("sha256:{}", sha_hex(big.as_bytes()));
     let count = t.n("MATCH (n:JItem) RETURN count(n)");
     let started = std::time::Instant::now();
-    for _ in 0..3 { assert!(verify_unchanged(&t.db, "writer-test", "a.md", &version, big.as_bytes(), count, None).unwrap().0.is_empty()) }
+    for _ in 0..3 { assert!(verify_unchanged(&t.db, "writer-test", ("a.md", "a.md"), &version, big.as_bytes(), count, None).unwrap().0.is_empty()) }
     let proof = started.elapsed() / 3;
     let started = std::time::Instant::now();
     assert_eq!(admit_one(&t.db, "a.md", big.as_bytes(), None).unwrap()["status"], "unchanged");
@@ -1265,4 +1265,98 @@ fn a_deleted_source_is_kept_and_reported() {
     let kept = Store { dir, root: t.root, db };
     assert_eq!(kept.snapshot(), before, "nothing about the kept records may change");
     kept.close();
+}
+
+/// An extensionless route registered as HTML is admitted as HTML, under the same key, and every
+/// later re-parse agrees. A route registered without the hint keeps its original parser.
+#[test]
+fn an_extensionless_html_route_is_admitted_as_html() {
+    let t = store("hinted");
+    let raw: &[u8] = b"<!doctype html><html><head><title>T</title></head><body><h1>Alpha</h1><p>The writer records identity.</p></body></html>\n";
+    let admit = |name: &str, hint: bool| {
+        let url = format!("https://example.test/{name}");
+        let key = crate::text::remote_key(&url).unwrap();
+        let key = key.as_str();
+        let mut meta = json!({"url": url, "mode": "ingest"});
+        if hint { meta["parser_hint"] = json!("html") }
+        let v = crate::admit::value_list(crate::admit::encode(&meta, None));
+        t.db.q("MERGE (c:JConfig {id:$id}) SET c.value=$v", vec![("id", s(&format!("remote:{key}"))), ("v", v)]).unwrap();
+        let first = crate::admit::admit_one(&t.db, key, raw, None).unwrap();
+        assert_eq!(first["status"], "admitted", "{first}");
+        let before = t.snapshot();
+        assert_eq!(crate::admit::admit_one(&t.db, key, raw, None).unwrap()["status"], "unchanged");
+        assert_eq!(t.snapshot(), before);
+        let n = t.db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.kind='element' RETURN count(n)", vec![("k", s(key))]).unwrap();
+        (key.to_string(), n[0][0].as_i64().unwrap())
+    };
+    assert_eq!(admit("plain", false).1, 0, "without the hint the parser is chosen by the key");
+    let (page, elements) = admit("page", true);
+    assert!(elements > 0, "HTML elements expected");
+    let audit = crate::maintain::maintain(&t.db, &json!({"scope": {"project": t.db.authority}})).map_err(|f| f.message).unwrap().1;
+    assert_eq!(audit["findings"], json!([]), "{audit}");
+    // The bundle carries the hint, so a restored source parses the same way.
+    // One source, exported in the runtime's pages of 50.
+    let ids: Vec<J> = t.db.q("MATCH (n:JItem) WHERE n.sourceKey=$k RETURN n.id ORDER BY n.id", vec![("k", s(&page))]).unwrap().into_iter().map(|r| r[0].clone()).collect();
+    let assets: Vec<J> = ids.chunks(50).flat_map(|c| crate::export::export_okf(&t.db, &json!({"ids": c})).map_err(|f| f.message).unwrap().1["assets"].as_array().unwrap().clone()).collect();
+    assert_eq!(assets.len(), ids.len());
+    let restored = store("hinted-restored");
+    let scope = json!({"project": restored.db.authority});
+    crate::import::import_okf(&restored.db, &json!({"scope": scope, "assets": assets})).map_err(|f| f.message).unwrap();
+    let config = |db: &Db| db.config(&format!("remote:{page}")).unwrap().unwrap();
+    assert_eq!(config(&restored.db), config(&t.db));
+    assert_eq!(restored.db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.kind='element' RETURN count(n)", vec![("k", s(&page))]).unwrap()[0][0], json!(elements));
+    // Any restored remote source re-admits once (identical positions), then reads unchanged.
+    let ids = |db: &Db| db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.active=true RETURN n.id,n.logicalHash ORDER BY n.id", vec![("k", s(&page))]).unwrap();
+    let imported = ids(&restored.db);
+    crate::admit::admit_one(&restored.db, &page, raw, None).unwrap();
+    assert_eq!(ids(&restored.db), imported);
+    assert_eq!(crate::admit::admit_one(&restored.db, &page, raw, None).unwrap()["status"], "unchanged");
+    restored.close();
+    t.close();
+}
+
+/// The live path: a real extensionless HTTPS page, admitted through scan. Needs the network.
+#[test]
+#[ignore]
+fn an_extensionless_https_page_is_admitted_as_html() {
+    let t = store("live-html");
+    let url = "https://www.iana.org/help/example-domains";
+    let scan = || scan(&t.db, &json!({"sources": [url]})).map_err(|f| f.message).unwrap();
+    let (outcome, data) = scan();
+    let row = &data["receipt"]["sources"][0];
+    println!("LIVE {outcome} {row}");
+    assert_eq!(row["status"], "admitted", "{data}");
+    let key = row["key"].as_str().unwrap().to_string();
+    assert_eq!(t.db.config(&format!("remote:{key}")).unwrap().unwrap()["parser_hint"], "html");
+    let elements = t.n("MATCH (n:JItem) WHERE n.kind='element' RETURN count(n)");
+    println!("LIVE key={key} elements={elements} positions={}", t.n("MATCH (n:JItem) RETURN count(n)"));
+    assert!(elements > 0);
+    assert_eq!(scan().1["receipt"]["sources"][0]["status"], "unchanged");
+    t.close();
+}
+
+/// An alias retargeted while the scan waits for the writer is refused, not admitted.
+#[test]
+fn a_selection_retargeted_while_queued_is_refused() {
+    let t = store("queued");
+    t.put("one.md", b"# One\n");
+    t.put("two.md", b"# Two\n");
+    let link = t.root.join("chosen.md");
+    std::os::unix::fs::symlink(t.root.join("one.md"), &link).unwrap();
+    let (dir, db) = (t.dir.clone(), std::sync::Arc::new(t.db));
+    let server = crate::mcp::Server { ws: crate::workspace::Workspace::new(db.clone()), workspace: true };
+    let args = json!({"scope": {"project": db.authority}, "request_id": "queued-1", "sources": ["chosen.md"]});
+    let answer = std::thread::scope(|s| {
+        let held = crate::touch1::writer();
+        let call = s.spawn(|| server.call("scan_ladybug", &args));
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        std::fs::remove_file(&link).unwrap();
+        std::os::unix::fs::symlink(dir.join("originals/two.md"), &link).unwrap();
+        drop(held);
+        call.join().unwrap()
+    });
+    assert_eq!(answer["errors"][0]["code"], "source_changed", "{answer}");
+    assert_eq!(db.q("MATCH (n:JItem) RETURN count(n)", vec![]).unwrap()[0][0], json!(0));
+    drop((server, db));
+    std::fs::remove_dir_all(dir).unwrap();
 }
