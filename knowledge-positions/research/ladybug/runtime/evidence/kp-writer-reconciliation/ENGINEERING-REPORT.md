@@ -900,3 +900,5 @@ the Rust owner (connection and native query ok). It was not ported.
 - Only 31,529 positions have n-gram vectors; about 6.3 million are pending. A read-only server does not build them.
 - Hybrid search returned "buffer pool is full" before the port and succeeded once after it; cause not established.
 - Not tried from ChatGPT itself. Clippy not clean. 10 ignored tests not run.
+
+After re-pinning: `cargo test --release --locked` 76 passed, 0 failed, 10 ignored. `diagnostics.py` is at `research/ladybug/diagnostics.py`.
