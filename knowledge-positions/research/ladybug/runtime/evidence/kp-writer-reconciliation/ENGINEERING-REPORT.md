@@ -691,3 +691,17 @@ Limits that bear on the dirty-retrieval question:
 | B40 | Import accepts an export whose original is absent or changed, counting it in `checks` |
 | B43 | No separate authorization before admitting a source |
 | B44 | Database administration: outside the writer, not verified |
+
+## Checks on the tested commit
+
+Commit `aa8eae41c87f05cc8ff6daf59c0fc38f7b617c5f` (only this report changed afterwards). Run by the author, not an independent verifier; the repository runs no CI.
+
+| Check | Result |
+|---|---|
+| `cargo test --release --locked` with `JITK_WRITER_EVIDENCE` | 74 passed, 0 failed, 7 ignored (631 s, mostly semantic vectors for the comparison) |
+| `oracle.py` against the historical Python writer | 12,383 positions, 12,371 relations, 4,163 `part_of`, 1,591 vectors, 0 mismatches; documented differences remain listed |
+| Lost acknowledgement; interrupted write | passed; passed |
+| Rescan of a database copy (123,385 positions) | `no_op`, counts unchanged, 11.8 s once then 1.2 s |
+| Clippy | same warnings as `main` |
+| `ruff`, `ty` | passed |
+| Inventory regeneration | no diff |
