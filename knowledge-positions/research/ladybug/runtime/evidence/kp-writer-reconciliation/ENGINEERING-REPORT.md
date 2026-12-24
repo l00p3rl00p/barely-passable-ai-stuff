@@ -748,3 +748,18 @@ Commit `928d7bebb3db83188d93821274d5c2f72562a609` (only this report changed afte
 The 2,423 Python entries that took their behaviour from their file now take it from their function: 125 functions, placed from each function's calls and docstring, not a line-by-line reading. `mapping` is now `function` (5,384), `line_range` (757) or `enclosing_default` (592); 207 entries are out of scope. Ratings are unchanged: 22 equivalent, 17 stronger, 7 weaker, 1 missing. Outcome stays **PARTIAL**. No code changed; checks for `928d7be` still apply.
 
 Found while placing them, all database administration under B44 and not built: scheduled maintenance of idle databases, automatic renaming of copied files, and source-inventory export files. Full reset does not depend on that export: it records the cleared source list in the database, in the same transaction.
+
+# Addendum 12, 2026-12-23: owner decisions, reconciliation closed
+
+This section supersedes the open-row tables above. **Outcome: DONE, with the differences below accepted by the owner.**
+
+| Owner's answer | Rows |
+|---|---|
+| No separate admission authorization or fetch budget | B25, B43 |
+| `native-ingestion.md` governs: no first-write read-back | B09 |
+| Keep folder selections, more than 50 remote sources, and import without the original | B24, B40 |
+| Do not build the login readers or the database administration tools | B26, B27, B44 |
+
+Ratings are unchanged: 22 equivalent, 17 stronger, 7 weaker, 1 missing. Acceptance records a decision; it does not make a weaker row equivalent. No code changed, so the checks for `928d7be` apply.
+
+Known limits that remain: search does not distinguish a deleted source; a source over 500 positions cannot be restored by export and import; accepting a finding does not rebind the search profile; a lost reply during `maintain` apply was not exercised; entries are placed by function, not read line by line; no independent review yet, which PR 30 is open for.

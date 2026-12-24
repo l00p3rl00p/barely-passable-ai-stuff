@@ -47,8 +47,7 @@ b("B08", "Complete native observation storage and source_changed refusal", "equi
   "corpus_read_back_and_repeat_admission source_keys_are_not_taken_over", "Bytes and observation are stored from one in-memory read.")
 b("B09", "Native observation read-back / digest verification", "weaker", "obs_stream:stable_digest obs_stream:reparsed admit:verify_unchanged",
   "dirty_state_is_refused_or_restored",
-  "No write-time read-back: native-ingestion.md:54 forbids it (cookbook section 10 asks for first-write read-back: reviewer decision). "
-  "Replay proves chunk count/contiguity and source text; the payload digest is verified only on demand (verify).")
+  'Difference accepted by the owner, 2026-12-23. No write-time read-back: native-ingestion.md:54 forbids it (cookbook section 10 asks for first-write read-back: reviewer decision). Replay proves chunk count/contiguity and source text; the payload digest is verified only on demand (verify).')
 b("B10", "Completion gate: incomplete extraction publishes nothing", "stronger", "admit:admit_with",
   "dirty_state_is_refused_or_restored", "Also refuses to overwrite an observation that active positions still reference.")
 b("B11", "Unchanged-receipt shortcut", "stronger", "admit:replay admit:verify_unchanged admit:load_proofs admit:proof_digest",
@@ -80,14 +79,14 @@ b("B22", "Database file replaced while open", "equivalent", "db:connection db:fi
 b("B23", "Database/source-root separation and scope binding", "equivalent", "admit:scan workspace:create workspace:route",
   "own_files_and_replaced_database", "Rust does not refuse a root containing the database; it never admits the database's own files and refuses such a root at creation. Python's configuration-mismatch refusals need a second copy of authority and root, which Rust does not keep.")
 b("B24", "Source selection, scoping and symlink containment", 'weaker', "admit:scan admit:files tools:rescan",
-  'a_selection_retargeted_while_queued_is_refused own_files_and_replaced_database corpus_read_back_and_repeat_admission', 'Escapes, duplicates, overlaps and a selection retargeted while queued are refused. Not matched: Python refused directory selections and more than 50 remote sources; Rust accepts both.')
+  'a_selection_retargeted_while_queued_is_refused own_files_and_replaced_database corpus_read_back_and_repeat_admission', 'Difference accepted by the owner, 2026-12-23. Escapes, duplicates, overlaps and a selection retargeted while queued are refused. Not matched: Python refused directory selections and more than 50 remote sources; Rust accepts both.')
 b("B25", "Source-key ownership: local vs remote, mode, pinned locator", 'weaker', "remote:guard remote:immutable_locator remote:scan admit:scan",
-  "source_keys_are_not_taken_over", 'Key ownership, mode and queued-selection refusals have counterparts. Not matched: per-request fetch budget and source admission authorization.')
+  "source_keys_are_not_taken_over", 'Difference accepted by the owner, 2026-12-23. Key ownership, mode and queued-selection refusals have counterparts. Not matched: per-request fetch budget and source admission authorization.')
 b("B26", "Guarded remote acquisition", "weaker", "resolve:https_url resolve:fetch remote:scan",
   'an_extensionless_html_route_is_admitted_as_html an_extensionless_https_page_is_admitted_as_html',
-  'Locator, byte cap, framing and status refusals have counterparts, and an extensionless HTML route is now parsed as HTML (before, it was one raw text blob). Not matched: the authenticated GitHub fallback (owner: login is handed to the person).')
+  'Difference accepted by the owner, 2026-12-23. Locator, byte cap, framing and status refusals have counterparts, and an extensionless HTML route is now parsed as HTML (before, it was one raw text blob). Not matched: the authenticated GitHub fallback (owner: login is handed to the person).')
 b("B27", "Authenticated remote adapters: Dropbox, configured owner reader, GitHub token", "missing", "resolve:login resolve:needs_login", "",
-  "Deliberately not rebuilt (owner decision: no Dropbox adapter; login is handed to the human). Nothing is written for such a source.")
+  'Difference accepted by the owner, 2026-12-23. Deliberately not rebuilt (owner decision: no Dropbox adapter; login is handed to the human). Nothing is written for such a source.')
 b("B28", "Per-source failure containment and native timeout", "equivalent", "admit:scan admit:error_row db:query_timeout_ms",
   "dirty_state_is_refused_or_restored", "Timeout is bounded to 1..300000 ms; an invalid setting uses the 60 s default where Python refused to start.")
 b("B29", "Transaction context, rollback and uncertain commit", "stronger", "db:begin db:commit db:uncertain ops:write_fault",
@@ -120,7 +119,7 @@ b("B39", "Interrupted multi-step rebuild and database replacement", "stronger", 
   "No intent/resume state exists because the rebuild is atomic and in place; the database file is never replaced.")
 b("B40", "OKF asset import", "weaker", "import:import_okf import:check_places import:check_findings",
   "import_refusals_write_nothing import_refuses_spans_and_evidence_the_bundle_contradicts export_import_byte_round_trip",
-  'Rust checks the bundle against itself (identity, containment, hashes, touch, evidence, relations, fields) and, where a local original is still the described version, against the parser (positions, spans, names, author hashes). Python refused an absent or changed original; Rust counts it and imports, so a restore without originals works.')
+  'Difference accepted by the owner, 2026-12-23. Rust checks the bundle against itself (identity, containment, hashes, touch, evidence, relations, fields) and, where a local original is still the described version, against the parser (positions, spans, names, author hashes). Python refused an absent or changed original; Rust counts it and imports, so a restore without originals works.')
 b("B41", "Native edge payload writes and relation receipts", 'equivalent', "admit:edge_json admit:write_edges maintain:checks",
   "",
   'Record and edge integrity are checked by verify, which rebuilds each accepted relation and compares it with its key. status by operation_id reports acknowledged and unacknowledged requests.')
@@ -129,10 +128,9 @@ b("B42", "Resolve, verify and identity refusals", "equivalent", "resolve:resolve
   "Each writer-relevant refusal has a counterpart (rust_refusal on each row), compared by reading. Search paging and native tree query are retrieval, out of scope.")
 b("B43", "Project routing, authorization and service guards", "weaker", "mcp:validate db:open service:token",
   "",
-  "Missing: per-request source admission authorization (mcp_seam.py:594). Kept: contracts/mcp-operations.md:25 makes rescan a required consumer call, so gating it would "
-  "remove an existing Rust capability. Others have counterparts, including the empty-authority refusal.")
+  'Difference accepted by the owner, 2026-12-23. Missing: per-request source admission authorization (mcp_seam.py:594). Kept: contracts/mcp-operations.md:25 makes rescan a required consumer call, so gating it would remove an existing Rust capability. Others have counterparts, including the empty-authority refusal.')
 b("B44", "Database creation, registration and naming governance", 'weaker', "workspace:create tools:register_database", 'roots_and_copies_are_refused',
-  'Name, symlink, native-file, root, scope, copied-authority and registration-collision refusals now have counterparts. Not matched: the register-shared command, the registration and source-inventory export files, scheduled maintenance of idle databases and automatic renaming of copied files (administration outside the writer; copies are still reported ambiguous and refused).')
+  'Difference accepted by the owner, 2026-12-23. Name, symlink, native-file, root, scope, copied-authority and registration-collision refusals now have counterparts. Not matched: the register-shared command, the registration and source-inventory export files, scheduled maintenance of idle databases and automatic renaming of copied files (administration outside the writer; copies are still reported ambiguous and refused).')
 b("B45", "Interrupted intake ownership / resume of the same scope", "equivalent", "admit:scan db:open",
   "killed_admission_leaves_previous_epoch_and_retry_succeeds", 'Per-source atomicity: rerunning any scope completes it and relinks; no resume token needed. Rust has no intake sessions: each source commits atomically, so there is no session ownership to protect.')
 b("B46", "Resonance state governance (retrieval ranking)", 'stronger', "tools:feedback", "", 'Receipt-gated, once-per-retrieval recording is tested. The Python ranking function and Rust agree on 140 ranked results from 240 stored observations (resonance_oracle.py). This comparison found that both summed in row order, so identical histories could swap places; Rust now sums in a fixed order.')
