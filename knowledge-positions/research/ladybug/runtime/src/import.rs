@@ -106,6 +106,23 @@ const RECORD_FIELDS: [&str; 22] = ["schema", "id", "source", "kind", "unit_key",
     "relations_incoming", "relations_incoming_truncated", "proximity", "values", "values_status", "native", "evidence", "lifecycle", "findings",
     "evolution", "vectors", "active", "limitations"];
 
+/// Export leaves a parser record over its size bound out of the bundle. Where the local original is
+/// still the described version, parse it again; check_originals then holds every position, name,
+/// span and author hash against it. Process-local parser ids differ between parses, so the record
+/// is stored under its own digest, with the exported one kept for comparison with later parts.
+fn rebuild_omitted(db: &Db, observations: &mut BTreeMap<String, Observation>) -> Result<(), Fault> {
+    for o in observations.values_mut() {
+        if o.meta["storage"] != "native-typed-v1" || o.obs.is_some() || db.config(&format!("remote:{}", o.key)).map_err(native)?.is_some() { continue }
+        let Ok((raw, _)) = crate::resolve::read_original(db, &o.key) else { continue };
+        if format!("sha256:{}", sha_hex(&raw)) != o.version { continue }
+        let Some(body) = crate::admit::observation_of(&o.key, &raw).map_err(|e| fault("corrupt_record", e))? else { continue };
+        o.meta["exported_sha256"] = o.meta["sha256"].clone();
+        o.meta["sha256"] = json!(sha_hex(dump(&body).as_bytes()));
+        o.obs = Some(body);
+    }
+    Ok(())
+}
+
 /// Where a local original is still the version a bundle describes, the bundle must agree with it:
 /// every position is one the parser derives from those bytes, with its name, author hash and span.
 /// An absent or changed original is counted, not refused, so a restore without originals works.
@@ -450,6 +467,7 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
     // The author hash covers kind, values and the position's parser node. Where the observation is
     // carried the node is derived from it, so no original is read. The source position also covers
     // the parser identity and is checked only when the asset records one.
+    rebuild_omitted(db, &mut observations)?;
     let mut natives: HashMap<&str, HashMap<String, J>> = HashMap::new();
     for u in &units {
         let x = &u.x;
@@ -520,6 +538,12 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
                     here["vectors"]["profiles"][i] = p.clone();
                 }
             }
+            // A record the bundle left out may be stored rebuilt, under its own digest; the
+            // observation check below holds the two to the exported one.
+            let oid = unit.x["native"]["observation_id"].as_str().unwrap_or("");
+            if observations.get(oid).is_some_and(|o| o.obs.is_none() || !o.meta["exported_sha256"].is_null()) {
+                for side in [&mut here, &mut incoming] { if let Some(n) = side["native"].as_object_mut() { n.remove("payload_sha256"); } }
+            }
             if here == incoming { preserved.push(id.to_string()) } else { conflicts.push(id.to_string()) }
         }
     }
@@ -546,7 +570,12 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
             Some(payload) => {
                 let m = crate::values::decode(payload, None).map_err(|e| fault("corrupt_record", e))?;
                 let same = m["storage"] == o.meta["storage"] && match o.meta["storage"].as_str() {
-                    Some("native-typed-v1") => m["sha256"] == o.meta["sha256"],
+                    // A record rebuilt from the original (here or by an earlier part) is known by
+                    // the digest the export gave for it.
+                    Some("native-typed-v1") => {
+                        let known = |v: &J| [&v["sha256"], &v["exported_sha256"]].into_iter().filter(|d| !d.is_null()).cloned().collect::<Vec<_>>();
+                        known(&m).iter().any(|d| known(&o.meta).contains(d))
+                    }
                     _ => m["url"] == o.meta["url"] && m["stable_sha256"] == o.meta["stable_sha256"],
                 };
                 if !same { conflicts.push(format!("native observation {oid}")) }

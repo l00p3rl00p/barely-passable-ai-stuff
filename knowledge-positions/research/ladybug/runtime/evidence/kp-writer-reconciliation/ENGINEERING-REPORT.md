@@ -795,7 +795,7 @@ The owner's rule replaces the earlier framing and supersedes Addendum 12's "DONE
 
 # Addendum 14, 2026-12-23: all 47 behaviours against SDF
 
-Python verdicts come from reading its code and the earlier comparison; Python was not run against SDF. "n/a" means no SDF clause covers the behaviour. "not established" means the code does not settle it. This addendum supersedes the earlier statements that a lost reply during maintain apply was not exercised and that the rows were not all judged. Also for B40: rows from builds that stored no parser record (reference-only; the current writer never creates them) cannot restore relations across parts, and two parts whose findings cite each other cannot be restored (Python would not accept cross-part relations at all). Rust verdicts rest on the code and the named tests, which pass at this head (ignored ones run separately). One reading by one author.
+Python verdicts come from reading its code and the earlier comparison; Python was not run against SDF. "n/a" means no SDF clause covers the behaviour. "not established" means the code does not settle it. This addendum supersedes the earlier statements that a lost reply during maintain apply was not exercised and that the rows were not all judged. Also for B40: rows from builds that stored no parser record (reference-only; the current writer never creates them) cannot restore relations across parts, and two parts whose findings cite each other cannot be restored. A restored record that was rebuilt carries its own digest, so exporting it back into the database it came from would report a conflict for code files.
 
 Python: {'n/a': 5, 'no': 8, 'not established': 1, 'yes': 33}. Rust: {'n/a': 5, 'partial': 1, 'yes': 41}.
 
@@ -815,7 +815,7 @@ Python: {'n/a': 5, 'no': 8, 'not established': 1, 'yes': 33}. Rust: {'n/a': 5, '
 | B12 | One native transaction publishes one source | lifecycle.md:39 | yes | yes | `killed_admission_leaves_previous_epoch_and_retry_succeeds` |
 | B13 | Batch writes; partial batch is never accepted | native-ingestion.md:38 | yes | yes | `corpus_read_back_and_repeat_admission` |
 | B14 | Duplicate node prevention | lifecycle.md:134 | yes | yes | `corpus_read_back_and_repeat_admission`, `changed_and_returning_versions_stay_clean` |
-| B15 | Interrupted skeleton recovery without duplicate relations | lifecycle.md:134 | not established | yes | `interrupted_skeletons_complete_without_duplicate_relations`; Python rewrites old skeletons; whether it could repeat their relations was not determined |
+| B15 | Interrupted skeleton recovery without duplicate relations | lifecycle.md:134 | not established | yes | `interrupted_skeletons_complete_without_duplicate_relations`; Python appends relations for old skeletons without deleting; whether old skeletons could have any was not determined |
 | B16 | Preserve accepted enrichment on replay | lifecycle.md:39 | yes | yes | `replay_accepts_and_preserves_enrichment` |
 | B17 | Version reconciliation: retire old, activate current, advance receipt | lifecycle.md:134 | yes | yes | `changed_and_returning_versions_stay_clean` |
 | B18 | Observed containment relations | lifecycle.md:100 | yes | yes | `dirty_state_is_refused_or_restored`; oracle.py |
@@ -840,7 +840,7 @@ Python: {'n/a': 5, 'no': 8, 'not established': 1, 'yes': 33}. Rust: {'n/a': 5, '
 | B37 | Vector/profile derived access publication | lifecycle.md:81 | yes | yes | oracle.py; frozen refresh in accepted_knowledge_refusals_write_nothing |
 | B38 | Resets: explicit confirmation, staged rebuild, atomic, retain discoveries | requirements.md UKC-11 | yes | yes | `replay_accepts_every_record_writer` |
 | B39 | Interrupted multi-step rebuild and database replacement | requirements.md UKC-11 | yes | yes | `replay_accepts_every_record_writer` |
-| B40 | OKF asset import | requirements.md UKC-03, UKC-11 | yes | partial | `import_refusals_write_nothing`, `import_refuses_spans_and_evidence_the_bundle_contradicts`; UNMET: a parser record over 32 MiB is left out of the export, so that source cannot be restored into a new database (read from export.rs:31, not tested); Python had no such bound |
+| B40 | OKF asset import | requirements.md UKC-03, UKC-11 | yes | partial | `import_refusals_write_nothing`, `import_refuses_spans_and_evidence_the_bundle_contradicts`; oversize parser record now rebuilt from the original (a_record_too_large_to_export_is_rebuilt_from_the_original); NOT practical at that size: 150k positions, about 40 s per new part of 50 and 21 min to send a stored part again. A 4,654-position one-run export was killed earlier, not retested. Python put the whole parser record in every asset (jitk_ladybug.py:2177), so it could not do this size either |
 | B41 | Native edge payload writes and relation receipts | lifecycle.md:112 | yes | yes | maintain tests in maintain.rs |
 | B42 | Resolve, verify and identity refusals | identity.md:20 | yes | yes | `dirty_state_is_refused_or_restored` |
 | B43 | Project routing, authorization and service guards | mcp-operational-checklist.md MCP-05 | yes | yes | a_call_for_another_project_is_refused; no per-source admission authorization, judged not required |
@@ -849,4 +849,4 @@ Python: {'n/a': 5, 'no': 8, 'not established': 1, 'yes': 33}. Rust: {'n/a': 5, '
 | B46 | Resonance state governance (retrieval ranking) | docs/resonance.md:29 | no | yes | resonance_reset_clears_learned_use_and_nothing_else; Python could order identical histories differently |
 | B47 | Store's own files are never sources | none found | n/a | n/a | `own_files_and_replaced_database`; Rust only; kept |
 
-**Checks for Addendum 14** (final code): suite 79 passed, 0 failed, 10 ignored; lost acknowledgement, fault wire, live HTTPS page, self-refreshing owner and database copy each run and passed; Python comparison 0 mismatches over 12,383 positions; conformance runner 330 checks, 0 failed; clippy same as `main`; rust-analyzer, ruff and ty clean.
+**Checks for Addendum 14** (final code): suite 79 passed, 0 failed, 11 ignored; lost acknowledgement, fault wire, live HTTPS page, self-refreshing owner and database copy each run and passed; the large-record restore run separately and passed in 1,548 s; Python comparison 0 mismatches over 12,383 positions; conformance runner 330 checks, 0 failed; clippy same as `main`; rust-analyzer, ruff and ty clean.

@@ -622,6 +622,50 @@ fn a_large_source_is_restored_in_parts() {
     t.close();
 }
 
+/// A parser record too large for an export is left out of the bundle; import rebuilds it from the
+/// original, and still refuses when the original is absent or changed. Such a source has too many
+/// positions for one call (every token is one), so it arrives in parts.
+/// Slow (150k positions). Run: cargo test --release -- --ignored too_large_to_export
+#[test]
+#[ignore]
+fn a_record_too_large_to_export_is_rebuilt_from_the_original() {
+    let t = store("oversize");
+    let clock = std::time::Instant::now();
+    let step = |name: &str| println!("OVERSIZE {name}: {:.0}s", clock.elapsed().as_secs_f64());
+    let body = format!("pub const TEXT: &str = stringify!({});\n", ",".repeat(150_000));
+    t.put("big.rs", body.as_bytes());
+    assert_eq!(t.scan().0, "completed");
+    step("scanned");
+    let ids: Vec<J> = t.q("MATCH (n:JItem) RETURN n.id ORDER BY n.id LIMIT 100").into_iter().map(|r| r[0].clone()).collect();
+    let parts: Vec<Vec<J>> = ids.chunks(50).map(|c| crate::export::export_okf(&t.db, &json!({"ids": c})).map_err(|f| f.message).unwrap().1["assets"].as_array().unwrap().clone()).collect();
+    assert!(parts[0].iter().all(|a| a["native_payload"]["observation"].is_null()), "the record fitted the bundle; enlarge the source");
+    step("exported");
+    let restored = store("oversize-restored");
+    let scope = json!({"project": restored.db.authority});
+    let import = |part: &[J]| crate::import::import_okf(&restored.db, &json!({"scope": scope, "assets": part}));
+    let empty = restored.snapshot();
+    for wrong in [None, Some(&b"pub fn other() {}\n"[..])] {
+        if let Some(bytes) = wrong { restored.put("big.rs", bytes); }
+        assert_eq!(import(&parts[0]).map(|x| x.1).map_err(|f| f.code), Err("incomplete_native_payload"));
+        assert_eq!(restored.snapshot(), empty);
+    }
+    step("refusals");
+    restored.put("big.rs", body.as_bytes());
+    for part in &parts { assert_eq!(import(part).map_err(|f| f.message).unwrap().1["receipt"]["admitted"].as_array().unwrap().len(), 50); }
+    step("two parts imported");
+    let held = restored.snapshot();
+    assert_eq!(import(&parts[0]).map_err(|f| f.message).unwrap().0, "no_op");
+    assert_eq!(restored.snapshot(), held);
+    step("part sent again");
+    // A scan of the original completes the source and keeps what was imported.
+    assert_eq!(restored.scan().0, "completed");
+    let done = restored.snapshot();
+    assert_eq!(done["positions"].as_array().unwrap().len(), t.snapshot()["positions"].as_array().unwrap().len());
+    step("rescanned");
+    restored.close();
+    t.close();
+}
+
 /// The hosted owner repairs derived access by itself (lifecycle.md:110), in the anchor and in an
 /// idle managed database, without advancing touch. Real release binary over throwaway databases.
 /// Run: JITK_RELEASE_BIN=target/release/jitk-ladybug cargo test --release -- --ignored refreshes

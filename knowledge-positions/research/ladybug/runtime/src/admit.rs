@@ -640,6 +640,11 @@ pub(crate) fn projection_mismatches(authority: &str, key: &str, parse_as: &str, 
 }
 
 /// The ids the current parser derives from these original bytes; None if it cannot read them fully.
+pub(crate) fn observation_of(key: &str, raw: &[u8]) -> Result<Option<J>, String> {
+    let obs = parse(key, raw)?;
+    Ok(obs.complete.is_ok().then(|| obs.supplied()))
+}
+
 pub(crate) fn parsed_ids(authority: &str, key: &str, parse_as: &str, version: &str, raw: &[u8]) -> Result<Option<HashSet<String>>, String> {
     let obs = parse(parse_as, raw)?;
     if obs.complete.is_err() { return Ok(None) }
