@@ -71,13 +71,14 @@ impl Workspace {
     pub fn route(&self, project: &str, workspace: bool) -> Result<Arc<Db>, Fault> {
         let bad = || fault("invalid_scope", "Project is absent, unavailable or ambiguous; select an exact managed database");
         if project == self.anchor.authority { return Ok(self.anchor.clone()) }
+        let ro = self.anchor.read_only;
         if !workspace || !valid_name(project) { return Err(bad()) }
         let p = self.path(project);
         if !p.is_file() || same_file(&p, &self.anchor.path) { return Err(bad()) }
         let mut slot = self.other.lock().unwrap();
         if let Some(d) = slot.as_ref() { if d.path == p { return Ok(d.clone()) } }
         *slot = None; // release our handle on the previous database before opening another
-        let d = Db::open(&p, true, false).map_err(|e| if e.starts_with("database_locked") {
+        let d = Db::open(&p, !ro, ro).map_err(|e| if e.starts_with("database_locked") {
             fault("database_busy", format!("{project} is owned by another process or still in use; retry shortly"))
         } else { fault("native_failure", e) })?;
         if d.authority != project {

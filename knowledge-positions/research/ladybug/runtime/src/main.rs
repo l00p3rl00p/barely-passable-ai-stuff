@@ -77,9 +77,17 @@ fn run() -> Result<(), String> {
         "shared-service" => {
             let p = port(args.get(1))?;
             let path = database()?;
-            let db = std::sync::Arc::new(db::Db::open(&path, true, false)?);
+            // JITK_READ_ONLY=1: bootstrap only reads. Without it the database opens for writing.
+            let ro = std::env::var("JITK_READ_ONLY").is_ok_and(|v| v == "1");
+            let db = std::sync::Arc::new(db::Db::open(&path, !ro, ro)?);
             let t = service::token(&path, true)?;
-            service::serve_http(mcp::Server { ws: workspace::Workspace::new(db), workspace }, p, t)
+            // A second, separately installed credential for a remote gateway (the old read
+            // service's). Local proxies keep using the database's own token.
+            let gateway = match std::env::var_os("JITK_READ_MCP_TOKEN_BASE") {
+                Some(base) => Some(service::token(std::path::Path::new(&base), false)?),
+                None => None,
+            };
+            service::serve_http(mcp::Server { ws: workspace::Workspace::new(db), workspace }, p, t, gateway)
         }
         "shared-proxy" => {
             let p = port(args.get(1))?;

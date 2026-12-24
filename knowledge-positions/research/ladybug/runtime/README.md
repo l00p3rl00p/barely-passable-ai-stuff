@@ -81,6 +81,8 @@ tools-a2a, unicode), failing on any outcome or `assert` mismatch. Fixtures may h
 
 ## Surface changes
 
+- 2026-12-24, shared-service settings: `JITK_READ_ONLY=1` opens every database read only, runs no background work and offers only read tools. `JITK_MCP_PUBLIC_HOST` accepts that Host name from a reverse proxy (read only required). `JITK_READ_MCP_TOKEN_BASE` adds a second accepted bearer token for a remote gateway.
+
 Changes to `contract/surface.json` after it was captured from `mcp_seam.py`. The same record is in
 that file's top-level `changes` list.
 

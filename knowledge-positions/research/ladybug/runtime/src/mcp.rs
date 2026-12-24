@@ -45,6 +45,10 @@ const MUTATIONS: &[&str] = &["scan", "rescan", "enrich_deterministic", "enrich",
     "native_create_database", "native_delete_database",
     "reset_knowledge", "reset_enrichment", "reset_all", "resonance_reset"];
 
+/// Everything a read-only owner offers; any other tool is neither listed nor callable.
+const READ_ONLY_TOOLS: &[&str] = &["capabilities", "list_projects", "status", "search", "get", "resolve", "neighbors", "answer", "verify",
+    "export_sources", "resonance_activate", "native_guide", "native_skill", "native_list_databases", "native_list_sources", "native_observation", "native_working_set"];
+
 const UNSCOPED: &[&str] = &["capabilities", "list_projects", "native_skill", "native_guide", "native_list_databases", "native_create_database", "native_delete_database", "native_register_database"];
 
 /// One request at a time through the request registry: a concurrent replay of the same request_id
@@ -83,7 +87,8 @@ pub fn identity() -> J {
 impl Server {
     fn tool_names(&self) -> Vec<String> {
         let key = if self.workspace { "workspace_tools" } else { "plain_tools" };
-        surface()[key].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect()
+        surface()[key].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string())
+            .filter(|n| !self.ws.anchor().read_only || READ_ONLY_TOOLS.contains(&n.trim_end_matches("_ladybug"))).collect()
     }
 
     fn tools(&self) -> J {
@@ -182,7 +187,7 @@ impl Server {
         let mut capability_identity = identity();
         capability_identity["database"] = json!(db.name());
         capability_identity["database_binding"] = json!(db.binding);
-        capability_identity["read_only"] = json!(!self.workspace);
+        capability_identity["read_only"] = json!(!self.workspace || db.read_only);
         Ok(("completed", json!({
             "identity": capability_identity,
             "workspace": {"enabled": self.workspace},
@@ -327,7 +332,8 @@ impl Server {
     pub fn call(&self, name: &str, a: &J) -> J {
         if name == "search_ladybug" && (a["scope"].get("projects").is_some() || a["scope"].get("all").is_some()) { return self.search_domains(a); }
         let op = name.strip_suffix("_ladybug").unwrap_or(name);
-        if let Some(env) = self.via_owner(name, op, a) { return env }
+        // A read-only owner never forwards to a writable one.
+        if !self.ws.anchor().read_only { if let Some(env) = self.via_owner(name, op, a) { return env } }
         // Explicit selections are resolved before any wait (request registry, writer) and compared after.
         let intended = if matches!(op, "scan" | "rescan") && a["sources"].is_array() { self.route(op, a).ok().map(|db| crate::admit::selected_targets(&db, a)) } else { None };
         let mutation = MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
