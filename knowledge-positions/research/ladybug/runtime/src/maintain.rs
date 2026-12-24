@@ -318,6 +318,8 @@ pub fn maintain(db: &Db, a: &J) -> Done {
             // Same COMMIT classification as db::Tx::commit: only an engine-stated rollback is a
             // known no-effect failure; any other COMMIT error is unknown_outcome (native-ingestion.md:48).
             conn.query("COMMIT").map_err(|e| { let e = e.to_string(); if e.contains("was rolled back") { native(e) } else { crate::ops::write_fault("maintain apply", crate::db::uncertain(&e)) } })?;
+            // Fault-injection build only: the repair landed and its acknowledgement is lost.
+            crate::ops::injected("commit_ack").map_err(|e| crate::ops::write_fault("maintain apply", crate::db::uncertain(&e)))?;
         }
         // A repair restores access, it does not only remove the broken value: profiles cleared above
         // (or lost earlier) are recomputed for positions already assessed. Pending touch-0 positions
@@ -328,7 +330,14 @@ pub fn maintain(db: &Db, a: &J) -> Done {
             db.q("MATCH (n:JItem) WHERE n.active=true AND n.candidateInput IS NULL AND (n.touch>0 OR n.deterministicAssessment IS NOT NULL) RETURN n.id", vec![])
                 .map_err(native)?.into_iter().map(|r| r[0].clone()).collect()
         };
-        if !lost.is_empty() { crate::enrich::enrich_deterministic(db, &json!({"ids": lost}))?; }
+        if !lost.is_empty() {
+            let wanted = lost.len() as i64;
+            crate::enrich::enrich_deterministic(db, &json!({"ids": &lost}))?;
+            let ids = Value::List(LogicalType::String, lost.iter().filter_map(J::as_str).map(s).collect());
+            let left = first_i64(&db.q("MATCH (n:JItem) WHERE n.id IN $ids AND n.candidateInput IS NULL RETURN count(n)", vec![("ids", ids)]).map_err(native)?);
+            // Reported even when no other repair ran (e.g. resubmitting after a lost reply).
+            if wanted > left { repairs.push(json!({"check": "profile_rebuild", "positions": wanted - left, "meaning": "recomputed search profiles an assessed position had lost"})); }
+        }
         let after = audit(db, &scope)?;
         let touch_after = touch_distribution(db)?;
         let remaining_repairable = after["findings"].as_array().map_or(0, |f| f.iter().filter(|x| x["repairable"] == true).count());

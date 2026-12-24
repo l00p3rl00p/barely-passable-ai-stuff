@@ -56,6 +56,10 @@ pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
 impl Workspace {
     pub fn new(anchor: Arc<Db>) -> Workspace { Workspace { dir: home().join("databases"), anchor, other: Mutex::new(None) } }
 
+    /// Tests route managed databases under their own directory, never the operator's JITK_HOME.
+    #[cfg(test)]
+    pub fn at(dir: PathBuf, anchor: Arc<Db>) -> Workspace { Workspace { dir, anchor, other: Mutex::new(None) } }
+
     pub fn anchor(&self) -> &Arc<Db> { &self.anchor }
 
     /// The managed file for a valid project name (no existence or ownership check).

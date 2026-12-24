@@ -695,6 +695,43 @@ fn maintain_cost_on_a_copy() {
     }
 }
 
+/// A writer call reaches only the database its scope names (MCP-05 scope isolation): an unknown
+/// project is refused as invalid_scope, and a write scoped to one database leaves the other as it was.
+#[test]
+fn a_call_for_another_project_is_refused() {
+    let t = store("isolation");
+    t.put("a.md", b"# Alpha\n\nThe writer records identity.\n");
+    let Store { dir, root, db } = t;
+    // A second real database, laid out as the workspace expects a managed one.
+    let managed = dir.join("managed");
+    let other_root = dir.join("other-originals");
+    std::fs::create_dir_all(managed.join("beta")).unwrap();
+    std::fs::create_dir_all(&other_root).unwrap();
+    std::fs::write(other_root.join("b.md"), b"# Beta\n\nThe other database.\n").unwrap();
+    {
+        let d = Database::new(managed.join("beta/beta.lbdb"), lbug::SystemConfig::default()).unwrap();
+        crate::schema::create(&Connection::new(&d).unwrap(), "beta", other_root.canonicalize().unwrap().to_str().unwrap()).unwrap();
+    }
+    let db = std::sync::Arc::new(db);
+    let anchor = Store { dir: dir.clone(), root: root.clone(), db: Db::open(&dir.join("db/w.lbdb"), false, true).unwrap() };
+    let before = anchor.snapshot();
+    drop(anchor);
+    for workspace in [false, true] {
+        let server = crate::mcp::Server { ws: crate::workspace::Workspace::at(managed.clone(), db.clone()), workspace };
+        for project in ["someone-else", "../writer-test"] {
+            let got = server.call("scan_ladybug", &json!({"scope": {"project": project}}));
+            // Without the write grant the mutation is not exposed at all.
+            assert_eq!(got["errors"][0]["code"], if workspace { "invalid_scope" } else { "unsupported_operation" }, "{project}: {got}");
+        }
+        // Even an existing managed database is written only under the grant.
+        let got = server.call("scan_ladybug", &json!({"scope": {"project": "beta"}}));
+        assert_eq!(got["outcome"] == "completed", workspace, "{got}");
+    }
+    let t = Store { dir, root, db: std::sync::Arc::try_unwrap(db).ok().unwrap() };
+    assert_eq!(t.snapshot(), before, "a write scoped to beta changed the anchor");
+    t.close();
+}
+
 fn export_all(t: &Store) -> Vec<J> {
     let ids: Vec<J> = t.q("MATCH (n:JItem) WHERE n.active=true RETURN n.id ORDER BY n.id").into_iter().map(|r| r[0].clone()).collect();
     crate::export::export_okf(&t.db, &json!({"ids": ids})).map_err(|f| f.message).unwrap().1["assets"].as_array().unwrap().clone()
@@ -912,8 +949,23 @@ fn lost_acknowledgement_resubmits_converge() {
     twice("reset_all", &|| call(crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true}))));
     twice("import_okf", &|| call(crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets}))));
     // maintain apply: clear a profile it can repair, lose that acknowledgement, resubmit.
-    t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' SET n.candidateInput='pi2:stale'", vec![]).unwrap();
-    twice("maintain", &|| call(crate::maintain::maintain(&t.db, &json!({"scope": scope, "apply": true}))));
+    // The reply is lost after the repair commits and before the profile is rebuilt: the resubmit
+    // finishes the job, and a further one writes nothing.
+    crate::enrich::enrich_deterministic(&t.db, &json!({"scope": scope})).map_err(|f| f.message).unwrap();
+    let paragraph = t.db.q("MATCH (n:JItem) WHERE n.candidateInput IS NOT NULL AND n.ngramVec IS NOT NULL RETURN n.id LIMIT 1", vec![]).unwrap()[0][0].clone();
+    let key = || vec![("id", paragraph.as_str().map(s).unwrap())];
+    t.db.q("MATCH (n:JItem {id:$id}) SET n.candidateInput='pi2:stale'", key()).unwrap();
+    let apply = || call(crate::maintain::maintain(&t.db, &json!({"scope": scope, "apply": true})));
+    unsafe { std::env::set_var("JITK_LADYBUG_FAULT", "commit_ack") };
+    let lost = apply();
+    unsafe { std::env::remove_var("JITK_LADYBUG_FAULT") };
+    assert!(lost.as_ref().is_err_and(|e| e.contains("unknown_outcome")), "{lost:?}");
+    assert_eq!(apply().unwrap().0, "completed");
+    let bound = t.db.q("MATCH (n:JItem {id:$id}) RETURN n.candidateInput=concat('pi2:',n.logicalHash), n.ngramVec IS NOT NULL", key()).unwrap();
+    assert_eq!(bound[0], [json!(true), json!(true)]);
+    let settled = t.snapshot();
+    assert_eq!(apply().unwrap().0, "no_op");
+    assert_eq!(t.snapshot(), settled);
     // Through the server: an unacknowledged request reads as unknown, and resubmitting it completes it.
     t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' SET n.touch=n.touch", vec![]).unwrap();
     let dir = t.dir.clone();
