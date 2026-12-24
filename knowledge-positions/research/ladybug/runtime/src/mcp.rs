@@ -629,7 +629,7 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
                         else if let Some(d) = data.as_object_mut() { d.insert("deterministic_enrichment".into(), t1); }
                     }
                 }
-                if op == "status" { if let (Some(db), Some(d)) = (used.as_ref(), data.as_object_mut()) { d.insert("deterministic_enrichment".into(), crate::touch1::status(db)); } }
+                if op == "status" { if let (Some(db), Some(d)) = (used.as_ref(), data.as_object_mut()) { d.insert("deterministic_enrichment".into(), crate::touch1::status(db)); d.insert("scheduled_refresh".into(), crate::refresh::status()); } }
                 // Owner-local retrieval receipt for retrieval operations (crate::tools::observe).
                 if let Some(r) = used.as_ref().and_then(|u| crate::tools::observe(&u.authority, op, outcome, &data)) {
                     if let Some(d) = data.as_object_mut() { d.insert("retrieval_receipt".into(), r); }

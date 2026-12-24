@@ -18,6 +18,7 @@ mod obs_stream;
 mod ops;
 mod pyuni;
 mod ranked;
+mod refresh;
 mod resonance;
 mod maintain;
 mod remote;
@@ -61,6 +62,7 @@ environment:
   JITK_DB                 database the owner opens (default: the path in $JITK_HOME/default-database)
   JITK_HOME               JITK home (default ~/jitk/jit-ladybug); managed databases live in databases/
   JITK_MCP_WORKSPACE=1    operator write grant: scan, rescan, resets, create and maintain apply
+  JITK_REFRESH_SECONDS    shared-service: how often maintain runs by itself (default daily, 0 off)
   JITK_LADYBUG_MODEL_PATH, JITK_LADYBUG_MODEL_DIGEST
                           optional local semantic model and its expected digest";
 

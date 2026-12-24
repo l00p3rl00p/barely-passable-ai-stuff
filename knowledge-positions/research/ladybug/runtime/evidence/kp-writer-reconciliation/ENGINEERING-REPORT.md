@@ -763,3 +763,27 @@ This section supersedes the open-row tables above. **Outcome: DONE, with the dif
 Ratings are unchanged: 22 equivalent, 17 stronger, 7 weaker, 1 missing. Acceptance records a decision; it does not make a weaker row equivalent. No code changed, so the checks for `928d7be` apply.
 
 Known limits that remain: search does not distinguish a deleted source; a source over 500 positions cannot be restored by export and import; accepting a finding does not rebind the search profile; a lost reply during `maintain` apply was not exercised; entries are placed by function, not read line by line; no independent review yet, which PR 30 is open for.
+
+# Addendum 13, 2026-12-23: SDF is the control
+
+The owner's rule replaces the earlier framing and supersedes Addendum 12's "DONE": where the Python writer met SDF, Rust meets it in its own way; where Python fell below SDF, Rust does not copy it; anything Rust does above SDF stays. "Python met SDF" is **not** true overall: it pruned knowledge when a source file disappeared, and could report unchanged over damaged data.
+
+## Gaps found under that rule, now fixed
+
+| SDF clause | Gap | Fix | Test |
+|---|---|---|---|
+| `core/lifecycle.md:110` Refresh is automatic and on demand | Rust repaired only on request | `refresh.rs`: the shared-service owner runs `maintain` apply at start, then daily, over the anchor and idle managed databases; needs the write grant | `the_owner_refreshes_by_itself` (real release binary) |
+| `core/lifecycle.md:81` refresh derived access without a touch | The finding that froze a position left its search profile stale | Frozen positions refresh a stale binding only | `accepted_knowledge_refusals_write_nothing` |
+| Restore and reconstruction (UKC-03, UKC-11), SDF-NATIVE-01 | A source over 500 positions could not be restored | Import in parts; `relations_deferred > 0` means send that part again after the others | `a_large_source_is_restored_in_parts` |
+
+## Not met, not verified, or awaiting the owner
+
+- **Cadence:** `lifecycle.md:110` asks for agreement with the owner. Daily (Python's) is a default, changeable with `JITK_REFRESH_SECONDS`; not yet confirmed.
+- **Stdio owner:** no scheduled Refresh, as in Python, where only the HTTP service scheduled it.
+- **Parts:** a part whose accepted finding cites evidence in a later part is refused; import the evidence's part first.
+- **Not exercised:** a lost reply during `maintain` apply.
+- **Search over a deleted source** looks like any other candidate (labelled unverified); rescan, resolve and verify report it. Judged as meeting "read failures remain visible"; a reviewer may disagree.
+- **Coverage of this SDF pass:** the eight differing behaviours and the known limits, not all 47 individually.
+- **Independent review:** none yet.
+
+**Checks for Addendum 13** (worktree committed as this change): suite 78 passed, 0 failed, 9 ignored; of the ignored, the live HTTPS page, the self-refreshing owner, the lost acknowledgement, the fault wire and the database copy were each run and passed. Python comparison 12,383 positions, 12,371 relations, 1,591 vectors, 0 mismatches. Shared SDF conformance runner 330 checks, 0 failed. Database copy `no_op` at 123,385 positions. Clippy same as `main`; rust-analyzer, ruff and ty clean.

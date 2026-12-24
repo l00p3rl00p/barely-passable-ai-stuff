@@ -49,7 +49,7 @@ fn key_digest(d: &Db) -> Option<String> {
     d.config("mcp_receipt_key").ok().flatten().map(|v| crate::text::sha_hex(v.to_string().as_bytes()))
 }
 
-fn same_file(a: &Path, b: &Path) -> bool {
+pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
     match (a.canonicalize(), b.canonicalize()) { (Ok(x), Ok(y)) => x == y, _ => false }
 }
 
@@ -101,13 +101,21 @@ impl Workspace {
         e
     }
 
+    /// Managed database names (files present), sorted.
+    pub fn names(&self) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(&self.dir).map(|rd| rd.filter_map(|e| e.ok())
+            .filter_map(|e| e.file_name().to_str().map(str::to_string)).filter(|n| valid_name(n) && self.path(n).is_file()).collect()).unwrap_or_default();
+        names.sort();
+        names
+    }
+
+    /// Close the routed (non-anchor) database so this process stops holding its lock.
+    pub fn release(&self) { *self.other.lock().unwrap() = None; }
+
     /// list_databases: every managed database, its recorded authority and availability.
     pub fn list(&self) -> Done {
         let default = std::fs::read_to_string(home().join("default-database")).ok().map(|s| PathBuf::from(s.trim()));
-        let mut names: Vec<String> = std::fs::read_dir(&self.dir).map(|rd| rd.filter_map(|e| e.ok())
-            .filter_map(|e| e.file_name().to_str().map(str::to_string)).filter(|n| valid_name(n)).collect()).unwrap_or_default();
-        names.sort();
-        let mut rows: Vec<J> = names.iter().filter(|n| self.path(n).is_file()).map(|n| self.entry(n, &self.path(n), default.as_ref())).collect();
+        let mut rows: Vec<J> = self.names().iter().map(|n| self.entry(n, &self.path(n), default.as_ref())).collect();
         // The anchor may live outside the managed directory (explicit JITK_DB binding).
         if !rows.iter().any(|r| r["role"] == "anchor") {
             let n = self.anchor.path.file_stem().unwrap_or_default().to_string_lossy().into_owned();

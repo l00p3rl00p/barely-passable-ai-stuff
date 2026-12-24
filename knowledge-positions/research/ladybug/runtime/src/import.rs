@@ -577,7 +577,23 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
     for part in outside.chunks(BATCH) {
         for r in db.q("MATCH (n:JItem) WHERE n.id IN $ids RETURN n.id", vec![("ids", str_list(part))]).map_err(native)? { if let Some(i) = r[0].as_str() { found.insert(i.into()); } }
     }
-    let dangling: Vec<&String> = outside.iter().filter(|e| !found.contains(*e)).collect();
+    // A source larger than one call is imported in parts: an endpoint that is another position of
+    // a carried observation is not dangling, it has not arrived yet. Its relation is left out here
+    // counted as deferred, and written when this part is sent again after the others. (The other
+    // part cannot be relied on to carry it: export lists at most 500 relations per direction.)
+    let mut siblings: HashSet<String> = HashSet::new();
+    let mut listed: HashSet<&str> = HashSet::new();
+    for u in &units {
+        let oid = u.x["native"]["observation_id"].as_str().unwrap_or("");
+        let Some(o) = observations.get(oid).and_then(|o| o.obs.as_ref()) else { continue };
+        if !listed.insert(oid) { continue }
+        let src = &u.x["source"];
+        let (authority, key, version) = (src["authority"].as_str().unwrap_or(""), src["key"].as_str().unwrap_or(""), src["version"].as_str().unwrap_or(""));
+        siblings.insert(identity(authority, key, version, "source", "source"));
+        siblings.extend(crate::admit::unit_places(o).iter().map(|(unit, p)| identity(authority, key, version, &p.0, unit)));
+    }
+    let (pending, dangling): (Vec<&String>, Vec<&String>) = outside.iter().filter(|e| !found.contains(*e)).partition(|e| siblings.contains(*e));
+    let pending: HashSet<&str> = pending.into_iter().map(String::as_str).collect();
     if !dangling.is_empty() {
         return Err(fault("unqualified_relation", format!("{} relation endpoint(s) are neither in this bundle nor in this database (e.g. {}); export them too, or import into a database that holds them; nothing was imported",
             dangling.len(), dangling.iter().take(3).map(|x| x.as_str()).collect::<Vec<_>>().join(", "))));
@@ -593,7 +609,8 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
     let new_units: Vec<&Unit> = units.iter().filter(|u| !existing.contains(&u.id)).collect();
     let new_obs: Vec<&Observation> = observations.values().filter(|o| !stored_payloads.contains_key(&o.id)).collect();
     let new_remotes: Vec<(String, J)> = remotes.iter().filter(|(k, _)| !stored_regs.contains_key(&format!("remote:{k}"))).map(|(k, reg)| (k.clone(), reg.clone())).collect();
-    let new_edges: Vec<&J> = relations.iter().filter(|(k, _)| !stored_keys.contains(*k)).map(|(_, r)| r).collect();
+    let new_edges: Vec<&J> = relations.iter().filter(|(k, r)| !stored_keys.contains(*k) && !pending.contains(r["subject"].as_str().unwrap()) && !pending.contains(r["target"].as_str().unwrap())).map(|(_, r)| r).collect();
+    let deferred = relations.iter().filter(|(k, r)| !stored_keys.contains(*k) && (pending.contains(r["subject"].as_str().unwrap()) || pending.contains(r["target"].as_str().unwrap()))).count();
     let nothing = new_units.is_empty() && new_obs.is_empty() && new_remotes.is_empty() && new_edges.is_empty();
     if !nothing {
         let tx = db.begin().map_err(native)?;
@@ -602,11 +619,14 @@ pub fn import_okf(db: &Db, a: &J) -> Done {
     }
 
     let admitted: Vec<&str> = new_units.iter().map(|u| u.id.as_str()).collect();
+    if deferred > 0 { limitations.insert(format!("{deferred} relation(s) wait for {} position(s) not imported yet; after the other parts, import this part again", pending.len())); }
     let limitations: Vec<String> = limitations.into_iter().collect();
     let outcome = if nothing { "no_op" } else if limitations.is_empty() { "completed" } else { "partial" };
     Ok((outcome, json!({"receipt": {
         "admitted": admitted, "preserved": preserved, "conflicts": [],
-        "relations": {"admitted": new_edges.len(), "preserved": relations.len() - new_edges.len()},
+        "relations": {"admitted": new_edges.len(), "preserved": relations.keys().filter(|k| stored_keys.contains(*k)).count()},
+        "positions_pending": pending.len(),
+        "relations_deferred": deferred,
         "native_observations": {"admitted": new_obs.len(), "preserved": observations.len() - new_obs.len()},
         "sources_registered": new_remotes.iter().map(|(k, _)| k.clone()).collect::<Vec<_>>(),
         "checks": checks, "limitations": limitations,

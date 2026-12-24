@@ -170,7 +170,9 @@ struct Item { id: String, kind: String, unit: String, key: String, version: Stri
     span: Option<i64>, name: Option<String>, lexical: Option<String>, intact: bool, fresh: bool, digest: String,
     start: Option<u64>, end: Option<u64>, span_hash: Option<String>, author_hash: String,
     /// Observed relation keys admission recorded at touch 0 (e.g. a Markdown links_to); kept at touch 1.
-    prior_keys: Vec<String> }
+    prior_keys: Vec<String>,
+    /// The profile binding already matches the record (current or previous cohort).
+    bound: bool }
 
 fn select(db: &Db, sel: &str, extra: Vec<(&'static str, Value)>) -> Result<Vec<Item>, Fault> {
     // Native selection and integrity in one statement (spans cut in Rust below); ordered by source so a
@@ -180,9 +182,10 @@ fn select(db: &Db, sel: &str, extra: Vec<(&'static str, Value)>) -> Result<Vec<I
         RETURN n.id, n.kind, n.unitKey, n.sourceKey, n.version, n.nativeId, n.touch, n.endByte-n.startByte,
                n.name, CASE WHEN spanned THEN NULL ELSE n.lexical END,
                n.logicalHash=sha256(concat('[\"',n.authorHash,'\",\"',n.machineHash,'\"]')),
-               n.vec IS NULL, n.logicalHash, n.startByte, n.endByte, n.spanHash, n.authorHash, n.record, n.machineHash, n.startChar, n.endChar, spanned, n.name IS NULL AND n.nameFromSpan=true AND spanned
+               n.vec IS NULL, n.logicalHash, n.startByte, n.endByte, n.spanHash, n.authorHash, n.record, n.machineHash, n.startChar, n.endChar, spanned, n.name IS NULL AND n.nameFromSpan=true AND spanned,
+               coalesce(n.candidateInput=concat($bm,n.logicalHash) OR n.candidateInput=n.logicalHash, false)
         ORDER BY n.sourceKey, n.id LIMIT $batch");
-    let mut p = extra; p.push(("batch", Value::Int64(BATCH)));
+    let mut p = extra; p.push(("batch", Value::Int64(BATCH))); p.push(("bm", s(text::PROFILE_MARKER)));
     let mut rows = db.q(&q, p).map_err(|e| native(format!("select: {e}")))?;
     // Recorded spans (marked above) are cut by code point in Rust: Ladybug's substring counts
     // grapheme clusters, admission offsets are code points (crate::text::cp_slice).
@@ -203,7 +206,7 @@ fn select(db: &Db, sel: &str, extra: Vec<(&'static str, Value)>) -> Result<Vec<I
         // machineHash against the findings actually recorded (none at touch 0, so sha256('[]');
         // enrich-accepted findings at touch 2/3). A tampered hash on either side fails closed.
         intact: r[10].as_bool() == Some(true) && r[18].as_str() == Some(recorded_machine_hash(&r[17]).as_str()), fresh: r[11].as_bool() == Some(true) && fresh_record, digest: st(&r[12]),
-        start: r[13].as_u64(), end: r[14].as_u64(), span_hash: r[15].as_str().map(str::to_string), author_hash: st(&r[16]), prior_keys } }).collect())
+        start: r[13].as_u64(), end: r[14].as_u64(), span_hash: r[15].as_str().map(str::to_string), author_hash: st(&r[16]), prior_keys, bound: r[23].as_bool() == Some(true) } }).collect())
 }
 
 /// Machine hash the recorded findings imply: absent record or no findings is sha256('[]').
@@ -410,7 +413,9 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
         if text::sha_hex(dump(&json!({"kind": it.kind, "values": {"name": name, "lexical": lexical}, "native": stable})).as_bytes()) != it.author_hash { return Err("corrupt_record") }
         // Candidate text for profiles: recorded text when the source produces text, else none.
         let lexical = if c.text_output { lexical.unwrap_or_default() } else { String::new() };
-        if it.touch >= 3 { statuses.push((it.id.clone(), "unchanged", "frozen")); continue }
+        // Touch 3 freezes the payload, not derived access: a stale profile binding (the finding that
+        // froze it changed logicalHash) is still refreshed, with no touch (lifecycle.md:81).
+        if it.touch >= 3 && it.bound { statuses.push((it.id.clone(), "unchanged", "frozen")); continue }
         let cand = candidate(&it.kind, it.span, nat, name.as_deref(), &lexical, c.text_output);
         // RUST-ONLY (4): hashed vectors and the static encoder.
         let ki = format!("{} {} {}", it.key, name.as_deref().unwrap_or(""), lexical);
@@ -479,7 +484,8 @@ pub fn enrich_deterministic(db: &Db, a: &J) -> Done {
         } else {
             p.extend([("rule", s(RULE)), ("deferred", s(DEFERRED)), ("marker", s(text::PROFILE_MARKER))]);
             select(db, &format!("NOT n.sourceKey IN $skip{src} AND ((n.touch=0 AND (n.deterministicAssessment IS NULL OR (n.deterministicAssessment<>$rule AND n.deterministicAssessment<>$deferred)))
-                OR (n.touch IN [1,2] AND (n.candidateInput IS NULL OR n.candidateInput<>concat($marker,n.logicalHash))))"), p)?
+                OR (n.touch IN [1,2] AND (n.candidateInput IS NULL OR n.candidateInput<>concat($marker,n.logicalHash)))
+                OR (n.touch>=3 AND (n.candidateInput IS NULL OR (n.candidateInput<>concat($marker,n.logicalHash) AND n.candidateInput<>n.logicalHash))))"), p)?
         };
         if batch.is_empty() { if ids.is_some() { continue } else { break } }
         seen += batch.len();

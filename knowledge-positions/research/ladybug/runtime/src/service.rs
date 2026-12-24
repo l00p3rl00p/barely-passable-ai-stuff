@@ -91,13 +91,16 @@ pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String
     let db_path = server.ws.anchor().path.clone();
     let anchor = server.ws.anchor().clone();
     let g = Arc::new(Gate { token, binding: server.ws.anchor().binding.clone(), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
-    let handler = Mcp { server: Arc::new(server), stdio: false };
+    let server = Arc::new(server);
+    let handler = Mcp { server: server.clone(), stdio: false };
     // Hosted owner: automatic touch 1 after intake runs on its single background worker (lifecycle.md:70).
     crate::touch1::start();
     // Resume after a restart (review F5): positions a stopped or interrupted touch 1 left pending
     // are selected again; with nothing pending this run is a no-op.
     let resume = crate::touch1::schedule(&anchor, "owner_start", None);
     eprintln!("JITK touch 1 at start: {}", resume["state"]);
+    // Automatic Refresh (lifecycle.md:110): at start, then daily.
+    crate::refresh::start(server.clone());
     let mut cfg = StreamableHttpServerConfig::default();
     cfg.legacy_session_mode = false; // stateless: every POST is independent, no session survives an owner restart to go stale
     cfg.json_response = true;        // plain application/json for request/response tools

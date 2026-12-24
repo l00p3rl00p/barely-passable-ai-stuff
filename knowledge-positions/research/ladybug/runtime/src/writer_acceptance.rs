@@ -535,7 +535,8 @@ fn accepted_knowledge_refusals_write_nothing() {
     t.put("a.md", b"# Alpha\n\nThe writer records identity.\n\nThe reader verifies identity.\n");
     assert_eq!(t.scan().0, "completed");
     let row = |text: &str| t.db.q("MATCH (n:JItem) WHERE n.kind='markdown_event' AND n.spanHash=$h RETURN n.id,n.version ORDER BY n.id LIMIT 1", vec![("h", s(&sha_hex(text.as_bytes())))]).unwrap()[0].clone();
-    let (target, other) = (row("The writer records identity."), row("The reader verifies identity."));
+    // The target is the paragraph position (it carries search profiles); the evidence is its text.
+    let (target, other) = (row("The writer records identity.\n"), row("The reader verifies identity."));
     let call = |explanation: &str, quote: &str, version: &J| json!({"target": {"id": target[0], "expected_source_version": version},
         "delta": {"category": "discovery", "explanation": explanation},
         "evidence": [{"id": other[0], "quote": quote, "qualification": "quoted from the same source"}]});
@@ -553,10 +554,124 @@ fn accepted_knowledge_refusals_write_nothing() {
     refused(call("The reader checks it.", "verifies identity", &json!("sha256:00")), "version_conflict");
     crate::tools::enrich(&t.db, &call("First finding.", "verifies identity", &target[1])).map_err(|f| f.message).unwrap();
     refused(call("First finding.", "reader verifies", &target[1]), "duplicate_conflict");
-    crate::tools::enrich(&t.db, &call("Second finding.", "reader verifies", &target[1])).map_err(|f| f.message).unwrap();
+    let second = crate::tools::enrich(&t.db, &call("Second finding.", "reader verifies", &target[1])).map_err(|f| f.message).unwrap();
+    // The finding that freezes the payload still refreshes derived access (lifecycle.md:81).
+    let bound = |t: &Store| t.db.q("MATCH (n:JItem {id:$id}) RETURN n.touch, n.candidateInput=concat('pi2:',n.logicalHash), n.ngramVec IS NOT NULL", vec![("id", target[0].as_str().map(s).unwrap())]).unwrap()[0].clone();
+    assert_eq!(second.0, "completed", "{}", second.1);
+    assert_eq!(bound(&t), [json!(3), json!(true), json!(true)]);
     refused(call("Third finding.", "verifies", &target[1]), "frozen");
+    // A stale binding on a frozen position (older builds left one) is repaired by the bulk pass,
+    // which changes derived access only.
+    let kept = "MATCH (n:JItem {id:$id}) RETURN n.touch,n.logicalHash,n.machineHash,n.record";
+    let id = || vec![("id", target[0].as_str().map(s).unwrap())];
+    let before = t.db.q(kept, id()).unwrap();
+    t.db.q("MATCH (n:JItem {id:$id}) SET n.candidateInput=NULL, n.ngramVec=NULL", id()).unwrap();
+    crate::enrich::enrich_deterministic(&t.db, &json!({})).map_err(|f| f.message).unwrap();
+    assert_eq!(bound(&t), [json!(3), json!(true), json!(true)]);
+    assert_eq!(t.db.q(kept, id()).unwrap(), before);
+    let settled = t.snapshot();
+    crate::enrich::enrich_deterministic(&t.db, &json!({})).map_err(|f| f.message).unwrap();
+    assert_eq!(t.snapshot(), settled, "a second pass wrote");
     assert_eq!(t.row("a.md")["status"], "unchanged");
     t.close();
+}
+
+/// A source with more positions than one import accepts is restored in parts, to the same
+/// positions and relations (export lists each relation from both ends).
+#[test]
+fn a_large_source_is_restored_in_parts() {
+    let t = store("parts");
+    let body: String = (0..220).map(|i| format!("Paragraph {i} records its identity.\n\n")).collect();
+    t.put("big.md", format!("# Big\n\n{body}").as_bytes());
+    assert_eq!(t.scan().0, "completed");
+    let ids: Vec<J> = t.q("MATCH (n:JItem) RETURN n.id ORDER BY n.id").into_iter().map(|r| r[0].clone()).collect();
+    assert!(ids.len() > 500, "{}", ids.len());
+    let assets: Vec<J> = ids.chunks(50).flat_map(|c| crate::export::export_okf(&t.db, &json!({"ids": c})).map_err(|f| f.message).unwrap().1["assets"].as_array().unwrap().clone()).collect();
+    let restored = store("parts-restored");
+    restored.put("big.md", &std::fs::read(t.root.join("big.md")).unwrap());
+    let scope = json!({"project": restored.db.authority});
+    let import = |part: &[J]| crate::import::import_okf(&restored.db, &json!({"scope": scope, "assets": part}));
+    assert_eq!(import(&assets).map(|x| x.1).map_err(|f| f.code), Err("invalid_input"));
+    let parts: Vec<&[J]> = assets.chunks(300).collect();
+    let first = import(parts[0]).map_err(|f| f.message).unwrap();
+    assert!(first.0 == "partial" && first.1["receipt"]["positions_pending"].as_u64() > Some(0), "{}", first.1);
+    // A lost reply is safe to retry before the next part.
+    let held = restored.snapshot();
+    import(parts[0]).map_err(|f| f.message).unwrap();
+    assert_eq!(restored.snapshot(), held);
+    let mut again = vec![parts[0]];
+    for part in &parts[1..] {
+        if import(part).map_err(|f| f.message).unwrap().1["receipt"]["relations_deferred"].as_u64() > Some(0) { again.push(*part) }
+    }
+    // Every part that deferred a relation is sent once more; nothing is left waiting.
+    for part in again { assert_eq!(import(part).map_err(|f| f.message).unwrap().1["receipt"]["relations_deferred"], 0); }
+    for key in ["positions", "relations"] {
+        // Imported positions store their text literally instead of character spans into the
+        // original, so compare identity, byte span, hashes and touch.
+        let strip = |s: &J| { let mut rows = s[key].as_array().unwrap().clone(); if key == "positions" { rows.iter_mut().for_each(|r| { let v = r.as_array().unwrap(); *r = [0, 1, 2, 3, 4, 9, 10, 11, 12, 13].iter().map(|i| v[*i].clone()).collect(); }) } rows };
+        let (a, b) = (strip(&t.snapshot()), strip(&restored.snapshot()));
+        let lost: Vec<&J> = a.iter().filter(|r| !b.contains(r)).collect();
+        assert!(lost.is_empty(), "{key}: {} of {} lost, {:?}", lost.len(), a.len(), lost.iter().take(4).map(|r| (r[3].clone(), r[4].clone(), r[6].clone())).collect::<Vec<_>>());
+        assert_eq!(a.len(), b.len(), "{key}");
+        for (x, y) in a.iter().zip(&b) { assert_eq!(x, y, "{key} differ"); }
+    }
+    let done = restored.snapshot();
+    for part in &parts { assert_eq!(import(part).map_err(|f| f.message).unwrap().0, "no_op"); }
+    assert_eq!(restored.snapshot(), done);
+    restored.close();
+    t.close();
+}
+
+/// The hosted owner repairs derived access by itself (lifecycle.md:110), in the anchor and in an
+/// idle managed database, without advancing touch. Real release binary over throwaway databases.
+/// Run: JITK_RELEASE_BIN=target/release/jitk-ladybug cargo test --release -- --ignored refreshes
+#[test]
+#[ignore]
+fn the_owner_refreshes_by_itself() {
+    let bin = std::env::var("JITK_RELEASE_BIN").expect("JITK_RELEASE_BIN");
+    let t = store("refresh");
+    let home = t.dir.join("home");
+    std::fs::create_dir_all(home.join("databases/other")).unwrap();
+    let other = home.join("databases/other/other.lbdb");
+    {
+        let d = Database::new(&other, lbug::SystemConfig::default()).unwrap();
+        crate::schema::create(&Connection::new(&d).unwrap(), "other", t.root.to_str().unwrap()).unwrap();
+    }
+    t.put("a.md", b"# Alpha\n\nThe writer records identity.\n");
+    let defect = |db: &Db| {
+        assert_eq!(scan(db, &json!({})).map_err(|f| f.message).unwrap().0, "completed");
+        crate::enrich::enrich_deterministic(db, &json!({})).map_err(|f| f.message).unwrap();
+        db.q("MATCH (n:JItem) WHERE n.candidateInput IS NOT NULL SET n.candidateInput='pi2:stale'", vec![]).unwrap();
+    };
+    let stale = |db: &Db| db.q("MATCH (n:JItem) WHERE n.candidateInput='pi2:stale' RETURN count(n)", vec![]).unwrap()[0][0].as_i64().unwrap();
+    let touches = |db: &Db| db.q("MATCH (n:JItem) RETURN n.id,n.touch,n.logicalHash ORDER BY n.id", vec![]).unwrap();
+    let path = t.dir.join("db/w.lbdb");
+    defect(&t.db);
+    let second = Db::open(&other, false, false).unwrap();
+    defect(&second);
+    assert!(stale(&t.db) > 0 && stale(&second) > 0);
+    let before = (touches(&t.db), touches(&second));
+    let Store { dir, db, .. } = t;
+    drop((db, second));
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let log = dir.join("owner.log");
+    let mut owner = std::process::Command::new(bin).args(["shared-service", &port.to_string()])
+        .env("JITK_HOME", &home).env("JITK_DB", &path).env("JITK_MCP_WORKSPACE", "1").env("JITK_REFRESH_SECONDS", "2")
+        .stderr(std::fs::File::create(&log).unwrap()).spawn().unwrap();
+    std::thread::sleep(std::time::Duration::from_secs(12));
+    owner.kill().unwrap();
+    owner.wait().unwrap();
+    let said = std::fs::read_to_string(&log).unwrap();
+    for (file, was) in [(&path, &before.0), (&other, &before.1)] {
+        let db = Db::open(file, false, false).unwrap();
+        assert_eq!(stale(&db), 0, "{said}");
+        assert_eq!(&touches(&db), was, "{said}");
+    }
+    // The idle managed database had no one else to repair it. (Startup touch 1 may repair the
+    // anchor first.) Later runs find nothing, and a run with nothing to repair is not reported.
+    assert!(said.contains("\"project\":\"other\""), "{said}");
+    assert!(said.matches("JITK scheduled refresh").count() <= 2, "{said}");
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 fn export_all(t: &Store) -> Vec<J> {
