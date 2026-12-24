@@ -180,8 +180,7 @@ impl Server {
                 "availability": if IMPLEMENTED.contains(&op) { "supported" } else { "unsupported" }}))
         }).collect();
         if self.workspace {
-            let ro = self.ws.anchor().read_only;
-            extensions.extend(diagnostics::tools().into_iter().filter(|t| !ro || t["name"] != "logging_deep_analysis_ladybug").map(|t| {
+            extensions.extend(diagnostics::tools().into_iter().map(|t| {
                 let name = t["name"].as_str().unwrap_or("");
                 json!({"name": name.trim_end_matches("_ladybug"), "tool": name,
                     "purpose": t["description"], "input_schema": t["inputSchema"],
@@ -716,8 +715,7 @@ impl ServerHandler for Mcp {
     async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
         let mut tools = self.server.tools();
         if self.server.workspace && diagnostics::available() {
-            let ro = self.server.ws.anchor().read_only;
-            tools.as_array_mut().unwrap().extend(diagnostics::tools().into_iter().filter(|t| !ro || t["name"] != "logging_deep_analysis_ladybug"));
+            tools.as_array_mut().unwrap().extend(diagnostics::tools());
         }
         model(json!({"tools": tools}))
     }
@@ -727,7 +725,7 @@ impl ServerHandler for Mcp {
         let name = r.name.to_string();
         let args = r.arguments.map(J::Object).unwrap_or(J::Null);
         if diagnostics::NAMES.contains(&name.as_str()) {
-            if !server.workspace || (server.ws.anchor().read_only && name == "logging_deep_analysis_ladybug") {
+            if !server.workspace {
                 return Err(ErrorData::invalid_params("workspace authorization required", None));
             }
             if !args.is_null() && !args.as_object().is_some_and(|o| o.is_empty() || (name == "logging_deep_analysis_ladybug" && o.keys().all(|k| k == "filter"))) {
@@ -993,7 +991,7 @@ pub mod diagnostics {
             }
             "logging_enable_ladybug" | "logging_disable_ladybug" => {
                 let on = name == "logging_enable_ladybug";
-                filter.reload(tracing_subscriber::EnvFilter::new(if on { "jitk_ladybug=trace" } else { "off" })).map_err(|e| e.to_string())?;
+                filter.reload(tracing_subscriber::EnvFilter::new(if on { "trace" } else { "off" })).map_err(|e| e.to_string())?;
                 ENABLED.store(on,SeqCst);
             }
             "logging_clear_ladybug" => EVENTS.lock().unwrap_or_else(|e| e.into_inner()).clear(),
