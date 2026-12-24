@@ -778,6 +778,9 @@ The owner's rule replaces the earlier framing and supersedes Addendum 12's "DONE
 
 ## Not met, not verified, or awaiting the owner
 
+- **Restore limits:** parts are recognised only when the native observation is carried in the bundle, so a reference-only source, or an observation over the 32 MiB export budget, can still fail to restore in parts (not tested). Two parts whose findings cite each other cannot be restored in either order.
+- **First start of this build:** with the write grant on, the owner repairs every managed database no one else holds, then daily. `JITK_REFRESH_SECONDS=0` turns it off. On a copy of the existing operational database one run took under 1 second and wrote nothing.
+- **Older databases** (no search-profile columns): maintenance used to fail on them, before this change too; it now reports those checks as unsupported. `verify` was not changed or tested on them.
 - **Cadence:** `lifecycle.md:110` asks for agreement with the owner. Daily (Python's) is a default, changeable with `JITK_REFRESH_SECONDS`; not yet confirmed.
 - **Stdio owner:** no scheduled Refresh, as in Python, where only the HTTP service scheduled it.
 - **Parts:** a part whose accepted finding cites evidence in a later part is refused; import the evidence's part first.
@@ -786,4 +789,6 @@ The owner's rule replaces the earlier framing and supersedes Addendum 12's "DONE
 - **Coverage of this SDF pass:** the eight differing behaviours and the known limits, not all 47 individually.
 - **Independent review:** none yet.
 
-**Checks for Addendum 13** (worktree committed as this change): suite 78 passed, 0 failed, 9 ignored; of the ignored, the live HTTPS page, the self-refreshing owner, the lost acknowledgement, the fault wire and the database copy were each run and passed. Python comparison 12,383 positions, 12,371 relations, 1,591 vectors, 0 mismatches. Shared SDF conformance runner 330 checks, 0 failed. Database copy `no_op` at 123,385 positions. Clippy same as `main`; rust-analyzer, ruff and ty clean.
+**Checks for Addendum 13** (before the follow-up that makes repair rebuild the profiles it clears): suite 78 passed, 0 failed, 9 ignored; of the ignored, the live HTTPS page, the self-refreshing owner, the lost acknowledgement, the fault wire and the database copy were each run and passed. Python comparison 12,383 positions, 12,371 relations, 1,591 vectors, 0 mismatches. Shared SDF conformance runner 330 checks, 0 failed. Database copy `no_op` at 123,385 positions. Clippy same as `main`; rust-analyzer, ruff and ty clean.
+
+**Checks on the final code** (repair rebuilds cleared profiles; maintenance works without the profile columns): suite 78 passed, 0 failed, 10 ignored, with the live HTTPS page, self-refreshing owner, lost acknowledgement, fault wire and database copy each run and passed. Python comparison 0 mismatches over 12,383 positions. Conformance runner 330 checks, 0 failed. Database copy `no_op` at 123,385 positions. Clippy same as `main`; rust-analyzer, ruff and ty clean.

@@ -39,12 +39,12 @@ fn run(ws: &crate::workspace::Workspace) {
     for name in ws.names() {
         if crate::touch1::stopping() { break }
         if name == ws.anchor().authority || ws.managed_path(&name).is_some_and(|p| crate::workspace::same_file(&p, &ws.anchor().path)) { continue }
+        let in_use = ws.holds(&name);
         match ws.route(&name, true) {
-            Ok(db) => rows.push(one(&db)),
+            Ok(db) => { rows.push(one(&db)); if !in_use { ws.release(&db) } }
             // Owned by another process (which schedules its own) or not routable: reported.
             Err(f) => rows.push(json!({"project": name, "outcome": "blocked", "error": {"code": f.code, "message": f.message}})),
         }
-        ws.release();
     }
     for r in &rows {
         if r["outcome"] != "no_op" { eprintln!("JITK scheduled refresh: {r}") }

@@ -2266,7 +2266,7 @@
 {"behaviour": "B41", "column": 23, "file": "jitk_ladybug.py", "function": "Kit.audit_snapshot", "kind": "call", "language": "python", "line": 1698, "mapping": "function", "source": "isinstance(r, dict)"}
 {"behaviour": "B41", "column": 45, "file": "jitk_ladybug.py", "function": "Kit.audit_snapshot", "kind": "call", "language": "python", "line": 1698, "mapping": "function", "source": "r.get('id')"}
 {"behaviour": "B41", "column": 146, "file": "jitk_ladybug.py", "function": "Kit.audit_snapshot", "kind": "call", "language": "python", "line": 1698, "mapping": "function", "source": "r.keys()"}
-{"behaviour": "B41", "column": 20, "file": "jitk_ladybug.py", "function": "Kit.audit_snapshot", "kind": "raise", "language": "python", "line": 1699, "mapping": "function", "rust_refusal": "src/maintain.rs:232", "source": "raise ValueError('invalid record shape')"}
+{"behaviour": "B41", "column": 20, "file": "jitk_ladybug.py", "function": "Kit.audit_snapshot", "kind": "raise", "language": "python", "line": 1699, "mapping": "function", "rust_refusal": "src/maintain.rs:241", "source": "raise ValueError('invalid record shape')"}
 {"behaviour": "B41", "column": 26, "file": "jitk_ladybug.py", "function": "Kit.audit_snapshot", "kind": "call", "language": "python", "line": 1699, "mapping": "function", "source": "ValueError('invalid record shape')"}
 {"behaviour": "B41", "column": 23, "file": "jitk_ladybug.py", "function": "Kit.audit_snapshot", "kind": "call", "language": "python", "line": 1701, "mapping": "function", "source": "dict(zip(NAMES, row[:-6]))"}
 {"behaviour": "B41", "column": 28, "file": "jitk_ladybug.py", "function": "Kit.audit_snapshot", "kind": "call", "language": "python", "line": 1701, "mapping": "function", "source": "zip(NAMES, row[:-6])"}

@@ -109,8 +109,15 @@ impl Workspace {
         names
     }
 
-    /// Close the routed (non-anchor) database so this process stops holding its lock.
-    pub fn release(&self) { *self.other.lock().unwrap() = None; }
+    /// Whether `name` is the database already routed to (someone else is using it).
+    pub fn holds(&self, name: &str) -> bool { self.other.lock().unwrap().as_ref().is_some_and(|d| d.path == self.path(name)) }
+
+    /// Close the routed database `db` if nothing else holds it, so its lock is not kept.
+    pub fn release(&self, db: &Arc<Db>) {
+        let mut slot = self.other.lock().unwrap();
+        // Two references: the slot and the caller.
+        if slot.as_ref().is_some_and(|d| Arc::ptr_eq(d, db) && Arc::strong_count(db) == 2) { *slot = None; }
+    }
 
     /// list_databases: every managed database, its recorded authority and availability.
     pub fn list(&self) -> Done {

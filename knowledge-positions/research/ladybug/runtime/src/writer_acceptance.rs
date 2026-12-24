@@ -650,6 +650,12 @@ fn the_owner_refreshes_by_itself() {
     let second = Db::open(&other, false, false).unwrap();
     defect(&second);
     assert!(stale(&t.db) > 0 && stale(&second) > 0);
+    // A position still waiting for its first assessment, where no touch 1 worker will reach it.
+    t.put("b.md", b"# Beta\n\nThe reader verifies identity.\n");
+    assert_eq!(scan(&second, &json!({})).map_err(|f| f.message).unwrap().0, "completed");
+    let searchable = |db: &Db| db.q("MATCH (n:JItem) WHERE n.ngramVec IS NOT NULL RETURN count(n)", vec![]).unwrap()[0][0].as_i64().unwrap();
+    let had = searchable(&second);
+    assert!(had > 0);
     let before = (touches(&t.db), touches(&second));
     let Store { dir, db, .. } = t;
     drop((db, second));
@@ -665,6 +671,9 @@ fn the_owner_refreshes_by_itself() {
     for (file, was) in [(&path, &before.0), (&other, &before.1)] {
         let db = Db::open(file, false, false).unwrap();
         assert_eq!(stale(&db), 0, "{said}");
+        let unbound = db.q("MATCH (n:JItem) WHERE n.touch>0 AND (n.candidateInput IS NULL OR n.candidateInput<>concat('pi2:',n.logicalHash)) RETURN count(n)", vec![]).unwrap();
+        assert_eq!(unbound[0][0], 0, "{said}");
+        if file == &other { assert_eq!(searchable(&db), had, "search data was cleared and not rebuilt\n{said}") }
         assert_eq!(&touches(&db), was, "{said}");
     }
     // The idle managed database had no one else to repair it. (Startup touch 1 may repair the
@@ -672,6 +681,18 @@ fn the_owner_refreshes_by_itself() {
     assert!(said.contains("\"project\":\"other\""), "{said}");
     assert!(said.matches("JITK scheduled refresh").count() <= 2, "{said}");
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// How long one scheduled repair holds the writer lock on a real database copy.
+#[test]
+#[ignore]
+fn maintain_cost_on_a_copy() {
+    let db = Db::open(Path::new(&std::env::var("JITK_COPY_DB").expect("JITK_COPY_DB")), false, false).unwrap();
+    for round in 1..=2 {
+        let start = std::time::Instant::now();
+        let (outcome, d) = crate::maintain::maintain(&db, &json!({"apply": true, "scope": {"project": db.authority}})).map_err(|f| f.message).unwrap();
+        println!("{}", json!({"round": round, "outcome": outcome, "ms": start.elapsed().as_millis() as u64, "repairs": d["repairs"]}));
+    }
 }
 
 fn export_all(t: &Store) -> Vec<J> {

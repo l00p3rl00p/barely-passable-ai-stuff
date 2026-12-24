@@ -177,11 +177,20 @@ fn altered_accepted_edges(db: &Db, ids: Option<Value>) -> Result<Vec<(String, J)
     }).collect())
 }
 
+/// Derived-access columns later layouts added that this store does not have.
+fn absent_columns(db: &Db) -> Result<Vec<&'static str>, Fault> {
+    let have = db.q("CALL table_info('JItem') RETURN name", vec![]).map_err(native)?;
+    Ok(["deterministicAssessment", "ngramVec", "semanticVec", "candidateInput", "semanticSpace"].into_iter().filter(|c| !have.iter().any(|r| r[0] == *c)).collect())
+}
+
 /// Run every native check; return findings plus per-check counts. No writes.
 fn run_checks(db: &Db) -> Result<(Vec<J>, Map<String, J>), Fault> {
     let mut findings = vec![];
     let mut counts = Map::new();
+    let absent = absent_columns(db)?;
     for c in checks() {
+        // A store created before a column existed holds nothing to check there.
+        if absent.iter().any(|col| c.pattern.contains(col)) { counts.insert(c.name.into(), json!("unsupported: column absent in this store")); continue }
         let p = || if c.identity_params { identity_params(db) } else { vec![] };
         let n = first_i64(&db.q(&format!("{} RETURN count(*)", c.pattern), p()).map_err(native)?);
         counts.insert(c.name.into(), json!(n));
@@ -249,7 +258,7 @@ fn touch_distribution(db: &Db) -> Result<J, Fault> {
 /// Coverage of the live store (not defects): sizes and the profile cohorts awaiting enrichment.
 fn coverage(db: &Db) -> Result<J, Fault> {
     let one = |q: &str| db.q(q, vec![]).map(|r| first_i64(&r)).map_err(native);
-    let prof = db.q("MATCH (n:JItem) WHERE n.active=true RETURN n.candidateInput IS NULL, n.candidateInput=concat('pi2:',n.logicalHash), n.candidateInput=n.logicalHash, count(*)", vec![]).map_err(native)?;
+    let prof = if absent_columns(db)?.contains(&"candidateInput") { vec![] } else { db.q("MATCH (n:JItem) WHERE n.active=true RETURN n.candidateInput IS NULL, n.candidateInput=concat('pi2:',n.logicalHash), n.candidateInput=n.logicalHash, count(*)", vec![]).map_err(native)? };
     let (mut current, mut previous, mut pending) = (0, 0, 0);
     for r in prof {
         let n = r[3].as_i64().unwrap_or(0);
@@ -260,7 +269,7 @@ fn coverage(db: &Db) -> Result<J, Fault> {
         "admitted_sources": one("MATCH (r:JReceipt) RETURN count(r)")?,
         "touch": touch_distribution(db)?,
         "profiles": {"bound_current_input": current, "bound_previous_input_awaiting_backfill": previous, "unassessed_pending_enrichment": pending,
-                     "meaning": "coverage, not defects: re-deriving profiles is enrich_deterministic, never maintenance"},
+                     "meaning": "coverage, not defects: first derivation is enrich_deterministic; maintain apply only restores profiles an assessed position lost"},
         "original_freshness": {"status": "not_checked", "meaning": "audit reads no originals; verify(ids) checks originals for an explicit bounded set"}}))
 }
 
@@ -310,6 +319,16 @@ pub fn maintain(db: &Db, a: &J) -> Done {
             // known no-effect failure; any other COMMIT error is unknown_outcome (native-ingestion.md:48).
             conn.query("COMMIT").map_err(|e| { let e = e.to_string(); if e.contains("was rolled back") { native(e) } else { crate::ops::write_fault("maintain apply", crate::db::uncertain(&e)) } })?;
         }
+        // A repair restores access, it does not only remove the broken value: profiles cleared above
+        // (or lost earlier) are recomputed for positions already assessed. Pending touch-0 positions
+        // are not selected, so Refresh never advances touch.
+        // A store created before search profiles has no such column: nothing to recompute there.
+        let profiled = db.q("CALL table_info('JItem') RETURN name", vec![]).map_err(native)?.iter().any(|r| r[0] == "candidateInput");
+        let lost: Vec<J> = if !profiled { vec![] } else {
+            db.q("MATCH (n:JItem) WHERE n.active=true AND n.candidateInput IS NULL AND (n.touch>0 OR n.deterministicAssessment IS NOT NULL) RETURN n.id", vec![])
+                .map_err(native)?.into_iter().map(|r| r[0].clone()).collect()
+        };
+        if !lost.is_empty() { crate::enrich::enrich_deterministic(db, &json!({"ids": lost}))?; }
         let after = audit(db, &scope)?;
         let touch_after = touch_distribution(db)?;
         let remaining_repairable = after["findings"].as_array().map_or(0, |f| f.iter().filter(|x| x["repairable"] == true).count());
