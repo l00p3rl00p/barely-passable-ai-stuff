@@ -24,24 +24,24 @@ fn surface() -> &'static J {
 /// Operations implemented in this runtime. Anything else in the surface answers
 /// `unsupported` and is advertised as unsupported — never as available.
 pub const IMPLEMENTED: &[&str] = &["capabilities", "list_projects", "native_list_sources", "status", "get", "neighbors", "search", "answer", "native_working_set", "resolve",
-    "verify", "maintain", "scan", "enrich_deterministic", "native_list_databases", "native_create_database", "export_okf",
-    "import_okf", "native_guide", "native_skill", "native_observation", "native_retrieval_feedback", "resonance_activate", "resonance_reinforce",
+    "verify", "maintain", "scan", "enrich_deterministic", "native_list_databases", "native_create_database", "export_sources",
+    "native_guide", "native_skill", "native_observation", "native_retrieval_feedback", "resonance_activate", "resonance_reinforce",
     "rescan", "enrich", "native_register_database", "reset_knowledge", "reset_enrichment", "reset_all", "resonance_reset", "native_delete_database"];
 /// Search methods implemented over admitted values.
 pub const METHODS: &[&str] = crate::search::METHODS;
 
-/// The 27 canonical operations and their class (contracts/mcp-operations.md "Canonical calls"):
+/// The 26 canonical operations and their class (contracts/mcp-operations.md "Canonical calls"):
 /// R required, C conditional on an advertised capability, A privileged adapter/administrative.
 /// capabilities accounts for every one (mcp-operations.md:7; requirements.md:122).
 pub const CANONICAL: &[(&str, &str)] = &[("capabilities", "R"), ("list_projects", "R"), ("status", "R"), ("scan", "R"), ("rescan", "R"),
     ("enrich_deterministic", "R"), ("enrich", "R"), ("maintain", "R"), ("reset_knowledge", "R"), ("reset_enrichment", "R"), ("reset_all", "R"),
-    ("reset_schema", "C/A"), ("answer", "R"), ("get", "R"), ("resolve", "R"), ("neighbors", "R"), ("search", "R"), ("export_okf", "R"),
-    ("import_okf", "C/A"), ("verify", "R"), ("rebuild", "R/A"), ("admit", "C/A"), ("put_vector", "C/A"), ("upsert_relation", "C/A"),
+    ("reset_schema", "C/A"), ("answer", "R"), ("get", "R"), ("resolve", "R"), ("neighbors", "R"), ("search", "R"), ("export_sources", "R"),
+    ("verify", "R"), ("rebuild", "R/A"), ("admit", "C/A"), ("put_vector", "C/A"), ("upsert_relation", "C/A"),
     ("resonance_activate", "C"), ("resonance_reinforce", "C"), ("resonance_reset", "C")];
 
 /// Operations with effects; a `request_id` on these is a stable retry key (mcp-operations.md:13).
 /// maintain is a mutation only with apply:true.
-const MUTATIONS: &[&str] = &["scan", "rescan", "enrich_deterministic", "enrich", "maintain", "import_okf", "resonance_reinforce",
+const MUTATIONS: &[&str] = &["scan", "rescan", "enrich_deterministic", "enrich", "maintain", "resonance_reinforce",
     "native_create_database", "native_delete_database",
     "reset_knowledge", "reset_enrichment", "reset_all", "resonance_reset"];
 
@@ -489,7 +489,7 @@ impl Server {
         let w = &plan.warning;
         let n = &plan.name;
         format!("Delete the JITK Ladybug database {n:?}?\n\n1. {}\n2. {}\n3. {}\n4. {}\n\nChoose \"delete\" and type the database name {n} exactly to delete it. \
-Choose \"export first\" to delete nothing now and export first. Choose \"cancel\" to keep it.",
+Choose \"export first\" to delete nothing now and save the source list first. Choose \"cancel\" to keep it.",
             w["no_backup"].as_str().unwrap_or(""), w["export_first"].as_str().unwrap_or(""), w["normal_mode"].as_str().unwrap_or(""), w["kept"].as_str().unwrap_or(""))
     }
 
@@ -503,7 +503,7 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
             json!({"deleted": false, "database_name": plan.name, "warning": plan.warning, "export": plan.export, "next": next}),
             json!([{"code": code, "message": message}]));
         match decision {
-            Decision::ExportFirst => blocked("export_requested", format!("The human chose to export first; nothing was deleted. Run the export calls in data.export.calls, then ask again to delete {}.", plan.name),
+            Decision::ExportFirst => blocked("export_requested", format!("The human chose to save the source list first; nothing was deleted. Run the export call in data.export.calls, then ask again to delete {}.", plan.name),
                 json!("run data.export.calls; deleting later needs a new approval")),
             Decision::Refused(code, why) => blocked(code, format!("{why}; nothing was deleted"), json!("nothing to do; the database is unchanged")),
             Decision::Approved => {
@@ -586,10 +586,8 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
                 "native_working_set" => crate::graph::working_set(db, a),
                 "resolve" => crate::resolve::resolve(db, a),
                 "answer" => ops::answer(db, a),
-                // Read-only interchange of recorded knowledge (crate::export).
-                "export_okf" => crate::export::export_okf(db, a),
-                // Validated, single-transaction import of export_okf bundles (crate::import).
-                "import_okf" => crate::import::import_okf(db, a),
+                // Source references only (contracts/public-operations.md export_sources).
+                "export_sources" => ops::export_sources(db),
                 "native_guide" => crate::tools::guide(db, a, &|o| IMPLEMENTED.contains(&o) && self.tool_names().iter().any(|n| n == &format!("{o}_ladybug")),
                     if self.workspace { self.ws.list().ok().map(|(_, d)| d["receipt"]["databases"].as_array().into_iter().flatten().filter_map(|r| r["name"].as_str().map(str::to_string)).collect()) } else { None }),
                 "native_skill" => crate::tools::native_skill(a),
@@ -619,7 +617,6 @@ Choose \"export first\" to delete nothing now and export first. Choose \"cancel\
                 if let (Some(db), true) = (used.as_ref(), matches!(outcome, "completed" | "partial")) {
                     let t1 = match op {
                         "scan" | "rescan" => Some(crate::touch1::schedule(db, op, crate::touch1::admitted_keys(&data))),
-                        "import_okf" => Some(crate::touch1::schedule(db, op, None)),
                         "reset_knowledge" | "reset_enrichment" | "reset_all" => Some(json!({"state": "not_scheduled",
                             "reason": "an explicit reset is not permission to re-enrich the same IDs (LESSONS-LEARNED-AND-APPLIED.md, Automatic Touch 1); call enrich_deterministic_ladybug explicitly"})),
                         _ => None,

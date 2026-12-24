@@ -479,26 +479,11 @@ fn replay_accepts_every_record_writer() {
     crate::reset::reset_knowledge(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
     assert_eq!(t.n("MATCH (n:JItem) WHERE n.touch=2 RETURN count(n)"), 1, "accepted discovery retained");
     settled("reset_knowledge");
-    let ids: Vec<J> = t.q("MATCH (n:JItem) WHERE n.active=true RETURN n.id ORDER BY n.id").into_iter().map(|r| r[0].clone()).collect();
-    let mut assets = vec![];
-    let mut cursor = J::Null;
-    loop {
-        let mut a = json!({"ids": ids});
-        if !cursor.is_null() { a["options"] = json!({"cursor": cursor}) }
-        let (_, d) = crate::export::export_okf(&t.db, &a).map_err(|f| f.message).unwrap();
-        assets.extend(d["assets"].as_array().unwrap().iter().cloned());
-        cursor = d["pagination"]["next_cursor"].clone();
-        if cursor.is_null() { break }
-    }
+    // Losing every projection: ordinary ingestion of the originals rebuilds them.
     crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
-    crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets})).map_err(|f| f.message).unwrap();
-    // Import carries no source receipts (import.rs), so the next scan confirms each source once from
-    // its original: positions and relations must come back identical, and then it stays quiet.
-    let imported = t.snapshot();
-    assert_eq!(t.scan().0, "completed");
-    let confirmed = t.snapshot();
-    assert_eq!((&confirmed["positions"], &confirmed["relations"]), (&imported["positions"], &imported["relations"]));
-    settled("export, reset_all, import_okf");
+    crate::reset::reset_knowledge(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
+    assert_eq!(t.n("MATCH (n:JItem) WHERE n.touch=2 RETURN count(n)"), 1, "accepted discovery retained");
+    settled("reset_all, reset_knowledge");
     t.close();
 }
 
@@ -573,96 +558,6 @@ fn accepted_knowledge_refusals_write_nothing() {
     crate::enrich::enrich_deterministic(&t.db, &json!({})).map_err(|f| f.message).unwrap();
     assert_eq!(t.snapshot(), settled, "a second pass wrote");
     assert_eq!(t.row("a.md")["status"], "unchanged");
-    t.close();
-}
-
-/// A source with more positions than one import accepts is restored in parts, to the same
-/// positions and relations (export lists each relation from both ends).
-#[test]
-fn a_large_source_is_restored_in_parts() {
-    let t = store("parts");
-    let body: String = (0..220).map(|i| format!("Paragraph {i} records its identity.\n\n")).collect();
-    t.put("big.md", format!("# Big\n\n{body}").as_bytes());
-    assert_eq!(t.scan().0, "completed");
-    let ids: Vec<J> = t.q("MATCH (n:JItem) RETURN n.id ORDER BY n.id").into_iter().map(|r| r[0].clone()).collect();
-    assert!(ids.len() > 500, "{}", ids.len());
-    let assets: Vec<J> = ids.chunks(50).flat_map(|c| crate::export::export_okf(&t.db, &json!({"ids": c})).map_err(|f| f.message).unwrap().1["assets"].as_array().unwrap().clone()).collect();
-    let restored = store("parts-restored");
-    restored.put("big.md", &std::fs::read(t.root.join("big.md")).unwrap());
-    let scope = json!({"project": restored.db.authority});
-    let import = |part: &[J]| crate::import::import_okf(&restored.db, &json!({"scope": scope, "assets": part}));
-    assert_eq!(import(&assets).map(|x| x.1).map_err(|f| f.code), Err("invalid_input"));
-    let parts: Vec<&[J]> = assets.chunks(300).collect();
-    let first = import(parts[0]).map_err(|f| f.message).unwrap();
-    assert!(first.0 == "partial" && first.1["receipt"]["positions_pending"].as_u64() > Some(0), "{}", first.1);
-    // A lost reply is safe to retry before the next part.
-    let held = restored.snapshot();
-    import(parts[0]).map_err(|f| f.message).unwrap();
-    assert_eq!(restored.snapshot(), held);
-    let mut again = vec![parts[0]];
-    for part in &parts[1..] {
-        if import(part).map_err(|f| f.message).unwrap().1["receipt"]["relations_deferred"].as_u64() > Some(0) { again.push(*part) }
-    }
-    // Every part that deferred a relation is sent once more; nothing is left waiting.
-    for part in again { assert_eq!(import(part).map_err(|f| f.message).unwrap().1["receipt"]["relations_deferred"], 0); }
-    for key in ["positions", "relations"] {
-        // Imported positions store their text literally instead of character spans into the
-        // original, so compare identity, byte span, hashes and touch.
-        let strip = |s: &J| { let mut rows = s[key].as_array().unwrap().clone(); if key == "positions" { rows.iter_mut().for_each(|r| { let v = r.as_array().unwrap(); *r = [0, 1, 2, 3, 4, 9, 10, 11, 12, 13].iter().map(|i| v[*i].clone()).collect(); }) } rows };
-        let (a, b) = (strip(&t.snapshot()), strip(&restored.snapshot()));
-        let lost: Vec<&J> = a.iter().filter(|r| !b.contains(r)).collect();
-        assert!(lost.is_empty(), "{key}: {} of {} lost, {:?}", lost.len(), a.len(), lost.iter().take(4).map(|r| (r[3].clone(), r[4].clone(), r[6].clone())).collect::<Vec<_>>());
-        assert_eq!(a.len(), b.len(), "{key}");
-        for (x, y) in a.iter().zip(&b) { assert_eq!(x, y, "{key} differ"); }
-    }
-    let done = restored.snapshot();
-    for part in &parts { assert_eq!(import(part).map_err(|f| f.message).unwrap().0, "no_op"); }
-    assert_eq!(restored.snapshot(), done);
-    restored.close();
-    t.close();
-}
-
-/// A parser record too large for an export is left out of the bundle; import rebuilds it from the
-/// original, and still refuses when the original is absent or changed. Such a source has too many
-/// positions for one call (every token is one), so it arrives in parts.
-/// Slow (150k positions). Run: cargo test --release -- --ignored too_large_to_export
-#[test]
-#[ignore]
-fn a_record_too_large_to_export_is_rebuilt_from_the_original() {
-    let t = store("oversize");
-    let clock = std::time::Instant::now();
-    let step = |name: &str| println!("OVERSIZE {name}: {:.0}s", clock.elapsed().as_secs_f64());
-    let body = format!("pub const TEXT: &str = stringify!({});\n", ",".repeat(150_000));
-    t.put("big.rs", body.as_bytes());
-    assert_eq!(t.scan().0, "completed");
-    step("scanned");
-    let ids: Vec<J> = t.q("MATCH (n:JItem) RETURN n.id ORDER BY n.id LIMIT 100").into_iter().map(|r| r[0].clone()).collect();
-    let parts: Vec<Vec<J>> = ids.chunks(50).map(|c| crate::export::export_okf(&t.db, &json!({"ids": c})).map_err(|f| f.message).unwrap().1["assets"].as_array().unwrap().clone()).collect();
-    assert!(parts[0].iter().all(|a| a["native_payload"]["observation"].is_null()), "the record fitted the bundle; enlarge the source");
-    step("exported");
-    let restored = store("oversize-restored");
-    let scope = json!({"project": restored.db.authority});
-    let import = |part: &[J]| crate::import::import_okf(&restored.db, &json!({"scope": scope, "assets": part}));
-    let empty = restored.snapshot();
-    for wrong in [None, Some(&b"pub fn other() {}\n"[..])] {
-        if let Some(bytes) = wrong { restored.put("big.rs", bytes); }
-        assert_eq!(import(&parts[0]).map(|x| x.1).map_err(|f| f.code), Err("incomplete_native_payload"));
-        assert_eq!(restored.snapshot(), empty);
-    }
-    step("refusals");
-    restored.put("big.rs", body.as_bytes());
-    for part in &parts { assert_eq!(import(part).map_err(|f| f.message).unwrap().1["receipt"]["admitted"].as_array().unwrap().len(), 50); }
-    step("two parts imported");
-    let held = restored.snapshot();
-    assert_eq!(import(&parts[0]).map_err(|f| f.message).unwrap().0, "no_op");
-    assert_eq!(restored.snapshot(), held);
-    step("part sent again");
-    // A scan of the original completes the source and keeps what was imported.
-    assert_eq!(restored.scan().0, "completed");
-    let done = restored.snapshot();
-    assert_eq!(done["positions"].as_array().unwrap().len(), t.snapshot()["positions"].as_array().unwrap().len());
-    step("rescanned");
-    restored.close();
     t.close();
 }
 
@@ -773,68 +668,6 @@ fn a_call_for_another_project_is_refused() {
     }
     let t = Store { dir, root, db: std::sync::Arc::try_unwrap(db).ok().unwrap() };
     assert_eq!(t.snapshot(), before, "a write scoped to beta changed the anchor");
-    t.close();
-}
-
-fn export_all(t: &Store) -> Vec<J> {
-    let ids: Vec<J> = t.q("MATCH (n:JItem) WHERE n.active=true RETURN n.id ORDER BY n.id").into_iter().map(|r| r[0].clone()).collect();
-    crate::export::export_okf(&t.db, &json!({"ids": ids})).map_err(|f| f.message).unwrap().1["assets"].as_array().unwrap().clone()
-}
-
-/// import_okf refuses assets whose hashes or touch state disagree with their findings, and never
-/// adds a second active version of a source. A refusal writes nothing.
-#[test]
-fn import_refusals_write_nothing() {
-    let t = store("import");
-    t.put("a.md", b"# Alpha\n\nOriginal text.\n");
-    assert_eq!(t.scan().0, "completed");
-    let assets = export_all(&t);
-    assert!(assets.len() < 50);
-    let scope = json!({"project": t.db.authority});
-    let refused = |assets: &[J], label: &str, code: &str, why: &str| {
-        let before = t.snapshot();
-        let got = crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets}));
-        let f = match got { Err(f) => f, Ok(x) => panic!("{label} was accepted: {}", x.1) };
-        assert_eq!(f.code, code, "{label}: {}", f.message);
-        assert!(f.message.contains(why), "{label}: {}", f.message);
-        assert_eq!(t.snapshot(), before, "{label} wrote");
-    };
-    // The same bundle edited so the machine hash chain is self-consistent but not the findings'.
-    let forge = |from: &str, to: String| -> Vec<J> {
-        let mut out = assets.clone();
-        let text = out[0]["content"].as_str().unwrap().to_string();
-        assert!(text.contains(from), "{from} not in asset:\n{text}");
-        out[0]["content"] = json!(text.replace(from, &to));
-        out
-    };
-    let id = assets[0]["id"].as_str().unwrap().to_string();
-    let row = t.db.q("MATCH (n:JItem {id:$i}) RETURN n.authorHash,n.machineHash,n.logicalHash", vec![("i", s(&id))]).unwrap()[0].clone();
-    let [author, machine, logical] = [0, 1, 2].map(|i| row[i].as_str().unwrap().to_string());
-    let forged = "0".repeat(64);
-    let mut bad = forge(&machine, forged.clone());
-    let text = bad[0]["content"].as_str().unwrap().replace(&logical, &sha(&format!("[\"{author}\",\"{forged}\"]")));
-    bad[0]["content"] = json!(text);
-    // An empty store would otherwise take it.
-    crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
-    refused(&bad, "forged machine hash", "corrupt_record", "machine hash does not recompute");
-    // A finding at touch 0 whose machine and logical hashes are themselves consistent.
-    let findings = json!([{"category": "discovery", "explanation": "x"}]);
-    let real = crate::tools::machine_hash(&findings);
-    let mut early = forge(&machine, real.clone());
-    let text = early[0]["content"].as_str().unwrap().replace(&logical, &sha(&format!("[\"{author}\",\"{real}\"]")));
-    assert!(text.contains("\"findings\":[]"), "no empty findings in asset:\n{text}");
-    early[0]["content"] = json!(text.replacen("\"findings\":[]", &format!("\"findings\":{findings}"), 1));
-    refused(&early, "finding at touch 0", "corrupt_record", "touch state does not permit");
-    // A forged author hash with its logical hash recomputed to match.
-    let mut bad = forge(&author, forged.clone());
-    let text = bad[0]["content"].as_str().unwrap().replace(&logical, &sha(&format!("[\"{forged}\",\"{machine}\"]")));
-    bad[0]["content"] = json!(text);
-    refused(&bad, "forged author hash", "corrupt_record", "author hash does not recompute");
-    // A newer version of the source is current: the older bundle must not sit beside it.
-    t.put("a.md", b"# Alpha\n\nRevised text.\n");
-    assert_eq!(t.scan().0, "completed");
-    refused(&assets, "older version beside the current one", "duplicate_conflict", "different current version");
-    assert_eq!(t.row("a.md")["status"], "unchanged");
     t.close();
 }
 
@@ -1123,78 +956,6 @@ fn findings_held_elsewhere_follow_an_exact_move() {
     }
 }
 
-/// Import compares spans and accepted evidence with what the bundle itself carries.
-#[test]
-fn import_refuses_spans_and_evidence_the_bundle_contradicts() {
-    let t = store("import-places");
-    t.put("a.rs", b"fn alpha() -> u8 {\n    40 + 2\n}\n");
-    assert_eq!(t.scan().0, "completed");
-    let row = t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' RETURN n.id,n.version", vec![]).unwrap()[0].clone();
-    crate::tools::enrich(&t.db, &json!({"target": {"id": row[0], "expected_source_version": row[1]},
-        "delta": {"category": "discovery", "explanation": "alpha returns the answer."},
-        "evidence": [{"id": row[0], "quote": "40 + 2", "qualification": "quoted"}]})).map_err(|f| f.message).unwrap();
-    let assets = export_all(&t);
-    // What the forged cases need from the store before it is cleared.
-    let held = t.db.q("MATCH (n:JItem {id:$id}) RETURN n.record,n.authorHash,n.machineHash,n.logicalHash,n.kind,n.unitKey", vec![("id", s(row[0].as_str().unwrap()))]).unwrap()[0].clone();
-    let findings = crate::values::decode(&held[0], None).unwrap()["findings"].clone();
-    let parent = t.db.q("MATCH (p:JItem)-[e:JEdge]->(n:JItem {id:$id}) WHERE e.origin='native-parser' RETURN p.id", vec![("id", s(row[0].as_str().unwrap()))]).unwrap()[0][0].clone();
-    let root = t.db.q("MATCH (n:JItem) WHERE n.kind='source' RETURN n.id", vec![]).unwrap()[0][0].clone();
-    let scope = json!({"project": t.db.authority});
-    crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
-    let at = assets.iter().position(|a| a["id"] == row[0]).unwrap();
-    let refused = |from: &str, to: &str, why: &str| {
-        let mut bad = assets.clone();
-        let text = bad[at]["content"].as_str().unwrap().to_string();
-        assert!(text.contains(from), "{from} not in asset:\n{text}");
-        bad[at]["content"] = json!(text.replacen(from, to, 1));
-        let before = t.snapshot();
-        let f = crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": bad})).map(|x| x.1).expect_err(why);
-        assert!(f.message.contains(why), "{why}: {}", f.message);
-        assert_eq!(t.snapshot(), before, "{why}: wrote");
-    };
-    // Each forged asset keeps its hash chain consistent, so only the check under test can refuse it.
-    let forged = |edit: &dyn Fn(String) -> String, finding: Option<(&str, J)>, why: &str| {
-        let mut bad = assets.clone();
-        let mut text = edit(bad[at]["content"].as_str().unwrap().to_string());
-        if let Some((field, value)) = &finding {
-            let mut changed = findings.clone();
-            let before = crate::admit::dump(&changed[0]);
-            changed[0][*field] = value.clone();
-            assert!(text.contains(&before), "{before} not in asset:\n{text}");
-            text = text.replace(&before, &crate::admit::dump(&changed[0]));
-            let (author, machine, logical) = (held[1].as_str().unwrap(), crate::tools::machine_hash(&changed), held[3].as_str().unwrap());
-            text = text.replace(held[2].as_str().unwrap(), &machine).replace(logical, &sha(&format!("[\"{author}\",\"{machine}\"]")));
-        }
-        assert_ne!(text, bad[at]["content"].as_str().unwrap(), "{why}: nothing was forged");
-        bad[at]["content"] = json!(text);
-        let before = t.snapshot();
-        let f = crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": bad})).map(|x| x.1).expect_err(why);
-        assert!(f.message.contains(why), "{why}: {}", f.message);
-        assert_eq!(t.snapshot(), before, "{why}: wrote");
-    };
-    forged(&|x| x.replace(parent.as_str().unwrap(), root.as_str().unwrap()), None, "native containment differs");
-    forged(&|x| x, Some(("evidence_quote", json!("99 + 9"))), "the quote does not occur");
-    forged(&|x| x, Some(("qualification", json!(" "))), "needs a quote and a qualification");
-    forged(&|x| x, Some(("evidence_id", json!(format!("ukc:v1:{}", "0".repeat(64))))), "neither in this bundle nor in this database");
-    forged(&|x| x.replace("\"predicate\":\"derived_from\"", "\"predicate\":\"invented\""), None, "no carried finding supports");
-    forged(&|x| x.replacen("\"x-ukc\":{", "\"x-ukc\":{\"extra\":1,", 1), None, "unmapped field");
-    forged(&|x| x, Some(("status", json!("unresolved"))), "unresolved finding");
-    forged(&|x| x.replacen("\"resource\":\"/references/native/", "\"resource\":\"/references/other/", 1), None, "source links do not match");
-    // A key that leaves the root, with every identity recomputed for it.
-    let outside = crate::text::identity(&t.db.authority, "../a.rs", row[1].as_str().unwrap(), held[4].as_str().unwrap(), held[5].as_str().unwrap());
-    let mut bad = vec![assets[at].clone()];
-    let text = bad[0]["content"].as_str().unwrap().replace(row[0].as_str().unwrap(), &outside).replace("\"key\":\"a.rs\"", "\"key\":\"../a.rs\"");
-    bad[0]["content"] = json!(text);
-    bad[0]["id"] = json!(outside);
-    let f = crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": bad})).map(|x| x.1).expect_err("escaping key");
-    assert!(f.message.contains("not a relative path inside the root"), "{}", f.message);
-    let end = "fn alpha() -> u8 {\n    40 + 2\n}".len();
-    refused(&format!("\"span\":[0,{end}]"), &format!("\"span\":[0,{}]", end - 1), "span");
-    let (o, d) = crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets})).map_err(|f| f.message).unwrap();
-    assert_eq!(o, "completed", "the untouched bundle imports: {d}");
-    t.close();
-}
-
 #[test]
 fn a_file_without_a_scope_record_is_refused_at_open() {
     let t = store("noscope");
@@ -1434,40 +1195,6 @@ fn resonance_ranking_for_the_python_oracle() {
     t.close();
 }
 
-/// A bundle consistent with itself but not with the original is refused while the original is there.
-#[test]
-fn import_checks_a_bundle_against_an_original_that_is_present() {
-    let t = store("originals");
-    t.put("a.rs", b"fn alpha() {}\n");
-    assert_eq!(t.scan().0, "completed");
-    let row = t.db.q("MATCH (n:JItem) WHERE n.kind='function_item' RETURN n.id,n.authorHash,n.machineHash,n.logicalHash,n.unitKey", vec![]).unwrap()[0].clone();
-    let mut assets = export_all(&t);
-    let scope = json!({"project": t.db.authority});
-    crate::reset::reset_all(&t.db, &json!({"scope": scope, "confirm": true})).map_err(|f| f.message).unwrap();
-    let import = |assets: &[J]| crate::import::import_okf(&t.db, &json!({"scope": scope, "assets": assets}));
-    // Rename alpha and recompute its hashes from the carried observation.
-    let at = assets.iter().position(|a| a["id"] == row[0]).unwrap();
-    let obs = assets.iter().find_map(|a| a["native_payload"]["observation"].as_object().map(|o| J::Object(o.clone()))).unwrap();
-    let native = crate::admit::native_units(&obs)[row[4].as_str().unwrap()].clone();
-    let lexical = "fn alpha() {}";
-    let author = |name: &str| sha(&crate::admit::dump(&json!({"kind": "function_item", "values": {"name": name, "lexical": lexical}, "native": native})));
-    assert_eq!(author("alpha"), row[1].as_str().unwrap(), "the recomputation must match the writer's");
-    let logical = sha(&format!("[\"{}\",\"{}\"]", author("omega"), row[2].as_str().unwrap()));
-    let original = assets[at]["content"].as_str().unwrap().to_string();
-    let forged = original.replace("\"name\":\"alpha\"", "\"name\":\"omega\"").replace(row[1].as_str().unwrap(), &author("omega")).replace(row[3].as_str().unwrap(), &logical);
-    assert_ne!(forged, original);
-    assets[at]["content"] = json!(forged);
-    let before = t.snapshot();
-    let refused = import(&assets).map(|x| x.1).expect_err("forged name");
-    assert!(refused.message.contains("differs from what the parser derives"), "{}", refused.message);
-    assert_eq!(t.snapshot(), before);
-    // Without the original the same bundle cannot be judged, and says so.
-    std::fs::remove_file(t.root.join("a.rs")).unwrap();
-    let (_, done) = import(&assets).map_err(|f| f.message).unwrap();
-    assert_eq!(done["receipt"]["checks"]["sources_not_checked_against_originals"], 1, "{done}");
-    t.close();
-}
-
 /// A deleted source keeps its records (R-4.2) and callers are told where that shows: rescan,
 /// resolve and verify. Plain scan and search hits carry no missing-source mark.
 #[test]
@@ -1526,24 +1253,9 @@ fn an_extensionless_html_route_is_admitted_as_html() {
     assert!(elements > 0, "HTML elements expected");
     let audit = crate::maintain::maintain(&t.db, &json!({"scope": {"project": t.db.authority}})).map_err(|f| f.message).unwrap().1;
     assert_eq!(audit["findings"], json!([]), "{audit}");
-    // The bundle carries the hint, so a restored source parses the same way.
-    // One source, exported in the runtime's pages of 50.
-    let ids: Vec<J> = t.db.q("MATCH (n:JItem) WHERE n.sourceKey=$k RETURN n.id ORDER BY n.id", vec![("k", s(&page))]).unwrap().into_iter().map(|r| r[0].clone()).collect();
-    let assets: Vec<J> = ids.chunks(50).flat_map(|c| crate::export::export_okf(&t.db, &json!({"ids": c})).map_err(|f| f.message).unwrap().1["assets"].as_array().unwrap().clone()).collect();
-    assert_eq!(assets.len(), ids.len());
-    let restored = store("hinted-restored");
-    let scope = json!({"project": restored.db.authority});
-    crate::import::import_okf(&restored.db, &json!({"scope": scope, "assets": assets})).map_err(|f| f.message).unwrap();
-    let config = |db: &Db| db.config(&format!("remote:{page}")).unwrap().unwrap();
-    assert_eq!(config(&restored.db), config(&t.db));
-    assert_eq!(restored.db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.kind='element' RETURN count(n)", vec![("k", s(&page))]).unwrap()[0][0], json!(elements));
-    // Any restored remote source re-admits once (identical positions), then reads unchanged.
-    let ids = |db: &Db| db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.active=true RETURN n.id,n.logicalHash ORDER BY n.id", vec![("k", s(&page))]).unwrap();
-    let imported = ids(&restored.db);
-    crate::admit::admit_one(&restored.db, &page, raw, None).unwrap();
-    assert_eq!(ids(&restored.db), imported);
-    assert_eq!(crate::admit::admit_one(&restored.db, &page, raw, None).unwrap()["status"], "unchanged");
-    restored.close();
+    // The source inventory names the hint with the reference.
+    let lines = crate::ops::export_sources(&t.db).map_err(|f| f.message).unwrap().1["inventory"].as_str().unwrap().to_string();
+    assert!(lines.lines().any(|l| l.contains(&page) && l.contains(r#""parser_hint":"html""#)), "{lines}");
     t.close();
 }
 
@@ -1591,4 +1303,37 @@ fn a_selection_retargeted_while_queued_is_refused() {
     assert_eq!(db.q("MATCH (n:JItem) RETURN count(n)", vec![]).unwrap()[0][0], json!(0));
     drop((server, db));
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// export_sources -> select -> ordinary scan: the chosen sources come back under the same
+/// identities, nothing else is admitted, and the lines carry references only.
+#[test]
+fn selected_inventory_lines_are_readmitted_by_ordinary_scan() {
+    let t = store("inventory");
+    let files: [(&str, &[u8]); 2] = [("keep.md", b"# Keep\n\nA recorded sentence.\n"), ("leave.md", b"# Leave\n\nAnother sentence.\n")];
+    for (k, b) in files { t.put(k, b); }
+    assert_eq!(t.scan().0, "completed");
+    let data = crate::ops::export_sources(&t.db).map_err(|f| f.message).unwrap().1;
+    let lines: Vec<J> = data["inventory"].as_str().unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert_eq!((lines.len(), data["sources"].as_u64()), (2, Some(2)));
+    for l in &lines {
+        let mut keys: Vec<&str> = l.as_object().unwrap().keys().map(String::as_str).collect();
+        keys.sort();
+        assert_eq!(keys, ["key", "source", "source_mode", "version"]);
+    }
+    let restored = store("inventory-restored");
+    for (k, b) in files { restored.put(k, b); }
+    let chosen = lines.iter().find(|l| l["key"] == "keep.md").unwrap();
+    let got = scan(&restored.db, &json!({"sources": [chosen["source"]], "source_mode": chosen["source_mode"]})).map_err(|f| f.message).unwrap();
+    assert_eq!(got.0, "completed", "{}", got.1);
+    let ids = |s: &Store| s.q("MATCH (n:JItem) WHERE n.sourceKey='keep.md' AND n.active=true RETURN n.id,n.logicalHash,n.authorHash ORDER BY n.id");
+    assert_eq!(ids(&restored), ids(&t));
+    assert_eq!(restored.n("MATCH (n:JItem) WHERE n.sourceKey='leave.md' RETURN count(n)"), 0);
+    // The OKF representation is served per record.
+    let id = ids(&t)[0][0].clone();
+    let okf = crate::ops::get(&t.db, &json!({"id": id, "options": {"okf": true}})).map_err(|f| f.message).unwrap().1["okf"].as_str().unwrap().to_string();
+    let front: J = serde_json::from_str(okf.strip_prefix("---\n").unwrap().split("\n---\n").next().unwrap()).unwrap();
+    assert_eq!((&front["type"], &front["x-ukc"]["id"]), (&json!("SourceUnit"), &id), "{okf}");
+    restored.close();
+    t.close();
 }

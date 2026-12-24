@@ -16,7 +16,7 @@ use crate::db::Db;
 /// The runtime's own source, compiled in, scanned for the Cypher it sends to the engine.
 const SOURCES: &[(&str, &str)] = &[
     ("admit.rs", include_str!("admit.rs")), ("db.rs", include_str!("db.rs")), ("enrich.rs", include_str!("enrich.rs")),
-    ("export.rs", include_str!("export.rs")), ("graph.rs", include_str!("graph.rs")), ("import.rs", include_str!("import.rs")),
+    ("graph.rs", include_str!("graph.rs")), ("okf.rs", include_str!("okf.rs")),
     ("maintain.rs", include_str!("maintain.rs")), ("mcp.rs", include_str!("mcp.rs")), ("obs_stream.rs", include_str!("obs_stream.rs")),
     ("ops.rs", include_str!("ops.rs")), ("ranked.rs", include_str!("ranked.rs")), ("remote.rs", include_str!("remote.rs")),
     ("reset.rs", include_str!("reset.rs")), ("resolve.rs", include_str!("resolve.rs")), ("resonance.rs", include_str!("resonance.rs")),

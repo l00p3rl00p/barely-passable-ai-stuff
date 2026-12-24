@@ -276,29 +276,6 @@ impl Observation {
 
 struct Unit { key: String, kind: String, name: Option<String>, span: Option<(usize, usize)>, parent: Option<usize>, native: J }
 
-/// The parser node of each position in a carried observation, by unit key, as the author hash covers
-/// it (volatile process ids removed). The source position is not included.
-pub(crate) fn native_units(observation: &J) -> HashMap<String, J> {
-    let rows = observation["payload"].as_array().into_iter().flatten()
-        .map(|r| (r["kind"].as_str().unwrap_or("").to_string(), r["payload"].clone())).collect();
-    let obs = Observation { rows, complete: Ok(()), parser: OPAQUE };
-    units(&obs, &[]).into_iter().skip(1).map(|u| (u.key, stable_unit(&u.native))).collect()
-}
-
-/// (kind, byte span, enclosing unit key) of one position.
-pub(crate) type Place = (String, Option<(usize, usize)>, String);
-
-/// Each position of a carried observation by unit key.
-pub(crate) fn unit_places(observation: &J) -> HashMap<String, Place> {
-    let rows = observation["payload"].as_array().into_iter().flatten()
-        .map(|r| (r["kind"].as_str().unwrap_or("").to_string(), r["payload"].clone())).collect();
-    let us = units(&Observation { rows, complete: Ok(()), parser: OPAQUE }, &[]);
-    us.iter().skip(1).map(|u| {
-        let parent = u.parent.and_then(|p| us.get(p + 1)).map_or("source", |p| p.key.as_str());
-        (u.key.clone(), (u.kind.clone(), u.span, parent.to_string()))
-    }).collect()
-}
-
 /// native_observations.writer_units + Kit.admission_units (source unit first).
 fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
     let mut out = vec![Unit { key: "source".into(), kind: "source".into(), name: None, span: Some((0, raw.len())), parent: None, native: json!({"parser": obs.parser}) }];
@@ -637,18 +614,6 @@ pub(crate) fn projection_mismatches(authority: &str, key: &str, parse_as: &str, 
         let stored = if *name_ref { span_name(i) } else { name.clone() };
         parsed != stored || (*name_ref && !i.name_ref) || author.as_deref().is_some_and(|a| a != i.author && !parsed_units.get(&i.unit).is_some_and(|u| earlier_author(u, &obs, raw, a)))
     })).map(|r| r.0.clone()).collect()))
-}
-
-/// The ids the current parser derives from these original bytes; None if it cannot read them fully.
-pub(crate) fn observation_of(key: &str, raw: &[u8]) -> Result<Option<J>, String> {
-    let obs = parse(key, raw)?;
-    Ok(obs.complete.is_ok().then(|| obs.supplied()))
-}
-
-pub(crate) fn parsed_ids(authority: &str, key: &str, parse_as: &str, version: &str, raw: &[u8]) -> Result<Option<HashSet<String>>, String> {
-    let obs = parse(parse_as, raw)?;
-    if obs.complete.is_err() { return Ok(None) }
-    Ok(Some(records(authority, key, version, raw, &obs, false).0.into_iter().map(|i| i.id).collect()))
 }
 
 /// Reads the proof inputs for many sources in two queries. Each source-filtered query scans the whole

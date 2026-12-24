@@ -125,8 +125,9 @@ pub fn get(db: &Db, a: &J) -> Done {
         "source_status": "not_checked",
         "source_access": {"mode": mode, "read": false, "meaning": "record returned from admitted knowledge; use resolve_ladybug to verify the original"}});
     // Req-11/40 vector clause: the stored vector values of each profile, read-only, exactly as
-    // export_okf records them (common-record proximity; no encoder runs here).
-    if a["options"]["include_vectors"] == true { out["vectors"] = crate::export::vectors(db, a["id"].as_str().unwrap_or(""))?; }
+    // the store records them (common-record proximity; no encoder runs here).
+    if a["options"]["include_vectors"] == true { out["vectors"] = crate::okf::vectors(db, a["id"].as_str().unwrap_or(""))?; }
+    if a["options"]["okf"] == true { out["okf"] = json!(crate::okf::representation(db, a["id"].as_str().unwrap_or(""), &out["record"], out["active"] == true)?); }
     Ok(("completed", out))
 }
 
@@ -237,6 +238,20 @@ pub fn list_sources(db: &Db) -> Done {
         if let Some(h) = m.get("parser_hint") { e["parser_hint"] = h.clone(); }
     }
     Ok(("completed", json!({"sources": out.into_values().collect::<Vec<_>>()})))
+}
+
+/// The source inventory as JSONL: one reference per line, to select from and admit with scan
+/// (`source` goes in `sources`, `source_mode` in `source_mode`). No positions, vectors or payloads.
+pub fn export_sources(db: &Db) -> Done {
+    let (outcome, data) = list_sources(db)?;
+    let mut lines = String::new();
+    for row in data["sources"].as_array().into_iter().flatten() {
+        let mut line = json!({"source": row["locator"], "source_mode": row["mode"], "key": row["key"], "version": row["version"]});
+        if let Some(h) = row.get("parser_hint") { line["parser_hint"] = h.clone(); }
+        lines.push_str(&crate::admit::dump(&line));
+        lines.push('\n');
+    }
+    Ok((outcome, json!({"format": "jsonl", "sources": data["sources"].as_array().map_or(0, Vec::len), "inventory": lines})))
 }
 
 /// Status summary: native counts only; no audit, no source access (spec §5).

@@ -84,6 +84,12 @@ tools-a2a, unicode), failing on any outcome or `assert` mismatch. Fixtures may h
 Changes to `contract/surface.json` after it was captured from `mcp_seam.py`. The same record is in
 that file's top-level `changes` list.
 
+- **2026-12-24: KP export and import removed** (amended SDF). `export_okf_ladybug` and `import_okf_ladybug`
+  are gone. `export_sources_ladybug` returns a source-only JSONL inventory; restoring is an ordinary
+  `scan_ladybug` of chosen sources. `get_ladybug` takes `options.okf` for the OKF representation.
+  Accepted discoveries are not in the inventory and do not survive deleting the database (unmet: UKC-11).
+  Entries below that describe export or import are history.
+
 - **2026-12-23: `resonance_reset_ladybug` added** (workspace list only). The Python writer offered it
   and this runtime did not. It clears learned use (all, or given current ids) and replaces the receipt
   signing key. `status_ladybug` with `operation_id` now returns the recorded result of an acknowledged
