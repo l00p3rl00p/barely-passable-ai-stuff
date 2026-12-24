@@ -705,3 +705,40 @@ Commit `aa8eae41c87f05cc8ff6daf59c0fc38f7b617c5f` (only this report changed afte
 | Clippy | same warnings as `main` |
 | `ruff`, `ty` | passed |
 | Inventory regeneration | no diff |
+
+# Addendum 10, 2026-12-23: a parser gap and database guards
+
+This section supersedes Addendum 9 wherever they differ. **Outcome: PARTIAL.**
+
+**Found and fixed: extensionless web pages were admitted as one raw text blob.** The same HTML bytes gave 2 positions under `page` and 63 under `page.html`. Rust now records a parser hint at first registration when an extensionless HTTPS route is served as HTML, and every re-parse uses it. Keys and IDs do not change. An earlier statement that matching Python here would change source identities was wrong.
+
+- Sources already registered without a hint keep their parser and stay as raw text (the Python writer's rule).
+- `obs_stream` already honoured the hint for Python-written stores, but admission ignored it.
+- The export locator carries `parser_hint`, and import restores it.
+- Observed, not caused by this change: any restored remote source re-admits once with identical positions.
+
+**Also closed:** a source root may not contain the managed databases; a copied database cannot be registered; an explicit selection retargeted while queued is refused; client registration passes `JITK_PDFIUM_LIB`.
+
+**Classification (47): 22 equivalent, 17 stronger, 7 weaker, 1 missing, 0 unverified.** 70 of 378 Python refusals have no Rust counterpart.
+
+| Open | What is lost | Why it is open |
+|---|---|---|
+| B09 | No read-back right after a first write | `native-ingestion.md:54` excludes it; Cookbook section 10 asks for it |
+| B24 | Directory selections and more than 50 remote sources are accepted | Refusing them removes what Rust does today |
+| B25, B43 | No separate admission authorization or per-request fetch budget | Owner decision |
+| B26, B27 | No authenticated GitHub or Dropbox reader | Owner decision |
+| B40 | An export whose original is absent or changed still imports | Refusing it would block restoring from an export |
+| B44 | No `register-shared` command or registration export | Administration outside the writer; not built |
+
+## Checks on the tested commit
+
+Commit `928d7bebb3db83188d93821274d5c2f72562a609` (only this report changed afterwards). Run by the author.
+
+| Check | Result |
+|---|---|
+| Full suite with comparison evidence | 77 passed, 0 failed, 8 ignored |
+| `oracle.py` | 12,383 positions, 12,371 relations, 0 mismatches |
+| Live HTTPS page (`iana.org/help/example-domains`) | admitted, 109 HTML elements, rescan unchanged |
+| Lost acknowledgement; interrupted write | passed; passed |
+| Database copy (123,385 positions) | `no_op`, counts unchanged, 11.9 s once then 1.3 s |
+| Clippy; `ruff`; `ty`; inventory regeneration | same as `main`; passed; passed; no diff |
