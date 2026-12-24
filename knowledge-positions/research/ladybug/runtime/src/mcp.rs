@@ -74,7 +74,7 @@ pub struct Server { pub ws: crate::workspace::Workspace, pub workspace: bool }
 /// tests::spec_revision_matches_repository: a later SDF change fails the test until re-pinned,
 /// so the runtime never silently claims a revision it was not built against.
 pub const SDF_VERSION: &str = "1.9.0";
-pub const SPEC_REVISION: &str = "2b039670cc561351c170928856c48ef5a0ade6a8";
+pub const SPEC_REVISION: &str = "4ff7d7442d0875f8842d53a45fc35a857d0823ca";
 
 pub fn identity() -> J {
     json!({"framework_id": "jitk-kp-sdf", "sdf_version": SDF_VERSION, "spec_revision": SPEC_REVISION, "record_contract": "ukc/1",

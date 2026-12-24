@@ -850,3 +850,53 @@ Python: {'n/a': 5, 'no': 8, 'not established': 1, 'yes': 33}. Rust: {'n/a': 5, '
 | B47 | Store's own files are never sources | none found | n/a | n/a | `own_files_and_replaced_database`; Rust only; kept |
 
 **Checks for Addendum 14** (final code): suite 79 passed, 0 failed, 11 ignored; lost acknowledgement, fault wire, live HTTPS page, self-refreshing owner and database copy each run and passed; the large-record restore run separately and passed in 1,548 s; Python comparison 0 mismatches over 12,383 positions; conformance runner 330 checks, 0 failed; clippy same as `main`; rust-analyzer, ruff and ty clean.
+
+## Addendum 15 (2026-12-24): one read-only Rust server, ported features, amended SDF
+
+Outcome: PARTIAL. PR 30 stays NO-GO.
+
+### Running now
+One Rust owner on `jitk-knowledge`, read only, reaching the other managed domains. The Tailscale
+`/jitk-rust` route points at it. Python and the old read build are no longer running.
+
+### Amended SDF (2b03967 to 4ff7d74), changed rules only
+| Rule | Rust | Verdict |
+|---|---|---|
+| Source inventory (`export_sources`) replaces `export_okf`/`import_okf` | exposed; export/import removed | met (tests, conformance) |
+| Selected lines admitted by ordinary scan | `selected_inventory_lines_are_readmitted_by_ordinary_scan` | met |
+| OKF is a representation rule (UKC-03) | `get` `options.okf` | met as exposed; not re-audited field by field |
+| Rebuild from originals and independently durable accepted discoveries (UKC-11) | accepted discoveries live only in the database | **not met** |
+| Routine engineering hygiene | clippy warnings remain in `admit.rs` and others | not met |
+
+The spec pin now names 4ff7d74. It records what was reviewed, not full conformance.
+The Python writer was not re-judged against these amended rules.
+
+### Ported from `fix/rust-kp-read-mcp`
+| Feature | Disposition |
+|---|---|
+| `logging_*` diagnostics | kept; read only: this crate's events, no free-form filter tool |
+| Non-blocking status audit, queued maintenance, status polling | kept |
+| Bounded fused continuation | kept |
+| Recorded locators and original verification in retrieval | kept |
+| Accepted findings in profile input (Python `knowledge_input`) | kept |
+| `mcp-read`, `shared-read-service` | superseded by `JITK_READ_ONLY` |
+| Universal Access (`jitk-access`, `opendal`) | **not ported**: needs a library download |
+
+### What the Python inventory set aside
+`python-writer-inventory.jsonl` marks 207 of 6,940 entries `out_of_scope`, so they were never compared:
+106 not reached from a writing or governance root, 56 search and retrieval, 22 install and service,
+10 `diagnostics.py`, 7 skill and guidance text, 6 model provisioning. The checklist is therefore
+complete for the writer only. `diagnostics.py` is a standalone MCP client; run unchanged it reached
+the Rust owner (connection and native query ok). It was not ported.
+
+### Checks run
+- `cargo test --release --locked`: all pass except the spec pin before re-pinning; rerun recorded below.
+- Conformance (`conformance/reports/ladybug-rust/2026-12-24-73077c0.json`): fox 30, woburn 103,
+  unicode-link 197 checks, 0 failed.
+- Live, through the public route: 22 tools listed, search returns hits, no key 401, wrong binding 409.
+- Logging: events recorded and cleared; neither bearer token appeared in the log.
+
+### Known limits
+- Only 31,529 positions have n-gram vectors; about 6.3 million are pending. A read-only server does not build them.
+- Hybrid search returned "buffer pool is full" before the port and succeeded once after it; cause not established.
+- Not tried from ChatGPT itself. Clippy not clean. 10 ignored tests not run.
