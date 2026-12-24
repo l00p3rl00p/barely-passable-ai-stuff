@@ -1,0 +1,109 @@
+# PR #30 — Red Team remediation and closure checklist
+
+Review baseline: [704644847c6cba8ea6f608bcbc2af08b398813c6](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/704644847c6cba8ea6f608bcbc2af08b398813c6). Review date: 2026-12-24. **Initial disposition: NO-GO; independent runtime acceptance incomplete.**
+
+Mission: SDF. Outcome: quick, responsive, reliable JITK execution. Sources and accepted discoveries are durable; projections are disposable. Python parity is not the control. Preserve the existing architecture, native libraries, one installer/service/log, and authorization boundaries.
+
+## Mandatory execution and disposition contract
+
+- [ ] Work through **every matrix row** (all 41), individually. Do not silently skip, delete, merge away or mark complete any row. Shared fixes/tests may close multiple rows when evidence is mapped to each.
+- [ ] For each row fill Applicability, Disposition, Actual action/decision, Evidence (immutable commit/file/line, command, observed output, elapsed time as relevant), and Final confidence. Check the row only when its disposition is complete and justified. An unchecked row is outstanding.
+- [ ] Use applicability: Applicable / Not applicable proposed / Owner discussion required / Unable to execute. Use disposition: Open / Fixed and independently verified / Already satisfied and independently verified / Not applicable accepted / Risk accepted by owner / Blocked. A proposed N/A, blocked item, or owner discussion is not a pass. Explain exactly why, cite governing SDF and evidence, and identify the next decision or dependency. Never inflate confidence to pass.
+- [ ] **The human is happy to have the conversation** about items requiring judgment, tradeoffs, ambiguity, or applicability. Bring these forward clearly with the question, evidence, options, recommendation and consequences; do not treat asking as failure or permission to invent requirements. Particularly discuss B40/full-record interchange versus disposable reconstruction, durable discoveries, maintenance cadence, performance expectations, and any proposed scope exception. Continue independent work that does not depend on the decision. Do not reopen settled decisions absent material new evidence.
+- [ ] Corrections in the grid are proposed approaches, not mandatory implementations. Verify the mechanism before changing code. Prefer existing native capabilities and surgical fixes; no new architecture or arbitrary limits. A confidence score is a qualitative judgment, not a measured probability. Aim above 95% for applicable outcomes through discriminating tests and real execution, not by changing the number.
+- [ ] Use exact candidate revision, real dependencies and intended consumer. Record baseline, failing probe, correction, passing probe, positive/negative controls, before/after timing and independent evidence as appropriate. Destructive probes only against isolated copies. No mocks as operational acceptance, no unauthorized production mutations, no billing changes. Respect manual-only workflow policy.
+- [ ] Keep historical evidence intact; append closure evidence in this file and update existing authoritative release records consistently. No merge or release until applicable mandatory gates pass or the human explicitly adjudicates an allowed exception; SDF-required failures cannot silently become passes.
+
+## Five-team matrix
+
+Initial scores/statuses are provisional reviewer judgments. Source references below are relative to the Ladybug runtime src/ unless otherwise stated, pinned to the review baseline. Report references mean ENGINEERING-REPORT.md Addendum 14 unless indicated. B01–B09 here are **Framework review IDs**, not the author's B01–B47 behavioural identifiers.
+
+### Risk
+
+| Done / ID | Feature | Initial status / confidence | What is wrong / why it fails | Proposed correction and >95% proof | Source evidence | Priority | Applicability | Disposition | Actual action / decision and why | Closure evidence | Final confidence |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| [ ] R01 | Concurrent retrieval | Unverified; 65% | Shared writer lock; native read contention unmeasured | Retrieve during scan, refresh, enrichment and recovery; measure latency, correctness, timeouts | mcp.rs:528-585; refresh.rs:29-35; db.rs:71-94 | P0 | Pending | Open | Pending | Pending | — |
+| [ ] R02 | Large-source export | Defective; 35% | Observation loaded and serialized per position before payload reuse check | Reuse verified observation within operation; compare exact output and timings | export.rs:131-175 | Conditional | Pending | Open | Pending | Pending | — |
+| [ ] R03 | Large-source import | Defective; 40% | Repeated parsing for reconstruction, IDs and comparison; replay exports stored positions | Reuse parser output; compare rescan plus durable discovery recovery against interchange; benchmark | import.rs:113-156,467-550 | Conditional | Pending | Open | Pending | Pending | — |
+| [ ] R04 | Invalid request contention | Defective; 70% | Writer lock acquired before tool and argument validation | Validate static input before lock; recheck mutable state inside; test invalid requests during long write | mcp.rs:528-552 | P1 | Pending | Open | Pending | Pending | — |
+| [ ] R05 | Database replacement | Partial; 75% | Writes check file identity; ordinary reads do not, risking stale results | Replace/delete isolated DB while open; prove reads do not silently present obsolete storage as current | db.rs:71-94 | P1 | Pending | Open | Pending | Pending | — |
+| [ ] R06 | Interrupted interchange | Partial; 55% | Cross-part findings may be refused; cyclic references cannot restore in either order per author | Prove order-independent durable discovery recovery; preserve qualification and transaction guarantees | import.rs:199-235,609-665; Addendum 14 | Conditional | Pending | Open | Pending | Pending | — |
+| [ ] R07 | Error disclosure | Unverified; 75% | Native faults flow to response without visible universal sanitization | Exercise real failures; mask unauthorized host details while preserving authorized evidence locators | mcp.rs:647-651 | P1 | Pending | Open | Pending | Pending | — |
+| [ ] R08 | Accepted relation integrity | Partial; 80% | Some decoding uses .ok()? and may skip malformed records in this check | Inject malformed accepted records in isolated DB; audit reports corruption or prove another check covers it | maintain.rs:155-180 | P1 | Pending | Open | Pending | Pending | — |
+
+### Delivery
+
+| Done / ID | Feature | Initial status / confidence | What is wrong / why it fails | Proposed correction and >95% proof | Source evidence | Priority | Applicability | Disposition | Actual action / decision and why | Closure evidence | Final confidence |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| [ ] Y01 | Time to first knowledge | Unverified; 70% | Writer benchmark does not establish consumer time to usable touch-0 knowledge | Admit first source through real MCP, immediately retrieve and resolve evidence; time journey | lifecycle.md; Addendum 14 | P0 | Pending | Open | Pending | Pending | — |
+| [ ] Y02 | Long-running operations | Partial; 55% | Synchronous execution may strand waiting clients | Reuse operation ID/status; prove progress, interrupted client and reconciliation | mcp.rs:327-385,702-716 | P1 | Pending | Open | Pending | Pending | — |
+| [ ] Y03 | Status responsiveness | Concern; 70% | Default status performs fresh audit, potentially expensive | Measure summary, operation status and audit separately; retain SDF semantics; guide consumer appropriately | mcp.rs:564-571 | P1 | Pending | Open | Pending | Pending | — |
+| [ ] Y04 | Dirty retrieval | Partial; 70% | Deleted-source candidates resemble other unverified candidates until resolution | Test changed/deleted originals and honest currency/coverage without full verification of every hit | tools.rs:465-466; report B32 | P1 | Pending | Open | Pending | Pending | — |
+| [ ] Y05 | Retrieval efficiency | Unverified; 65% | Writer tests do not establish hybrid, continuation or cross-domain usefulness | Real investigations; measure relevance, time, bytes, pagination correctness versus baseline | MCP-07–14; mcp.rs:300-324 | P0 | Pending | Open | Pending | Pending | — |
+| [ ] Y06 | Automatic maintenance | Partial; 80% | Daily cadence inherited, not agreed by owner | Discuss cadence; test startup/pending refresh and on-demand maintenance | refresh.rs:57-74; lifecycle.md:110 | Owner decision | Pending | Open | Pending | Pending | — |
+| [ ] Y07 | Actionable failures | Partial; 80% | Some recovery hints good, opaque native errors remain possible | Exercise failures; report operation, effects, state and safe next action through existing envelope | mcp.rs:637-651; service.rs:264-280 | P1 | Pending | Open | Pending | Pending | — |
+
+### Framework
+
+| Done / ID | Feature | Initial status / confidence | What is wrong / why it fails | Proposed correction and >95% proof | Source evidence | Priority | Applicability | Disposition | Actual action / decision and why | Closure evidence | Final confidence |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| [ ] B01 | Disposable database recovery | Concern; 50% | Expensive full projection restoration may contradict permanent mission | Prove fast rescan/rebuild plus durable discovery preservation; discuss whether full restoration is necessary | native-ingestion.md; lifecycle.md; report B40 | P0/owner decision | Pending | Open | Pending | Pending | — |
+| [ ] B02 | Native ingestion independence | Unverified; 65% | Writer report does not independently establish native acknowledgement before KP processing | Trace and time Parse → Emit → acknowledgement separately from KP creation | native-ingestion.md; admit.rs | P0 | Pending | Open | Pending | Pending | — |
+| [ ] B03 | Durable discoveries | Unverified; 60% | Accepted discoveries may not survive total database loss | Identify existing durable representation; prove exact recovery after isolated loss; no shadow store | lifecycle.md; UKC-11 | P0 | Pending | Open | Pending | Pending | — |
+| [ ] B04 | Single-owner architecture | Partial; 85% | Process-wide lock may couple unrelated databases | Measure native constraints and independent DB contention before changing lock granularity | touch1.rs:24-56; workspace.rs:71-96 | Conditional | Pending | Open | Pending | Pending | — |
+| [ ] B05 | Processing bounds | Concern; 65% | Separate export/import/admission bounds may cause avoidable failure or repeated work | Classify native vs transport vs arbitrary bounds; test legitimate sources exceeding thresholds | export.rs:29-31; import.rs:33-34; admit.rs:167-168 | Conditional | Pending | Open | Pending | Pending | — |
+| [ ] B06 | Runtime identity | Metadata discrepancy; 40% | Manifest describes Python 0.6.34rc5; Cargo Rust 0.7.0-alpha.1; may be different generations | Establish authoritative identities; make distinctions explicit; verify artifact/runtime/documentation | implementation.json; Cargo.toml | P0 | Pending | Open | Pending | Pending | — |
+| [ ] B07 | Installer continuity | Unverified; 45% | Inspected install.sh checks Python runtime; not proof of Rust deployment | Locate/reuse intended Rust installer; trace binary, registration and consumer invocation | install.sh:201-209 | P0 | Pending | Open | Pending | Pending | — |
+| [ ] B08 | Historical retention | Concern; 75% | Inactive versions accumulate; unnecessary derived projections may inflate storage and maintenance | Measure revision growth; preserve required history and discoveries; optimize proven waste | report B34 | Conditional | Pending | Open | Pending | Pending | — |
+| [ ] B09 | Library reuse | Static pass; 90% | Established Rust/native libraries present; live artifact unverified | Verify deployed artifact uses intended dependencies without alternate runtime paths | Cargo.toml | P0 | Pending | Open | Pending | Pending | — |
+
+### Operations
+
+| Done / ID | Feature | Initial status / confidence | What is wrong / why it fails | Proposed correction and >95% proof | Source evidence | Priority | Applicability | Disposition | Actual action / decision and why | Closure evidence | Final confidence |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| [ ] G01 | Live MCP availability | Failed observation; 20% | Q JITK summary and capabilities calls failed internally; deployed version unknown | Install pinned candidate via intended installer; refresh existing catalog; execute actual calls | Observed tool failures 2.94s and 1.31s | P0 | Pending | Open | Pending | Pending | — |
+| [ ] G02 | Release identity proof | Unverified; 30% | Commit-to-installed-binary-to-consumer chain unproven | Record commit, binary digest, runtime version and actual MCP receipt together | main.rs; service.rs; live MCP | P0 | Pending | Open | Pending | Pending | — |
+| [ ] G03 | Cold startup | Unverified; 60% | Touch-1 and refresh scheduled at startup; readiness under pending work unknown | Start with real pending work; retrieve immediately; measure readiness | service.rs:88-118 | P0 | Pending | Open | Pending | Pending | — |
+| [ ] G04 | Lost acknowledgement | Author-tested; 85% | Convergence reportedly tested including maintain, not independently executed | Repeat real fault-wire test; prove no duplicate effects or lost accepted knowledge | report Addendum 14; fault-wire.json | P0 | Pending | Open | Pending | Pending | — |
+| [ ] G05 | Interrupted write | Author-tested; 85% | Rollback/retry reportedly tested, independent proof missing | Kill isolated owner during actual write; restart, inspect and retry | writer_acceptance.rs; report Addendum 14 | P0 | Pending | Open | Pending | Pending | — |
+| [ ] G06 | Older DB compatibility | Partial; 55% | Maintain handles missing profile columns; verify not tested there | Upgrade actual older DB copy; verify, search, maintain | report Addenda 13-14 | P1 | Pending | Open | Pending | Pending | — |
+| [ ] G07 | Diagnostic logging | Unverified; 55% | Common envelope lacks universal runtime metrics; live logging unavailable | Verify existing logging controls enable/disable/clear/read/status, native filtering, correlation, elapsed/wait timing and cleanup; one log | mcp.rs:132-138,702-716 | P1 | Pending | Open | Pending | Pending | — |
+| [ ] G08 | Scheduled maintenance failure | Concern; 70% | Thread creation can panic; progress mostly recorded after run | Prove failure visibility, running state, restart and no stranded locks | refresh.rs:29-75 | P1 | Pending | Open | Pending | Pending | — |
+| [ ] G09 | Rollback | Unverified; 45% | Return to previous working release not independently demonstrated | Exercise existing rollback on isolated database; verify storage compatibility | install/release path | P0 | Pending | Open | Pending | Pending | — |
+| [ ] G10 | Complete database loss | Unverified; 50% | Interchange/reset tests do not establish mission-defined recovery journey | Reconstruct disposable DB from originals and durable discoveries; compare useful knowledge and time | lifecycle.md; report B40 | P0 | Pending | Open | Pending | Pending | — |
+
+### Coherence
+
+| Done / ID | Feature | Initial status / confidence | What is wrong / why it fails | Proposed correction and >95% proof | Source evidence | Priority | Applicability | Disposition | Actual action / decision and why | Closure evidence | Final confidence |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| [ ] P01 | SDF coverage | Partial; 80% | 47 writer behaviours are not necessarily full SDF operational requirements | Map all 47 to authoritative checklist; identify uncovered mandatory outcomes | report Addendum 14; MCP checklist | P0 | Pending | Open | Pending | Pending | — |
+| [ ] P02 | Test evidence consistency | Defective; 45% | Acceptance JSON 73 passed/7 ignored vs report 79 passed/11 ignored | Synchronize final commit-bound evidence; preserve historical records | acceptance-evidence.json; Addendum 14 | P1 | Pending | Open | Pending | Pending | — |
+| [ ] P03 | Performance objective | Unverified; 55% | No agreed end-to-end proof of fast responsive normal JITK | Measure consumer requests during normal/concurrent work against baseline; agree meaningful target with human if needed | MCP-10,13; lifecycle.md | P0 | Pending | Open | Pending | Pending | — |
+| [ ] P04 | Python reconciliation | Concern; 75% | Inherited behaviours may drive effort despite SDF control | Judge deficiencies by SDF and observable outcomes, not Python parity | report Addenda 12-14 | Owner decision | Pending | Open | Pending | Pending | — |
+| [ ] P05 | Recovery vs interchange | Misaligned concern; 50% | Full-record interchange treated as routine recovery | Separate reconstructible projections, durable discoveries and portability; discuss B40 scope with owner | native-ingestion.md; import.rs; export.rs | Owner decision | Pending | Open | Pending | Pending | — |
+| [ ] P06 | False wiring | Partial; 80% | Major seams statically traced; all 33 changed files and installed path not fully audited | Trace each file to intent, trigger, caller and seam test; evidence artifacts need provenance not runtime edges | PR changed files; main.rs; service.rs | P0 | Pending | Open | Pending | Pending | — |
+| [ ] P07 | Release claims | Partial; 65% | Author tests do not discharge independent MCP-12 acceptance | Independently execute applicable production-path checks; record observed results and revisions | MCP-12; Addendum 14 | P0 | Pending | Open | Pending | Pending | — |
+
+## Execution order — one critical path, not 41 independent builds
+
+Install/identify candidate → prove responsive live retrieval under background activity → establish durable discovery recovery and decide interchange scope → surgical fixes for demonstrated failures → independent acceptance and evidence reconciliation. Parallel necessary tests are permitted. Conditional improvements are not automatically release blockers.
+
+## Required release and regression evidence
+
+- [ ] Release Team Product, Engineering, QA and Security gates recorded against SDF (do not impose ATP-specific IO_PROTOCOL or standard-library-only restrictions on native Rust).
+- [ ] False-wiring audit of all 33 original changed files: intent, trigger, caller, seam test, observable effect; distinguish supporting artifacts from executable components.
+- [ ] Independent SDF MCP-12 acceptance, including applicable MCP-07–14 real consumer investigations, continuation, coverage, evidence and latency; record actual revision and commands.
+- [ ] Locked Cargo suite and applicable ignored/fault-wire tests executed independently; record actual counts and reconcile acceptance JSON with report.
+- [ ] Guardian before/after baseline if available; distinguish existing from introduced findings; report unavailable tooling explicitly.
+- [ ] Regression Guard disposition: authoritative skill retrieved; its actual scope is uncommitted local Python changes, with targeted pytest and HEAD lock. It was not executed in this remote review. On the intended host determine applicability, run only if applicable, retain trace and HEAD before/after. If inapplicable, record why; run existing Rust regression suite as separate evidence, not as a claim that Regression Guard ran.
+- [ ] Final independent review and human disposition of outstanding judgment calls; document task/review/double-check fidelity and remaining blockers. No claim of completion without evidence.
+
+## Review provenance and limits
+
+Skills: [Red Team](https://github.com/l00p3rl00p/AgentFixes/blob/main/skills/red-team/SKILL.md), [Release Team](https://github.com/l00p3rl00p/AgentFixes/blob/main/skills/release-team/SKILL.md), [Regression Guard](https://github.com/l00p3rl00p/AgentFixes/blob/main/skills/regression_guard/SKILL.md), governance lexicons in AgentFixes. SDF controls: [native ingestion](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/7046448/knowledge-positions/contracts/native-ingestion.md), [lifecycle](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/7046448/knowledge-positions/core/lifecycle.md), [MCP checklist](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/7046448/knowledge-positions/conformance/mcp-operational-checklist.md).
+
+Author reported 41 met / 1 partial / 5 no clause across 47 behaviours, 79 passed / 0 failed / 11 ignored, 330 conformance checks, 12,383 positions with zero Python comparison mismatches. These are author evidence, not independent execution. Live Q JITK status and capabilities calls failed internally; exact installed version unknown. Static inspection found major background call edges; full 33-file wiring audit, local builds, Guardian, ATP and independent runtime acceptance not completed. Initial team confidence: Risk 63%, Delivery 68%, Framework 69%, Operations 57%, Coherence 67%. These are not acceptance probabilities. This report is a checklist for closure, not a claim of certified release.
+
+## Closure log
+
+Append dated decisions and evidence here without erasing prior findings. Human decisions must identify the affected row IDs and precise scope of acceptance.
