@@ -45,9 +45,11 @@ const MUTATIONS: &[&str] = &["scan", "rescan", "enrich_deterministic", "enrich",
     "native_create_database", "native_delete_database",
     "reset_knowledge", "reset_enrichment", "reset_all", "resonance_reset"];
 
-/// Everything a read-only owner offers; any other tool is neither listed nor callable.
-const READ_ONLY_TOOLS: &[&str] = &["capabilities", "list_projects", "status", "search", "get", "resolve", "neighbors", "answer", "verify",
-    "export_sources", "resonance_activate", "native_guide", "native_skill", "native_list_databases", "native_list_sources", "native_observation", "native_working_set"];
+/// What a read-access key may list and call (the database itself is always read and write).
+const READ_ACCESS_TOOLS: &[&str] = &["capabilities", "list_projects", "status", "search", "get", "resolve", "neighbors", "answer", "verify",
+    "export_sources", "resonance_activate",
+    // maintain: the audit (apply absent or false) writes nothing; feedback is an in-memory counter.
+    "maintain", "native_retrieval_feedback", "native_guide", "native_skill", "native_list_databases", "native_list_sources", "native_observation", "native_working_set"];
 
 const UNSCOPED: &[&str] = &["capabilities", "list_projects", "native_skill", "native_guide", "native_list_databases", "native_create_database", "native_delete_database", "native_register_database"];
 
@@ -87,8 +89,7 @@ pub fn identity() -> J {
 impl Server {
     fn tool_names(&self) -> Vec<String> {
         let key = if self.workspace { "workspace_tools" } else { "plain_tools" };
-        surface()[key].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string())
-            .filter(|n| !self.ws.anchor().read_only || READ_ONLY_TOOLS.contains(&n.trim_end_matches("_ladybug"))).collect()
+        surface()[key].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect()
     }
 
     fn tools(&self) -> J {
@@ -196,7 +197,7 @@ impl Server {
         let mut capability_identity = identity();
         capability_identity["database"] = json!(db.name());
         capability_identity["database_binding"] = json!(db.binding);
-        capability_identity["read_only"] = json!(!self.workspace || db.read_only);
+        capability_identity["read_only"] = json!(!self.workspace);
         Ok(("completed", json!({
             "identity": capability_identity,
             "workspace": {"enabled": self.workspace},
@@ -341,8 +342,7 @@ impl Server {
     pub fn call(&self, name: &str, a: &J) -> J {
         if name == "search_ladybug" && (a["scope"].get("projects").is_some() || a["scope"].get("all").is_some()) { return self.search_domains(a); }
         let op = name.strip_suffix("_ladybug").unwrap_or(name);
-        // A read-only owner never forwards to a writable one.
-        if !self.ws.anchor().read_only { if let Some(env) = self.via_owner(name, op, a) { return env } }
+        if let Some(env) = self.via_owner(name, op, a) { return env }
         // Explicit selections are resolved before any wait (request registry, writer) and compared after.
         let intended = if matches!(op, "scan" | "rescan") && a["sources"].is_array() { self.route(op, a).ok().map(|db| crate::admit::selected_targets(&db, a)) } else { None };
         let mutation = MUTATIONS.contains(&op) && (op != "maintain" || a["apply"] == json!(true));
@@ -712,10 +712,13 @@ impl ServerHandler for Mcp {
         Ok(result.into())
     }
 
-    async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
+    async fn list_tools(&self, _r: Option<PaginatedRequestParams>, c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
         let mut tools = self.server.tools();
         if self.server.workspace && diagnostics::available() {
             tools.as_array_mut().unwrap().extend(diagnostics::tools());
+        }
+        if read_access(&c) {
+            tools.as_array_mut().unwrap().retain(|t| { let n = t["name"].as_str().unwrap_or(""); diagnostics::NAMES.contains(&n) || read_tool(n) });
         }
         model(json!({"tools": tools}))
     }
@@ -724,6 +727,9 @@ impl ServerHandler for Mcp {
         let server = self.server.clone();
         let name = r.name.to_string();
         let args = r.arguments.map(J::Object).unwrap_or(J::Null);
+        if read_access(&c) && !diagnostics::NAMES.contains(&name.as_str()) && (!read_tool(&name) || args["apply"] == json!(true)) {
+            return Err(ErrorData::invalid_params("write access required", None));
+        }
         if diagnostics::NAMES.contains(&name.as_str()) {
             if !server.workspace {
                 return Err(ErrorData::invalid_params("workspace authorization required", None));
@@ -748,7 +754,7 @@ impl ServerHandler for Mcp {
             && server.validate(&name, &args).is_ok() {
             return Self::tool_result(audit_jobs::start(server, args));
         }
-        if name == "maintain_ladybug" && args["apply"] == json!(true) && server.workspace && !server.ws.anchor().read_only && server.validate(&name,&args).is_ok() && server.route("maintain",&args).is_ok() {
+        if name == "maintain_ladybug" && args["apply"] == json!(true) && server.workspace && server.validate(&name,&args).is_ok() && server.route("maintain",&args).is_ok() {
             return Self::tool_result(audit_jobs::start_maintenance(server,args));
         }
         // Protocol 2026-07-28 (SEP-2322 MRTR): the approval prompt travels as an input_required
@@ -769,6 +775,13 @@ impl ServerHandler for Mcp {
         };
         Self::tool_result(env)
     }
+}
+
+fn read_tool(name: &str) -> bool { READ_ACCESS_TOOLS.contains(&name.trim_end_matches("_ladybug")) }
+
+/// True when the request came in on the read-access key (marked by the HTTP gate).
+fn read_access(c: &RequestContext<RoleServer>) -> bool {
+    c.extensions.get::<axum::http::request::Parts>().is_some_and(|p| p.headers.contains_key(crate::service::READ_ACCESS))
 }
 
 /// MRTR approval state (protocol 2026-07-28): a per-process signing key that never leaves memory,

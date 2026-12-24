@@ -10,8 +10,6 @@ pub struct Db {
     pub path: PathBuf,
     pub authority: String,
     pub binding: String,
-    /// Opened read only: no write lock, no background work, other domains also open read only.
-    pub read_only: bool,
     db: Database,
     _lock: Option<File>,
     /// (device, inode) of the file opened; a different file at this path must not be written past.
@@ -55,7 +53,7 @@ impl Db {
             if let Ok(mb) = mb.parse::<u64>() { cfg = cfg.buffer_pool_size(mb * 1024 * 1024) }
         }
         let db = Database::new(path, cfg).map_err(|e| e.to_string())?;
-        let mut me = Db { path: path.to_path_buf(), authority: String::new(), binding: database_binding(path), read_only, db, _lock: lock, file: file_identity(path) };
+        let mut me = Db { path: path.to_path_buf(), authority: String::new(), binding: database_binding(path), db, _lock: lock, file: file_identity(path) };
         // Fail closed: a file without this writer's scope record, or laid out differently, is never
         // read or written as one of its databases (the previous writer refused the same cases).
         let scope = me.config("scope").map_err(|e| format!("unrecognized database layout; rebuild it into a fresh database ({e})"))?
