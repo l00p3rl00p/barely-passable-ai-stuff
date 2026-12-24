@@ -30,7 +30,7 @@ An SDK MAY use idiomatic names, but must supply a conformance adapter offering t
 
 | Operation | Observable contract |
 |---|---|
-| **capabilities()** | Report actual supported adapters, methods, vector profiles, source resolvers, storage, export/import and unsupported features. |
+| **capabilities()** | Report actual supported adapters, methods, vector profiles, source resolvers, storage, source inventory export and unsupported features. |
 | **admit(source, observations)** | Deterministic idempotent admission: one common record containing all observed native values and relationships alongside source information; no method-to-method conversion and **zero compulsory LLM calls**. |
 | **answer(question)** | Read-only deterministic answer to a supported, explicitly structured question, returning the actual computed value, evidence/coverage, and canonical leads for continued investigation. Exact counts cover the whole selected query, not a truncated candidate list. Unavailable methods or insufficient evidence return an explicit limitation and grounded leads; no generative LLM is required and no mutation or touch occurs. See the [retrieval contract](../methods/retrieval.md#deterministic-answer-boundary) and [MCP request contract](mcp-operations.md#deterministic-answer). |
 | **get(id)** | Return the same complete logical record across any search route; explicit unknown positions. |
@@ -40,8 +40,7 @@ An SDK MAY use idiomatic names, but must supply a conformance adapter offering t
 | **put_vector(id, descriptor, values)** | Store a named vector position without changing the record identity or original edges. |
 | **upsert_relation(edge, evidence)** | Idempotently add an observed edge or an admitted, qualified newly discovered edge; preserve provenance. New intelligence discoveries must pass the enrichment-write boundary below; this operation may delegate to it. |
 | **enrich(target, delta, evidence)** | Controlled optional intelligence-enrichment write: target identity/expected source version, proposed substantive discovery, critical insight or investigation delta with human-readable explanation (and typed relations where established), supporting evidence and qualification. See the [Evolution content contract](../Knowledge-Asset-Evolution-Spec-v1.6.5.md#purpose-and-content-of-ai-enrichment). Bind caller authority and operation identity; validate current state, deduplicate and atomically admit an eligible delta with one touch. Reject stale, unqualified, frozen or unauthorized changes without advancing the touch; qualified outward growth follows existing lifecycle rules. No direct consumer mutation of record or counter. |
-| **export_okf(ids)** | Portable OKF assets with complete x-ukc records and included/verifiable native payloads. |
-| **import_okf(assets)** | Recreate same identities, fields, positions, relations, vector descriptors and source-backed payloads with no inference. |
+| **export_sources(scope)** | Read-only JSONL inventory of source references in the selected domain, with available identity/version and provenance. Human or agent selects references for ordinary authorized ingestion; no separate import operation. |
 | **verify(ids)** | Check integrity, source and edge references, vector-space coherency, version consistency and round-trip preservation. |
 | **rebuild(sources, accepted_findings)** | Restore disposable indexes from original source and accepted evidence without rerunning an LLM to rediscover prior results. |
 

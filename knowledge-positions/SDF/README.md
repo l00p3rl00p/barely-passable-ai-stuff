@@ -71,7 +71,7 @@ SDF 1.9.0 formalizes mandatory development reconciliation (SDF-RECON-01). The re
 
 ### Previous framework release: 1.8.0
 
-SDF 1.8.0 formalizes mandatory [Work Event Emission](../conformance/requirements.md#work-event-emission-sdf-measure-01) from Phase 1 using OpenTelemetry spans, adds [operational sustainability checks](../conformance/requirements.md#operational-sustainability-sdf-ops-01) and clarifies the three implementation phases. Operational telemetry may use its native transport. Knowledge assets exported from it follow the pinned OKF contract. The common record (UKC/1) and public operations are unchanged.
+SDF 1.8.0 formalizes mandatory [Work Event Emission](../conformance/requirements.md#work-event-emission-sdf-measure-01) from Phase 1 using OpenTelemetry spans, adds [operational sustainability checks](../conformance/requirements.md#operational-sustainability-sdf-ops-01) and clarifies the three implementation phases. Operational telemetry may use its native transport. Knowledge assets written from it follow the pinned OKF contract. The common record (UKC/1) and public operations are unchanged.
 
 <a id="framework-release-171"></a>
 
@@ -121,7 +121,7 @@ You do not need to read every Markdown file. Pick the task you want to complete 
 | Organize intelligent work and its token expenditure toward the outcome | [The Token-nomics of Agentic Orchestration](TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md) |
 | Read the research | [The research papers (I, II and III)](../research/README.md) |
 
-JITK makes knowledge available when needed. Knowledge Positions (KP) represents each item through three positions — Location (Source), Relation (Graph) and Proximity (Vector). Resonance is accessible through all three. An [optional learned-use profile](../docs/resonance.md) records eligible uses by activity. UKC is the common record contract. OKF governs external knowledge interchange. The [research papers](../research/README.md) develop the ideas behind the framework. Wherever source scanning applies, reuse the [universal scanner](../contracts/native-ingestion.md#architecture) across languages and storage destinations under the [shared reuse rule](IMPLEMENTATION-VERIFICATION-AND-LESSONS.md).
+JITK makes knowledge available when needed. Knowledge Positions (KP) represents each item through three positions — Location (Source), Relation (Graph) and Proximity (Vector). Resonance is accessible through all three. An [optional learned-use profile](../docs/resonance.md) records eligible uses by activity. UKC is the common record contract. OKF governs faithful knowledge representation at the applicable boundary, not database export or restoration. The [research papers](../research/README.md) develop the ideas behind the framework. Wherever source scanning applies, reuse the [universal scanner](../contracts/native-ingestion.md#architecture) across languages and storage destinations under the [shared reuse rule](IMPLEMENTATION-VERIFICATION-AND-LESSONS.md).
 
 ## Authoritative framework (not examples)
 
@@ -186,6 +186,14 @@ A bound MCP connection must not be assumed to search other domains. **Cross-doma
 Do not spend more time protecting, backing up, migrating or repairing a database than it would take to reconstruct it. If rescanning is faster, rescan. Preserve the sources and accepted discoveries, not the database for its own sake. Both humans and AI must remember: JITK exists to use knowledge, not to maintain databases.
 
 **When preserving, migrating or recovering the derived database becomes more important than retrieving, applying and evolving the knowledge it represents, the implementation has lost sight of JITK's purpose.**
+
+### Source inventory, representation and reconstruction — distinct boundaries
+
+Access resolves authorized source references using the shared Access architecture; Parse observes native information; Emit delivers it; KP Write preserves it in the common logical record at the selected native destination. OKF compatibility is a fidelity requirement at the knowledge representation boundary (UKC-03), not an additional transformation, export/import pipeline or physical storage format. OpenTelemetry work-event emission remains an independent operational instrumentation concern.
+
+The sole JITK knowledge-domain export is a read-only JSONL inventory of source references. A human or agent may select any subset and submit it through ordinary authorized Access and ingestion into a chosen domain. There is no corresponding import operation. Reconstruct disposable projections from authoritative sources and independently durable accepted discoveries (UKC-11); do not require a prior database export, KP transfer or OKF restoration. Native storage, indexes and runtime environment are target-specific; domain lifecycle and access authorization remain independent. Research representation examples do not establish production export/import requirements.
+
+This clarification supersedes legacy `export_okf`/`import_okf` production interface requirements. Existing implementations must reconcile their actual exposed operations and tests; documentation changes alone do not establish runtime conformance.
 
 ### Existing higher-order specifications
 

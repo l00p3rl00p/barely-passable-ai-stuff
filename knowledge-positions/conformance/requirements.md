@@ -8,13 +8,13 @@ title: "10. Mandatory conformance suite: no claims without execution"
 
 Every applicable checklist in the [mandatory register](README.md#mandatory-checklist-register) MUST be executed and reported; required unverified or failed checks block acceptance.
 
-Implementations MUST publish a language-neutral fixture runner and real, inspectable outputs. Fixture input includes raw source bytes, source identity/version, parser observations, native attributes and observed edges. Output includes canonical ID input bytes/hash, logical records, relation lists, vector space, exact resolved source bytes and export/import verification.
+Implementations MUST publish a language-neutral fixture runner and real, inspectable outputs. Fixture input includes raw source bytes, source identity/version, parser observations, native attributes and observed edges. Output includes canonical ID input bytes/hash, logical records, relation lists, vector space, exact resolved source bytes and OKF-compatible representation fidelity verification.
 
 | Test | Required behavior |
 |---|---|
 | **UKC-01 SAME ITEM** | Enter through a title/literal name, native structural selector, observed graph link, or available vector result for the same unit. Every path resolves **one exact canonical ID and the same known shared values** without converting one method's representation to another. |
 | **UKC-02 TREE IS GRAPH** | Real parsed parent, child and sibling order are immediately traversable as observed edges. No invented semantic edges. |
-| **UKC-03 LITERAL PRESERVATION** | Arbitrary native fields, Unicode, punctuation, source bytes and source hierarchy survive OKF export→import unchanged. |
+| **UKC-03 LITERAL PRESERVATION** | Arbitrary native fields, Unicode, punctuation, source bytes and source hierarchy are preserved unchanged through admission, KP writing, reading and OKF-compatible representation. |
 | **UKC-04 HONEST UNKNOWN** | Missing vector, missing title and unknown relation/location remain explicitly unknown; no defaults invented as facts. |
 | **UKC-05 IMMEDIATE INGEST** | Admit without any LLM/encoder/network dependency; source/graph/lexical access works before vectors are computed. |
 | **UKC-06 KNOWN EDGE** | A real input link or named relation is queryable immediately, with original direction, type and provenance. |
@@ -57,7 +57,7 @@ A claimed UKC SDK **fails** when:
 
 ### Lifecycle and native-boundary checks for the updated SDF
 
-Apply the existing IDs, not a replacement numbering scheme. For UKC-05 and UKC-19, verify native preservation and writer touch 0 with bounded queries, including malformed streams and oversized inputs. For UKC-02 and UKC-07, verify supplied native edges remain available, required block grouping reuses or improves native hierarchy with evidence, preserves original observations, and reports unsupported/not-applicable cases and later qualified deltas are idempotent. Verify touch 3 freezes the payload and reads do not consume the budget. For UKC-03 verify import/export against the pinned OKF version in the common-record contract; for UKC-10 and UKC-11 verify source-change rejection and recovery. Record the legacy reference-library behavior separately where it differs; do not claim an unexecuted transition passes.
+Apply the existing IDs, not a replacement numbering scheme. For UKC-05 and UKC-19, verify native preservation and writer touch 0 with bounded queries, including malformed streams and oversized inputs. For UKC-02 and UKC-07, verify supplied native edges remain available, required block grouping reuses or improves native hierarchy with evidence, preserves original observations, and reports unsupported/not-applicable cases and later qualified deltas are idempotent. Verify touch 3 freezes the payload and reads do not consume the budget. For UKC-03 verify native input-to-written/read-back fidelity and the pinned OKF representation in the common-record contract; for UKC-10 and UKC-11 verify source-change rejection and recovery. Record the legacy reference-library behavior separately where it differs; do not claim an unexecuted transition passes.
 
 Use separate fixtures for supplied parent/child edges immediately queryable at touch 0 and ungrouped Start/End observations whose supported derived block edges appear only at touch 1. Verify original events and evidence persist in both. Also exercise native already-grouped input and a justified additional grouping without replacing the original topology.
 
@@ -141,7 +141,7 @@ Native telemetry transport and export may use OpenTelemetry formats. If observat
 
 **Derived, not emitted:** lead time, active time (the union of event intervals, so overlapping events count once), wait time (gaps between events, including time the human was away), flow efficiency, throughput, first-pass yield, rework rate, cost per accepted unit, work in progress and intervention rate.
 
-- [ ] MEASURE-01 Execute a real unit of work through the intended consumer. *(Verify: compare the actual run with the emitted OpenTelemetry spans. Every required event has its own span and all minimum fields in the existing operational log. If observations are exported as knowledge assets, validate a sample against the pinned OKF version.)*
+- [ ] MEASURE-01 Execute a real unit of work through the intended consumer. *(Verify: compare the actual run with the emitted OpenTelemetry spans. Every required event has its own span and all minimum fields in the existing operational log. If observations are written as knowledge assets, validate a sample against the pinned OKF version.)*
 - [ ] MEASURE-02 Interrupt and resume the work. *(Verify: the resume emits its own event, and wait time is derivable from the gap.)*
 - [ ] MEASURE-03 Make a cost unavailable. *(Verify: the event shows cost as unknown, not zero.)*
 - [ ] MEASURE-04 Run two overlapping events. *(Verify: derived active time counts the overlap once and cost is not double counted.)*
@@ -182,7 +182,7 @@ For execution of the existing identity, recovery, retrieval and operational chec
 
 ### Maintain compliance on every write
 
-The [common-record minimum](../contracts/common-record.md) and the pinned OKF interchange version are ongoing requirements, not a one-time certification. Every writer and enricher MUST maintain the applicable logical record requirements on each write; every export MUST satisfy the pinned OKF version and producer extension. Validate storage independently from interchange and do not require YAML storage. Verify with the existing requirement IDs and target tests, reconcile input and output, and surface incomplete writes and compliance failures explicitly.
+The [common-record minimum](../contracts/common-record.md) and the pinned OKF interchange version are ongoing requirements, not a one-time certification. Every writer and enricher MUST maintain the applicable logical record requirements on each write; every OKF-compatible knowledge representation MUST satisfy the pinned OKF version and producer extension. Validate storage independently from interchange and do not require YAML storage. Verify with the existing requirement IDs and target tests, reconcile input and output, and surface incomplete writes and compliance failures explicitly.
 
 Before changing either the UKC/OKF version pin or a writer/enricher output shape, record the proposed change, compatibility consequences and verification in the existing change/handoff record. Do not silently change the identity tuple or migrate persisted records. Run applicable fixtures and report failures before claiming the revised implementation complies.
 

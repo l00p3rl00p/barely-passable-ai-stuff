@@ -58,7 +58,7 @@ The common MCP operation catalog is also the target-portability map. For an alre
 | enrich_deterministic, enrich, resonance operations | Use native update, transaction, access-index and learned-use facilities wherever sufficient. | Existing touch rules, qualified discoveries, independent resonance and immediate visibility. |
 | status, maintain | Bind native audit, diagnosis, repair, and maintenance scheduling to the actual storage/lifecycle unit; reuse the same handler for manual and scheduled work. | Every admitted domain is covered; operations and findings identify their actual scope; unrelated domains are not altered; no duplicated maintenance implementation solely because there are multiple logical domains. |
 | reset_knowledge, reset_enrichment, reset_all, reset_schema, rebuild | Use native clear/drop/reconstruct and publication boundaries suited to the target. | Requested scope, authorized effects, source/accepted-discovery durability, explicit results. |
-| export_okf, import_okf | Map between the native stored representation and the common interchange contract. | Evidence and identity fidelity; no requirement to store OKF as the native database format. |
+| export_sources | Read the selected native domain's source inventory as JSONL. | Source references only; selection and replay use ordinary Access and ingestion. No KP or database restoration. |
 
 ### Domain creation and maintenance example
 
