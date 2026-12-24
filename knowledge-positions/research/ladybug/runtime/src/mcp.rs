@@ -110,7 +110,7 @@ impl Server {
                 // Callable schema offers exactly the implemented methods (agrees with capabilities).
                 input["properties"]["method"]["enum"] = json!(METHODS);
                 input["properties"]["options"]["properties"]["methods"]["items"]["enum"] = json!(METHODS.iter().filter(|m| **m != "hybrid").collect::<Vec<_>>());
-                description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid fuses selected methods (default {}). ranked is the one method that reads and verifies originals at query time; it pages with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
+                description = format!("Discover canonical KPs from admitted knowledge. Methods: {}. Hybrid fuses selected methods (default {}). ranked searches verified original passages. Ranked and fused retrieval page with pagination.next_cursor passed back as options.cursor (same query, scope and options). Default 50, max 200 KPs. Results are leads with recorded identities; resolve an ID to verify its original.", METHODS.join(", "), crate::search::DEFAULT_HYBRID.join(", "));
                 if self.workspace { description.push_str(" Workspace search also accepts scope.projects (selected domains) or scope.all:true (all managed domains). Returns native receipts per domain, with independent pagination and coverage."); }
             } else if !IMPLEMENTED.contains(&op) {
                 description = format!("[Unsupported in this Rust runtime release; capabilities_ladybug reports availability] {description}");
@@ -130,7 +130,7 @@ impl Server {
         }).collect())
     }
 
-    /// Operations complete synchronously here, so operation_id is always null.
+    /// Synchronous envelopes default to null; queued operations attach their operation ID.
     /// `db` is the database the call actually acted on; None when no database was resolved (an
     /// unknown tool, invalid arguments or an unresolved scope), so an error never names a database
     /// the caller did not select (mcp-operations.md:11: never infer another target).
@@ -170,7 +170,7 @@ impl Server {
         // Native extensions: exposed tools outside the canonical set, listed with schema, purpose
         // and effects (mcp-operations.md:77). Their names are the established public tool names.
         let tools = &surface()["tools"];
-        let extensions: Vec<J> = names.iter().filter_map(|n| {
+        let mut extensions: Vec<J> = names.iter().filter_map(|n| {
             let op = n.trim_end_matches("_ladybug");
             if CANONICAL.iter().any(|(c, _)| *c == op) { return None }
             let t = &tools[n];
@@ -179,6 +179,16 @@ impl Server {
                 "effects": {"read_only": h("read_only_hint"), "destructive": h("destructive_hint"), "idempotent": h("idempotent_hint"), "open_world": h("open_world_hint")},
                 "availability": if IMPLEMENTED.contains(&op) { "supported" } else { "unsupported" }}))
         }).collect();
+        if self.workspace {
+            let ro = self.ws.anchor().read_only;
+            extensions.extend(diagnostics::tools().into_iter().filter(|t| !ro || t["name"] != "logging_deep_analysis_ladybug").map(|t| {
+                let name = t["name"].as_str().unwrap_or("");
+                json!({"name": name.trim_end_matches("_ladybug"), "tool": name,
+                    "purpose": t["description"], "input_schema": t["inputSchema"],
+                    "effects": {"read_only": matches!(name, "logging_read_ladybug" | "logging_status_ladybug"), "destructive": false, "open_world": false},
+                    "availability": if diagnostics::available() { "supported" } else { "unsupported" }})
+            }));
+        }
         // SDF-NATIVE-01 / MCP-06: discovered from the running engine (native_inventory.rs).
         let algos = &surface()["tools"]["neighbors_ladybug"]["input_schema"]["properties"]["filters"]["properties"]["algorithm"]["enum"];
         let (native_inventory, algorithms) = crate::native_inventory::inventory(db, &json!(METHODS), algos);
@@ -439,7 +449,12 @@ impl Server {
                 Some(self.envelope(Some(target), op, scope, "failed", json!({"recovery": {"action": "choose_distinct_request_id", "automatic_retry": false}}),
                     json!([{"code": "operation_conflict", "message": format!("request_id {rq:?} was already used for a different request ({} on {}); nothing changed. Use a new request_id for a new request.", prev["operation"].as_str().unwrap_or("?"), prev["database"].as_str().unwrap_or("this owner"))}])))
             }
+            Ok(Some(prev)) if prev["state"] == "pending" => {
+                Some(self.envelope(Some(target),op,a["scope"].clone(),"unknown",json!({"recovery":{"automatic_retry":false,"action":"inspect_status"}}),
+                    json!([{"code":"unknown_outcome","message":"A durable request intent exists without a terminal receipt; reconcile before retrying."}])))
+            }
             Ok(Some(prev)) => {
+                if op == "maintain" && !matches!(prev["result"]["outcome"].as_str(),Some("completed"|"no_op"|"partial")) {return Some(prev["result"].clone())}
                 // Same request again: report the recorded result; nothing is applied twice.
                 let mut env = prev["result"].clone();
                 env["outcome"] = json!("no_op");
@@ -454,20 +469,20 @@ impl Server {
         }
     }
 
-    /// Record an acknowledged result under its request_id (in the anchor). Callers hold REGISTRY.
+    fn registry_write(&self,rq:&str,rec:&J)->Result<(),String>{
+        let db=self.ws.anchor().clone();
+        let tx=db.begin()?;
+        tx.q("MERGE (n:JConfig {id:$id}) SET n.value=$v",vec![("id",lbug::Value::String(format!("mcp_request:{rq}"))),("v",crate::admit::value_list(crate::admit::encode(rec,None)))])?;
+        tx.commit()
+    }
+    /// Record acknowledged effects; maintenance also records terminal failures.
     fn registry_record(&self, op: &str, target: &Db, a: &J, rq: &str, env: J) -> J {
-        // Only acknowledged effects are recorded; a refused call can be corrected and retried with the same id.
-        if matches!(env["outcome"].as_str(), Some("completed" | "no_op" | "partial")) {
-            let db = self.ws.anchor().clone();
-            let rec = json!({"digest": Self::registry_digest(op, target, a), "operation": op, "database": target.name(), "result": env});
-            let w = (|| -> Result<(), String> {
-                let c = db.connection()?;
-                let mut p = c.prepare("MERGE (n:JConfig {id:$id}) SET n.value=$v").map_err(|e| e.to_string())?;
-                c.execute(&mut p, vec![("id", lbug::Value::String(format!("mcp_request:{rq}"))), ("v", crate::admit::value_list(crate::admit::encode(&rec, None)))]).map(|_| ()).map_err(|e| e.to_string())
-            })();
-            if let Err(e) = w {
-                let mut env = env;
-                env["errors"] = json!([{"code": "unknown_outcome", "message": format!("the operation finished but its request_id could not be recorded ({e}); a replay may apply again; inspect status")}]);
+        if op == "maintain" || matches!(env["outcome"].as_str(), Some("completed" | "no_op" | "partial")) {
+            let rec=json!({"digest":Self::registry_digest(op,target,a),"operation":op,"database":target.name(),"scope":a["scope"],"state":"terminal","result":env});
+            if let Err(e)=self.registry_write(rq,&rec){
+                let mut env=env;
+                env["outcome"]=json!("unknown");
+                env["errors"]=json!([{"code":"unknown_outcome","message":format!("The terminal receipt could not be recorded ({e}); inspect status before retrying.")}]);
                 return env;
             }
         }
@@ -699,13 +714,45 @@ impl ServerHandler for Mcp {
     }
 
     async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
-        model(json!({"tools": self.server.tools()}))
+        let mut tools = self.server.tools();
+        if self.server.workspace && diagnostics::available() {
+            let ro = self.server.ws.anchor().read_only;
+            tools.as_array_mut().unwrap().extend(diagnostics::tools().into_iter().filter(|t| !ro || t["name"] != "logging_deep_analysis_ladybug"));
+        }
+        model(json!({"tools": tools}))
     }
 
     async fn call_tool(&self, r: CallToolRequestParams, c: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
         let server = self.server.clone();
         let name = r.name.to_string();
         let args = r.arguments.map(J::Object).unwrap_or(J::Null);
+        if diagnostics::NAMES.contains(&name.as_str()) {
+            if !server.workspace || (server.ws.anchor().read_only && name == "logging_deep_analysis_ladybug") {
+                return Err(ErrorData::invalid_params("workspace authorization required", None));
+            }
+            if !args.is_null() && !args.as_object().is_some_and(|o| o.is_empty() || (name == "logging_deep_analysis_ladybug" && o.keys().all(|k| k == "filter"))) {
+                return Err(ErrorData::invalid_params("diagnostic controls accept no arguments", None));
+            }
+            let data = diagnostics::control(&name, &args).map_err(|e| ErrorData::internal_error(e,None))?;
+            return Self::tool_result(server.envelope(None,name.trim_end_matches("_ladybug"),J::Null,"completed",data,json!([])));
+        }
+        // A fresh read-only maintenance audit must not hold the calling agent.
+        // The job is owner-local, scoped, bounded and never substitutes cached health.
+        if name == "status_ladybug" && args.get("operation_id").is_some_and(|v| !v.is_null()) {
+            if server.validate(&name, &args).is_err() { return Self::tool_result(server.call(&name, &args)); }
+            let id = args["operation_id"].as_str().unwrap_or("");
+            if id.starts_with("maintain-") { return Self::tool_result(audit_jobs::poll_maintenance(&server,&args,id)); }
+            if id.starts_with("status-audit-") {
+                return Self::tool_result(audit_jobs::poll(&server, &args, id));
+            }
+        }
+        if name == "status_ladybug" && args["mode"] != "summary" && args.get("operation_id").is_none()
+            && server.validate(&name, &args).is_ok() {
+            return Self::tool_result(audit_jobs::start(server, args));
+        }
+        if name == "maintain_ladybug" && args["apply"] == json!(true) && server.workspace && !server.ws.anchor().read_only && server.validate(&name,&args).is_ok() && server.route("maintain",&args).is_ok() {
+            return Self::tool_result(audit_jobs::start_maintenance(server,args));
+        }
         // Protocol 2026-07-28 (SEP-2322 MRTR): the approval prompt travels as an input_required
         // result and comes back with the client's retry; earlier protocols use elicitation/create.
         let mrtr = c.protocol_version().is_some_and(|v| v.as_str() >= rmcp::model::ProtocolVersion::V_2026_07_28.as_str());
@@ -713,7 +760,13 @@ impl ServerHandler for Mcp {
             return self.delete_with_mrtr(name, args, r.input_responses, r.request_state, c).await;
         }
         let env = if name == "native_delete_database_ladybug" && self.stdio { self.delete_with_approval(name, args, c).await? } else {
-            tokio::task::spawn_blocking(move || server.call(&name, &args)).await
+            tokio::task::spawn_blocking(move || {
+                let start = std::time::Instant::now();
+                tracing::debug!(tool=%name, phase="dispatch");
+                let result = server.call(&name, &args);
+                tracing::debug!(tool=%name, phase="complete", outcome=%result["outcome"], elapsed_ms=start.elapsed().as_millis() as u64);
+                result
+            }).await
                 .map_err(|e| ErrorData::internal_error(format!("tool task failed: {e}"), None))?
         };
         Self::tool_result(env)
@@ -889,4 +942,190 @@ mod identity_tests {
         let readme = std::fs::read_to_string(kp.join("SDF/README.md")).unwrap();
         assert!(readme.contains(&format!("## Framework release: {SDF_VERSION}")), "SDF/README release differs from SDF_VERSION");
     }
+}
+
+ // Owner-local diagnostic controls; tracing owns event formatting and filtering.
+pub mod diagnostics {
+    use std::{collections::VecDeque, io::{self, Write}, sync::{Mutex, OnceLock}};
+    use serde_json::{json, Value as J};
+    use tracing_subscriber::{reload, Registry, layer::SubscriberExt, util::SubscriberInitExt};
+    static EVENTS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+    static FILTER: OnceLock<reload::Handle<tracing_subscriber::EnvFilter, Registry>> = OnceLock::new();
+    static ENABLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    pub struct Sink(Vec<u8>);
+    impl Write for Sink {
+        fn write(&mut self, b: &[u8]) -> io::Result<usize> { self.0.extend_from_slice(b); Ok(b.len()) }
+        fn flush(&mut self) -> io::Result<()> { Ok(()) }
+    }
+    impl Drop for Sink {
+        fn drop(&mut self) {
+            if self.0.is_empty() { return }
+            let line = String::from_utf8_lossy(&self.0).into_owned();
+            let mut events = EVENTS.lock().unwrap_or_else(|e| e.into_inner());
+            if events.len() >= 500 { events.pop_front(); }
+            events.push_back(line);
+        }
+    }
+    pub fn init() {
+        let (layer, handle) = reload::Layer::new(tracing_subscriber::EnvFilter::new("off"));
+        if tracing_subscriber::registry().with(layer).with(tracing_subscriber::fmt::layer().json().with_ansi(false).with_writer(|| Sink(Vec::new()))).try_init().is_ok() {
+            let _ = FILTER.set(handle);
+        }
+    }
+    pub const NAMES: &[&str] = &["logging_enable_ladybug","logging_disable_ladybug","logging_clear_ladybug","logging_read_ladybug","logging_status_ladybug","logging_deep_analysis_ladybug"];
+    pub fn available() -> bool { FILTER.get().is_some() }
+    pub fn tools() -> Vec<J> {
+        NAMES.iter().map(|n| if *n == "logging_deep_analysis_ladybug" { json!({"name":n,"description":"Advanced native tracing diagnostics using tracing-subscriber EnvFilter directives. Discover library APIs and supported controls, or apply a target/span/field/level filter. No arbitrary code execution.","inputSchema":{"type":"object","properties":{"filter":{"type":"string","maxLength":2048,"description":"Native EnvFilter directive syntax; omit for library guidance"}},"additionalProperties":false}}) } else { json!({"name":n,"description":format!("Owner-local tracing diagnostics: {}. No knowledge changes.",n),"inputSchema":{"type":"object","properties":{},"additionalProperties":false}}) }).collect()
+    }
+    pub fn control(name: &str, args: &J) -> Result<J,String> {
+        use std::sync::atomic::Ordering::SeqCst;
+        let filter = FILTER.get().ok_or("tracing subscriber unavailable")?;
+        match name {
+            "logging_deep_analysis_ladybug" => {
+                if let Some(value) = args.get("filter") {
+                    let directive = value.as_str().ok_or("filter must be a string")?;
+                    if directive.len() > 2048 { return Err("filter too long".into()) }
+                    let parsed = tracing_subscriber::EnvFilter::builder().with_regex(false).parse(directive).map_err(|e|e.to_string())?;
+                    filter.reload(parsed).map_err(|e|e.to_string())?;
+                    ENABLED.store(directive.trim() != "off", SeqCst);
+                }
+                return Ok(json!({"libraries":["tracing","tracing-subscriber"],"documentation":"https://docs.rs/tracing-subscriber/latest/tracing_subscriber/filter/struct.EnvFilter.html","supported":["EnvFilter target, span, field and level directives","reload filter at runtime","read and clear via logging tools"],"examples":["warn,jitk_ladybug::mcp=trace","debug","off"],"enabled":ENABLED.load(SeqCst),"filter_applied":args.get("filter"),"limits":"Only exposed library controls; no arbitrary Rust execution. Regex matching disabled."}));
+            }
+            "logging_enable_ladybug" | "logging_disable_ladybug" => {
+                let on = name == "logging_enable_ladybug";
+                filter.reload(tracing_subscriber::EnvFilter::new(if on { "jitk_ladybug=trace" } else { "off" })).map_err(|e| e.to_string())?;
+                ENABLED.store(on,SeqCst);
+            }
+            "logging_clear_ladybug" => EVENTS.lock().unwrap_or_else(|e| e.into_inner()).clear(),
+            "logging_read_ladybug" | "logging_status_ladybug" => (),
+            _ => return Err("unknown diagnostic operation".into())
+        }
+        let events = EVENTS.lock().unwrap_or_else(|e| e.into_inner());
+        Ok(json!({"enabled":ENABLED.load(SeqCst),"count":events.len(),"capacity":500,"retention":"owner process only","events":if name=="logging_read_ladybug" {events.iter().map(|s|serde_json::from_str::<J>(s).unwrap_or_else(|_|json!(s))).collect::<Vec<_>>()} else {vec![]}}))
+    }
+}
+
+
+// Fresh read-only audits: bounded owner-local Tokio jobs. No mutation receipts are stored here.
+mod audit_jobs {
+    use super::{Server, J, json};
+    use std::{collections::HashMap, sync::{Arc, Mutex, OnceLock}, time::{Instant, Duration}};
+    struct Job { scope: J, request: J, operation: &'static str, created: Instant, started: Option<Instant>, result: Option<J>, finished: Option<Instant> }
+    fn jobs() -> &'static Mutex<HashMap<String, Job>> {
+        static JOBS: OnceLock<Mutex<HashMap<String, Job>>> = OnceLock::new();
+        JOBS.get_or_init(|| Mutex::new(HashMap::new()))
+    }
+    fn response(server: &Server, scope: J, id: &str, job: &Job) -> J {
+        if let Some(result) = &job.result { let mut result = result.clone(); result["operation_id"] = json!(id); return result }
+        let mut env = server.envelope(None, job.operation, scope, "running", json!({
+            "status": {"operation_id": id, "state": if job.started.is_some() {"running"} else {"queued"},
+                "health":"unknown", "elapsed_ms":job.created.elapsed().as_millis() as u64,
+                "queue_wait_ms":job.started.map(|t|t.duration_since(job.created).as_millis() as u64).unwrap_or_else(||job.created.elapsed().as_millis() as u64)},
+            "recovery":{"action":"poll_status","automatic_retry":false,"retry_after_ms":250}
+        }), json!([]));
+        env["operation_id"] = json!(id); env
+    }
+    pub(super) fn poll(server: &Server, args: &J, id: &str) -> J {
+        let mut all = jobs().lock().unwrap_or_else(|e|e.into_inner());
+        all.retain(|_,j|j.finished.is_none_or(|t|t.elapsed()<Duration::from_secs(900)));
+        if let Some(job) = all.get(id).filter(|j| j.scope == args["scope"]) {
+            return response(server, args["scope"].clone(), id, job)
+        }
+        server.envelope(None,"status",args["scope"].clone(),"unknown",json!({"recovery":{"automatic_retry":false}}),
+            json!([{"code":"unknown_operation","message":"Audit receipt unavailable or outside selected scope; start a new fresh read-only audit."}]))
+    }
+    fn audit_nonce() -> Result<String, std::io::Error> {
+        use std::io::Read;
+        let mut bytes=[0u8;16];
+        std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+        Ok(hex::encode(bytes))
+    }
+    pub(super) fn start(server: Arc<Server>, args: J) -> J {
+        let scope = args["scope"].clone();
+        let mut all = jobs().lock().unwrap_or_else(|e|e.into_inner());
+        all.retain(|_,j|j.finished.is_none_or(|t|t.elapsed()<Duration::from_secs(900)));
+        if all.len() >= 64 {
+            return server.envelope(None,"status",scope,"blocked",json!({}),json!([{"code":"database_busy","message":"Audit receipt capacity reached; poll existing audits."}]))
+        }
+        let nonce = match audit_nonce() {
+            Ok(n)=>n, Err(_)=>return server.envelope(None,"status",scope,"failed",json!({}),json!([{"code":"native_failure","message":"Could not allocate audit ID"}]))
+        };
+        let id = format!("status-audit-{nonce}");
+        let job = Job {scope:scope.clone(),request:args.clone(),operation:"status",created:Instant::now(),started:None,result:None,finished:None};
+        let accepted = response(&server,scope,&id,&job);
+        all.insert(id.clone(),job); drop(all);
+        tokio::spawn(async move {
+            let worker_id=id.clone();
+            let worker=server.clone();
+            let result=tokio::task::spawn_blocking(move || {
+                if let Some(j)=jobs().lock().unwrap_or_else(|e|e.into_inner()).get_mut(&worker_id) { j.started=Some(Instant::now()); }
+                tracing::debug!(operation_id=%worker_id,phase="audit_start");
+                worker.call("status_ladybug",&args)
+            }).await.unwrap_or_else(|e|server.envelope(None,"status",J::Null,"failed",json!({}),json!([{"code":"native_failure","message":format!("audit worker failed: {e}")}])));
+            if let Some(j)=jobs().lock().unwrap_or_else(|e|e.into_inner()).get_mut(&id) { j.result=Some(result); j.finished=Some(Instant::now()); }
+        });
+        accepted
+    }
+    // Request IDs are durable registry keys; operation IDs encode the request ID for polling
+    // after restart. Scope and full arguments are checked before any replay.
+    fn status_receipt(server:&Server,args:&J,id:&str,result:J)->J{
+        let outcome=result["outcome"].as_str().unwrap_or("unknown");
+        let state=if outcome=="running" {result["data"]["status"]["state"].as_str().unwrap_or("running")} else if outcome=="unknown" {"unknown"} else {"terminal"};
+        let mut env=server.envelope(None,"status",args["scope"].clone(),outcome,
+            json!({"identity":super::identity(),"status":{"operation_id":id,"state":state,"operation":"maintain","result_outcome":outcome,
+                "elapsed_ms":result["data"]["status"]["elapsed_ms"],"queue_wait_ms":result["data"]["status"]["queue_wait_ms"]},
+                "result":result,"recovery":{"automatic_retry":false,"action":if outcome=="running" {"poll_status"} else if outcome=="unknown" {"reconcile"} else {"inspect_receipt"}}}),
+            json!([]));
+        env["operation_id"]=json!(id);env
+    }
+    pub(super) fn poll_maintenance(server:&Server,args:&J,id:&str)->J{
+        if server.route("maintain",args).is_err(){
+            if let Some(env)=server.via_owner("status_ladybug","status",args){return env;}
+        }
+        let all=jobs().lock().unwrap_or_else(|e|e.into_inner());
+        if let Some(job)=all.get(id).filter(|j|j.scope==args["scope"]&&j.operation=="maintain"){
+            return status_receipt(server,args,id,response(server,args["scope"].clone(),id,job));
+        }
+        drop(all);
+        if let Some(rq)=id.strip_prefix("maintain-").and_then(|s|hex::decode(s).ok()).and_then(|v|String::from_utf8(v).ok()){
+            if let Ok(Some(rec))=server.ws.anchor().config(&format!("mcp_request:{rq}")){
+                if rec["operation"]=="maintain" && rec["scope"]==args["scope"] && server.route("maintain",args).is_ok(){
+                    if rec["state"]=="terminal" {
+                        let mut result=rec["result"].clone();result["operation_id"]=json!(id);return status_receipt(server,args,id,result);
+                    }
+                    let mut env=server.envelope(None,"maintain",args["scope"].clone(),"unknown",json!({"recovery":{"automatic_retry":false,"action":"reconcile"}}),json!([{"code":"unknown_outcome","message":"Maintenance intent exists without a terminal receipt; reconcile before retrying."}]));
+                    env["operation_id"]=json!(id);return status_receipt(server,args,id,env);
+                }
+            }
+        }
+        server.envelope(None,"status",args["scope"].clone(),"unknown",json!({"recovery":{"automatic_retry":false}}),json!([{"code":"unknown_operation","message":"Maintenance operation not found in the authorized scope."}]))
+    }
+    pub(super) fn start_maintenance(server:Arc<Server>,mut args:J)->J{
+        let scope=args["scope"].clone();
+        if args.get("request_id").is_none(){
+            match audit_nonce(){Ok(n)=>args["request_id"]=json!(format!("maintenance-{n}")),Err(e)=>return server.envelope(None,"maintain",scope,"failed",json!({}),json!([{"code":"native_failure","message":e.to_string()}]))}
+        }
+        let rq=args["request_id"].as_str().unwrap_or("");
+        let id=format!("maintain-{}",hex::encode(rq.as_bytes()));
+        let mut all=jobs().lock().unwrap_or_else(|e|e.into_inner());
+        all.retain(|_,j|j.finished.is_none_or(|t|t.elapsed()<Duration::from_secs(900)));
+        if let Some(j)=all.get(&id){
+            if j.request!=args{return server.envelope(None,"maintain",scope,"failed",json!({}),json!([{"code":"operation_conflict","message":"Request ID already used with different arguments"}]));}
+            return response(&server,scope,&id,j);
+        }
+        if all.len()>=64{return server.envelope(None,"maintain",scope,"blocked",json!({}),json!([{"code":"database_busy","message":"Operation queue capacity reached"}]));}
+        let job=Job{scope:scope.clone(),request:args.clone(),operation:"maintain",created:Instant::now(),started:None,result:None,finished:None};
+        let accepted=response(&server,scope.clone(),&id,&job);
+        all.insert(id.clone(),job);drop(all);
+        tokio::spawn(async move{
+            let worker_id=id.clone();let worker=server.clone();
+            let result=tokio::task::spawn_blocking(move||{
+                if let Some(j)=jobs().lock().unwrap_or_else(|e|e.into_inner()).get_mut(&worker_id){j.started=Some(Instant::now());}
+                worker.call("maintain_ladybug",&args)
+            }).await.unwrap_or_else(|e|server.envelope(None,"maintain",scope,"unknown",json!({"recovery":{"automatic_retry":false}}),json!([{"code":"unknown_outcome","message":format!("Maintenance worker failed: {e}")}])));
+            if let Some(j)=jobs().lock().unwrap_or_else(|e|e.into_inner()).get_mut(&id){j.result=Some(result);j.finished=Some(Instant::now());}
+        });
+        accepted
+    }
+
 }

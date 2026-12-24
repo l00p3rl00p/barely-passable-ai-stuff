@@ -172,7 +172,9 @@ struct Item { id: String, kind: String, unit: String, key: String, version: Stri
     /// Observed relation keys admission recorded at touch 0 (e.g. a Markdown links_to); kept at touch 1.
     prior_keys: Vec<String>,
     /// The profile binding already matches the record (current or previous cohort).
-    bound: bool }
+    bound: bool,
+    /// Recorded findings; accepted ones are searchable content.
+    findings: Vec<J> }
 
 fn select(db: &Db, sel: &str, extra: Vec<(&'static str, Value)>) -> Result<Vec<Item>, Fault> {
     // Native selection and integrity in one statement (spans cut in Rust below); ordered by source so a
@@ -206,7 +208,7 @@ fn select(db: &Db, sel: &str, extra: Vec<(&'static str, Value)>) -> Result<Vec<I
         // machineHash against the findings actually recorded (none at touch 0, so sha256('[]');
         // enrich-accepted findings at touch 2/3). A tampered hash on either side fails closed.
         intact: r[10].as_bool() == Some(true) && r[18].as_str() == Some(recorded_machine_hash(&r[17]).as_str()), fresh: r[11].as_bool() == Some(true) && fresh_record, digest: st(&r[12]),
-        start: r[13].as_u64(), end: r[14].as_u64(), span_hash: r[15].as_str().map(str::to_string), author_hash: st(&r[16]), prior_keys, bound: r[23].as_bool() == Some(true) } }).collect())
+        start: r[13].as_u64(), end: r[14].as_u64(), span_hash: r[15].as_str().map(str::to_string), author_hash: st(&r[16]), prior_keys, bound: r[23].as_bool() == Some(true), findings: if r[17].is_null() { vec![] } else { crate::values::decode(&r[17], None).ok().and_then(|d| d["findings"].as_array().cloned()).unwrap_or_default() } } }).collect())
 }
 
 /// Machine hash the recorded findings imply: absent record or no findings is sha256('[]').
@@ -383,6 +385,32 @@ fn source_keys(a: &J) -> Result<Option<Vec<String>>, Fault> {
     Ok(Some(out))
 }
 
+/// Python jitk_ladybug.knowledge_input: accepted findings are searchable content.
+fn knowledge_input(key: &str, name: &str, lexical: &str, findings: &[J]) -> String {
+    let mut input = format!("{key} {name} {lexical}");
+    for f in findings.iter().filter(|f| f["status"] != "unresolved") {
+        input.push(' ');
+        input.push_str(f["explanation"].as_str().unwrap_or(""));
+        if let Some(delta) = f.get("structured_delta") {
+            input.push(' ');
+            input.push_str(&dump(delta));
+        }
+    }
+    input
+}
+
+#[cfg(test)]
+#[test]
+fn accepted_findings_contribute_to_profile_input() {
+    let findings = vec![json!({"explanation":"Cargo incremental compilation","structured_delta":{"fact":"reuse artifacts"}}),
+                        json!({"status":"unresolved","explanation":"excluded hypothesis"})];
+    let input = knowledge_input("src/a.rs", "a", "C", &findings);
+    assert!(input.contains("Cargo incremental compilation"));
+    assert!(input.contains("reuse artifacts"));
+    assert!(!input.contains("excluded hypothesis"));
+    assert_ne!(text::ngram_vector(&input["src/a.rs ".len()..]), text::ngram_vector("a C"));
+}
+
 /// Derive one source's deltas, validating every item against the verified observation
 /// (Worker.step): span digest, recorded author evidence, integrity. Err = whole source withheld.
 fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String>, statuses: &mut Vec<(String, &'static str, &'static str)>) -> Result<Vec<Delta>, &'static str> {
@@ -418,7 +446,7 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
         if it.touch >= 3 && it.bound { statuses.push((it.id.clone(), "unchanged", "frozen")); continue }
         let cand = candidate(&it.kind, it.span, nat, name.as_deref(), &lexical, c.text_output);
         // RUST-ONLY (4): hashed vectors and the static encoder.
-        let ki = format!("{} {} {}", it.key, name.as_deref().unwrap_or(""), lexical);
+        let ki = knowledge_input(&it.key, name.as_deref().unwrap_or(""), &lexical, &it.findings);
         let profile_input = &ki[it.key.len() + 1..];
         let group = if it.touch == 0 && it.kind == "markdown_event" {
             c.groups.get(&it.unit).map(|p| (p.clone(), p.split('/').next().unwrap_or("0").parse().unwrap_or(0), it.unit.split('/').next().unwrap_or("0").parse().unwrap_or(0)))

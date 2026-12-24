@@ -252,57 +252,63 @@ pub fn read_original(db: &Db, key: &str) -> Result<(Vec<u8>, String), J> {
 /// recorded byte span is cut from it only if the source digest and the span digest both match.
 /// A hit that cannot be verified stays a candidate lead and says why. Returns the number verified.
 pub fn attach_evidence(db: &Db, results: &mut [J]) -> Result<usize, Fault> {
-    let native = |e: String| fault("native_error", e);
-    // Ranked hits already carry verified evidence.
-    let ids: Vec<lbug::Value> = results.iter().filter(|r| r["currency"] != "exact").filter_map(|r| r["id"].as_str().map(|i| lbug::Value::String(i.into()))).collect();
-    if ids.is_empty() { return Ok(0) }
-    let rows = db.q("UNWIND $ids AS i MATCH (n:JItem {id:i}),(s:JNative) WHERE s.id=n.nativeId RETURN n.id,n.sourceKey,n.startByte,n.endByte,n.spanHash,n.version,n.nativeId,n.startChar,n.endChar,s.sourceText IS NOT NULL",
-        vec![("ids", lbug::Value::List(lbug::LogicalType::String, ids))]).map_err(native)?;
-    // Words already admitted (ingest mode) come from the database; no original is read for them.
-    let stored = |r: &Vec<J>| r[9].as_bool() == Some(true) && r[7].is_i64() && r[8].is_i64();
-    let natives: Vec<String> = rows.iter().filter(|r| stored(r)).filter_map(|r| r[6].as_str().map(str::to_string)).collect();
-    let texts = if natives.is_empty() { Default::default() } else { crate::text::native_texts(db, &natives).map_err(native)? };
-    let keys: std::collections::BTreeSet<String> = rows.iter().filter(|r| r[2].is_u64() && !stored(r)).filter_map(|r| r[1].as_str().map(str::to_string)).collect();
-    let mut originals: std::collections::HashMap<String, Result<(Vec<u8>, String), J>> = Default::default();
-    let mut web: Vec<(String, String)> = vec![];
+    // Same original-resolution semantics as Python materialize_page. Use the existing
+    // resolver, including parser-native positions and its integrity checks. Share originals
+    // across the page; acquire remote originals concurrently through the hardened HTTPS client.
+    let keys: std::collections::BTreeSet<String> = results.iter().filter(|r|r["currency"]!="exact")
+        .filter_map(|r|r["source"]["key"].as_str().map(str::to_string)).collect();
+    let mut originals=std::collections::HashMap::new();
+    let mut failures=std::collections::HashMap::new();
+    let mut web=Vec::new();
     for key in keys {
-        let url = db.config(&format!("remote:{key}")).map_err(native)?.and_then(|m| m["url"].as_str().map(str::to_string));
+        let url=db.config(&format!("remote:{key}")).map_err(|e|fault("native_error",e))?
+            .and_then(|m|m["url"].as_str().map(str::to_string));
         match url {
-            Some(u) if u.starts_with("https://") => web.push((key, u)),
-            _ => { let r = read_original(db, &key).map(|(raw, _)| (sha(&raw), raw)).map(|(h, raw)| (raw, h)); originals.insert(key, r); }
+            Some(u) if u.starts_with("https://")=>web.push((key,u)),
+            _=>match read_original(db,&key){
+                Ok((raw,url))=>{let digest=format!("sha256:{}",sha(&raw)); originals.insert(key,(raw,url,digest));}
+                Err(e)=>{failures.insert(key,e);}
+            }
         }
     }
-    for chunk in web.chunks(16) {
-        let got: Vec<_> = std::thread::scope(|sc| {
-            let hs: Vec<_> = chunk.iter().map(|(_, u)| sc.spawn(move || fetch(u).map(|raw| { let h = sha(&raw); (raw, h) }))).collect();
-            hs.into_iter().map(|h| h.join().unwrap_or_else(|_| Err(json!({"reason": "source_network_error"})))).collect()
+    for chunk in web.chunks(16){
+        let got:Vec<_>=std::thread::scope(|sc|{
+            let handles:Vec<_>=chunk.iter().map(|(_,u)|sc.spawn(move||fetch(u))).collect();
+            handles.into_iter().map(|h|h.join().unwrap_or_else(|_|Err(json!({"reason":"source_network_error"})))).collect()
         });
-        for ((key, _), r) in chunk.iter().zip(got) { originals.insert(key.clone(), r); }
-    }
-    let mut verified = 0;
-    for hit in results.iter_mut().filter(|r| r["currency"] != "exact") {
-        let Some(r) = rows.iter().find(|r| r[0] == hit["id"]) else { continue };
-        if stored(r) {
-            if let Some(t) = r[6].as_str().and_then(|n| texts.get(n)) {
-                hit["evidence"] = json!({"text": crate::text::cp_slice(t, r[7].as_i64().unwrap_or(0), r[8].as_i64().unwrap_or(0)), "basis": "admitted text; original not read"});
-                continue
+        for ((key,url),result) in chunk.iter().zip(got){
+            match result{
+                Ok(raw)=>{let digest=format!("sha256:{}",sha(&raw));originals.insert(key.clone(),(raw,url.clone(),digest));}
+                Err(e)=>{failures.insert(key.clone(),e);}
             }
         }
-        let (Some(s), Some(e)) = (r[2].as_u64(), r[3].as_u64()) else { hit["evidence_status"] = json!("no_byte_span; use resolve_ladybug"); continue };
-        let (s, e) = (s as usize, e as usize);
-        match originals.get(r[1].as_str().unwrap_or("")) {
-            Some(Ok((raw, digest))) => {
-                if format!("sha256:{digest}") != r[5].as_str().unwrap_or("") { hit["evidence_status"] = json!("source_changed"); continue }
-                let Some(b) = raw.get(s..e) else { hit["evidence_status"] = json!("corrupt_record"); continue };
-                let span = sha(b);
-                if Some(span.as_str()) != r[4].as_str() { hit["evidence_status"] = json!("corrupt_record"); continue }
-                hit["evidence"] = json!({"text": String::from_utf8_lossy(b), "byte_span": [s, e], "span_sha256": span});
-                hit["currency"] = json!("exact");
-                hit["verification"] = json!("original");
-                verified += 1;
+    }
+    let mut verified=0;
+    for hit in results.iter_mut().filter(|r|r["currency"]!="exact"){
+        let key=hit["source"]["key"].as_str().unwrap_or("").to_string();
+        if let Some(e)=failures.get(&key){hit["evidence_status"]=e.clone();continue;}
+        let id=hit["id"].clone();
+        match resolve_one(db,&json!({"id":id}),&mut originals,true){
+            Ok((_,data))=>{
+                let source=&data["source"];
+                hit["currency"]=json!("exact");hit["verification"]=json!("original");
+                hit["locator"]=source["locator"]["url"].clone();
+                if let Some(t)=source["text"].as_str(){
+                    // Python's contextual evidence cap; larger originals remain resolvable by ID.
+                    if t.len()<=1400{
+                        let mut evidence=json!({"text":t,"native_span":source["span"]});
+                        if let Some(integrity)=source["integrity"].as_object(){
+                            for (k,v) in integrity{evidence[k]=v.clone();}
+                        }
+                        if let Some(span)=source["span"]["span"].as_array(){
+                            if source["integrity"]["span_sha256"].as_str()==Some(sha(t.as_bytes()).as_str()){evidence["byte_span"]=json!(span);}
+                        }
+                        hit["evidence"]=evidence;
+                    }else{hit["evidence_status"]=json!("verified_excerpt_exceeds_context_limit; resolve ID for full evidence");}
+                }
+                verified+=1;
             }
-            Some(Err(d)) => hit["evidence_status"] = d.clone(),
-            None => {}
+            Err(e)=>{hit["evidence_status"]=json!({"code":e.code,"message":e.message});}
         }
     }
     Ok(verified)
