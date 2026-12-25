@@ -706,7 +706,7 @@ fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<String, Strin
             let data = crate::values::decode(&row[1], None).map_err(str::to_string)?;
             if replaced.contains(&data["evidence"]["operation_id"].to_string()) { gone.push(row[0].clone()); }
         }
-        let old = Value::List(T::String, gone.iter().filter_map(J::as_str).map(s).collect());
+        let old = Value::List(LogicalType::String, gone.iter().filter_map(J::as_str).map(s).collect());
         tx.q("MATCH (a:JItem {id:$id})-[e:JEdge]->(:JItem) WHERE e.edgeKey IN $k DELETE e", vec![("id", s(new_id)), ("k", old)])?;
         keys.retain(|k| !gone.contains(k));
     }
