@@ -317,10 +317,11 @@ fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
     // Native observations remain losslessly stored. Matched inline/end events
     // are evidence of their enclosing block, not independent knowledge items.
     // Retain Start units (including nested structures) and unmatched events.
+    let supplied = obs.supplied();
     let groups = if obs.rows.iter().any(|(kind, _)| kind == "markdown") {
-        crate::enrich::markdown_groups(&obs.supplied())
+        crate::enrich::markdown_groups(&supplied)
     } else { HashMap::new() };
-    if groups.is_empty() { return out }
+    let office_groups = crate::native_text::office_groups(&supplied);
     // Expand enclosing block spans from all matched native descendants before
     // dropping event-only units. Preserve native observations unchanged.
     let mut block_spans: HashMap<String, (usize, usize)> = HashMap::new();
@@ -343,7 +344,23 @@ fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
     let mut remap = HashMap::new();
     let mut retained = Vec::new();
     for (old_index, mut u) in out.into_iter().enumerate() {
-        if u.kind == "markdown_event" && u.native["event"].get("Start").is_none() && groups.contains_key(&u.key) {
+        // Native syntax tokens and Office formatting/run members remain in
+        // the complete observation; publish structural units, not every token.
+        let tree_token = u.native.get("named").and_then(J::as_bool) == Some(false)
+            && u.native.get("parent").and_then(J::as_u64).is_some()
+            && !["error", "missing", "has_error"].iter().any(|k| u.native[*k].as_bool() == Some(true));
+        let office_member = u.kind == "office_xml_node"
+            && office_groups.contains_key(&u.key)
+            && crate::native_text::office_block(&u.native).is_none();
+        let markdown_member = u.kind == "markdown_event"
+            && u.native["event"].get("Start").is_none() && groups.contains_key(&u.key);
+        if tree_token || office_member || markdown_member {
+            // Descendants inherit the nearest retained native ancestor.
+            if old_index != 0 {
+                if let Some(parent) = u.parent.and_then(|p| remap.get(&format!("@{p}")).copied()) {
+                    remap.insert(format!("@{}", old_index - 1), parent);
+                }
+            }
             continue;
         }
         if u.kind == "markdown_event" {
