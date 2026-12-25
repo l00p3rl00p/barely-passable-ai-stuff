@@ -162,3 +162,8 @@ For every research claim, distinguish the original proposition, original process
 | Orchestration analysis | Do more expensive arrangements reliably improve outcomes? Reanalyze fixed published observations with task-block sensitivity. | AMBIGUOUS overall; direction sensitive to task mixture. Universal benefit not established; live adaptive switching NOT TESTED. |
 
 Use the preceding immutable evidence links for each row. Missing original comparator, command, raw artifact or timing must remain explicitly missing; do not reconstruct a fictitious history. This table classifies existing reported evidence, not fresh experimental execution.
+
+
+### Evidence reconciliation limits and corrected revision
+
+Paper III's original repeatability appendix commit is [2a5cabd](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/2a5cabdd6fced384217213cc99c6d8a6c6d8ba23). The evidence register is not exhaustive; historical branch and capability registers are discovery leads, not evidence that every experiment has been recovered. Reproduction requires original inputs and actual commands; private snapshots and unavailable execution environments remain blocked, not substituted. The batching comparison changed batch size and commit count together; it contradicts a universal fewer-commits claim but does not isolate commit count causally.
