@@ -269,3 +269,24 @@ The existing reuse/authorization rule and OR-01–09 already preserve the branch
 ### Research evidence handoff
 
 When an implementation experiment informs a paper, link the original proposition, process, comparator, observed results, lesson, actual correction and retest to immutable evidence and reproducible commands. Explicitly classify the research proposition as supported within test scope, contradicted within test scope, ambiguous/inconclusive or not tested. Keep this separate from engineering PASS/FAIL/UNSUPPORTED/NOT RUN. Missing baselines and unavailable artifacts remain explicit; a proposed change is not an executed comparison. See the [research evidence companion](../research/README.md#experimental-narrative-and-disposition). This reporting guidance adds no runtime requirement.
+
+
+## Lesson — qualify evidence, not established decisions (2026-12-25)
+
+**Observed:** During the writer investigation, an intelligence proposed optimizing operations before establishing their necessity. A separate intelligence, using JITK rather than the prior conversation, reportedly discovered relevant principles about naturally produced information, improvement in subsequent work, cost per accepted outcome and economical escalation. The human then named the broader concept, economics of work, and identified the JITK critical path as a clear application. An assistant added an unnecessary experimental qualification to the definition. The other intelligence subsequently repeated that qualification as a limitation. The retrieval report was supplied by the human; its runtime trace was not independently verified here.
+
+**Failure mechanism:** Conflating definitions, intellectual principles, approved decisions, implementation status and empirical claims changes the meaning of authoritative knowledge. It can cause an intelligence to reopen settled decisions, introduce redundant work or treat required behavior as optional. The assistant also duplicated the definition while responding to a placement correction, illustrating unnecessary work and the need to check the resulting document as a whole.
+
+| Knowledge category | Correct treatment |
+| --- | --- |
+| Definition | State what the concept is. |
+| Intellectual principle | State the principle and its scope. |
+| Approved architectural decision | State the decision and applicable requirements directly. |
+| Implementation status | Report actual implemented, verified, failed or outstanding behavior separately. |
+| Experimental hypothesis | Identify the proposition being tested. |
+| Empirical finding | Qualify the actual evidence, comparator, scope and uncertainty. |
+| Optional example | Identify the example as optional without weakening the governing principle. |
+
+**Correction:** The economics of work is a defined concept; the JITK critical path is an application. Evaluate the effectiveness of particular applications empirically. Do not attach generic experimental disclaimers to definitions or approved decisions. Before optimizing, measuring or adding an operation, establish its necessary contribution and whether an existing capability or completed work already satisfies it. Removing measurement is not eliminating the operation. Preserve genuine evidence limitations, required source fidelity, authority, integrity and safety. Do not turn this lesson into another mandatory workflow or reporting subsystem.
+
+**Evidence and reproducibility:** [Original definition placement](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/b76e0dabb82ae1933eba378ed2dd831cece6ab66), [relationship correction](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/22d3ddc28e487bf6268d6c434d6870205bdafd06), [definition versus empirical claim correction](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/bbf4fb1422dbaa13cb9af4b66b2b7e4655f2a714). Compare the resulting [Paper III section](../research/paper-3.md#63-the-economics-of-work), Paper II and SDF application guidance against these revisions. Paper I is locked. The editorial correction is verifiable in Git; improvement in subsequent agent execution is evaluated through actual subsequent work, not inferred from the existence of this lesson.
