@@ -178,7 +178,7 @@ where
     } else { ext };
 
     #[cfg(feature = "inline-docling")]
-    if matches!(ext.as_str(), "md" | "docx" | "pdf") {
+    if docling::InputFormat::from_extension(&ext).is_some() {
         let name = format!("source.{ext}");
         let source = docling::SourceDocument::from_named_bytes(&name, bytes.to_vec(), None)
             .map_err(|e| anyhow::anyhow!("{e}"))?;
