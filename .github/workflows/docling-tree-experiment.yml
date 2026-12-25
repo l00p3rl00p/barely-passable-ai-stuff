@@ -11,6 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Restore persistent Rust build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/docling-probe/target
+            /tmp/docling-probe/Cargo.lock
+          key: docling-probe-release-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('knowledge-positions/languages/rust/extractor/Cargo.toml', 'knowledge-positions/languages/rust/serialization/Cargo.toml') }}-${{ github.sha }}
+          restore-keys: |
+            docling-probe-release-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('knowledge-positions/languages/rust/extractor/Cargo.toml', 'knowledge-positions/languages/rust/serialization/Cargo.toml') }}-
       - name: Build and run isolated probe
         shell: bash
         run: |
