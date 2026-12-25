@@ -1,7 +1,7 @@
 {
   "framework_id": "jitk-kp-sdf",
-  "sdf_version": "1.6.1",
-  "spec_revision": "130d03f67ddc59285b6e9f19b17d13367ba60c3b",
+  "sdf_version": "1.9.0",
+  "spec_revision": "2b039670cc561351c170928856c48ef5a0ade6a8",
   "record_contract": "ukc/1",
   "implementation_id": "l00p3rl00p/barely-passable-ai-stuff/knowledge-positions/research/ladybug",
   "implementation_version": "0.6.34rc5",

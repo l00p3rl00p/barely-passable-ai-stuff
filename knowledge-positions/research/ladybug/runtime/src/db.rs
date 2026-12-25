@@ -12,6 +12,18 @@ pub struct Db {
     pub binding: String,
     db: Database,
     _lock: Option<File>,
+    /// (device, inode) of the file opened; a different file at this path must not be written past.
+    file: Option<(u64, u64)>,
+}
+
+fn file_identity(path: &Path) -> Option<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::metadata(path).ok().map(|m| (m.dev(), m.ino()))
+}
+
+/// The query budget: 1..=300000 ms, else the default. Zero would disable the native timeout.
+fn query_timeout_ms() -> u64 {
+    std::env::var("JITK_LADYBUG_QUERY_TIMEOUT_MS").ok().and_then(|v| v.parse().ok()).filter(|v| (1..=300_000).contains(v)).unwrap_or(60_000)
 }
 
 /// sha256 of the resolved database path bytes (shared_service.database_binding).
@@ -31,6 +43,9 @@ impl Db {
             if unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
                 return Err("database_locked: another native owner holds this database".into());
             }
+            // A lock file replaced between open and flock would leave two owners each "holding" it.
+            let same = |m: std::io::Result<std::fs::Metadata>| m.ok().map(|m| (std::os::unix::fs::MetadataExt::dev(&m), std::os::unix::fs::MetadataExt::ino(&m)));
+            if same(f.metadata()) != same(std::fs::metadata(&lp)) { return Err("database_locked: the database lock was replaced while acquiring it".into()) }
             Some(f)
         } else { None };
         let mut cfg = SystemConfig::default().read_only(read_only);
@@ -38,10 +53,15 @@ impl Db {
             if let Ok(mb) = mb.parse::<u64>() { cfg = cfg.buffer_pool_size(mb * 1024 * 1024) }
         }
         let db = Database::new(path, cfg).map_err(|e| e.to_string())?;
-        let mut me = Db { path: path.to_path_buf(), authority: String::new(), binding: database_binding(path), db, _lock: lock };
-        me.authority = me.config("scope").ok().flatten()
-            .and_then(|v| v["authority"].as_str().map(str::to_string))
-            .unwrap_or_else(|| path.file_stem().unwrap_or_default().to_string_lossy().into_owned());
+        let mut me = Db { path: path.to_path_buf(), authority: String::new(), binding: database_binding(path), db, _lock: lock, file: file_identity(path) };
+        // Fail closed: a file without this writer's scope record, or laid out differently, is never
+        // read or written as one of its databases (the previous writer refused the same cases).
+        let scope = me.config("scope").map_err(|e| format!("unrecognized database layout; rebuild it into a fresh database ({e})"))?
+            .ok_or("database lacks a native scope record; explicit initialization required")?;
+        if scope["native_layout"].as_str() != Some(crate::schema::NATIVE_LAYOUT) {
+            return Err(format!("native_layout_upgrade_required: this database is laid out as {}; rebuild it into a fresh database", scope["native_layout"]));
+        }
+        me.authority = scope["authority"].as_str().filter(|a| !a.is_empty()).ok_or("database scope record names no authority")?.to_string();
         Ok(me)
     }
 
@@ -50,7 +70,7 @@ impl Db {
     /// Parameterized read. Rows as JSON arrays.
     pub fn q(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<J>>, String> {
         let conn = Connection::new(&self.db).map_err(|e| e.to_string())?;
-        let timeout = std::env::var("JITK_LADYBUG_QUERY_TIMEOUT_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(60_000);
+        let timeout = query_timeout_ms();
         conn.set_query_timeout(timeout);
         let rows = if params.is_empty() {
             conn.query(query).map_err(|e| e.to_string())?
@@ -63,8 +83,13 @@ impl Db {
 
     /// One native connection, for a multi-statement write transaction (admission).
     pub fn connection(&self) -> Result<Connection<'_>, String> {
+        // The engine keeps the originally opened file: after a replace or delete, a write would be
+        // acknowledged into a file nobody can read again.
+        if file_identity(&self.path) != self.file {
+            return Err("database_replaced: the database file changed on disk while open; nothing was written, reconnect".into());
+        }
         let conn = Connection::new(&self.db).map_err(|e| e.to_string())?;
-        conn.set_query_timeout(std::env::var("JITK_LADYBUG_QUERY_TIMEOUT_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(60_000));
+        conn.set_query_timeout(query_timeout_ms());
         Ok(conn)
     }
 

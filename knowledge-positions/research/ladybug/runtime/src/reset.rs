@@ -35,7 +35,7 @@ fn value_list_type() -> T { match value_list(vec![]) { Value::List(child, _) => 
 /// Prefix of the retained-discovery rows this runtime writes (one row per knowledge position).
 const RETAINED: &str = "retained:";
 
-fn confirmed(a: &J, op: &str) -> Result<(), Fault> {
+pub(crate) fn confirmed(a: &J, op: &str) -> Result<(), Fault> {
     if a["confirm"] == json!(true) { return Ok(()) }
     Err(fault("confirmation_required", format!("{op} is destructive: set confirm:true to proceed; nothing changed. native_guide_ladybug {{intent:\"reset\"}} compares the reset choices and what each preserves")))
 }
@@ -341,10 +341,10 @@ pub fn reset_enrichment(db: &Db, a: &J) -> Done {
     confirmed(a, "reset_enrichment")?;
     let ids: Option<Vec<String>> = a["ids"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect());
     if let Some(ids) = &ids {
-        let found: BTreeSet<String> = db.q("MATCH (n:JItem) WHERE n.id IN $i RETURN n.id", vec![("i", str_list(ids))]).map_err(native)?
+        let found: BTreeSet<String> = db.q("MATCH (n:JItem) WHERE n.id IN $i AND n.active=true RETURN n.id", vec![("i", str_list(ids))]).map_err(native)?
             .into_iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect();
         let unknown: Vec<&String> = ids.iter().filter(|i| !found.contains(*i)).collect();
-        if !unknown.is_empty() { return Err(fault("invalid_identity", format!("unknown id(s) in this database: {}; nothing changed", unknown.iter().take(5).map(|s| s.as_str()).collect::<Vec<_>>().join(", ")))) }
+        if !unknown.is_empty() { return Err(fault("invalid_identity", format!("unknown or no longer current id(s) in this database: {}; nothing changed", unknown.iter().take(5).map(|s| s.as_str()).collect::<Vec<_>>().join(", ")))) }
     }
     writable(db, "reset_enrichment")?;
     let (sel, mut p) = match &ids { Some(i) => (" AND n.id IN $i", vec![("i", str_list(i))]), None => ("", vec![]) };

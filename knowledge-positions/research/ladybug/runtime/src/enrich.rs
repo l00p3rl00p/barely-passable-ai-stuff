@@ -51,8 +51,8 @@ fn cw(parent: i64, field: &str, tag: &str, text: &str, integer: &str) -> String 
     format!("{{parent:{parent},field:'{field}',tag:'{tag}',owner:-1,text:CAST({text} AS STRING),integer:CAST({integer} AS INT64),real:CAST(0.0 AS DOUBLE),flag:false}}")
 }
 
-/// Test-only fault injection: fail the Nth write statement of a run (counts down; -1 = off).
-/// Thread-local so a test that arms it cannot fail another test's run in parallel.
+// Test-only fault injection: fail the Nth write statement of a run (counts down; -1 = off).
+// Thread-local so a test that arms it cannot fail another test's run in parallel.
 #[cfg(test)]
 thread_local! { static FAIL_AFTER: std::cell::Cell<i64> = const { std::cell::Cell::new(-1) }; }
 fn checkpoint(label: &str) -> Result<(), Fault> {
@@ -107,6 +107,11 @@ struct Ctx { units: HashMap<String, J>, names: HashMap<String, String>, groups: 
     /// Transcoded text output (`text` row), for the whole-source lexical of a non-UTF-8 text source.
     transcoded: Option<String>,
     text_output: bool, raw: Option<Vec<u8>> }
+
+/// Existing matched native Markdown grouping, shared with initial admission.
+pub(crate) fn markdown_groups(obs: &J) -> HashMap<String, String> {
+    context(obs, None).groups
+}
 
 fn context(obs: &J, raw: Option<Vec<u8>>) -> Ctx {
     let parser = obs["parser"].as_str().unwrap_or("");
@@ -170,7 +175,11 @@ struct Item { id: String, kind: String, unit: String, key: String, version: Stri
     span: Option<i64>, name: Option<String>, lexical: Option<String>, intact: bool, fresh: bool, digest: String,
     start: Option<u64>, end: Option<u64>, span_hash: Option<String>, author_hash: String,
     /// Observed relation keys admission recorded at touch 0 (e.g. a Markdown links_to); kept at touch 1.
-    prior_keys: Vec<String> }
+    prior_keys: Vec<String>,
+    /// The profile binding already matches the record (current or previous cohort).
+    bound: bool,
+    /// Recorded findings; accepted ones are searchable content.
+    findings: Vec<J> }
 
 fn select(db: &Db, sel: &str, extra: Vec<(&'static str, Value)>) -> Result<Vec<Item>, Fault> {
     // Native selection and integrity in one statement (spans cut in Rust below); ordered by source so a
@@ -180,9 +189,10 @@ fn select(db: &Db, sel: &str, extra: Vec<(&'static str, Value)>) -> Result<Vec<I
         RETURN n.id, n.kind, n.unitKey, n.sourceKey, n.version, n.nativeId, n.touch, n.endByte-n.startByte,
                n.name, CASE WHEN spanned THEN NULL ELSE n.lexical END,
                n.logicalHash=sha256(concat('[\"',n.authorHash,'\",\"',n.machineHash,'\"]')),
-               n.vec IS NULL, n.logicalHash, n.startByte, n.endByte, n.spanHash, n.authorHash, n.record, n.machineHash, n.startChar, n.endChar, spanned, n.name IS NULL AND n.nameFromSpan=true AND spanned
+               n.vec IS NULL, n.logicalHash, n.startByte, n.endByte, n.spanHash, n.authorHash, n.record, n.machineHash, n.startChar, n.endChar, spanned, n.name IS NULL AND n.nameFromSpan=true AND spanned,
+               coalesce(n.candidateInput=concat($bm,n.logicalHash) OR n.candidateInput=n.logicalHash, false)
         ORDER BY n.sourceKey, n.id LIMIT $batch");
-    let mut p = extra; p.push(("batch", Value::Int64(BATCH)));
+    let mut p = extra; p.push(("batch", Value::Int64(BATCH))); p.push(("bm", s(text::PROFILE_MARKER)));
     let mut rows = db.q(&q, p).map_err(|e| native(format!("select: {e}")))?;
     // Recorded spans (marked above) are cut by code point in Rust: Ladybug's substring counts
     // grapheme clusters, admission offsets are code points (crate::text::cp_slice).
@@ -203,12 +213,12 @@ fn select(db: &Db, sel: &str, extra: Vec<(&'static str, Value)>) -> Result<Vec<I
         // machineHash against the findings actually recorded (none at touch 0, so sha256('[]');
         // enrich-accepted findings at touch 2/3). A tampered hash on either side fails closed.
         intact: r[10].as_bool() == Some(true) && r[18].as_str() == Some(recorded_machine_hash(&r[17]).as_str()), fresh: r[11].as_bool() == Some(true) && fresh_record, digest: st(&r[12]),
-        start: r[13].as_u64(), end: r[14].as_u64(), span_hash: r[15].as_str().map(str::to_string), author_hash: st(&r[16]), prior_keys } }).collect())
+        start: r[13].as_u64(), end: r[14].as_u64(), span_hash: r[15].as_str().map(str::to_string), author_hash: st(&r[16]), prior_keys, bound: r[23].as_bool() == Some(true), findings: if r[17].is_null() { vec![] } else { crate::values::decode(&r[17], None).ok().and_then(|d| d["findings"].as_array().cloned()).unwrap_or_default() } } }).collect())
 }
 
 /// Machine hash the recorded findings imply: absent record or no findings is sha256('[]').
 /// An undecodable record yields an impossible hash, so the integrity check fails closed.
-fn recorded_machine_hash(v: &J) -> String {
+pub(crate) fn recorded_machine_hash(v: &J) -> String {
     if v.is_null() { return crate::tools::machine_hash(&json!([])) }
     match crate::values::decode(v, None) {
         Ok(d) => crate::tools::machine_hash(if d["findings"].is_array() { &d["findings"] } else { &J::Null }),
@@ -380,6 +390,32 @@ fn source_keys(a: &J) -> Result<Option<Vec<String>>, Fault> {
     Ok(Some(out))
 }
 
+/// Python jitk_ladybug.knowledge_input: accepted findings are searchable content.
+fn knowledge_input(key: &str, name: &str, lexical: &str, findings: &[J]) -> String {
+    let mut input = format!("{key} {name} {lexical}");
+    for f in findings.iter().filter(|f| f["status"] != "unresolved") {
+        input.push(' ');
+        input.push_str(f["explanation"].as_str().unwrap_or(""));
+        if let Some(delta) = f.get("structured_delta") {
+            input.push(' ');
+            input.push_str(&dump(delta));
+        }
+    }
+    input
+}
+
+#[cfg(test)]
+#[test]
+fn accepted_findings_contribute_to_profile_input() {
+    let findings = vec![json!({"explanation":"Cargo incremental compilation","structured_delta":{"fact":"reuse artifacts"}}),
+                        json!({"status":"unresolved","explanation":"excluded hypothesis"})];
+    let input = knowledge_input("src/a.rs", "a", "C", &findings);
+    assert!(input.contains("Cargo incremental compilation"));
+    assert!(input.contains("reuse artifacts"));
+    assert!(!input.contains("excluded hypothesis"));
+    assert_ne!(text::ngram_vector(&input["src/a.rs ".len()..]), text::ngram_vector("a C"));
+}
+
 /// Derive one source's deltas, validating every item against the verified observation
 /// (Worker.step): span digest, recorded author evidence, integrity. Err = whole source withheld.
 fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String>, statuses: &mut Vec<(String, &'static str, &'static str)>) -> Result<Vec<Delta>, &'static str> {
@@ -410,10 +446,12 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
         if text::sha_hex(dump(&json!({"kind": it.kind, "values": {"name": name, "lexical": lexical}, "native": stable})).as_bytes()) != it.author_hash { return Err("corrupt_record") }
         // Candidate text for profiles: recorded text when the source produces text, else none.
         let lexical = if c.text_output { lexical.unwrap_or_default() } else { String::new() };
-        if it.touch >= 3 { statuses.push((it.id.clone(), "unchanged", "frozen")); continue }
+        // Touch 3 freezes the payload, not derived access: a stale profile binding (the finding that
+        // froze it changed logicalHash) is still refreshed, with no touch (lifecycle.md:81).
+        if it.touch >= 3 && it.bound { statuses.push((it.id.clone(), "unchanged", "frozen")); continue }
         let cand = candidate(&it.kind, it.span, nat, name.as_deref(), &lexical, c.text_output);
         // RUST-ONLY (4): hashed vectors and the static encoder.
-        let ki = format!("{} {} {}", it.key, name.as_deref().unwrap_or(""), lexical);
+        let ki = knowledge_input(&it.key, name.as_deref().unwrap_or(""), &lexical, &it.findings);
         let profile_input = &ki[it.key.len() + 1..];
         let group = if it.touch == 0 && it.kind == "markdown_event" {
             c.groups.get(&it.unit).map(|p| (p.clone(), p.split('/').next().unwrap_or("0").parse().unwrap_or(0), it.unit.split('/').next().unwrap_or("0").parse().unwrap_or(0)))
@@ -479,7 +517,8 @@ pub fn enrich_deterministic(db: &Db, a: &J) -> Done {
         } else {
             p.extend([("rule", s(RULE)), ("deferred", s(DEFERRED)), ("marker", s(text::PROFILE_MARKER))]);
             select(db, &format!("NOT n.sourceKey IN $skip{src} AND ((n.touch=0 AND (n.deterministicAssessment IS NULL OR (n.deterministicAssessment<>$rule AND n.deterministicAssessment<>$deferred)))
-                OR (n.touch IN [1,2] AND (n.candidateInput IS NULL OR n.candidateInput<>concat($marker,n.logicalHash))))"), p)?
+                OR (n.touch IN [1,2] AND (n.candidateInput IS NULL OR n.candidateInput<>concat($marker,n.logicalHash)))
+                OR (n.touch>=3 AND (n.candidateInput IS NULL OR (n.candidateInput<>concat($marker,n.logicalHash) AND n.candidateInput<>n.logicalHash))))"), p)?
         };
         if batch.is_empty() { if ids.is_some() { continue } else { break } }
         seen += batch.len();
@@ -551,6 +590,33 @@ mod tests {
     use super::*;
 
     /// Markdown grouping on a hand-built observation: nested Start/End, unmatched End resets.
+    /// A profile computed from a record that has since changed, or for a superseded position, is
+    /// not published (Python proximity_candidates.publish_rows).
+    #[test]
+    fn profiles_are_published_only_for_the_record_they_were_derived_from() {
+        let dir = std::env::temp_dir().join(format!("jitk-enrich-guard-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("g.lbdb");
+        {
+            let d = lbug::Database::new(&path, lbug::SystemConfig::default()).unwrap();
+            crate::schema::create(&lbug::Connection::new(&d).unwrap(), "guard-test", dir.to_str().unwrap()).unwrap();
+        }
+        let db = Db::open(&path, false, false).unwrap();
+        for (id, active) in [("current", true), ("superseded", false)] {
+            db.q("CREATE (n:JItem {id:$id, active:$a, touch:2, logicalHash:'new'})", vec![("id", s(id)), ("a", Value::Bool(active))]).unwrap();
+        }
+        let delta = |id: &str, digest: &str| Delta { id: id.into(), digest: digest.into(), prior: vec![], touch: 2, group: None, vec: None,
+            ki_sha: String::new(), ngram: Some(vec![1.0 / 512f64.sqrt(); 512]), sem: None, office: None };
+        let bound = || db.q("MATCH (n:JItem) WHERE n.candidateInput IS NOT NULL OR n.ngramVec IS NOT NULL RETURN n.id", vec![]).unwrap();
+        write(&db, &[delta("current", "old"), delta("superseded", "new")], &None).unwrap();
+        assert!(bound().is_empty(), "{:?}", bound());
+        write(&db, &[delta("current", "new")], &None).unwrap();
+        assert_eq!(bound().len(), 1);
+        drop(db);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn markdown_groups_match_enclosing_start() {
         let ev = |i: i64, e: J| json!({"kind": "markdown", "ordinal": i, "payload": {"event": e}});

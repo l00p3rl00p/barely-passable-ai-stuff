@@ -18,17 +18,14 @@
   "observation": "native_observation_ladybug",
   "capabilities": "capabilities_ladybug",
   "enrich_deterministic": "enrich_deterministic_ladybug",
-  "export_okf": "export_okf_ladybug",
-  "reset_all": "reset_all_ladybug",
-  "import_okf": "import_okf_ladybug"
+  "export_sources": "export_sources_ladybug",
+  "reset_all": "reset_all_ladybug"
  },
  "create_args": {"name": "{authority}", "root": "{root}", "confirm": true},
  "scope": {"project": "{authority}"},
  "enumerate_by_source": {"tool": "search", "args": {"method": "structural", "query": "{source_key}", "options": {"limit": 200}}},
- "export_max_ids": 50,
- "export_max_ids_note": "Page size. The runtime pages larger id lists (pagination.next_cursor as options.cursor) instead of refusing; the runner batches at this size.",
  "vector_values": {"tool": "get", "args": {"options": {"include_vectors": true}}, "path": "vectors.profiles"},
- "vector_values_note": "get_ladybug options.include_vectors returns each profile's stored values read-only (runtime src/ops.rs get, src/export.rs vectors).",
+ "vector_values_note": "get_ladybug options.include_vectors returns each profile's stored values read-only (runtime src/ops.rs get, src/okf.rs vectors).",
  "vector_input": "{key} {name} {lexical}",
  "vector_input_note": "Ladybug's lexical profile hashes '<source key> <name> <lexical>' (runtime/src/enrich.rs); the runner checks the reported input_sha256 against that recomputed input."
 }

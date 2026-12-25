@@ -13,7 +13,7 @@ conformance/
 ```
 
 The runner and fixtures name SDF operations only. These are create, scan, get, search, resolve,
-observation, capabilities, enrich_deterministic, export_okf, reset_all and import_okf. Tool names,
+observation, capabilities, enrich_deterministic, export_sources and reset_all. Tool names,
 arguments, limits and bootstrap are in the adapter, so a new destination adds a `targets/*.json`
 file without changing the runner.
 
@@ -48,10 +48,8 @@ python runner/run.py --target targets/ladybug-rust.json \
    runner hashes the payload.
 6. The source and every record with a known span are resolved. The bytes must equal the blob or
    the blob's byte span.
-7. Export/import: export every record (batched to the adapter's limit), reset_all, import, then:
-   - every record must be identical to before;
-   - a repeat import must be a no_op;
-   - deterministic maintenance must still complete or no_op.
+7. Source inventory and restore: list the sources, reset_all, scan the originals again, then
+   every record must be identical to before and deterministic enrichment complete or no_op.
 8. Vector space: the runner records the declared profiles and metrics. For each record with a known
    space, it recomputes the encoder input hash from the adapter's `vector_input` template.
 9. The results are compared with the frozen expectations: authority, records with ID inputs,

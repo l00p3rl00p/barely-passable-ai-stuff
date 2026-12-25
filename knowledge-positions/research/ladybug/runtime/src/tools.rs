@@ -463,7 +463,7 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     missing.sort(); missing.dedup();
     for k in &missing {
         unresolved.push(json!({"source_key": k, "status": "source_inaccessible", "records": "retained (not removed)",
-            "action": "Restore the file to re-verify it, or remove its knowledge deliberately with an explicit reset; search hits for it stay marked unverified and resolve reports source_inaccessible."}));
+            "action": "Restore the file to re-verify it. Resets refuse while this original is missing, so its knowledge stays; search hits for it stay marked unverified and resolve reports source_inaccessible."}));
     }
     let rc = data["receipt"].as_object_mut().ok_or_else(|| fault("native_error", "scan receipt missing"))?;
     rc.insert("missing_sources".into(), json!(missing));
@@ -492,6 +492,16 @@ fn edge_row(e: &J) -> Value {
     Value::Struct(vec![("source".into(), opt(&e["subject"])), ("target".into(), opt(&e["target"])), ("edgeKey".into(), s(&sha(e))),
         ("predicate".into(), opt(&e["predicate"])), ("origin".into(), opt(&e["origin"])), ("qualification".into(), opt(&e["qualification"])),
         ("sourceVersion".into(), opt(&ev["source_version"])), ("data".into(), value_list(encode(&J::Object(details), None)))])
+}
+
+/// Writes accepted-discovery relations: the one encoder for both enrichment and rebinding.
+pub(crate) fn write_accepted(tx: &crate::db::Tx, edges: &[J]) -> Result<(), String> {
+    let edge_type = LogicalType::Struct { fields: vec![("source".into(), LogicalType::String), ("target".into(), LogicalType::String), ("edgeKey".into(), LogicalType::String),
+        ("predicate".into(), LogicalType::String), ("origin".into(), LogicalType::String), ("qualification".into(), LogicalType::String), ("sourceVersion".into(), LogicalType::String),
+        ("data".into(), match value_list(vec![]) { Value::List(c, _) => LogicalType::List { child_type: Box::new(c) }, _ => unreachable!() })] };
+    let rows = Value::List(edge_type, edges.iter().map(edge_row).collect());
+    tx.q("UNWIND $rows AS r MATCH (a:JItem {id:r.source}),(b:JItem {id:r.target}) MERGE (a)-[e:JEdge {edgeKey:r.edgeKey}]->(b) SET e.predicate=r.predicate, e.origin=r.origin, e.qualification=r.qualification, e.sourceVersion=r.sourceVersion, e.data=r.data",
+        vec![("rows", rows)]).map(|_| ())
 }
 
 /// enrich_ladybug: accept one qualified intelligence delta for a current KP (core/lifecycle.md
@@ -608,12 +618,7 @@ pub fn enrich(db: &Db, a: &J) -> Done {
         vec![("id", s(id)), ("v", s(expected)), ("t", Value::Int32(t[2].as_i64().unwrap_or(0).max(touch) as i32)), ("r", value_list(encode(&rec, None))),
              ("m", s(&machine)), ("l", s(&logical)), ("nt", Value::Int32(new_touch as i32))]).map_err(ro)?;
     if updated.is_empty() { return Err(fault("version_conflict", "the target changed while the delta was being validated; nothing was written")) }
-    let edge_type = LogicalType::Struct { fields: vec![("source".into(), LogicalType::String), ("target".into(), LogicalType::String), ("edgeKey".into(), LogicalType::String),
-        ("predicate".into(), LogicalType::String), ("origin".into(), LogicalType::String), ("qualification".into(), LogicalType::String), ("sourceVersion".into(), LogicalType::String),
-        ("data".into(), match value_list(vec![]) { Value::List(c, _) => LogicalType::List { child_type: Box::new(c) }, _ => unreachable!() })] };
-    let rows = Value::List(edge_type, edges.iter().map(edge_row).collect());
-    tx.q("UNWIND $rows AS r MATCH (a:JItem {id:r.source}),(b:JItem {id:r.target}) MERGE (a)-[e:JEdge {edgeKey:r.edgeKey}]->(b) SET e.predicate=r.predicate, e.origin=r.origin, e.qualification=r.qualification, e.sourceVersion=r.sourceVersion, e.data=r.data",
-        vec![("rows", rows)]).map_err(ro)?;
+    write_accepted(&tx, &edges).map_err(ro)?;
     tx.commit().map_err(|e| crate::ops::write_fault("commit", e))?;
 
     // Affected deterministic access refreshes immediately, without a further touch.
@@ -656,7 +661,7 @@ pub fn register_database(a: &J) -> Done {
     let binary = home.join("bin/jitk-ladybug");
     if !binary.is_file() { return Err(blocked("binary_unavailable", "the jitk-ladybug binary is not installed under JITK_HOME/bin; install Ladybug first")) }
     let mut env: Vec<(String, String)> = vec![("JITK_HOME".into(), home.display().to_string()), ("JITK_DB".into(), path.display().to_string())];
-    for k in ["JITK_MCP_WORKSPACE", "JITK_LADYBUG_REMOTE_HOSTS", "JITK_LADYBUG_MODEL_PATH", "JITK_LADYBUG_MODEL_DIGEST"] { if let Ok(v) = std::env::var(k) { env.push((k.into(), v)) } }
+    for k in ["JITK_MCP_WORKSPACE", "JITK_PDFIUM_LIB", "JITK_LADYBUG_REMOTE_HOSTS", "JITK_LADYBUG_MODEL_PATH", "JITK_LADYBUG_MODEL_DIGEST"] { if let Ok(v) = std::env::var(k) { env.push((k.into(), v)) } }
     let file = client_file(client);
     match client {
         "antigravity" => {

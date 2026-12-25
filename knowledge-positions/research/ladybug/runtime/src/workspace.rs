@@ -49,12 +49,16 @@ fn key_digest(d: &Db) -> Option<String> {
     d.config("mcp_receipt_key").ok().flatten().map(|v| crate::text::sha_hex(v.to_string().as_bytes()))
 }
 
-fn same_file(a: &Path, b: &Path) -> bool {
+pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
     match (a.canonicalize(), b.canonicalize()) { (Ok(x), Ok(y)) => x == y, _ => false }
 }
 
 impl Workspace {
     pub fn new(anchor: Arc<Db>) -> Workspace { Workspace { dir: home().join("databases"), anchor, other: Mutex::new(None) } }
+
+    /// Tests route managed databases under their own directory, never the operator's JITK_HOME.
+    #[cfg(test)]
+    pub fn at(dir: PathBuf, anchor: Arc<Db>) -> Workspace { Workspace { dir, anchor, other: Mutex::new(None) } }
 
     pub fn anchor(&self) -> &Arc<Db> { &self.anchor }
 
@@ -101,13 +105,28 @@ impl Workspace {
         e
     }
 
+    /// Managed database names (files present), sorted.
+    pub fn names(&self) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(&self.dir).map(|rd| rd.filter_map(|e| e.ok())
+            .filter_map(|e| e.file_name().to_str().map(str::to_string)).filter(|n| valid_name(n) && self.path(n).is_file()).collect()).unwrap_or_default();
+        names.sort();
+        names
+    }
+
+    /// Whether `name` is the database already routed to (someone else is using it).
+    pub fn holds(&self, name: &str) -> bool { self.other.lock().unwrap().as_ref().is_some_and(|d| d.path == self.path(name)) }
+
+    /// Close the routed database `db` if nothing else holds it, so its lock is not kept.
+    pub fn release(&self, db: &Arc<Db>) {
+        let mut slot = self.other.lock().unwrap();
+        // Two references: the slot and the caller.
+        if slot.as_ref().is_some_and(|d| Arc::ptr_eq(d, db) && Arc::strong_count(db) == 2) { *slot = None; }
+    }
+
     /// list_databases: every managed database, its recorded authority and availability.
     pub fn list(&self) -> Done {
         let default = std::fs::read_to_string(home().join("default-database")).ok().map(|s| PathBuf::from(s.trim()));
-        let mut names: Vec<String> = std::fs::read_dir(&self.dir).map(|rd| rd.filter_map(|e| e.ok())
-            .filter_map(|e| e.file_name().to_str().map(str::to_string)).filter(|n| valid_name(n)).collect()).unwrap_or_default();
-        names.sort();
-        let mut rows: Vec<J> = names.iter().filter(|n| self.path(n).is_file()).map(|n| self.entry(n, &self.path(n), default.as_ref())).collect();
+        let mut rows: Vec<J> = self.names().iter().map(|n| self.entry(n, &self.path(n), default.as_ref())).collect();
         // The anchor may live outside the managed directory (explicit JITK_DB binding).
         if !rows.iter().any(|r| r["role"] == "anchor") {
             let n = self.anchor.path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
@@ -121,6 +140,16 @@ impl Workspace {
             }
         }
         Ok(("completed", json!({"receipt": {"databases": rows, "routing": "scope.project selects one database explicitly; no implicit cross-project search"}})))
+    }
+
+    /// A copied store keeps its original's authority. Connecting a client to it would give one
+    /// authority two connections, so it is refused while the original exists.
+    pub fn refuse_copy(&self, name: &str) -> Result<(), Fault> {
+        let listed = self.list()?.1;
+        if listed["receipt"]["databases"].as_array().into_iter().flatten().any(|r| r["name"] == name && r["availability"] == "ambiguous_project") {
+            return Err(fault("duplicate_conflict", format!("{name} is a copy of another managed database's authority; not registered")));
+        }
+        Ok(())
     }
 
     /// create_database: one new, empty, independently named database. Never overwrites, never
@@ -163,26 +192,23 @@ impl Workspace {
         // holds answers database_busy before any human is asked.
         { let mut slot = self.other.lock().unwrap(); if slot.as_ref().is_some_and(|d| d.path == path) { *slot = None } }
         let d = Db::open(&path, true, true).map_err(|e| if e.starts_with("database_locked") { fault("database_busy", format!("{name} is open in another process or still in use; nothing changed; retry when it is closed")) } else { fault("native_failure", e) })?;
-        // What an export would preserve: every source record and every accepted discovery (touch 2+).
-        let ids: Vec<String> = d.q("MATCH (n:JItem) WHERE n.active=true AND (n.kind='source' OR n.touch >= 2) RETURN n.id ORDER BY n.id", vec![]).map_err(|e| fault("native_failure", e))?
-            .into_iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect();
+        // What a delete loses that sources cannot give back: accepted discoveries (touch 2+).
+        let count = |q: &str| d.q(q, vec![]).map(|r| r.first().and_then(|x| x[0].as_i64()).unwrap_or(0)).map_err(|e| fault("native_failure", e));
+        let accepted = count("MATCH (n:JItem) WHERE n.active=true AND n.touch >= 2 RETURN count(n)")?;
+        let sources = count("MATCH (r:JReceipt) RETURN count(r)")?;
         let root = d.config("scope").ok().flatten().and_then(|s| s["root"].as_str().map(str::to_string));
         let authority = d.authority.clone();
         let key = key_digest(&d);
         drop(d);
         let id = Self::file_id(&path).ok_or_else(|| fault("native_failure", format!("{name} could not be identified on disk; nothing changed")))?;
-        let calls: Vec<J> = ids.chunks(50).map(|c| json!({"tool": "export_okf_ladybug", "arguments": {"scope": {"project": authority}, "ids": c}})).collect();
-        let first = calls.first().map(|c| format!("export_okf_ladybug {}", c["arguments"]));
+        let call = json!({"tool": "export_sources_ladybug", "arguments": {"scope": {"project": authority}}});
+        let lost = if accepted > 0 { format!(" The {accepted} accepted discovery record(s) (touch 2+) are not in that list and will be lost with the database.") } else { String::new() };
         let warning = json!({
             "no_backup": format!("No backup of {name} is made, and the deletion cannot be undone."),
-            "export_first": match &first {
-                Some(f) => format!("Do you want the sources exported first? Choose \"export first\" and nothing is deleted; the agent then runs {f}{}. Together the export calls cover every source record and every accepted discovery (touch 2+) in {name}: {} record(s).",
-                    if calls.len() > 1 { format!(" and {} more export call(s) for the remaining records", calls.len() - 1) } else { String::new() }, ids.len()),
-                None => format!("{name} has no source records or accepted discoveries, so there is nothing to export."),
-            },
+            "export_first": format!("Do you want the list of its {sources} source(s) saved first? Choose \"export first\" and nothing is deleted; the agent then runs export_sources_ladybug {}.{lost}", call["arguments"]),
             "normal_mode": "Per JITK this is the regular, normal mode: the database is derived and replaceable. It can be rebuilt from its original sources by creating a database (native_create_database_ladybug) and scanning them (scan_ladybug).",
             "kept": format!("Original source files are kept: they are never deleted{}.", root.as_ref().map(|r| format!(" (source root {r})")).unwrap_or_default())});
-        Ok(DeletePlan { name: name.to_string(), path, id, key, warning, export: json!({"calls": calls, "records": ids.len()}) })
+        Ok(DeletePlan { name: name.to_string(), path, id, key, warning, export: json!({"calls": [call], "sources": sources, "accepted_not_listed": accepted}) })
     }
 
     /// native_delete_database, step 2 of 2: only after the human approved `plan` in the client's
@@ -282,7 +308,10 @@ impl Workspace {
                 if !p.is_dir() { return Err(fault("invalid_input", "root must be an existing directory")) }
                 // A root may not sit inside the managed-database area: it would bind another
                 // database's store files as originals.
-                if let Ok(area) = self.dir.canonicalize() { if p.starts_with(&area) { return Err(fault("invalid_input", "root must be outside the managed databases directory")) } }
+                // Nor may it contain that area: scans would admit the stores as originals.
+                let area = self.dir.ancestors().find_map(|a| Some(a.canonicalize().ok()?.join(self.dir.strip_prefix(a).ok()?))).unwrap_or_else(|| self.dir.clone());
+                if p.starts_with(&area) { return Err(fault("invalid_input", "root must be outside the managed databases directory")) }
+                if area.starts_with(&p) { return Err(fault("invalid_input", "database must be outside source scope: the root contains the managed databases directory")) }
                 p
             }
             None => dir.join("sources"),
@@ -319,5 +348,38 @@ impl Workspace {
         Ok(("completed", json!({"receipt": {"created": true, "name": name, "authority": name, "database": format!("{name}.lbdb"),
             "root": root.to_string_lossy(), "request_id": request, "default_changed": false, "reused_retained_sources": reuse,
             "next": "select it with scope.project; admit sources with scan"}})))
+    }
+}
+
+#[cfg(test)]
+mod governance {
+    use super::*;
+
+    /// The root may not contain the stores, and a copied store is not registrable.
+    #[test]
+    fn roots_and_copies_are_refused() {
+        let base = std::env::temp_dir().join(format!("jitk-ws-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("anchor")).unwrap();
+        let path = base.join("anchor/a.lbdb");
+        {
+            let d = lbug::Database::new(&path, lbug::SystemConfig::default()).unwrap();
+            crate::schema::create(&lbug::Connection::new(&d).unwrap(), "a", base.join("anchor").to_str().unwrap()).unwrap();
+        }
+        let ws = Workspace { dir: base.join("home/databases"), anchor: Arc::new(Db::open(&path, false, false).unwrap()), other: Mutex::new(None) };
+        std::fs::create_dir_all(base.join("home")).unwrap();
+        let make = |name: &str, root: Option<PathBuf>| ws.create(&json!({"confirm": true, "name": name, "root": root}));
+        for root in [base.clone(), base.join("home")] {
+            let refused = make("inside", Some(root)).map(|_| ()).expect_err("root containing the stores");
+            assert!(refused.message.contains("outside source scope"), "{}", refused.message);
+        }
+        assert!(!ws.path("inside").exists());
+        make("real", None).map_err(|f| f.message).unwrap();
+        std::fs::create_dir_all(ws.dir.join("copy")).unwrap();
+        std::fs::copy(ws.path("real"), ws.path("copy")).unwrap();
+        assert_eq!(ws.refuse_copy("copy").expect_err("a copy").code, "duplicate_conflict");
+        ws.refuse_copy("real").map_err(|f| f.message).unwrap();
+        drop(ws);
+        std::fs::remove_dir_all(base).unwrap();
     }
 }

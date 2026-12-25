@@ -57,13 +57,16 @@ pub fn serve_stdio(server: Server) -> Result<(), String> {
 
 /// Admission gate in front of rmcp's Streamable HTTP service: drain refusal, bearer token,
 /// database binding, and the in-flight count the bounded drain waits on.
-struct Gate { token: String, binding: String, draining: AtomicBool, inflight: AtomicUsize }
+struct Gate { token: String, gateway: Option<String>, binding: String, draining: AtomicBool, inflight: AtomicUsize }
 
 /// Decrements the in-flight count even if the request future is dropped (client went away).
 struct Inflight(Arc<Gate>);
 impl Drop for Inflight { fn drop(&mut self) { self.0.inflight.fetch_sub(1, Ordering::SeqCst); } }
 
-async fn gate(State(g): State<Arc<Gate>>, req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+/// Set only by the gate, on requests made with the read-access key.
+pub const READ_ACCESS: &str = "x-jitk-read-access";
+
+async fn gate(State(g): State<Arc<Gate>>, mut req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
     let reply = |code: u16, body: J| (axum::http::StatusCode::from_u16(code).unwrap(), axum::Json(body)).into_response();
     // Stopped accepting work: refuse at once (503), which the stdio proxy reports as
     // "temporarily unavailable"; a request never waits for the owner's exit.
@@ -71,7 +74,9 @@ async fn gate(State(g): State<Arc<Gate>>, req: axum::extract::Request, next: axu
     // Header checks in their own scope: no borrow of the request may live across the await.
     let refused = {
         let header = |n: &str| req.headers().get(n).and_then(|v| v.to_str().ok()).map(str::to_string);
-        if header("authorization").as_deref() != Some(&format!("Bearer {}", g.token)) { Some((401, "unauthorized")) }
+        let auth = header("authorization");
+        let allowed = |t: &String| auth.as_deref() == Some(&format!("Bearer {t}"));
+        if !allowed(&g.token) && !g.gateway.as_ref().is_some_and(allowed) { Some((401, "unauthorized")) }
         // The binding is mandatory: a token alone never selects the database (spec :15 and :112 keep the
         // database-identity safeguard). A missing header is refused like a wrong one.
         else if header("x-jitk-database-binding").is_none() { Some((409, "database binding required: send X-JITK-Database-Binding for this owner's database")) }
@@ -79,30 +84,44 @@ async fn gate(State(g): State<Arc<Gate>>, req: axum::extract::Request, next: axu
         else { None }
     };
     if let Some((code, why)) = refused { return reply(code, json!({"error": why})) }
+    // A caller cannot set the access marker itself: drop it, then add it for the read-access key.
+    req.headers_mut().remove(READ_ACCESS);
+    let read = g.gateway.as_ref().is_some_and(|t| req.headers().get("authorization").and_then(|v| v.to_str().ok()) == Some(format!("Bearer {t}").as_str()));
+    if read { req.headers_mut().insert(READ_ACCESS, axum::http::HeaderValue::from_static("1")); }
     g.inflight.fetch_add(1, Ordering::SeqCst);
     let _guard = Inflight(g.clone());
     next.run(req).await
 }
 
 /// Loopback HTTP owner: rmcp Streamable HTTP at /mcp, stateless, JSON responses, with bounded drain.
-pub fn serve_http(server: Server, port: u16, token: String) -> Result<(), String> {
+pub fn serve_http(server: Server, port: u16, token: String, gateway: Option<String>) -> Result<(), String> {
     use rmcp::transport::streamable_http_server::{session::never::NeverSessionManager, StreamableHttpServerConfig, StreamableHttpService};
     let name = server.ws.anchor().name();
     let db_path = server.ws.anchor().path.clone();
     let anchor = server.ws.anchor().clone();
-    let g = Arc::new(Gate { token, binding: server.ws.anchor().binding.clone(), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
-    let handler = Mcp { server: Arc::new(server), stdio: false };
+    let g = Arc::new(Gate { token, gateway, binding: server.ws.anchor().binding.clone(), draining: AtomicBool::new(false), inflight: AtomicUsize::new(0) });
+    let server = Arc::new(server);
+    let handler = Mcp { server: server.clone(), stdio: false };
     // Hosted owner: automatic touch 1 after intake runs on its single background worker (lifecycle.md:70).
     crate::touch1::start();
     // Resume after a restart (review F5): positions a stopped or interrupted touch 1 left pending
     // are selected again; with nothing pending this run is a no-op.
     let resume = crate::touch1::schedule(&anchor, "owner_start", None);
     eprintln!("JITK touch 1 at start: {}", resume["state"]);
+    // Automatic Refresh (lifecycle.md:110): at start, then daily.
+    crate::refresh::start(server.clone());
     let mut cfg = StreamableHttpServerConfig::default();
     cfg.legacy_session_mode = false; // stateless: every POST is independent, no session survives an owner restart to go stale
     cfg.json_response = true;        // plain application/json for request/response tools
     cfg.sse_keep_alive = None;
     cfg.max_request_body_bytes = 8 * 1024 * 1024;
+    // Public reverse proxy (Tailscale Funnel): accept its exact Host name.
+    if let Ok(host) = std::env::var("JITK_MCP_PUBLIC_HOST") {
+        if host.is_empty() || !host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-') {
+            return Err("JITK_MCP_PUBLIC_HOST requires an exact DNS hostname".into());
+        }
+        cfg.allowed_hosts.push(host);
+    }
     let mcp = StreamableHttpService::new(move || Ok(handler.clone()), Arc::new(NeverSessionManager::default()), cfg);
     let app = axum::Router::new().route_service("/mcp", mcp).route_layer(axum::middleware::from_fn_with_state(g.clone(), gate));
     runtime().map_err(|e| e.to_string())?.block_on(async move {

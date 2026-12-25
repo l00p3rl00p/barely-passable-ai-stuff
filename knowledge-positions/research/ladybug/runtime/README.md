@@ -81,9 +81,22 @@ tools-a2a, unicode), failing on any outcome or `assert` mismatch. Fixtures may h
 
 ## Surface changes
 
+- 2026-12-24, shared-service settings: `JITK_READ_ONLY=1` opens every database read only, runs no background work and offers only read tools. `JITK_MCP_PUBLIC_HOST` accepts that Host name from a reverse proxy (read only required). `JITK_READ_MCP_TOKEN_BASE` adds a second accepted bearer token for a remote gateway.
+- 2026-12-24, correction (supersedes the entry above): there is no read-only mode; `JITK_READ_ONLY` is removed and databases open for read and write. Access is by key: the database's own token has write access; the `JITK_READ_MCP_TOKEN_BASE` token has read access. `JITK_MCP_PUBLIC_HOST` accepts that Host name from a reverse proxy.
+
 Changes to `contract/surface.json` after it was captured from `mcp_seam.py`. The same record is in
 that file's top-level `changes` list.
 
+- **2026-12-24: KP export and import removed** (amended SDF). `export_okf_ladybug` and `import_okf_ladybug`
+  are gone. `export_sources_ladybug` returns a source-only JSONL inventory; restoring is an ordinary
+  `scan_ladybug` of chosen sources. `get_ladybug` takes `options.okf` for the OKF representation.
+  Accepted discoveries are not in the inventory and do not survive deleting the database (unmet: UKC-11).
+  Entries below that describe export or import are history.
+
+- **2026-12-23: `resonance_reset_ladybug` added** (workspace list only). The Python writer offered it
+  and this runtime did not. It clears learned use (all, or given current ids) and replaces the receipt
+  signing key. `status_ladybug` with `operation_id` now returns the recorded result of an acknowledged
+  `request_id` for that project, instead of `unsupported`.
 - **2026-12-08: `import_okf_ladybug` added.** The user asked for it ("make an import"; the MCP is a
   fully realized application, not an operations center).
   - Lists: `workspace_tools` only. The SDF classes import as C/A: an administrative call that writes
@@ -102,6 +115,8 @@ that file's top-level `changes` list.
     - An identical existing position is preserved, never rewritten. A different one is a
       `duplicate_conflict`.
     - The recorded touch state is kept. Nothing is enriched, and no original is read.
+    - *Correction, 2026-12-23:* a local original that is still the described version is now read, and
+      the bundle is checked against it. An absent or changed original is counted in `checks`, not refused.
     - At most 500 assets and 64 MiB per call. A larger input is refused whole, never truncated.
 
 - **2026-12-09: five extension tools renamed to `native_*`.** The user asked for it ("They should be

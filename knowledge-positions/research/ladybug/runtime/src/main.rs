@@ -7,9 +7,7 @@
 mod admit;
 mod db;
 mod enrich;
-mod export;
 mod graph;
-mod import;
 mod similarity;
 mod mcp;
 mod native_inventory;
@@ -18,8 +16,10 @@ mod obs_stream;
 mod ops;
 mod pyuni;
 mod ranked;
+mod refresh;
 mod resonance;
 mod maintain;
+mod okf;
 mod remote;
 mod reset;
 mod resolve;
@@ -61,6 +61,7 @@ environment:
   JITK_DB                 database the owner opens (default: the path in $JITK_HOME/default-database)
   JITK_HOME               JITK home (default ~/jitk/jit-ladybug); managed databases live in databases/
   JITK_MCP_WORKSPACE=1    operator write grant: scan, rescan, resets, create and maintain apply
+  JITK_REFRESH_SECONDS    shared-service: how often maintain runs by itself (default daily, 0 off)
   JITK_LADYBUG_MODEL_PATH, JITK_LADYBUG_MODEL_DIGEST
                           optional local semantic model and its expected digest";
 
@@ -78,7 +79,13 @@ fn run() -> Result<(), String> {
             let path = database()?;
             let db = std::sync::Arc::new(db::Db::open(&path, true, false)?);
             let t = service::token(&path, true)?;
-            service::serve_http(mcp::Server { ws: workspace::Workspace::new(db), workspace }, p, t)
+            // A second, separately installed key for a remote gateway: it has read access.
+            // Local proxies keep using the database's own token, which has write access.
+            let gateway = match std::env::var_os("JITK_READ_MCP_TOKEN_BASE") {
+                Some(base) => Some(service::token(std::path::Path::new(&base), false)?),
+                None => None,
+            };
+            service::serve_http(mcp::Server { ws: workspace::Workspace::new(db), workspace }, p, t, gateway)
         }
         "shared-proxy" => {
             let p = port(args.get(1))?;
@@ -93,5 +100,6 @@ fn run() -> Result<(), String> {
 }
 
 fn main() {
+    mcp::diagnostics::init();
     if let Err(e) = run() { eprintln!("{e}"); std::process::exit(2) }
 }

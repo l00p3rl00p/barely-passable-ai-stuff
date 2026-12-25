@@ -1,0 +1,56 @@
+{
+  "run_date": "2026-12-23",
+  "supersedes": "the single-fixture evidence previously in this file",
+  "suite": {
+    "command": "JITK_PDFIUM_LIB=<pdfium>/libpdfium.dylib JITK_LADYBUG_MODEL_PATH=<potion-base-8M> JITK_LADYBUG_MODEL_DIGEST=e894d7bc\u2026 cargo test --release --locked",
+    "passed": 73,
+    "failed": 0,
+    "ignored": 7
+  },
+  "corpus": "corpus-counts.json",
+  "historical_oracle": {
+    "file": "python-oracle.json",
+    "positions": 12383,
+    "relations": 12371,
+    "mismatches": 0
+  },
+  "interrupted_writes": {
+    "file": "fault-wire.json",
+    "steps": 8,
+    "ok": 8
+  },
+  "existing_database_copy": {
+    "positions": 123385,
+    "relations": 123571,
+    "sources": 94,
+    "outcome": "no_op, all unchanged, counts identical"
+  },
+  "unchanged_scan_ms_123385_positions": {
+    "origin_main_warm": 1756,
+    "this_branch_warm": [
+      1223,
+      1357,
+      1265
+    ],
+    "note": "origin/main does not compile with the locked serde_json; measured with this branch's mcp.rs",
+    "this_branch_first_scan_of_older_store": 11524
+  },
+  "replay_proof": {
+    "positions": 48001,
+    "proof_ms": 419,
+    "first_admission_ms": 10205
+  },
+  "clippy": "same warnings as origin/main, none new",
+  "ruff_ty": "pass",
+  "first_admission_ms_48001_positions": {
+    "origin_main": [
+      11028,
+      9817
+    ],
+    "this_branch": [
+      9822,
+      9817
+    ]
+  },
+  "known_gap": "older stores: the two earlier author-hash forms are accepted on rows without a current digest"
+}

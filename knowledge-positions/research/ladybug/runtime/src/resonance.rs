@@ -90,7 +90,9 @@ pub fn rank(query: &str, obs: &[Obs], t: i64, limit: usize) -> Vec<Ranked> {
     let mut out: Vec<Ranked> = vec![];
     for (id, cues) in by {
         let mut best: Option<(f64, &str, i64)> = None;
-        for (cue, ob) in cues {
+        for (cue, mut ob) in cues {
+            // Sum in one order whatever order the rows arrived in, so identical histories tie exactly.
+            ob.sort_unstable();
             let cv = counts(cue);
             let dot: i64 = q.iter().map(|(w, n)| n * cv.get(w).copied().unwrap_or(0)).sum();
             let cn: i64 = cv.values().map(|n| n * n).sum();
@@ -148,6 +150,33 @@ pub fn activate(db: &Db, a: &J) -> Done {
     Ok(("completed", json!({"results": results, "scoring_date": iso_date(t), "profile": "daily-bucket-v1",
         "coverage": {"complete": invalid == 0, "limitations": limitations},
         "meaning": "Recorded learned use, a lead toward possibly reusable prior experience; absence is not a knowledge gap. Activation changed nothing."})))
+}
+
+// ---------------------------------------------------------------- resonance_reset
+
+/// resonance_reset_ladybug: clear learned use, for the whole project or the given current ids, and
+/// replace the receipt signing key so earlier receipts cannot put it back. One transaction; no
+/// knowledge table is touched.
+pub fn reset(db: &Db, a: &J) -> Done {
+    crate::reset::confirmed(a, "resonance_reset")?;
+    let ids: Option<Vec<Value>> = a["ids"].as_array().map(|x| x.iter().filter_map(J::as_str).map(s).collect());
+    let list = |i: &[Value]| vec![("ids", Value::List(lbug::LogicalType::String, i.to_vec()))];
+    if let Some(ids) = &ids {
+        let current = db.q("MATCH (n:JItem) WHERE n.id IN $ids AND n.active=true RETURN n.id", list(ids)).map_err(native)?;
+        if current.len() != ids.len() { return Err(fault("invalid_input", "Reset selection must contain active IDs in the bound project; nothing changed")) }
+    }
+    let (sel, params) = match &ids { Some(i) => (" WHERE u.item IN $ids", list(i)), None => ("", vec![]) };
+    let cleared = db.q(&format!("MATCH (u:JUse){sel} RETURN count(u)"), params.clone()).map_err(native)?.first().and_then(|r| r[0].as_i64()).unwrap_or(0);
+    let mut key = [0u8; 32];
+    std::io::Read::read_exact(&mut std::fs::File::open("/dev/urandom").map_err(|e| fault("native_error", e.to_string()))?, &mut key).map_err(|e| fault("native_error", e.to_string()))?;
+    let tx = db.begin().map_err(native)?;
+    tx.q(&format!("MATCH (u:JUse){sel} DELETE u"), params).map_err(|e| fault("read_only", format!("resonance_reset requires a writable database: {e}")))?;
+    // A database that never signed a receipt has no key to replace.
+    let key = crate::admit::value_list(crate::admit::encode(&json!(hex::encode(key)), None));
+    tx.q("MATCH (c:JConfig {id:'mcp_receipt_key'}) SET c.value=$v", vec![("v", key)]).map_err(native)?;
+    tx.commit().map_err(|e| crate::ops::write_fault("commit", e))?;
+    Ok((if cleared == 0 { "no_op" } else { "completed" }, json!({"receipt": {"scope": a["scope"], "cleared_learned_use": cleared,
+        "resonance_effect": "cleared", "receipts": "earlier retrieval receipts are no longer valid", "knowledge": "unchanged"}})))
 }
 
 // ---------------------------------------------------------------- resonance_reinforce
@@ -226,6 +255,14 @@ mod tests {
         // Empty state and observations after the scoring date.
         assert!(rank("rust graph", &[], t, 20).is_empty());
         assert!(rank("rust graph", &[o("A", "rust graph", "2026-11-29", 5)], t, 20).is_empty());
+        // Identical histories tie exactly, whatever order their rows arrive in.
+        let mut mixed: Vec<Obs> = vec![];
+        for (item, days) in [("B", ["2025-01-15", "2026-11-01", "2026-11-27", "2026-11-28"]), ("A", ["2026-11-28", "2026-11-27", "2026-11-01", "2025-01-15"])] {
+            mixed.extend(days.iter().map(|d| o(item, "rust", d, 1)));
+        }
+        let same = rank("rust", &mixed, t, 20);
+        assert_eq!((same[0].0.as_str(), same[1].0.as_str()), ("A", "B"));
+        assert_eq!(same[0].1.to_bits(), same[1].1.to_bits());
         // Deterministic tie order: equal scores rank by canonical ID ascending.
         let tie = rank("rust", &[o("Z", "rust", "2026-11-28", 1), o("Y", "rust", "2026-11-28", 1)], t, 20);
         assert_eq!((tie[0].0.as_str(), tie[1].0.as_str()), ("Y", "Z"));

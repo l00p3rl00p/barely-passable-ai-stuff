@@ -4,11 +4,99 @@ use base64::{engine::general_purpose::STANDARD as B64,Engine};
 use jitk_extractor::NativeOutput;
 use serde_json::{json,Value};
 
+#[cfg(feature = "okf-probe")]
+use okf_core::{Document, Frontmatter, Mapping, Value as OkfValue};
+#[cfg(feature = "okf-probe")]
+use serde_json::Value as J;
+#[cfg(feature = "okf-probe")]
+// Map JSON values to the OKF library's native value types recursively; reject values
+// outside its supported range instead of silently changing their meaning.
+fn map(v: &J) -> anyhow::Result<OkfValue> {
+    Ok(match v {
+        J::Null => OkfValue::Null,
+        J::Bool(b) => OkfValue::Bool(*b),
+        J::Number(n) => if let Some(i)=n.as_i64(){OkfValue::Int(i)}else if n.is_u64(){anyhow::bail!("integer outside OKF library range")}else{OkfValue::Float(n.as_f64().unwrap())},
+        J::String(s) => OkfValue::String(s.clone()),
+        J::Array(a) => OkfValue::Sequence(a.iter().map(map).collect::<anyhow::Result<_>>()?),
+        J::Object(o) => {let mut m=Mapping::new();for(k,v)in o{m.insert(k.clone(),map(v)?);}OkfValue::Mapping(m)}
+    })
+}
+// One observed instant; retain native epoch precision and basis, no duration field.
+#[cfg(feature = "okf-probe")]
+fn temporal_now() -> anyhow::Result<OkfValue> {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?;
+    let mut m = Mapping::new();
+    m.insert("native_time", OkfValue::String(format!("{}.{:09}", now.as_secs(), now.subsec_nanos())));
+    m.insert("time_basis", OkfValue::String("unix_epoch_seconds_utc".into()));
+    m.insert("event_kind", OkfValue::String("okf_record_construction".into()));
+    Ok(OkfValue::Mapping(m))
+}
+
+/// Capture one observed UTC instant with its explicit time basis. Durations are derived.
+pub fn observed_time() -> Result<Value> {
+ let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?;
+ Ok(json!({"native_time": format!("{}.{:09}", now.as_secs(), now.subsec_nanos()), "time_basis": "unix_epoch_seconds_utc"}))
+}
+
+/// Construct the common representation directly from the native output.
+#[cfg(feature = "okf-probe")]
+/// Construct and validate an OKF document using the external library, then read it
+/// back to verify native extension values and the temporal observation. The returned
+/// document is a representation; the caller owns delivery and persistence.
+pub fn okf_document(native: &J) -> Result<String> {
+ let mut fm = Frontmatter::parse("type: Document\n")?;
+ fm.set("x-native", map(native)?);
+ fm.set("x-temporal", temporal_now()?);
+ let doc = Document::new(fm, "");
+ doc.validate()?;
+ let encoded = doc.serialize();
+ let back = Document::parse(&encoded)?;
+ back.validate()?;
+ anyhow::ensure!(back.frontmatter.get("x-native") == doc.frontmatter.get("x-native"), "native values changed in OKF");
+ anyhow::ensure!(back.frontmatter.get("x-temporal") == doc.frontmatter.get("x-temporal"), "temporal values changed in OKF");
+ Ok(encoded)
+}
+
+/// Deliver the native values from the validated OKF representation to a typed receiver.
+/// Native storage need not persist a second Markdown copy of the same information.
+#[cfg(feature = "okf-probe")]
+pub fn emit_okf(native: &J) -> Result<Document> {
+    let mut fm = Frontmatter::new();
+    fm.set("type", OkfValue::String("Document".into()));
+    fm.set("x-native", map(native)?);
+    fm.set("x-temporal", temporal_now()?);
+    let doc = Document::new(fm, "");
+    doc.validate()?;
+    Ok(doc)
+}
+
+/// Project received OKF fields into the existing native destination schema.
+#[cfg(feature = "okf-probe")]
+pub fn native_fields(doc: &Document) -> Result<(J, J)> {
+    fn json_value(v: &OkfValue) -> Result<J> {
+        Ok(match v {
+            OkfValue::Null => J::Null,
+            OkfValue::Bool(b) => json!(b),
+            OkfValue::Int(i) => json!(i),
+            OkfValue::Float(f) => json!(f),
+            OkfValue::String(s) => json!(s),
+            OkfValue::Sequence(a) => J::Array(a.iter().map(json_value).collect::<Result<_>>()?),
+            OkfValue::Mapping(m) => J::Object(m.iter().map(|(k,v)| { let OkfValue::String(key) = k else { anyhow::bail!("non-string OKF mapping key cannot represent JSON") }; Ok((key.clone(), json_value(v)?)) }).collect::<Result<_>>()?),
+            #[allow(unreachable_patterns)]
+            _ => anyhow::bail!("unsupported OKF value"),
+        })
+    }
+    let delivered = json_value(doc.frontmatter.get("x-native").ok_or_else(|| anyhow::anyhow!("missing native OKF extension"))?)?;
+    let temporal = json_value(doc.frontmatter.get("x-temporal").ok_or_else(|| anyhow::anyhow!("missing temporal OKF extension"))?)?;
+    Ok((delivered, temporal))
+}
+
+/// Stable discriminator for the supplied native observation, not a semantic classification.
 pub fn kind(out:&NativeOutput<'_>)->&'static str{
  match out{
-   NativeOutput::TreeSitter(_)=>"tree_sitter",NativeOutput::Markdown{..}=>"markdown",
-   NativeOutput::PdfPageText{..}=>"pdf_page_text",
-   NativeOutput::PdfPageError{..}=>"pdf_page_error",NativeOutput::OfficeArchive(_)=>"office_archive",
+   NativeOutput::Docling(_)=>"docling",
+   NativeOutput::TreeSitter(_)=>"tree_sitter",
+   NativeOutput::OfficeArchive(_)=>"office_archive",
    NativeOutput::DocxXml{..}=>"office_xml",NativeOutput::OfficeMember{..}=>"office_member",
    NativeOutput::ImageDimensions{..}=>"image_dimensions",NativeOutput::ImageMetadata{..}=>"image_metadata",
    NativeOutput::Text(_)=>"text",NativeOutput::RenderedDom(_)=>"rendered_dom",NativeOutput::Unsupported=>"unsupported",
@@ -16,15 +104,15 @@ pub fn kind(out:&NativeOutput<'_>)->&'static str{
 }
 
 /// The complete payload for one native output. Every field the parser exposes is included.
+/// Serialize the supplied native parser output without knowledge-level selection.
+/// The original source remains authoritative; this value carries parser observations.
 pub fn payload(out:&NativeOutput<'_>)->Result<Value>{
  Ok(match out{
+   NativeOutput::Docling(value)=>(*value).clone(),
    NativeOutput::TreeSitter(tree)=>json!({
      "ranges":tree.included_ranges().iter().map(|r|json!({"start_byte":r.start_byte,"end_byte":r.end_byte,
         "start_point":[r.start_point.row,r.start_point.column],"end_point":[r.end_point.row,r.end_point.column]})).collect::<Vec<_>>(),
      "nodes":tree_nodes(tree)}),
-   NativeOutput::Markdown{event,range}=>json!({"range":[range.start,range.end],"event":serde_json::to_value(event)?}),
-   NativeOutput::PdfPageText{page,text}=>json!({"page":page,"text":text}),
-   NativeOutput::PdfPageError{page,error}=>json!({"page":page,"error":error}),
    NativeOutput::OfficeArchive(archive)=>{
      let metadata=archive.metadata();
      let mut entries=vec![];
@@ -84,6 +172,7 @@ fn visit_tree_nodes(tree:&tree_sitter::Tree,mut receive:impl FnMut(Value)->Resul
 fn tree_nodes(tree:&tree_sitter::Tree)->Vec<Value>{let mut out=vec![];visit_tree_nodes(tree,|v|{out.push(v);Ok(())}).expect("infallible collection");out}
 
 /// Serialize a tree one node at a time, preserving the exact complete native payload.
+/// Encode the native payload as JSON for callers requiring a textual representation.
 pub fn serialized(out:&NativeOutput<'_>)->Result<String>{
  if let NativeOutput::TreeSitter(tree)=out{
    let mut buf=Vec::new();buf.extend_from_slice(b"{\"nodes\":[");let mut first=true;
@@ -156,14 +245,6 @@ mod tests{
    let expected=payload(&output)?;
    assert_eq!(expected["nodes"].as_array().unwrap().len(),document.root().descendants().count());
    assert_eq!(serialized(&output)?,expected.to_string());
-   Ok(())
- }
- #[test]fn markdown_payload_contains_every_event()->Result<()>{
-   let text="# H\n\n**b** text [l](https://example.org)\n\n- item\n";
-   let expected=pulldown_cmark::Parser::new_ext(text,pulldown_cmark::Options::all()-pulldown_cmark::Options::ENABLE_SMART_PUNCTUATION).count();
-   let mut found=0usize;
-   jitk_extractor::extract(std::path::Path::new("a.md"),text.as_bytes(),|o|{found+=1;let _=payload(&o)?;Ok(())})?;
-   assert_eq!(found,expected);
    Ok(())
  }
  #[test]fn text_payload_is_exact()->Result<()>{

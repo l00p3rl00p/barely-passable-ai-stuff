@@ -6,19 +6,14 @@
 //! the output. No parser events, nodes, attributes or tokens are selected here.
 use anyhow::{bail, Context, Result};
 mod chromium;
-use pulldown_cmark::{Event, Options, Parser as MarkdownParser};
-use pdfium_render::prelude::*;
-use std::{borrow::Cow, io::{Cursor, Read}, ops::Range, path::Path, sync::OnceLock};
+use std::{borrow::Cow, io::{Cursor, Read}, path::Path};
 
 /// The actual native output, not a Knowledge Positions record or wire schema.
 /// Consumers can serialize it as required by their destination. References are
 /// valid for the duration of the callback; the receiver cannot retain them.
 pub enum NativeOutput<'a> {
     TreeSitter(&'a tree_sitter::Tree),
-    Markdown { event: Event<'a>, range: Range<usize> },
-    PdfPageText { page: u32, text: &'a str },
-    /// PDFium's own error message for a page whose text could not be read.
-    PdfPageError { page: u32, error: &'a str },
+    Docling(&'a serde_json::Value),
     OfficeArchive(&'a zip::ZipArchive<Cursor<&'a [u8]>>),
     DocxXml { part: &'a str, document: &'a roxmltree::Document<'a> },
     ImageDimensions { width: u32, height: u32 },
@@ -87,10 +82,6 @@ fn language(ext: &str) -> Option<tree_sitter::Language> {
     })
 }
 
-fn markdown_options() -> Options {
-    Options::all() - Options::ENABLE_SMART_PUNCTUATION
-}
-
 fn decode_text(bytes: &[u8]) -> Result<Cow<'_, str>> {
     let utf16 = if bytes.starts_with(&[0xff, 0xfe]) { Some(true) }
         else if bytes.starts_with(&[0xfe, 0xff]) { Some(false) } else { None };
@@ -108,19 +99,6 @@ fn decode_text(bytes: &[u8]) -> Result<Cow<'_, str>> {
 /// One PDFium binding per process. The library is loaded once and reused for every
 /// document. It is named by `JITK_PDFIUM_LIB`; a missing or unloadable library is an
 /// error for PDF sources, never a silent fallback.
-fn pdfium() -> Result<&'static Pdfium> {
-    static PDFIUM: OnceLock<std::result::Result<Pdfium, String>> = OnceLock::new();
-    PDFIUM
-        .get_or_init(|| {
-            let lib = std::env::var("JITK_PDFIUM_LIB")
-                .map_err(|_| "JITK_PDFIUM_LIB must name the PDFium library file".to_owned())?;
-            let bindings = Pdfium::bind_to_library(&lib).map_err(|e| format!("PDFium bind failed for {lib}: {e}"))?;
-            Ok(Pdfium::new(bindings))
-        })
-        .as_ref()
-        .map_err(|e| anyhow::anyhow!(e.clone()))
-}
-
 /// Completion describes extraction, not whether the source is syntactically valid.
 /// Partial carries the reason, so no caller has to report an unexplained failure.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -132,6 +110,9 @@ pub enum Completion { Complete, Partial(String) }
 /// A failed call can have delivered a prefix: completion must not be assumed
 /// until this function returns Ok. Tree-sitter error/missing nodes remain in
 /// its returned tree; syntax diagnostics are not removed.
+/// Dispatch source bytes to the supported native parser. Docling supplies document structure;
+/// specialized parsers retain their native outputs for other formats. The receiver owns
+/// delivery and persistence. Completion and receiver errors must remain distinguishable.
 pub fn extract<F>(path: &Path, bytes: &[u8], mut receive: F) -> Result<Completion>
 where
     F: for<'a> FnMut(NativeOutput<'a>) -> Result<()>,
@@ -175,6 +156,22 @@ where
         }
     } else { ext };
 
+    if docling::InputFormat::from_extension(&ext).is_some() {
+        let name = format!("source.{ext}");
+        let source = docling::SourceDocument::from_named_bytes(&name, bytes.to_vec(), None)
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        let result = docling::DocumentConverter::new().text_layer_only(true).convert(source)
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        let payload = serde_json::json!({
+            "document": result.document.export_to_json_value(),
+            "status": format!("{:?}", result.status),
+            "errors": format!("{:?}", result.errors)
+        });
+        receive(NativeOutput::Docling(&payload))?;
+        return Ok(if result.status == docling::ConversionStatus::Success {
+            Completion::Complete
+        } else { Completion::Partial(format!("{:?}", result.errors)) });
+    }
     if let Some(lang) = language(&ext) {
         let mut parser = tree_sitter::Parser::new();
         parser.set_language(&lang)?;
@@ -185,34 +182,6 @@ where
     }
 
     match ext.as_str() {
-        "md" | "mdx" => {
-            let text = decode_text(bytes).context("Markdown encoding unsupported")?;
-            // Offsets refer to UTF-8 parser input; expose that exact input when transcoded.
-            if matches!(&text, Cow::Owned(_)) { receive(NativeOutput::Text(&text))?; }
-            for (event, range) in MarkdownParser::new_ext(&text, markdown_options()).into_offset_iter() {
-                receive(NativeOutput::Markdown { event, range })?;
-            }
-        }
-        "pdf" => {
-            let pdfium = pdfium()?;
-            let document = pdfium.load_pdf_from_byte_slice(bytes, None).context("PDF parse failed")?;
-            let mut failed_pages: Vec<u32> = Vec::new();
-            for (index, page) in document.pages().iter().enumerate() {
-                let page_number = index as u32 + 1;
-                // One page's native error must not suppress later pages.
-                match page.text().map(|text| text.all()) {
-                    Ok(text) => receive(NativeOutput::PdfPageText { page: page_number, text: &text })?,
-                    Err(error) => {
-                        let message = error.to_string();
-                        receive(NativeOutput::PdfPageError { page: page_number, error: &message })?;
-                        failed_pages.push(page_number);
-                    }
-                }
-            }
-            return Ok(if failed_pages.is_empty() { Completion::Complete } else {
-                Completion::Partial(format!("PDF text extraction failed on pages {failed_pages:?}; see PdfPageError rows"))
-            });
-        }
         "office-package" | "docx" | "pptx" | "xlsx" | "odt" | "ods" | "odp" => {
             let mut archive = zip::ZipArchive::new(Cursor::new(bytes))
                 .context("Office package parse failed")?;
@@ -267,6 +236,8 @@ where
 /// Human policy: capture ten seconds after native load; no readiness selector.
 /// The native DOM and snapshot responses are delivered without field selection.
 /// Node resolves Playwright from the caller's configured working directory.
+/// Acquire rendered browser observations through the existing Chromium integration.
+/// This boundary does not construct knowledge positions or write a database.
 pub fn extract_web<F>(url: &str, mut receive: F) -> Result<Completion>
 where
     F: for<'a> FnMut(NativeOutput<'a>) -> Result<()>,
@@ -290,23 +261,6 @@ mod tests {
         let mut found=false;
         extract(Path::new("a.ipynb"),b"{\"cells\":[]}",|o|{if let NativeOutput::TreeSitter(t)=o{assert!(!t.root_node().has_error());found=true;} Ok(())})?;
         assert!(found);Ok(())
-    }
-
-    #[test]
-    fn markdown_is_exact_native_event_stream() -> Result<()> {
-        let text = format!("# H\n\n**bold** *italic* [link](https://example.org \"title\")\n\n{}\n\n- [x] task\n\n---\n", "x".repeat(6000));
-        let expected: Vec<_> = MarkdownParser::new_ext(&text, Options::all() - Options::ENABLE_SMART_PUNCTUATION)
-            .into_offset_iter().map(|(e, r)| (format!("{e:?}"), r)).collect();
-        let mut actual = Vec::new();
-        extract(Path::new("test.md"), text.as_bytes(), |out| {
-            match out {
-                NativeOutput::Markdown { event, range } => actual.push((format!("{event:?}"), range)),
-                _ => bail!("unexpected native output"),
-            }
-            Ok(())
-        })?;
-        assert_eq!(actual, expected);
-        Ok(())
     }
 
     #[test]
@@ -337,16 +291,6 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn markdown_does_not_rewrite_punctuation() -> Result<()> {
-        let mut text = String::new();
-        extract(Path::new("test.md"), b"It's -- literal.", |out| {
-            if let NativeOutput::Markdown { event: Event::Text(value), .. } = out { text.push_str(&value); }
-            Ok(())
-        })?;
-        assert_eq!(text, "It's -- literal.");
-        Ok(())
-    }
     #[test]
     fn syntax_error_tree_is_delivered_successfully() {
         let mut observed = false;

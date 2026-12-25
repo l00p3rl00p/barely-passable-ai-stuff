@@ -59,8 +59,8 @@ def scrub(o, home):
 CLASSES = [
     ('independent', ('UKC-ID-1 recomputed', 'authority and version', 'resolved bytes equal', 'input blobs match',
                      'source record found by computed ID')),
-    ('consistency', ('encoder input hash recomputed', 'records identical after export/import',
-                     'vector dimensions match values', 'stored vector values identical after export/import')),
+    ('consistency', ('encoder input hash recomputed', 'records identical after rescan',
+                     'vector dimensions match values', 'stored vector values identical after rescan')),
     ('drift', ('matches frozen expectation',)),
     ('target_self_report', ('target verifies stored observation', 'relations complete')),
 ]
@@ -181,7 +181,7 @@ async def run_fixture(target, settings, fdir, work, capture):
 
         # Stored vector values, when the adapter declares how to read them (Req-11/40 vector clause).
         # Read-only; the runner compares values, not encoders: dimensions agree with the values,
-        # and the values survive export/import unchanged (checked after import below).
+        # and the values survive rescan unchanged (checked after import below).
         vv = target.get('vector_values')
 
         async def read_vectors():
@@ -200,33 +200,31 @@ async def run_fixture(target, settings, fdir, work, capture):
                     if pr.get('status') == 'recorded':
                         ck.add(f"vector dimensions match values: {rid} {pr.get('method')}", pr.get('dimensions') == len(pr.get('values') or []))
 
-        # Export/import verification: export, clear projections, import, compare, repeat.
+        # Source inventory and restore (amended SDF): list the selected sources, clear the
+        # projections, then restore by an ordinary scan of the same originals and compare.
         ids = sorted(records)
-        assets = []
-        for i in range(0, len(ids), target.get('export_max_ids', len(ids)) or 1):
-            r = await op('export_okf', {'ids': ids[i:i + target.get('export_max_ids', len(ids))]})
-            ck.add(f'export batch {i}', r.get('outcome') == 'completed', r.get('errors'))
-            assets += (r.get('data') or {}).get('assets', [])
+        r = await op('export_sources', None, 'read-only source references; no knowledge is exported')
+        inv = [json.loads(l) for l in ((r.get('data') or {}).get('inventory') or '').splitlines() if l.strip()]
+        ck.add('source inventory completed', r.get('outcome') == 'completed', r.get('errors'))
+        ck.add('inventory lists every admitted source', all(any(x['key'] == k for x in inv) for k in blobs),
+               {'listed': [x.get('key') for x in inv]})
         r = await op('reset_all', {'confirm': True}, 'clear projections; originals untouched')
         ck.add('reset_all completed', r.get('outcome') == 'completed', r.get('errors'))
-        r1 = await op('import_okf', {'assets': assets})
-        ck.add('import completed', r1.get('outcome') == 'completed', r1.get('errors'))
+        r1 = await op('scan', None, 'restore by ordinary scan of the listed originals')
+        ck.add('rescan completed', r1.get('outcome') == 'completed', r1.get('errors'))
+        r2 = await op('enrich_deterministic', None, 'rebuild touch-1 profiles')
+        ck.add('deterministic enrichment after rescan is completed or no_op', r2.get('outcome') in ('completed', 'no_op'),
+               r2.get('errors') or ((r2.get('data') or {}).get('receipt') or {}).get('failures'))
         same = []
         for rid in ids:
             r = await op('get', {'id': rid})
             same.append(((r.get('data') or {}).get('record')) == records[rid])
-        ck.add('records identical after export/import', all(same), {'identical': sum(same), 'of': len(same)})
+        ck.add('records identical after rescan', all(same), {'identical': sum(same), 'of': len(same)})
         if vv:
             vectors_after = await read_vectors()
-            ck.add('stored vector values identical after export/import', vectors_after == vectors_before,
+            ck.add('stored vector values identical after rescan', vectors_after == vectors_before,
                    {'records': len(vectors_before), 'recorded_profiles': sum(1 for p in vectors_before.values() for x in p if x.get('status') == 'recorded')})
-        r2 = await op('import_okf', {'assets': assets})
-        ck.add('repeat import is a no_op', r2.get('outcome') == 'no_op', r2.get('errors'))
-        r3 = await op('enrich_deterministic', None, 'imported records accept deterministic maintenance')
-        ck.add('deterministic enrichment after import is completed or no_op', r3.get('outcome') in ('completed', 'no_op'),
-               r3.get('errors') or ((r3.get('data') or {}).get('receipt') or {}).get('failures'))
-        out['export_import'] = {'assets': len(assets), 'assets_sha256': sha(canon(assets).encode()),
-                                'first_import': (r1.get('data') or {}).get('receipt'), 'repeat_import': (r2.get('data') or {}).get('receipt')}
+        out['restore'] = {'inventory_entries': len(inv), 'receipt': (r1.get('data') or {}).get('receipt')}
 
         # Vector space: what the target declares, and the encoder input it reports per record.
         cap = await op('capabilities', None, 'declared vector spaces')
@@ -242,7 +240,7 @@ async def run_fixture(target, settings, fdir, work, capture):
             ck.add(f'encoder input hash recomputed: {rid}', p.get('input_sha256') == sha(vin.encode()))
         ck.add('at least one record has a known vector space', bool(vec))
         out['vector_space'] = {'declared_profiles': cd.get('profiles'), 'metrics': cd.get('vector_metrics'), 'records': vec,
-                               'limit': ('vector values read through ' + vv['tool'] + '; the runner compares values across export/import and with declared dimensions; it does not re-run encoders')
+                               'limit': ('vector values read through ' + vv['tool'] + '; the runner compares values across rescan and with declared dimensions; it does not re-run encoders')
                                if vv else 'vector values are not exposed through MCP; the runner checks space, dimensions, encoder and input hash only'}
         if vv:
             out['vector_values'] = {rid: [{'method': x.get('method'), 'status': x.get('status'), 'dimensions': x.get('dimensions'),

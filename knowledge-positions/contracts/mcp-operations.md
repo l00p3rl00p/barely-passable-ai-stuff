@@ -35,8 +35,7 @@ In addition to common scope and mutation request_id, the following inputs and su
 | resolve | R | id | source (object: original span, locator, version and integrity evidence) |
 | neighbors | R | id, filters? (object: relation types?, direction?, limit?) | edges (array of qualified/observed edge objects with canonical IDs and evidence) |
 | search | R | query (string), method (string from advertised exact/structural/graph/lexical/fuzzy/vector methods), options? (object: limit?, cursor? where advertised, method-specific documented parameters?) | results (array of objects: id, method, source pointer, evidence/score where applicable), coverage? and pagination? as advertised |
-| export_okf | R | ids (array) | assets (array of portable OKF assets with verifiable native payloads) |
-| import_okf | C/A | assets (array) | receipt (object: admitted identities, preservation checks, conflicts) |
+| export_sources | R | selected domain scope | source inventory (JSONL source references, with available identity/version and provenance; no KP payloads or projections) |
 | verify | R | ids (array) | findings (array), valid (boolean) |
 | rebuild | R/A | sources (array), accepted_findings (array of durable evidence-backed discovery records), confirm (boolean) | receipt (object: reconstructed counts, preservation and unresolved evidence) |
 | admit | C/A | source (object), observations (array of native observations) | receipt (object: canonical IDs, admitted counts, native preservation) |

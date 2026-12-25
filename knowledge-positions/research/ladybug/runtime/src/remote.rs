@@ -32,8 +32,8 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
                 continue;
             }
         }
-        let raw = match crate::resolve::fetch(url) {
-            Ok(raw) => raw,
+        let (raw, media) = match crate::resolve::fetch_typed(url) {
+            Ok(r) => r,
             Err(d) => {
                 rows.push(match crate::resolve::needs_login(url, &d) {
                     Some(login) => json!({"key": key, "url": url, "status": "login_required", "login": login}),
@@ -42,8 +42,16 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
                 continue
             }
         };
+        if let Err(e) = guard(db, &key, url, &raw) {
+            rows.push(json!({"key": key, "url": url, "status": "failed", "error": e}));
+            continue;
+        }
         if prior.is_none() {
-            let meta = json!({"url": url, "mode": mode});
+            let mut meta = json!({"url": url, "mode": mode});
+            // Only HTML, only for a route with no suffix (remote_sources.format_hint).
+            if std::path::Path::new(&key).extension().is_none() && matches!(media.as_deref(), Some("text/html" | "application/xhtml+xml")) {
+                meta["parser_hint"] = json!("html");
+            }
             // Explicit transaction: its COMMIT is classified (db::Tx::commit); an unacknowledged
             // registration is unknown_outcome, not a plain failure. A repeat finds it registered.
             let reg = || -> Result<(), String> {
@@ -79,4 +87,27 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     let code = if failures.iter().all(|f| f["error"].as_str().is_some_and(|e| e.contains("changes mode"))) { "duplicate_conflict" } else { "source_inaccessible" };
     if outcome == "failed" { return Err(fault(code, failures.iter().filter_map(|f| f["error"].as_str()).collect::<Vec<_>>().join("; "))) }
     Ok((outcome, json!({"receipt": receipt})))
+}
+
+/// A commit-addressed raw GitHub URL names fixed bytes (remote_sources.immutable_locator).
+fn immutable_locator(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://raw.githubusercontent.com/") else { return false };
+    let parts: Vec<&str> = rest.split(['?', '#']).next().unwrap_or("").split('/').collect();
+    parts.len() >= 4 && matches!(parts[2].len(), 40 | 64) && parts[2].bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Refusals made before a remote original is admitted: it never takes over a local original's key,
+/// and bytes that differ under an immutable locator are a changed source, not a new version.
+pub(crate) fn guard(db: &Db, key: &str, url: &str, raw: &[u8]) -> Result<(), String> {
+    let scope = db.config("scope")?.unwrap_or(J::Null);
+    if scope["root"].as_str().is_some_and(|r| std::path::Path::new(r).join(key).is_file()) {
+        return Err("version_conflict: a local original holds this source key".into());
+    }
+    if immutable_locator(url) {
+        let receipt = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version", vec![("k", Value::String(key.into()))])?;
+        if receipt.first().and_then(|r| r[0].as_str()).is_some_and(|v| v != format!("sha256:{}", crate::text::sha_hex(raw))) {
+            return Err("source_changed: the bytes behind a commit-pinned locator differ from the admitted version; nothing was written".into());
+        }
+    }
+    Ok(())
 }
