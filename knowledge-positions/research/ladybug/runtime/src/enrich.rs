@@ -108,6 +108,11 @@ struct Ctx { units: HashMap<String, J>, names: HashMap<String, String>, groups: 
     transcoded: Option<String>,
     text_output: bool, raw: Option<Vec<u8>> }
 
+/// Existing matched native Markdown grouping, shared with initial admission.
+pub(crate) fn markdown_groups(obs: &J) -> HashMap<String, String> {
+    context(obs, None).groups
+}
+
 fn context(obs: &J, raw: Option<Vec<u8>>) -> Ctx {
     let parser = obs["parser"].as_str().unwrap_or("");
     let mut units = HashMap::from([("source".to_string(), json!({"parser": parser}))]);
