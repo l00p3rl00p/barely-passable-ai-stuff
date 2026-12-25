@@ -21,6 +21,7 @@ zip = "9.9.0"
 tree-sitter-python = "0.25.0"
 
 [features]
+default = ["inline-docling", "okf-probe"]
 inline-docling = ["jitk-extractor/inline-docling"]
 okf-probe = ["dep:okf-core"]
 
