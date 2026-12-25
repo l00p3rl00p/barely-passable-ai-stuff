@@ -43,7 +43,12 @@ pub fn okf_document(native: &J) -> Result<String> {
  fm.set("x-temporal", temporal_now()?);
  let doc = Document::new(fm, "");
  doc.validate()?;
- Ok(doc.serialize())
+ let encoded = doc.serialize();
+ let back = Document::parse(&encoded)?;
+ back.validate()?;
+ anyhow::ensure!(back.frontmatter.get("x-native") == doc.frontmatter.get("x-native"), "native values changed in OKF");
+ anyhow::ensure!(back.frontmatter.get("x-temporal") == doc.frontmatter.get("x-temporal"), "temporal values changed in OKF");
+ Ok(encoded)
 }
 
 pub fn kind(out:&NativeOutput<'_>)->&'static str{
