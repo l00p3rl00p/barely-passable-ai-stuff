@@ -174,9 +174,9 @@ fn reparsed(key: &str, raw: &[u8], stable: &str, recorded: Option<&str>, visit: 
     let (mut n, mut only_unsupported) = (0usize, true);
     let mut failed: Option<&'static str> = None;
     let done = jitk_extractor::extract(Path::new(key), raw, |out| {
-        let text = jitk_native_serialization::serialized(&out)?;
+        let payload = jitk_native_serialization::payload(&out)?;
         let kind = jitk_native_serialization::kind(&out).to_string();
-        let r = json!({"kind": kind, "ordinal": n, "payload": serde_json::from_str::<J>(&text)?});
+        let r = json!({"kind": kind, "ordinal": n, "payload": payload});
         n += 1;
         only_unsupported &= kind == "unsupported";
         let mut stable_row = r.clone();
