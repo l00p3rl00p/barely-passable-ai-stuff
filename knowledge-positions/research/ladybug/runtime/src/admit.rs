@@ -216,8 +216,10 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
                 }
             }
         }
-        let text = jitk_native_serialization::serialized(&out)?;
-        rows.push((jitk_native_serialization::kind(&out).to_string(), sorted(&serde_json::from_str::<J>(&text)?)));
+        let native = jitk_native_serialization::payload(&out)?;
+        let delivered = jitk_native_serialization::emit_okf(&native)?;
+        tracing::debug!(kind = jitk_native_serialization::kind(&out), "OKF delivery acknowledged");
+        rows.push((jitk_native_serialization::kind(&out).to_string(), sorted(&delivered)));
         Ok(())
     });
     let done = match res {
@@ -482,8 +484,8 @@ impl Reader for Tx<'_> { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -
 /// verifies the original. Rows written before this change (external-reference-v1, no stored
 /// observation) keep their reader branch.
 // Write native observations using the caller's transaction. The caller acknowledges
-// emission by committing before KP publication. OKF validation currently checks
-// compatibility here; the serialized document is not itself the persisted payload.
+// emission by committing before KP publication. The observation contains values
+// delivered through OKF; native typed storage does not duplicate the Markdown document.
 fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>) -> Result<(), String> {
     tx.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c", vec![("id", s(id))])?;
     tx.q("MATCH (n:JNative) WHERE n.id=$id DELETE n", vec![("id", s(id))])?;
@@ -532,8 +534,6 @@ fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], ob
         // extractor pin re-admits the source (admit_one's unchanged check).
         let mut meta = json!({"storage": "native-typed-v1", "sha256": digest, "count": n, "parser": obs.parser, "extractor": PARSER});
         meta["x-temporal"] = jitk_native_serialization::observed_time().map_err(|e| e.to_string())?;
-        // Validate the common representation at admission; retain native typed storage.
-        let _okf = jitk_native_serialization::okf_document(&obs.supplied()).map_err(|e| e.to_string())?;
         // Reference mode: the external locator and stable digest are recorded beside the stored
         // observation (metadata about the original, not a replacement for any supplied value).
         if let Some(url) = reference { meta["url"] = json!(url); meta["stable_sha256"] = json!(obs.stable_digest()); }
