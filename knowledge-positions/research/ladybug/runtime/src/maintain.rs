@@ -299,6 +299,11 @@ pub fn maintain(db: &Db, a: &J) -> Done {
         let touch_before = touch_distribution(db)?;
         let lifecycle = reconcile_versions(db).map_err(native)?;
         if !lifecycle.is_empty() { repairs.push(json!({"check":"source_lifecycle","sources":lifecycle})); }
+        // Reuse existing link reconciler; do not duplicate it in maintenance.
+        if let Ok(root) = crate::admit::bound_root(db) {
+            let keys: Vec<String> = db.q("MATCH (r:JReceipt) RETURN r.sourceKey", vec![]).map_err(native)?.into_iter().filter_map(|r| r[0].as_str().filter(|k| !k.starts_with("remote/")).map(str::to_string)).collect();
+            crate::admit::link_admitted(db, &root, &keys).map_err(native)?;
+        }
         let planned: Vec<Check> = checks().into_iter().filter(|c| c.repair.is_some() && before["health"]["checks"][c.name].as_i64().unwrap_or(0) > 0).collect();
         if !planned.is_empty() {
             let conn = db.connection().map_err(native)?;
