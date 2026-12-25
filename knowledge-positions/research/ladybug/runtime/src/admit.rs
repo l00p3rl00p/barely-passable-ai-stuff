@@ -1554,6 +1554,39 @@ mod tests {
     use super::*;
     use lbug::Connection;
     #[test]
+    fn breadcrumb_docling_to_native_to_kp() {
+        let dir = std::env::temp_dir().join(format!("jitk-breadcrumb-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("breadcrumb.lbdb");
+        { let d = Database::new(&path, lbug::SystemConfig::default()).unwrap(); let conn = Connection::new(&d).unwrap(); create_schema(&conn, "breadcrumb", dir.to_str().unwrap()); }
+        let db = Db::open(&path, false, false).unwrap();
+        let raw = b"# Breadcrumb\n\nUnique breadcrumb 94721.";
+        let key = "breadcrumb.md";
+        let version = format!("sha256:{}", sha_hex(raw));
+        let obs = parse(key, raw).unwrap();
+        assert!(obs.complete.is_ok());
+        assert!(obs.supplied().to_string().contains("Unique breadcrumb 94721"));
+        println!("BREADCRUMB parser PASS");
+        let native_id = identity(&db.authority, key, &version, "native", "source");
+        let tx = db.begin().unwrap();
+        store_observation(&tx, &native_id, key, &version, raw, &obs, None).unwrap();
+        tx.commit().unwrap();
+        let (digest, _) = crate::obs_stream::stable_digest(&db, &native_id, key, &version).unwrap();
+        assert_eq!(digest, obs.stable_digest());
+        println!("BREADCRUMB native readback PASS");
+        let tx = db.begin().unwrap();
+        let admitted = admit_items(&tx, &db.authority, key, &version, raw, &obs, None, &native_id).unwrap();
+        tx.commit().unwrap();
+        let rows = db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.touch=0 AND n.active=true RETURN n.id,n.nativeId", vec![("k", s(key))]).unwrap();
+        assert_eq!(rows.len(), admitted.n);
+        assert!(!rows.is_empty());
+        assert!(rows.iter().all(|r| r[1].as_str() == Some(native_id.as_str())));
+        println!("BREADCRUMB KP readback PASS count={}", rows.len());
+        drop(db);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn dump_matches_python_canonical_json() {
         // json.dumps({"b":1,"a":["é","\n"]}, ensure_ascii=False, sort_keys=True, separators=(',',':'))
         assert_eq!(dump(&json!({"b": 1, "a": ["é", "\n"]})), "{\"a\":[\"é\",\"\\n\"],\"b\":1}");
