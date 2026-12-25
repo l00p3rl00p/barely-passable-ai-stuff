@@ -54,7 +54,7 @@ impl<'a> Ladybug<'a> {
         for b in batches { out.write(b)? }
         out.close()?;
         drop(stage);
-        let _copy = tracing::info_span!("write", table).entered();
+        let _copy = tracing::info_span!("kp_native_write", table).entered();
         let path = path.to_str().context("staging path is not UTF-8")?.replace('\'', "\\'");
         self.conn.query(&format!("COPY {table}{columns} FROM '{path}'")).with_context(|| format!("COPY {table}"))?;
         std::fs::remove_file(self.staging.join(format!("{table}.parquet")))?;
@@ -73,7 +73,7 @@ impl<'a> Ladybug<'a> {
             }
         }
         let text = |f: &dyn Fn(&Source) -> Option<String>| Arc::new(sources.iter().map(f).collect::<StringArray>()) as ArrayRef;
-        let emit = tracing::info_span!("emit").entered();
+        let emit = tracing::info_span!("kp_construct").entered();
         let observed = sources.iter().map(observation).collect::<Result<Vec<_>>>()?;
         let items = sources.iter().map(items).collect::<Result<Vec<_>>>()?;
         let edges = sources.iter().map(edges).collect::<Result<Vec<_>>>()?;
@@ -329,14 +329,12 @@ impl Store for Ladybug<'_> {
             return Err(failed(format!("{e:#}")));
         }
         self.commits += 1;
-        let _span = tracing::info_span!("commit", sources = sources.len()).entered();
+        let _span = tracing::info_span!("kp_commit", sources = sources.len()).entered();
         self.conn.query("COMMIT").map(|_| ()).map_err(|e| PublishError::Unknown(e.to_string()))
     }
 }
 
 fn main() -> Result<()> {
-    // Silent unless RUST_LOG asks, e.g. RUST_LOG=jitk_knowledge_writer=info,jitk_ladybug_writer=info
-    tracing_subscriber::fmt().json().with_env_filter(tracing_subscriber::EnvFilter::from_default_env()).with_writer(std::io::stderr).with_span_events(tracing_subscriber::fmt::format::FmtSpan::CLOSE).init();
     let args: Vec<String> = std::env::args().skip(1).collect();
     ensure!(args.len() >= 2, "usage: jitk-ladybug-writer DATABASE FILE...");
     let originals: Vec<Original> = args[1..].iter().map(|k| Original { key: k.clone(), parse_as: k.into() }).collect();
