@@ -192,6 +192,7 @@ pub(crate) fn parser_key(db: &Db, key: &str) -> Result<String, String> {
 }
 
 fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
+    let _span = tracing::info_span!("parse", source = key).entered();
     let max_bytes = max_positioned_bytes();
     let mut rows = vec![];
     let res = jitk_extractor::extract(Path::new(key), raw, |out| {
@@ -521,6 +522,7 @@ fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], ob
         // parser for the format); extractor: the pinned extractor that produced it. A later
         // extractor pin re-admits the source (admit_one's unchanged check).
         let mut meta = json!({"storage": "native-typed-v1", "sha256": digest, "count": n, "parser": obs.parser, "extractor": PARSER});
+        meta["x-temporal"] = jitk_native_serialization::observed_time().map_err(|e| e.to_string())?;
         // Reference mode: the external locator and stable digest are recorded beside the stored
         // observation (metadata about the original, not a replacement for any supplied value).
         if let Some(url) = reference { meta["url"] = json!(url); meta["stable_sha256"] = json!(obs.stable_digest()); }
@@ -1018,6 +1020,7 @@ pub(crate) struct Admitted { pub n: usize, pub removed: usize, pub superseded: V
 
 fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>, native_id: &str) -> Result<Admitted, String> {
     let version = version.to_string();
+    let _span = tracing::info_span!("kp_write", source = key, version = %version).entered();
     let (items, edges) = records(authority, key, &version, raw, obs, reference.is_some());
     let prior = tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k RETURN n.id,n.touch IS NOT NULL,n.active,n.touch,n.version", vec![("k", s(key))])?;
     let existing: HashMap<String, bool> = prior.iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), r[1].as_bool() == Some(true))).collect();
