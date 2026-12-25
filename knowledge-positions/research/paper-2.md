@@ -388,7 +388,8 @@ Recognition of useful alternatives therefore includes recognizing when an availa
 
 ### 7.3 Relationship to existing work and open questions
 
-The preceding cases use established methods for different purposes. 
+The preceding cases use established methods for different purposes.
+
 | Work | Relevant contribution |
 |---|---|
 | CountSketches and feature hashing [2] | Candidate methods for reducing sensitivity to hash collisions. |
@@ -451,7 +452,8 @@ JITK's true value is expansive intelligence through principled exaptation and st
 
 ## 8. Architectural implications and current SDF boundary
 
-This paper is research, not the normative SDF. 
+The architectural principles are:
+
 1. Operate against shared canonical identities and resolvable original evidence; preserve authorized source boundaries.
 2. Expose useful native compute and documented compatible profiles. Unsupported or not-yet-evaluated capabilities must be distinguishable from successful computation.
 3. Enable independent selection and composition of available methods with structured outputs usable by applications, scripts, humans and intelligences without mandatory model inference.
