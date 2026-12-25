@@ -523,6 +523,8 @@ fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], ob
         // extractor pin re-admits the source (admit_one's unchanged check).
         let mut meta = json!({"storage": "native-typed-v1", "sha256": digest, "count": n, "parser": obs.parser, "extractor": PARSER});
         meta["x-temporal"] = jitk_native_serialization::observed_time().map_err(|e| e.to_string())?;
+        // Validate the common representation at admission; retain native typed storage.
+        let _okf = jitk_native_serialization::okf_document(&obs.supplied()).map_err(|e| e.to_string())?;
         // Reference mode: the external locator and stable digest are recorded beside the stored
         // observation (metadata about the original, not a replacement for any supplied value).
         if let Some(url) = reference { meta["url"] = json!(url); meta["stable_sha256"] = json!(obs.stable_digest()); }
