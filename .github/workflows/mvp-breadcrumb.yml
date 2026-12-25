@@ -1,0 +1,14 @@
+name: MVP breadcrumb
+on:
+  push:
+    branches: [codex/reconcile-rust-kp-writer]
+jobs:
+  breadcrumb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: knowledge-positions/research/ladybug/runtime
+      - run: cargo test --manifest-path knowledge-positions/research/ladybug/runtime/Cargo.toml breadcrumb_docling_to_native_to_kp -- --nocapture
