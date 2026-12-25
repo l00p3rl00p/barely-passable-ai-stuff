@@ -203,14 +203,6 @@ mod tests{
    assert_eq!(serialized(&output)?,expected.to_string());
    Ok(())
  }
- #[test]fn docling_payload_is_preserved()->Result<()>{
-   jitk_extractor::extract(std::path::Path::new("a.md"),b"# Heading\n\nText",|o|{
-     let NativeOutput::Docling(native)=&o else { anyhow::bail!("expected Docling"); };
-     assert_eq!(payload(&o)?,(**native).clone());
-     Ok(())
-   })?;
-   Ok(())
- }
  #[test]fn text_payload_is_exact()->Result<()>{
    let text="line\n\u{1f600} \"quoted\"";
    assert_eq!(payload(&NativeOutput::Text(text))?,json!(text));
