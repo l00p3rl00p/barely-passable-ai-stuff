@@ -58,3 +58,12 @@ An agent may choose any route:
 
 The illustrative principle is: **“A fuzzy match may open a door; the investigator can then use any available recorded position.”** The agent formulates searches and traversals; ordinary tools execute; evidence is inspected when needed; novel verified discoveries are admitted separately.
 
+
+
+### Automatic pre-knowledge versus deliberate investigation
+
+For an automatic JITK integration, the human prompt initiates retrieval without requiring intelligence to formulate a separate query or know the relevant source exists. Return a clearly identified additional pre-knowledge packet with canonical identities, source provenance, positions, associations and coverage as available. It is supporting knowledge, not the answer or authority to override the human. Current external facts still require current authoritative evidence.
+
+Use resonance where available and eligible, fuzzy and compatible vector proximity, and neighborhood discovery to identify useful context; structural, graph, exact and lexical methods may supply or refine entry points. Do not default to corpus-wide lexical-first automatic discovery or silently fall back to it. Deliberate lexical lookup remains useful for known terms and scoped refinement. No fixed universal ordering or compulsory execution of every method; select and combine available capabilities, deduplicate by identity while preserving distinct associations, and disclose unavailable methods. Expand or narrow the neighborhood and continue/paginate as needed. Initial context is not the final answer or a limit on deliberate exploration.
+
+The automatic encounter can select useful missing deterministic access under the [lifecycle](../core/lifecycle.md#application-lifecycle-and-reconstruction-readiness--normative-clarification). Pure reads remain non-mutating; authorized demand-triggered work and eligible resonance reinforcement are separate observable responsibilities. Use already acquired working records for complementary computation where useful, without requiring redundant retrieval or a second persistent store. Cross-domain execution remains subject to authorized integration scope.
