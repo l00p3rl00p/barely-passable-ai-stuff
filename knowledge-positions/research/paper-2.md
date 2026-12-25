@@ -106,6 +106,8 @@ A human prompt can initiate automatic JITK retrieval before the intelligence for
 
 For example, an engineering prompt may surface a prior failure and a proven mechanism before a plan is formed. Intelligence must recognize their relevance, verify that the conditions correspond and decide how to apply them. A current market-data request may surface a useful research method, but current quotes still require current evidence. Evaluate recognition, successful transfer, false activation and realized work, separately from retrieval latency. Paper III examines the execution economics and repeatability of this same mechanism; Paper I establishes the source-backed identity and resonance foundations.
 
+The application of intelligence also contributes to the [economics of work](paper-3.md#63-the-economics-of-work): recognizing that work is unnecessary, that its result already exists, or that an existing capability satisfies the need can change the JITK critical path itself. Retrieval and comprehension are not sufficient evidence of application; the contribution must be observable in the work and its accepted outcome.
+
 ## 3. Architecture: computation over descriptions
 
 ### 3.1 Common identity, multiple computations
