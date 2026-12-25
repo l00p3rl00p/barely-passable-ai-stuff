@@ -196,3 +196,24 @@ Execute [SDF-INSTALL-01](install-update-checklist.md) for every distributed kit.
 ### SDF 1.6.x evolving knowledge acceptance
 
 Execute MCP-13 and MCP-14 in the [operational MCP checklist](mcp-operational-checklist.md#evolving-knowledge-and-continuation-sdf-160) where applicable; library-only targets exercise equivalent public retrieval/continuation and deterministic composition. Preserve source evidence, UKC/1 identity and lifecycle. New capability tests do not replace prior acceptance gates. Apply the 1.6.1 MCP-14 clarification to actual evidence and knowledge gain; do not certify intelligence from count/overlap arithmetic alone.
+
+
+### SDF JITK application and repeatability checkpoints
+
+Execute applicable checks against the actual target, not merely schema declarations, example code or successful commands. Automatic-integration checks apply to kits claiming that integration; report unsupported capabilities explicitly, not as passes. These supplement existing UKC-11/18 and native preservation checks. Record source versions, accepted discoveries, scope, prompts, method versions, native configuration, hardware, cold/warm conditions and actual evidence. Use comparable usefulness and fidelity, not a universal numerical threshold.
+
+| ID | Checkpoint | Required evidence |
+|---|---|---|
+| JITK-APP-01 | Native readiness | Official capability/configuration examination and actual schema test: activate supported missing access after Touch 0 without redesign, duplicate identity or re-extraction of unchanged inputs. |
+| JITK-APP-02 | Fast faithful admission | Fresh selected projection; verify original evidence, first acknowledged usable KP and full intake; measure time, throughput, bytes, memory, commits and zero required LLM calls. No enrichment barrier. |
+| JITK-APP-03 | Automatic pre-knowledge | Submit a human prompt through the actual integration; capture the automatically delivered, explicitly supporting context packet before deliberate search; verify evidence, identity, authorization and useful associations, not a fabricated answer. |
+| JITK-APP-04 | Neighborhood and composition | Test known-item and conceptual prompts, resonance where enabled, fuzzy/vector/structural/graph entry and scoped lexical refinement as supported; compare with corpus-wide lexical-first baseline, candidate counts, relevance and latency. Verify continuation and distinct method contributions; no silent lexical fallback. |
+| JITK-APP-05 | Demand activation | Observe actual encounter selecting useful missing deterministic access without separate human/LLM enrichment request; verify native result and authorized write boundary, no optional-work barrier, no manufactured semantic findings or use. |
+| JITK-APP-06 | Untouched control | Keep a declared unaccessed scope; verify no unnecessary first-time enrichment there; distinguish native integrity maintenance. Measure storage and work avoided. |
+| JITK-APP-07 | Repeated access | Repeat comparable encounters; verify valid results reused, no unnecessary rewrites or touch increments, measure cold/warm latency and useful evidence. Distinguish persistent derived reuse from runtime cache warming; report absent or negative improvement. |
+| JITK-APP-08 | Working knowledge | Where supported, combine native and external/transient computation over acquired canonical records, preserve evidence and distinct associations, avoid redundant reads and unauthorized cross-domain access; no second persistent graph required. |
+| JITK-APP-09 | Scoped change | Change a declared source or method input; verify affected dependencies refreshed, unaffected work retained, stale evidence rejected, no invented touch or resonance. |
+| JITK-APP-10 | Authorized clean reconstruction | Verify originals and accepted discoveries outside destruction scope; explicitly reset selected disposable projection and declared derived state, retain or explicitly reset independent resonance; reconstruct through same admission path without restoring old derived DB or re-reasoning accepted findings. |
+| JITK-APP-11 | Repeatability | Repeat APP-02–07 after reconstruction with controlled inputs and conditions; compare identity/evidence/usefulness, admission and first/repeated access costs, and regained efficiency. Report discrepancies and whether comparable performance was demonstrated; no exact prose or wall-time equality requirement. |
+
+For each checkpoint report PASS/FAIL/UNSUPPORTED/NOT RUN, observed versus expected, evidence locator, actual elapsed operation time separately from compilation/startup/infrastructure overhead (state unmeasured explicitly), resource costs and unresolved defects. A documentation update is not runtime acceptance. Do not claim a speedup without measured comparable results. A missing or unjustified mandatory outcome cannot be marked complete.
