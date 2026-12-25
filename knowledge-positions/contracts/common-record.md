@@ -179,7 +179,7 @@ This section fixes the portable field names, nested value types, representations
 | lifecycle | Lifecycle | R | Authoritative stage and source currency information. |
 | findings | Finding[] | O | Accepted intelligence discoveries only; empty if established none. Unaccepted proposals remain separately qualified. Existing equivalent governed payload mapping allowed. |
 | evolution | Evolution | O | Conditional ownership-sensitive profile; required when claiming that profile. |
-| temporal | Temporal | O | Additional typed temporal values not already represented in native fields; no duplication requirement. |
+| temporal | Temporal | O | First-class temporal position; retain available observed times in native fields or this typed profile, without duplication. |
 | resonance | Resonance | O | Optional learned-use profile. |
 | legacy_id | Nonempty or Nonempty[] | O | Historical alias(es), never mislabeled as UKC-ID-1. |
 | extensions | Map<NativeValue> | O | Producer-qualified additive data only. |
@@ -464,7 +464,7 @@ For the existing sorted-JSON logical digest pattern, recursively sort mapping ke
 | parents | ID[] or native source revision references | O | Actual parent revisions. |
 | attributes | Map<NativeValue> | O | Native temporal metadata. |
 
-Preserve original precision, zone and meaning; comparable validity bounds must be ordered. Do not merge events by timestamp alone. Temporal relations use Relation; measured work events and plans use ordinary KPs.
+Preserve original precision, zone and meaning; comparable validity bounds must be ordered. Do not merge events by timestamp alone. Temporal relations use Relation; measured work events and plans use ordinary KPs. Preserve start and end as distinct observed events correlated by activity identity; a missing end is unknown/open. Retain native time basis and sequence. Derive durations and interval metrics rather than requiring redundant persisted values.
 
 **Resonance**
 
