@@ -163,3 +163,7 @@ python SDF/examples/relocate-historical-edges.py --assert-paper \
 \`\`\`
 
 The report preserves old and new source/target positions, hashes, section IDs, original relation labels and qualification, and measured similarity. It is enough to **navigate the old relationship to its present-day sections** even when hashes differ. It does **not** prove that the relation's editorial meaning is unchanged; the saved relationship evidence does not contain an exact quoted rationale for each edge. This distinction is part of Knowledge Positions' evidence contract, not a need to reconstruct the entire paper with an LLM.
+
+## Direct OKF-compatible construction
+
+Run `python SDF/examples/construct-okf.py` from `knowledge-positions/`. The constructor produces an OKF concept immediately, with all four positional categories and the complete native observation, including Other. Serialization writes that same concept and exact source text; readback assertions check equality. This illustrative fixture does not replace the historical paper reconstruction experiment.
