@@ -274,6 +274,8 @@ Paper II §3.4 establishes prompt_3 as one knowledge unit with four positional d
 
 The worked conversion was executed locally: the original 52 UTF-8 bytes and the entire structured mapping compared equal after serialization and readback, including every vector component. This establishes lossless representation of the supplied example, not full SDK certification, parser execution, database migration, or a new import/export pipeline. Native storage remains independent of OKF representation. The knowledge unit and all four positions retain their identity; no semantic summarization is involved.
 
+**Implementation rule — OKF and Other.** Map native information with an established equivalent directly into the corresponding OKF or x-ukc fields. Preserve every remaining native field, value, type, ordering and structural attribute losslessly in producer extensions (Other), retaining its original identity and provenance. Other is a logical preservation category, not a required upstream OKF key, a fifth positional category, or a reason to discard or semantically reinterpret data. Future mappings may reuse these preserved values. Validate the conversion by reading it back and comparing all original fields, including unmapped fields, and exact source bytes. An unmapped field must not prevent admission solely because no common mapping exists.
+
 ## 7. Evaluating the proposition — experimental design not yet executed
 
 The proposed controlled live experiment in this section has not yet been executed. Section 7.1 separately reports the completed exploratory secondary-data analysis.
