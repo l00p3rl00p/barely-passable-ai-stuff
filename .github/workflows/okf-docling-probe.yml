@@ -24,15 +24,15 @@ jobs:
         run: |
           cargo install docling-cli --version 2.114.0 --locked
           docling-rs --help
-          docling-rs convert --help
           sudo apt-get update
-          sudo apt-get install -y pandoc wkhtmltopdf
+          sudo apt-get install -y pandoc weasyprint
           mkdir -p probe-input probe-output
           cp knowledge-positions/SDF/README.md probe-input/sdf.md
           pandoc --standalone probe-input/sdf.md -o probe-input/sdf.html
-          wkhtmltopdf probe-input/sdf.html probe-input/sdf.pdf
+          weasyprint probe-input/sdf.html probe-input/sdf.pdf
           for ext in md html pdf; do
-            docling-rs convert "probe-input/sdf.$ext" --format json | tee "probe-output/$ext.json"
+            docling-rs "probe-input/sdf.$ext" --to json > "probe-output/$ext.json"
+            test -s "probe-output/$ext.json"
           done
       - name: Preserve actual output
         if: always()
