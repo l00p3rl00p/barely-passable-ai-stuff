@@ -20,3 +20,7 @@ A tree is a graph from the moment its actual nodes and native edges are availabl
 
 A vector never creates a causal or semantic relation by itself. Fuzzy overlap may indicate where to look. The source location closes the loop with verified evidence.
 
+
+### Lexical access across positions
+
+Lexical access is an inherent, cross-structure method, not a fifth Knowledge Position. It is most directly associated with Location (source/text correspondence), but may search across all positional structures and their native values. Preserve supplied lexical information, and include applicable terms, tokens, frequencies, offsets or native lexical indexes wherever available or constructible using existing capabilities. Direct lexical access (for example grep or ripgrep) does not require a separately persisted lexical structure. Reuse native lexical capabilities; do not discard lexical information or conflate exact correspondence with vector similarity.
