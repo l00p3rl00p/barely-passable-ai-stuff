@@ -1,0 +1,69 @@
+name: Docling Tree-sitter experiment
+on:
+  push:
+    branches: [claude/writer-efficiency-advice]
+    paths: ['.github/workflows/docling-tree-experiment.yml']
+  workflow_dispatch:
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build and run isolated probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SOURCE="$PWD/knowledge-positions/research/paper-2.md"
+          mkdir -p /tmp/docling-probe/src
+          cd /tmp/docling-probe
+          cat > Cargo.toml <<'EOF'
+          [package]
+          name = "docling-probe"
+          version = "0.1.0"
+          edition = "2021"
+          [dependencies]
+          docling = { version = "=2.114.0", default-features = false, features = ["preserve-order", "pdf-text"] }
+          tree-sitter = "0.27.2"
+          tree-sitter-json = "0.24"
+          serde_json = "1"
+          EOF
+          cat > src/main.rs <<'EOF'
+          use std::{fs,time::Instant};
+          fn main() {
+              let t=Instant::now();
+              let raw=fs::read(std::env::var("SOURCE").unwrap()).unwrap();
+              println!("access_us={} input_bytes={}",t.elapsed().as_micros(),raw.len());
+              let t=Instant::now();
+              let source=docling::SourceDocument::from_named_bytes("paper-2.md",raw,None).unwrap();
+              let result=docling::DocumentConverter::new().text_layer_only(true).convert(source).unwrap();
+              println!("docling_us={} status={:?} errors={:?}",t.elapsed().as_micros(),result.status,result.errors);
+              let t=Instant::now();
+              let value=result.document.export_to_json_value();
+              let json=serde_json::to_vec(&value).unwrap();
+              println!("json_us={} bytes={}",t.elapsed().as_micros(),json.len());
+              let t=Instant::now();
+              let mut parser=tree_sitter::Parser::new();
+              parser.set_language(&tree_sitter_json::LANGUAGE.into()).unwrap();
+              let tree=parser.parse(&json,None).unwrap();
+              println!("tree_sitter_us={} root={} error={}",t.elapsed().as_micros(),tree.root_node().kind(),tree.root_node().has_error());
+              let mut stack=vec![tree.root_node()];
+              let mut counts=std::collections::BTreeMap::new();
+              while let Some(n)=stack.pop(){*counts.entry(n.kind()).or_insert(0usize)+=1;let mut c=n.walk();stack.extend(n.children(&mut c));}
+              println!("node_counts={counts:?}");
+              println!("docling_top_level={:?}",value.as_object().map(|v|v.keys().collect::<Vec<_>>()));
+              fs::write("docling.json",&json).unwrap();
+              fs::write("tree.sexp",tree.root_node().to_sexp()).unwrap();
+              assert!(!tree.root_node().has_error());
+          }
+          EOF
+          time cargo build --release
+          ./target/release/docling-probe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: docling-tree-evidence
+          path: |
+            /tmp/docling-probe/docling.json
+            /tmp/docling-probe/tree.sexp
