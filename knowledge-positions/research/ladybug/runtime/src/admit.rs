@@ -217,7 +217,7 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
             }
         }
         let native = jitk_native_serialization::payload(&out)?;
-        let delivered = jitk_native_serialization::emit_okf(&native)?;
+        let delivered = tracing::info_span!("okf_delivery").in_scope(|| jitk_native_serialization::emit_okf(&native))?;
         tracing::debug!(kind = jitk_native_serialization::kind(&out), "OKF delivery acknowledged");
         rows.push((jitk_native_serialization::kind(&out).to_string(), sorted(&delivered)));
         Ok(())
