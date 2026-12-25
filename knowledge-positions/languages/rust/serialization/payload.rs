@@ -74,8 +74,13 @@ pub fn emit_okf(native: &J) -> Result<J> {
             _ => anyhow::bail!("unsupported OKF value"),
         })
     }
-    let encoded = okf_document(native)?;
-    let doc = Document::parse(&encoded)?;
+    // Deliver the validated in-memory OKF representation; text serialization is
+    // only needed by receivers that explicitly require a Markdown document.
+    let mut fm = Frontmatter::parse("type: Document\n")?;
+    fm.set("x-native", map(native)?);
+    fm.set("x-temporal", temporal_now()?);
+    let doc = Document::new(fm, "");
+    doc.validate()?;
     let delivered = json_value(doc.frontmatter.get("x-native").ok_or_else(|| anyhow::anyhow!("missing native OKF extension"))?)?;
     anyhow::ensure!(&delivered == native, "OKF delivery changed native values");
     Ok(delivered)
