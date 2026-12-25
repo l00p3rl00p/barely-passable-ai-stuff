@@ -98,6 +98,12 @@ Organize the current work or thoughts, apply learned cross-field knowledge, inve
 
 The method is insertable in an existing work loop and can return a finding, an unchanged approach or revised work. A caller can invoke a compact, bounded refinement, pass the revised work back into the inquiry, and stop when the approach is good enough. Deterministic evidence and established checks can suffice without another inference. The mission or exploratory purpose remains a continuous reference. Planning and execution are distinct activities; ordinary execution and local realignment do not require replaying the intellectual refinement. Work naturally produces knowledge, and knowledge can change the remaining work. The intended behavior, including explicit application of learned knowledge, is described in [Paper III §6.2](paper-3.md#62-the-jitk-critical-path) and the [SDF application chapter](../SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md). The method's contribution to overcoming concept blindness remains an empirical question.
 
+### 2.2 Pre-knowledge, recognition and application
+
+A human prompt can initiate automatic JITK retrieval before the intelligence formulates a deliberate search. The returned packet is explicitly additional, source-backed pre-knowledge, not the answer or a replacement for judgment. Resonance can recall consequential experience; fuzzy and vector proximity can locate a promising neighborhood; structural, graph and lexical operations can refine or expand it. A precise lexical query remains useful when the intelligence knows what it seeks. The initial context is a starting point, not the boundary of inquiry. The research question here is whether intelligence recognizes and applies the relevant knowledge, including unexpected cross-field correspondences, rather than merely whether retrieval succeeds.
+
+For example, an engineering prompt may surface a prior failure and a proven mechanism before a plan is formed. Intelligence must recognize their relevance, verify that the conditions correspond and decide how to apply them. A current market-data request may surface a useful research method, but current quotes still require current evidence. Evaluate recognition, successful transfer, false activation and realized work, separately from retrieval latency. Paper III examines the execution economics and repeatability of this same mechanism; Paper I establishes the source-backed identity and resonance foundations.
+
 ## 3. Architecture: computation over descriptions
 
 ### 3.1 Common identity, multiple computations
@@ -151,6 +157,8 @@ A derived score is not a fact about the subject, and a graph edge inferred from 
 | Maintenance | Source currency and dependent derived access refresh | Native maintainer; not another enrichment touch. |
 
 There is no prescribed sequence of mathematical methods. Neither Touch 1 nor a particular proximity representation is a prerequisite for available Touch 0 access. A computation can be exact or approximate, transient or backed by an economical derived representation. A computational result that is useful once need not increase database size forever.
+
+Architectural readiness does not require computational completion at admission. Actual encounters can select useful missing deterministic access for immediate or background computation; reuse valid results on subsequent encounters. Native corpus computation and transient computation over acquired working knowledge complement one another. Neither requires a second persistent store or indiscriminate whole-corpus enrichment. The schema should establish architectural readiness while not interfering in future immediate computational readiness. The [SDF lifecycle](../core/lifecycle.md) defines the distinct authorization, touch and maintenance boundaries.
 
 Touch 2 and Touch 3 are treated as one opportunistic intelligence phase. Sustained intellectual work may naturally produce some observations worth retaining, or none. No time trigger, mandatory discovery count or automatic promotion of computed associations is proposed.
 
@@ -394,7 +402,7 @@ What remains open is whether different methods improve work beyond the examples 
 
 ## 8. Proposed architectural requirements for future SDF work
 
-This paper is research, not a revision of the currently published SDF. A future SDF review can formalize the architectural behavior after evaluating the evidence:
+This paper is research, not the normative SDF. The following were proposed as architectural principles; the current [SDF](../SDF/README.md) and [application checkpoints](../conformance/requirements.md#sdf-jitk-application-and-repeatability-checkpoints) define applicable implementation requirements, not proof that the research propositions have been demonstrated:
 
 1. Operate against shared canonical identities and resolvable original evidence; preserve authorized source boundaries.
 2. Expose useful native compute and documented compatible profiles. Unsupported or not-yet-evaluated capabilities must be distinguishable from successful computation.
@@ -404,7 +412,7 @@ This paper is research, not a revision of the currently published SDF. A future 
 6. Do not require all targets to support identical optional algorithms or a fixed pipeline. Specify semantics, capability reporting, correctness and observable results; exploit the target's native functions or compatible libraries.
 7. Evaluate both computational behavior and realized use, including negative findings, zero contributions, uncertain coverage, cross-field transfer, reconstruction and resource costs.
 
-These are proposed architectural principles, not a claim of six implemented storage targets or a mandate to modify Ladybug Release 1. The currently released native implementation and its actual advertised capabilities remain distinct from research candidates. Versioning and conformance decisions belong to the future SDF work, not this manuscript.
+These are proposed architectural principles, not a claim of six implemented storage targets or a mandate to modify Ladybug Release 1. The currently released native implementation and its actual advertised capabilities remain distinct from research candidates. Versioning and conformance decisions belong to the SDF, not this manuscript.
 
 ## 9. Conclusion
 
