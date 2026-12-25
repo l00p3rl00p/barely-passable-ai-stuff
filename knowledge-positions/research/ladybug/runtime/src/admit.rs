@@ -968,12 +968,21 @@ fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], o
     let (items, edges) = { let _span = tracing::info_span!("kp_construct", source=key).entered(); records(authority, key, version, raw, obs, reference.is_some()) };
     let _span = tracing::info_span!("kp_native_write", source=key).entered();
     // Native identity upsert. Existing accepted discoveries are not overwritten.
-    let rows: Vec<Value> = items.iter().map(|r| item_value(r,key,version,native_id)).collect();
-    let create = format!("UNWIND $rows AS r MERGE (n:JItem {{id:r.id}}) ON CREATE SET {} ON MATCH SET n.active=true", ITEM_FIELDS.split(',').skip(1).map(|f| format!("n.{f}=r.{f}")).collect::<Vec<_>>().join(","));
-    for part in rows.chunks(BATCH) { tx.q(&create, vec![("rows", Value::List(item_type(), part.to_vec()))])?; }
-    let vector_ty = T::Struct { fields: vec![("id".into(), T::String), ("v".into(), T::List { child_type: Box::new(T::Double) })] };
-    let vector_rows: Vec<Value> = items.iter().filter_map(|r| r.vector.as_ref().map(|v| Value::Struct(vec![("id".into(), s(&r.id)), ("v".into(), Value::List(T::Double, v.iter().copied().map(Value::Double).collect()))]))).collect();
-    for part in vector_rows.chunks(BATCH) { tx.q("UNWIND $rows AS r MATCH (n:JItem {id:r.id}) SET n.vec=CAST(r.v AS FLOAT[512])", vec![("rows", Value::List(vector_ty.clone(), part.to_vec()))])?; }
+    let ty = match item_type() {
+        T::Struct { mut fields } => { fields.push(("v".into(), T::List { child_type: Box::new(T::Double) })); T::Struct { fields } },
+        _ => unreachable!("item_type is a struct"),
+    };
+    let create = format!("UNWIND $rows AS r MERGE (n:JItem {{id:r.id}}) ON CREATE SET {},n.vec=CAST(r.v AS FLOAT[512]) ON MATCH SET n.active=true", ITEM_FIELDS.split(',').skip(1).map(|f| format!("n.{f}=r.{f}")).collect::<Vec<_>>().join(","));
+    for part in items.chunks(BATCH) {
+        let rows = part.iter().map(|r| {
+            let Value::Struct(mut fields) = item_value(r,key,version,native_id) else { unreachable!("item_value is a struct") };
+            let v = r.vector.as_ref().map(|v| Value::List(T::Double, v.iter().copied().map(Value::Double).collect()))
+                .unwrap_or(Value::Null(T::List { child_type: Box::new(T::Double) }));
+            fields.push(("v".into(), v));
+            Value::Struct(fields)
+        }).collect();
+        tx.q(&create, vec![("rows", Value::List(ty.clone(), rows))])?;
+    }
 
     write_edges(tx, &edges)?;
     // Current source inventory metadata, consumed by independent maintenance.
