@@ -164,6 +164,12 @@ The proposed extension for a future SDF version is to make composable computatio
 
 A native operation or caller-side algorithm must not be represented as an available production feature until it is actually exposed and verified on that implementation.
 
+### 3.4 Worked example: one knowledge unit, four positions
+
+Consider the author-approved illustrative sentence: “Those are not knowledge positions. Those are graphs.” Its identity is prompt_3. The original knowledge is distinct from its four positional descriptions. Location uses AST-style structural coordinates (paragraph, parent user message, path, depth 2, local UTF-8 span [0,52)). Relation uses graph edges (contained_in user_message, authored_by human, responds_to preceding_assistant_message). Proximity uses lexical counts and the existing Paper I SHA-256 signed lexical-hash-512 algorithm with L2 normalization: zero-based nonzero dimensions 317 and 511 are -0.5773502691896258; 379, 391 and 506 are 0.2886751345948129; 465 is -0.2886751345948129. All other dimensions are zero. Resonance records activation, reinforcement and observed outcomes; the example starts with empty histories, not invented experience.
+
+These are four categories of positional information about one knowledge identity, not four knowledge objects. Reuse supplied structural information and derive missing information using applicable capabilities. Populate and expand all four categories as extensively as possible through deterministic processing, maintenance and qualified enrichment. This is not minimum-field compliance. Paper I's section-scoped example established the same principle for documentation; code uses its applicable native AST structure. The vector was computed; the conversation structure is illustrative, not an executed parser result. Paper III carries this example into OKF representation.
+
 ## 4. Four candidate mathematical improvements
 
 Consider a search for an implementation requirement. A relevant passage, an earlier question repeating the same words, and a badge containing those words may all be close under a lexical representation. The distance is a legitimate computed value; the three passages are not therefore equally useful. A consumer can compare the candidates, inspect their evidence, remove repeated material from its working set, or follow a relationship to the implementation itself. The underlying knowledge does not need to be rewritten for any of these operations.
