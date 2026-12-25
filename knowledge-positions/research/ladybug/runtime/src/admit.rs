@@ -218,13 +218,10 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
                 }
             }
         }
-        let native = jitk_native_serialization::payload(&out)?;
-        let document = tracing::info_span!("okf_delivery").in_scope(|| jitk_native_serialization::emit_okf(&native))?;
-        let (delivered, observed) = tracing::info_span!("native_field_mapping").in_scope(|| jitk_native_serialization::native_fields(&document))?;
-        if delivered != native { return Err(std::io::Error::other("OKF delivery changed native values").into()); }
-        tracing::debug!(kind = jitk_native_serialization::kind(&out), "OKF delivery acknowledged");
-        temporal.push(observed);
-        rows.push((jitk_native_serialization::kind(&out).to_string(), sorted(&delivered)));
+        let mut native = jitk_native_serialization::payload(&out)?;
+        native.sort_all_objects();
+        temporal.push(jitk_native_serialization::observed_time()?);
+        rows.push((jitk_native_serialization::kind(&out).to_string(), native));
         Ok(())
     });
     let done = match res {
@@ -261,6 +258,27 @@ impl Observation {
     fn supplied(&self) -> J {
         json!({"parser": self.parser, "payload": self.rows.iter().enumerate().map(|(i, (k, p))| json!({"kind": k, "ordinal": i, "payload": p})).collect::<Vec<_>>(),
             "completion": if self.complete.is_ok() { "complete" } else { "partial_or_failed" }, "diagnostic": self.complete.as_ref().err()})
+    }
+    /// `sha(&dump(&self.supplied()))` without building either: the rows are already key-sorted
+    /// (`parse`), so the canonical bytes are streamed into the hash.
+    fn digest(&self) -> String {
+        use sha2::{Digest, Sha256};
+        struct Sink(Sha256);
+        impl std::io::Write for Sink {
+            fn write(&mut self, b: &[u8]) -> std::io::Result<usize> { self.0.update(b); Ok(b.len()) }
+            fn flush(&mut self) -> std::io::Result<()> { Ok(()) }
+        }
+        let mut out = Sink(Sha256::new());
+        let completion = if self.complete.is_ok() { "complete" } else { "partial_or_failed" };
+        out.0.update(format!("{{\"completion\":\"{completion}\",\"diagnostic\":{},\"parser\":{},\"payload\":[", json!(self.complete.as_ref().err()), json!(self.parser)));
+        for (i, (kind, payload)) in self.rows.iter().enumerate() {
+            if i > 0 { out.0.update(b",") }
+            out.0.update(format!("{{\"kind\":{},\"ordinal\":{i},\"payload\":", json!(kind)));
+            serde_json::to_writer(&mut out, payload).expect("hashing does not fail");
+            out.0.update(b"}");
+        }
+        out.0.update(b"]}");
+        hex::encode(out.0.finalize())
     }
     fn has_text(&self) -> bool { self.rows.iter().any(|(k, _)| TEXT_OUTPUT_KINDS.contains(&k.as_str()) || (k == "docling" && self.docling_text_source)) }
     /// The extractor's transcoded text output, when the original was not UTF-8 (`text` row).
@@ -329,11 +347,9 @@ fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
     // Native observations remain losslessly stored. Matched inline/end events
     // are evidence of their enclosing block, not independent knowledge items.
     // Retain Start units (including nested structures) and unmatched events.
-    let supplied = obs.supplied();
-    let groups = if obs.rows.iter().any(|(kind, _)| kind == "markdown") {
-        crate::enrich::markdown_groups(&supplied)
-    } else { HashMap::new() };
-    let office_groups = crate::native_text::office_groups(&supplied);
+    let has = |k: &str| obs.rows.iter().any(|(kind, _)| kind == k);
+    let groups = if has("markdown") { crate::enrich::markdown_groups(&obs.supplied()) } else { HashMap::new() };
+    let office_groups = if has("office_xml") { crate::native_text::office_groups(&obs.supplied()) } else { HashMap::new() };
     // Expand enclosing block spans from all matched native descendants before
     // dropping event-only units. Preserve native observations unchanged.
     let mut block_spans: HashMap<String, (usize, usize)> = HashMap::new();
@@ -494,11 +510,16 @@ impl Reader for Tx<'_> { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -
 // delivered through OKF; native typed storage does not duplicate the Markdown document.
 fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>) -> Result<(), String> {
     tx.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c", vec![("id", s(id))])?;
-    tx.q("MATCH (n:JNative) WHERE n.id=$id DELETE n", vec![("id", s(id))])?;
+    tx.q("MATCH (n:JNative {id:$id}) DELETE n", vec![("id", s(id))])?;
+    create_observation(tx, id, key, version, raw, obs, reference)
+}
+/// The insert alone, for an observation the store does not hold. The chunk delete above filters on
+/// a column without an index, so it reads the whole chunk table: only a replacement should pay it.
+fn create_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>) -> Result<(), String> {
     let (meta, text) = {
         let text = if obs.has_text() { Some(obs.text(raw)) } else { None };
         let mut supplied = obs.supplied();
-        let digest = sha(&dump(&supplied));
+        let digest = obs.digest();
         // Tree-sitter nodes with the exact pinned field set move to typed chunk columns.
         let keys = tree_keys();
         let mut trees: Vec<(usize, Vec<J>)> = vec![];
@@ -920,13 +941,28 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
 /// admit_one with the proof inputs a scan loads in batches.
 fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, _proofs: &mut Proofs) -> Result<J, String> {
     let version = format!("sha256:{}", sha_hex(raw));
+    let native_id = identity(&db.authority,key,&version,"native","source");
+    // The receipt commits with the rows it describes, so a receipt for these bytes and an
+    // observation from this extractor mean the work is done. Damage is maintenance's to find.
+    let held = db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(&native_id))])?;
+    let current = match held.first() {
+        Some(r) => crate::values::decode(&r[0], None).map_err(str::to_string)?["extractor"] == PARSER,
+        None => false,
+    };
+    if current {
+        let receipt = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count", vec![("k", s(key))])?;
+        if let Some(r) = receipt.first().filter(|r| r[0].as_str() == Some(version.as_str())) {
+            return Ok(unchanged_row(key, r[1].as_i64().unwrap_or(0), 0));
+        }
+    }
     let obs = parse(&parser_key(db, key)?, raw)?;
     if let Err(e) = &obs.complete { return Ok(json!({"key":key,"status":"failed","error":format!("universal extraction incomplete: {e}")})); }
-    let native_id = identity(&db.authority,key,&version,"native","source");
     // Native evidence and KPs share the destination transaction. No intermediate commit.
     let tx=db.begin()?;
     { let _span = tracing::info_span!("native_admission",source=key).entered();
-      store_observation(&tx,&native_id,key,&version,raw,&obs,reference)?; }
+      if held.is_empty() { create_observation(&tx,&native_id,key,&version,raw,&obs,reference)?; }
+      // `current` without a matching receipt: the source returned to bytes already observed.
+      else if !current { store_observation(&tx,&native_id,key,&version,raw,&obs,reference)?; } }
     let n=admit_items(&tx,&db.authority,key,&version,raw,&obs,reference,&native_id)?;
     { let _span=tracing::info_span!("kp_commit",source=key).entered(); tx.commit()?; }
     Ok(json!({"key":key,"status":"admitted","count":n.n,"removed":0}))

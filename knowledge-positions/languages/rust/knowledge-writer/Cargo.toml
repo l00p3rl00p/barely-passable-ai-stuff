@@ -1,0 +1,28 @@
+[package]
+name = "jitk-knowledge-writer"
+version = "0.1.0"
+edition = "2021"
+description = "Destination-neutral touch-0 knowledge writer: native parser output to Arrow batches to one bulk append"
+license = "MIT"
+
+[lib]
+path = "writer.rs"
+
+[dependencies]
+jitk-extractor = { path = "../extractor" }
+# Without the default `okf-probe`: OKF is a read-time representation, not a write-path stage.
+jitk-native-serialization = { path = "../serialization", default-features = false, features = ["inline-docling"] }
+anyhow = "1.0.105"
+arrow-array = "60.2.0"
+arrow-ipc = "60.2.0"
+arrow-schema = "60.2.0"
+hex = "0.4.3"
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+tree-sitter = "0.27.2"
+# Bulk load for any destination with an ADBC driver (PostgreSQL, SQLite, DuckDB, Flight SQL, ...).
+adbc_core = { version = "0.25.0", optional = true }
+arrow-cast = { version = "60.2.0", optional = true }
+
+[features]
+adbc = ["dep:adbc_core", "dep:arrow-cast"]

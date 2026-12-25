@@ -14,4 +14,4 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: knowledge-positions/research/ladybug/runtime
-      - run: cargo test --manifest-path knowledge-positions/research/ladybug/runtime/Cargo.toml breadcrumb_docling_to_native_to_kp -- --nocapture
+      - run: cargo test --release --manifest-path knowledge-positions/research/ladybug/runtime/Cargo.toml breadcrumb_docling_to_native_to_kp -- --nocapture
