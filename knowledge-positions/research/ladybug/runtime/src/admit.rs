@@ -314,7 +314,32 @@ fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
             }
         }
     }
-    out
+    // Native observations remain losslessly stored. Matched inline/end events
+    // are evidence of their enclosing block, not independent knowledge items.
+    // Retain Start units (including nested structures) and unmatched events.
+    let groups = if obs.rows.iter().any(|(kind, _)| kind == "markdown") {
+        crate::enrich::markdown_groups(&obs.supplied())
+    } else { HashMap::new() };
+    if groups.is_empty() { return out }
+    let mut remap = HashMap::new();
+    let mut retained = Vec::new();
+    for (old_index, mut u) in out.into_iter().enumerate() {
+        if u.kind == "markdown_event" && u.native["event"].get("Start").is_none() && groups.contains_key(&u.key) {
+            continue;
+        }
+        if u.kind == "markdown_event" {
+            u.parent = groups.get(&u.key).and_then(|p| remap.get(p).copied());
+        } else {
+            u.parent = u.parent.and_then(|p| remap.get(&format!("@{p}")).copied());
+        }
+        if old_index != 0 {
+            let new_index = retained.len() - 1;
+            remap.insert(format!("@{}", old_index - 1), new_index);
+            remap.insert(u.key.clone(), new_index);
+        }
+        retained.push(u);
+    }
+    retained
 }
 
 /// Byte -> character offsets for span boundaries (only safe boundaries are mapped).
