@@ -1555,6 +1555,7 @@ mod tests {
     use lbug::Connection;
     #[test]
     fn breadcrumb_docling_to_native_to_kp() {
+        let _ = tracing_subscriber::fmt().with_env_filter(tracing_subscriber::EnvFilter::from_default_env()).with_test_writer().with_span_events(tracing_subscriber::fmt::format::FmtSpan::NEW | tracing_subscriber::fmt::format::FmtSpan::CLOSE).try_init();
         let dir = std::env::temp_dir().join(format!("jitk-breadcrumb-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("breadcrumb.lbdb");
@@ -1566,14 +1567,14 @@ mod tests {
         let obs = parse(key, raw).unwrap();
         assert!(obs.complete.is_ok());
         assert!(obs.supplied().to_string().contains("Unique breadcrumb 94721"));
-        println!("BREADCRUMB parser PASS");
+        tracing::info!("BREADCRUMB parser PASS");
         let native_id = identity(&db.authority, key, &version, "native", "source");
         let tx = db.begin().unwrap();
         store_observation(&tx, &native_id, key, &version, raw, &obs, None).unwrap();
         tx.commit().unwrap();
         let (digest, _) = crate::obs_stream::stable_digest(&db, &native_id, key, &version).unwrap();
         assert_eq!(digest, obs.stable_digest());
-        println!("BREADCRUMB native readback PASS");
+        tracing::info!("BREADCRUMB native readback PASS");
         let tx = db.begin().unwrap();
         let admitted = admit_items(&tx, &db.authority, key, &version, raw, &obs, None, &native_id).unwrap();
         tx.commit().unwrap();
@@ -1581,7 +1582,7 @@ mod tests {
         assert_eq!(rows.len(), admitted.n);
         assert!(!rows.is_empty());
         assert!(rows.iter().all(|r| r[1].as_str() == Some(native_id.as_str())));
-        println!("BREADCRUMB KP readback PASS count={}", rows.len());
+        tracing::info!(count = rows.len(), "BREADCRUMB KP readback PASS");
         drop(db);
         std::fs::remove_dir_all(dir).unwrap();
     }
