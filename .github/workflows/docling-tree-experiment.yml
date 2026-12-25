@@ -15,7 +15,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export SOURCE="$PWD/knowledge-positions/research/paper-2.md"
+          export REPO="$PWD"
+          export PY_SOURCE="$(git ls-files '*.py' | head -n 1)"
+          test -n "$PY_SOURCE"
           mkdir -p /tmp/docling-probe/src
           cd /tmp/docling-probe
           cat > Cargo.toml <<'EOF'
@@ -27,35 +29,60 @@ jobs:
           docling = { version = "=2.114.0", default-features = false, features = ["preserve-order", "pdf-text"] }
           tree-sitter = "0.27.2"
           tree-sitter-json = "0.24"
+          anyhow = "1"
           serde_json = "1"
+          jitk-extractor = { path = "REPO_PATH/knowledge-positions/languages/rust/extractor" }
+          jitk-native-serialization = { path = "REPO_PATH/knowledge-positions/languages/rust/serialization" }
           EOF
+          sed -i "s|REPO_PATH|$REPO|g" Cargo.toml
           cat > src/main.rs <<'EOF'
-          use std::{fs,time::Instant};
-          fn main() {
+          use std::{fs,time::Instant,path::Path};
+          use jitk_native_serialization::{payload,okf_document};
+          fn emit(label:&str,v:&serde_json::Value) -> anyhow::Result<()> {
               let t=Instant::now();
-              let raw=fs::read(std::env::var("SOURCE").unwrap()).unwrap();
-              println!("access_us={} input_bytes={}",t.elapsed().as_micros(),raw.len());
+              let okf=okf_document(v)?;
+              println!("{label} okf_us={} okf_bytes={} validated_roundtrip=true",t.elapsed().as_micros(),okf.len());
+              fs::write(format!("{label}.okf.md"),okf)?;
+              Ok(())
+          }
+          fn run(file:&str,tag:&str) -> anyhow::Result<()> {
               let t=Instant::now();
-              let source=docling::SourceDocument::from_named_bytes("paper-2.md",raw,None).unwrap();
-              let result=docling::DocumentConverter::new().text_layer_only(true).convert(source).unwrap();
-              println!("docling_us={} status={:?} errors={:?}",t.elapsed().as_micros(),result.status,result.errors);
+              let raw=fs::read(file)?;
+              println!("{tag} source={file} access_us={} bytes={}",t.elapsed().as_micros(),raw.len());
+              let t=Instant::now();
+              let mut observations=Vec::new();
+              let completion=jitk_extractor::extract(Path::new(file),&raw,|out|{observations.push(payload(&out)?);Ok(())})?;
+              println!("{tag} baseline_parse_and_payload_us={} completion={completion:?}",t.elapsed().as_micros());
+              emit(&format!("{tag}-normal"),&serde_json::json!(observations))?;
+              let t=Instant::now();
+              let source=docling::SourceDocument::from_named_bytes(Path::new(file).file_name().unwrap().to_str().unwrap(),raw,None).map_err(|e|anyhow::anyhow!("{e}"))?;
+              let result=docling::DocumentConverter::new().text_layer_only(true).convert(source).map_err(|e|anyhow::anyhow!("{e}"))?;
+              println!("{tag} docling_us={} status={:?} errors={:?}",t.elapsed().as_micros(),result.status,result.errors);
               let t=Instant::now();
               let value=result.document.export_to_json_value();
-              let json=serde_json::to_vec(&value).unwrap();
-              println!("json_us={} bytes={}",t.elapsed().as_micros(),json.len());
+              let json=serde_json::to_vec(&value)?;
+              println!("{tag} json_us={} bytes={}",t.elapsed().as_micros(),json.len());
               let t=Instant::now();
               let mut parser=tree_sitter::Parser::new();
-              parser.set_language(&tree_sitter_json::LANGUAGE.into()).unwrap();
+              parser.set_language(&tree_sitter_json::LANGUAGE.into())?;
               let tree=parser.parse(&json,None).unwrap();
-              println!("tree_sitter_us={} root={} error={}",t.elapsed().as_micros(),tree.root_node().kind(),tree.root_node().has_error());
-              let mut stack=vec![tree.root_node()];
-              let mut counts=std::collections::BTreeMap::new();
-              while let Some(n)=stack.pop(){*counts.entry(n.kind()).or_insert(0usize)+=1;let mut c=n.walk();stack.extend(n.children(&mut c));}
-              println!("node_counts={counts:?}");
-              println!("docling_top_level={:?}",value.as_object().map(|v|v.keys().collect::<Vec<_>>()));
-              fs::write("docling.json",&json).unwrap();
-              fs::write("tree.sexp",tree.root_node().to_sexp()).unwrap();
-              assert!(!tree.root_node().has_error());
+              println!("{tag} tree_sitter_us={} root={} error={}",t.elapsed().as_micros(),tree.root_node().kind(),tree.root_node().has_error());
+              let t=Instant::now();
+              let ast=payload(&jitk_extractor::NativeOutput::TreeSitter(&tree))?;
+              println!("{tag} ast_payload_us={}",t.elapsed().as_micros());
+              fs::write(format!("{tag}-docling.json"),&json)?;
+              fs::write(format!("{tag}-tree.sexp"),tree.root_node().to_sexp())?;
+              emit(&format!("{tag}-dual"),&serde_json::json!({"docling":value,"tree_sitter":ast}))?;
+              Ok(())
+          }
+          fn main() {
+              let repo=std::env::var("REPO").unwrap();
+              let py=std::env::var("PY_SOURCE").unwrap();
+              let mut failures=0;
+              for (file,tag) in [("knowledge-positions/research/paper-2.md","md"),(py.as_str(),"py"),("knowledge-positions/languages/rust/extractor/extract.rs","rs")] {
+                  if let Err(e)=run(&format!("{repo}/{file}"),tag){eprintln!("{tag} FAILED: {e:#}");failures+=1;}
+              }
+              if failures>0{std::process::exit(1);}
           }
           EOF
           time cargo build --release
@@ -65,5 +92,6 @@ jobs:
         with:
           name: docling-tree-evidence
           path: |
-            /tmp/docling-probe/docling.json
-            /tmp/docling-probe/tree.sexp
+            /tmp/docling-probe/*-docling.json
+            /tmp/docling-probe/*-tree.sexp
+            /tmp/docling-probe/*.okf.md
