@@ -235,3 +235,8 @@ Each target has a README with its single verified installation command under Get
 | ClickHouse | [README](../research/clickhouse/README.md) | [Runbook](../research/clickhouse/RUNBOOK.md) |
 | GraphRAG | [README](../research/graphrag/README.md) | [Runbook](../research/graphrag/RUNBOOK.md) |
 | OpenTelemetry | [README](../research/opentelemetry/README.md) | [Runbook](../research/opentelemetry/RUNBOOK.md) |
+
+
+## Application lifecycle and repeatable performance — 2026-12-25 clarification
+
+Read [Paper III's application theory and experiment](../research/paper-3.md#appendix-b--applying-knowledge-positions-the-repeatable-jitk-lifecycle-2026-12-25), [automatic pre-knowledge retrieval](../methods/retrieval.md#automatic-pre-knowledge-versus-deliberate-investigation), [schema readiness](../contracts/common-record.md#architectural-readiness-for-demand-driven-access) and [application lifecycle](../core/lifecycle.md#application-lifecycle-and-reconstruction-readiness--normative-clarification). Apply the [JITK-APP mandatory applicable checkpoints](../conformance/requirements.md#sdf-jitk-application-and-repeatability-checkpoints). The goal is fast, repeatable useful knowledge, not preserving a disposable database for its own sake. This additive clarification does not change the declared rollout scope or certify an implementation.
