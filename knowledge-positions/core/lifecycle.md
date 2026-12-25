@@ -139,48 +139,9 @@ Do not invent a benchmark threshold: measure with real input size, wall time, me
 
 
 
-### Architectural addendum — storage readiness and complementary computation (2026-12-25)
+### Storage readiness and native implementation guidance
 
-This additive clarification preserves the preceding lifecycle, ownership, authorization and touch rules. Examples illustrate capabilities, not required libraries, schedules or implementation methods.
-
-#### Governing principles
-
-- **Have we preserved the ability to exploit the storage's native capabilities later without requiring unnecessary work during initial ingestion?**
-- **The schema should establish architectural readiness while not interfering with future immediate computational readiness.** Neither require premature computation nor prevent computation immediately when useful. Prepare compatible identity, evidence, structural coordinates, relationships and extensible access representations; use native schema and configuration where applicable.
-- Speed-first admission means clean, faithful, immediately useful knowledge, not merely bytes present. The 80/20 principle applies to optimization effort, not source fidelity or an arbitrary acceptance threshold. Evaluate the combined retrieval outcome rather than perfecting every individual method.
-- Disposable means reconstructible, not routinely discarded. Preserve valid computational work and caches; recompute affected dependencies only. A source, model, rule or index change need not invalidate unrelated work. Prefer existing native mechanisms over custom duplication.
-
-#### Generic admission and native realization
-
-Keep knowledge granularity, processing granularity, transaction granularity and publication granularity independent. For example, 26 independent observations may be delivered in one native transaction rather than 26 commits; preserve identity, evidence, acknowledgement and retry semantics. Examine actual native transaction/history costs rather than assuming branch protection or record granularity is the problem.
-
-Preserve native observations and supported structure at admission. A recorded page, parent, ordering or membership fact need not be redundantly materialized merely to call a store a graph. Schema and configuration should allow native traversal, indexes, vector search, joins, aggregation and other capabilities to become useful without redesigning admission. Native and external computation can expose existing knowledge more effectively without changing the knowledge itself.
-
-#### Demand-driven computation
-
-Reaffirm the existing selective lifecycle: enrich or computationalize accessed or otherwise demonstrably needed knowledge, not the entire corpus by default. For example, if 60% of a 25 GB collection is never accessed, leaving that portion unenriched is acceptable. First access may cost more; later access can reuse valid results. Do not treat enrichment coverage as a success metric by itself. Existing native maintenance may still operate at its appropriate scope for integrity or storage health; first-time deterministic enrichment remains distinct from routine Refresh. No fixed timing or mandatory resonance review is introduced.
-
-#### Complementary native and external capabilities
-
-Do not treat native and external methods as mutually exclusive merely because they have overlapping functionality. Where useful, run complementary methods, combine results by canonical identity and preserve distinct evidence, associations and method provenance. Agreement and divergence can both inform further discovery; agreement alone does not establish factual truth. Retire redundant work only when it adds no useful outcome; do not leave useful capabilities unused merely because another method exists. No requirement to execute every method on every query.
-
-Native capabilities to examine include schema/configuration, batching and atomicity, traversal, graph algorithms, lexical/vector indexes, hybrid retrieval, change detection, compaction, retention and native maintenance. Determine actual support and version-specific semantics from official documentation and execution evidence. Examples from the discussion (not certified JITK implementations):
-
-- [Ladybug graph algorithms](https://docs.ladybugdb.com/get-started/graph-algorithms/): native algorithms and external NetworkX computation, with results usable in the database.
-- [Ladybug vector extension](https://docs.ladybugdb.com/extensions/vector/): externally generated or supported native embeddings, vector indexing/search and graph traversal from vector-selected entry points.
-- [Neo4j Graph Data Science execution modes](https://neo4j.com/docs/graph-data-science/current/common-usage/running-algos/): stream, stats, mutate and write illustrate separation of computation from persistence.
-- [OmniGraph official documentation](https://omnigraph.dev/docs) and [cookbooks](https://github.com/ModernRelay/omnigraph-cookbooks): examine native graph, search, indexing, branch/transaction and maintenance capabilities against the actual installed version; do not infer required configuration from examples alone.
-
-#### Working knowledge and resonance — architectural extension
-
-Distinguish persistent knowledge from the accumulated working knowledge available to an agent during a mission. Retrieved Knowledge Positions can be analyzed together across sources, databases and turns using native or external computation (e.g., a transient NetworkX graph, similarity or clustering). The agent may compute over already acquired records without requesting the same records again, then use discoveries to guide further retrieval. This requires actual access to the working records and an execution capability; it does not imply access to hidden model state or a second persistent graph.
-
-Resonance and associations may be informed by complementary discovery and repeated encounters across the working set. Preserve the existing resonance contract: observed use, activation and reinforcement remain distinct from qualified relationship or intelligence contributions; no invented use, automatic factual promotion, mandatory turn-count review or new write-back mechanism is authorized by this addendum. Any accepted discovery follows existing evidence, authorization and touch boundaries.
-
-#### Native-target examination
-
-For each target, inspect official documentation, cookbooks, installed capabilities and existing implementation before changing code. Categorize what is native, configurable, already implemented, missing, unnecessarily duplicated, deferred, reusable or obstructed by our own abstractions. Examine whether future capabilities can be activated without redesigning the common record or ingestion. Verify with actual outcomes, including measured operation time separately from compilation/startup/infrastructure overhead where applicable. No new universal benchmark threshold, storage engine, migration, branch policy or mandatory algorithm is established here.
-
+Keep knowledge, processing, transaction and publication granularity independent; preserve identity, evidence, acknowledgement and retry semantics. Batch using actual native capabilities and measure transaction costs. Preserve native observations and structure; avoid redundant materialization. Prepare compatible identity, evidence, coordinates and method metadata without requiring optional computation at admission. Reuse valid work and invalidate only affected dependencies. Combine native and caller-side computation where useful, retaining distinct evidence and canonical identities within authorized scope. No compulsory second store, algorithm sequence, turn-count review or write-back. Inspect official documentation, installed configuration and actual implementation; measure operation time separately from overhead. See [Paper III](../research/paper-3.md) for the rationale.
 
 ### Application lifecycle and reconstruction readiness — normative clarification
 
