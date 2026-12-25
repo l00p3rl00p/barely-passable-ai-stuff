@@ -202,3 +202,7 @@ Execute [SDF-INSTALL-01](install-update-checklist.md) for every distributed kit.
 ### SDF 1.6.x evolving knowledge acceptance
 
 Execute MCP-13 and MCP-14 in the [operational MCP checklist](mcp-operational-checklist.md#evolving-knowledge-and-continuation-sdf-160) where applicable; library-only targets exercise equivalent public retrieval/continuation and deterministic composition. Preserve source evidence, UKC/1 identity and lifecycle. New capability tests do not replace prior acceptance gates. Apply the 1.6.1 MCP-14 clarification to actual evidence and knowledge gain; do not certify intelligence from count/overlap arithmetic alone.
+
+### Boundary verification practice
+
+For multi-stage realization, trace a known source-backed attribute through actual implementation boundaries and read back the result. A controlled input is permitted; simulated downstream behavior is not proof. Repair the first broken boundary and repeat. Reuse existing native instrumentation for diagnostic events and observed execution times; derive intervals from observed events. Retain tests according to required architectural outcomes, not historical implementation parity. Distinguish verified boundary evidence from untested end-to-end acceptance; a successful serialization check alone does not prove delivery.
