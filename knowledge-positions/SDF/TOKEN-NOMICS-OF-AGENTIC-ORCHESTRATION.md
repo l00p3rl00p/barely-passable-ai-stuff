@@ -1,6 +1,6 @@
 # The Token-nomics of Agentic Orchestration
 
-**Status:** non-normative application guidance within SDF 1.8.0. This chapter explains the practical economics of organizing intelligent work: how learned knowledge, available JITK knowledge and accumulated experience can enable the intended outcome with proportionate inference, retrieval, coordination and execution expenditure within the chosen orchestration. It does not specify an orchestration workflow, impose a new mandatory operation or change the UKC, lifecycle, or conformance contracts. The example below is an implementable option, not a certified runtime or a requirement for every task.
+**Status:** Application guidance for established JITK principles. Normative requirements are defined in the SDF contracts and conformance requirements; the example implementation is optional. Apply knowledge and accumulated experience to accomplish intended outcomes with proportionate inference, retrieval, coordination and execution expenditure.
 
 [Shared glossary](../README.md#shared-glossary)
 
@@ -126,7 +126,7 @@ The two activities may interleave but are not the same loop. The execution mecha
 
 ## The economics of information and improvement
 
-This is a constituent of the **economics of work**, defined in [Paper III](../research/paper-3.md#the-economics-of-work). In implementation, establish the necessity and intended contribution of an operation before optimizing or measuring it. Reuse established capabilities and information already produced by work where applicable; preserve required quality, evidence and authority. Evaluate expenditure against accepted outcomes, including retries and failures, and demonstrate improvement through subsequent work. This guidance does not introduce a new evaluation subsystem, mandatory processing stage or telemetry requirement.
+Information production and improvement are dimensions of the economics of work.
 
 **Work produces information.** Code changes, commits, test results, execution receipts, decisions, errors and knowledge discoveries are natural outputs of performing work. Information should be captured through the natural execution of work and independently consumed by those who require it. Do not introduce additional work to reproduce information that already exists. A verification statement identifies the evidence needed; it does not instruct the implementer to produce another document. This also strengthens independent verification: a reviewer examines the actual artifacts of execution rather than the implementer's account of its own work.
 
