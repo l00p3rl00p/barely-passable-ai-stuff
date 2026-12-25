@@ -124,6 +124,8 @@ The two activities may interleave but are not the same loop. The execution mecha
 
 ## The economics of information and improvement
 
+This is a constituent of the **economics of work**, defined in [Paper III](../research/paper-3.md#the-economics-of-work). In implementation, establish the necessity and intended contribution of an operation before optimizing or measuring it. Reuse established capabilities and information already produced by work where applicable; preserve required quality, evidence and authority. Evaluate expenditure against accepted outcomes, including retries and failures, and demonstrate improvement through subsequent work. This guidance does not introduce a new evaluation subsystem, mandatory processing stage or telemetry requirement.
+
 **Work produces information.** Code changes, commits, test results, execution receipts, decisions, errors and knowledge discoveries are natural outputs of performing work. Information should be captured through the natural execution of work and independently consumed by those who require it. Do not introduce additional work to reproduce information that already exists. A verification statement identifies the evidence needed; it does not instruct the implementer to produce another document. This also strengthens independent verification: a reviewer examines the actual artifacts of execution rather than the implementer's account of its own work.
 
 For example, a code comment can explain why a retry must reuse a request identifier and point to the test that demonstrates it. Keep the rationale beside the code. Emit timing, retries and outcomes through the normal span instrumentation. A comment alone cannot establish execution.
