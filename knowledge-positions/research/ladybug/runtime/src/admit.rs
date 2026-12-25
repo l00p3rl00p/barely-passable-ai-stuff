@@ -1596,7 +1596,7 @@ mod tests {
         let edges = db.q("MATCH (a:JItem)-[:JEdge]->(b:JItem) WHERE a.sourceKey=$k AND b.sourceKey=$k RETURN count(*)", vec![("k", s(key))]).unwrap();
         assert!(edges[0][0].as_i64().unwrap_or(0) > 0, "graph position missing");
         tracing::info!(count = rows.len(), "ORT location, lexical, native temporal and graph readback");
-        assert!(!matches!(&root[5], Value::Null(_)), "Touch 0 vector position missing");
+        assert!(!root[5].is_null(), "Touch 0 vector position missing");
         drop(db);
         std::fs::remove_dir_all(dir).unwrap();
     }
