@@ -204,8 +204,8 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
                 }
             }
         }
-        let text = jitk_native_serialization::serialized(&out)?;
-        rows.push((jitk_native_serialization::kind(&out).to_string(), sorted(&serde_json::from_str::<J>(&text)?)));
+        let payload = jitk_native_serialization::payload(&out)?;
+        rows.push((jitk_native_serialization::kind(&out).to_string(), sorted(&payload)));
         Ok(())
     });
     let done = match res {
