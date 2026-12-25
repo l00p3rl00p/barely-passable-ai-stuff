@@ -203,12 +203,12 @@ mod tests{
    assert_eq!(serialized(&output)?,expected.to_string());
    Ok(())
  }
- #[test]fn markdown_payload_contains_every_event()->Result<()>{
-   let text="# H\n\n**b** text [l](https://example.org)\n\n- item\n";
-   let expected=pulldown_cmark::Parser::new_ext(text,pulldown_cmark::Options::all()-pulldown_cmark::Options::ENABLE_SMART_PUNCTUATION).count();
-   let mut found=0usize;
-   jitk_extractor::extract(std::path::Path::new("a.md"),text.as_bytes(),|o|{found+=1;let _=payload(&o)?;Ok(())})?;
-   assert_eq!(found,expected);
+ #[test]fn docling_payload_is_preserved()->Result<()>{
+   jitk_extractor::extract(std::path::Path::new("a.md"),b"# Heading\n\nText",|o|{
+     let NativeOutput::Docling(native)=&o else { anyhow::bail!("expected Docling"); };
+     assert_eq!(payload(&o)?,(**native).clone());
+     Ok(())
+   })?;
    Ok(())
  }
  #[test]fn text_payload_is_exact()->Result<()>{
