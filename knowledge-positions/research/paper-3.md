@@ -268,6 +268,12 @@ JITK — available throughout both activities
 
 The [SDF application chapter](../SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md) provides the reference procedure and executable bounded control example. It does not amend the knowledge lifecycle, wire contracts or conformance requirements. Work produces knowledge; knowledge produces work. Code, tests, decisions and other natural artifacts can provide evidence for reporting without a separate mandatory reporting process.
 
+### 6.3 Worked realization: lossless OKF representation
+
+Paper II §3.4 establishes prompt_3 as one knowledge unit with four positional descriptions. The realization uses the pinned [OKF v0.3 specification](https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md), particularly §§3.2, 4, 4.1 and 11. The Markdown body preserves the original sentence; YAML frontmatter has nonempty type and the existing x-ukc extension carries the complete structured record, including location, typed relations, all 512 vector values and resonance. OKF permits extension keys and requires preservation of unknown keys during modification. Its ordinary links alone do not preserve typed graph semantics.
+
+The worked conversion was executed locally: the original 52 UTF-8 bytes and the entire structured mapping compared equal after serialization and readback, including every vector component. This establishes lossless representation of the supplied example, not full SDK certification, parser execution, database migration, or a new import/export pipeline. Native storage remains independent of OKF representation. The knowledge unit and all four positions retain their identity; no semantic summarization is involved.
+
 ## 7. Evaluating the proposition — experimental design not yet executed
 
 The proposed controlled live experiment in this section has not yet been executed. Section 7.1 separately reports the completed exploratory secondary-data analysis.
