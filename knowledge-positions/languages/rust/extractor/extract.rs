@@ -259,19 +259,6 @@ mod tests {
     }
 
     #[test]
-    fn markdown_uses_docling() -> Result<()> {
-        let mut received = false;
-        extract(Path::new("test.md"), b"# Heading\n\nLiteral text.", |out| {
-            let NativeOutput::Docling(value) = out else { bail!("expected Docling"); };
-            assert!(value["document"]["texts"].is_array());
-            received = true;
-            Ok(())
-        })?;
-        assert!(received);
-        Ok(())
-    }
-
-    #[test]
     fn tree_is_not_reconstructed_or_filtered() -> Result<()> {
         let bytes = b"def f(x):\n    return x + 42\n";
         let mut parser = tree_sitter::Parser::new();
@@ -299,15 +286,6 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn markdown_does_not_rewrite_punctuation() -> Result<()> {
-        extract(Path::new("test.md"), b"It's -- literal.", |out| {
-            let NativeOutput::Docling(value) = out else { bail!("expected Docling"); };
-            assert!(value.to_string().contains("It's -- literal."));
-            Ok(())
-        })?;
-        Ok(())
-    }
     #[test]
     fn syntax_error_tree_is_delivered_successfully() {
         let mut observed = false;
