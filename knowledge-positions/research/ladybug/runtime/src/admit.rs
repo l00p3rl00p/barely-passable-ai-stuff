@@ -921,9 +921,10 @@ fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, _proofs: 
     let obs = parse(&parser_key(db, key)?, raw)?;
     if let Err(e) = &obs.complete { return Ok(json!({"key":key,"status":"failed","error":format!("universal extraction incomplete: {e}")})); }
     let native_id = identity(&db.authority,key,&version,"native","source");
-    { let _span = tracing::info_span!("native_admission",source=key).entered();
-      let tx=db.begin()?; store_observation(&tx,&native_id,key,&version,raw,&obs,reference)?; tx.commit()?; }
+    // Native evidence and KPs share the destination transaction. No intermediate commit.
     let tx=db.begin()?;
+    { let _span = tracing::info_span!("native_admission",source=key).entered();
+      store_observation(&tx,&native_id,key,&version,raw,&obs,reference)?; }
     let n=admit_items(&tx,&db.authority,key,&version,raw,&obs,reference,&native_id)?;
     { let _span=tracing::info_span!("kp_commit",source=key).entered(); tx.commit()?; }
     Ok(json!({"key":key,"status":"admitted","count":n.n,"removed":0}))
