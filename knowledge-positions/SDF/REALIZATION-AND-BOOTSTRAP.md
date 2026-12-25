@@ -39,3 +39,7 @@ Release requires independent Red Team and functional acceptance; checkpoint is n
 
 ## Immediate code review evidence
 PR branch runtime/src/admit.rs units() already includes a preliminary Markdown grouping change: matched non-Start events are skipped as independent units; native observations remain stored. records() still derives lexical text from each retained unit's span, so verify Start-event spans cover complete blocks before treating this as a fix. AST/XML remain per-node; other outputs per observation. This is a candidate mechanism for fragmentation, not proven cause of live retrieval failures. No new runtime change or test result asserted by this document.
+
+## Streaming implementation decision
+
+The governing implementation rationale and production acceptance criteria are in [Streaming ingestion](STREAMING-INGESTION-DECISION.md). Apply them to Parse, Emit and KP Write; no independent intermediate persistence layer. Verify actual parser memory behavior, bounded transport, native acknowledgments and deferred maintenance before claiming MVP.
