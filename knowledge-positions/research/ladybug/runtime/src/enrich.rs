@@ -51,8 +51,8 @@ fn cw(parent: i64, field: &str, tag: &str, text: &str, integer: &str) -> String 
     format!("{{parent:{parent},field:'{field}',tag:'{tag}',owner:-1,text:CAST({text} AS STRING),integer:CAST({integer} AS INT64),real:CAST(0.0 AS DOUBLE),flag:false}}")
 }
 
-/// Test-only fault injection: fail the Nth write statement of a run (counts down; -1 = off).
-/// Thread-local so a test that arms it cannot fail another test's run in parallel.
+// Test-only fault injection: fail the Nth write statement of a run (counts down; -1 = off).
+// Thread-local so a test that arms it cannot fail another test's run in parallel.
 #[cfg(test)]
 thread_local! { static FAIL_AFTER: std::cell::Cell<i64> = const { std::cell::Cell::new(-1) }; }
 fn checkpoint(label: &str) -> Result<(), Fault> {
