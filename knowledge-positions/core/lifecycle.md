@@ -39,7 +39,7 @@ The optional [knowledge asset evolution profile](../Knowledge-Asset-Evolution-Sp
 - **Commit and recover:** atomically persist accepted deltas, associated evidence, touch state and successful assessment baselines (or use a coherent native transaction/serialization and recoverable reconciliation strategy). Failed/uncertain assessments do not advance the baseline or touch. Repeating unchanged input is a no-op; machine writes and reinforcement must not trigger their own enrichment. Derived projections may be rebuilt from original sources and retained accepted discoveries without re-reasoning.
 - **Resonance:** independent optional learned-use metadata; activation is read-only and successful independent retrieval alone reinforces it. See the [profile](../docs/resonance.md).
 
-The Wiki's exact section-level materiality gating and schema-evolution proposal remain separately qualified; these rules define the native-kit behavior, not proof that all proposed gates were implemented or certified.
+These rules define native-kit behavior. Record implementation and certification status in the applicable acceptance evidence; historical Wiki proposals do not override this contract.
 
 ### Intelligence enrichment call
 
