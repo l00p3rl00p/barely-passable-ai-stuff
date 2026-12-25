@@ -6,6 +6,8 @@ use serde_json::{json,Value};
 
 pub fn kind(out:&NativeOutput<'_>)->&'static str{
  match out{
+   #[cfg(feature = "inline-docling")]
+   NativeOutput::Docling(_)=>"docling",
    NativeOutput::TreeSitter(_)=>"tree_sitter",NativeOutput::Markdown{..}=>"markdown",
    NativeOutput::PdfPageText{..}=>"pdf_page_text",
    NativeOutput::PdfPageError{..}=>"pdf_page_error",NativeOutput::OfficeArchive(_)=>"office_archive",
@@ -18,6 +20,8 @@ pub fn kind(out:&NativeOutput<'_>)->&'static str{
 /// The complete payload for one native output. Every field the parser exposes is included.
 pub fn payload(out:&NativeOutput<'_>)->Result<Value>{
  Ok(match out{
+   #[cfg(feature = "inline-docling")]
+   NativeOutput::Docling(value)=>(*value).clone(),
    NativeOutput::TreeSitter(tree)=>json!({
      "ranges":tree.included_ranges().iter().map(|r|json!({"start_byte":r.start_byte,"end_byte":r.end_byte,
         "start_point":[r.start_point.row,r.start_point.column],"end_point":[r.end_point.row,r.end_point.column]})).collect::<Vec<_>>(),
