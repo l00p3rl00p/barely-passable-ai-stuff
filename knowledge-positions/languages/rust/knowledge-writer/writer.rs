@@ -368,13 +368,18 @@ fn prepare(cfg: &Config, held: &Result<Option<Held>>, original: &Original, read:
     let done = |outcome, completion, unsupported, error| Receipt { key: original.key.clone(), outcome, completion, unsupported, positions: 0, error };
     let failed = |e: &anyhow::Error| done(Outcome::Failed, None, false, Some(format!("{e:#}")));
     let held = held.as_ref().map_err(failed)?;
-    let raw = read(original).map_err(|e| failed(&e.into()))?;
-    let version = format!("sha256:{}", hex::encode(Sha256::digest(&raw)));
+    let (raw, version) = {
+        let _span = tracing::info_span!("access", source = original.key).entered();
+        let raw = read(original).map_err(|e| failed(&e.into()))?;
+        let version = format!("sha256:{}", hex::encode(Sha256::digest(&raw)));
+        (raw, version)
+    };
     if let Some(h) = held {
         if h.version == version && h.extractor == cfg.parser && h.completion == Completeness::Complete {
             return Err(done(Outcome::Unchanged, Some(h.completion), h.parser == OPAQUE, None));
         }
     }
+    let _span = tracing::info_span!("parse", source = original.key).entered();
     observe(cfg, original, &raw, version).map_err(|e| failed(&e))
 }
 
@@ -491,7 +496,8 @@ pub fn ingest<S: Store>(store: &mut S, cfg: &Config, originals: &[Original], rea
                     }
                     Err(receipt) => receipts.push(receipt),
                 }
-                next = if bytes < cfg.flush_bytes { rx.try_recv().ok() } else { None };
+                // Wait for a full group: a commit costs far more than the wait.
+                next = if bytes < cfg.flush_bytes { rx.recv().ok() } else { None };
             }
             if !publish(store, group, &mut receipts) { break }
         }
