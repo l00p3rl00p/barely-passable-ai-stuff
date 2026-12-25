@@ -110,6 +110,9 @@ pub enum Completion { Complete, Partial(String) }
 /// A failed call can have delivered a prefix: completion must not be assumed
 /// until this function returns Ok. Tree-sitter error/missing nodes remain in
 /// its returned tree; syntax diagnostics are not removed.
+/// Dispatch source bytes to the supported native parser. Docling supplies document structure;
+/// specialized parsers retain their native outputs for other formats. The receiver owns
+/// delivery and persistence. Completion and receiver errors must remain distinguishable.
 pub fn extract<F>(path: &Path, bytes: &[u8], mut receive: F) -> Result<Completion>
 where
     F: for<'a> FnMut(NativeOutput<'a>) -> Result<()>,
@@ -233,6 +236,8 @@ where
 /// Human policy: capture ten seconds after native load; no readiness selector.
 /// The native DOM and snapshot responses are delivered without field selection.
 /// Node resolves Playwright from the caller's configured working directory.
+/// Acquire rendered browser observations through the existing Chromium integration.
+/// This boundary does not construct knowledge positions or write a database.
 pub fn extract_web<F>(url: &str, mut receive: F) -> Result<Completion>
 where
     F: for<'a> FnMut(NativeOutput<'a>) -> Result<()>,
