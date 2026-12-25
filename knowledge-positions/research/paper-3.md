@@ -303,7 +303,7 @@ The [SDF application chapter](../SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md) p
 
 **The economics of work is the relationship between the value accomplished and the total resources expended to accomplish it.** Resources include elapsed time, computation, intelligence, tokens, money, human effort and opportunity cost. The intended outcome, required quality, authority and constraints govern what constitutes value.
 
-The economics of work is the intellectual basis of the JITK critical path. The critical path is its practical realization for a particular intended outcome. Intelligence informed by knowledge can change the work itself, rather than merely optimize its execution. Necessity precedes optimization: before asking how to perform, defer, cache or measure an operation, establish what contribution requires it to exist at all. Necessary concurrent activities belong to the same critical path; beneficial but unnecessary activities do not.
+The JITK critical path is a clear application of the economics of work to a particular intended outcome. The economics of work is the broader concept; the JITK critical path is one application of it, not its definition or its only realization. Intelligence informed by knowledge can change the work itself, rather than merely optimize its execution. Necessity precedes optimization: before asking how to perform, defer, cache or measure an operation, establish what contribution requires it to exist at all. Necessary concurrent activities belong to the same critical path; beneficial but unnecessary activities do not.
 
 | Dimension of the economics of work | Governing question |
 | --- | --- |
