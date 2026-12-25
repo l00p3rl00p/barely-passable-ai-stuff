@@ -388,8 +388,7 @@ Recognition of useful alternatives therefore includes recognizing when an availa
 
 ### 7.3 Relationship to existing work and open questions
 
-The preceding cases use established methods for different purposes. Their contribution to this investigation is not a claim of invention.
-
+The preceding cases use established methods for different purposes. 
 | Work | Relevant contribution |
 |---|---|
 | CountSketches and feature hashing [2] | Candidate methods for reducing sensitivity to hash collisions. |
@@ -442,7 +441,7 @@ Five forms of working knowledge can interact. **Immediate** knowledge answers th
 
 JITK's true value is expansive intelligence through principled exaptation and structural isomorphism, not merely narrowing or strengthening an answer. It enables **immediate knowledge** (answers the current question), **expanded knowledge** (understands the surrounding subject), **generative knowledge** (reveals questions not previously considered), **transferable knowledge** (governing relationships enable a different use), and **ephemeral knowledge** (temporary working understanding brings order to complexity). Together these help illuminate known knowns, unknown knowns, known unknowns, unknown unknowns and concept blindness; discovery is bounded, not a guarantee of completeness. Ephemeral working knowledge is not another persisted record or a promise of permanent context.
 
-**Intuition — the “Huh…” moment.** The five forms of working knowledge interact rather than form a prescribed sequence. Their expansive value can help intelligence recognize a promising possibility before a question or hypothesis is articulated. Structural correspondence can suggest a direction; exaptation can make it useful. Explore such emergent directions, familiar patterns and surprising outliers when valuable, even without a predetermined destination. Treat the emerging recognition as a lead, not evidence: verify it before asserting a fact or accepting enrichment. This describes a capability, not subjective consciousness, a sixth knowledge category or a new storage mechanism. Combining two, three, four or more available methods and algorithms can increase task-specific intuition by revealing previously unrecognized connections and possibilities. Premature filtering can reduce success by excluding the evidence that would prompt a new insight; preserve useful expansive context and focus when appropriate. No combination or order is mandatory.
+**Intuition — the “Huh…” moment.** The five forms of working knowledge interact rather than form a prescribed sequence. Their expansive value can help intelligence recognize a promising possibility before a question or hypothesis is articulated. Structural correspondence can suggest a direction; exaptation can make it useful. Explore such emergent directions, familiar patterns and surprising outliers when valuable, even without a predetermined destination. Treat the emerging recognition as a lead, not evidence: verify it before asserting a fact or accepting enrichment. Combining two, three, four or more available methods and algorithms can increase task-specific intuition by revealing previously unrecognized connections and possibilities. Premature filtering can reduce success by excluding the evidence that would prompt a new insight; preserve useful expansive context and focus when appropriate. No combination or order is mandatory.
 
 #### Experience and recognition of transferable capability
 
@@ -452,8 +451,7 @@ JITK's true value is expansive intelligence through principled exaptation and st
 
 ## 8. Architectural implications and current SDF boundary
 
-This paper is research, not the normative SDF. The following were proposed as architectural principles; the current [SDF](../SDF/README.md) and [application checkpoints](../conformance/requirements.md#sdf-jitk-application-and-repeatability-checkpoints) define applicable implementation requirements, not proof that the research propositions have been demonstrated:
-
+This paper is research, not the normative SDF. 
 1. Operate against shared canonical identities and resolvable original evidence; preserve authorized source boundaries.
 2. Expose useful native compute and documented compatible profiles. Unsupported or not-yet-evaluated capabilities must be distinguishable from successful computation.
 3. Enable independent selection and composition of available methods with structured outputs usable by applications, scripts, humans and intelligences without mandatory model inference.
@@ -462,7 +460,7 @@ This paper is research, not the normative SDF. The following were proposed as ar
 6. Do not require all targets to support identical optional algorithms or a fixed pipeline. Specify semantics, capability reporting, correctness and observable results; exploit the target's native functions or compatible libraries.
 7. Evaluate both computational behavior and realized use, including negative findings, zero contributions, uncertain coverage, cross-field transfer, reconstruction and resource costs.
 
-These research-derived architectural principles are reflected in the current SDF where explicitly adopted, not a claim of six implemented storage targets or a mandate to modify Ladybug Release 1. The currently released native implementation and its actual advertised capabilities remain distinct from research candidates. Versioning and conformance decisions belong to the SDF, not this manuscript.
+The currently released native implementation and its actual advertised capabilities remain distinct from research candidates. Versioning and conformance decisions belong to the SDF, not this manuscript.
 
 ## 9. Conclusion
 
