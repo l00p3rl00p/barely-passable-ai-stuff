@@ -19,3 +19,6 @@ zip = "9.9.0"
 
 [dev-dependencies]
 tree-sitter-python = "0.25.0"
+
+[features]
+inline-docling = ["jitk-extractor/inline-docling"]
