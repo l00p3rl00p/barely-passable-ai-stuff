@@ -1,0 +1,33 @@
+name: OKF inline probe
+on:
+  push:
+    branches: [codex/reconcile-rust-kp-writer]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  roundtrip:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: inline-docling-output
+          run-id: 51711705178
+          github-token: ${{ github.token }}
+          path: original
+      - name: Run actual OKF library on original parser outputs
+        run: |
+          mkdir -p okf-output
+          cargo build --manifest-path knowledge-positions/languages/rust/serialization/Cargo.toml --features okf-probe --example okf_probe
+          failed=0
+          for ext in md docx pdf; do
+            cargo run --quiet --manifest-path knowledge-positions/languages/rust/serialization/Cargo.toml --features okf-probe --example okf_probe -- "original/probe-output/$ext.json" "okf-output/$ext.md" || failed=1
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: okf-output
+          path: okf-output/
