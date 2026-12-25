@@ -57,6 +57,30 @@ pub fn okf_document(native: &J) -> Result<String> {
  Ok(encoded)
 }
 
+/// Deliver the native values from the validated OKF representation to a typed receiver.
+/// Native storage need not persist a second Markdown copy of the same information.
+#[cfg(feature = "okf-probe")]
+pub fn emit_okf(native: &J) -> Result<J> {
+    fn json_value(v: &OkfValue) -> Result<J> {
+        Ok(match v {
+            OkfValue::Null => J::Null,
+            OkfValue::Bool(b) => json!(b),
+            OkfValue::Int(i) => json!(i),
+            OkfValue::Float(f) => json!(f),
+            OkfValue::String(s) => json!(s),
+            OkfValue::Sequence(a) => J::Array(a.iter().map(json_value).collect::<Result<_>>()?),
+            OkfValue::Mapping(m) => J::Object(m.iter().map(|(k,v)| Ok((k.clone(), json_value(v)?))).collect::<Result<_>>()?),
+            #[allow(unreachable_patterns)]
+            _ => anyhow::bail!("unsupported OKF value"),
+        })
+    }
+    let encoded = okf_document(native)?;
+    let doc = Document::parse(&encoded)?;
+    let delivered = json_value(doc.frontmatter.get("x-native").ok_or_else(|| anyhow::anyhow!("missing native OKF extension"))?)?;
+    anyhow::ensure!(&delivered == native, "OKF delivery changed native values");
+    Ok(delivered)
+}
+
 /// Stable discriminator for the supplied native observation, not a semantic classification.
 pub fn kind(out:&NativeOutput<'_>)->&'static str{
  match out{
