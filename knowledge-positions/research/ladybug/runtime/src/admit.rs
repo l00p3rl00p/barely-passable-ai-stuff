@@ -191,6 +191,8 @@ pub(crate) fn parser_key(db: &Db, key: &str) -> Result<String, String> {
     Ok(key.into())
 }
 
+// Receive the extractor's native observations and completion status. Keep parser
+// output separate from knowledge construction; tracing observes this boundary.
 fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
     let _span = tracing::info_span!("parse", source = key).entered();
     let max_bytes = max_positioned_bytes();
@@ -278,6 +280,8 @@ impl Observation {
 struct Unit { key: String, kind: String, name: Option<String>, span: Option<(usize, usize)>, parent: Option<usize>, native: J }
 
 /// native_observations.writer_units + Kit.admission_units (source unit first).
+// Determine source-backed candidate units for Touch 0. This is writer-side grouping,
+// not filtering of the native observation retained by the emitter.
 fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
     let mut out = vec![Unit { key: "source".into(), kind: "source".into(), name: None, span: Some((0, raw.len())), parent: None, native: json!({"parser": obs.parser}) }];
     let mut seen_text = false;
@@ -408,6 +412,8 @@ struct Item { id: String, kind: String, unit: String, span: Option<(usize, usize
 fn stable_unit(v: &J) -> J { match v { J::Object(m) if m.contains_key("native_id") => { let mut m = m.clone(); m.remove("native_id"); J::Object(m) } x => x.clone() } }
 
 /// Kit.make_records + the touch-0 evolution hashes + pack() column mapping.
+// Construct stable source/version-bound identities and deterministic relationships
+// from candidate units. Do not invent unavailable semantic or proximity values.
 fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, _reference: bool) -> (Vec<Item>, Vec<J>) {
     let us = units(obs, raw);
     let text_bytes = obs.has_text();
@@ -475,6 +481,9 @@ impl Reader for Tx<'_> { fn rq(&self, query: &str, params: Vec<(&str, Value)>) -
 /// original: its locator (`url`) and the stable observation digest, so resolve still reads and
 /// verifies the original. Rows written before this change (external-reference-v1, no stored
 /// observation) keep their reader branch.
+// Write native observations using the caller's transaction. The caller acknowledges
+// emission by committing before KP publication. OKF validation currently checks
+// compatibility here; the serialized document is not itself the persisted payload.
 fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>) -> Result<(), String> {
     tx.q("MATCH (c:JNativeChunk) WHERE c.observationId=$id DELETE c", vec![("id", s(id))])?;
     tx.q("MATCH (n:JNative) WHERE n.id=$id DELETE n", vec![("id", s(id))])?;
@@ -1020,6 +1029,8 @@ pub(crate) fn retired_notes(rows: &[J]) -> Vec<J> {
 /// (native-ingestion.md:48); scan and rescan report these numbers instead of re-counting.
 pub(crate) struct Admitted { pub n: usize, pub removed: usize, pub superseded: Vec<J>, pub rebound: Vec<J> }
 
+// Publish Touch 0 items and their relationships using the existing native schema.
+// The caller owns transaction completion; later enrichment remains independent.
 fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>, native_id: &str) -> Result<Admitted, String> {
     let version = version.to_string();
     let _span = tracing::info_span!("kp_write", source = key, version = %version).entered();
@@ -1554,6 +1565,9 @@ mod tests {
     use super::*;
     use lbug::Connection;
     #[test]
+    // Exercise real parser, native storage and writer stages with a unique source marker.
+    // Verify native digest and active KP linkage in an isolated database. This is not
+    // a public MCP retrieval test or proof of every individual position field.
     fn breadcrumb_docling_to_native_to_kp() {
         let _ = tracing_subscriber::fmt().with_env_filter(tracing_subscriber::EnvFilter::from_default_env()).with_test_writer().with_span_events(tracing_subscriber::fmt::format::FmtSpan::NEW | tracing_subscriber::fmt::format::FmtSpan::CLOSE).try_init();
         let dir = std::env::temp_dir().join(format!("jitk-breadcrumb-{}", std::process::id()));
