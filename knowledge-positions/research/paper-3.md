@@ -107,6 +107,35 @@ The distinction is important for interpreting the catalogue. A capability such a
 
 ## 3. Evaluating the economics of orchestration
 
+### The economics of work
+
+**The economics of work is the relationship between the value accomplished and the total resources expended to accomplish it.** Resources include elapsed time, computation, intelligence, tokens, money, human effort and opportunity cost. Value is judged against the intended outcome, required quality, authority and constraints, including useful discoveries and subsequent benefits.
+
+The economics of work examines the necessity of work itself, not merely its execution. Making an operation faster, deferring it, reusing its result and eliminating the need for it are distinct economic decisions. Intelligence informed by knowledge can change the work and its dependencies. An operation reduced from 100 ms to 10 ms is a performance improvement; recognizing that it is unnecessary eliminates its execution altogether. These numbers are illustrative, not measurements. Additional work can also be economically preferable when it avoids greater downstream expenditure or creates justified future value.
+
+| Dimension of the economics of work | Governing question | Relationship to existing research |
+| --- | --- | --- |
+| Necessity | Does this work need to exist? | JITK critical path, Section 6.2 |
+| Effectiveness | Does it accomplish the intended outcome at required quality? | Accepted outcomes, Sections 3–5 |
+| Efficiency | Can necessary work consume fewer resources? | Resource expenditure, Sections 3–4 |
+| Performance | Can necessary work complete faster? | Latency and flow, Section 4 |
+| Reuse | Has the necessary work already been accomplished? | Accumulated knowledge, Section 6 and Appendix B |
+| Native capability | Can an existing capability satisfy the need without additional work? | Paper II, computation over descriptions; Appendix B |
+| Information production | Does the work already produce the information needed? | Token-nomics, economics of information and improvement |
+| Accumulated knowledge and improvement | Does this work make subsequent work more economical and effective? | Paper II, recognition and application; Token-nomics, improvement demonstrated in subsequent work |
+| Cost per accepted outcome | What total expenditure produces an accepted result, including failures and retries? | Section 3, tokens per accepted outcome as one resource-specific measure |
+| Proportionate intelligence | Does additional reasoning, investigation or verification justify its cost? | Section 6 |
+| Economical escalation | Is a cheaper initial attempt plus expected escalation cost preferable to immediate expensive execution at equal quality? | Sections 3–4 |
+| Opportunity cost | What other valuable work could the resources accomplish? | Resource allocation, Section 1.2 |
+
+These dimensions are complementary, not mandatory stages, a new control layer, a universal scalar score or a compulsory checklist. The economics of orchestration is a constituent of the economics of work, concerned with organizing and executing work; it does not exhaust the broader question of whether that work should occur. Token economics is likewise one resource-specific perspective.
+
+For example, before optimizing file hashing, parsing, identifier handling, completeness checks or measurement, establish what information the intended outcome actually requires, whether that information already exists and whether an existing capability satisfies the need. Eliminating an unnecessary measurement alone does not eliminate the unnecessary operation being measured. Equally, do not eliminate required source fidelity, verification or safety merely to reduce cost. The objective is the greatest realization of intended value through the most economical application of necessary work.
+
+The relationship to [Paper II](paper-2.md#22-pre-knowledge-recognition-and-application) is intellectual recognition and application: retrieving a relevant principle does not establish that intelligence applied it to execution. The relationship to [Token-nomics](../SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md#the-economics-of-information-and-improvement) includes capturing information naturally produced by work rather than reproducing it, and demonstrating improvement in subsequent work. These are existing propositions synthesized under the economics of work, not new empirical findings.
+
+### Orchestration economics
+
 For a run comprising actual model calls i = 1..N, define total logical model tokens:
 
     T = sum_i (input_i + output_i)
