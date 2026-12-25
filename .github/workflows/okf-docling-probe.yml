@@ -23,8 +23,8 @@ jobs:
       - name: Parse real SDF with upstream Docling CLI
         run: |
           cargo install docling-cli --version 2.114.0 --locked
-          docling --help
-          docling convert --help
+          docling-rs --help
+          docling-rs convert --help
           sudo apt-get update
           sudo apt-get install -y pandoc wkhtmltopdf
           mkdir -p probe-input probe-output
@@ -32,7 +32,7 @@ jobs:
           pandoc --standalone probe-input/sdf.md -o probe-input/sdf.html
           wkhtmltopdf probe-input/sdf.html probe-input/sdf.pdf
           for ext in md html pdf; do
-            docling convert "probe-input/sdf.$ext" --format json | tee "probe-output/$ext.json"
+            docling-rs convert "probe-input/sdf.$ext" --format json | tee "probe-output/$ext.json"
           done
       - name: Preserve actual output
         if: always()
