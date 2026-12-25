@@ -53,7 +53,6 @@ pub fn okf_document(native: &J) -> Result<String> {
 
 pub fn kind(out:&NativeOutput<'_>)->&'static str{
  match out{
-   #[cfg(feature = "inline-docling")]
    NativeOutput::Docling(_)=>"docling",
    NativeOutput::TreeSitter(_)=>"tree_sitter",NativeOutput::Markdown{..}=>"markdown",
    NativeOutput::PdfPageText{..}=>"pdf_page_text",
@@ -67,7 +66,6 @@ pub fn kind(out:&NativeOutput<'_>)->&'static str{
 /// The complete payload for one native output. Every field the parser exposes is included.
 pub fn payload(out:&NativeOutput<'_>)->Result<Value>{
  Ok(match out{
-   #[cfg(feature = "inline-docling")]
    NativeOutput::Docling(value)=>(*value).clone(),
    NativeOutput::TreeSitter(tree)=>json!({
      "ranges":tree.included_ranges().iter().map(|r|json!({"start_byte":r.start_byte,"end_byte":r.end_byte,
