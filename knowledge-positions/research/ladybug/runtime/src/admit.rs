@@ -321,6 +321,25 @@ fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
         crate::enrich::markdown_groups(&obs.supplied())
     } else { HashMap::new() };
     if groups.is_empty() { return out }
+    // Expand enclosing block spans from all matched native descendants before
+    // dropping event-only units. Preserve native observations unchanged.
+    let mut block_spans: HashMap<String, (usize, usize)> = HashMap::new();
+    for u in &out {
+        if u.kind != "markdown_event" { continue }
+        if let Some((a, b)) = u.span {
+            if a > b || b > raw.len() { continue }
+            let mut key = u.key.as_str();
+            loop {
+                let span = block_spans.entry(key.to_string()).or_insert((a, b));
+                span.0 = span.0.min(a);
+                span.1 = span.1.max(b);
+                match groups.get(key) {
+                    Some(parent) if parent.as_str() != key => key = parent.as_str(),
+                    _ => break,
+                }
+            }
+        }
+    }
     let mut remap = HashMap::new();
     let mut retained = Vec::new();
     for (old_index, mut u) in out.into_iter().enumerate() {
@@ -329,6 +348,9 @@ fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
         }
         if u.kind == "markdown_event" {
             u.parent = groups.get(&u.key).and_then(|p| remap.get(p).copied());
+            if u.native["event"].get("Start").is_some() {
+                if let Some(span) = block_spans.get(&u.key) { u.span = Some(*span); }
+            }
         } else {
             u.parent = u.parent.and_then(|p| remap.get(&format!("@{p}")).copied());
         }
