@@ -299,6 +299,31 @@ JITK — available throughout both activities
 
 The [SDF application chapter](../SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md) provides the reference procedure and executable bounded control example. It does not amend the knowledge lifecycle, wire contracts or conformance requirements. Work produces knowledge; knowledge produces work. Code, tests, decisions and other natural artifacts can provide evidence for reporting without a separate mandatory reporting process.
 
+### 6.3 The economics of work
+
+**The economics of work is the relationship between the value accomplished and the total resources expended to accomplish it.** Resources include elapsed time, computation, intelligence, tokens, money, human effort and opportunity cost. The intended outcome, required quality, authority and constraints govern what constitutes value.
+
+The economics of work is the intellectual basis of the JITK critical path. The critical path is its practical realization for a particular intended outcome. Intelligence informed by knowledge can change the work itself, rather than merely optimize its execution. Necessity precedes optimization: before asking how to perform, defer, cache or measure an operation, establish what contribution requires it to exist at all. Necessary concurrent activities belong to the same critical path; beneficial but unnecessary activities do not.
+
+| Dimension of the economics of work | Governing question |
+| --- | --- |
+| Necessity | Does this work need to exist to achieve the intended outcome? |
+| Effectiveness | Does it accomplish the intended outcome at the required quality? |
+| Efficiency | Can the necessary work consume fewer resources? |
+| Performance | Can the necessary work finish sooner? |
+| Reuse | Has the necessary work already been accomplished, and is its result still applicable? |
+| Native capability | Does an existing capability satisfy the need without additional work? |
+| Information production | Does performing the work naturally produce the information needed, avoiding redundant capture or reconstruction? |
+| Accumulated knowledge and improvement | Does today's work make subsequent work more economical, as demonstrated by subsequent work rather than production of lessons alone? |
+| Accepted outcomes | What is the total expenditure per accepted outcome, including failures and retries, without concealing defects or risk? |
+| Proportionate intelligence | Does additional reasoning or verification justify its expenditure? |
+| Escalation | Is the expected cost of an economical first attempt plus escalation lower than direct expensive execution at comparable quality? |
+| Opportunity cost | What other intended value could the resources accomplish? |
+
+These dimensions synthesize the existing propositions in Sections 3 and 6, [Paper II](paper-2.md), and [The Token-nomics of Agentic Orchestration](../SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md). Orchestration economics is one application of the broader economics of work. Faster execution, reduced resource consumption, reuse and elimination of unnecessary work are distinct contributions. Additional work now can be economically preferable when it avoids greater downstream expenditure or failure.
+
+The dimensions are not sequential steps, a mandatory checklist, a new control layer or a universal scalar objective. Their application must itself be economical. Continuous evaluation of the critical path does not imply continuous replanning. Measure accepted outcomes and actual expenditure, and distinguish elimination of work from faster execution or removal of instrumentation. An unnecessary operation does not become necessary because it can be measured or optimized. This synthesis is a conceptual proposition; its incremental effects have not been established by a controlled experiment.
+
 ## 7. Evaluating the proposition — experimental design not yet executed
 
 The proposed controlled live experiment in this section has not yet been executed. Section 7.1 separately reports the completed exploratory secondary-data analysis.
