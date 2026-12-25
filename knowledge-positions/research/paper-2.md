@@ -445,3 +445,8 @@ Deliberately eliciting and reapplying learned cross-field knowledge against chan
 10. Silverberg, Jesse L.; Bierbaum, Matthew; Sethna, James P.; Cohen, Itai. (2013). [Collective Motion of Humans in Mosh and Circle Pits at Heavy Metal Concerts](https://doi.org/10.1103/PhysRevLett.110.228701). *Physical Review Letters* 110, 228701. Published May 29, 2013. Example of tested cross-field modeling; not a demonstration of autonomous AI transfer.
 
 **Artifact and authorship note:** This manuscript records author-directed research, assistant-executed exploratory computations and an author-reported application scenario. The aggregate experimental data and methodology are present above. Underlying private project evidence is not reproduced. No independent peer review, published benchmark, implementation conformance change or completed repair outcome is claimed. This draft was prepared with AI assistance and requires author review before submission.
+
+
+### Interpretation of experimental outcomes
+
+The retrieval profile comparison above is inconclusive about general method superiority; it supports only the observed differences within the eight-question fixture. Failed native hybrid execution is a failed operational test, not a disproof of mathematical composition. The cross-paper [experimental narrative and disposition](README.md#experimental-narrative-and-disposition) distinguishes supported, contradicted, ambiguous and untested propositions. Recognition and successful transfer must be evaluated independently of retrieval success.
