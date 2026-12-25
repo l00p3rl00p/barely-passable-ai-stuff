@@ -121,7 +121,7 @@ Use the implementation's existing capability matrix and evidence reports; no sec
 
 Mandatory for every SDF implementation from Phase 1, so that every later phase has a comparable baseline. Work produces information: these facts are emitted by the execution itself, through the implementation's existing operational log. No second store, report or reporting step is required. Measurement and analysis happen afterward, from the emitted events.
 
-Implementations MUST emit each work event as an [OpenTelemetry span](https://opentelemetry.io/docs/specs/otel/trace/api/#span) through the existing instrumentation path. Use the span name and start/end timestamps for the operation and interval. Where a retrieval is also a tool call, record both roles on the same span or link the nested spans and attribute each cost once. Carry the remaining minimum fields as attributes or linked event data. Preserve trace and span identities across export and identify retries separately. Record the work outcome explicitly because span status alone cannot distinguish acceptance from rework. Use identifiers instead of source contents or credentials.
+Implementations MUST emit each work event as an [OpenTelemetry span](https://opentelemetry.io/docs/specs/otel/trace/api/#span) through the existing instrumentation path. Use the span name and start/end timestamps for the operation and interval. Make the start observable through existing instrumentation when work begins, correlated with the eventual end by trace/span identity; a completed-span export alone cannot expose unfinished work. Preserve missing ends as unknown/open, including interrupted operations; never synthesize an end. Where a retrieval is also a tool call, record both roles on the same span or link the nested spans and attribute each cost once. Carry the remaining minimum fields as attributes or linked event data. Preserve trace and span identities across export and identify retries separately. Record the work outcome explicitly because span status alone cannot distinguish acceptance from rework. Use identifiers instead of source contents or credentials.
 
 Native telemetry transport and export may use OpenTelemetry formats. If observations become knowledge assets, their knowledge interchange MUST follow the [pinned OKF representation](../contracts/common-record.md). No external collector or knowledge export is required.
 
@@ -132,7 +132,7 @@ Native telemetry transport and export may use OpenTelemetry formats. If observat
 | Field | Meaning |
 |---|---|
 | Start time | UTC timestamp when the event began |
-| End time | UTC timestamp when it ended |
+| End time | UTC timestamp when it ended; unknown/open until observed |
 | Event kind | Tool call, retrieval, test, session start, resume, or work-item decision |
 | Work item | Identifier of the unit of work the event serves |
 | Work type | Label naming the kind of work, so comparable work can be compared |
@@ -141,7 +141,7 @@ Native telemetry transport and export may use OpenTelemetry formats. If observat
 | Human intervention | Whether a human had to act for the event to complete |
 | Retrieved knowledge | For retrievals, the returned knowledge identities |
 
-**Derived, not emitted:** lead time, active time (the union of event intervals, so overlapping events count once), wait time (gaps between events, including time the human was away), flow efficiency, throughput, first-pass yield, rework rate, cost per accepted unit, work in progress and intervention rate.
+**Derived, not emitted:** duration, overlap, lead time, active time (the union of event intervals, so overlapping events count once), wait time (gaps between events, including time the human was away), flow efficiency, throughput, first-pass yield, rework rate, cost per accepted unit, work in progress and intervention rate.
 
 - [ ] MEASURE-01 Execute a real unit of work through the intended consumer. *(Verify: compare the actual run with the emitted OpenTelemetry spans. Every required event has its own span and all minimum fields in the existing operational log. If observations are written as knowledge assets, validate a sample against the pinned OKF version.)*
 - [ ] MEASURE-02 Interrupt and resume the work. *(Verify: the resume emits its own event, and wait time is derivable from the gap.)*
