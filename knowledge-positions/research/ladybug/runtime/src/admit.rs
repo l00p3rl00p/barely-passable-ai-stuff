@@ -1237,7 +1237,7 @@ pub fn scan(db: &Db, a: &J) -> Done {
     // Sources are committed one by one above. A failure in a later step must not turn the run
     // into `failed` with no receipt: the receipt reports what was committed, and the failed step
     // is a failure entry that makes the outcome partial (never report failed after work committed).
-    let mut step_failures: Vec<J> = vec![];
+    let step_failures: Vec<J> = vec![];
     // Observed cross-source link reconciliation is owned by maintenance.
     let links = 0usize;
     // `removed` comes from each admission's own transaction (Admitted.removed): no count is read
@@ -1294,6 +1294,14 @@ mod tests {
         // ORT: invoke the actual admission entry point, not individually assembled stages.
         let receipt = admit_one(&db, key, raw, None).unwrap();
         tracing::info!(receipt = %receipt, "ORT admission receipt");
+        let counts = || db.q("MATCH (n:JItem) WHERE n.sourceKey=$k RETURN count(n)", vec![("k",s(key))]).unwrap()[0][0].clone();
+        let edge_counts = || db.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.sourceKey=$k AND b.sourceKey=$k RETURN count(e)", vec![("k",s(key))]).unwrap()[0][0].clone();
+        let initial = (counts(), edge_counts());
+        for _ in 0..3 {
+            admit_one(&db,key,raw,None).unwrap();
+            assert_eq!((counts(),edge_counts()),initial,"duplicate admission changed position or edge count");
+        }
+        tracing::info!(positions=%initial.0,edges=%initial.1,"ORT four admissions without duplicates");
         let native_id = identity(&db.authority, key, &version, "native", "source");
         let (digest, _) = crate::obs_stream::stable_digest(&db, &native_id, key, &version).unwrap();
         assert!(!digest.is_empty());
