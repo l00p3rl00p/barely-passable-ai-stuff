@@ -42,76 +42,47 @@ jobs:
           tree-sitter-json = "0.24"
           anyhow = "1"
           serde_json = "1"
-          jitk-extractor = { path = "REPO_PATH/knowledge-positions/languages/rust/extractor" }
-          jitk-native-serialization = { path = "REPO_PATH/knowledge-positions/languages/rust/serialization" }
+          okf-core = "=0.3.0"
           EOF
           sed -i "s|REPO_PATH|$REPO|g" Cargo.toml
           cat > src/main.rs <<'EOF'
           use std::{fs,time::Instant,path::Path};
-          use jitk_native_serialization::{payload,okf_document};
-          fn emit(label:&str,v:&serde_json::Value) -> anyhow::Result<()> {
+          use okf_core::{Document,Frontmatter};
+          fn emit(label:&str,body:&str)->anyhow::Result<()> {
               let t=Instant::now();
-              // Lossless experimental representation for unsigned values outside OKF's signed range.
-              fn encode(v:&serde_json::Value,path:&str,count:&mut usize)->anyhow::Result<serde_json::Value>{
-                  use serde_json::Value;
-                  Ok(match v {
-                      Value::Number(n) if n.is_u64() && n.as_i64().is_none()=>{
-                          *count+=1;
-                          if *count<=10 {println!("unsigned_overflow path={path} value={n}");}
-                          serde_json::json!({"$jitk_probe_u64":n.to_string()})
-                      },
-                      Value::Array(a)=>Value::Array(a.iter().enumerate().map(|(i,x)|encode(x,&format!("{path}/{i}"),count)).collect::<anyhow::Result<_>>()?),
-                      Value::Object(o)=>{
-                          anyhow::ensure!(!o.contains_key("$jitk_probe_u64"),"reserved marker collision");
-                          Value::Object(o.iter().map(|(k,x)|Ok((k.clone(),encode(x,&format!("{path}/{k}"),count)?))).collect::<anyhow::Result<_>>()?)
-                      },
-                      _=>v.clone()
-                  })
-              }
-              fn decode(v:&serde_json::Value)->anyhow::Result<serde_json::Value>{
-                  use serde_json::Value;
-                  Ok(match v {
-                      Value::Object(o) if o.len()==1 && o.contains_key("$jitk_probe_u64")=>serde_json::json!(o["$jitk_probe_u64"].as_str().unwrap().parse::<u64>()?),
-                      Value::Object(o)=>Value::Object(o.iter().map(|(k,x)|Ok((k.clone(),decode(x)?))).collect::<anyhow::Result<_>>()?),
-                      Value::Array(a)=>Value::Array(a.iter().map(decode).collect::<anyhow::Result<_>>()?),
-                      _=>v.clone()
-                  })
-              }
-              let mut count=0;
-              let encoded=encode(v,"",&mut count)?;
-              let okf=okf_document(&encoded)?;
-              anyhow::ensure!(decode(&encoded)?==*v,"unsigned representation lost data");
-              println!("{label} unsigned_values={count} exact_recovery=true");
-              println!("{label} okf_us={} okf_bytes={} validated_roundtrip=true",t.elapsed().as_micros(),okf.len());
-              fs::write(format!("{label}.okf.md"),okf)?;
+              let doc=Document::new(Frontmatter::parse("type: Document\n")?,body);
+              let output=doc.serialize();
+              let back=Document::parse(&output)?;
+              anyhow::ensure!(back.serialize()==output,"OKF roundtrip differs");
+              println!("{label} okf_us={} okf_bytes={}",t.elapsed().as_micros(),output.len());
+              fs::write(format!("{label}.okf.md"),output)?;
               Ok(())
           }
-          fn run(file:&str,tag:&str) -> anyhow::Result<()> {
+          fn run(file:&str,tag:&str)->anyhow::Result<()> {
               let t=Instant::now();
               let raw=fs::read(file)?;
-              println!("{tag} source={file} access_us={} bytes={}",t.elapsed().as_micros(),raw.len());
+              println!("{tag} access_us={} bytes={}",t.elapsed().as_micros(),raw.len());
               let t=Instant::now();
               let source=docling::SourceDocument::from_named_bytes(Path::new(file).file_name().unwrap().to_str().unwrap(),raw,None).map_err(|e|anyhow::anyhow!("{e}"))?;
               let result=docling::DocumentConverter::new().text_layer_only(true).convert(source).map_err(|e|anyhow::anyhow!("{e}"))?;
-              println!("{tag} docling_us={} status={:?} errors={:?}",t.elapsed().as_micros(),result.status,result.errors);
+              println!("{tag} docling_us={} status={:?}",t.elapsed().as_micros(),result.status);
+              anyhow::ensure!(result.status==docling::ConversionStatus::Success,"Docling conversion failed");
               let t=Instant::now();
-              let value=result.document.export_to_json_value();
-              println!("{tag} docling_payload_us={}",t.elapsed().as_micros());
-              emit(&format!("{tag}-direct"),&value)?;
-              let t=Instant::now();
-              let json=serde_json::to_vec(&value)?;
-              println!("{tag} json_us={} bytes={}",t.elapsed().as_micros(),json.len());
+              let json=serde_json::to_string(&result.document.export_to_json_value())?;
+              println!("{tag} json_us={}",t.elapsed().as_micros());
+              emit(&format!("{tag}-direct"),&json)?;
               let t=Instant::now();
               let mut parser=tree_sitter::Parser::new();
               parser.set_language(&tree_sitter_json::LANGUAGE.into())?;
-              let tree=parser.parse(&json,None).unwrap();
-              println!("{tag} tree_sitter_us={} root={} error={}",t.elapsed().as_micros(),tree.root_node().kind(),tree.root_node().has_error());
+              let tree=parser.parse(&json,None).ok_or_else(||anyhow::anyhow!("no tree"))?;
+              anyhow::ensure!(!tree.root_node().has_error(),"syntax error");
+              println!("{tag} tree_us={}",t.elapsed().as_micros());
               let t=Instant::now();
-              let ast=payload(&jitk_extractor::NativeOutput::TreeSitter(&tree))?;
-              println!("{tag} ast_payload_us={}",t.elapsed().as_micros());
-              fs::write(format!("{tag}-docling.json"),&json)?;
-              fs::write(format!("{tag}-tree.sexp"),tree.root_node().to_sexp())?;
-              emit(&format!("{tag}-tree-only"),&ast)?;
+              let native=tree.root_node().to_sexp();
+              println!("{tag} native_tree_export_us={}",t.elapsed().as_micros());
+              emit(&format!("{tag}-tree-only"),&native)?;
+              fs::write(format!("{tag}-docling.json"),json)?;
+              fs::write(format!("{tag}-tree.sexp"),native)?;
               Ok(())
           }
           fn main() {
