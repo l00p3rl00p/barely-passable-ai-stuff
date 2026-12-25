@@ -10,6 +10,8 @@ name = "jitk-ladybug-writer"
 path = "main.rs"
 
 [dependencies]
+hex = "0.4"
+sha2 = "0.11.3"
 jitk-knowledge-writer = { path = "../../../languages/rust/knowledge-writer" }
 anyhow = "1.0.105"
 arrow-array = "60.2.0"

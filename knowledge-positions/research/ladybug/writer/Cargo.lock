@@ -1957,9 +1957,11 @@ dependencies = [
  "anyhow",
  "arrow-array",
  "arrow-select",
+ "hex",
  "jitk-knowledge-writer",
  "lbug",
  "parquet",
+ "sha2 0.11.3",
 ]
 
 [[package]]

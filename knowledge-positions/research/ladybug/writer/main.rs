@@ -1,22 +1,25 @@
 //! Access it. Parse it. Emit it. Write KP. Done. Destination: Ladybug.
 //!
-//! `jitk-ladybug-writer DATABASE AUTHORITY ROOT FILE...` creates the database if it does not exist.
+//! `jitk-ladybug-writer DATABASE AUTHORITY ROOT FILE...` writes into a database created by JITK's
+//! `native_create_database_ladybug`, in the tables JITK's own tools read, so they work on the result.
 //! Rows are handed to Ladybug's own bulk loader (`COPY`) as Parquet, in one transaction per group.
+//! Vectors and ownership hashes stay empty: they belong to touch 1. `spanHash` is written, because
+//! `resolve` proves a passage against the original with it.
+use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
 use anyhow::{ensure, Context, Result};
-use arrow_array::{ArrayRef, Array, BooleanArray, Int64Array, RecordBatch, StringArray};
+use arrow_array::{Array, ArrayRef, BooleanArray, Int32Array, Int64Array, LargeBinaryArray, LargeStringArray, RecordBatch, StringArray};
 use jitk_knowledge_writer::{ingest, Completeness, Config, Held, Original, Outcome, PublishError, Source, Store};
 use lbug::{Connection, Database, SystemConfig, Value};
 use parquet::arrow::ArrowWriter;
 
-const SCHEMA: [&str; 4] = [
+/// What JITK's tables have no place for: the admission record, and the parser output as delivered.
+const SCHEMA: [&str; 2] = [
     "CREATE NODE TABLE IF NOT EXISTS KpSource(id STRING PRIMARY KEY, authority STRING, key STRING, source_id STRING, version STRING, parser STRING, extractor STRING, completion STRING, diagnostic STRING, observed_unix_ns INT64)",
     "CREATE NODE TABLE IF NOT EXISTS KpObservation(id STRING PRIMARY KEY, source_id STRING, ordinal INT64, kind STRING, encoding STRING, payload BLOB)",
-    "CREATE NODE TABLE IF NOT EXISTS KpPosition(id STRING PRIMARY KEY, source_id STRING, ordinal INT64, kind STRING, unit STRING, start_byte INT64, end_byte INT64, name STRING, lexical STRING)",
-    "CREATE REL TABLE IF NOT EXISTS KpContains(FROM KpPosition TO KpPosition, ordinal INT64)",
 ];
 
 struct Ladybug<'a> { conn: Connection<'a>, staging: PathBuf, commits: usize }
@@ -31,14 +34,14 @@ impl<'a> Ladybug<'a> {
         let mut statement = self.conn.prepare(query)?;
         Ok(self.conn.execute(&mut statement, params)?.collect::<std::result::Result<_, _>>()?)
     }
-    fn copy(&self, table: &str, batches: &[RecordBatch]) -> Result<()> {
+    fn copy(&self, table: &str, columns: &str, batches: &[RecordBatch]) -> Result<()> {
         if batches.iter().all(|b| b.num_rows() == 0) { return Ok(()) }
         let path = self.staging.join(format!("{table}.parquet"));
         let mut out = ArrowWriter::try_new(std::fs::File::create(&path)?, batches[0].schema(), None)?;
         for b in batches { out.write(b)? }
         out.close()?;
         let path = path.to_str().context("staging path is not UTF-8")?.replace('\'', "\\'");
-        self.conn.query(&format!("COPY {table} FROM '{path}'")).with_context(|| format!("COPY {table}"))?;
+        self.conn.query(&format!("COPY {table}{columns} FROM '{path}'")).with_context(|| format!("COPY {table}"))?;
         std::fs::remove_file(self.staging.join(format!("{table}.parquet")))?;
         Ok(())
     }
@@ -48,14 +51,18 @@ impl<'a> Ladybug<'a> {
             let id = Value::String(record_id(&s.authority, &s.key));
             let old = self.run("MATCH (s:KpSource {id:$id}) RETURN s.source_id", vec![("id", id.clone())])?;
             if let Some(Value::String(old)) = old.first().map(|r| r[0].clone()) {
-                let old = || vec![("old", Value::String(old.clone()))];
-                self.run("MATCH (p:KpPosition) WHERE p.source_id=$old DETACH DELETE p", old())?;
-                self.run("MATCH (o:KpObservation) WHERE o.source_id=$old DELETE o", old())?;
+                self.run("MATCH (o:KpObservation) WHERE o.source_id=$old DELETE o", vec![("old", Value::String(old.clone()))])?;
+                self.run("MATCH (n:JNative {id:$old}) DELETE n", vec![("old", Value::String(old))])?;
+                // Accepted discoveries are not in the source, so what carries one is retired, never deleted.
+                let key = || vec![("k", Value::String(s.key.clone()))];
+                self.run("MATCH (n:JItem) WHERE n.sourceKey=$k SET n.active=false", key())?;
+                self.run("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.touch=0 AND NOT EXISTS { MATCH (n)-[e:JEdge]-() WHERE e.origin='accepted-discovery' } DETACH DELETE n", key())?;
+                self.run("MATCH (r:JReceipt {sourceKey:$k}) DELETE r", key())?;
                 self.run("MATCH (s:KpSource {id:$id}) DELETE s", vec![("id", id)])?;
             }
         }
         let text = |f: &dyn Fn(&Source) -> Option<String>| Arc::new(sources.iter().map(f).collect::<StringArray>()) as ArrayRef;
-        self.copy("KpSource", &[RecordBatch::try_from_iter_with_nullable([
+        self.copy("KpSource", "", &[RecordBatch::try_from_iter_with_nullable([
             ("id", text(&|s| Some(record_id(&s.authority, &s.key))), true), ("authority", text(&|s| Some(s.authority.clone())), true),
             ("key", text(&|s| Some(s.key.clone())), true), ("source_id", text(&|s| Some(s.source_id.clone())), true),
             ("version", text(&|s| Some(s.version.clone())), true), ("parser", text(&|s| Some(s.parser.clone())), true),
@@ -67,17 +74,79 @@ impl<'a> Ladybug<'a> {
             let ids = StringArray::from_iter_values(ordinals.values().iter().map(|n| format!("{}:{n}", s.source_id)));
             columns(&s.observation, Some(Arc::new(ids)), &["source_id", "ordinal", "kind", "encoding", "payload"])
         }).collect::<Result<Vec<_>>>()?;
-        self.copy("KpObservation", &observations)?;
-        let positions = sources.iter().map(|s| columns(&s.position, None, &["id", "source_id", "ordinal", "kind", "unit", "start_byte", "end_byte", "name", "lexical"])).collect::<Result<Vec<_>>>()?;
-        self.copy("KpPosition", &positions)?;
-        // The parser's own containment. Every row but the source itself has a parent.
-        let edges = sources.iter().map(|s| {
-            let all = columns(&s.position, None, &["parent_id", "id", "ordinal"])?;
-            let child: BooleanArray = (0..all.num_rows()).map(|i| Some(all.column(0).is_valid(i))).collect();
-            Ok(arrow_select::filter::filter_record_batch(&all, &child)?)
-        }).collect::<Result<Vec<_>>>()?;
-        self.copy("KpContains", &edges)
+        self.copy("KpObservation", "", &observations)?;
+        self.copy("JNative", "(id,sourceKey,version,sourceText)", &[RecordBatch::try_from_iter_with_nullable([
+            ("id", text(&|s| Some(s.source_id.clone())), true), ("sourceKey", text(&|s| Some(s.key.clone())), true),
+            ("version", text(&|s| Some(s.version.clone())), true), ("sourceText", text(&|s| source_text(s).map(str::to_string)), true)])?])?;
+        self.copy("JReceipt", "", &[RecordBatch::try_from_iter_with_nullable([
+            ("sourceKey", text(&|s| Some(s.key.clone())), true), ("version", text(&|s| Some(s.version.clone())), true),
+            ("count", Arc::new(Int64Array::from_iter_values(sources.iter().map(|s| s.position.num_rows() as i64))) as ArrayRef, true)])?])?;
+        self.copy("JItem", "(id,sourceKey,version,active,kind,unitKey,startByte,endByte,startChar,endChar,nameFromSpan,locationUnit,name,lexical,nativeId,spanHash,touch,hasLink)",
+            &sources.iter().map(items).collect::<Result<Vec<_>>>()?)?;
+        self.copy("JEdge", "(edgeKey,predicate,origin,qualification,ordinal,childKey,sourceVersion)", &sources.iter().map(edges).collect::<Result<Vec<_>>>()?)
     }
+}
+fn column<'a, T: 'static>(batch: &'a RecordBatch, name: &str) -> Result<&'a T> {
+    batch.column_by_name(name).and_then(|c| c.as_any().downcast_ref::<T>()).with_context(|| format!("column {name}"))
+}
+fn same(value: &str, rows: usize) -> ArrayRef { Arc::new(StringArray::from_iter_values(std::iter::repeat_n(value, rows))) }
+
+/// The source's own text, when the writer kept it (observation ordinal -1).
+fn source_text(s: &Source) -> Option<&str> {
+    let ordinals = column::<Int64Array>(&s.observation, "ordinal").ok()?;
+    let at = ordinals.values().iter().position(|n| *n == -1)?;
+    std::str::from_utf8(column::<LargeBinaryArray>(&s.observation, "payload").ok()?.value(at)).ok()
+}
+
+/// JITK also locates text by character, and finds a heading by its name, which is its own text.
+fn items(s: &Source) -> Result<RecordBatch> {
+    let (p, n) = (&s.position, s.position.num_rows());
+    let text = source_text(s);
+    // Characters before each byte. Not needed when every character is one byte.
+    let before: Option<Vec<i64>> = text.filter(|t| !t.is_ascii()).map(|t| {
+        let mut count = 0;
+        let mut out: Vec<i64> = t.bytes().map(|b| { let c = count; count += i64::from(b & 0xC0 != 0x80); c }).collect();
+        out.push(count);
+        out
+    });
+    let chars = |name: &str| -> Result<ArrayRef> {
+        let bytes = column::<Int64Array>(p, name)?;
+        Ok(Arc::new(bytes.iter().map(|b| b.filter(|_| text.is_some()).map(|b| before.as_ref().map_or(b, |m| m[b as usize]))).collect::<Int64Array>()))
+    };
+    let (kinds, names, lexical) = (column::<StringArray>(p, "kind")?, column::<LargeStringArray>(p, "name")?, column::<LargeStringArray>(p, "lexical")?);
+    let names: LargeStringArray = (0..n).map(|i| {
+        let heading = matches!(kinds.value(i), "title" | "section_header") && lexical.is_valid(i);
+        if names.is_valid(i) { Some(names.value(i)) } else { heading.then(|| lexical.value(i)) }
+    }).collect();
+    // The source's own span is the whole file, which `version` already hashes.
+    let (starts, ends) = (column::<Int64Array>(p, "start_byte")?, column::<Int64Array>(p, "end_byte")?);
+    let hashes: StringArray = (0..n).map(|i| {
+        if kinds.value(i) == "source" { return s.version.strip_prefix("sha256:").map(str::to_string) }
+        let span = text.filter(|_| starts.is_valid(i) && ends.is_valid(i))?.as_bytes().get(starts.value(i) as usize..ends.value(i) as usize)?;
+        Some(hex::encode(Sha256::digest(span)))
+    }).collect();
+    let as_is = |name: &str| p.column_by_name(name).cloned().with_context(|| format!("column {name}"));
+    let no = || Arc::new(BooleanArray::from(vec![false; n])) as ArrayRef;
+    Ok(RecordBatch::try_from_iter_with_nullable([
+        ("id", as_is("id")?, true), ("sourceKey", same(&s.key, n), true), ("version", same(&s.version, n), true),
+        ("active", Arc::new(BooleanArray::from(vec![true; n])) as ArrayRef, true), ("kind", as_is("kind")?, true), ("unitKey", as_is("unit")?, true),
+        ("startByte", as_is("start_byte")?, true), ("endByte", as_is("end_byte")?, true), ("startChar", chars("start_byte")?, true), ("endChar", chars("end_byte")?, true),
+        ("nameFromSpan", no(), true), ("locationUnit", same("utf8-byte", n), true), ("name", Arc::new(names) as ArrayRef, true), ("lexical", as_is("lexical")?, true),
+        ("nativeId", same(&s.source_id, n), true), ("spanHash", Arc::new(hashes) as ArrayRef, true), ("touch", Arc::new(Int32Array::from(vec![0; n])) as ArrayRef, true), ("hasLink", no(), true)])?)
+}
+
+/// The parser's own containment. Every row but the source itself has a parent, and only one.
+fn edges(s: &Source) -> Result<RecordBatch> {
+    let p = &s.position;
+    let parents = column::<StringArray>(p, "parent_id")?;
+    let child: BooleanArray = (0..p.num_rows()).map(|i| Some(parents.is_valid(i))).collect();
+    let p = arrow_select::filter::filter_record_batch(p, &child)?;
+    let n = p.num_rows();
+    let c = |name: &str| p.column_by_name(name).cloned().with_context(|| format!("column {name}"));
+    Ok(RecordBatch::try_from_iter_with_nullable([
+        ("from", c("parent_id")?, true), ("to", c("id")?, true), ("edgeKey", c("id")?, true), ("predicate", same("contains", n), true),
+        ("origin", same("native-parser", n), true), ("qualification", same("observed", n), true), ("ordinal", c("ordinal")?, true),
+        ("childKey", c("unit")?, true), ("sourceVersion", same(&s.version, n), true)])?)
 }
 fn record_id(authority: &str, key: &str) -> String { format!("{}:{authority}{key}", authority.len()) }
 fn columns(batch: &RecordBatch, id: Option<ArrayRef>, names: &[&str]) -> Result<RecordBatch> {
@@ -125,7 +194,7 @@ fn main() -> Result<()> {
         println!("{:?}\t{}\t{}\t{}", r.outcome, r.positions, r.key, r.error.as_deref().unwrap_or(""));
     }
     println!("{} sources, {} positions written or held, {} commits, {:.3} s", receipts.len(), receipts.iter().map(|r| r.positions).sum::<i64>(), store.commits, elapsed.as_secs_f64());
-    for q in ["MATCH (p:KpPosition) RETURN count(p)", "MATCH ()-[c:KpContains]->() RETURN count(c)", "MATCH (p:KpPosition) WHERE p.name IS NOT NULL RETURN count(p)"] {
+    for q in ["MATCH (n:JItem) RETURN count(n)", "MATCH ()-[e:JEdge]->() RETURN count(e)", "MATCH (n:JItem) WHERE n.name IS NOT NULL RETURN count(n)"] {
         println!("{q}: {}", store.run(q, vec![])?[0][0]);
     }
     ensure!(!bad, "some sources were not written");
