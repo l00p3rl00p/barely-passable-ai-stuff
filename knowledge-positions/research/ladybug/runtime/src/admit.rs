@@ -148,7 +148,7 @@ fn tree_struct(n: &J) -> Result<Value, String> {
 
 /// One complete native observation: {parser, payload:[{ordinal,kind,payload}], completion, diagnostic},
 /// payload values parsed from the serializer's exact wire text with alphabetical keys.
-pub struct Observation { rows: Vec<(String, J)>, complete: Result<(), String>, parser: &'static str }
+pub struct Observation { rows: Vec<(String, J)>, complete: Result<(), String>, parser: &'static str, temporal: Vec<J>, docling_text_source: bool }
 
 /// Parser identity of an opaque source: no content parser applies (UKC-19 "opaque binary needs
 /// no content parser"); the observation is the extractor's own `unsupported` output.
@@ -197,6 +197,8 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
     let _span = tracing::info_span!("parse", source = key).entered();
     let max_bytes = max_positioned_bytes();
     let mut rows = vec![];
+    let mut temporal = vec![];
+    let docling_text_source = matches!(Path::new(key).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref(), Some("md" | "markdown" | "txt"));
     let res = jitk_extractor::extract(Path::new(key), raw, |out| {
         // Bound the native Tree-sitter tree itself (its own node byte ranges, walked with its own
         // cursor) before it is serialized and materialized: stops at the first byte over the bound.
@@ -217,8 +219,9 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
             }
         }
         let native = jitk_native_serialization::payload(&out)?;
-        let delivered = tracing::info_span!("okf_delivery").in_scope(|| jitk_native_serialization::emit_okf(&native))?;
+        let (delivered, observed) = tracing::info_span!("okf_delivery").in_scope(|| jitk_native_serialization::emit_okf(&native))?;
         tracing::debug!(kind = jitk_native_serialization::kind(&out), "OKF delivery acknowledged");
+        temporal.push(observed);
         rows.push((jitk_native_serialization::kind(&out).to_string(), sorted(&delivered)));
         Ok(())
     });
@@ -229,7 +232,7 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
         // output before refusing the format; that emitted row is the complete observation, kept
         // exactly as delivered. No text, no invented structure.
         Err(e) if is_unsupported_format(&format!("{e:#}")) && !rows.is_empty() && rows.iter().all(|(k, _)| k == "unsupported") => {
-            return Ok(Observation { rows, complete: Ok(()), parser: OPAQUE })
+            return Ok(Observation { rows, complete: Ok(()), parser: OPAQUE, temporal, docling_text_source })
         }
         Err(e) if format!("{e:#}").starts_with(LIMIT) => return Err(format!("{e:#}")),
         Err(e) => return Err(format!("universal extraction failed: {e:#}")),
@@ -240,7 +243,7 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
         return Err(format!("{LIMIT}: {work} positioned bytes exceed the per-source work bound of {max_bytes} (deeply nested structure: every nested unit records its own span); nothing admitted for this source"));
     }
     let complete = match done { jitk_extractor::Completion::Complete => Ok(()), jitk_extractor::Completion::Partial(r) => Err(format!("partial extraction: Partial({r:?})")) };
-    Ok(Observation { rows, complete, parser: PARSER })
+    Ok(Observation { rows, complete, parser: PARSER, temporal, docling_text_source })
 }
 
 /// Lexical text of a whole text source: its exact UTF-8, else the extractor's transcoded text
@@ -257,7 +260,7 @@ impl Observation {
         json!({"parser": self.parser, "payload": self.rows.iter().enumerate().map(|(i, (k, p))| json!({"kind": k, "ordinal": i, "payload": p})).collect::<Vec<_>>(),
             "completion": if self.complete.is_ok() { "complete" } else { "partial_or_failed" }, "diagnostic": self.complete.as_ref().err()})
     }
-    fn has_text(&self) -> bool { self.rows.iter().any(|(k, _)| TEXT_OUTPUT_KINDS.contains(&k.as_str())) }
+    fn has_text(&self) -> bool { self.rows.iter().any(|(k, _)| TEXT_OUTPUT_KINDS.contains(&k.as_str()) || (k == "docling" && self.docling_text_source)) }
     /// The extractor's transcoded text output, when the original was not UTF-8 (`text` row).
     fn transcoded(&self) -> Option<&str> { self.rows.iter().find(|(k, _)| k == "text").and_then(|(_, v)| v.as_str()) }
     /// Stored/lexical text of the whole source (see `source_text`).
@@ -409,7 +412,7 @@ fn char_map(raw: &[u8], boundaries: &HashSet<usize>) -> HashMap<usize, usize> {
 }
 
 struct Item { id: String, kind: String, unit: String, span: Option<(usize, usize)>, chars: Option<(usize, usize)>, name: Option<String>, name_ref: bool,
-    lexical: Option<String>, span_hash: Option<String>, author: String, machine: String, logical: String, has_link: bool }
+    lexical: Option<String>, vector: Option<Vec<f64>>, span_hash: Option<String>, author: String, machine: String, logical: String, has_link: bool }
 
 fn stable_unit(v: &J) -> J { match v { J::Object(m) if m.contains_key("native_id") => { let mut m = m.clone(); m.remove("native_id"); J::Object(m) } x => x.clone() } }
 
@@ -448,6 +451,7 @@ fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observat
         items.push(Item { id: ids[i].clone(), kind: u.kind.clone(), unit: u.key.clone(), span: u.span, chars,
             name: if name_ref { None } else { u.name.clone() }, name_ref,
             // §3.1: the value is recorded once — as a span into stored text, or literally.
+            vector: lex.as_deref().and_then(crate::text::lexical_vector),
             lexical: if chars.is_some() { None } else { lex },
             span_hash: body.map(sha_hex), author, machine: machine.clone(), logical,
             has_link: start.map_or(false, |s| s.get("Link").is_some()) });
@@ -533,7 +537,7 @@ fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], ob
         // parser for the format); extractor: the pinned extractor that produced it. A later
         // extractor pin re-admits the source (admit_one's unchanged check).
         let mut meta = json!({"storage": "native-typed-v1", "sha256": digest, "count": n, "parser": obs.parser, "extractor": PARSER});
-        meta["x-temporal"] = jitk_native_serialization::observed_time().map_err(|e| e.to_string())?;
+        meta["x-temporal"] = json!(obs.temporal);
         // Reference mode: the external locator and stable digest are recorded beside the stored
         // observation (metadata about the original, not a replacement for any supplied value).
         if let Some(url) = reference { meta["url"] = json!(url); meta["stable_sha256"] = json!(obs.stable_digest()); }
@@ -1051,6 +1055,10 @@ fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], o
     // Interrupted skeletons (no touch) are completed in place; enriched records are kept.
     let update = format!("UNWIND $rows AS r MATCH (n:JItem {{id:r.id}}) SET {}", ITEM_FIELDS.split(',').skip(1).map(|f| format!("n.{f}=r.{f}")).collect::<Vec<_>>().join(","));
     for part in legacy_rows.chunks(BATCH) { tx.q(&update, vec![("rows", Value::List(item_type(), part.to_vec()))])?; }
+    // Reuse the native vector cast and established deterministic vector space.
+    let vector_ty = T::Struct { fields: vec![("id".into(), T::String), ("v".into(), T::List { child_type: Box::new(T::Double) })] };
+    let vector_rows: Vec<Value> = fresh.iter().filter_map(|r| r.vector.as_ref().map(|v| Value::Struct(vec![("id".into(), s(&r.id)), ("v".into(), Value::List(T::Double, v.iter().copied().map(Value::Double).collect()))]))).collect();
+    for part in vector_rows.chunks(BATCH) { tx.q("UNWIND $rows AS r MATCH (n:JItem {id:r.id}) SET n.vec=CAST(r.v AS FLOAT[512])", vec![("rows", Value::List(vector_ty.clone(), part.to_vec()))])?; }
     let fresh_ids: HashSet<&str> = fresh.iter().map(|r| r.id.as_str()).collect();
     // A completed skeleton may already hold some edges; they are rewritten below, so remove them
     // first rather than record each containment twice.
@@ -1584,19 +1592,25 @@ mod tests {
         let native_id = identity(&db.authority, key, &version, "native", "source");
         let (digest, _) = crate::obs_stream::stable_digest(&db, &native_id, key, &version).unwrap();
         assert!(!digest.is_empty());
-        let rows = db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.touch=0 AND n.active=true RETURN n.id,n.nativeId,n.startByte,n.endByte,n.lexical,n.vec", vec![("k", s(key))]).unwrap();
+        let rows = db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.touch=0 AND n.active=true RETURN n.id,n.nativeId,n.startByte,n.endByte,n.lexical,n.vec,n.kind,n.startChar,n.endChar", vec![("k", s(key))]).unwrap();
         assert!(!rows.is_empty());
         assert!(rows.iter().all(|r| r[1].as_str() == Some(native_id.as_str())));
-        let root = rows.iter().find(|r| r[4].as_str().is_some_and(|s| s.contains("Unique breadcrumb 94721"))).expect("lexical source marker missing");
+        let root = rows.iter().find(|r| r[6].as_str() == Some("source")).expect("source KP missing");
+        let source = db.q("MATCH (n:JNative {id:$id}) RETURN n.sourceText", vec![("id", s(&native_id))]).unwrap();
+        assert_eq!(source[0][0].as_str(), std::str::from_utf8(raw).ok());
+        assert_eq!(root[7].as_i64(), Some(0));
+        assert_eq!(root[8].as_i64(), Some(raw.len() as i64));
         assert_eq!(root[2].as_i64(), Some(0));
         assert_eq!(root[3].as_i64(), Some(raw.len() as i64));
         let meta = db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(&native_id))]).unwrap();
         let metadata = crate::values::decode(&meta[0][0], None).unwrap();
-        assert!(metadata["x-temporal"]["native_time"].as_str().is_some(), "temporal evidence missing");
+        assert!(metadata["x-temporal"].as_array().is_some_and(|a| !a.is_empty() && a.iter().all(|v| v["native_time"].as_str().is_some())), "temporal evidence missing");
         let edges = db.q("MATCH (a:JItem)-[:JEdge]->(b:JItem) WHERE a.sourceKey=$k AND b.sourceKey=$k RETURN count(*)", vec![("k", s(key))]).unwrap();
         assert!(edges[0][0].as_i64().unwrap_or(0) > 0, "graph position missing");
         tracing::info!(count = rows.len(), "ORT location, lexical, native temporal and graph readback");
-        assert!(!root[5].is_null(), "Touch 0 vector position missing");
+        assert_eq!(root[5].as_array().map(Vec::len), Some(512), "Touch 0 vector position missing");
+        let uses = db.q("MATCH (u:JUse) WHERE u.item=$id RETURN count(*)", vec![("id", s(root[0].as_str().unwrap()))]).unwrap();
+        assert_eq!(uses[0][0].as_i64(), Some(0), "new KP must not invent resonance");
         drop(db);
         std::fs::remove_dir_all(dir).unwrap();
     }
