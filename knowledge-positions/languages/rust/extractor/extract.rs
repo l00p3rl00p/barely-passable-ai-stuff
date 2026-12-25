@@ -6,8 +6,7 @@
 //! the output. No parser events, nodes, attributes or tokens are selected here.
 use anyhow::{bail, Context, Result};
 mod chromium;
-use pulldown_cmark::Event;
-use std::{borrow::Cow, io::{Cursor, Read}, ops::Range, path::Path};
+use std::{borrow::Cow, io::{Cursor, Read}, path::Path};
 
 /// The actual native output, not a Knowledge Positions record or wire schema.
 /// Consumers can serialize it as required by their destination. References are
@@ -15,10 +14,6 @@ use std::{borrow::Cow, io::{Cursor, Read}, ops::Range, path::Path};
 pub enum NativeOutput<'a> {
     TreeSitter(&'a tree_sitter::Tree),
     Docling(&'a serde_json::Value),
-    Markdown { event: Event<'a>, range: Range<usize> },
-    PdfPageText { page: u32, text: &'a str },
-    /// PDFium's own error message for a page whose text could not be read.
-    PdfPageError { page: u32, error: &'a str },
     OfficeArchive(&'a zip::ZipArchive<Cursor<&'a [u8]>>),
     DocxXml { part: &'a str, document: &'a roxmltree::Document<'a> },
     ImageDimensions { width: u32, height: u32 },
