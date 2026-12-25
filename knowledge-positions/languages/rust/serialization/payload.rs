@@ -54,9 +54,8 @@ pub fn okf_document(native: &J) -> Result<String> {
 pub fn kind(out:&NativeOutput<'_>)->&'static str{
  match out{
    NativeOutput::Docling(_)=>"docling",
-   NativeOutput::TreeSitter(_)=>"tree_sitter",NativeOutput::Markdown{..}=>"markdown",
-   NativeOutput::PdfPageText{..}=>"pdf_page_text",
-   NativeOutput::PdfPageError{..}=>"pdf_page_error",NativeOutput::OfficeArchive(_)=>"office_archive",
+   NativeOutput::TreeSitter(_)=>"tree_sitter",
+   NativeOutput::OfficeArchive(_)=>"office_archive",
    NativeOutput::DocxXml{..}=>"office_xml",NativeOutput::OfficeMember{..}=>"office_member",
    NativeOutput::ImageDimensions{..}=>"image_dimensions",NativeOutput::ImageMetadata{..}=>"image_metadata",
    NativeOutput::Text(_)=>"text",NativeOutput::RenderedDom(_)=>"rendered_dom",NativeOutput::Unsupported=>"unsupported",
@@ -71,9 +70,6 @@ pub fn payload(out:&NativeOutput<'_>)->Result<Value>{
      "ranges":tree.included_ranges().iter().map(|r|json!({"start_byte":r.start_byte,"end_byte":r.end_byte,
         "start_point":[r.start_point.row,r.start_point.column],"end_point":[r.end_point.row,r.end_point.column]})).collect::<Vec<_>>(),
      "nodes":tree_nodes(tree)}),
-   NativeOutput::Markdown{event,range}=>json!({"range":[range.start,range.end],"event":serde_json::to_value(event)?}),
-   NativeOutput::PdfPageText{page,text}=>json!({"page":page,"text":text}),
-   NativeOutput::PdfPageError{page,error}=>json!({"page":page,"error":error}),
    NativeOutput::OfficeArchive(archive)=>{
      let metadata=archive.metadata();
      let mut entries=vec![];
