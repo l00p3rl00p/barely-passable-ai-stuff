@@ -20,7 +20,8 @@ A composition may select, sequence, parallelize, combine or conditionally invoke
 
 Distinguish knowledge retrieval, which seeks a strong answer with useful expansive context, from execution-oriented retrieval, which seeks knowledge applicable to the immediate intended action. Established compositions may specify an order (for example, lexical refinement after broader discovery), but that order belongs to the particular method, not to every JITK investigation. Preserve independent invocation, canonical identities, provenance, explicit coverage and the no-mutation read boundary. Evaluate the actual complementary contribution of each method, not merely the number of algorithms invoked. A composed method may return an answer, evidence and continuation without requiring an LLM.
 
-The [composite discovery engineering record](../research/ladybug/COMPOSITE-DISCOVERY-ACCEPTANCE.md) documents the Semble/Combinatrix investigation, measured results and unresolved acceptance questions. 
+The [composite discovery engineering record](../research/ladybug/COMPOSITE-DISCOVERY-ACCEPTANCE.md) documents the Semble/Combinatrix investigation, measured results and unresolved acceptance questions.
+
 ### Evolving knowledge and result continuation
 
 A retrieval session is an evolving investigation, not a single ranked hit list. Each subsequent inquiry MAY use returned KPs, original evidence, provenance, known relations and prior experience to refine its query, select a different available method or combine supported methods. No prescribed method sequence, fixed number of passes or compulsory LLM. The agent/application stops when evidence is sufficient, a further operation has little value, or access/coverage is bounded; a failure, contradiction or no-result is itself useful qualified information. Do not silently confuse a result limit with the number of matches.
