@@ -15,6 +15,8 @@ use std::{borrow::Cow, io::{Cursor, Read}, ops::Range, path::Path, sync::OnceLoc
 /// valid for the duration of the callback; the receiver cannot retain them.
 pub enum NativeOutput<'a> {
     TreeSitter(&'a tree_sitter::Tree),
+    #[cfg(feature = "inline-docling")]
+    Docling(&'a serde_json::Value),
     Markdown { event: Event<'a>, range: Range<usize> },
     PdfPageText { page: u32, text: &'a str },
     /// PDFium's own error message for a page whose text could not be read.
@@ -175,6 +177,23 @@ where
         }
     } else { ext };
 
+    #[cfg(feature = "inline-docling")]
+    if matches!(ext.as_str(), "md" | "docx" | "pdf") {
+        let name = format!("source.{ext}");
+        let source = docling::SourceDocument::from_named_bytes(&name, bytes.to_vec(), None)
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        let result = docling::DocumentConverter::new().text_layer_only(true).convert(source)
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        let payload = serde_json::json!({
+            "document": result.document.export_to_json_value(),
+            "status": format!("{:?}", result.status),
+            "errors": format!("{:?}", result.errors)
+        });
+        receive(NativeOutput::Docling(&payload))?;
+        return Ok(if result.status == docling::ConversionStatus::Success {
+            Completion::Complete
+        } else { Completion::Partial(format!("{:?}", result.errors)) });
+    }
     if let Some(lang) = language(&ext) {
         let mut parser = tree_sitter::Parser::new();
         parser.set_language(&lang)?;
