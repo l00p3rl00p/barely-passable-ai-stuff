@@ -241,4 +241,4 @@ Implement [automatic pre-knowledge retrieval](../methods/retrieval.md#automatic-
 
 ### Specification revision disposition — 2026-12-25
 
-The JITK-APP checkpoints clarify existing outcomes but also introduce explicit applicable acceptance obligations for automatic integrations. Under the existing versioning rule, this is a compatible requirements increment, not merely editorial. Treat this revision as a candidate for SDF 1.10.0; do not relabel installed kits or claim a released version until the existing release/version register is reconciled and approved. Existing declared rollout scope is unchanged.
+The JITK-APP checkpoints clarify existing outcomes but also introduce explicit applicable acceptance obligations for automatic integrations. Under the existing versioning rule, this is a compatible requirements increment, not merely editorial. The human approved this documentation update on 2026-12-25 as the SDF 1.10.0 candidate checkpoint. This approval does not relabel installed kits or certify a runtime release; the existing release/version register and applicable acceptance gates remain required. Existing declared rollout scope is unchanged.
