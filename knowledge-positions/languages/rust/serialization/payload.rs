@@ -30,6 +30,11 @@ fn temporal_now() -> anyhow::Result<OkfValue> {
     Ok(OkfValue::Mapping(m))
 }
 
+pub fn observed_time() -> Result<Value> {
+ let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?;
+ Ok(json!({"native_time": format!("{}.{:09}", now.as_secs(), now.subsec_nanos()), "time_basis": "unix_epoch_seconds_utc"}))
+}
+
 /// Construct the common representation directly from the native output.
 #[cfg(feature = "okf-probe")]
 pub fn okf_document(native: &J) -> Result<String> {
