@@ -26,3 +26,6 @@ arrow-cast = { version = "60.2.0", optional = true }
 
 [features]
 adbc = ["dep:adbc_core", "dep:arrow-cast"]
+
+[dev-dependencies]
+zip = "9.9.0"

@@ -1,14 +1,12 @@
 //! Destination-neutral touch-0 knowledge writer.
 //!
-//! STATUS: SUGGESTED DESIGN. Written against the published crate sources; not compiled or run.
+//! Access it. Parse it. Emit it. Write KP. Done.
 //!
-//! Original -> native parser -> Arrow columns -> one bulk append per group of sources.
+//! Original -> native parser -> Arrow columns -> one publish per group of sources.
 //!
-//! What makes it cheap:
-//! * Append only. A position's id contains its source version, so a changed source can only add
-//!   rows. The newest `kp_source` row for a key says which version is current: no search, upsert,
-//!   per-row deactivation or delete on the ordinary path.
-//! * A source already recorded with the same bytes and parser is skipped before it is parsed.
+//! * The caller supplies only the sources in scope. One current record per source.
+//! * A source whose bytes and parser match that record is not parsed again, unless the record is
+//!   partial.
 //! * Each parser value is encoded once, inside the parser callback, from borrowed output.
 //! * Text is stored once per source version; positions hold UTF-8 byte ranges into it.
 //! * Parsing runs in parallel and overlaps the single writer. The writer commits whatever arrived
@@ -22,38 +20,28 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, LazyLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use anyhow::{bail, ensure, Result};
+use anyhow::{ensure, Result};
 use arrow_array::builder::{LargeBinaryBuilder, LargeStringBuilder, StringBuilder};
 use arrow_array::types::Int32Type;
-use arrow_array::{ArrayRef, BooleanArray, DictionaryArray, Int64Array, RecordBatch, StringArray, UInt16Array, UInt32Array};
+use arrow_array::{ArrayRef, BooleanArray, DictionaryArray, Int64Array, RecordBatch, StringArray, UInt16Array, UInt32Array, UInt64Array};
 use arrow_ipc::writer::StreamWriter;
 use arrow_schema::{DataType, Field, Schema, SchemaRef};
 use jitk_extractor::{Completion, NativeOutput};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-// ------------------------------------------------------------------ the stored shape
-
-/// Append-only log of what was observed, newest `seq` per `key` is current.
-pub const SOURCE: &str = "kp_source";
-/// Every native parser output, whole, plus the source text.
-pub const OBSERVATION: &str = "kp_observation";
-/// The touch-0 Knowledge Positions. `parent_id` + `ordinal` is the observed containment edge; a
-/// graph destination loads its relationship table from these same columns.
-pub const POSITION: &str = "kp_position";
+// ------------------------------------------------------------------ the emitted rows
 
 fn schema(fields: &[(&str, DataType, bool)]) -> SchemaRef {
     Arc::new(Schema::new(fields.iter().map(|(n, t, null)| Field::new(*n, t.clone(), *null)).collect::<Vec<_>>()))
 }
-pub static SOURCE_SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| schema(&[
-    ("source_id", DataType::Utf8, false), ("authority", DataType::Utf8, false), ("key", DataType::Utf8, false),
-    ("version", DataType::Utf8, false), ("parser", DataType::Utf8, false), ("seq", DataType::Int64, false),
-    ("observed_unix_ns", DataType::Int64, false), ("positions", DataType::Int64, false),
-]));
+/// Every native parser output, whole, plus the source text.
 pub static OBSERVATION_SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| schema(&[
     ("source_id", DataType::Utf8, false), ("ordinal", DataType::Int64, false), ("kind", DataType::Utf8, false),
     ("encoding", DataType::Utf8, false), ("payload", DataType::LargeBinary, true),
 ]));
+/// The touch-0 Knowledge Positions. `parent_id` + `ordinal` is the observed containment edge; a
+/// graph destination loads its relationships from these same columns.
 pub static POSITION_SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| schema(&[
     ("id", DataType::Utf8, false), ("source_id", DataType::Utf8, false), ("parent_id", DataType::Utf8, true),
     ("ordinal", DataType::Int64, false), ("kind", DataType::Utf8, false), ("unit", DataType::Utf8, false),
@@ -61,7 +49,7 @@ pub static POSITION_SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| schema(&[
     ("name", DataType::LargeUtf8, true), ("lexical", DataType::LargeUtf8, true),
 ]));
 
-/// `kp_observation.encoding`.
+/// The observation rows' `encoding` column.
 mod encoding {
     /// The original's own UTF-8 bytes (ordinal -1).
     pub const SOURCE_TEXT: &str = "source-text";
@@ -75,20 +63,52 @@ mod encoding {
 
 // ------------------------------------------------------------------ destination boundary
 
-/// One recorded admission, as `Store::sources` returns it.
-pub struct Stamp { pub key: String, pub version: String, pub parser: String, pub seq: i64, pub positions: i64 }
+/// The recorded parser of a source no parser handled: identity and digest only (UKC-17). The same
+/// marker as `OPAQUE` in the Ladybug runtime's `admit.rs`.
+pub const OPAQUE: &str = "opaque";
 
-/// What one transaction must make durable, all or nothing.
-#[derive(Default)]
-pub struct Batch {
-    /// Source ids whose observation and position rows are deleted first. Only filled when the
-    /// parser changed for bytes already recorded, because then the ids repeat.
-    pub replace: Vec<String>,
-    pub source: Vec<RecordBatch>,
-    pub observation: Vec<RecordBatch>,
-    pub position: Vec<RecordBatch>,
+/// How much of a source was extracted (the contract's completion vocabulary).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Completeness {
+    Complete,
+    /// What was parsed is kept. Never treated as unchanged.
+    PartialOrFailed,
+}
+impl Completeness {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Completeness::Complete => "complete",
+            Completeness::PartialOrFailed => "partial_or_failed",
+        }
+    }
 }
 
+/// What the destination currently records for one source.
+#[derive(Clone)]
+pub struct Held { pub version: String, pub parser: String, pub extractor: String, pub completion: Completeness }
+
+/// One source's current knowledge, as handed to the destination.
+#[derive(Clone)]
+pub struct Source {
+    pub authority: String,
+    pub key: String,
+    pub source_id: String,
+    pub version: String,
+    /// The parser that handled it: the pinned extractor, or `OPAQUE`.
+    pub parser: String,
+    /// The pinned extractor that produced this record, also when the parser is `OPAQUE`.
+    pub extractor: String,
+    pub completion: Completeness,
+    /// The reason, when the extraction is partial.
+    pub diagnostic: Option<String>,
+    pub observed_unix_ns: i64,
+    /// `OBSERVATION_SCHEMA` rows.
+    pub observation: RecordBatch,
+    /// `POSITION_SCHEMA` rows.
+    pub position: RecordBatch,
+}
+
+#[derive(Debug)]
 pub enum PublishError {
     /// The destination established that nothing was applied.
     Failed(String),
@@ -96,12 +116,14 @@ pub enum PublishError {
     Unknown(String),
 }
 
-/// A destination needs its own bulk append, one transaction, and one read at start.
 /// One writer per destination: the host holds whatever lock enforces that.
 pub trait Store {
-    /// Every `kp_source` row, in any order.
-    fn sources(&mut self) -> Result<Vec<Stamp>>;
-    fn publish(&mut self, batch: &Batch) -> std::result::Result<(), PublishError>;
+    /// The current record of one source, found by authority and key together.
+    fn held(&mut self, authority: &str, key: &str) -> Result<Option<Held>>;
+    /// How the destination updates is its own business. The required outcome: once this returns
+    /// `Ok`, each given source's current knowledge is usable, and publishing the same thing again
+    /// creates no duplicates.
+    fn publish(&mut self, sources: &[Source]) -> std::result::Result<(), PublishError>;
 }
 
 // ------------------------------------------------------------------ identity
@@ -135,7 +157,7 @@ fn canonical(id: &[u8; 32]) -> String { format!("ukc:v1:{}", hex::encode(id)) }
 
 // ------------------------------------------------------------------ positions
 
-/// The columns of `kp_position` for one source version. Row 0 is the source itself.
+/// The position columns for one source version. Row 0 is the source itself.
 struct Positions {
     identity: Identity,
     ids: Vec<[u8; 32]>,
@@ -255,11 +277,11 @@ impl Positions {
     }
 }
 
-/// Every field Tree-sitter exposes for a node, as columns. `Node::id` is left out: it is an address
-/// in this process, different on every run; the row number identifies the node and `parent` uses it.
+/// Every field Tree-sitter exposes for a node, as columns. `native_id` (`Node::id`) is only an
+/// observation: it differs between runs, so identity and `parent` use the row number instead.
 #[derive(Default)]
 struct Syntax<'t> {
-    kind: Vec<&'t str>, grammar_name: Vec<&'t str>, field: Vec<Option<&'t str>>,
+    native_id: Vec<u64>, kind: Vec<&'t str>, grammar_name: Vec<&'t str>, field: Vec<Option<&'t str>>,
     small: [Vec<u16>; 4], wide: [Vec<u32>; 10], parent: Vec<Option<u32>>, flags: [Vec<bool>; 6],
 }
 const SMALL: [&str; 4] = ["kind_id", "grammar_id", "parse_state", "next_parse_state"];
@@ -267,6 +289,7 @@ const WIDE: [&str; 10] = ["start_byte", "end_byte", "start_row", "start_column",
 const FLAGS: [&str; 6] = ["named", "extra", "missing", "error", "has_error", "has_changes"];
 impl<'t> Syntax<'t> {
     fn push(&mut self, n: &tree_sitter::Node<'t>, parent: Option<usize>, field: Option<&'t str>, ordinal: i64) {
+        self.native_id.push(n.id() as u64);
         self.kind.push(n.kind());
         self.grammar_name.push(n.grammar_name());
         self.field.push(field);
@@ -282,7 +305,8 @@ impl<'t> Syntax<'t> {
         let grammar_name: DictionaryArray<Int32Type> = self.grammar_name.into_iter().collect();
         let field: DictionaryArray<Int32Type> = self.field.into_iter().collect();
         let mut columns: Vec<(&str, ArrayRef)> = vec![("kind", Arc::new(kind) as ArrayRef), ("grammar_name", Arc::new(grammar_name) as ArrayRef),
-            ("field", Arc::new(field) as ArrayRef), ("parent", Arc::new(UInt32Array::from(self.parent)) as ArrayRef)];
+            ("field", Arc::new(field) as ArrayRef), ("parent", Arc::new(UInt32Array::from(self.parent)) as ArrayRef),
+            ("native_id", Arc::new(UInt64Array::from(self.native_id)) as ArrayRef)];
         columns.extend(SMALL.into_iter().zip(self.small).map(|(n, c)| (n, Arc::new(UInt16Array::from(c)) as ArrayRef)));
         columns.extend(WIDE.into_iter().zip(self.wide).map(|(n, c)| (n, Arc::new(UInt32Array::from(c)) as ArrayRef)));
         columns.extend(FLAGS.into_iter().zip(self.flags).map(|(n, c)| (n, Arc::new(BooleanArray::from(c)) as ArrayRef)));
@@ -310,130 +334,138 @@ pub struct Config {
     /// False for reference mode: positions and native values are kept, the source text is not.
     pub retain_text: bool,
     pub workers: usize,
-    /// Upper bound of one transaction, in Arrow bytes.
+    /// Target size of one publish, in Arrow bytes. Not a maximum: the source that reaches it is
+    /// included, however large.
     pub flush_bytes: usize,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Outcome { Admitted, Unchanged, Failed, Unknown }
-pub struct Receipt { pub key: String, pub outcome: Outcome, pub positions: i64, pub error: Option<String> }
-
-/// What the destination already holds, read once per run.
-struct Known { latest: HashMap<String, Stamp>, content: HashMap<(String, String), (i64, String, i64)>, seq: i64 }
-impl Known {
-    fn new(stamps: Vec<Stamp>) -> Self {
-        let mut k = Known { latest: HashMap::new(), content: HashMap::new(), seq: 0 };
-        for s in stamps {
-            k.seq = k.seq.max(s.seq);
-            let content = k.content.entry((s.key.clone(), s.version.clone())).or_insert((i64::MIN, String::new(), 0));
-            if s.seq > content.0 { *content = (s.seq, s.parser.clone(), s.positions) }
-            if k.latest.get(&s.key).map_or(true, |l| s.seq > l.seq) { k.latest.insert(s.key.clone(), s); }
-        }
-        k
-    }
+pub enum Outcome {
+    Admitted,
+    Unchanged,
+    Failed,
+    Unknown,
+    /// Not published because an earlier commit was not acknowledged.
+    NotAttempted,
 }
-
-struct Ready { key: String, positions: i64, bytes: usize, replace: Option<String>, source: RecordBatch, rows: Option<(RecordBatch, RecordBatch)> }
+pub struct Receipt {
+    pub key: String,
+    pub outcome: Outcome,
+    /// `None` when nothing is known about the extraction (failed or not attempted).
+    pub completion: Option<Completeness>,
+    /// No parser handles this format.
+    pub unsupported: bool,
+    /// Positions handed to the destination; zero for an unchanged source.
+    pub positions: i64,
+    /// Why it failed, is unknown, or is partial.
+    pub error: Option<String>,
+}
 
 type Read<'a> = &'a (dyn Fn(&Original) -> std::io::Result<Vec<u8>> + Sync);
 
 /// Runs on a parser thread. `Err` is the finished receipt of a source that needs no write.
-fn prepare(cfg: &Config, known: &Known, original: &Original, read: Read) -> std::result::Result<Ready, Receipt> {
-    let run = || -> Result<std::result::Result<Ready, i64>> {
-        let raw = read(original)?;
-        let version = format!("sha256:{}", hex::encode(Sha256::digest(&raw)));
-        let held = known.content.get(&(original.key.clone(), version.clone())).filter(|h| h.1 == cfg.parser);
-        if let (Some(h), Some(l)) = (held, known.latest.get(&original.key)) {
-            if l.version == version { return Ok(Err(h.2)) }
+fn prepare(cfg: &Config, held: &Result<Option<Held>>, original: &Original, read: Read) -> std::result::Result<Source, Receipt> {
+    let done = |outcome, completion, unsupported, error| Receipt { key: original.key.clone(), outcome, completion, unsupported, positions: 0, error };
+    let failed = |e: &anyhow::Error| done(Outcome::Failed, None, false, Some(format!("{e:#}")));
+    let held = held.as_ref().map_err(failed)?;
+    let raw = read(original).map_err(|e| failed(&e.into()))?;
+    let version = format!("sha256:{}", hex::encode(Sha256::digest(&raw)));
+    if let Some(h) = held {
+        if h.version == version && h.extractor == cfg.parser && h.completion == Completeness::Complete {
+            return Err(done(Outcome::Unchanged, Some(h.completion), h.parser == OPAQUE, None));
         }
-        let identity = Identity::new(&cfg.authority, &original.key, &version);
-        let source_id = canonical(&identity.id("native", "source"));
-        // Bytes seen before and now current again: their rows exist, only the log entry is new.
-        let (rows, positions) = match held {
-            Some(h) => (None, h.2),
-            None => { let r = observe(cfg, original, &raw, identity, &source_id)?; let n = r.1.num_rows() as i64; (Some(r), n) }
-        };
-        let replace = (rows.is_some() && known.content.contains_key(&(original.key.clone(), version.clone()))).then(|| source_id.clone());
-        let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64;
-        let text = |v: &str| Arc::new(StringArray::from_iter_values([v])) as ArrayRef;
-        let int = |v: i64| Arc::new(Int64Array::from(vec![v])) as ArrayRef;
-        let source = RecordBatch::try_new(SOURCE_SCHEMA.clone(), vec![text(&source_id), text(&cfg.authority), text(&original.key),
-            text(&version), text(&cfg.parser), int(known.seq + 1), int(now), int(positions)])?;
-        let bytes = source.get_array_memory_size() + rows.as_ref().map_or(0, |(o, p)| o.get_array_memory_size() + p.get_array_memory_size());
-        Ok(Ok(Ready { key: original.key.clone(), positions, bytes, replace, source, rows }))
-    };
-    let done = |outcome, positions, error| Receipt { key: original.key.clone(), outcome, positions, error };
-    match run() {
-        Ok(Ok(ready)) => Ok(ready),
-        Ok(Err(positions)) => Err(done(Outcome::Unchanged, positions, None)),
-        Err(e) => Err(done(Outcome::Failed, 0, Some(format!("{e:#}")))),
     }
+    observe(cfg, original, &raw, version).map_err(|e| failed(&e))
 }
 
-/// Parse one original into its observation and position rows. Nothing is delivered unless the
-/// parser finished, so a partial parse cannot reach the destination.
-fn observe(cfg: &Config, original: &Original, raw: &[u8], identity: Identity, source_id: &str) -> Result<(RecordBatch, RecordBatch)> {
+/// The extractor's own refusal of a format it has no parser for (not a decode or parse failure).
+/// The same test as `is_unsupported_format` in the Ladybug runtime's `admit.rs`.
+fn is_unsupported_format(e: &str) -> bool { e.contains("unsupported source format") || e.contains("unsupported extensionless source") }
+
+/// Parse one original into its observation and position rows.
+fn observe(cfg: &Config, original: &Original, raw: &[u8], version: String) -> Result<Source> {
+    let identity = Identity::new(&cfg.authority, &original.key, &version);
+    let source_id = canonical(&identity.id("native", "source"));
     let mut positions = Positions::new(identity, raw.len());
     let (mut ordinals, mut kinds, mut encodings) = (vec![], StringBuilder::new(), StringBuilder::new());
     let mut payloads = LargeBinaryBuilder::new();
     let mut record = |ordinal: i64, kind: &str, encoding: &str, payload: Option<&[u8]>| {
         ordinals.push(ordinal); kinds.append_value(kind); encodings.append_value(encoding); payloads.append_option(payload);
     };
-    let (mut seq, mut has_text, mut only_unsupported) = (0usize, false, true);
+    let (mut seq, mut has_text, mut only_unsupported, mut receiver_failed) = (0usize, false, true, false);
     let result = jitk_extractor::extract(&original.parse_as, raw, |out| {
         let kind = jitk_native_serialization::kind(&out);
         only_unsupported &= matches!(out, NativeOutput::Unsupported);
         let unit = format!("{seq}/output");
-        match &out {
-            NativeOutput::TreeSitter(tree) => {
-                has_text = true;
-                let payload = positions.syntax(seq, tree, raw)?;
-                record(seq as i64, kind, encoding::ARROW, Some(&payload));
+        let mut emit = || -> Result<()> {
+            match &out {
+                NativeOutput::TreeSitter(tree) => {
+                    has_text = true;
+                    let payload = positions.syntax(seq, tree, raw)?;
+                    record(seq as i64, kind, encoding::ARROW, Some(&payload));
+                }
+                NativeOutput::Docling(payload) => {
+                    let extension = original.parse_as.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+                    has_text |= matches!(extension.as_str(), "md" | "markdown" | "txt");
+                    positions.docling(seq, payload);
+                    record(seq as i64, kind, encoding::JSON, Some(&serde_json::to_vec(payload)?));
+                }
+                NativeOutput::Text(text) if text.as_bytes() == raw => {
+                    has_text = true;
+                    positions.push(kind, &unit, Some(0), seq as i64, Some((0, raw.len())), None, None);
+                    record(seq as i64, kind, encoding::SAME_AS_SOURCE, None);
+                }
+                _ => {
+                    // Transcoded or rendered text has no range in the source bytes, so it is literal.
+                    let lexical = match &out { NativeOutput::Text(t) | NativeOutput::RenderedDom(t) => Some(*t), _ => None };
+                    positions.push(kind, &unit, Some(0), seq as i64, None, None, lexical);
+                    record(seq as i64, kind, encoding::JSON, Some(jitk_native_serialization::serialized(&out)?.as_bytes()));
+                }
             }
-            NativeOutput::Docling(payload) => {
-                let extension = original.parse_as.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
-                has_text |= matches!(extension.as_str(), "md" | "markdown" | "txt");
-                positions.docling(seq, payload);
-                record(seq as i64, kind, encoding::JSON, Some(&serde_json::to_vec(payload)?));
-            }
-            NativeOutput::Text(text) if text.as_bytes() == raw => {
-                has_text = true;
-                positions.push(kind, &unit, Some(0), seq as i64, Some((0, raw.len())), None, None);
-                record(seq as i64, kind, encoding::SAME_AS_SOURCE, None);
-            }
-            _ => {
-                // Transcoded or rendered text has no range in the source bytes, so it is literal.
-                let lexical = match &out { NativeOutput::Text(t) | NativeOutput::RenderedDom(t) => Some(*t), _ => None };
-                positions.push(kind, &unit, Some(0), seq as i64, None, None, lexical);
-                record(seq as i64, kind, encoding::JSON, Some(jitk_native_serialization::serialized(&out)?.as_bytes()));
-            }
-        }
+            Ok(())
+        };
+        let emitted = emit();
+        receiver_failed |= emitted.is_err();
         seq += 1;
-        Ok(())
+        emitted
     });
-    match result {
-        Ok(Completion::Complete) => {}
-        Ok(Completion::Partial(why)) => bail!("partial extraction: {why}"),
+    let mut parser = cfg.parser.as_str();
+    let (completion, diagnostic) = match result {
+        // An output this writer could not encode is not a partial parse: nothing is written.
+        Err(e) if receiver_failed => return Err(e),
+        Ok(Completion::Complete) => (Completeness::Complete, None),
+        Ok(Completion::Partial(why)) => (Completeness::PartialOrFailed, Some(why)),
         // No parser for this format: the extractor reports it and then refuses. The source keeps
         // its identity and digest, with no invented structure (UKC-17).
-        Err(_) if seq > 0 && only_unsupported => {}
+        Err(e) if seq > 0 && only_unsupported && is_unsupported_format(&format!("{e:#}")) => {
+            parser = OPAQUE;
+            (Completeness::Complete, None)
+        }
+        // The parser delivered something and then failed: keep it, marked partial.
+        Err(e) if !only_unsupported => (Completeness::PartialOrFailed, Some(format!("{e:#}"))),
         Err(e) => return Err(e),
-    }
+    };
     if cfg.retain_text && has_text && std::str::from_utf8(raw).is_ok() { record(-1, "source", encoding::SOURCE_TEXT, Some(raw)) }
     let n = ordinals.len();
     let observation = RecordBatch::try_new(OBSERVATION_SCHEMA.clone(), vec![
-        Arc::new(StringArray::from_iter_values(std::iter::repeat(source_id).take(n))), Arc::new(Int64Array::from(ordinals)),
+        Arc::new(StringArray::from_iter_values(std::iter::repeat_n(&source_id, n))), Arc::new(Int64Array::from(ordinals)),
         Arc::new(kinds.finish()), Arc::new(encodings.finish()), Arc::new(payloads.finish())])?;
-    Ok((observation, positions.finish(source_id)?))
+    let position = positions.finish(&source_id)?;
+    Ok(Source {
+        authority: cfg.authority.clone(), key: original.key.clone(), source_id, version, parser: parser.into(), extractor: cfg.parser.clone(),
+        completion, diagnostic, observed_unix_ns: SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,
+        observation, position,
+    })
 }
 
 // ------------------------------------------------------------------ the run
 
-/// Admit `originals`. Keys must be distinct. Returns one receipt per original, in completion order.
+/// Admit `originals`. Keys must be distinct. Returns one receipt per original.
 pub fn ingest<S: Store>(store: &mut S, cfg: &Config, originals: &[Original], read: Read) -> Result<Vec<Receipt>> {
     let mut keys = HashSet::new();
     ensure!(originals.iter().all(|o| keys.insert(o.key.as_str())), "a source key appears twice in one run");
-    let known = Known::new(store.sources()?);
+    // The destination is used from this thread only, so the lookups happen before the parsers start.
+    let held: Vec<Result<Option<Held>>> = originals.iter().map(|o| store.held(&cfg.authority, &o.key)).collect();
     let cursor = AtomicUsize::new(0);
     let workers = cfg.workers.max(1);
     let mut receipts = Vec::with_capacity(originals.len());
@@ -441,11 +473,11 @@ pub fn ingest<S: Store>(store: &mut S, cfg: &Config, originals: &[Original], rea
         // Bounded: when the destination is slower than the parsers, the parsers wait.
         let (tx, rx) = mpsc::sync_channel(workers * 2);
         for _ in 0..workers {
-            let (tx, known, cursor) = (tx.clone(), &known, &cursor);
-            scope.spawn(move || {
-                while let Some(o) = originals.get(cursor.fetch_add(1, Ordering::Relaxed)) {
-                    if tx.send(prepare(cfg, known, o, read)).is_err() { break }
-                }
+            let (tx, held, cursor) = (tx.clone(), &held, &cursor);
+            scope.spawn(move || loop {
+                let i = cursor.fetch_add(1, Ordering::Relaxed);
+                let Some(original) = originals.get(i) else { break };
+                if tx.send(prepare(cfg, &held[i], original, read)).is_err() { break }
             });
         }
         drop(tx);
@@ -453,36 +485,40 @@ pub fn ingest<S: Store>(store: &mut S, cfg: &Config, originals: &[Original], rea
             let (mut group, mut bytes, mut next) = (vec![], 0, Some(first));
             while let Some(result) = next {
                 match result {
-                    Ok(ready) => { bytes += ready.bytes; group.push(ready) }
+                    Ok(source) => {
+                        bytes += source.observation.get_array_memory_size() + source.position.get_array_memory_size();
+                        group.push(source)
+                    }
                     Err(receipt) => receipts.push(receipt),
                 }
                 next = if bytes < cfg.flush_bytes { rx.try_recv().ok() } else { None };
             }
-            publish(store, group, &mut receipts);
+            if !publish(store, group, &mut receipts) { break }
         }
+        // Leaving drops `rx`, so a parser blocked on the full channel gets an error and stops.
     });
+    let reported: HashSet<String> = receipts.iter().map(|r| r.key.clone()).collect();
+    receipts.extend(originals.iter().filter(|o| !reported.contains(&o.key)).map(|o| Receipt {
+        key: o.key.clone(), outcome: Outcome::NotAttempted, completion: None, unsupported: false, positions: 0, error: None,
+    }));
     Ok(receipts)
 }
 
-fn publish<S: Store>(store: &mut S, mut group: Vec<Ready>, receipts: &mut Vec<Receipt>) {
-    if group.is_empty() { return }
-    let mut batch = Batch::default();
-    for r in &group {
-        batch.replace.extend(r.replace.clone());
-        batch.source.push(r.source.clone()); // Arrow clones share their buffers
-        if let Some((o, p)) = &r.rows { batch.observation.push(o.clone()); batch.position.push(p.clone()) }
-    }
-    let (outcome, error) = match store.publish(&batch) {
+/// Returns false once a commit went unacknowledged: nothing more may be published.
+fn publish<S: Store>(store: &mut S, group: Vec<Source>, receipts: &mut Vec<Receipt>) -> bool {
+    if group.is_empty() { return true }
+    let (outcome, error) = match store.publish(&group) {
         Ok(()) => (Outcome::Admitted, None),
         Err(PublishError::Unknown(e)) => (Outcome::Unknown, Some(e)),
         // Nothing was applied: one bad source must not fail its neighbours.
-        Err(PublishError::Failed(_)) if group.len() > 1 => {
-            for r in group.drain(..) { publish(store, vec![r], receipts) }
-            return;
-        }
+        Err(PublishError::Failed(_)) if group.len() > 1 => return group.into_iter().all(|s| publish(store, vec![s], receipts)),
         Err(PublishError::Failed(e)) => (Outcome::Failed, Some(e)),
     };
-    receipts.extend(group.into_iter().map(|r| Receipt { key: r.key, outcome, positions: r.positions, error: error.clone() }));
+    receipts.extend(group.into_iter().map(|s| Receipt {
+        key: s.key, outcome, completion: Some(s.completion), unsupported: s.parser == OPAQUE, positions: s.position.num_rows() as i64,
+        error: error.clone().or(s.diagnostic),
+    }));
+    outcome != Outcome::Unknown
 }
 
 // ------------------------------------------------------------------ any ADBC destination
@@ -490,29 +526,46 @@ fn publish<S: Store>(store: &mut S, mut group: Vec<Ready>, receipts: &mut Vec<Re
 #[cfg(feature = "adbc")]
 pub mod adbc {
     //! Bulk append through Arrow Database Connectivity: the driver chooses its native mechanism.
+    //! The table layout and the SQL live here and nowhere else.
     use super::*;
     use adbc_core::options::{IngestMode, OptionConnection, OptionStatement};
     use adbc_core::{Connection, Optionable, Statement};
-    use arrow_array::{cast::AsArray, types::Int64Type, RecordBatchIterator};
+    use arrow_array::{cast::AsArray, RecordBatchIterator};
     use arrow_cast::cast;
+
+    /// One current row per authority and key.
+    const SOURCE: &str = "kp_source";
+    const OBSERVATION: &str = "kp_observation";
+    const POSITION: &str = "kp_position";
+
+    static SOURCE_SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| schema(&[
+        ("source_id", DataType::Utf8, false), ("authority", DataType::Utf8, false), ("key", DataType::Utf8, false),
+        ("version", DataType::Utf8, false), ("parser", DataType::Utf8, false),
+        ("extractor", DataType::Utf8, false), ("completion", DataType::Utf8, false),
+        ("diagnostic", DataType::Utf8, true), ("observed_unix_ns", DataType::Int64, false), ("positions", DataType::Int64, false),
+    ]));
+
+    /// A standard SQL string literal. Placeholder syntax differs between drivers; this does not.
+    fn literal(v: &str) -> String { format!("'{}'", v.replace('\'', "''")) }
 
     pub struct AdbcStore<C>(C);
     impl<C: Connection> AdbcStore<C> {
         /// Creates missing tables by appending empty batches; the driver maps the Arrow types.
-        /// Drivers do not create keys. Add a unique index on `kp_position.id` if other programs
-        /// also write to these tables.
+        /// Drivers create no keys or indexes: add them on `source_id`, and on authority and key,
+        /// for a large store.
         pub fn open(mut connection: C) -> Result<Self> {
             connection.set_option(OptionConnection::AutoCommit, "false".into())?;
             let mut store = AdbcStore(connection);
             for (table, schema) in [(SOURCE, &*SOURCE_SCHEMA), (OBSERVATION, &*OBSERVATION_SCHEMA), (POSITION, &*POSITION_SCHEMA)] {
-                store.append(table, &[RecordBatch::new_empty(schema.clone())])?;
+                store.append(table, vec![RecordBatch::new_empty(schema.clone())])?;
             }
             store.0.commit()?;
             Ok(store)
         }
-        fn append(&mut self, table: &str, batches: &[RecordBatch]) -> Result<()> {
+        fn append(&mut self, table: &str, batches: Vec<RecordBatch>) -> Result<()> {
             let Some(first) = batches.first() else { return Ok(()) };
-            let rows = RecordBatchIterator::new(batches.to_vec().into_iter().map(Ok), first.schema());
+            let schema = first.schema();
+            let rows = RecordBatchIterator::new(batches.into_iter().map(Ok), schema);
             let mut statement = self.0.new_statement()?;
             statement.set_option(OptionStatement::TargetTable, table.into())?;
             statement.set_option(OptionStatement::IngestMode, IngestMode::CreateAppend.into())?;
@@ -520,42 +573,56 @@ pub mod adbc {
             statement.execute_update()?;
             Ok(())
         }
-        fn write(&mut self, batch: &Batch) -> Result<()> {
-            if !batch.replace.is_empty() {
-                // Canonical ids are `ukc:v1:` plus hexadecimal, so they need no escaping.
-                let ids = batch.replace.iter().map(|id| format!("'{id}'")).collect::<Vec<_>>().join(",");
+        fn execute(&mut self, sql: String) -> Result<()> {
+            let mut statement = self.0.new_statement()?;
+            statement.set_sql_query(sql)?;
+            statement.execute_update()?;
+            Ok(())
+        }
+        /// Replace the given sources' rows, inside the open transaction.
+        fn write(&mut self, sources: &[Source]) -> Result<()> {
+            for group in sources.chunk_by(|a, b| a.authority == b.authority) {
+                let keys = group.iter().map(|s| literal(&s.key)).collect::<Vec<_>>().join(",");
+                let these = format!("authority = {} AND key IN ({keys})", literal(&group[0].authority));
                 for table in [OBSERVATION, POSITION] {
-                    let mut statement = self.0.new_statement()?;
-                    statement.set_sql_query(format!("DELETE FROM {table} WHERE source_id IN ({ids})"))?;
-                    statement.execute_update()?;
+                    self.execute(format!("DELETE FROM {table} WHERE source_id IN (SELECT source_id FROM {SOURCE} WHERE {these})"))?;
                 }
+                self.execute(format!("DELETE FROM {SOURCE} WHERE {these}"))?;
             }
-            self.append(OBSERVATION, &batch.observation)?;
-            self.append(POSITION, &batch.position)?;
-            self.append(SOURCE, &batch.source)
+            let text = |v: &dyn Fn(&Source) -> &str| Arc::new(StringArray::from_iter_values(sources.iter().map(v))) as ArrayRef;
+            let int = |v: &dyn Fn(&Source) -> i64| Arc::new(Int64Array::from_iter_values(sources.iter().map(v))) as ArrayRef;
+            let diagnostics: StringArray = sources.iter().map(|s| s.diagnostic.as_deref()).collect();
+            let records = RecordBatch::try_new(SOURCE_SCHEMA.clone(), vec![
+                text(&|s| &s.source_id), text(&|s| &s.authority), text(&|s| &s.key), text(&|s| &s.version), text(&|s| &s.parser),
+                text(&|s| &s.extractor), text(&|s| s.completion.as_str()), Arc::new(diagnostics), int(&|s| s.observed_unix_ns), int(&|s| s.position.num_rows() as i64)])?;
+            // Arrow clones share their buffers.
+            self.append(OBSERVATION, sources.iter().map(|s| s.observation.clone()).collect())?;
+            self.append(POSITION, sources.iter().map(|s| s.position.clone()).collect())?;
+            self.append(SOURCE, vec![records])
+        }
+        fn read(&mut self, sql: String) -> Result<Option<Held>> {
+            let mut statement = self.0.new_statement()?;
+            statement.set_sql_query(sql)?;
+            for batch in statement.execute()? {
+                let batch = batch?;
+                if batch.num_rows() == 0 { continue }
+                // Drivers differ in the string width they return.
+                let text = |i: usize| -> Result<String> { Ok(cast(batch.column(i), &DataType::Utf8)?.as_string::<i32>().value(0).to_string()) };
+                let completion = if text(3)? == Completeness::Complete.as_str() { Completeness::Complete } else { Completeness::PartialOrFailed };
+                return Ok(Some(Held { version: text(0)?, parser: text(1)?, extractor: text(2)?, completion }));
+            }
+            Ok(None)
         }
     }
     impl<C: Connection> Store for AdbcStore<C> {
-        fn sources(&mut self) -> Result<Vec<Stamp>> {
-            let mut statement = self.0.new_statement()?;
-            statement.set_sql_query(format!("SELECT key, version, parser, seq, positions FROM {SOURCE}"))?;
-            let mut out = vec![];
-            for batch in statement.execute()? {
-                let batch = batch?;
-                // Drivers differ in the string and integer widths they return.
-                let text = |i: usize| cast(batch.column(i), &DataType::Utf8);
-                let int = |i: usize| cast(batch.column(i), &DataType::Int64);
-                let (key, version, parser, seq, positions) = (text(0)?, text(1)?, text(2)?, int(3)?, int(4)?);
-                for i in 0..batch.num_rows() {
-                    out.push(Stamp { key: key.as_string::<i32>().value(i).into(), version: version.as_string::<i32>().value(i).into(),
-                        parser: parser.as_string::<i32>().value(i).into(), seq: seq.as_primitive::<Int64Type>().value(i),
-                        positions: positions.as_primitive::<Int64Type>().value(i) });
-                }
-            }
-            Ok(out)
+        fn held(&mut self, authority: &str, key: &str) -> Result<Option<Held>> {
+            let found = self.read(format!("SELECT version, parser, extractor, completion FROM {SOURCE} WHERE authority = {} AND key = {}",
+                literal(authority), literal(key)));
+            self.0.rollback()?; // ends the read transaction
+            found
         }
-        fn publish(&mut self, batch: &Batch) -> std::result::Result<(), PublishError> {
-            if let Err(e) = self.write(batch) {
+        fn publish(&mut self, sources: &[Source]) -> std::result::Result<(), PublishError> {
+            if let Err(e) = self.write(sources) {
                 return Err(match self.0.rollback() {
                     Ok(()) => PublishError::Failed(format!("{e:#}")),
                     Err(r) => PublishError::Unknown(format!("{e:#}; rollback was not acknowledged: {r}")),
@@ -570,6 +637,7 @@ pub mod adbc {
 mod tests {
     use super::*;
     use arrow_array::cast::AsArray;
+    use std::io::Write;
 
     /// The precomputed prefix must not change any published id.
     #[test]
@@ -581,40 +649,111 @@ mod tests {
     }
 
     #[derive(Default)]
-    struct Memory { stamps: Vec<(String, String, String, i64, i64)>, positions: Vec<String>, commits: usize }
+    struct Memory { current: HashMap<(String, String), Source>, publishes: usize, lose_commit: bool }
     impl Store for Memory {
-        fn sources(&mut self) -> Result<Vec<Stamp>> {
-            Ok(self.stamps.iter().cloned().map(|(key, version, parser, seq, positions)| Stamp { key, version, parser, seq, positions }).collect())
+        fn held(&mut self, authority: &str, key: &str) -> Result<Option<Held>> {
+            Ok(self.current.get(&(authority.into(), key.into()))
+                .map(|s| Held { version: s.version.clone(), parser: s.parser.clone(), extractor: s.extractor.clone(), completion: s.completion }))
         }
-        fn publish(&mut self, b: &Batch) -> std::result::Result<(), PublishError> {
-            assert!(b.replace.is_empty());
-            for s in &b.source {
-                let text = |i: usize| s.column(i).as_string::<i32>().value(0).to_string();
-                let int = |i: usize| s.column(i).as_primitive::<arrow_array::types::Int64Type>().value(0);
-                self.stamps.push((text(2), text(3), text(4), int(5), int(7)));
-            }
-            for p in &b.position { self.positions.extend(p.column(0).as_string::<i32>().iter().flatten().map(str::to_string)) }
-            self.commits += 1;
+        fn publish(&mut self, sources: &[Source]) -> std::result::Result<(), PublishError> {
+            self.publishes += 1;
+            if self.lose_commit { return Err(PublishError::Unknown("lost".into())) }
+            for s in sources { self.current.insert((s.authority.clone(), s.key.clone()), s.clone()); }
             Ok(())
         }
     }
+    impl Memory {
+        fn ids(&self) -> Vec<String> {
+            self.current.values().flat_map(|s| s.position.column(0).as_string::<i32>().iter().flatten().map(str::to_string)).collect()
+        }
+    }
 
-    /// Repeats write nothing; a change only adds; a revert adds one log row and no positions.
+    fn config(authority: &str) -> Config {
+        Config { authority: authority.into(), parser: "p1".into(), retain_text: true, workers: 2, flush_bytes: 1 << 20 }
+    }
+    fn one(store: &mut Memory, authority: &str, name: &str, body: &[u8]) -> Receipt {
+        let originals = [Original { key: name.into(), parse_as: name.into() }];
+        ingest(store, &config(authority), &originals, &|_| Ok(body.to_vec())).unwrap().remove(0)
+    }
+
     #[test]
-    fn repeat_change_revert() {
-        let cfg = Config { authority: "t".into(), parser: "p1".into(), retain_text: true, workers: 2, flush_bytes: 1 << 20 };
-        let originals = [Original { key: "a.py".into(), parse_as: "a.py".into() }];
+    fn repeat_admission_writes_nothing() {
         let mut store = Memory::default();
-        let run = |store: &mut Memory, body: &'static str| ingest(store, &cfg, &originals, &|_| Ok(body.as_bytes().to_vec())).unwrap()[0].outcome;
-        assert_eq!(run(&mut store, "def f(): pass\n"), Outcome::Admitted);
-        let (rows, commits) = (store.positions.len(), store.commits);
-        for _ in 0..3 { assert_eq!(run(&mut store, "def f(): pass\n"), Outcome::Unchanged) }
-        assert_eq!((store.positions.len(), store.commits), (rows, commits));
-        assert_eq!(run(&mut store, "def g(): pass\n"), Outcome::Admitted);
-        let changed = store.positions.len();
-        assert!(changed > rows);
-        assert_eq!(run(&mut store, "def f(): pass\n"), Outcome::Admitted);
-        assert_eq!(store.positions.len(), changed);
-        assert_eq!(store.positions.iter().collect::<HashSet<_>>().len(), changed, "ids are unique");
+        assert_eq!(one(&mut store, "t", "a.py", b"def f(): pass\n").outcome, Outcome::Admitted);
+        for _ in 0..3 {
+            let r = one(&mut store, "t", "a.py", b"def f(): pass\n");
+            assert_eq!((r.outcome, r.completion, r.positions), (Outcome::Unchanged, Some(Completeness::Complete), 0));
+        }
+        assert_eq!(store.publishes, 1);
+    }
+
+    #[test]
+    fn changed_source_leaves_only_its_current_positions() {
+        let mut store = Memory::default();
+        one(&mut store, "t", "a.py", b"def f(): pass\n");
+        let first = store.ids();
+        assert_eq!(one(&mut store, "t", "a.py", b"def g(): pass\n").outcome, Outcome::Admitted);
+        let current = store.ids();
+        assert!(!current.is_empty() && current.iter().all(|id| !first.contains(id)));
+        assert_eq!(current.iter().collect::<HashSet<_>>().len(), current.len(), "ids are unique");
+    }
+
+    #[test]
+    fn same_key_under_two_authorities_stays_separate() {
+        let mut store = Memory::default();
+        assert_eq!(one(&mut store, "one", "a.py", b"x = 1\n").outcome, Outcome::Admitted);
+        assert_eq!(one(&mut store, "two", "a.py", b"x = 1\n").outcome, Outcome::Admitted);
+        assert_eq!(store.current.len(), 2);
+        let ids = store.ids();
+        assert_eq!(ids.iter().collect::<HashSet<_>>().len(), ids.len());
+        assert_eq!(one(&mut store, "one", "a.py", b"x = 1\n").outcome, Outcome::Unchanged);
+    }
+
+    /// An Office package whose second XML part is broken: the extractor delivers, then fails.
+    #[test]
+    fn partial_is_stored_marked_and_not_skipped() {
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        for (name, xml) in [("[Content_Types].xml", "<a/>"), ("broken.xml", "<b")] {
+            zip.start_file(name, stored).unwrap();
+            zip.write_all(xml.as_bytes()).unwrap();
+        }
+        let raw = zip.finish().unwrap().into_inner();
+        let mut store = Memory::default();
+        for _ in 0..2 {
+            let r = one(&mut store, "t", "package.bin", &raw);
+            assert_eq!((r.outcome, r.completion), (Outcome::Admitted, Some(Completeness::PartialOrFailed)), "{:?}", r.error);
+            assert!(r.error.is_some() && r.positions > 1);
+        }
+        assert_eq!(store.publishes, 2);
+        assert_eq!(store.current.values().next().unwrap().completion, Completeness::PartialOrFailed);
+    }
+
+    #[test]
+    fn unsupported_is_explicit_and_a_failure_writes_nothing() {
+        let mut store = Memory::default();
+        let r = one(&mut store, "t", "a.unknown", b"opaque\0");
+        assert_eq!((r.outcome, r.completion, r.unsupported, r.positions), (Outcome::Admitted, Some(Completeness::Complete), true, 2));
+        let held = store.current.values().next().unwrap();
+        assert_eq!((held.parser.as_str(), held.extractor.as_str()), (OPAQUE, "p1"));
+        let r = one(&mut store, "t", "a.unknown", b"opaque\0");
+        assert_eq!((r.outcome, r.completion, r.unsupported), (Outcome::Unchanged, Some(Completeness::Complete), true));
+        // Not an Office package at all: the parser fails before delivering anything.
+        let r = one(&mut store, "t", "a.docm", b"PK\x03\x04broken");
+        assert_eq!((r.outcome, r.completion), (Outcome::Failed, None));
+        assert_eq!((store.publishes, store.current.len()), (1, 1));
+    }
+
+    #[test]
+    fn unknown_commit_stops_publishing() {
+        // More sources than the channel holds, so parsers are blocked when the writer stops.
+        let originals: Vec<Original> = (0..50).map(|i| Original { key: format!("{i}.py"), parse_as: "a.py".into() }).collect();
+        let mut store = Memory { lose_commit: true, ..Memory::default() };
+        let cfg = Config { flush_bytes: 0, ..config("t") };
+        let receipts = ingest(&mut store, &cfg, &originals, &|_| Ok(b"x = 1\n".to_vec())).unwrap();
+        assert_eq!(store.publishes, 1);
+        assert_eq!(receipts.len(), 50);
+        assert_eq!(receipts.iter().filter(|r| r.outcome == Outcome::Unknown).count(), 1);
+        assert_eq!(receipts.iter().filter(|r| r.outcome == Outcome::NotAttempted).count(), 49);
     }
 }
