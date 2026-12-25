@@ -69,7 +69,7 @@ pub fn emit_okf(native: &J) -> Result<J> {
             OkfValue::Float(f) => json!(f),
             OkfValue::String(s) => json!(s),
             OkfValue::Sequence(a) => J::Array(a.iter().map(json_value).collect::<Result<_>>()?),
-            OkfValue::Mapping(m) => J::Object(m.iter().map(|(k,v)| Ok((k.clone(), json_value(v)?))).collect::<Result<_>>()?),
+            OkfValue::Mapping(m) => J::Object(m.iter().map(|(k,v)| { let OkfValue::String(key) = k else { anyhow::bail!("non-string OKF mapping key cannot represent JSON") }; Ok((key.clone(), json_value(v)?)) }).collect::<Result<_>>()?),
             #[allow(unreachable_patterns)]
             _ => anyhow::bail!("unsupported OKF value"),
         })
