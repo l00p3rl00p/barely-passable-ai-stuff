@@ -219,7 +219,9 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
             }
         }
         let native = jitk_native_serialization::payload(&out)?;
-        let (delivered, observed) = tracing::info_span!("okf_delivery").in_scope(|| jitk_native_serialization::emit_okf(&native))?;
+        let document = tracing::info_span!("okf_delivery").in_scope(|| jitk_native_serialization::emit_okf(&native))?;
+        let (delivered, observed) = tracing::info_span!("native_field_mapping").in_scope(|| jitk_native_serialization::native_fields(&document))?;
+        if delivered != native { return Err(std::io::Error::other("OKF delivery changed native values").into()); }
         tracing::debug!(kind = jitk_native_serialization::kind(&out), "OKF delivery acknowledged");
         temporal.push(observed);
         rows.push((jitk_native_serialization::kind(&out).to_string(), sorted(&delivered)));

@@ -60,7 +60,19 @@ pub fn okf_document(native: &J) -> Result<String> {
 /// Deliver the native values from the validated OKF representation to a typed receiver.
 /// Native storage need not persist a second Markdown copy of the same information.
 #[cfg(feature = "okf-probe")]
-pub fn emit_okf(native: &J) -> Result<(J, J)> {
+pub fn emit_okf(native: &J) -> Result<Document> {
+    let mut fm = Frontmatter::new();
+    fm.set("type", OkfValue::String("Document".into()));
+    fm.set("x-native", map(native)?);
+    fm.set("x-temporal", temporal_now()?);
+    let doc = Document::new(fm, "");
+    doc.validate()?;
+    Ok(doc)
+}
+
+/// Project received OKF fields into the existing native destination schema.
+#[cfg(feature = "okf-probe")]
+pub fn native_fields(doc: &Document) -> Result<(J, J)> {
     fn json_value(v: &OkfValue) -> Result<J> {
         Ok(match v {
             OkfValue::Null => J::Null,
@@ -74,15 +86,7 @@ pub fn emit_okf(native: &J) -> Result<(J, J)> {
             _ => anyhow::bail!("unsupported OKF value"),
         })
     }
-    // Deliver the validated in-memory OKF representation; text serialization is
-    // only needed by receivers that explicitly require a Markdown document.
-    let mut fm = Frontmatter::parse("type: Document\n")?;
-    fm.set("x-native", map(native)?);
-    fm.set("x-temporal", temporal_now()?);
-    let doc = Document::new(fm, "");
-    doc.validate()?;
     let delivered = json_value(doc.frontmatter.get("x-native").ok_or_else(|| anyhow::anyhow!("missing native OKF extension"))?)?;
-    anyhow::ensure!(&delivered == native, "OKF delivery changed native values");
     let temporal = json_value(doc.frontmatter.get("x-temporal").ok_or_else(|| anyhow::anyhow!("missing temporal OKF extension"))?)?;
     Ok((delivered, temporal))
 }
