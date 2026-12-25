@@ -891,6 +891,11 @@ fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, proofs: &
         tx.commit()?;
         return Ok(json!({"key": key, "status": "failed", "error": format!("universal extraction incomplete: {e}")}));
     }
+    // Close native emission independently before constructing knowledge positions.
+    // A failed KP transaction must not roll back acknowledged native ingestion.
+    // The existing source receipt remains the KP publication boundary.
+    tx.commit()?;
+    let tx = db.begin()?;
     let live = live_accepted(&tx, key)?;
     // Re-writing the version already on receipt, by the same parser, means rows are missing or
     // altered. Missing rows are recreated; a preserved row that is still wrong must not be reported
