@@ -902,3 +902,9 @@ the Rust owner (connection and native query ok). It was not ported.
 - Not tried from ChatGPT itself. Clippy not clean. 10 ignored tests not run.
 
 After re-pinning: `cargo test --release --locked` 76 passed, 0 failed, 10 ignored. `diagnostics.py` is at `research/ladybug/diagnostics.py`.
+
+## MVP breadcrumb — executed evidence
+
+Run [51716200976](https://github.com/l00p3rl00p/barely-passable-ai-stuff/actions/runs/51716200976), job 159871739053, commit 40db69d74b9fa7e29cb543be9691ce417b5601b3: PASS. Real Docling Markdown input, native Ladybug transaction and digest readback, real Touch 0 writer and database readback of two active KP identities linked to the native observation. One test passed, 86 filtered out. Test 0.31 s; compile 2m13s; tracing parse busy 1.37 ms and KP write busy 21.2 ms. Existing tracing subscriber supplied diagnostic and temporal execution evidence; no separate instrumentation system. Cache saved successfully. One unused documentation comment warning.
+
+Lessons: use a known attribute through real production boundaries, simulate only the input when needed, fix the first broken boundary and repeat. Reuse native libraries; remove historical parity tests only when they do not protect a required outcome. Do not confuse a passing compatibility validation with actual delivery. The test calls the real stage functions directly, not the public ingestion/retrieval interface. OKF construction/validation is exercised but serialized output is not demonstrated as the delivered representation. Individual position fields, public retrieval, five-source cleanliness and deployment remain unverified. No release gate is closed by this isolated pass. No production database was changed.
