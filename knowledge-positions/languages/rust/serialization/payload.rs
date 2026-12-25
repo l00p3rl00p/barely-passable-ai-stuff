@@ -9,6 +9,8 @@ use okf_core::{Document, Frontmatter, Mapping, Value as OkfValue};
 #[cfg(feature = "okf-probe")]
 use serde_json::Value as J;
 #[cfg(feature = "okf-probe")]
+// Map JSON values to the OKF library's native value types recursively; reject values
+// outside its supported range instead of silently changing their meaning.
 fn map(v: &J) -> anyhow::Result<OkfValue> {
     Ok(match v {
         J::Null => OkfValue::Null,
@@ -30,6 +32,7 @@ fn temporal_now() -> anyhow::Result<OkfValue> {
     Ok(OkfValue::Mapping(m))
 }
 
+/// Capture one observed UTC instant with its explicit time basis. Durations are derived.
 pub fn observed_time() -> Result<Value> {
  let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?;
  Ok(json!({"native_time": format!("{}.{:09}", now.as_secs(), now.subsec_nanos()), "time_basis": "unix_epoch_seconds_utc"}))
@@ -37,6 +40,9 @@ pub fn observed_time() -> Result<Value> {
 
 /// Construct the common representation directly from the native output.
 #[cfg(feature = "okf-probe")]
+/// Construct and validate an OKF document using the external library, then read it
+/// back to verify native extension values and the temporal observation. The returned
+/// document is a representation; the caller owns delivery and persistence.
 pub fn okf_document(native: &J) -> Result<String> {
  let mut fm = Frontmatter::parse("type: Document\n")?;
  fm.set("x-native", map(native)?);
@@ -51,6 +57,7 @@ pub fn okf_document(native: &J) -> Result<String> {
  Ok(encoded)
 }
 
+/// Stable discriminator for the supplied native observation, not a semantic classification.
 pub fn kind(out:&NativeOutput<'_>)->&'static str{
  match out{
    NativeOutput::Docling(_)=>"docling",
@@ -63,6 +70,8 @@ pub fn kind(out:&NativeOutput<'_>)->&'static str{
 }
 
 /// The complete payload for one native output. Every field the parser exposes is included.
+/// Serialize the supplied native parser output without knowledge-level selection.
+/// The original source remains authoritative; this value carries parser observations.
 pub fn payload(out:&NativeOutput<'_>)->Result<Value>{
  Ok(match out{
    NativeOutput::Docling(value)=>(*value).clone(),
@@ -129,6 +138,7 @@ fn visit_tree_nodes(tree:&tree_sitter::Tree,mut receive:impl FnMut(Value)->Resul
 fn tree_nodes(tree:&tree_sitter::Tree)->Vec<Value>{let mut out=vec![];visit_tree_nodes(tree,|v|{out.push(v);Ok(())}).expect("infallible collection");out}
 
 /// Serialize a tree one node at a time, preserving the exact complete native payload.
+/// Encode the native payload as JSON for callers requiring a textual representation.
 pub fn serialized(out:&NativeOutput<'_>)->Result<String>{
  if let NativeOutput::TreeSitter(tree)=out{
    let mut buf=Vec::new();buf.extend_from_slice(b"{\"nodes\":[");let mut first=true;
