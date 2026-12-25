@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           export REPO="$PWD"
-          export PY_SOURCE="$(git ls-files '*.py' | head -n 1)"
+          export PY_SOURCE="knowledge-positions/SDF/examples/construct-okf.py"
           test -n "$PY_SOURCE"
           mkdir -p /tmp/docling-probe/src
           cd /tmp/docling-probe
@@ -91,16 +91,14 @@ jobs:
               let raw=fs::read(file)?;
               println!("{tag} source={file} access_us={} bytes={}",t.elapsed().as_micros(),raw.len());
               let t=Instant::now();
-              let mut observations=Vec::new();
-              let completion=jitk_extractor::extract(Path::new(file),&raw,|out|{observations.push(payload(&out)?);Ok(())})?;
-              println!("{tag} baseline_parse_and_payload_us={} completion={completion:?}",t.elapsed().as_micros());
-              emit(&format!("{tag}-normal"),&serde_json::json!(observations))?;
-              let t=Instant::now();
               let source=docling::SourceDocument::from_named_bytes(Path::new(file).file_name().unwrap().to_str().unwrap(),raw,None).map_err(|e|anyhow::anyhow!("{e}"))?;
               let result=docling::DocumentConverter::new().text_layer_only(true).convert(source).map_err(|e|anyhow::anyhow!("{e}"))?;
               println!("{tag} docling_us={} status={:?} errors={:?}",t.elapsed().as_micros(),result.status,result.errors);
               let t=Instant::now();
               let value=result.document.export_to_json_value();
+              println!("{tag} docling_payload_us={}",t.elapsed().as_micros());
+              emit(&format!("{tag}-direct"),&value)?;
+              let t=Instant::now();
               let json=serde_json::to_vec(&value)?;
               println!("{tag} json_us={} bytes={}",t.elapsed().as_micros(),json.len());
               let t=Instant::now();
@@ -113,7 +111,7 @@ jobs:
               println!("{tag} ast_payload_us={}",t.elapsed().as_micros());
               fs::write(format!("{tag}-docling.json"),&json)?;
               fs::write(format!("{tag}-tree.sexp"),tree.root_node().to_sexp())?;
-              emit(&format!("{tag}-dual"),&serde_json::json!({"docling":value,"tree_sitter":ast}))?;
+              emit(&format!("{tag}-tree-only"),&ast)?;
               Ok(())
           }
           fn main() {
