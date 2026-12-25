@@ -237,3 +237,8 @@ Each target has a README with its single verified installation command under Get
 ## Application lifecycle and repeatable performance — 2026-12-25 clarification
 
 Implement [automatic pre-knowledge retrieval](../methods/retrieval.md#automatic-pre-knowledge-versus-deliberate-investigation), [schema readiness](../contracts/common-record.md#architectural-readiness-for-demand-driven-access) and [application lifecycle](../core/lifecycle.md#application-lifecycle-and-reconstruction-readiness--normative-clarification). Apply the [JITK-APP mandatory applicable checkpoints](../conformance/requirements.md#sdf-jitk-application-and-repeatability-checkpoints). The goal is fast, repeatable useful knowledge, not preserving a disposable database for its own sake. This additive clarification does not change the declared rollout scope or certify an implementation.
+
+
+### Specification revision disposition — 2026-12-25
+
+The JITK-APP checkpoints clarify existing outcomes but also introduce explicit applicable acceptance obligations for automatic integrations. Under the existing versioning rule, this is a compatible requirements increment, not merely editorial. Treat this revision as a candidate for SDF 1.10.0; do not relabel installed kits or claim a released version until the existing release/version register is reconciled and approved. Existing declared rollout scope is unchanged.
