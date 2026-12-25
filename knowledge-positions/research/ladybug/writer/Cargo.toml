@@ -1,0 +1,18 @@
+[package]
+name = "jitk-ladybug-writer"
+version = "0.1.0"
+edition = "2021"
+description = "The knowledge writer with Ladybug as its destination"
+license = "MIT"
+
+[[bin]]
+name = "jitk-ladybug-writer"
+path = "main.rs"
+
+[dependencies]
+jitk-knowledge-writer = { path = "../../../languages/rust/knowledge-writer" }
+anyhow = "1.0.105"
+arrow-array = "60.2.0"
+arrow-select = "60.2.0"
+lbug = "=0.23.1"
+parquet = { version = "60.2.0", default-features = false, features = ["arrow"] }
