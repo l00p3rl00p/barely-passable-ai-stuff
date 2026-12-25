@@ -400,6 +400,10 @@ The preceding cases use established methods for different purposes. Their contri
 
 What remains open is whether different methods improve work beyond the examples already examined, whether the consumer independently recognizes useful transfers, and what additional information and computation cost. In particular, the experiments do not establish that a successful transfer was caused by JITK rather than the model's prior knowledge or the human's direction. A future comparison must distinguish those explanations and report failed or misleading transfers alongside successful ones.
 
+### Additional empirical application evidence — December 2026
+
+A subsequent same-text comparison tested stock Semble and existing retrieval profiles on 35,155 byte-verified nonempty spans from a copied 196,819-record database. Across eight known-item questions Semble achieved 4/8 hit@1 and 5/8 hit@20 (3.670 ms mean warm median); Potion 8M achieved 3/8 and 4/8 (5.864 ms). The native composite replay encountered buffer exhaustion, partial vector contributions and failed BFS/DFS. These observations support investigating complementary capability selection, not adopting a universal winner. The copied text projection was not the live native hybrid corpus. See [pinned acceptance evidence](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/6cc9ec6daf9e994c3385712c407c3ef84afd355c/knowledge-positions/research/ladybug/COMPOSITE-DISCOVERY-ACCEPTANCE.md) for the other profiles, exact scope and run references; exact snapshot availability is not established publicly. No new run was performed for this manuscript update. See the [cross-paper evidence companion](README.md#empirical-evidence-and-reproducibility--cross-paper-companion-2026-12-25).
+
 ## 8. Proposed architectural requirements for future SDF work
 
 This paper is research, not the normative SDF. The following were proposed as architectural principles; the current [SDF](../SDF/README.md) and [application checkpoints](../conformance/requirements.md#sdf-jitk-application-and-repeatability-checkpoints) define applicable implementation requirements, not proof that the research propositions have been demonstrated:
