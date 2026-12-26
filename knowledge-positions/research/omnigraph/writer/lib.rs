@@ -5,7 +5,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::time::Duration;
 
-use anyhow::{anyhow, Context, Result};
+use anyhow::{anyhow, ensure, Context, Result};
 use arrow_array::{cast::AsArray, types::Int64Type, Array};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use jitk_knowledge_writer::{Completeness, Held, PublishError, Source, Store};
@@ -17,6 +17,8 @@ use sha2::{Digest, Sha256};
 const LOAD_ROWS: usize = 8_000;
 const LOAD_BYTES: usize = 30 << 20;
 const VECTOR_BYTES: usize = 1_536 * 4;
+/// Numbers in the schema's `vector_model2vec_256`.
+const MODEL2VEC: usize = 256;
 /// What one piece of a long parser output may take, escaped as an MCP answer carries it. An answer is at
 /// most 96 KiB and holds its data twice, so a larger value could be stored but never read back.
 const PIECE_BYTES: usize = 40_000;
@@ -157,7 +159,7 @@ fn pieces(text: &str) -> Vec<&str> {
 fn source_position(s: &Source) -> &str { s.position.column(0).as_string::<i32>().value(0) }
 
 /// The words of one position's own text, for the graph's full-text search (`terms`). Lower case, each once.
-/// This is a literal reading, so it belongs to touch 0; computing vectors does not.
+/// This is a literal reading, so it belongs to touch 0. Nothing here computes a vector: only the parser's are kept.
 fn terms(text: &str) -> Option<String> {
     let words: BTreeSet<String> = text.split(|c: char| !c.is_alphanumeric() && c != '_').filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
     (!words.is_empty()).then(|| words.into_iter().collect::<Vec<_>>().join(" "))
@@ -179,6 +181,9 @@ fn records(s: &Source, stored: &HashSet<String>) -> Result<Records> {
     let observed = chrono::DateTime::from_timestamp_nanos(s.observed_unix_ns).to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let digest = s.version.strip_prefix("sha256:").context("version")?;
     let original = source_text(s);
+    // The parser's own vectors, one per position that holds exactly the embedded text. Without a named space
+    // they are not offered: vectors of different models must never be compared.
+    let supplied: HashMap<usize, &Vec<f32>> = s.vector_space.iter().flat_map(|_| s.vectors.iter().map(|(i, v)| (*i, v))).collect();
     let (mut source, mut nodes, mut edges) = (Value::Null, vec![], vec![]);
     for i in 0..s.position.num_rows() {
         let (id, kind, unit) = (ids.value(i), kinds.value(i), units.value(i));
@@ -194,11 +199,22 @@ fn records(s: &Source, stored: &HashSet<String>) -> Result<Records> {
         let name = names.is_valid(i).then(|| names.value(i));
         let text = lexical.is_valid(i).then(|| lexical.value(i));
         // The common record (`contracts/common-record.md` 3.3), stating what is not recorded.
+        let own = || original?.get(starts.value(i) as usize..ends.value(i) as usize).filter(|_| span);
+        let vector = supplied.get(&i);
+        // The space is named here: the graph's column only says which model family it is for.
+        let proximity = match vector {
+            Some(vector) => {
+                ensure!(vector.len() == MODEL2VEC && vector.iter().all(|x| x.is_finite()), "{}: vector_model2vec_256 holds {MODEL2VEC} finite numbers", s.key);
+                json!({"status": "recorded", "profiles": [{"method": "semantic_vector", "space": s.vector_space, "status": "recorded", "dimensions": MODEL2VEC,
+                    "values_ref": "vector_model2vec_256", "values_sha256": null, "source_content_sha256": text.or_else(own).map(|t| hex::encode(Sha256::digest(t)))}]})
+            }
+            None => json!({"status": "not_recorded", "profiles": []}),
+        };
         let record = json!({
             "schema": "ukc/1", "id": id, "kind": kind, "unit_key": unit, "normalization": "literal",
             "source": {"authority": s.authority, "key": s.key, "version": s.version},
             "location": if span { json!({"status": "known", "basis": "original-bytes", "unit": "utf8-byte", "span": [starts.value(i), ends.value(i)]}) } else { json!({"status": "unknown"}) },
-            "relations": [], "relations_truncated": true, "proximity": {"status": "not_recorded", "profiles": []},
+            "relations": [], "relations_truncated": true, "proximity": proximity,
             "values": if let Some(name) = name { json!({"name": name}) } else { json!({}) },
             // The whole parser output is in `values_json` of the source position.
             "native": {"parser": s.parser, "storage": "verified_reference", "value_status": "recorded", "reference": source_position(s)},
@@ -214,8 +230,12 @@ fn records(s: &Source, stored: &HashSet<String>) -> Result<Records> {
         let heading = if matches!(kind, "title" | "section_header") { text } else { name };
         if let Some(heading) = heading { item["heading"] = json!(heading) }
         // A syntax node repeats the text of the nodes in it, so only its name counts.
-        let own = text.or_else(|| if whole || unit.contains("/node/") { None } else { original?.get(starts.value(i) as usize..ends.value(i) as usize).filter(|_| span) }).or(name);
-        if let Some(terms) = own.and_then(terms) { item["terms"] = json!(terms) }
+        let words = text.or_else(|| if whole || unit.contains("/node/") { None } else { own() }).or(name);
+        if let Some(terms) = words.and_then(terms) { item["terms"] = json!(terms) }
+        if let Some(vector) = vector {
+            item["vector_model2vec_256"] = json!(vector);
+            item["vector_model2vec_256_status"] = json!("known");
+        }
         if whole { item["span_sha256"] = json!(digest) }
         if span {
             item["position_unit"] = json!("utf8_byte");

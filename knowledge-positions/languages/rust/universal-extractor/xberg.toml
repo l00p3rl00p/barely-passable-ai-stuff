@@ -38,9 +38,9 @@ chunk_max_size = 8192
 content_mode = "raw"
 
 # One vector per group. Remove this block and the next to write without vectors.
-# In Ladybug they can go on the KPs (JITK_VECTOR_SPACE in bundle.env). The OmniGraph writer does not fill
-# its vector_model2vec_256 column yet: there they stay in the stored parser output.
-# Xberg has no setting for a local model folder, so it fetches its own copy once.
+# They go on the KPs only when JITK_VECTOR_SPACE in bundle.env names their model.
+# Xberg has no setting for a local model folder: it fetches its own copy once, into the Hugging Face cache
+# (HF_HUB_CACHE). With a filled cache, HF_HUB_OFFLINE=1 keeps it from using the network.
 [chunking.embedding]
 # Vectors of length 1, so that similarity does not depend on text length.
 normalize = true

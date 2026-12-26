@@ -49,5 +49,6 @@ An experiment, for the `schema.pg` and `queries/kp.gq` in the parent folder. Exe
 - One writer per branch at a time.
 - An interrupted run can leave positions of an unfinished file; running again completes it.
 - Removed files are not noticed.
-- No vectors are written. `../schema.pg` has an optional `vector_model2vec_256` column, but the writer
-  does not fill it yet. An installed graph needs that schema change applied first.
+- Vectors: only those the parser supplied, on positions that hold exactly the embedded text, and only when
+  the source names their space. They go in `vector_model2vec_256`; the space is in the position's record. Nothing is computed.
+- A position stored before without its vector stays without it, because stored positions are not reloaded.
