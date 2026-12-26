@@ -37,6 +37,23 @@ Another storage area is one file with a `write` function in `src/`, one line in 
 - OmniGraph's schema has no column for these 256-number vectors. In both databases they are kept in the source's stored parser output, not searchable there.
 - One file or address per call.
 
+## Reader check, 2026-12-26
+
+JITK's Rust reader (`research/ladybug/runtime`) on a Ladybug database written by this bundle, 5 sources, 277 KPs. Capabilities as named in `JITK-Python-Rust-Composable-Retrieval-Parity-Spec.md`; this is not its full acceptance test.
+
+| Capability | Result |
+|---|---|
+| `lexical`, `fuzzy`, `ranked`, `exact` by ID | Finds KPs; `ranked` and `exact` verify them against the original |
+| `resolve`, `neighbors` with bfs, dfs, ancestors, descendants, connected components, spanning forest, cycle | Completes |
+| `answer`: count | Reports partial, with the matches found; no complete count when a source is not text (Excel, PDF) |
+| `structural`, `token_overlap` | No hits for the queries tried; not investigated |
+| `vector`, `ngram_vector`, `hybrid` | Empty: they need touch 1, see below |
+| `semantic_vector` | Needs `JITK_LADYBUG_MODEL_PATH`; not configured in this check |
+| `resonance` | Empty until there is recorded use |
+| `semble` | Not in the Rust reader |
+
+**Open: touch 1 refuses these sources** (`incomplete_admission`). `complete()` in `runtime/src/enrich.rs` expects as many KPs as the older admission makes from the same parser output. The knowledge writer stores a different set. It is the same for files written by `jitk-ladybug-writer` with its own parser, so it is not specific to this bundle, and no setting changes it. It needs a decision on the shared part: touch 1 should accept the count in the source's receipt.
+
 ## Build
 
 libheif 1.19 or newer. Build with `--locked`: Xberg 1.1.0 needs ZIP 8.6.0 and the older extractor ZIP 9.x, and `Cargo.lock` holds that pairing. Letting Cargo resolve again breaks it. Keep the workflow's four cache paths as they are: another list is another cache.
