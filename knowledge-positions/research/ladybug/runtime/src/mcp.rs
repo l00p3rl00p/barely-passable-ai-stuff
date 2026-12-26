@@ -45,12 +45,6 @@ const MUTATIONS: &[&str] = &["scan", "rescan", "enrich_deterministic", "enrich",
     "native_create_database", "native_delete_database",
     "reset_knowledge", "reset_enrichment", "reset_all", "resonance_reset"];
 
-/// What a read-access key may list and call (the database itself is always read and write).
-const READ_ACCESS_TOOLS: &[&str] = &["capabilities", "list_projects", "status", "search", "get", "resolve", "neighbors", "answer", "verify",
-    "export_sources", "resonance_activate",
-    // maintain: the audit (apply absent or false) writes nothing; feedback is an in-memory counter.
-    "maintain", "native_retrieval_feedback", "native_guide", "native_skill", "native_list_databases", "native_list_sources", "native_observation", "native_working_set"];
-
 const UNSCOPED: &[&str] = &["capabilities", "list_projects", "native_skill", "native_guide", "native_list_databases", "native_create_database", "native_delete_database", "native_register_database"];
 
 /// One request at a time through the request registry: a concurrent replay of the same request_id
@@ -712,13 +706,10 @@ impl ServerHandler for Mcp {
         Ok(result.into())
     }
 
-    async fn list_tools(&self, _r: Option<PaginatedRequestParams>, c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
+    async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
         let mut tools = self.server.tools();
         if self.server.workspace && diagnostics::available() {
             tools.as_array_mut().unwrap().extend(diagnostics::tools());
-        }
-        if read_access(&c) {
-            tools.as_array_mut().unwrap().retain(|t| { let n = t["name"].as_str().unwrap_or(""); diagnostics::NAMES.contains(&n) || read_tool(n) });
         }
         model(json!({"tools": tools}))
     }
@@ -727,9 +718,6 @@ impl ServerHandler for Mcp {
         let server = self.server.clone();
         let name = r.name.to_string();
         let args = r.arguments.map(J::Object).unwrap_or(J::Null);
-        if read_access(&c) && !diagnostics::NAMES.contains(&name.as_str()) && (!read_tool(&name) || args["apply"] == json!(true)) {
-            return Err(ErrorData::invalid_params("write access required", None));
-        }
         if diagnostics::NAMES.contains(&name.as_str()) {
             if !server.workspace {
                 return Err(ErrorData::invalid_params("workspace authorization required", None));
@@ -775,13 +763,6 @@ impl ServerHandler for Mcp {
         };
         Self::tool_result(env)
     }
-}
-
-fn read_tool(name: &str) -> bool { READ_ACCESS_TOOLS.contains(&name.trim_end_matches("_ladybug")) }
-
-/// True when the request came in on the read-access key (marked by the HTTP gate).
-fn read_access(c: &RequestContext<RoleServer>) -> bool {
-    c.extensions.get::<axum::http::request::Parts>().is_some_and(|p| p.headers.contains_key(crate::service::READ_ACCESS))
 }
 
 /// MRTR approval state (protocol 2026-07-28): a per-process signing key that never leaves memory,
