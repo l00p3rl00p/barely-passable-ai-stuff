@@ -6,6 +6,8 @@ One command takes one file or web address and writes its Knowledge Positions (KP
 
 A KP has a position in the original only when the original proves it: the parser's span holds the text, or the text occurs exactly once in the file.
 
+Handoff for the next session: [HANDOFF.md](HANDOFF.md).
+
 ## Quick start
 
 Build here, then run here (`bundle.env` names `xberg.toml` relative to this folder):
@@ -116,6 +118,8 @@ The bundle only writes. Ladybug is read through the [JITK runtime](../../../rese
 ## What has been checked
 
 2026-12-26: the JITK reader on a Ladybug database written by this bundle, 5 sources, 277 KPs. A small stand-in model was used; the real potion-base-8M has not been run here. The full list of outcomes, with what is accomplished and why not, is the [outcome checklist](../../../research/ladybug/runtime/OUTCOME-CHECKLIST.md). OmniGraph was not part of this check.
+
+GitHub run 51967910751 (commit d8ce897d): the parser's own vectors landed on their KPs, 3 of 3 for a code file.
 
 Touch 1: 277 of 277 without a failure (257 changed, 20 with nothing to add); a second run changed nothing.
 
