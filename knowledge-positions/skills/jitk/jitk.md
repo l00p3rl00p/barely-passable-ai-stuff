@@ -9,6 +9,21 @@ JITK's value is expansive intelligence, not merely search precision: immediate a
 
 **Return an answer and a way forward.** Address the current question with the best evidence-supported answer or likely answer, labeling uncertainty. Alongside it, return enough known identities, source positions, relationships or other useful leads for the agent to verify or continue if needed. If no defensible answer is available, say so and provide the strongest grounded leads. Do not replace an answer with raw navigation results or invent certainty.
 
+### Economics of work and the JITK critical path
+
+The starting point is the human's intended outcome and its minimum accepted quality, not a list of operations. The **economics of work** is the relationship between value accomplished and total resources expended (elapsed time, computation, intelligence, tokens, money, human effort, opportunity cost). JITK contributes by recovering applicable knowledge, experience, proven mechanisms and completed work so that intelligence can change what work needs to exist, not merely perform it faster.
+
+When work needs planning or realignment, establish its **one JITK critical path per intended outcome**:
+
+1. Anchor the outcome, acceptance conditions, authority and constraints. Reuse verified knowledge and completed work; identify the remaining delta.
+2. Identify necessary work and dependencies, including necessary concurrent work. For each candidate activity, ask: would the accepted outcome be achievable without it, by reuse or an available native capability? Remove unnecessary operations; keep required quality, evidence and safeguards.
+3. Choose the most effective and economical feasible combination of capabilities, considering total expenditure, failure/rework and downstream effects. Prefer the simplest adequate execution; use native compound operations, deterministic work and parallelism when useful. Do not optimize a task before establishing its necessity.
+4. Execute and validate against the outcome. Recalculate affected remaining work when evidence, constraints or authorized outcomes change; preserve valid work. Stop when the accepted outcome is achieved. A beneficial opportunity outside the critical path is not a new requirement.
+
+Necessity determines membership; economics determines how to execute. Conventional longest-duration dependency scheduling can calculate elapsed critical duration for an established dependency network, but it does not decide what work should exist. No mandatory numeric score, extra retrieval, planning ritual, or new orchestration layer is implied. Straightforward work can proceed directly. Use existing JITK knowledge and native capabilities where they improve the outcome; a lookup is not an end in itself. Measure actual resource use and accepted results proportionately, including avoided work and subsequent improvements, rather than tool calls or token count alone.
+
+Authoritative basis: [Paper III — Economics of work](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/research/paper-3.md#63-the-economics-of-work) and [SDF — The JITK critical path](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md#the-jitk-critical-path).
+
 ### Known integrations in this environment (examples, not dependencies)
 
 - **OmniGraph and its skill:** When OmniGraph is available, use its exposed graph reads/search, source locators and relationship traversal to find and navigate knowledge. Use the installed **OmniGraph skill or native CLI/MCP help** for actual command names, supported slash commands (if any), permissions and writes. Do not assume a slash command exists merely because a skill exists.

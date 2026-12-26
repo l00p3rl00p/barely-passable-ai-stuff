@@ -1,0 +1,19 @@
+[package]
+name = "jitk-universal-extractor"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+xberg = { version = "=1.1.0", features = ["formats", "tree-sitter", "chunking", "static-embeddings"] }
+tokio = { version = "1", features = ["full"] }
+serde_json = "1"
+anyhow = "1"
+okf-core = "=0.3.0"
+jitk-knowledge-writer = { path = "../knowledge-writer" }
+jitk-omnigraph-writer = { path = "../../../research/omnigraph/writer" }
+jitk-ladybug-writer = { path = "../../../research/ladybug/writer" }
+lbug = "=0.23.1"
+ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
+
+# Xberg 1.1.0 needs this ZIP; the older extractor keeps ZIP 9.x. Cargo.lock holds the pairing.
+zip = "=8.6.0"
+html-to-markdown-rs = "=3.12.0"

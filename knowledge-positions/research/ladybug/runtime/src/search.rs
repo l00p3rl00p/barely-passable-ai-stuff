@@ -137,10 +137,11 @@ fn vector(db: &Db, query: &str, method: &str, cap: i64, metric: &str, sc: &Scope
     Ok(out)
 }
 
-/// proximity_candidates.profile_coverage (native counts only).
+/// proximity_candidates.profile_coverage (native counts only). A position that touch 1 has not assessed is
+/// pending for a profile it lacks, also when it was written with a vector of another profile.
 fn profile_coverage(db: &Db, method: &str, sc: &Scope, space: &str) -> Result<J, Fault> {
     let col = if method == "semantic_vector" { "semanticVec" } else { "ngramVec" };
-    let rows = db.q(&format!("MATCH (n:JItem) WHERE n.active=true{} RETURN n.deterministicAssessment=$deferred,n.candidateInput IS NULL,n.candidateInput=concat($profile_marker,n.logicalHash),n.candidateInput=n.logicalHash,n.semanticSpace=$space,n.{col} IS NOT NULL,count(n)", sc.filter()),
+    let rows = db.q(&format!("MATCH (n:JItem) WHERE n.active=true{} RETURN n.deterministicAssessment=$deferred,n.candidateInput IS NULL OR (n.touch=0 AND n.deterministicAssessment IS NULL AND n.{col} IS NULL),n.candidateInput=concat($profile_marker,n.logicalHash),n.candidateInput=n.logicalHash,n.semanticSpace=$space,n.{col} IS NOT NULL,count(n)", sc.filter()),
         sc.params(vec![("deferred", s(DEFERRED)), ("space", s(space)), ("profile_marker", s(text::PROFILE_MARKER))])).map_err(native)?;
     let mut c: HashMap<&str, i64> = ["available", "assessed_no_vector", "pending", "deferred", "unavailable", "stale_profiles"].iter().map(|k| (*k, 0)).collect();
     let (mut previous, mut legacy_available) = (0, 0);

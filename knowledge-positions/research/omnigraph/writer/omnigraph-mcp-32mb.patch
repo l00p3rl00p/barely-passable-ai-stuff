@@ -1,0 +1,13 @@
+diff --git a/crates/omnigraph-mcp/src/lib.rs b/crates/omnigraph-mcp/src/lib.rs
+index 7e08804..54d7752 100644
+--- a/crates/omnigraph-mcp/src/lib.rs
++++ b/crates/omnigraph-mcp/src/lib.rs
+@@ -46,7 +46,7 @@ use std::time::Duration;
+ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
+ 
+ /// Wire-input bound reserved by the host before it collects an MCP body.
+-pub const REQUEST_BYTES: usize = 64 * 1024;
++pub const REQUEST_BYTES: usize = 32 * 1024 * 1024;
+ /// Maximum encoded tool result, including the SDK's text compatibility copy.
+ pub const RESULT_BYTES: usize = 1024 * 1024;
+ const READ_DEADLINE: Duration = Duration::from_secs(30);

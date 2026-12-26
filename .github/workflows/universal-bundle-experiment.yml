@@ -1,0 +1,80 @@
+name: Experiment 16 universal bundle
+on:
+  workflow_dispatch:
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_TARGET_DIR: /tmp/xberg-probe/target
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache/restore@v4
+        id: bundle-cache
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/xberg-probe/target
+            /tmp/xberg-probe/Cargo.lock
+          key: universal-bundle-v2-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            universal-bundle-v2-${{ runner.os }}-
+            xberg-probe-v1-${{ runner.os }}-
+      # Attempt 1: libheif-sys requires libheif >= 1.19, absent on the runner.
+      - name: Install native HEIF dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libheif-dev
+          if ! pkg-config --atleast-version=1.19 libheif; then
+            git clone --depth 1 --branch v1.19.8 https://github.com/strukturag/libheif.git /tmp/libheif
+            cmake -S /tmp/libheif -B /tmp/libheif/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local -DWITH_EXAMPLES=OFF -DBUILD_TESTING=OFF
+            cmake --build /tmp/libheif/build -j "$(nproc)"
+            sudo cmake --install /tmp/libheif/build
+            sudo ldconfig
+          fi
+          pkg-config --atleast-version=1.19 libheif
+      - name: Build actual universal bundle
+        run: |
+          cd knowledge-positions/languages/rust/universal-extractor
+          # The committed Cargo.lock pairs Xberg with ZIP 8.6.0 and the older extractor with ZIP 9.x.
+          cargo tree -p xberg --depth 1
+          cargo tree -p xberg --depth 1 | grep -F 'zip v8.6.0'
+          cargo tree -p jitk-extractor --depth 1
+          time cargo build --release --locked
+          cp Cargo.lock /tmp/xberg-probe/Cargo.lock
+      - name: Access parse emit write KP
+        env:
+          JITK_AUTHORITY: experiment16
+          JITK_PARSER: xberg-1.1.0
+          JITK_PARSER_CONFIG: knowledge-positions/languages/rust/universal-extractor/xberg.toml
+          JITK_OKF_FRONTMATTER: "type: Document"
+          # The runner has no OmniGraph server, so this run uses the Ladybug block of bundle.env.
+          JITK_STORAGE: ladybug
+          JITK_LADYBUG_DATABASE: /tmp/experiment16.lbdb
+        run: |
+          # An empty database made by JITK's native_create_database_ladybug: the JITK schema, authority experiment16.
+          xz -dc knowledge-positions/languages/rust/universal-extractor/tests/experiment16.lbdb.xz > "$JITK_LADYBUG_DATABASE"
+          time /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/research/paper-2.md
+          # The same source again, a code file and a web address.
+          /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/research/paper-2.md
+          # With a vector label, the parser's vectors must land on KPs (on_kps above 0). A label for this test database only.
+          JITK_VECTOR_SPACE=workflow-test /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/languages/rust/extractor/extract.rs | tee /tmp/labelled.txt
+          grep -E 'on_kps=[1-9]' /tmp/labelled.txt
+          /tmp/xberg-probe/target/release/jitk-universal-extractor https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/knowledge-positions/research/paper-2.md
+      - uses: actions/cache/save@v4
+        if: always() && !cancelled() && steps.bundle-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/xberg-probe/target
+            /tmp/xberg-probe/Cargo.lock
+          key: universal-bundle-v2-${{ runner.os }}-${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-16-lockfile
+          path: knowledge-positions/languages/rust/universal-extractor/Cargo.lock

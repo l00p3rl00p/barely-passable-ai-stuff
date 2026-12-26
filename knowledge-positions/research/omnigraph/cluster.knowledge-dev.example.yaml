@@ -4,12 +4,20 @@
 version: 1
 state: { backend: cluster, lock: true }
 
-# No semantic embedding provider. Lexical proximity is supplied by the reader.
+# Optional computation, retained native provider configuration. No embedding job runs at admission.
+providers:
+  embedding:
+    default:
+      kind: openai-compatible
+      base_url: http://127.0.0.1:11434/v1
+      model: nomic-embed-text
+      api_key: ${OLLAMA_API_KEY}
 
 graphs:
   knowledge:
     schema: schema.pg
     queries: queries/
+    embedding_provider: default
   # Agent coordination: the developer's dev-graph cookbook (ModernRelay omnigraph-cookbooks
   # @ c13bac1, MIT), schema and queries unchanged. Kept apart from the knowledge schema.
   dev:

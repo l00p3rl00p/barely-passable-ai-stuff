@@ -1,3 +1,3 @@
 # Native output serialization
 
-Canonical shared serializer for the universal Rust extractor's borrowed native output. It serializes parser observations; target emitters and deterministic writers own persistence and Knowledge Positions. Keep one maintained source here; destinations consume this crate or the exact same source during their build.
+The `jitk-native-serialization` crate turns the [extractor](../extractor/README.md)'s output into JSON, keeping every field the parser exposes. It stores nothing: writers own storage and Knowledge Positions.

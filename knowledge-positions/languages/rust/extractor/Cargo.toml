@@ -72,4 +72,8 @@ inline-docling = []
 [dependencies.docling]
 version = "=2.114.0"
 default-features = false
-features = ["preserve-order", "pdf-text", "chunking"]
+# Native hierarchical grouping remains available without the optional tokenizer.
+# Parse emits the complete document; model-token chunking is not performed here.
+# See docling 2.114.0 chunker API and Cargo feature definitions:
+# https://docs.rs/crate/docling/2.114.0/source/Cargo.toml
+features = ["preserve-order", "pdf-text"]

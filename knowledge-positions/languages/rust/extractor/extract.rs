@@ -26,7 +26,7 @@ pub enum NativeOutput<'a> {
     RenderedDom(&'a str),
 }
 
-/// Existing grammar registry, moved out of the application entry point.
+/// The Tree-sitter grammar for a file extension.
 fn language(ext: &str) -> Option<tree_sitter::Language> {
     Some(match ext {
         "rs" => tree_sitter_rust::LANGUAGE.into(),
@@ -96,9 +96,6 @@ fn decode_text(bytes: &[u8]) -> Result<Cow<'_, str>> {
     Ok(Cow::Borrowed(std::str::from_utf8(bytes)?))
 }
 
-/// One PDFium binding per process. The library is loaded once and reused for every
-/// document. It is named by `JITK_PDFIUM_LIB`; a missing or unloadable library is an
-/// error for PDF sources, never a silent fallback.
 /// Completion describes extraction, not whether the source is syntactically valid.
 /// Partial carries the reason, so no caller has to report an unexplained failure.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -156,7 +153,7 @@ where
         }
     } else { ext };
 
-    if docling::InputFormat::from_extension(&ext).is_some() {
+    if language(&ext).is_none() && docling::InputFormat::from_extension(&ext).is_some() {
         let name = format!("source.{ext}");
         let source = docling::SourceDocument::from_named_bytes(&name, bytes.to_vec(), None)
             .map_err(|e| anyhow::anyhow!("{e}"))?;
@@ -232,12 +229,9 @@ where
     Ok(Completion::Complete)
 }
 
-/// Extract a live HTTP(S) page with the existing Playwright/Chromium renderer.
-/// Human policy: capture ten seconds after native load; no readiness selector.
-/// The native DOM and snapshot responses are delivered without field selection.
-/// Node resolves Playwright from the caller's configured working directory.
-/// Acquire rendered browser observations through the existing Chromium integration.
-/// This boundary does not construct knowledge positions or write a database.
+/// Extract a live HTTP(S) page rendered by Chromium, over its DevTools protocol.
+/// Captured ten seconds after the page's load event; there is no readiness selector.
+/// The DOM and snapshot responses are delivered without field selection.
 pub fn extract_web<F>(url: &str, mut receive: F) -> Result<Completion>
 where
     F: for<'a> FnMut(NativeOutput<'a>) -> Result<()>,
@@ -301,6 +295,19 @@ mod tests {
         assert!(observed);
         assert_eq!(result.unwrap(), Completion::Complete);
     }
+    #[test]
+    fn code_reaches_tree_sitter_and_markdown_reaches_docling() -> Result<()> {
+        for (name, bytes, tree) in [("a.rs", &b"fn f() {}\n"[..], true), ("a.py", b"def f(): pass\n", true), ("a.md", b"# Heading\n", false)] {
+            let mut seen = None;
+            extract(Path::new(name), bytes, |out| {
+                seen = match out { NativeOutput::TreeSitter(_) => Some(true), NativeOutput::Docling(_) => Some(false), _ => None };
+                Ok(())
+            })?;
+            assert_eq!(seen, Some(tree), "{name}");
+        }
+        Ok(())
+    }
+
     #[test]
     fn receiver_error_is_not_swallowed() {
         let result = extract(Path::new("test.md"), b"# Heading\n", |_| bail!("receiver stopped"));

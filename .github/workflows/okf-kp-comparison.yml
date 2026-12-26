@@ -1,0 +1,64 @@
+name: Experiment 14 OKF knowledge comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/writer-efficiency-advice]
+    paths: [.github/workflows/okf-kp-comparison.yml]
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-13-evidence
+          run-id: 51897912541
+          github-token: ${{ github.token }}
+          path: /tmp/exp13
+      - name: Download original Docling evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/17885003110/zip > /tmp/exp8.zip
+          unzip -q /tmp/exp8.zip -d /tmp/exp8
+      - name: Compare using existing writer
+        run: |
+          cd knowledge-positions/languages/rust/knowledge-writer
+          mkdir -p examples /tmp/exp14
+          cat > examples/okf_comparison.rs <<'EOF'
+          use jitk_knowledge_writer::*;
+          use std::{fs,time::Instant};
+          #[derive(Default)]
+          struct Capture(Vec<Source>);
+          impl Store for Capture {
+              fn held(&mut self,_:&str,_:&str)->anyhow::Result<Option<Held>> { Ok(None) }
+              fn publish(&mut self,s:&[Source])->Result<(),PublishError> { self.0.extend_from_slice(s); Ok(()) }
+          }
+          fn main()->anyhow::Result<()> {
+              for tag in ["md","py","rs"] {
+                  for (route,path) in [("docling",format!("/tmp/exp8/{tag}-direct.okf.md")),("xberg",format!("/tmp/exp13/{tag}-1.okf.md"))] {
+                      let mut store=Capture::default();
+                      let cfg=Config {authority:"experiment14".into(),parser:"existing-writer".into(),retain_text:true,structure:true,workers:1,flush_bytes:1<<20};
+                      let original=Original {key:format!("{route}/{tag}.md"),parse_as:"input.md".into()};
+                      let t=Instant::now();
+                      let receipts=ingest(&mut store,&cfg,&[original],&|_|fs::read(&path))?;
+                      for r in receipts { println!("{tag} {route} outcome={:?} positions={} completion={:?} error={:?} elapsed_us={}",r.outcome,r.positions,r.completion,r.error,t.elapsed().as_micros()); anyhow::ensure!(r.outcome==Outcome::Admitted,"writer failed"); }
+                      for s in store.0 {
+                          use arrow_ipc::writer::StreamWriter;
+                          for (kind,batch) in [("positions",s.position),("observations",s.observation)] {
+                              let mut w=StreamWriter::try_new(fs::File::create(format!("/tmp/exp14/{tag}-{route}-{kind}.arrow"))?,&batch.schema())?;
+                              w.write(&batch)?; w.finish()?;
+                          }
+                      }
+                  }
+              }
+              Ok(())
+          }
+          EOF
+          time cargo run --release --example okf_comparison
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-14-evidence
+          path: /tmp/exp14
