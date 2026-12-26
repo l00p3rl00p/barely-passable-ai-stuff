@@ -2,6 +2,16 @@
 
 Date 2026-12-26. Branch `claude/writer-efficiency-advice`, state at commit `962df709`.
 
+## Commits of this work
+
+| Commit | What |
+|---|---|
+| `1ec83163` | The writer keeps the parser's vectors; touch 1 makes only the missing ones |
+| `4eece19c` | Tidy, red team fixes, MCP announcement, outcome checklist. Last Rust change |
+| `d8ce897d` | The GitHub run checks that vectors land on KPs. The run that passed |
+| `962df709` | The SDF and skill text of both agents, merged |
+| `e705df6a` | This handoff |
+
 ## Start here
 
 - [README.md](README.md): the bundle
