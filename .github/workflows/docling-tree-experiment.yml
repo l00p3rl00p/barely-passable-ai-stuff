@@ -78,7 +78,10 @@ jobs:
               anyhow::ensure!(!tree.root_node().has_error(),"syntax error");
               println!("{tag} tree_us={}",t.elapsed().as_micros());
               let t=Instant::now();
-              let native=tree.root_node().to_sexp();
+              let root=tree.root_node();
+              let content=root.utf8_text(json.as_bytes())?;
+              anyhow::ensure!(content==json,"Tree-sitter root does not cover complete input");
+              let native=format!("{}\n\n{}",root.to_sexp(),content);
               println!("{tag} native_tree_export_us={}",t.elapsed().as_micros());
               emit(&format!("{tag}-tree-only"),&native)?;
               fs::write(format!("{tag}-docling.json"),json)?;
