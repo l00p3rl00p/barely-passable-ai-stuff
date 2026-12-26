@@ -4,16 +4,16 @@ This directory provides a **version-matched official OmniGraph skill with append
 
 ## What this package contains
 
-- [`SKILL.md`](SKILL.md) — the **unchanged official upstream `v0.15.0` `skills/omnigraph/SKILL.md`** followed at EOF by the two appendices listed below.
+- [`SKILL.md`](SKILL.md) — the **unchanged official upstream `v0.18.1` `skills/omnigraph/SKILL.md`** followed at EOF by the two appendices listed below.
 - [Generic JITK appendix](../../../../skills/jitk/jitk.md) — reuse → direct source → evidenced relationships → discovery; choose actual available access methods, verify original evidence, and delegate execution to the selected implementation.
 - [`quatrus-ingestion.appendix.md`](quatrus-ingestion.appendix.md) — the existing, user-supplied Quatrus section copied as a separate optional deployment-specific appendix.
 - [Append-only helper](../../../../skills/jitk/append-to-skill.sh) — adds either/both sections to an existing installed skill without editing its original instructions.
 
-**Original source:** [ModernRelay OmniGraph `v0.15.0` official SKILL.md](https://github.com/ModernRelay/omnigraph/blob/v0.15.0/skills/omnigraph/SKILL.md). The original upstream content ends immediately before `<!-- knowledge-positions-jitk:start -->`. The Quatrus-specific instructions are enclosed by `<!-- quatrus-ingestion:start -->` and `<!-- quatrus-ingestion:end -->` and do not modify any upstream paragraph.
+**Original source:** [ModernRelay OmniGraph `v0.18.1` official SKILL.md](https://github.com/ModernRelay/omnigraph/blob/v0.18.1/skills/omnigraph/SKILL.md). The original upstream content ends immediately before `<!-- knowledge-positions-jitk:start -->`. The Quatrus-specific instructions are enclosed by `<!-- quatrus-ingestion:start -->` and `<!-- quatrus-ingestion:end -->` and do not modify any upstream paragraph.
 
-## Why version `v0.15.0`?
+## Why version `v0.18.1`?
 
-The supplied active OmniGraph skill declares **version `0.15.0`**. Using its matching upstream release separates upstream instructions from the local additions without silently upgrading command contracts. The upstream `main` skill may be newer. For an installed different version, **keep the official version-matched skill** (e.g. from `omnigraph skill export`), then append these sections. Do not replace a current, matching official skill with the older bundled file.
+The latest published upstream release on 2026-12-26 is `v0.18.1`. This reviewable assembly uses that release and preserves the two local appendix blocks unchanged. The installed binary's version must be checked independently. For an installed different version, **keep the official version-matched skill** (e.g. from `omnigraph skill export`), then append these sections. Do not replace a current, matching official skill with the older bundled file.
 
 ## Install without touching upstream instructions
 
