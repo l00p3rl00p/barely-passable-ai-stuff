@@ -290,7 +290,8 @@ fn write(db: &Db, deltas: &[Delta], model_space: &Option<String>) -> Result<Hash
     let tx = db.begin().map_err(|e| native(format!("begin: {e}")))?;
     // subject id -> natively computed edgeKey (returned by the MERGE statement).
     let mut edged: HashMap<String, String> = HashMap::new();
-    // Group edges: target resolved natively by unitKey; edgeKey = sha256(canonical edge JSON).
+    // Group edges: target looked up by its id (a match on unitKey joins every subject to the whole
+    // table and fills the buffer pool); edgeKey = sha256(canonical edge JSON).
     let edges: Vec<Value> = deltas.iter().filter_map(|d| d.group.as_ref().map(|(p, st, mb)| Value::Struct(vec![
         ("subject".into(), s(&d.id)), ("parent".into(), s(p)), ("start".into(), Value::Int64(*st)), ("member".into(), Value::Int64(*mb))]))).collect();
     if !edges.is_empty() {
@@ -299,8 +300,8 @@ fn write(db: &Db, deltas: &[Delta], model_space: &Option<String>) -> Result<Hash
         let data = format!("CAST([{},{},{},{}] AS {VALUE_DDL})", cw(-1, "", "object", "''", "0"), cw(0, "evidence", "object", "''", "0"),
             cw(1, "start_event", "int", "''", "row.start"), cw(1, "member_event", "int", "''", "row.member"));
         let rows = tx.q(&format!("UNWIND $rows AS row
-            MATCH (a:JItem {{id:row.subject}}), (b:JItem)
-            WHERE a.active=true AND b.active=true AND b.sourceKey=a.sourceKey AND b.version=a.version AND b.unitKey=row.parent AND b.kind='markdown_event' AND b.id<>a.id
+            MATCH (a:JItem {{id:row.subject}}), (b:JItem {{id:row.parent}})
+            WHERE a.active=true AND b.active=true AND b.sourceKey=a.sourceKey AND b.version=a.version AND b.kind='markdown_event' AND b.id<>a.id
             WITH a, b, row, sha256(concat('{{\"evidence\":{{\"member_event\":', CAST(row.member AS STRING), ',\"source_version\":\"', a.version,
                  '\",\"start_event\":', CAST(row.start AS STRING), '}},\"origin\":\"deterministic-enrichment\",\"predicate\":\"part_of\",\"qualification\":\"derived\",\"subject\":\"',
                  a.id, '\",\"target\":\"', b.id, '\"}}')) AS k
@@ -449,7 +450,7 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
         let ki = knowledge_input(&it.key, name.as_deref().unwrap_or(""), &lexical, &it.findings);
         let profile_input = &ki[it.key.len() + 1..];
         let group = if it.touch == 0 && it.kind == "markdown_event" {
-            c.groups.get(&it.unit).map(|p| (p.clone(), p.split('/').next().unwrap_or("0").parse().unwrap_or(0), it.unit.split('/').next().unwrap_or("0").parse().unwrap_or(0)))
+            c.groups.get(&it.unit).map(|p| (text::identity(authority, &it.key, &it.version, "markdown_event", p), p.split('/').next().unwrap_or("0").parse().unwrap_or(0), it.unit.split('/').next().unwrap_or("0").parse().unwrap_or(0)))
         } else { None };
         // Office block grouping (lifecycle.md Block grouping): the nearest enclosing native block.
         let office = if it.touch == 0 && it.kind == "office_xml_node" {
