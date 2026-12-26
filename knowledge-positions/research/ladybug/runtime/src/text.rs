@@ -120,16 +120,11 @@ pub fn ngram_vector(t: &str) -> Option<Vec<f64>> {
     normalize(v)
 }
 
-/// remote_sources.locator: the recorded source key of an HTTPS locator,
-/// `remote/<sha256(url)>/<sanitized last path segment>` (shared by scan and enrich selection).
-pub fn remote_key(url: &str) -> Option<String> {
-    let rest = url.strip_prefix("https://")?;
-    if url.contains(['?', '#', '\\']) || rest.is_empty() { return None }
-    let path = rest.split_once('/').map(|x| x.1).unwrap_or("");
-    let mut name: String = path.rsplit('/').next().unwrap_or("").chars().map(|c| if c.is_ascii_alphanumeric() || "._-".contains(c) { c } else { '_' }).collect();
-    if name.is_empty() || name == "." || name == ".." { name = "index.html".into() }
-    Some(format!("remote/{}/{}", sha_hex(url.as_bytes()), name))
-}
+/// The recorded source key of an HTTPS locator (shared by scan and enrich selection, and with the
+/// universal bundle: one file, so both derive the same key and a source is registered once).
+#[path = "../../../../languages/rust/knowledge-writer/source_key.rs"]
+mod source_key;
+pub use source_key::remote_key;
 
 #[cfg(test)]
 mod ngram_hash_tests {

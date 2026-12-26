@@ -24,7 +24,11 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     for url in selections {
         // A provider that needs a login: hand it to the human and continue with the other sources.
         if !url.starts_with("https://") { rows.push(json!({"key": null, "url": url, "status": "login_required", "login": crate::resolve::login(url)})); continue }
-        let Some(key) = crate::text::remote_key(url) else { return Err(fault("invalid_input", format!("source_locator_invalid: {url}"))) };
+        let Some(key) = crate::text::remote_key(url) else {
+            // One locator that cannot be recorded fails alone; the other sources continue.
+            rows.push(json!({"key": null, "url": url, "status": "failed", "error": "source_locator_invalid: no query, fragment or backslash"}));
+            continue
+        };
         let prior = db.config(&format!("remote:{key}")).map_err(|e| fault("native_error", e))?;
         if let Some(p) = &prior {
             if p["url"].as_str() != Some(url.as_str()) || p["mode"].as_str() != Some(mode) {
@@ -74,7 +78,7 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     let admitted: i64 = rows.iter().filter(|r| r["status"] == "admitted").map(|r| r["count"].as_i64().unwrap_or(0)).sum();
     let emitted = rows.iter().filter(|r| r["status"] == "admitted").count();
     let mut receipt = Map::new();
-    for (k, v) in [("emitted", json!(emitted)), ("admitted", json!(admitted)), ("sources_completed", json!(rows.len() - failures.len())),
+    for (k, v) in [("emitted", json!(emitted)), ("admitted", json!(admitted)), ("sources_completed", json!(rows.len() - failures.len() - logins.len())),
         ("failures", json!(failures)), ("sources", json!(rows)), ("changed", json!(emitted)),
         ("unchanged", json!(rows.iter().filter(|r| r["status"] == "unchanged").count())), ("removed", json!(0)),
         ("completion", json!(failures.is_empty())), ("observed_links", json!(0)),
@@ -83,8 +87,9 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     let retired = crate::admit::retired_notes(&rows);
     if !retired.is_empty() { receipt.insert("unresolved_findings".into(), json!(retired)); }
     if !logins.is_empty() { receipt.insert("login_required".into(), json!(logins)); receipt.insert("completion".into(), json!(false)); }
-    let outcome = if unknown { "unknown" } else if !failures.is_empty() { if emitted > 0 { "partial" } else { "failed" } } else if !retired.is_empty() { "partial" } else if !logins.is_empty() { if rows.len() > logins.len() { "partial" } else { "blocked" } } else if admitted == 0 { "no_op" } else { "completed" };
-    let code = if failures.iter().all(|f| f["error"].as_str().is_some_and(|e| e.contains("changes mode"))) { "duplicate_conflict" } else { "source_inaccessible" };
+    let outcome = if unknown { "unknown" } else if !failures.is_empty() { if rows.len() > failures.len() { "partial" } else { "failed" } } else if !retired.is_empty() { "partial" } else if !logins.is_empty() { if rows.len() > logins.len() { "partial" } else { "blocked" } } else if admitted == 0 { "no_op" } else { "completed" };
+    let code = if failures.iter().all(|f| f["error"].as_str().is_some_and(|e| e.contains("changes mode"))) { "duplicate_conflict" }
+        else if failures.iter().all(|f| f["error"].as_str().is_some_and(|e| e.starts_with("source_locator_invalid"))) { "invalid_input" } else { "source_inaccessible" };
     if outcome == "failed" { return Err(fault(code, failures.iter().filter_map(|f| f["error"].as_str()).collect::<Vec<_>>().join("; "))) }
     Ok((outcome, json!({"receipt": receipt})))
 }
@@ -110,4 +115,29 @@ pub(crate) fn guard(db: &Db, key: &str, url: &str, raw: &[u8]) -> Result<(), Str
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// No network: neither locator is fetched. A bad one alone is an invalid call, as before; beside
+    /// another source it is that source's own failure.
+    #[test]
+    fn a_bad_locator_fails_its_own_row() {
+        let path = crate::testdb::fresh("bad-locator", false);
+        let db = Db::open(&path, false, false).unwrap();
+        let bad = "https://example.org/a.md?raw=1".to_string();
+        let (outcome, data) = scan(&db, &json!({}), &[bad.clone(), "elsewhere://bucket/b.md".into()]).map_err(|f| f.message).unwrap();
+        let receipt = &data["receipt"];
+        assert_eq!(outcome, "partial", "{receipt}");
+        assert_eq!(receipt["failures"].as_array().unwrap().len(), 1, "{receipt}");
+        assert_eq!(receipt["failures"][0]["url"], bad.as_str());
+        assert_eq!(receipt["login_required"].as_array().unwrap().len(), 1, "{receipt}");
+        assert_eq!(receipt["sources_completed"], 0);
+        assert_eq!(receipt["completion"], false);
+        assert_eq!(scan(&db, &json!({}), &[bad]).unwrap_err().code, "invalid_input");
+        drop(db);
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
 }

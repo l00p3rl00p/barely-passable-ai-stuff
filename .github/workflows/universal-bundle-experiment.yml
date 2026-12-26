@@ -56,11 +56,14 @@ jobs:
         run: |
           # An empty database made by JITK's native_create_database_ladybug: the JITK schema, authority experiment16.
           xz -dc knowledge-positions/languages/rust/universal-extractor/tests/experiment16.lbdb.xz > "$JITK_LADYBUG_DATABASE"
-          time /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/research/paper-2.md
+          # That database's source root is /tmp/experiment16: a file outside it is refused.
+          mkdir -p /tmp/experiment16
+          cp knowledge-positions/research/paper-2.md knowledge-positions/languages/rust/extractor/extract.rs /tmp/experiment16/
+          time /tmp/xberg-probe/target/release/jitk-universal-extractor /tmp/experiment16/paper-2.md
           # The same source again, a code file and a web address.
-          /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/research/paper-2.md
+          /tmp/xberg-probe/target/release/jitk-universal-extractor /tmp/experiment16/paper-2.md
           # With a vector label, the parser's vectors must land on KPs (on_kps above 0). A label for this test database only.
-          JITK_VECTOR_SPACE=workflow-test /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/languages/rust/extractor/extract.rs | tee /tmp/labelled.txt
+          JITK_VECTOR_SPACE=workflow-test /tmp/xberg-probe/target/release/jitk-universal-extractor /tmp/experiment16/extract.rs | tee /tmp/labelled.txt
           grep -E 'on_kps=[1-9]' /tmp/labelled.txt
           /tmp/xberg-probe/target/release/jitk-universal-extractor https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/knowledge-positions/research/paper-2.md
       - uses: actions/cache/save@v4

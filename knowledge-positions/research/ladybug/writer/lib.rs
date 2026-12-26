@@ -42,6 +42,22 @@ impl<'a> Ladybug<'a> {
         let value = &rows.first().context("not a JITK database: no scope")?[0];
         Ok((recorded(value, "authority").context("no authority")?, recorded(value, "root").context("no root")?))
     }
+    /// Records where a remote source is read again, as the JITK runtime's own scan records it: resolve and
+    /// verify read the original from this address. A recorded source keeps its address and mode.
+    pub fn register(&self, key: &str, url: &str, html: bool) -> Result<()> {
+        let id = format!("remote:{key}");
+        if let Some(held) = self.run("MATCH (c:JConfig {id:$id}) RETURN c.value", vec![("id", Value::String(id.clone()))])?.first() {
+            let (at, mode) = (recorded(&held[0], "url"), recorded(&held[0], "mode"));
+            ensure!(at.as_deref() == Some(url) && mode.as_deref() == Some("ingest"), "{url} is already registered in {} mode; it never changes silently", mode.unwrap_or_default());
+            return Ok(())
+        }
+        let mut meta = json!({"url": url, "mode": "ingest"});
+        if html { meta["parser_hint"] = json!("html") }
+        let mut value = Typed::default();
+        value.push(-1, "", &meta);
+        self.copy("JConfig", "(id,value)", &[RecordBatch::try_from_iter_with_nullable([
+            ("id", Arc::new(StringArray::from(vec![id])) as ArrayRef, true), ("value", value.finish(usize::MAX)?, true)])?])
+    }
     pub fn run(&self, query: &str, params: Vec<(&str, Value)>) -> Result<Vec<Vec<Value>>> {
         let mut statement = self.conn.prepare(query)?;
         Ok(self.conn.execute(&mut statement, params)?.collect::<std::result::Result<_, _>>()?)

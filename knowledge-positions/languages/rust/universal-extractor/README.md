@@ -31,7 +31,9 @@ The output starts with `admitted` or `unchanged`. `vectors=` counts the vectors 
 - **The bundle does not create the database. The JITK Ladybug MCP server does** ([runtime](../../../research/ladybug/runtime/README.md)). Start it with `JITK_MCP_WORKSPACE=1` and call `native_create_database_ladybug` with `{"name": "my-authority", "confirm": true}`.
 - The database name is its authority, so it must equal `JITK_AUTHORITY`.
 - Point `JITK_LADYBUG_DATABASE` at the file, by default `~/jitk/jit-ladybug/databases/my-authority/my-authority.lbdb`.
-- Close the server while writing: Ladybug allows one writer at a time.
+- Stop the server while writing. Ladybug allows one owner at a time; the bundle takes the same lock as the server and refuses while it is held.
+- The file must lie under the database's source root (by default the `sources` folder beside the database file). A path may be absolute or relative to where you are; the source is recorded under its path below the root, as JITK's own scan records it. A file elsewhere is refused.
+- A web address must be `https`, without query, fragment or redirect, or JITK could not read the original again. The address is recorded, so `resolve`, `verify` and `rescan` find it.
 
 ## Settings
 
@@ -107,6 +109,9 @@ The bundle only writes. Ladybug is read through the [JITK runtime](../../../rese
 
 - One file or address per call.
 - JITK's `scan` and `rescan` report a source written here as unchanged and keep its KPs, as long as the file is the same. They cannot see changed settings in `xberg.toml`: give the source to the bundle again for that. Once the file itself has changed, they read it with JITK's own parser.
+- Ladybug: a source stored by an older bundle under an absolute path or a web address keeps that name. JITK cannot read its original. Write it again: it gets the right name; the old record stays until it is removed.
+- Web addresses are read directly, without the server's address checks. Only give addresses you trust. A page that needs a login is not supported.
+- OmniGraph: the source is recorded under the address exactly as given.
 - Pictures are refused by the parser without OCR. Nothing is written for them.
 - A text group over 8192 bytes gets no word or n-gram vector at touch 1. `max_characters` counts characters, so this affects text that is not English.
 - Turning `JITK_VECTOR_SPACE` on reaches a source already stored when it is given to the bundle again.

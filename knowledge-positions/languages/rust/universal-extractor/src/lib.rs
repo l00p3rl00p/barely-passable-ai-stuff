@@ -2,6 +2,7 @@
 //! Every parser setting is in the parser's own configuration file (`xberg.toml`).
 use anyhow::{ensure, Context, Result};
 use okf_core::{Document, Frontmatter};
+use ureq::ResponseExt;
 use xberg::{extract, ExtractInput, ExtractionConfig};
 
 /// A setting from the environment (`bundle.env`). There are no defaults in code.
@@ -9,15 +10,32 @@ pub fn setting(name: &str) -> Result<String> {
     std::env::var(name).with_context(|| format!("{name} is not set; see bundle.env"))
 }
 
-/// The original bytes, read once: a local path or an HTTP(S) address.
-pub fn access(address: &str) -> Result<Vec<u8>> {
-    if !(address.starts_with("http://") || address.starts_with("https://")) {
-        return std::fs::read(address).with_context(|| address.to_string());
-    }
-    let mut raw = Vec::new();
-    std::io::Read::read_to_end(&mut ureq::get(address).call()?.into_body().into_reader(), &mut raw)?;
-    Ok(raw)
+pub struct Original {
+    pub raw: Vec<u8>,
+    /// What a web server says the content is, without parameters. None for a file.
+    pub media: Option<String>,
+    /// The web address that answered, when a redirect led somewhere else than asked.
+    pub redirected: Option<String>,
 }
+
+/// The original, read once: a local path (or `file://` address) or an HTTP(S) address.
+pub fn access(address: &str) -> Result<Original> {
+    if !(address.starts_with("http://") || address.starts_with("https://")) {
+        let raw = std::fs::read(local(address)).with_context(|| address.to_string())?;
+        return Ok(Original { raw, media: None, redirected: None });
+    }
+    let response = ureq::get(address).call()?;
+    let media = response.headers().get("Content-Type").and_then(|v| v.to_str().ok())
+        .map(|v| v.split(';').next().unwrap_or("").trim().to_ascii_lowercase());
+    let answered = response.get_uri();
+    let redirected = (*answered != address.parse::<ureq::http::Uri>()?).then(|| answered.to_string());
+    let mut raw = Vec::new();
+    std::io::Read::read_to_end(&mut response.into_body().into_reader(), &mut raw)?;
+    Ok(Original { raw, media, redirected })
+}
+
+/// The path of a local address.
+pub fn local(address: &str) -> &str { address.strip_prefix("file://").unwrap_or(address) }
 
 pub struct Extracted {
     /// `JITK_PARSER` with a checksum of the settings in effect, so that a source parsed under other

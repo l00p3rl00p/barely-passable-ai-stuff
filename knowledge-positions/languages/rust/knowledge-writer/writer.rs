@@ -16,6 +16,8 @@
 //! supplied values at touch 0). Not here on purpose: computing vectors, evolution hashes, grouping,
 //! link resolution, pruning. They are derivable from what is stored and belong to touch-1 enrichment
 //! or maintenance.
+pub mod source_key;
+
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
