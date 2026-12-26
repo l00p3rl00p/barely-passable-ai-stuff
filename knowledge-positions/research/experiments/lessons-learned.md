@@ -9,4 +9,10 @@
 - Measure actual access-to-write time on the same fixture. Separate build/startup overhead. Do not sum independent probes and call the result an end-to-end measurement.
 - YAGNI/KISS: one executable path, no readback or enrichment in this timing experiment. A deliberate failure gate is not an execution test.
 
-Architecture: access → native extraction → OKF emission → existing KP constructor → Arrow → standard MCP client → native destination operation. The current implementation still reparses OKF and has not established full native observation preservation or equivalent output to the historical writer.
+Architecture: access → native extraction → OKF emission → existing KP constructor → Arrow → standard MCP client → native destination operation. Experiment 16 removed the OKF reparse; integrated execution passed, but group-only construction has not established equivalent structural coverage, complete carriers or full native fidelity.
+
+## Experiment 16 lessons
+
+- The unit of reuse is working capability plus its proven configuration. Restoring the exact cache path list recovered the prior cache; seeding its compatible lockfile enabled Xberg ZIP 8.6.0 alongside legacy ZIP 9.10.1. Do not globally force one ZIP major version.
+- Measure monotonic stage boundaries; CI log timestamps can be distorted by large payload logging. Separate MCP startup from steady-state write. A successful write with fewer positions and no vectors is not equivalent knowledge admission.
+- See [Experiment 16 evidence and bundle-owner corrections](16-universal-bundle/README.md).

@@ -48,6 +48,6 @@ Compare each field for unique content, structure, source spans, relations, prove
 | 13 | 51897912541 | 17892627263 | Native OKF renderer |
 | 14 | 51900392556 | 17893856212 | Existing KP constructor; OKF reparsed |
 | 15 | 51905761628 | Logs | Native Ladybug MCP position writes |
-| 16 | Pending | Pending | Bundle execution, commit ff8a1c17749b72d984e1604330b123185b8a62f6 |
+| 16 | 51909807487 | 17897821862 | Integrated execution passed; 3517.823 ms, 11 positions, no vectors; fidelity/control unresolved |
 
 See [lessons learned](lessons-learned.md) and [experiment 16](16-universal-bundle/README.md).
