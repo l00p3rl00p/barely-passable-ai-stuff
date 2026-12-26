@@ -334,7 +334,8 @@ pub struct Config {
     /// False for reference mode: positions and native values are kept, the source text is not.
     pub retain_text: bool,
     /// True: also a position for every named syntax node and Docling item, and the native values as
-    /// observation rows. False: the source and one position per parser output, as `admit.rs` writes.
+    /// observation rows. False: only the source and one position per parser output. The native values
+    /// are then not delivered to the destination, which `contracts/native-ingestion.md` requires.
     pub structure: bool,
     pub workers: usize,
     /// Target size of one publish, in Arrow bytes. Not a maximum: the source that reaches it is
