@@ -65,9 +65,11 @@ jobs:
                       ..Default::default()
                   }), chunking:Some(ChunkingConfig {max_characters:8192,overlap:0,trim:false,chunker_type:ChunkerType::Markdown,..Default::default()}), ..Default::default()
               };
-              for (tag,path) in [("md","knowledge-positions/research/paper-2.md"),("py","knowledge-positions/SDF/examples/construct-okf.py"),("rs","knowledge-positions/languages/rust/extractor/extract.rs")] {
+              let mixed=format!("# Embedded code control\n\nPython implementation:\n\n```python\n{}\n```\n\n## Rust implementation\n\n```rust\n{}\n```\n",fs::read_to_string(format!("{repo}/knowledge-positions/SDF/examples/construct-okf.py"))?,fs::read_to_string(format!("{repo}/knowledge-positions/languages/rust/extractor/extract.rs"))?);
+              fs::write(format!("{repo}/mixed-control.md"),mixed)?;
+              for (tag,path) in [("mixed","mixed-control.md"),("md","knowledge-positions/research/paper-2.md"),("py","knowledge-positions/SDF/examples/construct-okf.py"),("rs","knowledge-positions/languages/rust/extractor/extract.rs")] {
                   let path=format!("{repo}/{path}");
-                  config.chunking.as_mut().unwrap().chunker_type=if tag=="md" {ChunkerType::Markdown} else {ChunkerType::Text};
+                  config.chunking.as_mut().unwrap().chunker_type=if tag=="md" || tag=="mixed" {ChunkerType::Markdown} else {ChunkerType::Text};
                   let t=Instant::now(); let raw=fs::read(&path)?; let access=t.elapsed();
                   fs::write(format!("evidence/{tag}.source"),&raw)?;
                   for pass in 0..2 {
