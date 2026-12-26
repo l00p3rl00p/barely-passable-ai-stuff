@@ -19,12 +19,25 @@ Every position the parser gives is written: headings, paragraphs, syntax nodes. 
 output is in `values_json` of the file's own position, so for Markdown and similar formats the graph
 holds the text. A position already in the graph is never reloaded, so its enrichment is kept.
 
-## Request size
+## Request size and long parser outputs
 
-A stock OmniGraph (0.17.1) takes 64 KiB per MCP request. It is a constant in its source,
-`REQUEST_BYTES` in `crates/omnigraph-mcp/src/lib.rs`, with no setting. A file whose parser output does
-not fit is refused before anything is written. With a server built with a larger constant, set
-`OMNIGRAPH_MCP_REQUEST_BYTES` to the same number of bytes.
+Records are packed into as few requests as fit. A parser output too long for one record is cut into
+pieces of at most 40,000 escaped bytes: the first is in `values_json` of the file's own position, the
+rest are `NativeOutput` rows (`source` = that position's id, `seq` = 1, 2, ...). `values_pieces` in
+`native_json` says how many there are; joined in order they are the original JSON. The pieces are small
+because OmniGraph's MCP answers at most 96 KiB: a larger value could be stored but not read back.
+
+So a stock OmniGraph (0.17.1, 64 KiB per MCP request) takes every length of output. That 64 KiB is a
+constant with no setting; `omnigraph-mcp-32mb.patch` raises it to 32 MiB, which means fewer requests:
+
+```sh
+git clone --branch v0.17.1 https://github.com/ModernRelay/omnigraph && cd omnigraph
+git apply /path/to/omnigraph-mcp-32mb.patch
+cargo build --release --locked -p omnigraph-server --bin omnigraph-server
+```
+
+Install the result in place of `omnigraph-server`, restart it, and run the writer with
+`OMNIGRAPH_MCP_REQUEST_BYTES=33554432`.
 
 ## Limits
 

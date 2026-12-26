@@ -18,6 +18,9 @@ use sha2::{Digest, Sha256};
 const LOAD_ROWS: usize = 8_000;
 const LOAD_BYTES: usize = 30 << 20;
 const VECTOR_BYTES: usize = 1_280 * 4;
+/// What one piece of a long parser output may take, escaped as an MCP answer carries it. An answer is at
+/// most 96 KiB and holds its data twice, so a larger value could be stored but never read back.
+const PIECE_BYTES: usize = 40_000;
 
 const CURRENT: &str = r#"query current($authority: String, $keys: [String]) {
   match { $k: KnowledgeItem { owner_namespace: $authority, kind: "source", status: "stable" } $k.source_id in $keys }
@@ -113,8 +116,8 @@ impl OmniGraph {
 }
 
 /// What `held` needs to know about a source's extraction; the same on all its positions.
-fn native(s: &Source) -> String {
-    json!({"parser": s.parser, "extractor": s.extractor, "completion": s.completion.as_str(), "diagnostic": s.diagnostic}).to_string()
+fn native(s: &Source, pieces: usize) -> String {
+    json!({"values_pieces": pieces, "parser": s.parser, "extractor": s.extractor, "completion": s.completion.as_str(), "diagnostic": s.diagnostic}).to_string()
 }
 
 /// Every parser output of a source, whole: JSON and text as delivered, Arrow syntax trees as base64.
@@ -130,6 +133,18 @@ fn values(s: &Source) -> Result<String> {
         Ok(json!({"seq": i, "kind": kinds.value(i), "encoding": encodings.value(i), "payload": payload}))
     }).collect::<Result<Vec<_>>>()?;
     Ok(Value::Array(outputs).to_string())
+}
+
+/// `text` (compact JSON) cut into pieces of at most `PIECE_BYTES`; joined in order they are `text` again.
+fn pieces(text: &str) -> Vec<&str> {
+    let (mut pieces, mut from, mut size) = (vec![], 0, 0);
+    for (at, c) in text.char_indices() {
+        let width = if matches!(c, '"' | '\\') { 4 } else { c.len_utf8() };
+        if size + width > PIECE_BYTES { pieces.push(&text[from..at]); (from, size) = (at, 0); }
+        size += width;
+    }
+    pieces.push(&text[from..]);
+    pieces
 }
 
 /// The id of the position that stands for the whole source: always row 0.
@@ -197,7 +212,7 @@ impl Store for OmniGraph {
     /// see, so an interrupted run is simply done again. `merge` makes a repeat harmless.
     fn publish(&mut self, sources: &[Source]) -> std::result::Result<(), PublishError> {
         let failed = |e: anyhow::Error| PublishError::Failed(format!("{e:#}"));
-        let (mut nodes, mut edges, mut current, mut finish, mut settle) = (vec![], vec![], vec![], vec![], vec![]);
+        let (mut nodes, mut edges, mut rest, mut current, mut finish, mut settle) = (vec![], vec![], vec![], vec![], vec![], vec![]);
         for s in sources {
             // A load replaces the whole row, so a position the graph already has is left as it is: its
             // enrichment belongs to the enricher. A new source has none.
@@ -214,7 +229,15 @@ impl Store for OmniGraph {
                 settle.push((s, count(true).max(count(false))));
             }
             let mut r = records(s, &stored).map_err(failed)?;
-            let (native, values) = (native(s), values(s).map_err(failed)?);
+            // The first piece is in the source position, the rest in `NativeOutput`. Fixed ids: a repeat replaces.
+            let all = values(s).map_err(failed)?;
+            let cut = pieces(&all);
+            for (seq, piece) in cut.iter().enumerate().skip(1) {
+                rest.push(json!({"type": "NativeOutput", "id": format!("{}:values:{seq}", source_position(s)), "data": {
+                    "source": source_position(s), "authority": s.authority, "address": s.key, "version": s.version,
+                    "seq": seq, "kind": "values_json", "payload": piece}}).to_string());
+            }
+            let (native, values) = (native(s, cut.len()), cut[0].to_string());
             if stored.contains(source_position(s)) { finish.push((s, native, values)) } else {
                 r.source["data"]["status"] = json!("draft");
                 nodes.push(r.source.to_string());
@@ -227,13 +250,14 @@ impl Store for OmniGraph {
             edges.append(&mut r.edges);
         }
         // Refuse before the first write, so a source that cannot be finished leaves nothing behind.
-        let largest = nodes.iter().chain(&edges).chain(&current).map(|l| json!(l).to_string().len())
+        let largest = nodes.iter().chain(&edges).chain(&rest).chain(&current).map(|l| json!(l).to_string().len())
             .chain(finish.iter().map(|(_, native, values)| json!([native, values]).to_string().len())).max().unwrap_or(0);
         if largest + 1024 > self.request_bytes {
-            return Err(PublishError::Failed(format!("nothing written: the parser output makes a record of {largest} bytes, and one MCP request holds {}", self.request_bytes)))
+            return Err(PublishError::Failed(format!("nothing written: a record takes {largest} bytes, and one MCP request holds {}", self.request_bytes)))
         }
         self.load(&nodes, VECTOR_BYTES)?;
         self.load(&edges, 0)?;
+        self.load(&rest, 0)?;
         self.load(&current, VECTOR_BYTES)?;
         for (s, native, values) in finish {
             self.call("mutate", json!({"query": FINISH, "params": {"id": source_position(s), "native": native, "values": values}}))?;
