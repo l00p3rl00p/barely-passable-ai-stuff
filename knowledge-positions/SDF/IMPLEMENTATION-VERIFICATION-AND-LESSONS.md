@@ -106,7 +106,7 @@ A useful intellectual partner recognizes when knowledge established in one domai
 
 ### Cross-target lesson: experience, intuition and capability exaptation
 
-**A capability is not limited to the purpose for which it was created.** While using a graph algorithm to investigate software, an intelligence may notice that the same relationship operation could solve a problem in the application it is developing. The prior use supplies experience of the operation's governing structure; intuition recognizes a possible correspondence; insight turns that possibility into a testable alternative application. This is transferable and generative knowledge working together, not merely retrieving another fact or recalling an earlier solution. It may arise from the human, the intelligence, or their interaction.
+**Implementation relevance:** expose existing capabilities independently so consumers can reuse them for other authorized tasks. Verify applicable inputs, assumptions and observed outcomes; the research rationale is in [Paper II](../research/paper-2.md).
 
 **Observed:** an anonymous repository investigation used existing temporal graph research functions to compare versioned code and identify a persistent conflation of subject history and event time. The human suggested the possible application-level transfer; the intelligence executed the relevant computations and identified concrete source-backed implications for a temporal relationship design. No application implementation, independent autonomous discovery, or live outcome is claimed. [Paper II case](../research/paper-2.md#64-when-an-investigative-capability-becomes-an-application-capability) and [operation-level evidence and limits](../research/A2A-PAPER-II-TEMPORAL-IMPLEMENTATION.md#10-cross-domain-exaptation-from-investigation-to-application).
 
@@ -264,3 +264,31 @@ The following preserves the useful lessons from the retired Python candidate, no
 5. **Bound by actual resource cost, not just number of files.** One measured 681,895-byte minified JavaScript file produced 219,242 native units and approximately 2.5 GB peak memory. Historical [batching implementation](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/23f820fce2abe50e17453b00b665c56cd23916af/knowledge-positions/research/ladybug/jitk_ladybug.py#L379-L474) separated native emission and writer transactions. Current [typed COPY implementation](../research/ladybug/native_bulk.py) uses `pa.Table.from_pylist(rows,schema=schema)` and native COPY, refusing warnings rather than treating partial writes as success. Transfer bounded lossless native batching/streaming and acknowledgement; do not drop units or assume a larger pool fixes the cause. Verify worst-case single-source expansion and full reconstruction (OR-01/07).
 
 The existing reuse/authorization rule and OR-01–09 already preserve the branch's normative contributions. No additional benchmark archive is needed in main. Original historical reports and scripts remain available at the pinned tip; locally referenced scratch experiments absent from Git are not claimed recoverable.
+
+
+### Research evidence handoff
+
+When an implementation experiment informs a paper, link the original proposition, process, comparator, observed results, lesson, actual correction and retest to immutable evidence and reproducible commands. Explicitly classify the research proposition as supported within test scope, contradicted within test scope, ambiguous/inconclusive or not tested. Keep this separate from engineering PASS/FAIL/UNSUPPORTED/NOT RUN. Missing baselines and unavailable artifacts remain explicit; a proposed change is not an executed comparison. See the [research evidence companion](../research/README.md#experimental-narrative-and-disposition). This reporting guidance adds no runtime requirement.
+
+
+## Lesson — qualify evidence, not established decisions (2026-12-25)
+
+**Observed:** During the writer investigation, an intelligence proposed optimizing operations before establishing their necessity. A separate intelligence, using JITK rather than the prior conversation, reportedly discovered relevant principles about naturally produced information, improvement in subsequent work, cost per accepted outcome and economical escalation. The human then named the broader concept, economics of work, and identified the JITK critical path as a clear application. An assistant added an unnecessary experimental qualification to the definition. The other intelligence subsequently repeated that qualification as a limitation. The retrieval report was supplied by the human; its runtime trace was not independently verified here.
+
+**Governing lesson:** Established knowledge does not become speculative when applied in a new context. JITK builds on established mathematics, computer science, economics, project management and engineering. Evaluate the novel application and its actual outcomes, not the already-established foundation. Delete gratuitous disclaimers that manufacture uncertainty or reopen settled decisions. Preserve only qualifications that materially change the meaning, applicability, authority or evidentiary status of a claim. Repeatedly re-proving established foundations without a substantive reason is unnecessary work.
+
+**Failure mechanism:** Conflating definitions, intellectual principles, approved decisions, implementation status and empirical claims changes the meaning of authoritative knowledge. It can cause an intelligence to reopen settled decisions, introduce redundant work or treat required behavior as optional. The assistant also duplicated the definition while responding to a placement correction, illustrating unnecessary work and the need to check the resulting document as a whole.
+
+| Knowledge category | Correct treatment |
+| --- | --- |
+| Definition | State what the concept is. |
+| Intellectual principle | State the principle and its scope. |
+| Approved architectural decision | State the decision and applicable requirements directly. |
+| Implementation status | Report actual implemented, verified, failed or outstanding behavior separately. |
+| Experimental hypothesis | Identify the proposition being tested. |
+| Empirical finding | Qualify the actual evidence, comparator, scope and uncertainty. |
+| Optional example | Identify the example as optional without weakening the governing principle. |
+
+**Correction:** The economics of work is a defined concept; the JITK critical path is an application. Evaluate the effectiveness of particular applications empirically. Do not attach generic experimental disclaimers to definitions or approved decisions. Before optimizing, measuring or adding an operation, establish its necessary contribution and whether an existing capability or completed work already satisfies it. Removing measurement is not eliminating the operation. Preserve genuine evidence limitations, required source fidelity, authority, integrity and safety. Do not turn this lesson into another mandatory workflow or reporting subsystem.
+
+**Evidence and reproducibility:** [Original definition placement](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/b76e0dabb82ae1933eba378ed2dd831cece6ab66), [relationship correction](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/22d3ddc28e487bf6268d6c434d6870205bdafd06), [definition versus empirical claim correction](https://github.com/l00p3rl00p/barely-passable-ai-stuff/commit/bbf4fb1422dbaa13cb9af4b66b2b7e4655f2a714). Compare the resulting [Paper III section](../research/paper-3.md#63-the-economics-of-work), Paper II and SDF application guidance against these revisions. Paper I is locked. The editorial correction is verifiable in Git; improvement in subsequent agent execution is evaluated through actual subsequent work, not inferred from the existence of this lesson.

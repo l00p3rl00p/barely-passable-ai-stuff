@@ -1,6 +1,6 @@
 # The Token-nomics of Agentic Orchestration
 
-**Status:** non-normative application guidance within SDF 1.8.0. This chapter explains the practical economics of organizing intelligent work: how learned knowledge, available JITK knowledge and accumulated experience can enable the intended outcome with proportionate inference, retrieval, coordination and execution expenditure within the chosen orchestration. It does not specify an orchestration workflow, impose a new mandatory operation or change the UKC, lifecycle, or conformance contracts. The example below is an implementable option, not a certified runtime or a requirement for every task.
+**Status:** Application guidance for established JITK principles. Normative requirements are defined in the SDF contracts and conformance requirements; the example implementation is optional. Apply knowledge and accumulated experience to accomplish intended outcomes with proportionate inference, retrieval, coordination and execution expenditure.
 
 [Shared glossary](../README.md#shared-glossary)
 
@@ -19,6 +19,8 @@ The objective is the simplest adequate way to complete the work. For a straightf
 Human-authorized changes append to the outcome history rather than overwrite it. Record additions, revisions, withdrawals and their authority, preserving the original outcome and the reason for prior work. A withdrawn requirement remains historical evidence, not an active obligation. Derive the current effective outcome from that history, retain applicable completed work, and realign only affected remaining work. This makes prior artifacts intelligible without requiring their continued execution. The outcome anchor is not an immutable plan.
 
 Conventional critical-path scheduling remains available where useful. It computes a longest-duration dependency path through the specified work under stated assumptions. It does not determine what work ought to exist. The JITK critical path is the broader objective of shaping and accomplishing the work effectively. It does not prescribe a topology, waterfall or sequential execution.
+
+Apply the [economics of work](../research/paper-3.md#63-the-economics-of-work) when determining the JITK critical path: establish the necessity of an operation before optimizing it. Reuse applicable completed work and existing capabilities; avoid reproducing information naturally produced by execution. Evaluate total expenditure against accepted outcomes and required quality, including downstream consequences. These principles guide existing execution decisions; they do not introduce another mandatory evaluation stage, control layer or reporting process.
 
 ## Applying knowledge and intelligence to the work
 
@@ -123,6 +125,8 @@ JITK: available throughout
 The two activities may interleave but are not the same loop. The execution mechanism does not need to be replaced. For example, with 100 points of capacity, 20 consumed and a new 20-point request, 60 remain for other work. Story points illustrate remaining capacity, not a conversion to tokens. A changed order can be handled by ordinary scheduling; a changed architecture may warrant targeted investigation. Optimize the remaining JITK critical path toward the current authorized outcome, not the obsolete plan. Already spent resources are sunk. Where required outcomes cannot be achieved, expose the trade-off or blocker. Native work produces evidence and knowledge; reporting can be a view of those artifacts rather than a compulsory additional workflow.
 
 ## The economics of information and improvement
+
+Information production and improvement are dimensions of the economics of work.
 
 **Work produces information.** Code changes, commits, test results, execution receipts, decisions, errors and knowledge discoveries are natural outputs of performing work. Information should be captured through the natural execution of work and independently consumed by those who require it. Do not introduce additional work to reproduce information that already exists. A verification statement identifies the evidence needed; it does not instruct the implementer to produce another document. This also strengthens independent verification: a reviewer examines the actual artifacts of execution rather than the implementer's account of its own work.
 

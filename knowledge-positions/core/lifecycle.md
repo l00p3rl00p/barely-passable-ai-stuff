@@ -39,7 +39,7 @@ The optional [knowledge asset evolution profile](../Knowledge-Asset-Evolution-Sp
 - **Commit and recover:** atomically persist accepted deltas, associated evidence, touch state and successful assessment baselines (or use a coherent native transaction/serialization and recoverable reconciliation strategy). Failed/uncertain assessments do not advance the baseline or touch. Repeating unchanged input is a no-op; machine writes and reinforcement must not trigger their own enrichment. Derived projections may be rebuilt from original sources and retained accepted discoveries without re-reasoning.
 - **Resonance:** independent optional learned-use metadata; activation is read-only and successful independent retrieval alone reinforces it. See the [profile](../docs/resonance.md).
 
-The Wiki's exact section-level materiality gating and schema-evolution proposal remain separately qualified; these rules define the native-kit behavior, not proof that all proposed gates were implemented or certified.
+These rules define native-kit behavior. Record implementation and certification status in the applicable acceptance evidence; historical Wiki proposals do not override this contract.
 
 ### Intelligence enrichment call
 
@@ -172,3 +172,16 @@ Admission MUST be idempotent. A source version change must preserve evidence and
 
 Do not invent a benchmark threshold: measure with real input size, wall time, memory, store size, and LLM-call count. The zero-required-LLM-call condition for ordinary ingestion, deterministic enrichment and routine maintenance is normative.
 
+
+
+### Storage readiness and native implementation guidance
+
+Keep knowledge, processing, transaction and publication granularity independent; preserve identity, evidence, acknowledgement and retry semantics. Batch using actual native capabilities and measure transaction costs. Preserve native observations and structure; avoid redundant materialization. Prepare compatible identity, evidence, coordinates and method metadata without requiring optional computation at admission. Reuse valid work and invalidate only affected dependencies. Combine native and caller-side computation where useful, retaining distinct evidence and canonical identities within authorized scope. No compulsory second store, algorithm sequence, turn-count review or write-back. Inspect official documentation, installed configuration and actual implementation; measure operation time separately from overhead. See [Paper III](../research/paper-3.md) for the rationale.
+
+### Application lifecycle and reconstruction readiness — normative clarification
+
+The schema should establish architectural readiness while not interfering in future immediate computational readiness. Preserve canonical identity, source evidence, structural and relation inputs and compatible method metadata so supported computations can be activated without redesigning admission or re-extracting unchanged knowledge. No requirement to populate all derived values at admission.
+
+For an automatic JITK integration, the prompt-triggered retrieval is itself a demand signal. Deliver available useful pre-knowledge first; activate useful missing deterministic access for the selected encountered knowledge or relevant neighborhood without requiring a separate human/LLM enrichment request. Use native triggers or existing execution boundaries; no mandatory new process. Demand selection does not itself grant write authority. First-time deterministic enrichment is performed by the authorized enricher under Touch 1 rules, not by Refresh; maintenance of already established derived access remains maintenance. Reuse valid results on subsequent encounters. Do not block usable admission or initial context on optional work. Distinguish read-only retrieval from authorized deterministic work and eligible resonance reinforcement; no invented use or semantic discovery, no extra touch for maintenance. Respect current source, evidence, authorization, method compatibility and touch ownership. Untouched scope need not receive first-time enrichment; native integrity maintenance remains separate.
+
+Disposable projections MUST be reconstructible within their declared custody and recovery scope from authoritative sources and durable accepted discoveries. Do not require survival of derived indexes, graph projections or computational caches. Preserve independent resonance state unless explicitly reset. Demonstrate fresh admission, first useful encounter, demand-driven computation, repeated use, authorized clean reset and reconstruction, and regained useful access and comparable efficiency under controlled conditions. Measure rather than promise speed; see [conformance checkpoints](../conformance/requirements.md#sdf-jitk-application-and-repeatability-checkpoints).
