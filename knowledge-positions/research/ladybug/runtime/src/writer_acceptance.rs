@@ -1195,6 +1195,34 @@ fn resonance_ranking_for_the_python_oracle() {
     t.close();
 }
 
+/// A fresh explicitly selected source must reach native admission directly through Rescan.
+#[test]
+fn focus_scan_fresh_admission_and_list_selection() {
+    let t = store("focus-fresh");
+    t.put("focus.rs", b"fn focus_marker() {}\n");
+    let (dir, db) = (t.dir.clone(), std::sync::Arc::new(t.db));
+    let server = crate::mcp::Server { ws: crate::workspace::Workspace::new(db.clone()), workspace: true };
+    let scope = json!({"project": db.authority});
+    let call = |name: &str, mut a: J| { a["scope"] = scope.clone(); server.call(name, &a) };
+    let first = call("rescan_ladybug", json!({"sources": ["focus.rs"], "request_id": "focus-fresh-1"}));
+    assert_eq!(first["outcome"], "partial", "{first}");
+    assert_eq!(first["data"]["receipt"]["admission_outcome"], "completed", "{first}");
+    assert_eq!(first["data"]["receipt"]["completion"], false, "{first}");
+    let count = || db.q("MATCH (n:JItem) WHERE n.active=true RETURN count(n)", vec![]).unwrap()[0][0].as_i64().unwrap();
+    let before = count();
+    assert!(before > 0);
+    let second = call("rescan_ladybug", json!({"sources": ["focus.rs"], "request_id": "focus-fresh-2"}));
+    assert_eq!(second["data"]["receipt"]["admission_outcome"], "no_op", "{second}");
+    assert_eq!(count(), before);
+    let list = call("answer_ladybug", json!({"question": {"kind": "list", "method": "structural", "query": "focus.rs", "options": {"kind": "function_item"}}}));
+    let evidence = list["data"]["evidence"].as_array().unwrap();
+    assert!(!evidence.is_empty(), "{list}");
+    assert!(evidence.iter().all(|r| r["kind"] == "function_item"), "{list}");
+    drop(server);
+    let db = std::sync::Arc::into_inner(db).expect("sole owner");
+    Store { dir, root: t.root, db }.close();
+}
+
 /// A deleted source keeps its records (R-4.2) and callers are told where that shows: rescan,
 /// resolve and verify. Plain scan and search hits carry no missing-source mark.
 #[test]

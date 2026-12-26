@@ -328,7 +328,8 @@ pub fn answer(db: &Db, a: &J) -> Done {
         }
         "list" => {
             let limit = q["options"]["limit"].as_i64().unwrap_or(50);
-            let (_, d) = crate::search::search(db, &json!({"query": query, "method": method, "options": {"limit": limit}}))?;
+            // List is a composition of search, so preserve the caller's supported selectors.
+            let (_, d) = crate::search::search(db, &json!({"query": query, "method": method, "scope": a["scope"], "options": q["options"]}))?;
             let ids: Vec<J> = d["results"].as_array().unwrap().iter().map(|h| h["id"].clone()).collect();
             let mut limitations: Vec<J> = d["coverage"]["limitations"].as_array().cloned().unwrap_or_default();
             limitations.extend(admission_state(db)?.into_iter().map(J::from));

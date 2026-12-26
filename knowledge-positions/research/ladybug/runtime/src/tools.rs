@@ -366,26 +366,33 @@ pub fn feedback(db: &Db, a: &J) -> Done {
 
 // ======================================================================== rescan
 
-/// rescan_ladybug: whole-source rescan of already-admitted sources through the existing
-/// scanner -> emitter -> writer (core/lifecycle.md "Source change detection and rescan": rescan
-/// by default; unchanged complete sources are no-ops; a changed source gets new identities).
+/// Focus Scan admission: reuse the existing scanner -> emitter -> writer for fresh or
+/// previously admitted sources. This stage is not yet full Focus Scan completion:
+/// selected deterministic enrichment and maintenance must also be accounted for.
 /// Findings on superseded positions stay as history and are reported unresolved, never rebound
 /// by guess ("otherwise retain history and flag unresolved").
 pub fn rescan(db: &Db, a: &J) -> Done {
     let receipts: Vec<(String, String)> = db.q("MATCH (r:JReceipt) RETURN r.sourceKey, r.version", vec![]).map_err(native)?
         .into_iter().filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string()))).collect();
-    if receipts.is_empty() { return Err(fault("invalid_input", "nothing admitted yet; use scan_ladybug to admit sources first")) }
     let selections: Vec<String> = a["sources"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_else(|| vec![".".into()]);
-    // Each selection must name admitted material: a source key or a folder holding admitted sources.
+    // Fresh locators and existing selections share the native admission path.
     let root = db.config("scope").map_err(native)?.and_then(|s| s["root"].as_str().map(PathBuf::from));
     let mut selected: Vec<&String> = vec![];
     let mut local_sel: Vec<String> = vec![];
+    let mut remote: Vec<String> = vec![];
+    let mut by_mode: std::collections::BTreeMap<String, Vec<String>> = Default::default();
     for sel in &selections {
-        // A remote selection names its admitted key (remote/...) or its registered locator.
-        let sel_key = if crate::resolve::is_remote(sel) { crate::text::remote_key(sel).unwrap_or_else(|| sel.clone()) } else { sel.clone() };
-        if sel_key.starts_with("remote/") {
+        // A remote selection can name a fresh locator or an existing registered key.
+        let explicit_remote = crate::resolve::is_remote(sel);
+        let sel_key = if explicit_remote { crate::text::remote_key(sel).unwrap_or_else(|| sel.clone()) } else { sel.clone() };
+        if explicit_remote || sel_key.starts_with("remote/") {
             let hit: Vec<&String> = receipts.iter().map(|x| &x.0).filter(|k| **k == sel_key).collect();
-            if hit.is_empty() { return Err(fault("invalid_input", format!("{sel} has no admitted sources; use scan_ladybug to admit new sources"))) }
+            if explicit_remote && hit.is_empty() && db.config(&format!("remote:{sel_key}")).map_err(native)?.is_none() {
+                // The existing remote scanner performs access, registration and mode checks.
+                by_mode.entry(a["source_mode"].as_str().unwrap_or("ingest").to_string()).or_default().push(sel.clone());
+            } else {
+                remote.push(sel_key);
+            }
             selected.extend(hit);
             continue;
         }
@@ -395,7 +402,7 @@ pub fn rescan(db: &Db, a: &J) -> Done {
             _ => sel.trim_end_matches('/').to_string(),
         };
         let hit: Vec<&String> = receipts.iter().map(|x| &x.0).filter(|k| rel == "." || rel.is_empty() || **k == rel || k.starts_with(&format!("{rel}/"))).collect();
-        if hit.is_empty() { return Err(fault("invalid_input", format!("{sel} has no admitted sources; use scan_ladybug to admit new sources"))) }
+        // An empty receipt match is a fresh local selection, not a reason to refuse it.
         selected.extend(hit);
     }
     writable(db, "rescan")?;
@@ -404,10 +411,11 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     // registered locator in its registered mode (remote:<key> = {url, mode}) through the same
     // remote admission path as scan_ladybug; a source needing a login is handed to the human and
     // the others continue.
-    let remote: Vec<String> = { let mut r: Vec<String> = selected.iter().filter(|k| k.starts_with("remote/")).map(|k| k.to_string()).collect(); r.sort(); r.dedup(); r };
+    remote.extend(selected.iter().filter(|k| k.starts_with("remote/")).map(|k| k.to_string()));
+    remote.sort();
+    remote.dedup();
     let (mut outcome, mut data) = if local_sel.is_empty() { ("no_op", json!({"receipt": {"emitted": 0, "admitted": 0, "sources_completed": 0, "failures": [], "sources": [], "changed": 0, "unchanged": 0, "removed": 0, "completion": true, "observed_links": 0}})) }
         else { let mut la = a.clone(); la["sources"] = json!(local_sel); crate::admit::scan(db, &la)? };
-    let mut by_mode: std::collections::BTreeMap<String, Vec<String>> = Default::default();
     for k in &remote {
         match db.config(&format!("remote:{k}")).map_err(native)? {
             Some(m) => by_mode.entry(m["mode"].as_str().unwrap_or("ingest").to_string()).or_default().push(m["url"].as_str().unwrap_or("").to_string()),
@@ -419,7 +427,7 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     for (mode, urls) in by_mode {
         let (o, d) = match crate::remote::scan(db, &json!({"source_mode": mode}), &urls) {
             Ok(x) => x,
-            Err(f) => ("failed", json!({"receipt": {"failures": urls.iter().map(|u| json!({"url": u, "status": "failed", "error": format!("{}: {}", f.code, f.message)})).collect::<Vec<_>>()}})),
+            Err(f) => (f.outcome, json!({"receipt": {"failures": urls.iter().map(|u| json!({"url": u, "status": if f.outcome == "unknown" { "unknown" } else { "failed" }, "error": format!("{}: {}", f.code, f.message)})).collect::<Vec<_>>()}})),
         };
         let (rc, r) = (data["receipt"].as_object_mut().unwrap(), &d["receipt"]);
         for k in ["sources", "failures", "login_required"] {
@@ -469,8 +477,13 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     rc.insert("missing_sources".into(), json!(missing));
     rc.insert("unresolved_findings".into(), json!(unresolved));
     rc.insert("previously_admitted".into(), json!(before.len()));
-    // Same outcome rule as scan (see admit::scan): non-empty unresolved_findings -> partial.
-    let outcome = if !unresolved.is_empty() && matches!(outcome, "completed" | "no_op") { "partial" } else { outcome };
+    // Admission is only the first boundary of Focus Scan. The owner can schedule Touch 1
+    // after this receipt, but selected maintenance/verification is not coordinated here yet.
+    // Do not claim completed Focus Scan, even when the admission itself was unchanged.
+    rc.insert("admission_outcome".into(), json!(outcome));
+    rc.insert("completion".into(), json!(false));
+    rc.insert("focus_scan".into(), json!({"state": "incomplete", "reason": "selected Touch 1 and maintenance completion not established"}));
+    let outcome = if matches!(outcome, "completed" | "no_op") { "partial" } else { outcome };
     Ok((outcome, data))
 }
 
