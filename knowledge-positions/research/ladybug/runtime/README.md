@@ -331,3 +331,45 @@ that file's top-level `changes` list.
     and the transport is not replaced. Over HTTP, rmcp answers -32700.
   - PDF extraction stays on the installed PDFium 8125 (`pdfium_8125` in the extractor). Moving to
     8179 needs a library download, and that is the user's decision.
+
+## Semble beside JITK
+
+Semble is its own MCP server. This runtime does not start it, contain it or call it; the MCP client runs both. How to map its hits to knowledge positions, and its limits, are in the [jitk-ladybug skill](../skills/jitk-ladybug/SKILL.md) under "Semble".
+
+It needs [uv](https://docs.astral.sh/uv/). Run this once with network access, in a small folder that holds some code (it indexes the current folder). It installs the pinned version and downloads Semble's two models (about 19 MB) from huggingface.co:
+
+```bash
+HF_HUB_DISABLE_XET=1 uvx --from "semble[mcp]==0.9.2" semble search "test" .
+```
+
+Then add the server to the client. For Codex, in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.semble]
+# uvx runs the package in its own environment, so nothing is added to JITK or to the system Python.
+command = "uvx"
+args = [
+  # Pinned: the mapping was checked with this version. Check it again before raising the number.
+  "--from", "semble[mcp]==0.9.2", "semble",
+  # Index documentation and configuration as well. Without this, Semble searches code only.
+  "--content", "all",
+]
+
+[mcp_servers.semble.env]
+# Use the models already downloaded and never contact Hugging Face, so the models cannot change
+# without notice. If they are missing, Semble reports an error. Remove this line only to download again.
+HF_HUB_OFFLINE = "1"
+# Download over plain HTTPS from huggingface.co and its CDN instead of the Xet transfer hosts, which
+# some networks block (the download then hangs). It has no effect while HF_HUB_OFFLINE is set.
+HF_HUB_DISABLE_XET = "1"
+```
+
+The same settings for Claude Code:
+
+```bash
+claude mcp add --scope user --transport stdio semble -e HF_HUB_OFFLINE=1 -e HF_HUB_DISABLE_XET=1 -- uvx --from "semble[mcp]==0.9.2" semble --content all
+```
+
+Semble keeps its index, which includes text from the files it searched, in the user's cache folder. `SEMBLE_CACHE_LOCATION` (an absolute path) moves it.
+
+Checked on 2026-12-26 on Linux with this version and the real models: eight hits from two questions over seven admitted files all mapped to positions, and those resolved. The models were `minishlab/blink-code-16M-int8` at `fab6ed20` and `minishlab/shimmer` at `5340bba8`. Not checked: the two client registrations above, macOS, URL sources and an OmniGraph database.
