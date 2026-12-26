@@ -37,8 +37,6 @@ const MAX_PROFILE_BYTES: usize = 32768;
 const LEGACY_ENCODER: &str = "sha256 signed counts; Unicode casefold word runs; L2; float32 storage";
 const RESULT_CAP: usize = 200;
 const VALUE_DDL: &str = "STRUCT(parent INT64, field STRING, tag STRING, owner INT64, text STRING, integer INT64, real DOUBLE, flag BOOL)[]";
-/// Admission's text-output kinds (admit.rs TEXT_OUTPUT_KINDS, private there).
-const TEXT_OUTPUT_KINDS: &[&str] = &["tree_sitter", "markdown", "text", "rendered_dom"];
 
 fn s(v: &str) -> Value { Value::String(v.to_string()) }
 fn native(e: String) -> Fault { fault("native_error", e) }
@@ -110,10 +108,10 @@ struct Ctx { units: HashMap<String, J>, names: HashMap<String, String>, groups: 
 
 /// Existing matched native Markdown grouping, shared with initial admission.
 pub(crate) fn markdown_groups(obs: &J) -> HashMap<String, String> {
-    context(obs, None).groups
+    context(obs, None, false).groups
 }
 
-fn context(obs: &J, raw: Option<Vec<u8>>) -> Ctx {
+fn context(obs: &J, raw: Option<Vec<u8>>, docling_text: bool) -> Ctx {
     let parser = obs["parser"].as_str().unwrap_or("");
     let mut units = HashMap::from([("source".to_string(), json!({"parser": parser}))]);
     let mut names: HashMap<String, String> = HashMap::new();
@@ -123,7 +121,7 @@ fn context(obs: &J, raw: Option<Vec<u8>>) -> Ctx {
     let mut has_text = false;
     for row in obs["payload"].as_array().into_iter().flatten() {
         let (kind, seq, value) = (row["kind"].as_str().unwrap_or(""), row["ordinal"].as_i64().unwrap_or(-1), &row["payload"]);
-        has_text |= TEXT_OUTPUT_KINDS.contains(&kind);
+        has_text |= crate::admit::is_text_output(kind, docling_text);
         match kind {
             "tree_sitter" => for (i, node) in value["nodes"].as_array().into_iter().flatten().enumerate() {
                 units.insert(format!("{seq}/node/{i}"), node.clone());
@@ -435,7 +433,7 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
                 if it.span_hash.as_deref() != body.map(text::sha_hex).as_deref() { return Err("corrupt_record") }
                 // The whole source of a transcoded text source records the transcoded text (admit::source_text).
                 let whole = it.kind == "source" && std::str::from_utf8(raw).is_err() && c.transcoded.is_some();
-                (c.names.get(&it.unit).cloned(), Some(if !c.text_output { String::new() } else if whole { crate::admit::source_text(raw, c.transcoded.as_deref()) } else { body.map(lossy).unwrap_or_default() }))
+                (c.names.get(&it.unit).cloned(), if !c.text_output { None } else if whole { Some(crate::admit::source_text(raw, c.transcoded.as_deref())) } else { body.map(lossy) })
             }
             // Ingested storage: the lexical value exactly as recorded. An absent value (NULL, e.g. a
             // unit with no text span) is hashed as absent, the way admission recorded it; never as "".
@@ -532,7 +530,7 @@ pub fn enrich_deterministic(db: &Db, a: &J) -> Done {
             if !ctxs.contains_key(&native_id) {
                 match load(db, &native_id, &key, &items[0].version, &mut fetches) {
                     Ok(None) => { if !skip.contains(&key) { skip.push(key.clone()) } deferred += items.len(); more = true; continue }
-                    Ok(Some(l)) => { ctxs.insert(native_id.clone(), Ok(context(&l.obs, l.raw))); }
+                    Ok(Some(l)) => { ctxs.insert(native_id.clone(), Ok(context(&l.obs, l.raw, crate::admit::docling_text(&key)))); }
                     Err(code) => { ctxs.insert(native_id.clone(), Err(code)); }
                 }
             }
@@ -624,7 +622,7 @@ mod tests {
             ev(0, json!({"Start": {"Heading": {}}})), ev(1, json!({"Text": "a"})), ev(2, json!({"End": {"Heading": {}}})),
             ev(3, json!({"Start": "Paragraph"})), ev(4, json!({"Start": "Emphasis"})), ev(5, json!({"Text": "b"})), ev(6, json!({"End": "Emphasis"})), ev(7, json!({"End": "Paragraph"})),
             ev(8, json!({"Start": "List"})), ev(9, json!({"End": "Item"})), ev(10, json!({"Text": "c"}))]});
-        let c = context(&obs, None);
+        let c = context(&obs, None, false);
         let g = |m: &str| c.groups.get(m).cloned();
         assert_eq!(g("1/event").as_deref(), Some("0/event"));
         assert_eq!(g("2/event").as_deref(), Some("0/event"));
