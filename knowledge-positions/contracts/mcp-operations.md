@@ -24,8 +24,8 @@ In addition to common scope and mutation request_id, the following inputs and su
 | capabilities | R | none | identity (object), operations (object keyed by canonical name with availability and reason?), extensions (array), methods (array), profiles (array) |
 | list_projects | R | none | projects (array of scope objects) |
 | status | R | operation_id? | identity (object), status (object: actual state, health, freshness, coverage, checked_at for fresh scope audit; job state for poll) |
-| scan | R | sources? | receipt (object: emitted/admitted counts, source completion and failures) |
-| rescan | R | sources? | receipt (object: changed, unchanged, removed, completion, unresolved findings) |
+| scan | R | sources? | receipt (object: emitted/admitted counts, source completion and failures; terminal admission outcome at Touch 0) |
+| rescan | R | sources? | receipt (object: changed, unchanged, removed, completion, unresolved findings; scoped admission, applicable Touch-1 assessment/enrichment and final maintenance outcomes) |
 | enrich_deterministic | R | ids? (array), sources? | receipt (object: affected counts, access coverage, no-op and failures) |
 | enrich | R | target (object: id, expected_source_version), delta (object: category, human-readable explanation, proposed facts/relationships or investigation), evidence (array of resolvable references/qualification objects) | receipt (object: accepted/no-op/rejected, id, touch, evidence, visibility) |
 | maintain | R | apply? (boolean, default false) | health (object), findings (array), repairs (array), verification (object) |
@@ -47,6 +47,8 @@ In addition to common scope and mutation request_id, the following inputs and su
 | resonance_activate | C | cue, date? (UTC ISO date; default current UTC date), limit? | results (array: id, location, winning cue, count, score) |
 | resonance_reinforce | C | id, cue, retrieval_id (independent successful retrieval evidence identifier) | receipt (object: id, UTC date, cue, count) |
 | resonance_reset | C | confirm (boolean), ids? (array) | receipt (object: cleared learned-use state, unchanged knowledge) |
+
+Scan and Rescan have different completion boundaries under the [source lifecycle contract](../core/lifecycle.md#scan-and-rescan--distinct-completion-boundaries). Scan completes at acknowledged Touch-0 admission; Rescan (Working Scan) is a deliberate, targeted request to prepare selected knowledge for intended work, not the default bulk admission path; it completes only after applicable deterministic assessment/enrichment and backend maintenance have finished or reported explicit unresolved outcomes. An omitted source selection must not silently expand to the entire domain if no working scope is established. Reuse existing asynchronous receipts and status polling where appropriate. A target with no admitted knowledge is a reported no-op for reconciliation, not a reason to reject unrelated eligible targets.
 
 Arrays of IDs and sources in deterministic enrichment are scope restrictions; when both are supplied both apply. Optional resonance operations follow the [profile](../docs/resonance.md) without affecting touches. Privileged calls are only exposed if legitimately supported and access-controlled; internal writer calls need not be made public. Consumers submit intelligence only through enrich, not privileged low-level writes. Confirmation must be true for destructive calls and never replaces actual authorization. Reset-all clears projections, not original sources or separately durable accepted discoveries; their disposal is not implicit. Maintenance apply requires explicit authorization. A fresh status is read-only unless polling existing jobs, which is also read-only. No LLM call is compulsory for any operation.
 
