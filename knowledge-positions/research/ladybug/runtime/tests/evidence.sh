@@ -71,7 +71,7 @@ db=$(fresh f3storage); if ! "$py" "$wt/$rel/tests/f3_storage.py" "$scratch/legac
 jq --arg l "$(git -C "$repo" rev-parse $legacy_sha)" '.legacy_commit = $l' "$out/f3-reference-storage.json" > "$out/f3.tmp" && mv "$out/f3.tmp" "$out/f3-reference-storage.json"; stamp "$out/f3-reference-storage.json" "$db"; check_steps "$out/f3-reference-storage.json"
 db=$(fresh mcp01); if ! "$py" "$wt/$rel/tests/mcp01_protocol.py" "$bin" "$db" "$out/mcp01-protocol-wire.json"; then echo "EXPECTATION MISMATCH in mcp01-protocol-wire.json" >&2; mismatches=$((mismatches + 1)); fi
 stamp "$out/mcp01-protocol-wire.json" "$db"; check_steps "$out/mcp01-protocol-wire.json"
-for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count imported projects extractor faultenv resources paging ukc09-investigation ukc15-roundtrip ukc16-woburn honest retrieval encoder walk reference reference-observation remote-maint; do
+for name in read resolve ranked write tools tools-a2a unicode delete delete-nocap delete-http parsers dispatch ukc01 native unsupported phase1 profile count imported projects extractor faultenv resources paging ukc09-investigation ukc15-roundtrip ukc16-woburn honest retrieval encoder walk reference reference-observation remote-maint tree-query; do
   db=$(fresh "$name"); "$py" "$wt/$rel/tests/wire_calls.py" "$here/tests/fixtures/$name-calls.json" "$db" "$out/$name-wire.json" -- "$bin" mcp || true  # expected refusals (e.g. unknown id) count as failed calls; content is the evidence
   stamp "$out/$name-wire.json" "$db"
   check "$out/$name-wire.json"

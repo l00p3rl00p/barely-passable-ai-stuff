@@ -1,0 +1,229 @@
+{
+ "note": "Native Tree-sitter query, ported from research/ladybug/tests/test_native_tree_query.py.",
+ "env": {
+  "JITK_MCP_WORKSPACE": "1"
+ },
+ "calls": [
+  {
+   "fs": "mkdir",
+   "path": "${TMP}/tree"
+  },
+  {
+   "fs": "write",
+   "path": "${TMP}/tree/sample.py",
+   "text": "def target():\n    return 1\n\ndef other():\n    return 2\n"
+  },
+  {
+   "fs": "write",
+   "path": "${TMP}/tree/plain.md",
+   "text": "# Plain\n\nA paragraph.\n"
+  },
+  {
+   "tool": "native_create_database_ladybug",
+   "args": {
+    "name": "tree",
+    "root": "${TMP}/tree",
+    "confirm": true
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "scan_ladybug",
+   "args": {
+    "scope": {
+     "project": "tree"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "tree"
+    },
+    "method": "structural",
+    "query": "sample.py",
+    "options": {
+     "kind": "source"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "tree"
+    },
+    "method": "structural",
+    "query": "plain.md",
+    "options": {
+     "kind": "source"
+    }
+   },
+   "expect": "completed"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "tree"
+    },
+    "method": "structural",
+    "query": "sample.py",
+    "options": {
+     "kind": "function_definition"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 2"
+   ]
+  },
+  {
+   "tool": "native_tree_query_ladybug",
+   "args": {
+    "scope": {
+     "project": "tree"
+    },
+    "id": "${5:data.results.0.id}",
+    "query": "((function_definition name: (identifier) @name) @fn (#eq? @name \"target\"))"
+   },
+   "expect": "completed",
+   "note": "captures of one match stay together; the text condition is applied",
+   "assert": [
+    "len(data.results) == 1",
+    "len(data.results.0.captures) == 2",
+    "data.results.0.captures.[capture=name].evidence.text == \"target\"",
+    "data.results.0.captures.[capture=name].evidence.byte_span == [4, 10]",
+    "data.results.0.captures.[capture=name].currency == \"exact\""
+   ]
+  },
+  {
+   "tool": "resolve_ladybug",
+   "args": {
+    "scope": {
+     "project": "tree"
+    },
+    "id": "${8:data.results.0.captures.[capture=name].id}"
+   },
+   "expect": "completed",
+   "assert": [
+    "data.source.text == \"target\""
+   ],
+   "note": "the capture's id is the node's own position, which resolves to the same text"
+  },
+  {
+   "tool": "native_tree_query_ladybug",
+   "args": {
+    "scope": {
+     "project": "tree"
+    },
+    "id": "${5:data.results.0.id}",
+    "query": "(function_definition name: (identifier) @name) @fn"
+   },
+   "expect": "completed",
+   "assert": [
+    "len(data.results) == 2"
+   ]
+  },
+  {
+   "tool": "native_tree_query_ladybug",
+   "args": {
+    "scope": {
+     "project": "tree"
+    },
+    "id": "${5:data.results.0.id}",
+    "query": "(function_definition) @fn",
+    "limit": 1
+   },
+   "expect": "partial",
+   "note": "the limit is reported, not hidden",
+   "assert": [
+    "len(data.results) == 1",
+    "data.coverage.complete == false",
+    "len(data.coverage.limitations) == 1"
+   ]
+  },
+  {
+   "tool": "native_tree_query_ladybug",
+   "args": {
+    "scope": {
+     "project": "tree"
+    },
+    "id": "${5:data.results.0.id}",
+    "query": "(not_a_real_python_node) @x"
+   },
+   "expect": "failed:invalid_query"
+  },
+  {
+   "tool": "native_tree_query_ladybug",
+   "args": {
+    "scope": {
+     "project": "tree"
+    },
+    "id": "${5:data.results.0.id}",
+    "query": "((identifier) @name (#custom? @name))"
+   },
+   "expect": "unsupported:unsupported_predicate"
+  },
+  {
+   "tool": "native_tree_query_ladybug",
+   "args": {
+    "scope": {
+     "project": "tree"
+    },
+    "id": "${6:data.results.0.id}",
+    "query": "(identifier) @x"
+   },
+   "expect": "unsupported:unsupported_source"
+  },
+  {
+   "tool": "native_tree_query_ladybug",
+   "args": {
+    "scope": {
+     "project": "different"
+    },
+    "id": "${5:data.results.0.id}",
+    "query": "(identifier) @x"
+   },
+   "expect": "failed:invalid_scope"
+  },
+  {
+   "tool": "search_ladybug",
+   "args": {
+    "scope": {
+     "project": "tree"
+    },
+    "method": "structural",
+    "query": "sample.py",
+    "options": {
+     "kind": "function_definition"
+    }
+   },
+   "expect": "completed",
+   "assert": [
+    "data.results same_ids ${7:data.results}"
+   ],
+   "note": "the queries changed nothing"
+  },
+  {
+   "fs": "write",
+   "path": "${TMP}/tree/sample.py",
+   "text": "def changed():\n    pass\n"
+  },
+  {
+   "tool": "native_tree_query_ladybug",
+   "args": {
+    "scope": {
+     "project": "tree"
+    },
+    "id": "${5:data.results.0.id}",
+    "query": "(function_definition name: (identifier) @name) @fn"
+   },
+   "expect": "failed:source_changed",
+   "note": "a changed original is refused, never matched against old positions"
+  }
+ ]
+}

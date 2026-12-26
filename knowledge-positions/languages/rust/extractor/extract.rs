@@ -233,6 +233,67 @@ where
     Ok(Completion::Complete)
 }
 
+/// Run a Tree-sitter query on the native tree this extractor makes of a source. No other grammar,
+/// parser or stored form. `node_index` is the node's place in a pre-order walk, the same number the
+/// serializer gives it. Bounds: `limit` matches and 200 captures; reaching one is reported.
+pub fn tree_query(path: &Path, bytes: &[u8], pattern: &str, limit: usize) -> Result<serde_json::Value> {
+    use serde_json::json;
+    use tree_sitter::{Query, QueryCursor, StreamingIterator, Node};
+    fn preorder(mut node: Node<'_>) -> usize {
+        let mut index = 0;
+        while let Some(parent) = node.parent() {
+            index += 1;
+            let mut sibling = node.prev_sibling();
+            while let Some(n) = sibling {
+                index += n.descendant_count();
+                sibling = n.prev_sibling();
+            }
+            node = parent;
+        }
+        index
+    }
+    let mut result = None;
+    let completion = extract(path, bytes, |out| {
+        if let NativeOutput::TreeSitter(tree) = out {
+            let query = match Query::new(&tree.language(), pattern) {
+                Ok(q) => q,
+                Err(e) => { result = Some(json!({"status":"invalid_query","detail":e.to_string()})); return Ok(()); }
+            };
+            // The Rust binding evaluates native text predicates. Host-defined
+            // predicates need a host implementation; never silently ignore them.
+            if (0..query.pattern_count()).any(|i| !query.general_predicates(i).is_empty()
+                || !query.property_predicates(i).is_empty() || !query.property_settings(i).is_empty()) {
+                result = Some(json!({"status":"unsupported_predicate"})); return Ok(());
+            }
+            let mut cursor = QueryCursor::new();
+            cursor.set_match_limit(8192);
+            let mut rows = Vec::new();
+            let mut count = 0usize;
+            let mut truncated = false;
+            {
+                let mut matches = cursor.matches(&query, tree.root_node(), bytes);
+                while let Some(m) = matches.next() {
+                    if rows.len() >= limit || count + m.captures().len() > 200 {
+                        truncated = true; break;
+                    }
+                    count += m.captures().len();
+                    let captures: Vec<_> = m.captures().iter().map(|c| json!({
+                        "capture":query.capture_names()[c.index as usize],
+                        "kind":c.node.kind(),"node_index":preorder(c.node),
+                        "byte_span":[c.node.start_byte(),c.node.end_byte()]
+                    })).collect();
+                    rows.push(json!({"pattern_index":m.pattern_index,"captures":captures}));
+                }
+            }
+            result = Some(json!({"status":"ok","matches":rows,"has_syntax_errors":tree.root_node().has_error(),
+                "truncated":truncated,"match_limit_exceeded":cursor.did_exceed_match_limit()}));
+        }
+        Ok(())
+    })?;
+    anyhow::ensure!(completion == Completion::Complete, "partial extraction");
+    Ok(result.unwrap_or_else(|| json!({"status":"unsupported_source"})))
+}
+
 /// Extract a live HTTP(S) page rendered by Chromium, over its DevTools protocol.
 /// Captured ten seconds after the page's load event; there is no readiness selector.
 /// The DOM and snapshot responses are delivered without field selection.
@@ -248,6 +309,38 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tree_query_groups_captures_and_states_its_bounds() -> Result<()> {
+        let source = b"def target():\n    return 1\n\ndef other():\n    return 2\n";
+        let ask = |query: &str, limit| tree_query(Path::new("a.py"), source, query, limit);
+        let one = ask("((function_definition name: (identifier) @name) @fn (#eq? @name \"target\"))", 50)?;
+        let captures = one["matches"][0]["captures"].as_array().unwrap();
+        assert_eq!((one["matches"].as_array().unwrap().len(), captures.len()), (1, 2));
+        let name = captures.iter().find(|c| c["capture"] == "name").unwrap();
+        assert_eq!((&name["kind"], &name["byte_span"]), (&serde_json::json!("identifier"), &serde_json::json!([4, 10])));
+        // The index must be the serializer's: the node's place in a pre-order walk.
+        let mut walked = vec![];
+        extract(Path::new("a.py"), source, |out| {
+            if let NativeOutput::TreeSitter(tree) = out {
+                let mut stack = vec![tree.root_node()];
+                while let Some(n) = stack.pop() {
+                    walked.push((n.kind().to_owned(), n.start_byte(), n.end_byte()));
+                    stack.extend((0..n.child_count()).rev().filter_map(|i| n.child(i as _)));
+                }
+            }
+            Ok(())
+        })?;
+        assert_eq!(walked[name["node_index"].as_u64().unwrap() as usize], ("identifier".to_owned(), 4, 10));
+        let all = ask("(function_definition) @fn", 50)?;
+        assert_eq!((all["matches"].as_array().unwrap().len(), &all["truncated"]), (2, &serde_json::json!(false)));
+        let limited = ask("(function_definition) @fn", 1)?;
+        assert_eq!((limited["matches"].as_array().unwrap().len(), &limited["truncated"]), (1, &serde_json::json!(true)));
+        assert_eq!(ask("(not_a_python_node) @x", 50)?["status"], "invalid_query");
+        assert_eq!(ask("((identifier) @name (#custom? @name))", 50)?["status"], "unsupported_predicate");
+        assert_eq!(tree_query(Path::new("a.txt"), b"plain\n", "(identifier) @x", 50)?["status"], "unsupported_source");
+        Ok(())
+    }
 
     #[test]
     fn recognized_text_and_notebook_sources_preserve_native_output() -> Result<()> {
