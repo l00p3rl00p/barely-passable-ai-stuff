@@ -23,10 +23,10 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             /tmp/xberg-probe/target
-            knowledge-positions/languages/rust/universal-extractor/Cargo.lock
-          key: universal-bundle-v1-${{ runner.os }}-${{ github.sha }}
+            /tmp/xberg-probe/Cargo.lock
+          key: universal-bundle-v2-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
-            universal-bundle-v1-${{ runner.os }}-
+            universal-bundle-v2-${{ runner.os }}-
             xberg-probe-v1-${{ runner.os }}-
       # Attempt 1: libheif-sys requires libheif >= 1.19, absent on the runner.
       - name: Install native HEIF dependency
@@ -44,11 +44,16 @@ jobs:
       - name: Build actual universal bundle
         run: |
           cd knowledge-positions/languages/rust/universal-extractor
-          if ! test -f Cargo.lock; then
-            cargo generate-lockfile
-            cargo update -p html-to-markdown-rs --precise 3.12.0
+          # Seed from the successful probe, preserving its compatible transitive dependencies.
+          if test -f /tmp/xberg-probe/Cargo.lock; then
+            cp /tmp/xberg-probe/Cargo.lock Cargo.lock
           fi
+          cargo metadata --format-version 1 > /dev/null
+          cargo tree -p xberg --depth 1
+          cargo tree -p xberg --depth 1 | grep -F 'zip v8.6.0'
+          cargo tree -p jitk-extractor --depth 1
           time cargo build --release --locked
+          cp Cargo.lock /tmp/xberg-probe/Cargo.lock
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -70,8 +75,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             /tmp/xberg-probe/target
-            knowledge-positions/languages/rust/universal-extractor/Cargo.lock
-          key: universal-bundle-v1-${{ runner.os }}-${{ github.sha }}
+            /tmp/xberg-probe/Cargo.lock
+          key: universal-bundle-v2-${{ runner.os }}-${{ github.sha }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

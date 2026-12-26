@@ -15,3 +15,7 @@ jitk-knowledge-writer = { path = "../knowledge-writer" }
 arrow-array = "60.2.0"
 arrow-ipc = "60.2.0"
 base64 = "0.23.1"
+
+# Xberg 1.1.0 is compatible with the experiment-proven ZIP API; the legacy extractor retains ZIP 9.x.
+zip = "=8.6.0"
+html-to-markdown-rs = "=3.12.0"
