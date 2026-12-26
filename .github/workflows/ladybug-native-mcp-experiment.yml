@@ -41,7 +41,7 @@ jobs:
                       for p in sorted(pathlib.Path('/tmp/kps').rglob('*-xberg-positions.arrow')):
                           t=time.perf_counter_ns()
                           rows=ipc.open_stream(p).read_all().to_pylist()
-                          q="UNWIND ["+",".join("{"+",".join(k+":"+literal(v) for k,v in row.items())+"}" for row in rows)+"] AS row CREATE (n:KP {"+",".join(k+":row."+k for k in rows[0])+"})"
+                          q="UNWIND ["+",".join("{"+",".join(k+":"+(("CAST("+literal(v)+" AS INT64)") if k in ("ordinal","start_byte","end_byte") else ("CAST("+literal(v)+" AS STRING)")) for k,v in row.items())+"}" for row in rows)+"] AS row CREATE (n:KP {"+",".join(k+":row."+k for k in rows[0])+"})"
                           prepared=time.perf_counter_ns()
                           await query(q)
                           await query("MATCH (p:KP),(c:KP) WHERE c.parent_id=p.id AND c.source_id="+literal(rows[0]['source_id'])+" CREATE (p)-[:Contains]->(c)")
