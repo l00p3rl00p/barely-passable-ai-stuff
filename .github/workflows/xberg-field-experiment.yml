@@ -1,9 +1,6 @@
 name: Experiment 12 Xberg native field comparison
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/writer-efficiency-advice]
-    paths: [.github/workflows/xberg-field-experiment.yml]
 jobs:
   experiment:
     runs-on: ubuntu-latest

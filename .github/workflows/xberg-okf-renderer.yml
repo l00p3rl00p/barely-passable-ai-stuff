@@ -1,9 +1,6 @@
 name: Experiment 13 Xberg direct OKF renderer
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/writer-efficiency-advice]
-    paths: [.github/workflows/xberg-okf-renderer.yml]
 jobs:
   experiment:
     runs-on: ubuntu-latest

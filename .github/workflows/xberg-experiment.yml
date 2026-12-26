@@ -1,9 +1,6 @@
 name: Experiment 10 Xberg native and OKF
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/writer-efficiency-advice]
-    paths: [.github/workflows/xberg-experiment.yml]
 jobs:
   experiment:
     runs-on: ubuntu-latest

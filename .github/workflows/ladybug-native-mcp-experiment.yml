@@ -1,9 +1,6 @@
 name: Experiment 15 native Ladybug MCP
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/writer-efficiency-advice]
-    paths: [.github/workflows/ladybug-native-mcp-experiment.yml]
 jobs:
   emit:
     runs-on: ubuntu-latest

@@ -1,7 +1,7 @@
 name: MVP breadcrumb
 on:
-  push:
-    branches: [codex/reconcile-rust-kp-writer]
+  # Started by hand only: no run on a push.
+  workflow_dispatch:
 jobs:
   breadcrumb:
     runs-on: ubuntu-latest
@@ -14,4 +14,4 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: knowledge-positions/research/ladybug/runtime
-      - run: cargo test --release --manifest-path knowledge-positions/research/ladybug/runtime/Cargo.toml breadcrumb_docling_to_native_to_kp -- --nocapture
+      - run: cargo test --release --manifest-path knowledge-positions/research/ladybug/runtime/Cargo.toml -- breadcrumb_docling_to_native_to_kp focus_scan --nocapture

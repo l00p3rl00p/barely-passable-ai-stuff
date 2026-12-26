@@ -1,9 +1,6 @@
 name: Experiment 9 native calls
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/writer-efficiency-advice]
-    paths: [.github/workflows/docling-tree-experiment.yml]
 jobs:
   experiment:
     runs-on: ubuntu-latest

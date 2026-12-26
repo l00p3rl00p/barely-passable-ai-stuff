@@ -1,9 +1,6 @@
 name: Experiment 11 Xberg optimized grouping and vectors
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/writer-efficiency-advice]
-    paths: [.github/workflows/xberg-optimized-experiment.yml]
 jobs:
   experiment:
     runs-on: ubuntu-latest

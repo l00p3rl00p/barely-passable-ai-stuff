@@ -1,9 +1,6 @@
 name: Experiment 14 OKF knowledge comparison
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/writer-efficiency-advice]
-    paths: [.github/workflows/okf-kp-comparison.yml]
 jobs:
   compare:
     runs-on: ubuntu-latest
