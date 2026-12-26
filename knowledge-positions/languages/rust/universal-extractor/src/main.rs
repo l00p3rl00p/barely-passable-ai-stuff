@@ -43,9 +43,9 @@ async fn main()->anyhow::Result<()>{
         let observation=ipc(&s.observation)?;
         let metadata=json!({"authority":s.authority,"key":s.key,"version":s.version,"source_id":s.source_id,"parser":s.parser,"extractor":s.extractor,"completion":s.completion.as_str(),"diagnostic":s.diagnostic,"observed_unix_ns":s.observed_unix_ns});
         let queries=vec!["CREATE NODE TABLE IF NOT EXISTS KP(id STRING, source_id STRING, parent_id STRING, ordinal INT64, kind STRING, unit STRING, start_byte INT64, end_byte INT64, name STRING, lexical STRING, PRIMARY KEY(id))".into(),"CREATE REL TABLE IF NOT EXISTS Contains(FROM KP TO KP)".into(),"CREATE NODE TABLE IF NOT EXISTS Observation(id STRING, payload STRING, metadata STRING, PRIMARY KEY(id))".into(),query,format!("MATCH (p:KP),(c:KP) WHERE c.parent_id=p.id AND c.source_id={} CREATE (p)-[:Contains]->(c)",json!(s.source_id)),format!("CREATE (:Observation {{id:{},payload:{},metadata:{}}})",json!(s.source_id),json!(observation),json!(metadata.to_string()))];
-        let mut command=tokio::process::Command::new("mcp-server-ladybug");
-        command.args(["--db-path","/tmp/experiment16.lbdb"]);
-        jitk_universal_extractor::mcp::publish_queries(command,"query",queries).await?;
+        let mut command=tokio::process::Command::new(std::env::var("JITK_MCP_COMMAND")?);
+        command.args(serde_json::from_str::<Vec<String>>(&std::env::var("JITK_MCP_ARGS")?)?);
+        jitk_universal_extractor::mcp::publish_queries(command,&std::env::var("JITK_MCP_TOOL")?,queries).await?;
         println!("positions={} elapsed_us={}",s.position.num_rows(),t.elapsed().as_micros());
     }
     Ok(())
