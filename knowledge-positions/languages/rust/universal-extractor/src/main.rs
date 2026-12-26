@@ -8,10 +8,8 @@ async fn main()->anyhow::Result<()>{
     jitk_universal_extractor::initialize()?;
     let t=Instant::now();
     let raw=std::fs::read(&path)?;
-    // The parser names the type; the bytes read above are reused, so the file is read once.
-    // "application/octet-stream" is the parser's own request to detect from content (LICENSE, Makefile).
-    let mime=xberg::core::mime::detect_mime_type(&path,false).unwrap_or_else(|_|"application/octet-stream".into());
-    let input=xberg::ExtractInput::from_bytes(raw.clone(),mime,Some(path.clone()));
+    // Neutral type: the parser detects it, by the policy in its own configuration.
+    let input=xberg::ExtractInput::from_bytes(raw.clone(),"application/octet-stream",Some(path.clone()));
     let docs=jitk_universal_extractor::extract_input(input).await?;
     anyhow::ensure!(docs.len()==1,"expected one document");
     // Experiment 11 rule: a source with content but no groups must not be recorded as complete.
