@@ -1,0 +1,51 @@
+name: Experiment 15 native Ladybug MCP
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/writer-efficiency-advice]
+    paths: [.github/workflows/ladybug-native-mcp-experiment.yml]
+jobs:
+  emit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-14-evidence
+          run-id: 51900392556
+          github-token: ${{ github.token }}
+          path: /tmp/kps
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install mcp-server-ladybug pyarrow
+      - name: Emit existing positions via official MCP
+        run: |
+          python - <<'PY'
+          import asyncio, json, pathlib, time
+          import pyarrow.ipc as ipc
+          from mcp import ClientSession, StdioServerParameters
+          from mcp.client.stdio import stdio_client
+          def literal(v):
+              if v is None: return 'NULL'
+              return json.dumps(v, ensure_ascii=False)
+          async def main():
+              async with stdio_client(StdioServerParameters(command="mcp-server-ladybug",args=["--db-path","/tmp/experiment15.lbdb"])) as (r,w):
+                  async with ClientSession(r,w) as s:
+                      await s.initialize()
+                      async def query(q):
+                          result=await s.call_tool("query",{"query":q})
+                          if result.isError: raise RuntimeError(str(result))
+                          print(result.content,flush=True)
+                      await query("CREATE NODE TABLE KP(id STRING, source_id STRING, parent_id STRING, ordinal INT64, kind STRING, unit STRING, start_byte INT64, end_byte INT64, name STRING, lexical STRING, PRIMARY KEY(id))")
+                      await query("CREATE REL TABLE Contains(FROM KP TO KP)")
+                      for p in sorted(pathlib.Path('/tmp/kps').rglob('*-xberg-positions.arrow')):
+                          t=time.perf_counter_ns()
+                          rows=ipc.open_stream(p).read_all().to_pylist()
+                          q="UNWIND ["+",".join("{"+",".join(k+":"+literal(v) for k,v in row.items())+"}" for row in rows)+"] AS row CREATE (n:KP {"+",".join(k+":row."+k for k in rows[0])+"})"
+                          prepared=time.perf_counter_ns()
+                          await query(q)
+                          await query("MATCH (p:KP),(c:KP) WHERE c.parent_id=p.id AND c.source_id="+literal(rows[0]['source_id'])+" CREATE (p)-[:Contains]->(c)")
+                          end=time.perf_counter_ns()
+                          print(f"{p.name} positions={len(rows)} adapt_us={(prepared-t)//1000} mcp_write_us={(end-prepared)//1000} total_us={(end-t)//1000}",flush=True)
+          asyncio.run(main())
+          PY
