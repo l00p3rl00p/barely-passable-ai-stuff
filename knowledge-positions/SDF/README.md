@@ -16,6 +16,23 @@ Universal Access is the source-facing capability preceding parsing: open, naviga
 
 The emitter performs the native write; the KP Writer is not the emitter or a second ingestion writer. It independently admits representative Knowledge Positions from acknowledged stored information, preserving available native positions under the common identity. Each acknowledged Touch-0 admission is immediately usable. The KP Enricher and KP Maintainer are independent downstream responsibilities, never prerequisites for retrieval. No whole-corpus completion or LLM inference is required. Missing access values remain honest; optional resonance starts empty.
 
+
+### Architectural responsibility owners
+
+The seven logical production owners are:
+
+| Owner | Responsibility |
+|---|---|
+| Universal Access | Execute authorized source acquisition within the selected scope: open, enumerate, navigate where supported, read and stream. |
+| Parse (Universal Scanner) | Faithfully observe native source information using the applicable parser. |
+| Emit (Neuron Connector) | Deliver complete supplied native observations to the destination and obtain native acknowledgement. |
+| Write (KP Writer) | Construct and admit source-backed canonical KPs at Touch 0, publish acknowledged source/version state, and own the controlled record-write boundary. |
+| Deterministic enrichment (Touch 1) | Add missing useful, evidence-backed deterministic access values and relationships without overwriting supplied information. |
+| Intelligence/semantic enrichment (optional Touch 2/3) | Qualify and submit useful discoveries from actual intellectual work through the controlled write boundary; not a mandatory batch or stage of admission. |
+| Maintenance | Detect and reconcile source currency, supersession, tombstoning, cascading dependency staleness/invalidation, derived access integrity, authorized repair and cleanup. |
+
+**Retrieval is a read/computation operation over available knowledge and native capabilities, not an eighth production owner. Lifecycle is the shared state/evolution contract governing the seven owners, not a separate owner.** Maintenance owns lifecycle reconciliation; the writer owns admission and controlled record commits. Retrieval respects the existing lifecycle state without taking ownership of lifecycle mutation. These are logical responsibilities, not required separate processes, services or storage engines. No enrichment or maintenance prerequisite may delay availability of acknowledged Touch-0 knowledge.
+
 ### Reference versus ingestion — choosing custody
 
 Both modes serve the same Knowledge Positions model and consumer outcomes. Reference means access without requiring a retained source replica; ingestion means retaining native information under the applicable storage and retention policy. Choose by preservation intent, offline needs, source availability, fidelity and measured resource cost, not file extension or domain alone. A domain may contain both modes. Reference does not waive native-ingestion fidelity when native ingestion is selected, and neither mode guarantees byte-exact reconstruction unless that capability is established.
