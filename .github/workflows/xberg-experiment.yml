@@ -1,0 +1,80 @@
+name: Experiment 10 Xberg native and OKF
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/writer-efficiency-advice]
+    paths: [.github/workflows/xberg-experiment.yml]
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/xberg-probe/target
+            /tmp/xberg-probe/Cargo.lock
+          key: xberg-probe-v1-${{ runner.os }}-${{ github.sha }}
+          restore-keys: xberg-probe-v1-${{ runner.os }}-
+      - name: Native extraction and OKF control
+        run: |
+          set -euo pipefail
+          export REPO="$PWD"
+          mkdir -p /tmp/xberg-probe/src /tmp/xberg-probe/evidence
+          cd /tmp/xberg-probe
+          cat > Cargo.toml <<'EOF'
+          [package]
+          name = "xberg-probe"
+          version = "0.1.0"
+          edition = "2021"
+          [dependencies]
+          xberg = { version = "=1.1.0", features = ["formats", "tree-sitter"] }
+          tokio = { version = "1", features = ["full"] }
+          serde_json = "1"
+          anyhow = "1"
+          okf-core = "=0.3.0"
+          EOF
+          cat > src/main.rs <<'EOF'
+          use xberg::{extract, ExtractInput, ExtractionConfig, TreeSitterConfig, TreeSitterProcessConfig};
+          use okf_core::{Document,Frontmatter};
+          use std::{fs,time::Instant};
+          #[tokio::main]
+          async fn main() -> anyhow::Result<()> {
+              let repo=std::env::var("REPO")?;
+              let config=ExtractionConfig {
+                  use_cache:false, enable_quality_processing:false, include_document_structure:true,
+                  tree_sitter:Some(TreeSitterConfig {
+                      process:TreeSitterProcessConfig {structure:true,imports:true,exports:true,comments:true,docstrings:true,symbols:true,diagnostics:true,..Default::default()},
+                      ..Default::default()
+                  }), ..Default::default()
+              };
+              for (tag,path) in [("md","knowledge-positions/research/paper-2.md"),("py","knowledge-positions/SDF/examples/construct-okf.py"),("rs","knowledge-positions/languages/rust/extractor/extract.rs")] {
+                  let path=format!("{repo}/{path}");
+                  let t=Instant::now(); let raw=fs::read(&path)?; let access=t.elapsed();
+                  fs::write(format!("evidence/{tag}.source"),&raw)?;
+                  for pass in 0..2 {
+                      let t=Instant::now(); let result=extract(ExtractInput::from_uri(path.as_str()),&config).await?; let extraction=t.elapsed();
+                      let t=Instant::now(); let native=serde_json::to_string(&result)?; let serialization=t.elapsed();
+                      let t=Instant::now(); let okf=Document::new(Frontmatter::parse("type: Document\n")?,&native).serialize(); let conversion=t.elapsed();
+                      let doc=&result.results[0];
+                      println!("{tag} pass={pass} source_bytes={} access_us={} extract_us={} json_us={} okf_us={} native_bytes={} okf_bytes={} content_equal={}",raw.len(),access.as_micros(),extraction.as_micros(),serialization.as_micros(),conversion.as_micros(),native.len(),okf.len(),raw==doc.content.as_bytes());
+                      fs::write(format!("evidence/{tag}-{pass}.json"),&native)?;
+                      fs::write(format!("evidence/{tag}-{pass}.okf.md"),&okf)?;
+                      fs::write(format!("evidence/{tag}-{pass}.content"),&doc.content)?;
+                  }
+              }
+              Ok(())
+          }
+          EOF
+          time cargo build --release
+          cargo tree > evidence/dependencies.txt
+          ./target/release/xberg-probe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-10-evidence
+          path: /tmp/xberg-probe/evidence/
