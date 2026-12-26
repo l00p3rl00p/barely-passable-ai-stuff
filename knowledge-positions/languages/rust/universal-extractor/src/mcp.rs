@@ -14,3 +14,15 @@ pub async fn publish(command: Command, tool_name: &str, arguments: Map<String, V
     client.cancel().await?;
     Ok(())
 }
+
+/// Multiple native operations on one standard MCP session.
+pub async fn publish_queries(command: Command, tool_name: &str, queries: Vec<String>) -> anyhow::Result<()> {
+    let client = ().serve(TokioChildProcess::new(command)?).await?;
+    for query in queries {
+        let arguments = serde_json::json!({"query":query}).as_object().unwrap().clone();
+        let result = client.call_tool(CallToolRequestParams::new(tool_name.to_owned()).with_arguments(arguments)).await?;
+        anyhow::ensure!(result.is_error != Some(true), "MCP write failed: {:?}", result.content);
+    }
+    client.cancel().await?;
+    Ok(())
+}

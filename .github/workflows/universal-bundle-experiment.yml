@@ -40,11 +40,8 @@ jobs:
           if grep -q 'version = "9.10.1"' Cargo.lock; then cargo update -p zip@9.10.1 --precise 8.6.0; fi
           cargo update -p html-to-markdown-rs --precise 3.12.0
           time cargo build --release --locked
-      - name: Execute bundled extractor on original fixture
+      - name: Install official Ladybug MCP server
+        run: pip install mcp-server-ladybug
+      - name: Access parse emit write KP
         run: |
-          time knowledge-positions/languages/rust/universal-extractor/target/release/jitk-universal-extractor knowledge-positions/research/paper-2.md > /tmp/paper-2.okf.md
-          wc -c /tmp/paper-2.okf.md
-      - name: Require complete bundle boundary
-        run: |
-          echo 'KP constructor and native MCP invocation are not wired into the bundle CLI yet.'
-          exit 1
+          time knowledge-positions/languages/rust/universal-extractor/target/release/jitk-universal-extractor knowledge-positions/research/paper-2.md

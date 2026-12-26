@@ -10,3 +10,8 @@ anyhow = "1"
 okf-core = "=0.3.0"
 # Official MCP SDK, same version as the existing JITK runtime.
 rmcp = { version = "3.13.0", default-features = false, features = ["client", "transport-child-process"] }
+
+jitk-knowledge-writer = { path = "../knowledge-writer" }
+arrow-array = "60.2.0"
+arrow-ipc = "60.2.0"
+base64 = "0.23.1"
