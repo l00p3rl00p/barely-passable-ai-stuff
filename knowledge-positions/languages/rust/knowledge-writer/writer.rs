@@ -333,6 +333,9 @@ pub struct Config {
     pub parser: String,
     /// False for reference mode: positions and native values are kept, the source text is not.
     pub retain_text: bool,
+    /// True: also a position for every named syntax node and Docling item, and the native values as
+    /// observation rows. False: the source and one position per parser output, as `admit.rs` writes.
+    pub structure: bool,
     pub workers: usize,
     /// Target size of one publish, in Arrow bytes. Not a maximum: the source that reaches it is
     /// included, however large.
@@ -403,6 +406,10 @@ fn observe(cfg: &Config, original: &Original, raw: &[u8], version: String) -> Re
         only_unsupported &= matches!(out, NativeOutput::Unsupported);
         let unit = format!("{seq}/output");
         let mut emit = || -> Result<()> {
+            if !cfg.structure {
+                positions.push(kind, &unit, Some(0), seq as i64, None, None, None);
+                return Ok(());
+            }
             match &out {
                 NativeOutput::TreeSitter(tree) => {
                     has_text = true;
@@ -675,11 +682,23 @@ mod tests {
     }
 
     fn config(authority: &str) -> Config {
-        Config { authority: authority.into(), parser: "p1".into(), retain_text: true, workers: 2, flush_bytes: 1 << 20 }
+        Config { authority: authority.into(), parser: "p1".into(), retain_text: true, structure: true, workers: 2, flush_bytes: 1 << 20 }
     }
     fn one(store: &mut Memory, authority: &str, name: &str, body: &[u8]) -> Receipt {
         let originals = [Original { key: name.into(), parse_as: name.into() }];
         ingest(store, &config(authority), &originals, &|_| Ok(body.to_vec())).unwrap().remove(0)
+    }
+
+    #[test]
+    fn without_structure_a_source_is_two_positions() {
+        for (name, body) in [("a.py", &b"def f(): pass\n"[..]), ("a.md", b"# A\n\ntext\n")] {
+            let mut store = Memory::default();
+            let originals = [Original { key: name.into(), parse_as: name.into() }];
+            let cfg = Config { structure: false, retain_text: false, ..config("t") };
+            let r = ingest(&mut store, &cfg, &originals, &|_| Ok(body.to_vec())).unwrap().remove(0);
+            assert_eq!((r.outcome, r.completion, r.positions), (Outcome::Admitted, Some(Completeness::Complete), 2));
+            assert_eq!(store.current.values().next().unwrap().observation.num_rows(), 0);
+        }
     }
 
     #[test]

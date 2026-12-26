@@ -12,6 +12,7 @@ at most 1.2 times parsing) is an unproven target, not a result.
 | Piece | Use |
 |---|---|
 | `writer.rs` (this crate) | Touch-0 writing for a destination that implements `Store` |
+| `research/omnigraph/writer` | OmniGraph as a destination, through its native MCP |
 | `research/ladybug/runtime/src/admit.rs` | The current writer, with a small repair of its unchanged skip |
 
 ## What it does
@@ -72,5 +73,5 @@ same extractor, files and threads that discards its output.
 ## Checks run
 
 `cargo build --release` (with and without `--features adbc`), `cargo clippy --all-targets` (with and
-without `adbc`) and `cargo test --release` (7 tests) passed. The tests use an in-memory `Store`. The
+without `adbc`) and `cargo test --release` (8 tests) passed. The tests use an in-memory `Store`. The
 ADBC adapter was also exercised once by hand with the SQLite driver; no other driver was tried.

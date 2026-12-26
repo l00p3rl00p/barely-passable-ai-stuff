@@ -342,7 +342,7 @@ fn main() -> Result<()> {
     let mut store = Ladybug::open(&db, PathBuf::from(format!("{}.staging", args[0])))?;
     let (authority, root) = store.scope()?;
     let root = Path::new(&root);
-    let config = Config { authority, parser: "jitk-extractor-0.1.0".into(), retain_text: true,
+    let config = Config { authority, parser: "jitk-extractor-0.1.0".into(), retain_text: true, structure: true,
         workers: std::thread::available_parallelism()?.get(), flush_bytes: 1 << 30 };
     let start = Instant::now();
     let receipts = ingest(&mut store, &config, &originals, &|o| std::fs::read(root.join(&o.key)))?;

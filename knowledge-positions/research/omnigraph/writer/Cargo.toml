@@ -1,0 +1,20 @@
+[package]
+name = "jitk-omnigraph-writer"
+version = "0.1.0"
+edition = "2021"
+description = "The knowledge writer with OmniGraph's native MCP as its destination"
+license = "MIT"
+
+[[bin]]
+name = "jitk-omnigraph-writer"
+path = "main.rs"
+
+[dependencies]
+jitk-knowledge-writer = { path = "../../../languages/rust/knowledge-writer" }
+anyhow = "1.0.105"
+arrow-array = "60.2.0"
+chrono = { version = "0.4", default-features = false }
+hex = "0.4"
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+ureq = { version = "3.6.0", default-features = false, features = ["json", "rustls"] }
