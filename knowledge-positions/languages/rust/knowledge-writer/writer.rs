@@ -785,17 +785,58 @@ mod tests {
 }
 
 /// Construct from an already extracted native document, without invoking another parser.
-/// Native groups become positions; the entire native result remains an observation.
+/// Native groups and structure become positions; the entire native result remains an observation.
 pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Value)->Result<Source>{
     let version=format!("sha256:{}",hex::encode(Sha256::digest(raw)));
     let identity=Identity::new(authority,key,&version);
     let source_id=canonical(&identity.id("native","source"));
     let mut positions=Positions::new(identity,raw.len());
+    // A position is recorded only when the original proves it: the parser's own span holds the text, or
+    // the text occurs there exactly once. Parsers also report offsets into text they rewrote.
+    let original=std::str::from_utf8(raw).unwrap_or("");
+    let proven=|text:Option<&str>,from:&Value,to:&Value|{
+        let text=text.filter(|t|!t.is_empty())?;
+        if let (Some(a),Some(b))=(from.as_u64(),to.as_u64()){
+            if original.get(a as usize..b as usize).is_some_and(|s|s.contains(text)){return Some((a as usize,b as usize))}
+        }
+        let mut found=original.match_indices(text);
+        match (found.next(),found.next()){(Some((a,_)),None)=>Some((a,a+text.len())),_=>None}
+    };
     for (i,group) in native["chunks"].as_array().into_iter().flatten().enumerate(){
-        positions.push("group",&format!("group/{i}"),Some(0),i as i64,None,None,group["content"].as_str());
+        let (text,at)=(group["content"].as_str(),&group["metadata"]);
+        positions.push("group",&format!("group/{i}"),Some(0),i as i64,proven(text,&at["byte_start"],&at["byte_end"]),None,text);
+    }
+    // Native structure: declarations of code, otherwise the document's own nodes.
+    if native["code_intelligence"].is_object(){
+        let mut open:Vec<(&Value,usize,String,i64)>=native["code_intelligence"]["structure"].as_array().into_iter().flatten().enumerate().map(|(i,v)|(v,0,format!("structure/{i}"),i as i64)).collect();
+        while let Some((item,parent,unit,ordinal))=open.pop(){
+            let (name,span)=(item["name"].as_str(),&item["span"]);
+            let at=positions.push(&item["kind"].as_str().unwrap_or("structure").to_lowercase(),&unit,Some(parent),ordinal,proven(name,&span["start_byte"],&span["end_byte"]),name,item["signature"].as_str());
+            open.extend(item["children"].as_array().into_iter().flatten().enumerate().map(|(i,v)|(v,at,format!("{unit}/{i}"),i as i64)));
+        }
+    } else {
+        let text_of=|node:&'_ Value|{let c=&node["content"]; c["text"].as_str().or(c["heading_text"].as_str()).filter(|t|!t.is_empty()).map(str::to_string)};
+        let nodes=native["document"]["nodes"].as_array().map_or(&[][..],Vec::as_slice);
+        // The same rule as `proven`, for all nodes in one pass: a large file can have 100,000 of them.
+        let texts:Vec<String>=nodes.iter().filter_map(text_of).collect::<HashSet<_>>().into_iter().collect();
+        let mut found:HashMap<&str,Option<usize>>=HashMap::new();
+        for m in aho_corasick::AhoCorasick::new(&texts)?.find_overlapping_iter(original){
+            found.entry(&texts[m.pattern()]).and_modify(|at|*at=None).or_insert(Some(m.start()));
+        }
+        let mut at:Vec<usize>=vec![];
+        for (i,node) in nodes.iter().enumerate(){
+            let (content,parent)=(&node["content"],node["parent"].as_u64().and_then(|p|at.get(p as usize)).copied().unwrap_or(0));
+            // The parser calls a heading with what belongs to it a "group"; here that word names the text groups.
+            let kind=match content["node_type"].as_str(){Some("group")=>"section",Some(kind)=>kind,None=>"node"};
+            let (heading,text)=(content["heading_text"].as_str(),content["text"].as_str());
+            let name=if kind=="heading"{text}else{heading};
+            at.push(positions.push(kind,&format!("node/{i}"),Some(parent),i as i64,text_of(node).and_then(|t|Some((found.get(t.as_str()).copied().flatten()?,t.len()))).map(|(a,n)|(a,a+n)),name,text));
+        }
     }
     let payload=serde_json::to_vec(native)?;
+    // As in `ingest`: the original is kept beside the parser's output when it is text.
+    let kept=if std::str::from_utf8(raw).is_ok(){2}else{1};
     let mut bytes=LargeBinaryBuilder::new(); bytes.append_value(&payload); bytes.append_value(raw);
-    let observation=RecordBatch::try_new(OBSERVATION_SCHEMA.clone(),vec![Arc::new(StringArray::from_iter_values([&source_id,&source_id])),Arc::new(Int64Array::from(vec![0,-1])),Arc::new(StringArray::from(vec!["xberg","source"])),Arc::new(StringArray::from(vec!["json","source-text"])),Arc::new(bytes.finish())])?;
+    let observation=RecordBatch::try_new(OBSERVATION_SCHEMA.clone(),vec![Arc::new(StringArray::from_iter_values([&source_id,&source_id])),Arc::new(Int64Array::from(vec![0,-1])),Arc::new(StringArray::from(vec![parser,"source"])),Arc::new(StringArray::from(vec![encoding::JSON,encoding::SOURCE_TEXT])),Arc::new(bytes.finish())])?.slice(0,kept);
     Ok(Source{authority:authority.into(),key:key.into(),source_id:source_id.clone(),version,parser:parser.into(),extractor:parser.into(),completion:Completeness::Complete,diagnostic:None,observed_unix_ns:SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,observation,position:positions.finish(&source_id)?})
 }

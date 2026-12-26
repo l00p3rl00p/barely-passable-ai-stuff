@@ -1,54 +1,55 @@
-//! Storage-independent access, native extraction and OKF emission.
-//! Reuses Xberg's dispatch and okf-core's serializer; no KP construction or persistence here.
-//! Based on Experiment 13 (Actions run 51897912541); the packaged crate is not yet compiled.
-use xberg::{extract, ExtractInput, ExtractionConfig, TreeSitterConfig, TreeSitterProcessConfig, CodeContentMode, ChunkingConfig, ChunkerType};
-use okf_core::{Document,Frontmatter};
-use xberg::plugins::{Plugin,Renderer,register_renderer};
-/// Native renderer hook avoids a second parsing or serialization pipeline.
-/// Only content is rendered into OKF; other native fields remain in the returned document.
-pub struct OkfRenderer;
-impl Plugin for OkfRenderer { fn name(&self)->&str {"okf"} }
-impl Renderer for OkfRenderer {
-    fn render_result(&self, doc:&xberg::ExtractedDocument)->xberg::Result<String> {
-        Ok(Document::new(Frontmatter::parse("type: Document\n").expect("constant frontmatter"),&doc.content).serialize())
-    }
-}
+//! Access, native extraction and OKF emission. No KP construction or storage here.
+//! Every parser setting is in the parser's own configuration file (`xberg.toml`).
+use anyhow::{ensure, Context, Result};
+use okf_core::{Document, Frontmatter};
+use xberg::{extract, ExtractInput, ExtractionConfig};
 
-/// Register once at process startup using Xberg's own plugin registry.
-pub fn initialize() -> anyhow::Result<()> {
-    register_renderer(std::sync::Arc::new(OkfRenderer))?;
-    Ok(())
-}
-
-/// Experiment configuration: bypass extraction cache and quality transformations,
-/// retain native structure and code observations. Markdown output keeps headings, tables and links
-/// in the groups; Plain and the custom "okf" renderer strip them, and "okf" adds a header absent from the source.
-/// The 8192-character grouping target is the experimental setting, not a proven optimum.
-/// Zero overlap avoids duplicated group text; no trimming preserves boundary whitespace.
-/// The Markdown chunker needs no switch for code: detected code uses tree-sitter's own groups.
-/// Static embeddings are compiled in but not requested here.
-pub fn config() -> ExtractionConfig {
-    ExtractionConfig {
-        use_cache:false, enable_quality_processing:false, include_document_structure:true, output_format:xberg::core::config::OutputFormat::Markdown,
-        tree_sitter:Some(TreeSitterConfig {
-            process:TreeSitterProcessConfig {structure:true,imports:true,exports:true,comments:true,docstrings:true,symbols:true,diagnostics:true,chunk_max_size:Some(8192),content_mode:CodeContentMode::Raw,..Default::default()},
-            ..Default::default()
-        }), chunking:Some(ChunkingConfig {max_characters:8192,overlap:0,trim:false,chunker_type:ChunkerType::Markdown,..Default::default()}), ..Default::default()
-    }
-}
-
-/// Delegate URI access and parser selection to Xberg; propagate extraction failures.
-/// Return full native results rather than dropping structure or metadata at the OKF boundary.
-pub async fn emit(uri: &str) -> anyhow::Result<Vec<xberg::ExtractedDocument>> {
-    extract_input(ExtractInput::from_uri(uri)).await
-}
-
-/// Reuse already accessed bytes or a native URI without a second parser.
-pub async fn extract_input(input: ExtractInput) -> anyhow::Result<Vec<xberg::ExtractedDocument>> {
-    let result = extract(input, &config()).await?;
-    anyhow::ensure!(result.errors.is_empty(), "extraction failed: {:?}", result.errors);
-    Ok(result.results)
-}
-
-/// Standard native MCP invocation; destination mapping stays outside the transport.
 pub mod mcp;
+
+/// A setting from the environment (`bundle.env`). There are no defaults in code.
+pub fn setting(name: &str) -> Result<String> {
+    std::env::var(name).with_context(|| format!("{name} is not set; see bundle.env"))
+}
+
+/// The original bytes, read once: a local path or an HTTP(S) address.
+pub fn access(address: &str) -> Result<Vec<u8>> {
+    if !(address.starts_with("http://") || address.starts_with("https://")) {
+        return std::fs::read(address).with_context(|| address.to_string());
+    }
+    let mut raw = Vec::new();
+    std::io::Read::read_to_end(&mut ureq::get(address).call()?.into_body().into_reader(), &mut raw)?;
+    Ok(raw)
+}
+
+pub struct Extracted {
+    /// The parser's whole result. Its `content` is an OKF document; its groups are untouched source text.
+    pub native: serde_json::Value,
+    /// One vector per group, in order; empty when the configuration has no `[chunking.embedding]`.
+    pub vectors: Vec<Vec<f32>>,
+}
+
+pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
+    let mut config = ExtractionConfig::from_file(setting("JITK_PARSER_CONFIG")?)?;
+    // Builds with static vectors only do not attach them while extracting (experiment 11): call them below.
+    let embedding = config.chunking.as_mut().and_then(|c| c.embedding.take());
+    // Neutral type: the parser detects it, by the policy in its configuration.
+    let input = ExtractInput::from_bytes(raw, "application/octet-stream", Some(address.into()));
+    let mut result = extract(input, &config).await?;
+    ensure!(result.errors.is_empty() && result.results.len() == 1, "extraction failed: {:?}", result.errors);
+    let mut document = result.results.remove(0);
+    let mut groups = document.chunks.take().unwrap_or_default();
+    // Experiment 11: a source with content but no groups must not be recorded as complete.
+    ensure!(!groups.is_empty() || raw.trim_ascii().is_empty(), "native chunks absent");
+    let vectors = match embedding {
+        Some(embedding) if !groups.is_empty() => {
+            let texts: Vec<&str> = groups.iter().map(|g| g.content.as_str()).collect();
+            xberg::embeddings::embed_texts(&texts, &embedding)?
+        }
+        _ => vec![],
+    };
+    for (group, vector) in groups.iter_mut().zip(&vectors) { group.embedding = Some(vector.clone()) }
+    document.chunks = Some(groups);
+    // The envelope goes around the finished content, so it cannot reach the groups.
+    document.content = Document::new(Frontmatter::parse(&setting("JITK_OKF_FRONTMATTER")?)?, &document.content).serialize();
+    Ok(Extracted { native: serde_json::to_value(&document)?, vectors })
+}

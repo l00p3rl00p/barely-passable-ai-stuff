@@ -12,6 +12,8 @@ okf-core = "=0.3.0"
 rmcp = { version = "=3.13.0", default-features = false, features = ["client", "transport-child-process"] }
 
 jitk-knowledge-writer = { path = "../knowledge-writer" }
+jitk-omnigraph-writer = { path = "../../../research/omnigraph/writer" }
+ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
 arrow-array = "60.2.0"
 arrow-ipc = "60.2.0"
 base64 = "0.23.1"

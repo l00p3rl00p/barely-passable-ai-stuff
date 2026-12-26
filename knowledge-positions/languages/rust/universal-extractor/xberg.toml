@@ -1,0 +1,48 @@
+# Parser settings, read by Xberg's own loader. A change here needs no code and no rebuild.
+# Each line says why it has this value. "Exp" is the experiment that proved it.
+
+# Exp 10-13. Always read the source again: a cached result would hide a changed file.
+use_cache = false
+# Exp 10-13. This step rewrites text to look nicer. Knowledge must keep the source's own words.
+enable_quality_processing = false
+# Exp 11-13. Headings, tables, lists and paragraphs. Structure KPs are built from this.
+include_document_structure = true
+# Exp 16 correction. "markdown" keeps headings, tables and links in the KP text. "plain" and the
+# earlier "okf" renderer removed them, and "okf" also added a header that is not in the source.
+output_format = "markdown"
+# Exp 11-13 let the parser choose the type. It looks at the content first, then at the file name.
+# The bundle had fixed this to Markdown, and code files lost their structure.
+mime_detection_policy = "prefer_content"
+
+[chunking]
+# Exp 11-13. The size used in the experiments; not proven to be the best one.
+max_characters = 8192
+# Exp 11. No repeated text between neighbouring groups.
+overlap = 0
+# Exp 11. Keeps the spaces and line breaks at the edges, so positions stay true.
+trim = false
+# Exp 11-13. Splits at headings. Code does not need another value: it uses tree-sitter's own groups.
+chunker_type = "markdown"
+
+[tree_sitter.process]
+# Exp 12-13. Everything the parser can say about code is kept. Function KPs are built from `structure`.
+structure = true
+imports = true
+exports = true
+comments = true
+docstrings = true
+symbols = true
+diagnostics = true
+# Exp 10-13. Same group size as for documents, and the code exactly as written.
+chunk_max_size = 8192
+content_mode = "raw"
+
+# Exp 11. One vector per group. Remove this block and the next to write without vectors.
+[chunking.embedding]
+# Vectors of length 1, so that similarity does not depend on text length.
+normalize = true
+
+[chunking.embedding.model]
+# Exp 11. A static model of 256 numbers: no model server and no GPU. Downloaded once, on first use.
+type = "preset"
+name = "lightweight"

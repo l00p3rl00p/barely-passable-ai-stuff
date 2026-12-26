@@ -5,6 +5,9 @@ edition = "2021"
 description = "The knowledge writer with OmniGraph's native MCP as its destination"
 license = "MIT"
 
+[lib]
+path = "lib.rs"
+
 [[bin]]
 name = "jitk-omnigraph-writer"
 path = "main.rs"

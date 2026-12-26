@@ -15,6 +15,3 @@ pub async fn publish_many(command: Command, tool_name: &str, arguments: Vec<Map<
     client.cancel().await?;
     Ok(())
 }
-pub async fn publish(command: Command, tool_name: &str, arguments: Map<String, Value>) -> anyhow::Result<()> {
-    publish_many(command,tool_name,vec![arguments]).await
-}

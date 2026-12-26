@@ -1,25 +1,31 @@
-//! Local historical fixture runner. Destination mapping is selected here, outside the library.
+//! Access it. Parse it. Emit it. Write KP. Done.
+//! Settings: `bundle.env` (identity, storage) and `xberg.toml` (parser).
+use anyhow::{bail, Context, Result};
 use jitk_knowledge_writer::from_extracted;
+use jitk_universal_extractor::{access, parse, setting};
 use std::time::Instant;
+
 mod ladybug;
+mod omnigraph;
+
 #[tokio::main]
-async fn main()->anyhow::Result<()>{
-    let path=std::env::args().nth(1).ok_or_else(||anyhow::anyhow!("source required"))?;
-    jitk_universal_extractor::initialize()?;
-    let t=Instant::now();
-    let raw=std::fs::read(&path)?;
-    // Neutral type: the parser detects it, by the policy in its own configuration.
-    let input=xberg::ExtractInput::from_bytes(raw.clone(),"application/octet-stream",Some(path.clone()));
-    let docs=jitk_universal_extractor::extract_input(input).await?;
-    anyhow::ensure!(docs.len()==1,"expected one document");
-    // Experiment 11 rule: a source with content but no groups must not be recorded as complete.
-    anyhow::ensure!(raw.trim_ascii().is_empty()||docs[0].chunks.as_ref().is_some_and(|c|!c.is_empty()),"native chunks absent");
-    let native=serde_json::to_value(&docs[0])?;
-    let source=from_extracted(&std::env::var("JITK_AUTHORITY")?,&path,&raw,"xberg-1.1.0",&native)?;
-    let args=ladybug::arguments(&source)?;
-    let mut command=tokio::process::Command::new(std::env::var("JITK_MCP_COMMAND")?);
-    command.args(serde_json::from_str::<Vec<String>>(&std::env::var("JITK_MCP_ARGS")?)?);
-    jitk_universal_extractor::mcp::publish_many(command,&std::env::var("JITK_MCP_TOOL")?,args).await?;
-    println!("positions={} elapsed_us={}",source.position.num_rows(),t.elapsed().as_micros());
+async fn main() -> Result<()> {
+    let address = std::env::args().nth(1).context("usage: jitk-universal-extractor PATH_OR_URL")?;
+    let start = Instant::now();
+    let raw = access(&address)?;
+    let accessed = start.elapsed();
+    let extracted = parse(&address, &raw).await?;
+    let parsed = start.elapsed();
+    let source = from_extracted(&setting("JITK_AUTHORITY")?, &address, &raw, &setting("JITK_PARSER")?, &extracted.native)?;
+    let built = start.elapsed();
+    // Another storage area: one file with a `write` function, one line here, one block in `bundle.env`.
+    match setting("JITK_STORAGE")?.as_str() {
+        "ladybug" => ladybug::write(&source, &extracted.vectors).await?,
+        "omnigraph" => omnigraph::write(&source)?,
+        other => bail!("no storage named {other}"),
+    }
+    let written = start.elapsed();
+    println!("positions={} vectors={} access_us={} parse_us={} build_us={} write_us={} elapsed_us={}", source.position.num_rows(), extracted.vectors.len(),
+        accessed.as_micros(), (parsed - accessed).as_micros(), (built - parsed).as_micros(), (written - built).as_micros(), written.as_micros());
     Ok(())
 }

@@ -9,6 +9,7 @@ license = "MIT"
 path = "writer.rs"
 
 [dependencies]
+aho-corasick = "1"
 jitk-extractor = { path = "../extractor" }
 # Without the default `okf-probe`: OKF is a read-time representation, not a write-path stage.
 jitk-native-serialization = { path = "../serialization", default-features = false, features = ["inline-docling"] }

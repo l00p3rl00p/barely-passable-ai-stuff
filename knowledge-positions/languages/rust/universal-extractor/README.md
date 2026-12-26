@@ -1,9 +1,38 @@
-# Universal JITK extractor
+# Universal JITK bundle
 
-Native Xberg extraction and registered OKF renderer (experiment 13), existing KP identity and Arrow schemas, official Rust rmcp transport. The library accepts URI or already accessed input. The experiment CLI is deliberately a local Markdown fixture runner, not a universal source-access CLI.
+Access it. Parse it. Emit it. Write KP. Done.
 
-Destination mapping is isolated in src/ladybug.rs. The generic MCP interface accepts a tool name and arbitrary argument maps in one session. Configure JITK_AUTHORITY, JITK_MCP_COMMAND, JITK_MCP_ARGS (JSON array), JITK_MCP_TOOL. See the experiment workflow for the actual invocation. OmniGraph mapping is not implemented.
+```
+set -a; . ./bundle.env; set +a
+jitk-universal-extractor PATH_OR_URL
+```
 
-Build: libheif >=1.19, Xberg 1.1.0, rmcp 3.13.0. Do not downgrade ZIP to 8.6.0: run 51907538812 proved incompatible with the existing extractor. The workflow retains the resolved lockfile and compiled target cache. Official Ladybug server 0.1.3 is an external Python server; the client is Rust.
+- `xberg.toml`: every parser setting, with its reason and the experiment it comes from. Read by Xberg itself.
+- `bundle.env`: identity and the storage switch. One block is active, the others are commented out.
 
-Status: integrated execution unverified. The constructor currently materializes group positions and retains the native result as an observation; full structural KP construction and vectors are not established. Experimental schema and CREATE semantics are for a fresh database, not production admission. Timing includes MCP startup, schema creation and shutdown.
+**A fix is a setting first.** Change code only when no setting can do it, and write next to every setting why it has its value.
+
+## What it writes
+
+One KP for the source, one for each text group, and one for each native structure item: headings, paragraphs, lists and tables of a document, or modules, types and functions of code. The parser's whole result is kept with the source; its content is an OKF document. Each text group has a vector when `xberg.toml` asks for one.
+
+A KP has a position only when the original proves it: the parser's span holds the text, or the text occurs exactly once in the file. Xberg reports offsets into the Markdown it rewrote, so those are never used unchecked.
+
+## Storage
+
+| `JITK_STORAGE` | How it writes | A changed source |
+|---|---|---|
+| `omnigraph` | `research/omnigraph/writer`, unchanged, as a library | Older version is marked `deprecated` |
+| `ladybug` | `src/ladybug.rs`, official `mcp-server-ladybug` 0.1.3 | Older version is removed |
+
+Another storage area is one file with a `write` function in `src/`, one line in `src/main.rs`, and one block in `bundle.env`.
+
+## Limits
+
+- Pictures are refused by the parser without OCR. Nothing is written for them.
+- OmniGraph's schema has no column for these 256-number vectors. They are kept in the source's stored parser output, not searchable there.
+- One file or address per call.
+
+## Build
+
+libheif 1.19 or newer. Xberg 1.1.0 needs ZIP 8.6.0 and the older extractor ZIP 9.x; both are resolved side by side. Keep the workflow's four cache paths as they are: another list is another cache.

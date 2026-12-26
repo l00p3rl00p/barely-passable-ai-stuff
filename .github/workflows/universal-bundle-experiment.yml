@@ -62,11 +62,20 @@ jobs:
       - name: Access parse emit write KP
         env:
           JITK_AUTHORITY: experiment16
+          JITK_PARSER: xberg-1.1.0
+          JITK_PARSER_CONFIG: knowledge-positions/languages/rust/universal-extractor/xberg.toml
+          JITK_OKF_FRONTMATTER: "type: Document"
+          # The runner has no OmniGraph server, so this run uses the Ladybug block of bundle.env.
+          JITK_STORAGE: ladybug
           JITK_MCP_COMMAND: mcp-server-ladybug
           JITK_MCP_ARGS: '["--db-path","/tmp/experiment16.lbdb"]'
           JITK_MCP_TOOL: query
         run: |
           time /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/research/paper-2.md
+          # The same source again, a code file and a web address.
+          /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/research/paper-2.md
+          /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/languages/rust/extractor/extract.rs
+          /tmp/xberg-probe/target/release/jitk-universal-extractor https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/knowledge-positions/research/paper-2.md
       - uses: actions/cache/save@v4
         if: always() && !cancelled() && steps.bundle-cache.outputs.cache-hit != 'true'
         continue-on-error: true
