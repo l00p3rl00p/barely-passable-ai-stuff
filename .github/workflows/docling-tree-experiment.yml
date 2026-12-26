@@ -65,8 +65,22 @@ jobs:
               let t=Instant::now();
               let raw=fs::read(file)?;
               println!("{tag} access_us={} bytes={}",t.elapsed().as_micros(),raw.len());
+              let mut control=None;
+              if tag=="py" || tag=="rs" {
+                  let grammar:tree_sitter::Language=if tag=="py" {tree_sitter_python::LANGUAGE.into()} else {tree_sitter_rust::LANGUAGE.into()};
+                  let mut parser=tree_sitter::Parser::new();
+                  parser.set_language(&grammar)?;
+                  let t=Instant::now();
+                  let tree=parser.parse(&raw,None).unwrap();
+                  let us=t.elapsed().as_micros();
+                  let root=tree.root_node();
+                  let syntax=root.to_sexp();
+                  println!("{tag} RAW nodes={} syntax_bytes={} parse_us={} error={}",root.descendant_count(),syntax.len(),us,root.has_error());
+                  emit(&format!("{tag}-raw-tree"),&syntax)?;
+                  control=Some(syntax);
+              }
               let t=Instant::now();
-              let source=docling::SourceDocument::from_named_bytes(Path::new(file).file_name().unwrap().to_str().unwrap(),raw,None).map_err(|e|anyhow::anyhow!("{e}"))?;
+              let source=docling::SourceDocument::from_named_bytes(Path::new(file).file_name().unwrap().to_str().unwrap(),raw.clone(),None).map_err(|e|anyhow::anyhow!("{e}"))?;
               let result=docling::DocumentConverter::new().text_layer_only(true).convert(source).map_err(|e|anyhow::anyhow!("{e}"))?;
               println!("{tag} docling_us={} status={:?}",t.elapsed().as_micros(),result.status);
               anyhow::ensure!(result.status==docling::ConversionStatus::Success,"Docling conversion failed");
@@ -87,8 +101,12 @@ jobs:
                   };
                   let mut parser=tree_sitter::Parser::new();
                   parser.set_language(&grammar)?;
+                  let t=Instant::now();
                   let tree=parser.parse(code,None).ok_or_else(||anyhow::anyhow!("no tree"))?;
+                  let us=t.elapsed().as_micros();
                   let root=tree.root_node();
+                  let syntax=root.to_sexp();
+                  println!("{tag} B nodes={} syntax_bytes={} parse_us={} code_bytes={} raw_equal={} tree_equal={:?} error={}",root.descendant_count(),syntax.len(),us,code.len(),code.as_bytes()==raw.as_slice(),control.as_ref().map(|c|c==&syntax),root.has_error());
                   trees.push(serde_json::json!({"item":item["self_ref"],"language":lang,"has_error":root.has_error(),"syntax":root.to_sexp(),"start_byte":root.start_byte(),"end_byte":root.end_byte(),"code":code}));
               }
               println!("{tag} code_items={}",trees.len());
