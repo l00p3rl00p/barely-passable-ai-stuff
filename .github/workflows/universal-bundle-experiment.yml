@@ -1,0 +1,50 @@
+name: Experiment 16 universal bundle
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/writer-efficiency-advice]
+    paths: [.github/workflows/universal-bundle-experiment.yml]
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/xberg-probe/target
+            /tmp/xberg-probe/Cargo.lock
+          key: xberg-probe-v1-${{ runner.os }}-${{ github.sha }}
+          restore-keys: xberg-probe-v1-${{ runner.os }}-
+      # Attempt 1: libheif-sys requires libheif >= 1.19, absent on the runner.
+      - name: Install native HEIF dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libheif-dev
+          if ! pkg-config --atleast-version=1.19 libheif; then
+            git clone --depth 1 --branch v1.19.8 https://github.com/strukturag/libheif.git /tmp/libheif
+            cmake -S /tmp/libheif -B /tmp/libheif/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local -DWITH_EXAMPLES=OFF -DBUILD_TESTING=OFF
+            cmake --build /tmp/libheif/build -j "$(nproc)"
+            sudo cmake --install /tmp/libheif/build
+            sudo ldconfig
+          fi
+          pkg-config --atleast-version=1.19 libheif
+      - name: Build actual universal bundle
+        run: |
+          cd knowledge-positions/languages/rust/universal-extractor
+          cargo metadata --format-version 1 > /dev/null
+          if grep -q 'version = "9.10.1"' Cargo.lock; then cargo update -p zip@9.10.1 --precise 8.6.0; fi
+          cargo update -p html-to-markdown-rs --precise 3.12.0
+          time cargo build --release --locked
+      - name: Execute bundled extractor on original fixture
+        run: |
+          time knowledge-positions/languages/rust/universal-extractor/target/release/jitk-universal-extractor knowledge-positions/research/paper-2.md > /tmp/paper-2.okf.md
+          wc -c /tmp/paper-2.okf.md
+      - name: Require complete bundle boundary
+        run: |
+          echo 'KP constructor and native MCP invocation are not wired into the bundle CLI yet.'
+          exit 1
