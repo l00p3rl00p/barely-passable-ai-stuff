@@ -1,6 +1,6 @@
 //! Ladybug: the existing writer's destination, in the JITK schema (`JItem`, `JEdge`, `JNative`, ...).
-//! Nothing is mapped or created here. Vectors stay in the source's stored parser output: the schema's
-//! vector columns are filled by touch 1.
+//! Nothing is mapped or created here. The writer puts the parser's vectors on their KPs; touch 1 makes
+//! the missing ones.
 use anyhow::{ensure, Result};
 use jitk_ladybug_writer::Ladybug;
 use jitk_knowledge_writer::Source;

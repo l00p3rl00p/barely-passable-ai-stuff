@@ -4,21 +4,22 @@
 //! `native_create_database_ladybug`. That database already says whose it is and where its originals
 //! are, and has a table for everything written here (`../runtime/src/schema.rs`); none is added.
 //! Rows are handed to Ladybug's own bulk loader (`COPY`) as Parquet, in one transaction per group.
-//! Vectors and ownership hashes stay empty: they belong to touch 1. `spanHash` is written, because
+//! Vectors the parser supplied are stored on their positions, bound to the text they were made from.
+//! All other vectors and ownership hashes stay empty: they belong to touch 1. `spanHash` is written, because
 //! `resolve` proves a passage against the original with it.
 use std::collections::HashMap;
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, ensure, Context, Result};
 use arrow_array::types::UInt64Type;
 use arrow_array::{Array, ArrayRef, BooleanArray, Float64Array, Int32Array, Int64Array, LargeBinaryArray, LargeStringArray, ListArray, RecordBatch, StringArray, StructArray, UInt64Array};
 use arrow_buffer::OffsetBuffer;
 use arrow_cast::cast;
 use arrow_schema::{DataType, Field};
 use jitk_knowledge_writer::{Completeness, Held, PublishError, Source, Store};
-use lbug::{Connection, Database, Value};
+use lbug::{Connection, Database, LogicalType, Value};
 use parquet::arrow::ArrowWriter;
 use serde_json::{json, Value as Json};
 
@@ -59,6 +60,38 @@ impl<'a> Ladybug<'a> {
         std::fs::remove_file(self.staging.join(format!("{table}.parquet")))?;
         Ok(())
     }
+    /// The supplied vectors, as JITK's Model2Vec profile (`semanticVec`). JITK compares a vector only within
+    /// its declared space and while it is bound to its position's record (`candidateInput`), so these
+    /// positions get their record hashes here; touch 1 checks them (`../runtime/src/enrich.rs`).
+    fn vectors(&self, s: &Source) -> Result<()> {
+        let Some(space) = s.vector_space.as_ref().filter(|_| !s.vectors.is_empty()) else { return Ok(()) };
+        let (p, original) = (&s.position, source_text(s));
+        let (ids, kinds) = (column::<StringArray>(p, "id")?, column::<StringArray>(p, "kind")?);
+        let (names, lexical) = (column::<LargeStringArray>(p, "name")?, column::<LargeStringArray>(p, "lexical")?);
+        let (starts, ends) = (column::<Int64Array>(p, "start_byte")?, column::<Int64Array>(p, "end_byte")?);
+        let sha = |text: &str| hex::encode(Sha256::digest(text));
+        let machine = sha("[]"); // no findings yet
+        let mut rows = vec![];
+        for (i, vector) in &s.vectors {
+            let i = *i;
+            ensure!(vector.len() == 256 && vector.iter().all(|x| x.is_finite()), "{}: the JITK schema holds vectors of 256 finite numbers", s.key);
+            let span = original.filter(|_| starts.is_valid(i) && ends.is_valid(i)).and_then(|t| t.get(starts.value(i) as usize..ends.value(i) as usize));
+            let text = span.or(lexical.is_valid(i).then(|| lexical.value(i)));
+            // Keys in sorted order: the hash is over the canonical JSON.
+            let author = sha(&format!(r#"{{"kind":{},"native":null,"values":{{"lexical":{},"name":{}}}}}"#,
+                json!(kinds.value(i)), json!(text), json!(names.is_valid(i).then(|| names.value(i)))));
+            let logical = sha(&format!(r#"["{author}","{machine}"]"#));
+            rows.push(Value::Struct(vec![("id".into(), Value::String(ids.value(i).into())), ("author".into(), Value::String(author)), ("logical".into(), Value::String(logical)),
+                ("v".into(), Value::List(LogicalType::Float, vector.iter().map(|x| Value::Float(*x)).collect()))]));
+        }
+        let ty = LogicalType::Struct { fields: vec![("id".into(), LogicalType::String), ("author".into(), LogicalType::String), ("logical".into(), LogicalType::String),
+            ("v".into(), LogicalType::List { child_type: Box::new(LogicalType::Float) })] };
+        // `pi2:` is JITK's marker of the text a profile is made from (`PROFILE_MARKER` in ../runtime/src/text.rs).
+        self.run("UNWIND $rows AS row MATCH (n:JItem {id:row.id}) SET n.authorHash=row.author, n.machineHash=$machine, n.logicalHash=row.logical,
+            n.semanticVec=CAST(row.v AS FLOAT[256]), n.semanticSpace=$space, n.candidateInput=concat('pi2:', row.logical)",
+            vec![("rows", Value::List(ty, rows)), ("machine", Value::String(machine)), ("space", Value::String(space.clone()))])?;
+        Ok(())
+    }
     fn write(&self, sources: &[Source]) -> Result<()> {
         for s in sources {
             if self.held.contains_key(&s.key) {
@@ -87,6 +120,7 @@ impl<'a> Ladybug<'a> {
             ("count", Arc::new(Int64Array::from_iter_values(sources.iter().map(|s| s.position.num_rows() as i64))) as ArrayRef, true)])?])?;
         self.copy("JItem", "(id,sourceKey,version,active,kind,unitKey,startByte,endByte,startChar,endChar,nameFromSpan,locationUnit,name,lexical,nativeId,spanHash,touch,hasLink)",
             &items)?;
+        for s in sources { self.vectors(s)? }
         self.copy("JEdge", "(edgeKey,predicate,origin,qualification,ordinal,childKey,sourceVersion)", &edges)
     }
 }

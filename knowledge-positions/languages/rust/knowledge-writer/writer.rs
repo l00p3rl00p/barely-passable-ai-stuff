@@ -12,8 +12,10 @@
 //! * Parsing runs in parallel and overlaps the single writer. The writer commits whatever arrived
 //!   during its previous commit, so transactions grow exactly when commits are the bottleneck.
 //!
-//! Not here on purpose: vectors, evolution hashes, grouping, link resolution, pruning. They are
-//! derivable from what is stored and belong to touch-1 enrichment or maintenance.
+//! Vectors the parser already made are handed on with their positions (KP Writer Cookbook, section 7:
+//! supplied values at touch 0). Not here on purpose: computing vectors, evolution hashes, grouping,
+//! link resolution, pruning. They are derivable from what is stored and belong to touch-1 enrichment
+//! or maintenance.
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -106,6 +108,10 @@ pub struct Source {
     pub observation: RecordBatch,
     /// `POSITION_SCHEMA` rows.
     pub position: RecordBatch,
+    /// Vectors the parser supplied, each with the `position` row whose text it stands for.
+    pub vectors: Vec<(usize, Vec<f32>)>,
+    /// The vector space they belong to. Unknown: a destination must not offer them for comparison.
+    pub vector_space: Option<String>,
 }
 
 #[derive(Debug)]
@@ -467,7 +473,7 @@ fn observe(cfg: &Config, original: &Original, raw: &[u8], version: String) -> Re
     Ok(Source {
         authority: cfg.authority.clone(), key: original.key.clone(), source_id, version, parser: parser.into(), extractor: cfg.parser.clone(),
         completion, diagnostic, observed_unix_ns: SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,
-        observation, position,
+        observation, position, vectors: vec![], vector_space: None,
     })
 }
 
@@ -802,9 +808,15 @@ pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Valu
         let mut found=original.match_indices(text);
         match (found.next(),found.next()){(Some((a,_)),None)=>Some((a,a+text.len())),_=>None}
     };
+    let mut vectors=vec![];
     for (i,group) in native["chunks"].as_array().into_iter().flatten().enumerate(){
         let (text,at)=(group["content"].as_str(),&group["metadata"]);
-        positions.push("group",&format!("group/{i}"),Some(0),i as i64,proven(text,&at["byte_start"],&at["byte_end"]),None,text);
+        let span=proven(text,&at["byte_start"],&at["byte_end"]);
+        let row=positions.push("group",&format!("group/{i}"),Some(0),i as i64,span,None,text);
+        // Only when the position holds the text the vector was made from: the proven span may be wider.
+        if span.is_none_or(|(a,b)|text.is_some_and(|t|original[a..b].trim()==t.trim())){
+            if let Some(v)=group["embedding"].as_array(){vectors.push((row,v.iter().filter_map(|x|x.as_f64().map(|x|x as f32)).collect()))}
+        }
     }
     // Native structure: declarations of code, otherwise the document's own nodes.
     if native["code_intelligence"].is_object(){
@@ -838,5 +850,5 @@ pub fn from_extracted(authority:&str,key:&str,raw:&[u8],parser:&str,native:&Valu
     let kept=if std::str::from_utf8(raw).is_ok(){2}else{1};
     let mut bytes=LargeBinaryBuilder::new(); bytes.append_value(&payload); bytes.append_value(raw);
     let observation=RecordBatch::try_new(OBSERVATION_SCHEMA.clone(),vec![Arc::new(StringArray::from_iter_values([&source_id,&source_id])),Arc::new(Int64Array::from(vec![0,-1])),Arc::new(StringArray::from(vec![parser,"source"])),Arc::new(StringArray::from(vec![encoding::JSON,encoding::SOURCE_TEXT])),Arc::new(bytes.finish())])?.slice(0,kept);
-    Ok(Source{authority:authority.into(),key:key.into(),source_id:source_id.clone(),version,parser:parser.into(),extractor:parser.into(),completion:Completeness::Complete,diagnostic:None,observed_unix_ns:SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,observation,position:positions.finish(&source_id)?})
+    Ok(Source{authority:authority.into(),key:key.into(),source_id:source_id.clone(),version,parser:parser.into(),extractor:parser.into(),completion:Completeness::Complete,diagnostic:None,observed_unix_ns:SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as i64,observation,position:positions.finish(&source_id)?,vectors,vector_space:None})
 }

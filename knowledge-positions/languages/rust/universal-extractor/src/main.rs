@@ -25,7 +25,9 @@ async fn main() -> Result<()> {
     let accessed = start.elapsed();
     let extracted = parse(&address, &raw).await?;
     let parsed = start.elapsed();
-    let source = from_extracted(&setting("JITK_AUTHORITY")?, &address, &raw, &setting("JITK_PARSER")?, &extracted.native)?;
+    let mut source = from_extracted(&setting("JITK_AUTHORITY")?, &address, &raw, &setting("JITK_PARSER")?, &extracted.native)?;
+    // Unset: the parser's vectors stay in its stored output, and search does not compare them.
+    source.vector_space = setting("JITK_VECTOR_SPACE").ok();
     let built = start.elapsed();
     // Another storage area: one file with a `write` function, one line here, one block in `bundle.env`.
     let outcome = match setting("JITK_STORAGE")?.as_str() {
