@@ -36,6 +36,8 @@ git apply /path/to/omnigraph-mcp-32mb.patch
 cargo build --release --locked -p omnigraph-server --bin omnigraph-server
 ```
 
+Settings that go with it, and the order of a reinstall: `../BEFORE-REINSTALL.md`.
+
 Install the result in place of `omnigraph-server`, restart it, and run the writer with
 `OMNIGRAPH_MCP_REQUEST_BYTES=33554432`.
 
