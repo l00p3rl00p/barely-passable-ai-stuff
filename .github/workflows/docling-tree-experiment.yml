@@ -1,8 +1,5 @@
 name: Docling Tree-sitter experiment
 on:
-  push:
-    branches: [claude/writer-efficiency-advice]
-    paths: ['.github/workflows/docling-tree-experiment.yml']
   workflow_dispatch:
 jobs:
   experiment:
