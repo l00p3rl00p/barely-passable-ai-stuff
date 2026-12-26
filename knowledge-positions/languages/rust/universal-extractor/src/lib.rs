@@ -39,7 +39,12 @@ pub fn config() -> ExtractionConfig {
 /// Delegate URI access and parser selection to Xberg; propagate extraction failures.
 /// Return full native results rather than dropping structure or metadata at the OKF boundary.
 pub async fn emit(uri: &str) -> anyhow::Result<Vec<xberg::ExtractedDocument>> {
-    let result = extract(ExtractInput::from_uri(uri), &config()).await?;
+    extract_input(ExtractInput::from_uri(uri)).await
+}
+
+/// Reuse already accessed bytes or a native URI without a second parser.
+pub async fn extract_input(input: ExtractInput) -> anyhow::Result<Vec<xberg::ExtractedDocument>> {
+    let result = extract(input, &config()).await?;
     anyhow::ensure!(result.errors.is_empty(), "extraction failed: {:?}", result.errors);
     Ok(result.results)
 }

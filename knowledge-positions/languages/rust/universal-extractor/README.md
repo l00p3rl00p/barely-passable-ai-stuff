@@ -1,18 +1,9 @@
 # Universal JITK extractor
 
-Xberg access and extraction → registered OKF renderer. No database dependency.
-The library returns native Xberg results with OKF in content; preserve the remaining fields for the existing KP constructor. No second parser.
+Native Xberg extraction and registered OKF renderer (experiment 13), existing KP identity and Arrow schemas, official Rust rmcp transport. The library accepts URI or already accessed input. The experiment CLI is deliberately a local Markdown fixture runner, not a universal source-access CLI.
 
-`cargo run --release -- SOURCE_URI`
+Destination mapping is isolated in src/ladybug.rs. The generic MCP interface accepts a tool name and arbitrary argument maps in one session. Configure JITK_AUTHORITY, JITK_MCP_COMMAND, JITK_MCP_ARGS (JSON array), JITK_MCP_TOOL. See the experiment workflow for the actual invocation. OmniGraph mapping is not implemented.
 
-Initialize once per process. The CLI emits OKF text; library callers retain the complete native result. Multiple CLI results are printed sequentially.
+Build: libheif >=1.19, Xberg 1.1.0, rmcp 3.13.0. Do not downgrade ZIP to 8.6.0: run 51907538812 proved incompatible with the existing extractor. The workflow retains the resolved lockfile and compiled target cache. Official Ladybug server 0.1.3 is an external Python server; the client is Rust.
 
-Based on successful [Experiment 13](https://github.com/l00p3rl00p/barely-passable-ai-stuff/actions/runs/51897912541). This packaging is not yet independently compiled. The existing KP/MCP connection is Experiment 15, not implemented here.
-
-Build prerequisites: libheif >=1.19; use the tested workflow's dependency pins (zip 8.6.0 if 9.10.1 resolves; html-to-markdown-rs 3.12.0). Static embeddings are available but not invoked. Native structural fields are not serialized into the OKF body. The default chunker is Markdown; Experiment 13 selected Text for standalone code.
-
-## Shared write boundary
-
-The sibling `../knowledge-writer` owns KP construction and Arrow schemas. The native Rust `mcp::publish` uses rmcp, with the destination tool name and argument mapping as the only destination-specific inputs beyond standard connection configuration.
-
-Ladybug: query with native Cypher arguments. OmniGraph: native load with its advertised arguments. The actual mapping functions and writer-to-client wiring remain outstanding. No Python client dependency. This Rust transport has not yet been compiled.
+Status: integrated execution unverified. The constructor currently materializes group positions and retains the native result as an observation; full structural KP construction and vectors are not established. Experimental schema and CREATE semantics are for a fresh database, not production admission. Timing includes MCP startup, schema creation and shutdown.
