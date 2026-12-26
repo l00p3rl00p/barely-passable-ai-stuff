@@ -1,0 +1,118 @@
+name: Experiment 12 Xberg native field comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/writer-efficiency-advice]
+    paths: [.github/workflows/xberg-field-experiment.yml]
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/xberg-probe/target
+            /tmp/xberg-probe/Cargo.lock
+          key: xberg-probe-v1-${{ runner.os }}-${{ github.sha }}
+          restore-keys: xberg-probe-v1-${{ runner.os }}-
+      # Attempt 1: libheif-sys requires libheif >= 1.19, absent on the runner.
+      - name: Install native HEIF dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libheif-dev
+          if ! pkg-config --atleast-version=1.19 libheif; then
+            git clone --depth 1 --branch v1.19.8 https://github.com/strukturag/libheif.git /tmp/libheif
+            cmake -S /tmp/libheif -B /tmp/libheif/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local -DWITH_EXAMPLES=OFF -DBUILD_TESTING=OFF
+            cmake --build /tmp/libheif/build -j "$(nproc)"
+            sudo cmake --install /tmp/libheif/build
+            sudo ldconfig
+          fi
+          pkg-config --atleast-version=1.19 libheif
+      - name: Native extraction and OKF control
+        run: |
+          set -euo pipefail
+          export REPO="$PWD"
+          mkdir -p /tmp/xberg-probe/src /tmp/xberg-probe/evidence
+          cd /tmp/xberg-probe
+          cat > Cargo.toml <<'EOF'
+          [package]
+          name = "xberg-probe"
+          version = "0.1.0"
+          edition = "2021"
+          [dependencies]
+          xberg = { version = "=1.1.0", features = ["formats", "tree-sitter", "chunking", "static-embeddings"] }
+          tokio = { version = "1", features = ["full"] }
+          serde_json = "1"
+          anyhow = "1"
+          okf-core = "=0.3.0"
+          EOF
+          cat > src/main.rs <<'EOF'
+          use xberg::{extract, ExtractInput, ExtractionConfig, TreeSitterConfig, TreeSitterProcessConfig, CodeContentMode, ChunkingConfig, ChunkerType};
+          use okf_core::{Document,Frontmatter};
+          use std::{fs,time::Instant};
+          #[tokio::main]
+          async fn main() -> anyhow::Result<()> {
+              let repo=std::env::var("REPO")?;
+              let mut config=ExtractionConfig {
+                  use_cache:false, enable_quality_processing:false, include_document_structure:true,
+                  tree_sitter:Some(TreeSitterConfig {
+                      process:TreeSitterProcessConfig {structure:true,imports:true,exports:true,comments:true,docstrings:true,symbols:true,diagnostics:true,chunk_max_size:Some(8192),content_mode:CodeContentMode::Raw,..Default::default()},
+                      ..Default::default()
+                  }), chunking:Some(ChunkingConfig {max_characters:8192,overlap:0,trim:false,chunker_type:ChunkerType::Markdown,..Default::default()}), ..Default::default()
+              };
+              for (tag,path) in [("md","knowledge-positions/research/paper-2.md"),("py","knowledge-positions/SDF/examples/construct-okf.py"),("rs","knowledge-positions/languages/rust/extractor/extract.rs")] {
+                  let path=format!("{repo}/{path}");
+                  config.chunking.as_mut().unwrap().chunker_type=if tag=="md" {ChunkerType::Markdown} else {ChunkerType::Text};
+                  let t=Instant::now(); let raw=fs::read(&path)?; let access=t.elapsed();
+                  fs::write(format!("evidence/{tag}.source"),&raw)?;
+                  for pass in 0..2 {
+                      let t=Instant::now(); let result=extract(ExtractInput::from_uri(path.as_str()),&config).await?; let extraction=t.elapsed();
+                      let t=Instant::now(); let native=serde_json::to_string(&result)?; let serialization=t.elapsed();
+                      let t=Instant::now(); let okf=Document::new(Frontmatter::parse("type: Document\n")?,&native).serialize(); let conversion=t.elapsed();
+                      anyhow::ensure!(result.errors.is_empty() && result.results.len()==1, "extraction failed: {:?}",result.errors);
+                      let doc=&result.results[0];
+                      let value=serde_json::to_value(doc)?;
+                  for field in ["content","document","chunks","code_intelligence","metadata"] {
+                      let v=&value[field];
+                      let t=Instant::now(); let body=serde_json::to_string(v)?; let json_time=t.elapsed();
+                      let t=Instant::now(); let output=Document::new(Frontmatter::parse("type: Document\n")?,&body).serialize(); let emit=t.elapsed();
+                      println!("{tag} pass={pass} field={field} present={} json_bytes={} okf_bytes={} json_us={} okf_us={}",!v.is_null(),body.len(),output.len(),json_time.as_micros(),emit.as_micros());
+                      fs::write(format!("evidence/{tag}-{pass}.{field}.json"),&body)?;
+                      fs::write(format!("evidence/{tag}-{pass}.{field}.okf.md"),&output)?;
+                  }
+                  println!("{tag} pass={pass} source_bytes={} access_us={} extract_us={} json_us={} okf_us={} native_bytes={} okf_bytes={} content_equal={}",raw.len(),access.as_micros(),extraction.as_micros(),serialization.as_micros(),conversion.as_micros(),native.len(),okf.len(),raw==doc.content.as_bytes());
+                      fs::write(format!("evidence/{tag}-{pass}.json"),&native)?;
+                      fs::write(format!("evidence/{tag}-{pass}.okf.md"),&okf)?;
+                      fs::write(format!("evidence/{tag}-{pass}.content"),&doc.content)?;
+                  }
+              }
+              Ok(())
+          }
+          EOF
+          # Upstream v1.1.0 Cargo.lock uses these versions; newer APIs broke attempt 2.
+          cargo metadata --format-version 1 > /dev/null
+          if grep -q 'version = "9.10.1"' Cargo.lock; then cargo update -p zip@9.10.1 --precise 8.6.0; fi
+          cargo update -p html-to-markdown-rs --precise 3.12.0
+          time cargo build --release --locked
+          cargo tree > evidence/dependencies.txt
+          ./target/release/xberg-probe
+      - name: Preserve compilation cache even on failure
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/xberg-probe/target
+            /tmp/xberg-probe/Cargo.lock
+          key: xberg-probe-v1-${{ runner.os }}-${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-12-evidence
+          path: /tmp/xberg-probe/evidence/
