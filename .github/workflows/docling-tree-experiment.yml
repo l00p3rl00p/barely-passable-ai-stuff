@@ -35,13 +35,7 @@ jobs:
           edition = "2021"
           [dependencies]
           docling = { version = "=2.114.0", default-features = false, features = ["preserve-order", "pdf-text"] }
-          tree-sitter = "0.27.2"
-          tree-sitter-python = "0.25"
-          tree-sitter-rust = "0.24"
-          tree-sitter-json = "0.24"
-          tree-sitter-bash = "0.25"
           anyhow = "1"
-          serde_json = "1"
           okf-core = "=0.3.0"
           EOF
           sed -i "s|REPO_PATH|$REPO|g" Cargo.toml
@@ -69,30 +63,7 @@ jobs:
               anyhow::ensure!(result.status==docling::ConversionStatus::Success,"Docling conversion failed");
               let xml=result.document.export_to_doclang();
               emit(&format!("{tag}-direct"),&xml)?;
-              let native=result.document.export_to_json_value();
-              let mut trees=Vec::new();
-              for item in native["texts"].as_array().into_iter().flatten() {
-                  if item["label"]!="code" {continue;}
-                  let code=item["text"].as_str().unwrap_or("");
-                  let lang=item["code_language"].as_str().or_else(||item["language"].as_str()).unwrap_or(if tag=="py" {"python"} else if tag=="rs" {"rust"} else {"unknown"});
-                  let grammar:tree_sitter::Language=match lang.to_lowercase().as_str() {
-                      "python"|"py"=>tree_sitter_python::LANGUAGE.into(),
-                      "rust"|"rs"=>tree_sitter_rust::LANGUAGE.into(),
-                      "json"=>tree_sitter_json::LANGUAGE.into(),
-                      "bash"|"sh"|"shell"=>tree_sitter_bash::LANGUAGE.into(),
-                      _=>{trees.push(serde_json::json!({"item":item["self_ref"],"language":lang,"status":"unsupported"}));continue;}
-                  };
-                  let mut parser=tree_sitter::Parser::new();
-                  parser.set_language(&grammar)?;
-                  let tree=parser.parse(code,None).ok_or_else(||anyhow::anyhow!("no tree"))?;
-                  let root=tree.root_node();
-                  trees.push(serde_json::json!({"item":item["self_ref"],"language":lang,"has_error":root.has_error(),"syntax":root.to_sexp(),"start_byte":root.start_byte(),"end_byte":root.end_byte(),"code":code}));
-              }
-              println!("{tag} code_items={}",trees.len());
-              let attached=serde_json::to_string_pretty(&trees)?;
-              emit(&format!("{tag}-embedded"),&format!("{xml}\n\n{attached}"))?;
               fs::write(format!("{tag}-docling.xml"),xml)?;
-              fs::write(format!("{tag}-embedded.json"),attached)?;
               Ok(())
           }
           fn main() {
@@ -113,5 +84,4 @@ jobs:
           name: docling-tree-evidence
           path: |
             /tmp/docling-probe/*-docling.xml
-            /tmp/docling-probe/*-embedded.json
             /tmp/docling-probe/*.okf.md
