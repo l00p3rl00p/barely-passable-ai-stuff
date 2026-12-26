@@ -1,0 +1,10 @@
+[package]
+name = "jitk-universal-extractor"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+xberg = { version = "=1.1.0", features = ["formats", "tree-sitter", "chunking", "static-embeddings"] }
+tokio = { version = "1", features = ["full"] }
+serde_json = "1"
+anyhow = "1"
+okf-core = "=0.3.0"
