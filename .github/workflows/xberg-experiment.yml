@@ -52,7 +52,7 @@ jobs:
           okf-core = "=0.3.0"
           EOF
           cat > src/main.rs <<'EOF'
-          use xberg::{extract, ExtractInput, ExtractionConfig, TreeSitterConfig, TreeSitterProcessConfig};
+          use xberg::{extract, ExtractInput, ExtractionConfig, TreeSitterConfig, TreeSitterProcessConfig, CodeContentMode};
           use okf_core::{Document,Frontmatter};
           use std::{fs,time::Instant};
           #[tokio::main]
@@ -61,7 +61,7 @@ jobs:
               let config=ExtractionConfig {
                   use_cache:false, enable_quality_processing:false, include_document_structure:true,
                   tree_sitter:Some(TreeSitterConfig {
-                      process:TreeSitterProcessConfig {structure:true,imports:true,exports:true,comments:true,docstrings:true,symbols:true,diagnostics:true,..Default::default()},
+                      process:TreeSitterProcessConfig {structure:true,imports:true,exports:true,comments:true,docstrings:true,symbols:true,diagnostics:true,content_mode:CodeContentMode::Raw,..Default::default()},
                       ..Default::default()
                   }), ..Default::default()
               };
@@ -73,6 +73,7 @@ jobs:
                       let t=Instant::now(); let result=extract(ExtractInput::from_uri(path.as_str()),&config).await?; let extraction=t.elapsed();
                       let t=Instant::now(); let native=serde_json::to_string(&result)?; let serialization=t.elapsed();
                       let t=Instant::now(); let okf=Document::new(Frontmatter::parse("type: Document\n")?,&native).serialize(); let conversion=t.elapsed();
+                      anyhow::ensure!(result.errors.is_empty() && result.results.len()==1, "extraction failed: {:?}",result.errors);
                       let doc=&result.results[0];
                       println!("{tag} pass={pass} source_bytes={} access_us={} extract_us={} json_us={} okf_us={} native_bytes={} okf_bytes={} content_equal={}",raw.len(),access.as_micros(),extraction.as_micros(),serialization.as_micros(),conversion.as_micros(),native.len(),okf.len(),raw==doc.content.as_bytes());
                       fs::write(format!("evidence/{tag}-{pass}.json"),&native)?;
@@ -83,7 +84,10 @@ jobs:
               Ok(())
           }
           EOF
-          time cargo build --release
+          # Upstream v1.1.0 Cargo.lock uses these versions; newer APIs broke attempt 2.
+          cargo update -p zip@9.10.1 --precise 8.6.0
+          cargo update -p html-to-markdown-rs --precise 3.12.0
+          time cargo build --release --locked
           cargo tree > evidence/dependencies.txt
           ./target/release/xberg-probe
       - name: Preserve compilation cache even on failure
