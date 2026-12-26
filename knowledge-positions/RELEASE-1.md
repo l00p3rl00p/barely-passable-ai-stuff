@@ -20,6 +20,8 @@ Normal release selection is now `refs/heads/main`; `refs/heads/release-1` remain
 
 Current 0.6.33 users do not need to reinstall. Upgrade from 0.6.32 to obtain the remote-reference refresh fix. New installation and upgrades use the same entry point:
 
+This command installs the older Python server, which is not maintained on this branch. The Rust server is updated with [upgrade-q-jitk-workspace.sh](research/ladybug/runtime/upgrade-q-jitk-workspace.sh); see [Native Ladybug Rust deployment](../AGENTS.md#native-ladybug-rust-deployment).
+
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ````

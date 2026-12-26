@@ -317,12 +317,13 @@ pub fn answer(db: &Db, a: &J) -> Done {
             }
             let mut limitations: Vec<String> = admission_state(db)?;
             if method == "lexical" {
-                let u = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND s.sourceText IS NULL AND n.lexical IS NULL RETURN count(n)", vec![]).map_err(native)?;
-                if u.first().and_then(|r| r[0].as_i64()).unwrap_or(0) > 0 { limitations.push("reference-only sources without recorded text are not lexically counted; total over original text unknown".into()) }
+                if crate::search::untexted_sources(db, "")? > 0 { limitations.push("reference-only sources without recorded text are not lexically counted; total over original text unknown".into()) }
             }
             let complete = limitations.is_empty();
+            // An incomplete count still names what was found, as leads to verify (register row 34).
+            let leads = if complete { json!([]) } else { crate::search::search(db, &json!({"query": query, "method": method, "scope": a["scope"], "options": {"limit": 10}}))?.1["results"].clone() };
             Ok((if complete { "completed" } else { "partial" }, json!({"answer": {"kind": kind, "value": if complete { value.clone() } else { J::Null }},
-                "evidence": [{"method": method, "query": query, "admitted_matches": value}], "leads": [],
+                "evidence": [{"method": method, "query": query, "admitted_matches": value}], "leads": leads,
                 "coverage": {"complete": complete, "limitations": limitations, "basis": "count over admitted native knowledge for this selector",
                     "original_freshness": {"status": "not_checked", "meaning": "originals were not read; currency against current sources is established only by resolve or an explicit maintenance audit"}}})))
         }

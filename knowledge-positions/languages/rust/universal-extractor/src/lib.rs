@@ -20,6 +20,9 @@ pub fn access(address: &str) -> Result<Vec<u8>> {
 }
 
 pub struct Extracted {
+    /// `JITK_PARSER` with a checksum of the settings in effect, so that a source parsed under other
+    /// settings is never taken for unchanged.
+    pub parser: String,
     /// The parser's whole result. Its `content` is an OKF document; its groups are untouched source text.
     pub native: serde_json::Value,
     /// One vector per group, in order; empty when the configuration has no `[chunking.embedding]`.
@@ -28,6 +31,9 @@ pub struct Extracted {
 
 pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     let mut config = ExtractionConfig::from_file(setting("JITK_PARSER_CONFIG")?)?;
+    let settings = serde_json::to_vec(&serde_json::json!([config, setting("JITK_OKF_FRONTMATTER")?, setting("JITK_VECTOR_SPACE").ok()]))?;
+    let settings: String = sha2::Digest::finalize(sha2::Digest::chain_update(<sha2::Sha256 as sha2::Digest>::new(), settings)).iter().take(8).map(|b| format!("{b:02x}")).collect();
+    let parser = format!("{}+settings-{settings}", setting("JITK_PARSER")?);
     // Builds with static vectors only do not attach them while extracting: call them below.
     let embedding = config.chunking.as_mut().and_then(|c| c.embedding.take());
     // Neutral type: the parser detects it, by the policy in its configuration.
@@ -49,5 +55,5 @@ pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     document.chunks = Some(groups);
     // The envelope goes around the finished content, so it cannot reach the groups.
     document.content = Document::new(Frontmatter::parse(&setting("JITK_OKF_FRONTMATTER")?)?, &document.content).serialize();
-    Ok(Extracted { native: serde_json::to_value(&document)?, vectors })
+    Ok(Extracted { parser, native: serde_json::to_value(&document)?, vectors })
 }

@@ -33,7 +33,8 @@ const SNAPSHOT_ROWS: usize = 4096;
 const SNAPSHOT_BYTES: usize = 8 * 1024 * 1024;
 const MAX_SNAPSHOTS: usize = 4;
 pub const TTL_SECONDS: u64 = 900;
-const NATIVE_KINDS: &[&str] = &["source", "office_xml_node", "pdf_page_text", "text", "rendered_dom"];
+/// Kinds whose text the parser states itself (crate::native_text), besides the whole source.
+const NATIVE_KINDS: &[&str] = &["source", "office_xml_node", "pdf_page_text", "text", "rendered_dom", "title", "section_header", "list_item", "table", "code", "formula", "caption", "group"];
 const STOP: &[&str] = &["what", "why", "how", "when", "where", "does", "do", "did", "is", "are", "was", "were", "the", "a", "an", "to", "of", "in", "and", "or", "for", "from", "on", "with", "it", "its", "can", "could", "should", "we", "our", "you", "your", "this", "that", "be", "been", "have", "has", "had", "about", "which", "same", "never", "really", "thing", "learn"];
 /// Explicit, deterministic query expansion; expanded terms are leads, never assertions.
 const EXPANSIONS: &[(&str, &[&str])] = &[
@@ -169,7 +170,7 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
     let (mut considered, mut searched, mut remote_attempts) = (0usize, 0usize, 0usize);
     let mut df: BTreeMap<String, f64> = BTreeMap::new();
     /// `unit`: a native text position (id, kind, location, evidence digests); None = a byte-addressable original.
-    struct Doc { root: String, path: String, version: String, title: BTreeMap<String, f64>, scored: Vec<Passage>, size: usize, unit: Option<(String, &'static str, J, J)> }
+    struct Doc { root: String, path: String, version: String, title: BTreeMap<String, f64>, scored: Vec<Passage>, size: usize, unit: Option<(String, String, J, J)> }
     let mut docs: Vec<Doc> = vec![];
     let mut metadata: HashMap<String, J> = HashMap::new();
     // Source roots in stable order, batch by batch, within the candidate budget.
@@ -259,7 +260,7 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
                         let (scored, seen) = passages(&u.text, &BTreeMap::new(), &q);
                         seen_all.extend(seen);
                         if scored.is_empty() { continue }
-                        let id = crate::text::identity(&db.authority, &path, &version, u.kind, &u.unit_key);
+                        let id = crate::text::identity(&db.authority, &path, &version, &u.kind, &u.unit_key);
                         let ev = crate::native_text::evidence(&u, &version);
                         docs.push(Doc { root: id.clone(), path: path.clone(), version: version.clone(), title: BTreeMap::new(), scored, size: u.text.len(), unit: Some((id, u.kind, u.location, ev)) });
                     }
@@ -283,7 +284,7 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
     if !unit_ids.is_empty() {
         let found = admitted(db, &unit_ids)?;
         let before = docs.len();
-        docs.retain(|d| d.unit.as_ref().is_none_or(|u| found.get(&u.0).is_some_and(|(k, sk, v)| k == u.1 && sk == d.path.as_str() && v == d.version.as_str())));
+        docs.retain(|d| d.unit.as_ref().is_none_or(|u| found.get(&u.0).is_some_and(|(k, sk, v)| k == u.1.as_str() && sk == d.path.as_str() && v == d.version.as_str())));
         if docs.len() < before { limitations.push("native_position_not_admitted".into()) }
     }
     let t = Instant::now();
@@ -320,7 +321,7 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
                 e
             }
         };
-        let hit = json!({"id": d.root, "source": src, "kind": d.unit.as_ref().map(|u| u.1).unwrap_or("source"), "method": "ranked", "matched_methods": ["ranked"], "score": sc, "currency": "exact",
+        let hit = json!({"id": d.root, "source": src, "kind": d.unit.as_ref().map(|u| u.1.as_str()).unwrap_or("source"), "method": "ranked", "matched_methods": ["ranked"], "score": sc, "currency": "exact",
             "matched_terms": p.matched, "excerpt_matches": excerpt,
             "title_matches": d.title.keys().filter(|w| q.contains_key(*w)).collect::<Vec<_>>(),
             "expanded_terms": q.keys().filter(|w| !original.contains(*w)).collect::<Vec<_>>(),

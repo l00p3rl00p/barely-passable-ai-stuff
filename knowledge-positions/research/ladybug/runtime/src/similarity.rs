@@ -107,12 +107,14 @@ pub fn similarity_hits(db: &Db, query: &str, method: &str, options: &J, limit: u
     let floor = options["threshold"].as_f64().unwrap_or(if method == "fuzzy" { 0.72 } else { 0.1 });
     let native = |e: String| fault("native_error", e);
     let mut limitations: Vec<String> = vec![];
-    // check_native_text_coverage: reference-only source text is not in columns.
-    let bodies = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p RETURN s.sourceText IS NULL",
-        vec![("p", Value::String(prefix.clone()))]).map_err(native)?;
-    if bodies.iter().any(|r| r[0].as_bool() == Some(true)) { limitations.push(format!("{method} native text not present in columns; use ranked")) }
-    let rows = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.kind='source' OR n.name IS NOT NULL OR n.nameFromSpan=true) AND n.sourceKey STARTS WITH $p RETURN n.id,n.sourceKey,n.name,n.lexical,n.kind,n.nativeId,n.startChar,n.endChar,n.nameFromSpan=true ORDER BY n.sourceKey,n.id LIMIT $cap",
-        vec![("p", Value::String(prefix)), ("cap", Value::Int64(cap as i64 + 1))]).map_err(native)?;
+    // Text the columns do not hold is reported by the caller (search::untexted_sources).
+    // Every position with text is a candidate; sources and named units come first, so the budget
+    // never drops them in favour of unnamed text.
+    let mut p = vec![("p", Value::String(prefix)), ("cap", Value::Int64(cap as i64 + 1))];
+    let of_kind = match kind { Some(k) => { p.push(("kind", Value::String(k.into()))); " AND n.kind=$kind" } None => "" };
+    let rows = db.q(&format!("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND (n.kind='source' OR n.name IS NOT NULL OR n.nameFromSpan=true OR n.lexical IS NOT NULL OR n.startChar IS NOT NULL){of_kind} AND n.sourceKey STARTS WITH $p
+        RETURN n.id,n.sourceKey,n.name,n.lexical,n.kind,n.nativeId,n.startChar,n.endChar,n.nameFromSpan=true,
+        CASE WHEN n.kind='source' OR n.name IS NOT NULL OR n.nameFromSpan=true THEN 0 ELSE 1 END AS unnamed ORDER BY unnamed,n.sourceKey,n.id LIMIT $cap"), p).map_err(native)?;
     // Recorded spans are cut by code point in Rust (text::cp_slice; Ladybug substring counts
     // grapheme clusters): name falls back to the span when nameFromSpan, lexical when absent.
     let wanted: Vec<String> = rows.iter().take(cap).filter(|r| r[6].is_i64() && (r[3].is_null() || (r[2].is_null() && r[8].as_bool() == Some(true))))
@@ -128,7 +130,6 @@ pub fn similarity_hits(db: &Db, query: &str, method: &str, options: &J, limit: u
     if rows.len() > cap { limitations.push("similarity candidate budget reached".into()) }
     let mut scored: Vec<(f64, String)> = vec![];
     for r in rows.iter().take(cap) {
-        if let Some(k) = kind { if r[4].as_str() != Some(k) { continue } }
         // ' '.join(x for x in (p,name,lex) if x)
         let text = [&r[1], &r[2], &r[3]].iter().filter_map(|x| x.as_str()).filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" ");
         let mut tokens: Vec<String> = terms(&text).into_iter().collect(); // BTreeSet order == Python sorted()

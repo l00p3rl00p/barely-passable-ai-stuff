@@ -23,7 +23,7 @@ use crate::text::{identity, sha_hex};
 /// Parser identity recorded in every observation (unchanged extractor source pin).
 pub const PARSER: &str = "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47";
 /// Bump when the code that writes observations or KPs changes: held sources are then re-admitted.
-pub const WRITER: &str = "1";
+pub const WRITER: &str = "2";
 const TEXT_OUTPUT_KINDS: &[&str] = &["tree_sitter", "markdown", "text", "rendered_dom"];
 pub(crate) fn docling_text(key: &str) -> bool { matches!(Path::new(key).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref(), Some("md" | "markdown" | "txt")) }
 pub(crate) fn is_text_output(kind: &str, docling_text: bool) -> bool {
@@ -308,13 +308,14 @@ impl Observation {
 
 // ---------------------------------------------------------------- writer units and records
 
-struct Unit { key: String, kind: String, name: Option<String>, span: Option<(usize, usize)>, parent: Option<usize>, native: J }
+/// `text`: the parser's own text of a unit whose place in the original may not be known.
+struct Unit { key: String, kind: String, name: Option<String>, span: Option<(usize, usize)>, parent: Option<usize>, native: J, text: Option<String> }
 
 /// native_observations.writer_units + Kit.admission_units (source unit first).
 // Determine source-backed candidate units for Touch 0. This is writer-side grouping,
 // not filtering of the native observation retained by the emitter.
 fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
-    let mut out = vec![Unit { key: "source".into(), kind: "source".into(), name: None, span: Some((0, raw.len())), parent: None, native: json!({"parser": obs.parser}) }];
+    let mut out = vec![Unit { key: "source".into(), kind: "source".into(), name: None, span: Some((0, raw.len())), parent: None, native: json!({"parser": obs.parser}), text: None }];
     let mut seen_text = false;
     for (seq, (kind, value)) in obs.rows.iter().enumerate() {
         let base = out.len() - 1; // index within writer units (source excluded)
@@ -322,23 +323,37 @@ fn units(obs: &Observation, raw: &[u8]) -> Vec<Unit> {
             "tree_sitter" => for (i, node) in value["nodes"].as_array().into_iter().flatten().enumerate() {
                 out.push(Unit { key: format!("{seq}/node/{i}"), kind: node["kind"].as_str().unwrap_or("").into(), name: None,
                     span: Some((node["start_byte"].as_u64().unwrap_or(0) as usize, node["end_byte"].as_u64().unwrap_or(0) as usize)),
-                    parent: node["parent"].as_u64().map(|p| base + p as usize), native: node.clone() });
+                    parent: node["parent"].as_u64().map(|p| base + p as usize), native: node.clone(), text: None });
             },
             "office_xml" => {
                 let idx: HashMap<String, usize> = value["nodes"].as_array().into_iter().flatten().enumerate().map(|(i, n)| (n["id"].to_string(), base + i)).collect();
                 for node in value["nodes"].as_array().into_iter().flatten() {
                     out.push(Unit { key: format!("{seq}/xml/{}", node["id"]), kind: "office_xml_node".into(),
                         name: node["tag"].as_str().filter(|s| !s.is_empty()).map(str::to_string), span: None,
-                        parent: idx.get(&node["parent"].to_string()).copied(), native: node.clone() });
+                        parent: idx.get(&node["parent"].to_string()).copied(), native: node.clone(), text: None });
                 }
             }
             "markdown" => {
                 // Byte coordinates only while no transcoded text output precedes this event.
                 let span = if seen_text { None } else { value["range"].as_array().map(|r| (r[0].as_u64().unwrap_or(0) as usize, r[1].as_u64().unwrap_or(0) as usize)) };
                 let name = value["event"].as_object().and_then(|e| e.get("Text")).and_then(|t| t.as_str()).map(str::to_string);
-                out.push(Unit { key: format!("{seq}/event"), kind: "markdown_event".into(), name, span, parent: None, native: value.clone() });
+                out.push(Unit { key: format!("{seq}/event"), kind: "markdown_event".into(), name, span, parent: None, native: value.clone(), text: None });
             }
-            _ => out.push(Unit { key: format!("{seq}/output"), kind: kind.clone(), name: None, span: None, parent: None, native: value.clone() }),
+            // The whole Docling document, then its items (crate::native_text::docling_items) under it.
+            "docling" => {
+                out.push(Unit { key: format!("{seq}/output"), kind: kind.clone(), name: None, span: None, parent: None, native: value.clone(), text: None });
+                let items = crate::native_text::docling_items(&value["document"]);
+                // A position is recorded only when the original proves it: the text occurs there exactly
+                // once. The bundle's writer applies the same rule (knowledge-writer from_extracted).
+                let original = std::str::from_utf8(raw).unwrap_or("");
+                let once = |t: &str| { let mut m = original.match_indices(t); match (m.next(), m.next()) { (Some((a, _)), None) => Some((a, a + t.len())), _ => None } };
+                let index: HashMap<&str, usize> = items.iter().enumerate().map(|(i, x)| (x.at, base + 1 + i)).collect();
+                for x in &items {
+                    out.push(Unit { key: crate::native_text::docling_unit(seq, x.at), kind: x.kind.into(), name: crate::native_text::docling_name(x), span: once(&x.text),
+                        parent: Some(x.parent.and_then(|p| index.get(p).copied()).unwrap_or(base)), native: x.native.clone(), text: Some(x.text.clone()) });
+                }
+            }
+            _ => out.push(Unit { key: format!("{seq}/output"), kind: kind.clone(), name: None, span: None, parent: None, native: value.clone(), text: None }),
         }
         if kind == "text" { seen_text = true }
     }
@@ -443,7 +458,7 @@ fn stable_unit(v: &J) -> J { match v { J::Object(m) if m.contains_key("native_id
 /// Kit.make_records + the touch-0 evolution hashes + pack() column mapping.
 // Construct stable source/version-bound identities and deterministic relationships
 // from candidate units. Do not invent unavailable semantic or proximity values.
-fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, _reference: bool) -> (Vec<Item>, Vec<J>) {
+fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: bool) -> (Vec<Item>, Vec<J>) {
     let us = units(obs, raw);
     let text_bytes = obs.has_text();
     let ids: Vec<String> = us.iter().map(|u| identity(authority, key, version, &u.kind, &u.key)).collect();
@@ -460,7 +475,7 @@ fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observat
         // SDF common-record: unknown values are never invented. No text output or no byte span
         // means lexical is absent (NULL); an empty span of text is genuinely empty text ("").
         let whole = transcoded && u.kind == "source";
-        let lex: Option<String> = match body { Some(_) if whole => Some(full.iter().collect()), Some(b) if text_bytes => Some(String::from_utf8_lossy(b).into_owned()), _ => None };
+        let lex: Option<String> = match body { Some(_) if whole => Some(full.iter().collect()), Some(b) if text_bytes => Some(String::from_utf8_lossy(b).into_owned()), None => u.text.clone(), _ => None };
         let author = sha(&dump(&json!({"kind": u.kind, "values": {"name": u.name, "lexical": lex}, "native": stable_unit(&u.native)})));
         let logical = sha(&dump(&json!([author, machine])));
         // Character span into the stored source text (sourceText kept once per source version), in
@@ -476,9 +491,10 @@ fn records(authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observat
             name: if name_ref { None } else { u.name.clone() }, name_ref,
             // §3.1: the value is recorded once — as a span into stored text, or literally.
             vector: lex.as_deref().and_then(crate::text::lexical_vector),
-            lexical: if chars.is_some() { None } else { lex },
+            // Reference storage keeps no parser text; the author hash still covers it.
+            lexical: if chars.is_some() || (reference && body.is_none()) { None } else { lex },
             span_hash: body.map(sha_hex), author, machine: machine.clone(), logical,
-            has_link: start.map_or(false, |s| s.get("Link").is_some()) });
+            has_link: start.map_or(false, |s| s.get("Link").is_some()) || (u.text.is_some() && u.native["hyperlink"].is_string()) });
     }
     let mut edges = vec![];
     for (i, u) in us.iter().enumerate().skip(1) {
@@ -967,8 +983,8 @@ fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, _proofs: 
             let meta = crate::values::decode(&r[0], None).map_err(str::to_string)?;
             // Another writer's complete record of these bytes (the universal bundle, with its own parser)
             // is a complete existing admission too: lifecycle.md, "Same source version".
-            (another_parser(&meta) && meta["completion"] == "complete" || meta["extractor"] == PARSER && meta["writer"] == WRITER)
-                && meta["parser_key"] == parser_key.as_str() && meta["url"].as_str() == reference
+            (another_parser(&meta) && meta["completion"] == "complete" || meta["extractor"] == PARSER && meta["writer"] == WRITER
+                && meta["parser_key"] == parser_key.as_str()) && meta["url"].as_str() == reference
         }
         None => false,
     };
@@ -1186,7 +1202,13 @@ fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String], onl
                 let (id, key, version, unit) = (r[0].as_str().unwrap_or(""), r[1].as_str().unwrap_or(""), r[2].as_str().unwrap_or(""), r[3].as_str().unwrap_or(""));
                 // The event's native dest_url, read from the recorded observation chunk rows.
                 let seq: usize = match unit.split('/').next().and_then(|x| x.parse().ok()) { Some(x) => x, None => continue };
-                let Some(href) = obs["payload"][seq]["payload"]["event"]["Start"]["Link"]["dest_url"].as_str().map(str::to_string) else { continue };
+                // A Docling item states its own link.
+                let payload = &obs["payload"][seq]["payload"];
+                let href = match unit.split_once("/docling/") {
+                    Some((_, at)) => payload.pointer(&format!("/document/{at}/hyperlink")),
+                    None => payload.pointer("/event/Start/Link/dest_url"),
+                };
+                let Some(href) = href.and_then(J::as_str).map(str::to_string) else { continue };
                 let Some(target_key) = link_target(root, key, &href) else { continue };
                 let Some(target) = roots.get(&target_key) else { continue };
                 let e = json!({"subject": id, "target": target, "predicate": "links_to", "origin": "native-parser", "qualification": "observed",

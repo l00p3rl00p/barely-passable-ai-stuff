@@ -9,6 +9,8 @@
 
 One standard installation entry point for macOS and Linux:
 
+This command installs the older Python server, which is not maintained on this branch. The Rust server is updated with [upgrade-q-jitk-workspace.sh](runtime/upgrade-q-jitk-workspace.sh); see [Native Ladybug Rust deployment](../../../AGENTS.md#native-ladybug-rust-deployment).
+
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ```

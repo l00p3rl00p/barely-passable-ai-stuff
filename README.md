@@ -4,6 +4,8 @@
 
 **JITK Release 1 — Ladybug 0.6.32.** The standard installer now selects the released package from main. On macOS/Linux, install Git, Rust (cargo), and the platform C/C++ build tools first. Run the one normal command below; choose **1 (Upgrade — preserve existing databases and configuration)**. No release key, branch or commit selection is required. On an existing 0.6.32 installation, this is a same-version reinstall. See the [Release 1 record](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/RELEASE-1.md).
 
+This command installs the older Python server, which is not maintained on this branch. The Rust server is updated with [upgrade-q-jitk-workspace.sh](knowledge-positions/research/ladybug/runtime/upgrade-q-jitk-workspace.sh); see [Native Ladybug Rust deployment](AGENTS.md#native-ladybug-rust-deployment).
+
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/l00p3rl00p/barely-passable-ai-stuff/main/knowledge-positions/research/ladybug/install.sh)
 ```

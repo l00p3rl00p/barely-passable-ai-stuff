@@ -42,7 +42,7 @@ The output starts with `admitted` or `unchanged`. `vectors=` counts the vectors 
 
 **A fix is a setting first.** Change code only when no setting can do it, and say next to each setting why it has its value.
 
-A source already stored in the same version under the same `JITK_PARSER` is not written again. To apply changed parser settings, give `JITK_PARSER` a new name, and read [Limits](#limits) first.
+A source already stored in the same version, by the same `JITK_PARSER` with the same settings, is not written again. A changed setting is applied the next time the source is given to the bundle; read [Limits](#limits) first.
 
 ## Storage switch
 
@@ -106,14 +106,13 @@ The bundle only writes. Ladybug is read through the [JITK runtime](../../../rese
 ## Limits
 
 - One file or address per call.
-- JITK's `verify` reports `projection_mismatch` on the source KP: it reads the file with JITK's own parser, not with Xberg. The data is not damaged.
-- Do not run JITK's `scan` or `rescan` on a source written here: it reads the file with the other parser and adds KPs.
+- JITK's `scan` and `rescan` report a source written here as unchanged and keep its KPs, as long as the file is the same. They cannot see changed settings in `xberg.toml`: give the source to the bundle again for that. Once the file itself has changed, they read it with JITK's own parser.
 - Pictures are refused by the parser without OCR. Nothing is written for them.
 - A text group over 8192 bytes gets no word or n-gram vector at touch 1. `max_characters` counts characters, so this affects text that is not English.
-- Turning `JITK_VECTOR_SPACE` on does not change sources already stored until `JITK_PARSER` gets a new name.
-- A new `JITK_PARSER` name does not rewrite KPs that OmniGraph already holds for the same file content.
+- Turning `JITK_VECTOR_SPACE` on reaches a source already stored when it is given to the bundle again.
+- A new `JITK_PARSER` name or setting does not rewrite KPs that OmniGraph already holds for the same file content.
 - Ladybug: a source that is written again loses what touch 1 computed for it. Run touch 1 again.
-- Ladybug: when a KP carries an accepted discovery, writing that same file content again (a file changed back, or a new `JITK_PARSER` name) is refused and nothing changes.
+- Ladybug: when a KP carries an accepted discovery, writing that same file content again (a file changed back, or a new `JITK_PARSER` name or setting) is refused and nothing changes.
 
 ## What has been checked
 

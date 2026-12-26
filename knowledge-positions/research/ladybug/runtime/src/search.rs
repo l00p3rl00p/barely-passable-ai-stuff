@@ -276,6 +276,14 @@ fn fused_page(db: &Db, a: &J, key: &str, offset: usize, limit: usize, verify: bo
     finish(db,verify,rows,pagination,l,r,g,h,pc,v)
 }
 
+/// Sources whose text no active position holds in its columns: a literal search cannot prove absence
+/// there. A source is covered when any of its positions, not only its root, has recorded text.
+pub fn untexted_sources(db: &Db, prefix: &str) -> Result<i64, Fault> {
+    let rows = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.sourceKey STARTS WITH $p AND s.sourceText IS NULL
+        WITH n.sourceKey AS k, count(n.lexical) AS held WHERE held=0 RETURN count(k)", vec![("p", s(prefix))]).map_err(native)?;
+    Ok(rows.first().and_then(|r| r[0].as_i64()).unwrap_or(0))
+}
+
 /// retrieval.search. Ranked reads and verifies originals (crate::ranked) and pages with
 /// options.cursor; every other method answers from admitted knowledge without reading originals.
 pub fn search(db: &Db, a: &J) -> Done {
@@ -331,8 +339,7 @@ pub fn search(db: &Db, a: &J) -> Done {
     } else {
         for m in &methods {
             if matches!(m.as_str(), "lexical" | "fuzzy" | "token_overlap") {
-                let rows = db.q("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND n.kind='source' AND n.sourceKey STARTS WITH $p AND s.sourceText IS NULL AND n.lexical IS NULL RETURN count(n)", vec![("p", s(&sc.prefix))]).map_err(native)?;
-                if rows.first().and_then(|r| r[0].as_i64()).unwrap_or(0) > 0 { limitations.push(format!("{m} native text not present in columns for reference-only sources; zero hits are not proof of absence")) }
+                if untexted_sources(db, &sc.prefix)? > 0 { limitations.push(format!("{m} native text not present in columns for reference-only sources; zero hits are not proof of absence")) }
             }
             // Enumerable alone: enumerate exactly through this page plus one row (has_more).
             let cap = if enumerable { offset as i64 + limit + 1 } else { oj["candidate_limit"].as_i64().unwrap_or((limit * 3).max(10)).min(200) };
@@ -355,10 +362,15 @@ pub fn search(db: &Db, a: &J) -> Done {
                     if d.get("candidate_bound_reached") == Some(&json!(true)) { limitations.push(format!("{v} native candidate verification bound reached")) }
                     if let Some(n) = d.get("invalid_excluded").and_then(|x| x.as_i64()).filter(|n| *n > 0) { limitations.push(format!("{v}: {n} invalid native scores excluded")) }
                     if v == "vector" {
-                        let n = db.q(&format!("MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL{} RETURN count(n)", sc.filter()), sc.params(vec![])).map_err(native)?;
-                        if n.first().and_then(|r| r[0].as_i64()).unwrap_or(0) > 0 { limitations.push("unenriched scoped records lack legacy vectors".into()) }
+                        // Not assessed yet (or deferred by a reset) is missing coverage. Assessed without a
+                        // vector is a finished answer, a position with no text to compare: shown, not a gap.
+                        let rows = db.q(&format!("MATCH (n:JItem) WHERE n.active=true AND n.vec IS NULL{} RETURN n.deterministicAssessment=$deferred OR (n.touch=0 AND n.deterministicAssessment IS NULL),count(n)", sc.filter()), sc.params(vec![("deferred", s(DEFERRED))])).map_err(native)?;
+                        for r in rows {
+                            if r[0].as_bool() == Some(false) { d.insert("assessed_no_vector".into(), r[1].clone()); }
+                            else { limitations.push(format!("{} unenriched scoped records lack legacy vectors", r[1])) }
+                        }
                     } else {
-                        let space = if v == "semantic_vector" { crate::similarity::semantic_query("probe").ok().flatten().map(|x| x.0).unwrap_or_default() } else { text::NGRAM_SPACE.to_string() };
+                        let space = if v == "semantic_vector" { crate::similarity::semantic_space().unwrap_or_default().to_string() } else { text::NGRAM_SPACE.to_string() };
                         let pc = profile_coverage(db, v, &sc, &space)?;
                         for l in pc["limitations"].as_array().into_iter().flatten() { limitations.push(l.as_str().unwrap_or("").into()) }
                         profile_cov.insert(v.into(), pc);

@@ -222,7 +222,8 @@ impl Server {
                 "default_rows": crate::ranked::DEFAULT_ROWS, "page_rows": crate::ranked::PAGE_ROWS, "ttl_seconds": crate::ranked::TTL_SECONDS},
             "retrieval_boundary": "get, neighbors, answer and every search method except ranked read admitted knowledge only; ranked search and resolve read and verify originals",
             "profiles": [{"space": crate::text::LEXICAL_SPACE, "dimensions": 512, "method": "vector", "available": true},
-                         {"space": crate::text::NGRAM_SPACE, "dimensions": 512, "method": "ngram_vector", "available": true}],
+                         {"space": crate::text::NGRAM_SPACE, "dimensions": 512, "method": "ngram_vector", "available": true},
+                         {"space": crate::similarity::semantic_space(), "dimensions": 256, "method": "semantic_vector", "available": crate::similarity::semantic_space().is_some()}],
             "vector_metrics": ["cosine", "distance", "dot_product", "inner_product"],
         })))
     }
@@ -714,6 +715,8 @@ impl ServerHandler for Mcp {
         Ok(result.into())
     }
 
+    async fn on_initialized(&self, _c: rmcp::service::NotificationContext<RoleServer>) { work_events::session_start() }
+
     async fn list_tools(&self, _r: Option<PaginatedRequestParams>, _c: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
         let mut tools = self.server.tools();
         if self.server.workspace && diagnostics::available() {
@@ -726,6 +729,9 @@ impl ServerHandler for Mcp {
         let server = self.server.clone();
         let name = r.name.to_string();
         let args = r.arguments.map(J::Object).unwrap_or(J::Null);
+        // A client names the unit of work a call serves in the request's `_meta` ("jitk/work_item").
+        let event = work_events::tool_call(&name, c.meta.get("jitk/work_item").and_then(J::as_str));
+        let answer = |env: J| { work_events::finish(&event, &env); Self::tool_result(env) };
         if diagnostics::NAMES.contains(&name.as_str()) {
             if !server.workspace {
                 return Err(ErrorData::invalid_params("workspace authorization required", None));
@@ -734,24 +740,24 @@ impl ServerHandler for Mcp {
                 return Err(ErrorData::invalid_params("diagnostic controls accept no arguments", None));
             }
             let data = diagnostics::control(&name, &args).map_err(|e| ErrorData::internal_error(e,None))?;
-            return Self::tool_result(server.envelope(None,name.trim_end_matches("_ladybug"),J::Null,"completed",data,json!([])));
+            return answer(server.envelope(None,name.trim_end_matches("_ladybug"),J::Null,"completed",data,json!([])));
         }
         // A fresh read-only maintenance audit must not hold the calling agent.
         // The job is owner-local, scoped, bounded and never substitutes cached health.
         if name == "status_ladybug" && args.get("operation_id").is_some_and(|v| !v.is_null()) {
-            if server.validate(&name, &args).is_err() { return Self::tool_result(server.call(&name, &args)); }
+            if server.validate(&name, &args).is_err() { return answer(server.call(&name, &args)); }
             let id = args["operation_id"].as_str().unwrap_or("");
-            if id.starts_with("maintain-") { return Self::tool_result(audit_jobs::poll_maintenance(&server,&args,id)); }
+            if id.starts_with("maintain-") { return answer(audit_jobs::poll_maintenance(&server,&args,id)); }
             if id.starts_with("status-audit-") {
-                return Self::tool_result(audit_jobs::poll(&server, &args, id));
+                return answer(audit_jobs::poll(&server, &args, id));
             }
         }
         if name == "status_ladybug" && args["mode"] != "summary" && args.get("operation_id").is_none()
             && server.validate(&name, &args).is_ok() {
-            return Self::tool_result(audit_jobs::start(server, args));
+            return answer(audit_jobs::start(server, args));
         }
         if name == "maintain_ladybug" && args["apply"] == json!(true) && server.workspace && server.validate(&name,&args).is_ok() && server.route("maintain",&args).is_ok() {
-            return Self::tool_result(audit_jobs::start_maintenance(server,args));
+            return answer(audit_jobs::start_maintenance(server,args));
         }
         // Protocol 2026-07-28 (SEP-2322 MRTR): the approval prompt travels as an input_required
         // result and comes back with the client's retry; earlier protocols use elicitation/create.
@@ -782,7 +788,7 @@ impl ServerHandler for Mcp {
             }
                 .map_err(|e| ErrorData::internal_error(format!("tool task failed: {e}"), None))?
         };
-        Self::tool_result(env)
+        answer(env)
     }
 }
 
@@ -958,6 +964,73 @@ mod identity_tests {
 }
 
  // Owner-local diagnostic controls; tracing owns event formatting and filtering.
+/// Work events (conformance/requirements.md, SDF-MEASURE-01): each tool call, retrieval and session
+/// start is an OpenTelemetry span, written as one JSON line to stderr, the service's existing log,
+/// when it begins and one when it ends. A start without an end is unfinished work: no end is made up.
+pub mod work_events {
+    use opentelemetry::{trace::{SpanId, TracerProvider}, Value};
+    use opentelemetry_sdk::{error::OTelSdkResult, trace::{SdkTracerProvider, Span, SpanData, SpanProcessor}};
+    use serde_json::{json, Map, Value as J};
+    use tracing_subscriber::{filter::filter_fn, Layer};
+    /// Only spans with this target are work events; other tracing stays in the diagnostics tools.
+    pub const TARGET: &str = "jitk::work";
+
+    #[derive(Debug)]
+    struct Log;
+    fn line(phase: &str, d: &SpanData) {
+        let time = |t: std::time::SystemTime| t.duration_since(std::time::UNIX_EPOCH).map(|x| x.as_nanos() as u64).unwrap_or(0);
+        let mut fields = Map::new();
+        for a in &d.attributes {
+            if !a.key.as_str().starts_with("jitk.") { continue }
+            fields.insert(a.key.to_string(), match &a.value { Value::Bool(b) => json!(b), Value::I64(n) => json!(n), v => json!(v.to_string()) });
+        }
+        let mut out = json!({"otel_span": phase, "name": d.name, "trace_id": d.span_context.trace_id().to_string(), "span_id": d.span_context.span_id().to_string(),
+            "start_time_unix_nano": time(d.start_time), "attributes": fields});
+        if d.parent_span_id != SpanId::INVALID { out["parent_span_id"] = json!(d.parent_span_id.to_string()) }
+        if phase == "end" { out["end_time_unix_nano"] = json!(time(d.end_time)) }
+        eprintln!("{out}");
+    }
+    impl SpanProcessor for Log {
+        fn on_start(&self, span: &mut Span, _: &opentelemetry::Context) { if let Some(d) = span.exported_data() { line("start", &d) } }
+        fn on_end(&self, d: SpanData) { line("end", &d) }
+        fn force_flush(&self) -> OTelSdkResult { Ok(()) }
+        fn shutdown_with_timeout(&self, _: std::time::Duration) -> OTelSdkResult { Ok(()) }
+    }
+
+    /// JITK_WORK_EVENTS=off stops writing them (for a consumer that cannot separate them from its own
+    /// stderr). On by default, because the framework requires them from every implementation.
+    pub fn layer<S>() -> Option<Box<dyn Layer<S> + Send + Sync>>
+    where S: tracing::Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a> + Send + Sync {
+        if std::env::var("JITK_WORK_EVENTS").is_ok_and(|v| v == "off") { return None }
+        let provider = SdkTracerProvider::builder().with_span_processor(Log).build();
+        Some(tracing_opentelemetry::layer().with_tracer(provider.tracer("jitk-ladybug")).with_filter(filter_fn(|m| m.target() == TARGET)).boxed())
+    }
+
+    /// The span of one tool call. Until its result is recorded its outcome is unknown, so a call that
+    /// was dropped or panicked never looks successful. Tokens are the client's to know.
+    pub fn tool_call(tool: &str, work_item: Option<&str>) -> tracing::Span {
+        let op = tool.trim_end_matches("_ladybug");
+        let retrieval = matches!(op, "search" | "get" | "neighbors" | "resolve" | "answer" | "native_working_set" | "resonance_activate");
+        tracing::info_span!(target: TARGET, "tool_call", otel.name = tool, jitk.event_kind = if retrieval { "tool_call,retrieval" } else { "tool_call" },
+            jitk.work_item = work_item.unwrap_or("unknown"), jitk.work_type = op, jitk.outcome = "unknown", jitk.tool_outcome = tracing::field::Empty,
+            jitk.cost.tokens = "unknown", jitk.cost.calls = 1i64, jitk.human_intervention = op == "native_delete_database", jitk.retrieved = tracing::field::Empty)
+    }
+    pub fn session_start() {
+        tracing::info_span!(target: TARGET, "session_start", jitk.event_kind = "session_start", jitk.work_item = "unknown", jitk.work_type = "session",
+            jitk.outcome = "accepted", jitk.cost.tokens = "unknown", jitk.cost.calls = 0i64, jitk.human_intervention = false).in_scope(|| ());
+    }
+    /// The outcome and the returned knowledge identities, never its contents.
+    pub fn finish(span: &tracing::Span, env: &J) {
+        let native = env["outcome"].as_str().unwrap_or("unknown");
+        span.record("jitk.outcome", match native { "completed" | "no_op" | "partial" => "accepted", "failed" | "blocked" | "unsupported" => "failed", _ => "unknown" });
+        span.record("jitk.tool_outcome", native);
+        let d = &env["data"];
+        let rows = ["results", "evidence", "nodes"].iter().filter_map(|k| d[*k].as_array()).flatten().chain([&d["record"], &d["source"]]);
+        let ids: Vec<&str> = rows.filter_map(|r| r["id"].as_str()).take(200).collect();
+        if !ids.is_empty() { span.record("jitk.retrieved", ids.join(",")); }
+    }
+}
+
 pub mod diagnostics {
     use std::{collections::VecDeque, io::{self, Write}, sync::{Mutex, OnceLock}};
     use serde_json::{json, Value as J};
@@ -980,8 +1053,10 @@ pub mod diagnostics {
         }
     }
     pub fn init() {
-        let (layer, handle) = reload::Layer::new(tracing_subscriber::EnvFilter::new("off"));
-        if tracing_subscriber::registry().with(layer).with(tracing_subscriber::fmt::layer().json().with_ansi(false).with_writer(|| Sink(Vec::new()))).try_init().is_ok() {
+        use tracing_subscriber::Layer;
+        let (filter, handle) = reload::Layer::new(tracing_subscriber::EnvFilter::new("off"));
+        let log = tracing_subscriber::fmt::layer().json().with_ansi(false).with_writer(|| Sink(Vec::new())).with_filter(filter);
+        if tracing_subscriber::registry().with(log).with(super::work_events::layer()).try_init().is_ok() {
             let _ = FILTER.set(handle);
         }
     }

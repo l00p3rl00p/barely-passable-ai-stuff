@@ -100,6 +100,8 @@ pub(crate) fn observation(db: &Db, id: &str, key: &str, version: &str, raw: Opti
 /// Per-source derived context: unit native values and names (admission units), Markdown
 /// groups, text-output flag and, for reference storage, the verified original.
 struct Ctx { units: HashMap<String, J>, names: HashMap<String, String>, groups: HashMap<String, String>,
+    /// The parser's own text of its text items (crate::native_text::docling_items).
+    texts: HashMap<String, String>,
     /// Office block grouping (crate::native_text::office_groups): member unit -> (block unit, evidence).
     office: HashMap<String, (String, J)>,
     /// Transcoded text output (`text` row), for the whole-source lexical of a non-UTF-8 text source.
@@ -114,7 +116,7 @@ pub(crate) fn markdown_groups(obs: &J) -> HashMap<String, String> {
 fn context(obs: &J, raw: Option<Vec<u8>>, docling_text: bool) -> Ctx {
     let parser = obs["parser"].as_str().unwrap_or("");
     let mut units = HashMap::from([("source".to_string(), json!({"parser": parser}))]);
-    let mut names: HashMap<String, String> = HashMap::new();
+    let (mut names, mut texts): (HashMap<String, String>, HashMap<String, String>) = Default::default();
     // RUST-ONLY (2): native_observations.markdown_group — nearest matched enclosing Start.
     let tag = |v: &J| -> J { match v { J::Object(m) => m.keys().next().map(|k| J::String(k.clone())).unwrap_or(J::Null), x => x.clone() } };
     let (mut stack, mut groups, mut matched): (Vec<(i64, J)>, HashMap<i64, i64>, HashSet<i64>) = (vec![], HashMap::new(), HashSet::new());
@@ -147,11 +149,20 @@ fn context(obs: &J, raw: Option<Vec<u8>>, docling_text: bool) -> Ctx {
                     if stack.last().map(|t| t.1 == tag(en)).unwrap_or(false) { groups.insert(seq, stack.last().unwrap().0); matched.insert(stack.pop().unwrap().0); } else { stack.clear(); }
                 } else if let Some(top) = stack.last() { groups.insert(seq, top.0); }
             }
+            "docling" => {
+                units.insert(format!("{seq}/output"), value.clone());
+                for i in crate::native_text::docling_items(&value["document"]) {
+                    let k = crate::native_text::docling_unit(seq, i.at);
+                    if let Some(n) = crate::native_text::docling_name(&i) { names.insert(k.clone(), n); }
+                    units.insert(k.clone(), i.native.clone());
+                    texts.insert(k, i.text);
+                }
+            }
             _ => { units.insert(format!("{seq}/output"), value.clone()); }
         }
     }
     let groups = groups.into_iter().filter(|(_, p)| matched.contains(p)).map(|(m, p)| (format!("{m}/event"), format!("{p}/event"))).collect();
-    Ctx { units, names, groups, office: crate::native_text::office_groups(obs),
+    Ctx { units, names, groups, texts, office: crate::native_text::office_groups(obs),
         transcoded: obs["payload"].as_array().into_iter().flatten().find(|r| r["kind"] == "text").and_then(|r| r["payload"].as_str()).map(str::to_string),
         text_output: has_text && parser != "opaque", raw }
 }
@@ -461,7 +472,7 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
                 if it.span_hash.as_deref() != body.map(text::sha_hex).as_deref() { return Err("corrupt_record") }
                 // The whole source of a transcoded text source records the transcoded text (admit::source_text).
                 let whole = it.kind == "source" && std::str::from_utf8(raw).is_err() && c.transcoded.is_some();
-                (c.names.get(&it.unit).cloned(), if !c.text_output { None } else if whole { Some(crate::admit::source_text(raw, c.transcoded.as_deref())) } else { body.map(lossy) })
+                (c.names.get(&it.unit).cloned(), if body.is_none() { c.texts.get(&it.unit).cloned() } else if !c.text_output { None } else if whole { Some(crate::admit::source_text(raw, c.transcoded.as_deref())) } else { body.map(lossy) })
             }
             // Ingested storage: the lexical value exactly as recorded. An absent value (NULL, e.g. a
             // unit with no text span) is hashed as absent, the way admission recorded it; never as "".
@@ -476,6 +487,7 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
         } else if author != it.author_hash { return Err("corrupt_record") }
         let digest = if sealing { logical_hash(&author, &crate::tools::machine_hash(&json!([]))) } else { it.digest.clone() };
         // Candidate text for profiles: recorded text when the source produces text, else none.
+        let own = own || c.texts.contains_key(&it.unit);
         let lexical = if c.text_output || own { lexical.unwrap_or_default() } else { String::new() };
         // Touch 3 freezes the payload, not derived access: a stale profile binding (the finding that
         // froze it changed logicalHash) is still refreshed, with no touch (lifecycle.md:81).

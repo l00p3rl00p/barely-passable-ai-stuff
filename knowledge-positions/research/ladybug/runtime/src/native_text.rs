@@ -46,8 +46,57 @@ pub fn office_block(n: &J) -> Option<&'static str> {
     None
 }
 
+/// One text item of a Docling document in reading order: its `self_ref` below `#/` ("texts/3"), the
+/// kind it is admitted under, its text, the enclosing item, and the link it carries.
+pub struct DoclingItem<'a> { pub at: &'a str, pub kind: &'a str, pub text: String, pub parent: Option<&'a str>, pub native: &'a J, pub href: Option<&'a str> }
+
+/// The body's own structure: headings, paragraphs, list items, code and tables. A paragraph that
+/// Docling split into formatted runs is one item with the joined text; of its runs only a link is an
+/// item too. Page headers and pictures without text stay in the observation alone.
+pub fn docling_items(document: &J) -> Vec<DoclingItem<'_>> {
+    fn at<'a>(d: &'a J, r: &'a J) -> Option<(&'a str, &'a J)> {
+        let path = r["$ref"].as_str()?.strip_prefix("#/")?;
+        let (list, i) = path.split_once('/')?;
+        Some((path, d[list].get(i.parse::<usize>().ok()?)?))
+    }
+    let kids = |n: &J| -> usize { n["children"].as_array().map_or(0, Vec::len) };
+    let inline = |n: &J| n["label"] == "inline";
+    let joined = |n: &J| -> String { (0..kids(n)).filter_map(|i| at(document, &n["children"][i])).filter_map(|(_, c)| c["text"].as_str()).collect() };
+    let mut out: Vec<DoclingItem> = vec![];
+    // (reference, enclosing item, a run of text the enclosing item already holds)
+    let mut open: Vec<(&J, Option<&str>, bool)> = document["body"]["children"].as_array().into_iter().flatten().rev().map(|r| (r, None, false)).collect();
+    let mut seen = std::collections::HashSet::new();
+    while let Some((r, parent, run)) = open.pop() {
+        let Some((path, node)) = at(document, r) else { continue };
+        if !seen.insert(path) { continue }
+        let (group, href) = (inline(node), node["hyperlink"].as_str());
+        let mut text = if path.starts_with("tables/") {
+            node["data"]["grid"].as_array().into_iter().flatten().map(|row| row.as_array().into_iter().flatten().filter_map(|c| c["text"].as_str()).collect::<Vec<_>>().join(" | ")).collect::<Vec<_>>().join("\n")
+        } else if group { joined(node) } else { node["text"].as_str().unwrap_or("").to_string() };
+        // A list item or heading keeps its formatted text in an inline group below it.
+        if path.starts_with("texts/") && !run {
+            for i in 0..kids(node) { if let Some((_, c)) = at(document, &node["children"][i]).filter(|(_, c)| inline(c)) { text.push_str(&joined(c)) } }
+        }
+        let item = !text.trim().is_empty() && if run { href.is_some() } else { group || !path.starts_with("groups/") };
+        if item { out.push(DoclingItem { at: path, kind: if group { "text" } else { node["label"].as_str().unwrap_or("text") }, text, parent, native: node, href }); }
+        let below = if item { Some(path) } else { parent };
+        for i in (0..kids(node)).rev() {
+            let child = &node["children"][i];
+            let held = group || (path.starts_with("texts/") && at(document, child).is_some_and(|(_, c)| inline(c)));
+            open.push((child, below, held));
+        }
+    }
+    out
+}
+
+/// A heading is known by its text.
+pub fn docling_name(i: &DoclingItem) -> Option<String> { matches!(i.kind, "title" | "section_header").then(|| i.text.clone()) }
+
+/// The unit key of a Docling item in observation row `seq`.
+pub fn docling_unit(seq: impl std::fmt::Display, at: &str) -> String { format!("{seq}/docling/{at}") }
+
 /// One searchable native text unit of an admitted position.
-pub struct Unit { pub kind: &'static str, pub unit_key: String, pub text: String, pub bytes: Vec<u8>, pub location: J }
+pub struct Unit { pub kind: String, pub unit_key: String, pub text: String, pub bytes: Vec<u8>, pub location: J }
 
 /// Native text units of a complete observation, in source order. `only` restricts to one
 /// admitted unit key (resolve), including an individual Office Text node inside a paragraph.
@@ -66,8 +115,28 @@ pub fn row_units(parser: &J, row: &J, only: Option<&str>) -> Result<Vec<Unit>, &
     // One-row loop: `continue` ends this row's units, as in the whole-observation form.
     for row in std::iter::once(row) {
         let (kind, ordinal) = (row["kind"].as_str().unwrap_or(""), row["ordinal"].as_i64().unwrap_or(-1));
-        if only.is_some_and(|k| !k.starts_with(&format!("{ordinal}/"))) { continue }
         let v = &row["payload"];
+        let output = |text: &str| json!({"status": "known", "unit": "native_output_utf8_byte", "basis": "native_parser_output", "ordinal": ordinal,
+            "span": [0, text.len()], "parser": parser});
+        // The universal bundle's record: its text groups are the searchable units, as they were admitted
+        // (languages/rust/knowledge-writer from_extracted); a document node resolves by its own key.
+        if let Some(groups) = v["chunks"].as_array() {
+            let node = only.and_then(|k| k.strip_prefix("node/")).and_then(|i| i.parse::<usize>().ok());
+            if let Some(i) = node {
+                let c = &v["document"]["nodes"][i]["content"];
+                if let Some(text) = c["text"].as_str().or(c["heading_text"].as_str()).filter(|t| !t.is_empty()) {
+                    out.push(Unit { kind: "node".into(), unit_key: format!("node/{i}"), text: text.into(), bytes: text.as_bytes().to_vec(), location: output(text) });
+                }
+                continue
+            }
+            for (i, text) in groups.iter().enumerate().filter_map(|(i, g)| Some((i, g["content"].as_str().filter(|t| !t.trim().is_empty())?))) {
+                let key = format!("group/{i}");
+                if only.is_some_and(|k| k != key) { continue }
+                out.push(Unit { kind: "group".into(), unit_key: key, text: text.into(), bytes: text.as_bytes().to_vec(), location: output(text) });
+            }
+            continue
+        }
+        if only.is_some_and(|k| !k.starts_with(&format!("{ordinal}/"))) { continue }
         match kind {
             "office_xml" => {
                 let (part, xml) = (v["part"].clone(), v["input"].as_str().unwrap_or("").as_bytes());
@@ -86,7 +155,7 @@ pub fn row_units(parser: &J, row: &J, only: Option<&str>) -> Result<Vec<Unit>, &
                         if n["node_type"] == "Text" {
                             if let Some(t) = n["text"].as_str() {
                                 let ab = span(n)?;
-                                out.push(Unit { kind: "office_xml_node", unit_key: k.to_string(), text: t.to_string(), bytes: xml[ab.0..ab.1].to_vec(), location: loc(&n["id"], ab) });
+                                out.push(Unit { kind: "office_xml_node".into(), unit_key: k.to_string(), text: t.to_string(), bytes: xml[ab.0..ab.1].to_vec(), location: loc(&n["id"], ab) });
                                 continue;
                             }
                         }
@@ -121,19 +190,25 @@ pub fn row_units(parser: &J, row: &J, only: Option<&str>) -> Result<Vec<Unit>, &
                     if text.trim().is_empty() { continue }
                     let n = by_id.get(&id).ok_or("corrupt_record")?;
                     let ab = span(n)?;
-                    out.push(Unit { kind: "office_xml_node", unit_key: key, text, bytes: xml[ab.0..ab.1].to_vec(), location: loc(&n["id"], ab) });
+                    out.push(Unit { kind: "office_xml_node".into(), unit_key: key, text, bytes: xml[ab.0..ab.1].to_vec(), location: loc(&n["id"], ab) });
                 }
             }
+            "docling" => for i in docling_items(&v["document"]) {
+                let key = docling_unit(ordinal, i.at);
+                if only.is_some_and(|k| k != key) { continue }
+                let mut location = output(&i.text);
+                location["item"] = json!(format!("#/{}", i.at));
+                if let Some(page) = i.native["prov"][0]["page_no"].as_i64() { location["page"] = json!(page) }
+                out.push(Unit { kind: i.kind.into(), unit_key: key, bytes: i.text.as_bytes().to_vec(), text: i.text, location });
+            },
             "pdf_page_text" | "text" | "rendered_dom" => {
                 let key = format!("{ordinal}/output");
                 if only.is_some_and(|k| k != key) { continue }
                 let text = if kind == "pdf_page_text" { v["text"].as_str() } else { v.as_str() };
                 let Some(text) = text.filter(|t| !t.trim().is_empty()) else { continue };
-                let mut location = json!({"status": "known", "unit": "native_output_utf8_byte", "basis": "native_parser_output", "ordinal": ordinal,
-                    "span": [0, text.len()], "parser": parser});
+                let mut location = output(text);
                 if kind == "pdf_page_text" { location["page"] = v["page"].clone() }
-                let k = match kind { "pdf_page_text" => "pdf_page_text", "text" => "text", _ => "rendered_dom" };
-                out.push(Unit { kind: k, unit_key: key, text: text.to_string(), bytes: text.as_bytes().to_vec(), location });
+                out.push(Unit { kind: kind.into(), unit_key: key, text: text.to_string(), bytes: text.as_bytes().to_vec(), location });
             }
             _ => {}
         }
@@ -202,7 +277,7 @@ mod tests {
     #[test]
     fn paragraph_runs_join_and_field_text_is_excluded() {
         let u = units(&obs(), None).unwrap();
-        let got: Vec<(&str, &str, &str)> = u.iter().map(|u| (u.kind, u.unit_key.as_str(), u.text.as_str())).collect();
+        let got: Vec<(&str, &str, &str)> = u.iter().map(|u| (u.kind.as_str(), u.unit_key.as_str(), u.text.as_str())).collect();
         assert_eq!(got, vec![("office_xml_node", "1/xml/2", "Hello world"), ("office_xml_node", "1/xml/12", "loose"), ("pdf_page_text", "2/output", "PDF page")]);
         assert_eq!(u[0].location["span"], json!([10, 100]));
         assert_eq!(u[2].location["page"], json!(1));

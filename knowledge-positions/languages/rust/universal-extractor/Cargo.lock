@@ -3356,6 +3356,7 @@ dependencies = [
  "lbug",
  "okf-core",
  "serde_json",
+ "sha2 0.11.3",
  "tokio",
  "ureq",
  "xberg",

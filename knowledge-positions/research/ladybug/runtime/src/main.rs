@@ -63,7 +63,8 @@ environment:
   JITK_MCP_WORKSPACE=1    operator write grant: scan, rescan, resets, create and maintain apply
   JITK_REFRESH_SECONDS    shared-service: how often maintain runs by itself (default daily, 0 off)
   JITK_LADYBUG_MODEL_PATH, JITK_LADYBUG_MODEL_DIGEST
-                          optional local semantic model and its expected digest";
+                          optional local semantic model and its expected digest
+  JITK_WORK_EVENTS=off    stop writing work events (OpenTelemetry spans as JSON lines) to stderr";
 
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
