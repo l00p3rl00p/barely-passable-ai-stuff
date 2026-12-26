@@ -21,14 +21,15 @@ pub fn initialize() -> anyhow::Result<()> {
 }
 
 /// Experiment configuration: bypass extraction cache and quality transformations,
-/// retain native structure and code observations, and request OKF directly.
+/// retain native structure and code observations. Markdown output keeps headings, tables and links
+/// in the groups; Plain and the custom "okf" renderer strip them, and "okf" adds a header absent from the source.
 /// The 8192-character grouping target is the experimental setting, not a proven optimum.
 /// Zero overlap avoids duplicated group text; no trimming preserves boundary whitespace.
-/// Markdown is the packaged default; the experiment used Text for standalone code.
+/// The Markdown chunker needs no switch for code: detected code uses tree-sitter's own groups.
 /// Static embeddings are compiled in but not requested here.
 pub fn config() -> ExtractionConfig {
     ExtractionConfig {
-        use_cache:false, enable_quality_processing:false, include_document_structure:true, output_format:xberg::core::config::OutputFormat::Custom("okf".into()),
+        use_cache:false, enable_quality_processing:false, include_document_structure:true, output_format:xberg::core::config::OutputFormat::Markdown,
         tree_sitter:Some(TreeSitterConfig {
             process:TreeSitterProcessConfig {structure:true,imports:true,exports:true,comments:true,docstrings:true,symbols:true,diagnostics:true,chunk_max_size:Some(8192),content_mode:CodeContentMode::Raw,..Default::default()},
             ..Default::default()
