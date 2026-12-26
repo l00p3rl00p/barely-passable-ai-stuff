@@ -17,7 +17,7 @@ The latest published upstream release on 2026-12-26 is `v0.18.1`. This reviewabl
 
 ## Install without touching upstream instructions
 
-Obtain or retain the **entire official OmniGraph skill directory**, including its `references/` files. This repository's combined `SKILL.md` is a reviewable assembled artifact; its upstream `references/` links still require the official companion files. The installed CLI's version-matched export is preferred when available.
+This package includes the complete official v0.18.1 `references/` directory, copied unchanged. Install the entire skill directory; when the installed CLI version differs, use its version-matched export and retain local appendix blocks.
 
 From a checkout of this repository:
 
