@@ -99,6 +99,6 @@ Use other local tools for targeted verification, direct source reads or an unres
 
 ## 4. Contribution and progressive disclosure
 
-Read and verify relevant original evidence before relying on it. After meaningful work, preserve useful findings and qualified relationships without waiting for the human to request writeback. Do not manufacture a contribution. Admission is touch 1; two refinements are permitted, then grow outward. Do not use synthetic semantic inference or an embedding provider.
+Read and verify relevant original evidence before relying on it. After meaningful work, preserve useful findings and qualified relationships without waiting for the human to request writeback. Do not manufacture a contribution. Admission is touch 1; two refinements are permitted, then grow outward. Do not make extra inference or Nomic embedding a prerequisite for admission. Preserve compatible supplied vectors, and select native semantic computation explicitly only when useful.
 
 For qualified contributions, consult the **selected implementation's** evidence-admission API or skill only when a write is warranted and authorized. For example, the [OmniGraph Knowledge Positions adapter capture reference](references/capture.md) applies only when that adapter is selected. Native policies, access controls and collaboration remain authoritative; do not invent a universal write command.
