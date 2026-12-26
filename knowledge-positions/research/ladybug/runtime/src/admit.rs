@@ -22,6 +22,7 @@ use crate::text::{identity, sha_hex};
 
 /// Parser identity recorded in every observation (unchanged extractor source pin).
 pub const PARSER: &str = "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47";
+pub const WRITER: &str = "1";
 const TEXT_OUTPUT_KINDS: &[&str] = &["tree_sitter", "markdown", "text", "rendered_dom"];
 pub(crate) fn docling_text(key: &str) -> bool { matches!(Path::new(key).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref(), Some("md" | "markdown" | "txt")) }
 pub(crate) fn is_text_output(kind: &str, docling_text: bool) -> bool {
@@ -152,7 +153,7 @@ fn tree_struct(n: &J) -> Result<Value, String> {
 
 /// One complete native observation: {parser, payload:[{ordinal,kind,payload}], completion, diagnostic},
 /// payload values parsed from the serializer's exact wire text with alphabetical keys.
-pub struct Observation { rows: Vec<(String, J)>, complete: Result<(), String>, parser: &'static str, temporal: Vec<J>, docling_text_source: bool }
+pub struct Observation { rows: Vec<(String, J)>, complete: Result<(), String>, parser: &'static str, temporal: Vec<J>, docling_text_source: bool, parser_key: String }
 
 /// Parser identity of an opaque source: no content parser applies (UKC-19 "opaque binary needs
 /// no content parser"); the observation is the extractor's own `unsupported` output.
@@ -238,7 +239,7 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
         // output before refusing the format; that emitted row is the complete observation, kept
         // exactly as delivered. No text, no invented structure.
         Err(e) if is_unsupported_format(&format!("{e:#}")) && !rows.is_empty() && rows.iter().all(|(k, _)| k == "unsupported") => {
-            return Ok(Observation { rows, complete: Ok(()), parser: OPAQUE, temporal, docling_text_source })
+            return Ok(Observation { rows, complete: Ok(()), parser: OPAQUE, temporal, docling_text_source, parser_key: key.into() })
         }
         Err(e) if format!("{e:#}").starts_with(LIMIT) => return Err(format!("{e:#}")),
         Err(e) => return Err(format!("universal extraction failed: {e:#}")),
@@ -249,7 +250,7 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
         return Err(format!("{LIMIT}: {work} positioned bytes exceed the per-source work bound of {max_bytes} (deeply nested structure: every nested unit records its own span); nothing admitted for this source"));
     }
     let complete = match done { jitk_extractor::Completion::Complete => Ok(()), jitk_extractor::Completion::Partial(r) => Err(format!("partial extraction: Partial({r:?})")) };
-    Ok(Observation { rows, complete, parser: PARSER, temporal, docling_text_source })
+    Ok(Observation { rows, complete, parser: PARSER, temporal, docling_text_source, parser_key: key.into() })
 }
 
 /// Lexical text of a whole text source: its exact UTF-8, else the extractor's transcoded text
@@ -542,7 +543,8 @@ fn store_observation(tx: &Tx, id: &str, key: &str, version: &str, raw: &[u8], ob
         // parser: this observation's parser identity (PARSER, or opaque when the extractor has no
         // parser for the format); extractor: the pinned extractor that produced it. A later
         // extractor pin re-admits the source (admit_one's unchanged check).
-        let mut meta = json!({"storage": "native-typed-v1", "sha256": digest, "count": n, "parser": obs.parser, "extractor": PARSER});
+        let mut meta = json!({"storage": "native-typed-v1", "sha256": digest, "count": n, "parser": obs.parser, "extractor": PARSER,
+            "writer": WRITER, "parser_key": obs.parser_key});
         meta["x-temporal"] = json!(obs.temporal);
         // Reference mode: the external locator and stable digest are recorded beside the stored
         // observation (metadata about the original, not a replacement for any supplied value).
@@ -924,9 +926,27 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
 /// admit_one with the proof inputs a scan loads in batches.
 fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, _proofs: &mut Proofs) -> Result<J, String> {
     let version = format!("sha256:{}", sha_hex(raw));
-    let obs = parse(&parser_key(db, key)?, raw)?;
-    if let Err(e) = &obs.complete { return Ok(json!({"key":key,"status":"failed","error":format!("universal extraction incomplete: {e}")})); }
     let native_id = identity(&db.authority,key,&version,"native","source");
+    // The receipt commits with the rows it describes, so a receipt for these bytes and a current
+    // observation (same extractor, writer, assigned parser key and locator) mean the work is done.
+    // Damage is maintenance's to find.
+    let parser_key = parser_key(db, key)?;
+    let held = db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(&native_id))])?;
+    let current = match held.first() {
+        Some(r) => {
+            let meta = crate::values::decode(&r[0], None).map_err(str::to_string)?;
+            meta["extractor"] == PARSER && meta["writer"] == WRITER && meta["parser_key"] == parser_key.as_str() && meta["url"].as_str() == reference
+        }
+        None => false,
+    };
+    if current {
+        let receipt = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count", vec![("k", s(key))])?;
+        if let Some(r) = receipt.first().filter(|r| r[0].as_str() == Some(version.as_str())) {
+            return Ok(unchanged_row(key, r[1].as_i64().unwrap_or(0), 0));
+        }
+    }
+    let obs = parse(&parser_key, raw)?;
+    if let Err(e) = &obs.complete { return Ok(json!({"key":key,"status":"failed","error":format!("universal extraction incomplete: {e}")})); }
     // Native evidence and KPs share the destination transaction. No intermediate commit.
     let tx=db.begin()?;
     { let _span = tracing::info_span!("native_admission",source=key).entered();
