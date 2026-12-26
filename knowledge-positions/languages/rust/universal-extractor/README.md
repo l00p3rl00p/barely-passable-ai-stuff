@@ -22,17 +22,21 @@ A KP has a position only when the original proves it: the parser's span holds th
 
 | `JITK_STORAGE` | How it writes | A changed source |
 |---|---|---|
-| `omnigraph` | `research/omnigraph/writer`, unchanged, as a library | Older version is marked `deprecated` |
-| `ladybug` | `src/ladybug.rs`, official `mcp-server-ladybug` 0.1.3 | Older version is removed |
+| `omnigraph` | `research/omnigraph/writer`, as a library | Older version is marked `deprecated` |
+| `ladybug` | `research/ladybug/writer`, as a library: the JITK schema (`JItem`, `JEdge`, `JNative`, ...) | Older version is removed, or retired when it carries accepted discoveries |
+
+No storage is mapped here and no table is created. A source already stored in the same version, by the same `JITK_PARSER`, is not written again: rename `JITK_PARSER` after changing parser settings.
+
+Search words (`terms`) are written with each KP. Vectors for search belong to touch 1.
 
 Another storage area is one file with a `write` function in `src/`, one line in `src/main.rs`, and one block in `bundle.env`.
 
 ## Limits
 
 - Pictures are refused by the parser without OCR. Nothing is written for them.
-- OmniGraph's schema has no column for these 256-number vectors. They are kept in the source's stored parser output, not searchable there.
+- OmniGraph's schema has no column for these 256-number vectors. In both databases they are kept in the source's stored parser output, not searchable there.
 - One file or address per call.
 
 ## Build
 
-libheif 1.19 or newer. Xberg 1.1.0 needs ZIP 8.6.0 and the older extractor ZIP 9.x; both are resolved side by side. Keep the workflow's four cache paths as they are: another list is another cache.
+libheif 1.19 or newer. Build with `--locked`: Xberg 1.1.0 needs ZIP 8.6.0 and the older extractor ZIP 9.x, and `Cargo.lock` holds that pairing. Letting Cargo resolve again breaks it. Keep the workflow's four cache paths as they are: another list is another cache.

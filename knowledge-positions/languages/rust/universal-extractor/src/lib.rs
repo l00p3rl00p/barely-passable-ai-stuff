@@ -4,8 +4,6 @@ use anyhow::{ensure, Context, Result};
 use okf_core::{Document, Frontmatter};
 use xberg::{extract, ExtractInput, ExtractionConfig};
 
-pub mod mcp;
-
 /// A setting from the environment (`bundle.env`). There are no defaults in code.
 pub fn setting(name: &str) -> Result<String> {
     std::env::var(name).with_context(|| format!("{name} is not set; see bundle.env"))

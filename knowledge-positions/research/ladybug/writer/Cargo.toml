@@ -5,6 +5,9 @@ edition = "2021"
 description = "The knowledge writer with Ladybug as its destination"
 license = "MIT"
 
+[lib]
+path = "lib.rs"
+
 [[bin]]
 name = "jitk-ladybug-writer"
 path = "main.rs"

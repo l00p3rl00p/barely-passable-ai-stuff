@@ -1,12 +1,21 @@
 //! Access it. Parse it. Emit it. Write KP. Done.
 //! Settings: `bundle.env` (identity, storage) and `xberg.toml` (parser).
-use anyhow::{bail, Context, Result};
-use jitk_knowledge_writer::from_extracted;
+use anyhow::{anyhow, bail, Context, Result};
+use jitk_knowledge_writer::{from_extracted, Completeness, Source, Store};
 use jitk_universal_extractor::{access, parse, setting};
 use std::time::Instant;
 
 mod ladybug;
 mod omnigraph;
+
+/// The writer's own rule (`ingest`): a source held in this version, by this parser, is not written again.
+fn publish(store: &mut impl Store, source: &Source) -> Result<&'static str> {
+    if let Some(held) = store.held(&source.authority, &source.key)? {
+        if held.version == source.version && held.extractor == source.extractor && held.completion == Completeness::Complete { return Ok("unchanged") }
+    }
+    store.publish(std::slice::from_ref(source)).map_err(|e| anyhow!("{e:?}"))?;
+    Ok("admitted")
+}
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -19,13 +28,13 @@ async fn main() -> Result<()> {
     let source = from_extracted(&setting("JITK_AUTHORITY")?, &address, &raw, &setting("JITK_PARSER")?, &extracted.native)?;
     let built = start.elapsed();
     // Another storage area: one file with a `write` function, one line here, one block in `bundle.env`.
-    match setting("JITK_STORAGE")?.as_str() {
-        "ladybug" => ladybug::write(&source, &extracted.vectors).await?,
+    let outcome = match setting("JITK_STORAGE")?.as_str() {
+        "ladybug" => ladybug::write(&source)?,
         "omnigraph" => omnigraph::write(&source)?,
         other => bail!("no storage named {other}"),
-    }
+    };
     let written = start.elapsed();
-    println!("positions={} vectors={} access_us={} parse_us={} build_us={} write_us={} elapsed_us={}", source.position.num_rows(), extracted.vectors.len(),
+    println!("{outcome} positions={} vectors={} access_us={} parse_us={} build_us={} write_us={} elapsed_us={}", source.position.num_rows(), extracted.vectors.len(),
         accessed.as_micros(), (parsed - accessed).as_micros(), (built - parsed).as_micros(), (written - built).as_micros(), written.as_micros());
     Ok(())
 }

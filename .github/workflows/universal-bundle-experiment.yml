@@ -38,21 +38,12 @@ jobs:
       - name: Build actual universal bundle
         run: |
           cd knowledge-positions/languages/rust/universal-extractor
-          # Seed from the successful probe, preserving its compatible transitive dependencies.
-          if test -f /tmp/xberg-probe/Cargo.lock; then
-            cp /tmp/xberg-probe/Cargo.lock Cargo.lock
-          fi
-          cargo metadata --format-version 1 > /dev/null
+          # The committed Cargo.lock pairs Xberg with ZIP 8.6.0 and the older extractor with ZIP 9.x.
           cargo tree -p xberg --depth 1
           cargo tree -p xberg --depth 1 | grep -F 'zip v8.6.0'
           cargo tree -p jitk-extractor --depth 1
           time cargo build --release --locked
           cp Cargo.lock /tmp/xberg-probe/Cargo.lock
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install official Ladybug MCP server
-        run: pip install mcp-server-ladybug==0.1.3
       - name: Access parse emit write KP
         env:
           JITK_AUTHORITY: experiment16
@@ -61,10 +52,10 @@ jobs:
           JITK_OKF_FRONTMATTER: "type: Document"
           # The runner has no OmniGraph server, so this run uses the Ladybug block of bundle.env.
           JITK_STORAGE: ladybug
-          JITK_MCP_COMMAND: mcp-server-ladybug
-          JITK_MCP_ARGS: '["--db-path","/tmp/experiment16.lbdb"]'
-          JITK_MCP_TOOL: query
+          JITK_LADYBUG_DATABASE: /tmp/experiment16.lbdb
         run: |
+          # An empty database made by JITK's native_create_database_ladybug: the JITK schema, authority experiment16.
+          xz -dc knowledge-positions/languages/rust/universal-extractor/tests/experiment16.lbdb.xz > "$JITK_LADYBUG_DATABASE"
           time /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/research/paper-2.md
           # The same source again, a code file and a web address.
           /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/research/paper-2.md

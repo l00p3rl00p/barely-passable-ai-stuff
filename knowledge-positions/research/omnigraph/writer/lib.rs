@@ -2,7 +2,7 @@
 //!
 //! Three native tools: `query` finds what is stored, `load` writes, `mutate` retires older versions.
 //! Arrow batches in memory become NDJSON in the request; nothing is staged on disk.
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::time::Duration;
 
 use anyhow::{anyhow, Context, Result};
@@ -156,6 +156,19 @@ fn pieces(text: &str) -> Vec<&str> {
 /// The id of the position that stands for the whole source: always row 0.
 fn source_position(s: &Source) -> &str { s.position.column(0).as_string::<i32>().value(0) }
 
+/// The words of one position's own text, for the graph's full-text search (`terms`). Lower case, each once.
+/// This is a literal reading, so it belongs to touch 0; vectors do not.
+fn terms(text: &str) -> Option<String> {
+    let words: BTreeSet<String> = text.split(|c: char| !c.is_alphanumeric() && c != '_').filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
+    (!words.is_empty()).then(|| words.into_iter().collect::<Vec<_>>().join(" "))
+}
+/// The source's own text, when the writer kept it (observation ordinal -1).
+fn source_text(s: &Source) -> Option<&str> {
+    let ordinals = s.observation.column_by_name("ordinal")?.as_primitive::<Int64Type>();
+    let at = ordinals.values().iter().position(|n| *n == -1)?;
+    std::str::from_utf8(s.observation.column_by_name("payload")?.as_binary::<i64>().value(at)).ok()
+}
+
 /// One source in the KnowledgeItem / Relationship schema.
 struct Records { source: Value, nodes: Vec<String>, edges: Vec<String> }
 fn records(s: &Source, stored: &HashSet<String>) -> Result<Records> {
@@ -165,6 +178,7 @@ fn records(s: &Source, stored: &HashSet<String>) -> Result<Records> {
     let (ordinals, names, lexical) = (column("ordinal")?.as_primitive::<Int64Type>(), column("name")?.as_string::<i64>(), column("lexical")?.as_string::<i64>());
     let observed = chrono::DateTime::from_timestamp_nanos(s.observed_unix_ns).to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let digest = s.version.strip_prefix("sha256:").context("version")?;
+    let original = source_text(s);
     let (mut source, mut nodes, mut edges) = (Value::Null, vec![], vec![]);
     for i in 0..s.position.num_rows() {
         let (id, kind, unit) = (ids.value(i), kinds.value(i), units.value(i));
@@ -199,6 +213,9 @@ fn records(s: &Source, stored: &HashSet<String>) -> Result<Records> {
             "status": "stable", "enrichment_touches": 0, "enrichment_touch_limit": 3, "enrichment_frozen": false});
         let heading = if matches!(kind, "title" | "section_header") { text } else { name };
         if let Some(heading) = heading { item["heading"] = json!(heading) }
+        // A syntax node repeats the text of the nodes in it, so only its name counts.
+        let own = text.or_else(|| if whole || unit.contains("/node/") { None } else { original?.get(starts.value(i) as usize..ends.value(i) as usize).filter(|_| span) }).or(name);
+        if let Some(terms) = own.and_then(terms) { item["terms"] = json!(terms) }
         if whole { item["span_sha256"] = json!(digest) }
         if span {
             item["position_unit"] = json!("utf8_byte");
