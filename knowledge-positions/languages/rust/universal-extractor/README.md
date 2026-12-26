@@ -13,4 +13,6 @@ Build prerequisites: libheif >=1.19; use the tested workflow's dependency pins (
 
 ## Shared write boundary
 
-Reuse sibling `../knowledge-writer` (existing Source, POSITION_SCHEMA, OBSERVATION_SCHEMA and Store::publish contract). Do not duplicate its constructor. The included `mcp_publish.py` uses the standard MCP SDK with two destination-specific inputs: tool_name and argument_mapping. The server connection is standard MCP configuration. OmniGraph load and Ladybug query are destination mappings, not new transports. The bridge accepts existing Arrow batches; the Rust writer-to-Python invocation and Xberg-native-result-to-writer connection are not yet wired. No claim of an executable end-to-end pipeline. Experiment 15 tests the Ladybug mapping.
+The sibling `../knowledge-writer` owns KP construction and Arrow schemas. The native Rust `mcp::publish` uses rmcp, with the destination tool name and argument mapping as the only destination-specific inputs beyond standard connection configuration.
+
+Ladybug: query with native Cypher arguments. OmniGraph: native load with its advertised arguments. The actual mapping functions and writer-to-client wiring remain outstanding. No Python client dependency. This Rust transport has not yet been compiled.

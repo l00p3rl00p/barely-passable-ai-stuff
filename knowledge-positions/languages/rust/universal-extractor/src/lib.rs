@@ -43,3 +43,6 @@ pub async fn emit(uri: &str) -> anyhow::Result<Vec<xberg::ExtractedDocument>> {
     anyhow::ensure!(result.errors.is_empty(), "extraction failed: {:?}", result.errors);
     Ok(result.results)
 }
+
+/// Standard native MCP invocation; destination mapping stays outside the transport.
+pub mod mcp;
