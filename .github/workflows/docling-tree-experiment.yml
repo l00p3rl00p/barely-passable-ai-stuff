@@ -55,7 +55,9 @@ jobs:
               let file=format!("{repo}/knowledge-positions/SDF/examples/construct-okf.py");
               let source=docling::SourceDocument::from_named_bytes("construct-okf.py",std::fs::read(file)?,None).map_err(|e|anyhow::anyhow!("{e}"))?;
               let result=docling::DocumentConverter::new().text_layer_only(true).convert(source).map_err(|e|anyhow::anyhow!("{e}"))?;
-              let output=result.document.export_to_doclang();
+              // Attempt 1 failed: Python grammar rejects DocLang markup; use native extracted code text.
+              let native=result.document.export_to_json_value();
+              let output=native["texts"][0]["text"].as_str().ok_or_else(||anyhow::anyhow!("native text missing"))?;
               let mut parser=tree_sitter::Parser::new();
               parser.set_language(&tree_sitter_python::LANGUAGE.into())?;
               let tree=parser.parse(&output,None).unwrap();
