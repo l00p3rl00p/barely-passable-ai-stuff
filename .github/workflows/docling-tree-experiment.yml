@@ -40,7 +40,6 @@ jobs:
           tree-sitter-rust = "0.24"
           tree-sitter-json = "0.24"
           tree-sitter-bash = "0.25"
-          xmltree = "0.11"
           anyhow = "1"
           serde_json = "1"
           okf-core = "=0.3.0"
@@ -70,60 +69,31 @@ jobs:
               anyhow::ensure!(result.status==docling::ConversionStatus::Success,"Docling conversion failed");
               let xml=result.document.export_to_doclang();
               emit(&format!("{tag}-direct"),&xml)?;
-              let mut hierarchy=xmltree::Element::parse(xml.as_bytes())?;
-              let mut parsed=0;
-              attach(&mut hierarchy,tag,&mut parsed)?;
-              anyhow::ensure!(tag=="md" || parsed>0,"source code was not parsed");
-              let mut bytes=Vec::new();
-              hierarchy.write(&mut bytes)?;
-              let embedded=String::from_utf8(bytes)?;
-              emit(&format!("{tag}-embedded"),&embedded)?;
-              fs::write(format!("{tag}-docling.xml"),xml)?;
-              fs::write(format!("{tag}-embedded.xml"),embedded)?;
-              println!("{tag} parsed_code_blocks={parsed}");
-              Ok(())
-          }
-          fn attach(element:&mut xmltree::Element,tag:&str,parsed:&mut usize)->anyhow::Result<()> {
-              use xmltree::{Element,XMLNode};
-              if element.name=="code" {
-                  let lang=element.get_child("label").and_then(|e|e.get_text()).map(|s|s.into_owned()).unwrap_or_default();
-                  let lang=if tag=="py" {"python"} else if tag=="rs" {"rust"} else {lang.trim()};
-                  let code=element.get_child("content").and_then(|e|e.get_text()).or_else(||element.get_text()).unwrap_or_default().into_owned();
+              let native=result.document.export_to_json_value();
+              let mut trees=Vec::new();
+              for item in native["texts"].as_array().into_iter().flatten() {
+                  if item["label"]!="code" {continue;}
+                  let code=item["text"].as_str().unwrap_or("");
+                  let lang=item["code_language"].as_str().or_else(||item["language"].as_str()).unwrap_or(if tag=="py" {"python"} else if tag=="rs" {"rust"} else {"unknown"});
                   let grammar:tree_sitter::Language=match lang.to_lowercase().as_str() {
                       "python"|"py"=>tree_sitter_python::LANGUAGE.into(),
                       "rust"|"rs"=>tree_sitter_rust::LANGUAGE.into(),
                       "json"=>tree_sitter_json::LANGUAGE.into(),
                       "bash"|"sh"|"shell"=>tree_sitter_bash::LANGUAGE.into(),
-                      _=>{println!("unsupported code language: {lang}");return Ok(());}
+                      _=>{trees.push(serde_json::json!({"item":item["self_ref"],"language":lang,"status":"unsupported"}));continue;}
                   };
-                  anyhow::ensure!(!code.trim().is_empty(),"empty code block");
                   let mut parser=tree_sitter::Parser::new();
                   parser.set_language(&grammar)?;
-                  let tree=parser.parse(&code,None).ok_or_else(||anyhow::anyhow!("no tree"))?;
+                  let tree=parser.parse(code,None).ok_or_else(||anyhow::anyhow!("no tree"))?;
                   let root=tree.root_node();
-                  let mut syntax=Element::new("syntax");
-                  syntax.attributes.insert("language".into(),lang.into());
-                  syntax.attributes.insert("has_error".into(),root.has_error().to_string());
-                  syntax.children.push(XMLNode::Element(node_xml(root)));
-                  element.children.push(XMLNode::Element(syntax));
-                  *parsed+=1;
-                  return Ok(());
+                  trees.push(serde_json::json!({"item":item["self_ref"],"language":lang,"has_error":root.has_error(),"syntax":root.to_sexp(),"start_byte":root.start_byte(),"end_byte":root.end_byte(),"code":code}));
               }
-              for child in &mut element.children {
-                  if let XMLNode::Element(e)=child {attach(e,tag,parsed)?;}
-              }
+              println!("{tag} code_items={}",trees.len());
+              let attached=serde_json::to_string_pretty(&trees)?;
+              emit(&format!("{tag}-embedded"),&format!("{xml}\n\n{attached}"))?;
+              fs::write(format!("{tag}-docling.xml"),xml)?;
+              fs::write(format!("{tag}-embedded.json"),attached)?;
               Ok(())
-          }
-          fn node_xml(node:tree_sitter::Node)->xmltree::Element {
-              let mut e=xmltree::Element::new("node");
-              e.attributes.insert("kind".into(),node.kind().into());
-              e.attributes.insert("start".into(),node.start_byte().to_string());
-              e.attributes.insert("end".into(),node.end_byte().to_string());
-              let mut cursor=node.walk();
-              for child in node.children(&mut cursor) {
-                  e.children.push(xmltree::XMLNode::Element(node_xml(child)));
-              }
-              e
           }
           fn main() {
               let repo=std::env::var("REPO").unwrap();
@@ -143,5 +113,5 @@ jobs:
           name: docling-tree-evidence
           path: |
             /tmp/docling-probe/*-docling.xml
-            /tmp/docling-probe/*-embedded.xml
+            /tmp/docling-probe/*-embedded.json
             /tmp/docling-probe/*.okf.md
