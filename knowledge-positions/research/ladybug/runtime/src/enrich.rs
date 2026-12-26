@@ -508,6 +508,25 @@ fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String
     Ok(out)
 }
 
+/// Positions of one source, among `ids`, whose recorded name or author hash is not what the stored,
+/// digest-checked observation gives: the check `derive` makes before every touch 1, without writing.
+/// Err = the observation itself is missing, altered or unreadable.
+pub(crate) fn author_mismatches(db: &Db, key: &str, version: &str, ids: &[String]) -> Result<Result<Vec<String>, &'static str>, Fault> {
+    let native_id = text::identity(&db.authority, key, version, "native", "source");
+    let c = match load(db, &native_id, key, version, &mut 0) {
+        Ok(Some(l)) => context(&l.obs, l.raw, crate::admit::docling_text(key)),
+        Ok(None) => return Ok(Err("source_inaccessible")),
+        Err(code) => return Ok(Err(code)),
+    };
+    let mut bad = vec![];
+    for part in ids.chunks(BATCH as usize) {
+        for it in select(db, "n.id IN $ids AND n.sourceKey=$one", vec![("ids", str_list(part)), ("one", s(key))])? {
+            if derive(&db.authority, &c, &[&it], &None, &mut vec![]).is_err() { bad.push(it.id) }
+        }
+    }
+    Ok(Ok(bad))
+}
+
 /// enrich_deterministic_ladybug: bounded native batches over pending touch-0 positions (and
 /// stale profile bindings of touched positions), or over explicitly selected IDs.
 pub fn enrich_deterministic(db: &Db, a: &J) -> Done {
@@ -526,8 +545,7 @@ pub fn enrich_deterministic(db: &Db, a: &J) -> Done {
     probe.q("MATCH (n:JItem) WHERE n.id = '' SET n.touch = n.touch", vec![])
         .map_err(|e| fault("read_only", format!("enrich_deterministic requires a writable database: {e}")))?;
     drop(probe);
-    // Model availability is decided once, with the established validation probe text.
-    let model_space = crate::similarity::semantic_query("semantic model dimensional validation").ok().flatten().map(|x| x.0);
+    let model_space = crate::similarity::semantic_space().map(str::to_string);
     let (mut results, mut failures, mut limitations): (Vec<J>, Vec<J>, Vec<String>) = (vec![], vec![], vec![]);
     let (mut affected, mut no_op, mut seen, mut fetches, mut deferred) = (0usize, 0usize, 0usize, 0usize, 0usize);
     let mut skip: Vec<String> = vec![];
@@ -549,9 +567,16 @@ pub fn enrich_deterministic(db: &Db, a: &J) -> Done {
             select(db, &format!("n.id IN $ids AND NOT n.sourceKey IN $skip{src}"), p)?
         } else {
             p.extend([("rule", s(RULE)), ("deferred", s(DEFERRED)), ("marker", s(text::PROFILE_MARKER))]);
-            select(db, &format!("NOT n.sourceKey IN $skip{src} AND ((n.touch=0 AND (n.deterministicAssessment IS NULL OR (n.deterministicAssessment<>$rule AND n.deterministicAssessment<>$deferred)))
+            let pending = format!("NOT n.sourceKey IN $skip{src} AND ((n.touch=0 AND (n.deterministicAssessment IS NULL OR (n.deterministicAssessment<>$rule AND n.deterministicAssessment<>$deferred)))
                 OR (n.touch IN [1,2] AND (n.candidateInput IS NULL OR n.candidateInput<>concat($marker,n.logicalHash)))
-                OR (n.touch>=3 AND (n.candidateInput IS NULL OR (n.candidateInput<>concat($marker,n.logicalHash) AND n.candidateInput<>n.logicalHash))))"), p)?
+                OR (n.touch>=3 AND (n.candidateInput IS NULL OR (n.candidateInput<>concat($marker,n.logicalHash) AND n.candidateInput<>n.logicalHash))))");
+            // Choose one pending source first (unordered LIMIT 1), then select and order only that
+            // source's positions, so one batch never orders every pending position of the database.
+            // The observation is joined here as in `select`: a source without one is not chosen for ever.
+            let one = db.q(&format!("MATCH (n:JItem),(s:JNative) WHERE s.id=n.nativeId AND n.active=true AND {pending} RETURN n.sourceKey, n.version LIMIT 1"), p.clone()).map_err(|e| native(format!("select source: {e}")))?;
+            let Some((key, ver)) = one.first().and_then(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string()))) else { break };
+            p.extend([("one", s(&key)), ("ver", s(&ver))]);
+            select(db, &format!("n.sourceKey=$one AND n.version=$ver AND {pending}"), p)?
         };
         if batch.is_empty() { if ids.is_some() { continue } else { break } }
         seen += batch.len();

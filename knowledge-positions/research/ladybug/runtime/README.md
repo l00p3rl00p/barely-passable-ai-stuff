@@ -88,6 +88,9 @@ tools-a2a, unicode), failing on any outcome or `assert` mismatch. Fixtures may h
 Changes to `contract/surface.json` after it was captured from `mcp_seam.py`. The same record is in
 that file's top-level `changes` list.
 
+- **2026-12-26: `rescan_ladybug` is a complete Focus Scan.** It admits the selection, then awaits Touch 1,
+  maintenance and verification for that selection only; `receipt.focus_scan` reports every stage and
+  target. `sources` must be given (`["."]` selects the whole domain). No schema change.
 - **2026-12-24: KP export and import removed** (amended SDF). `export_okf_ladybug` and `import_okf_ladybug`
   are gone. `export_sources_ladybug` returns a source-only JSONL inventory; restoring is an ordinary
   `scan_ladybug` of chosen sources. `get_ladybug` takes `options.okf` for the OKF representation.

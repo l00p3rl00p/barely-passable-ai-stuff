@@ -26,8 +26,60 @@ static WRITER: Mutex<()> = Mutex::new(());
 /// one native transaction) and starts nothing new.
 static STOPPING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Whether a shutdown asked touch 1 to stop (checked between batches by enrich_deterministic).
-pub fn stopping() -> bool { STOPPING.load(std::sync::atomic::Ordering::SeqCst) }
+/// The MCP request a thread is working for, so its caller can stop it (public-operations.md,
+/// Operation control). `reading` is the connection of the read in progress, if any.
+#[derive(Default)]
+pub struct Request { stop: std::sync::atomic::AtomicBool, reading: Mutex<Option<Reading>> }
+struct Reading(*const lbug::Connection<'static>);
+// The pointer is only used under `reading`'s lock while the reader that set it is still inside `read`,
+// and lbug documents a connection as usable from several threads.
+unsafe impl Send for Reading {}
+thread_local! { static REQUEST: std::cell::RefCell<Option<Arc<Request>>> = const { std::cell::RefCell::new(None) }; }
+
+impl Request {
+    /// Ask the work to stop: a running read is interrupted by the engine; a write finishes its
+    /// transaction and nothing further starts (`stopping`).
+    pub fn cancel(&self) {
+        self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+        // SAFETY: see `Reading`.
+        if let Some(c) = &*self.reading.lock().unwrap_or_else(|e| e.into_inner()) { let _ = unsafe { &*c.0 }.interrupt(); }
+    }
+    pub fn cancelled(&self) -> bool { self.stop.load(std::sync::atomic::Ordering::SeqCst) }
+    /// Run `f` on this thread as this request's work.
+    pub fn run<T>(self: &Arc<Self>, f: impl FnOnce() -> T) -> T {
+        let before = REQUEST.with(|r| r.replace(Some(self.clone())));
+        let out = f();
+        REQUEST.with(|r| *r.borrow_mut() = before);
+        out
+    }
+}
+
+/// Run `f` outside the current request: recording its outcome must not be stopped with it.
+pub fn detached<T>(f: impl FnOnce() -> T) -> T {
+    let before = REQUEST.with(|r| r.replace(None));
+    let out = f();
+    REQUEST.with(|r| *r.borrow_mut() = before);
+    out
+}
+
+/// One statement on `conn` for the current request, interruptible while it runs. A single-statement
+/// write is left alone: interrupting it could not say whether it applied.
+pub fn read<T>(conn: &lbug::Connection, query: &str, f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    if ["SET ", "CREATE ", "MERGE ", "DELETE ", "ALTER ", "CHECKPOINT"].iter().any(|w| query.contains(w)) { return f() }
+    let Some(req) = REQUEST.with(|r| r.borrow().clone()) else { return f() };
+    if req.cancelled() { return Err("cancelled: the caller stopped this request".into()) }
+    *req.reading.lock().unwrap_or_else(|e| e.into_inner()) = Some(Reading(std::ptr::from_ref(conn).cast()));
+    let out = f();
+    *req.reading.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    if req.cancelled() { return Err("cancelled: the caller stopped this request".into()) }
+    out
+}
+
+/// Whether this work should stop at the next boundary: the owner is shutting down, or the caller of
+/// this thread's request cancelled it. Checked between batches, sources and Focus Scan stages.
+pub fn stopping() -> bool {
+    STOPPING.load(std::sync::atomic::Ordering::SeqCst) || REQUEST.with(|r| r.borrow().as_ref().is_some_and(|r| r.cancelled()))
+}
 
 /// Shutdown (review F5): stop touch 1 at a transaction boundary within `deadline`. Sets the stop
 /// flag, then takes the writer lock, which a batch holds until it commits; the lock is then kept
@@ -47,8 +99,9 @@ pub fn stop(deadline: std::time::Instant) -> bool {
 }
 static QUEUE: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
 static STATE: Mutex<Option<HashMap<String, J>>> = Mutex::new(None);
-/// Bound on worker calls for one job (each call is itself bounded to 64 batches of 256 positions).
-const MAX_CALLS: usize = 64;
+/// Bound on calls for one job. Each call is itself bounded to 64 batches of up to 256 positions of one
+/// source, so this covers 65,536 small sources; a call without progress ends the job sooner.
+const MAX_CALLS: usize = 1024;
 
 struct Job { db: Arc<Db>, sources: Option<Vec<String>>, trigger: String }
 
@@ -74,40 +127,50 @@ pub fn start() {
     }).expect("touch-1 worker thread");
 }
 
-fn run(job: Job) {
-    let name = job.db.name();
-    set(&name, |e| { e["state"] = json!("running"); e["started_at"] = json!(now()); });
-    let mut args = json!({"scope": {"project": job.db.authority}});
-    if let Some(k) = &job.sources { args["sources"] = json!(k) }
+/// Touch 1 for `sources` (None = every pending position) until nothing is pending: the background
+/// worker and Focus Scan share it. The writer is taken per call, never for the whole run.
+/// `progress` receives (affected, no_op, calls) after each call.
+pub fn complete(db: &Db, sources: Option<&[String]>, mut progress: impl FnMut(u64, u64, usize)) -> J {
+    let mut args = json!({"scope": {"project": db.authority}});
+    if let Some(k) = sources { args["sources"] = json!(k) }
     let (mut affected, mut no_op, mut calls) = (0u64, 0u64, 0usize);
-    let (mut failures, mut limitations, mut last): (Vec<J>, Vec<J>, String) = (vec![], vec![], String::new());
+    let (mut failures, mut limitations): (Vec<J>, Vec<J>) = (vec![], vec![]);
     let terminal = loop {
         if stopping() { break "stopped" }
         calls += 1;
-        let r = { let _w = writer(); crate::enrich::enrich_deterministic(&job.db, &args) };
+        let r = { let _w = writer(); crate::enrich::enrich_deterministic(db, &args) };
         match r {
-            // An unacknowledged batch commit is reported as unknown, not failed, and the worker
-            // does not replay it; the next trigger (or an explicit enrich_deterministic) reselects
+            // An unacknowledged batch commit is reported as unknown, not failed, and is not
+            // replayed here; the next trigger (or an explicit enrich_deterministic) reselects
             // whatever is still pending, which is a no-op for a batch that did apply.
             Err(f) => { failures.push(json!({"code": f.code, "message": f.message})); break if f.outcome == "unknown" { "unknown" } else { "failed" } }
             Ok((outcome, d)) => {
                 let rc = &d["receipt"];
-                let progress = rc["affected"].as_u64().unwrap_or(0) + rc["no_op"].as_u64().unwrap_or(0);
+                let step = rc["affected"].as_u64().unwrap_or(0) + rc["no_op"].as_u64().unwrap_or(0);
                 affected += rc["affected"].as_u64().unwrap_or(0); no_op += rc["no_op"].as_u64().unwrap_or(0);
                 failures = rc["failures"].as_array().cloned().unwrap_or_default();
                 limitations = rc["limitations"].as_array().cloned().unwrap_or_default();
-                last = outcome.to_string();
-                set(&name, |e| { e["affected"] = json!(affected); e["no_op"] = json!(no_op); e["calls"] = json!(calls); });
+                progress(affected, no_op, calls);
                 // More pending work only while a call made progress; a persistent failure stops here.
                 if stopping() { break "stopped" }
-                if outcome != "partial" || progress == 0 || calls >= MAX_CALLS { break if outcome == "partial" || !failures.is_empty() { "partial" } else { outcome } }
+                if outcome != "partial" || step == 0 || calls >= MAX_CALLS {
+                    break if outcome == "partial" || !failures.is_empty() { "partial" } else if affected > 0 { "completed" } else { "no_op" }
+                }
             }
         }
     };
-    let _ = last;
+    json!({"state": terminal, "affected": affected, "no_op": no_op, "calls": calls, "failures": failures, "limitations": limitations})
+}
+
+fn run(job: Job) {
+    let name = job.db.name();
+    set(&name, |e| { e["state"] = json!("running"); e["started_at"] = json!(now()); });
+    let done = complete(&job.db, job.sources.as_deref(), |affected, no_op, calls| {
+        set(&name, |e| { e["affected"] = json!(affected); e["no_op"] = json!(no_op); e["calls"] = json!(calls); });
+    });
     set(&name, |e| {
-        e["state"] = json!(terminal); e["finished_at"] = json!(now()); e["affected"] = json!(affected); e["no_op"] = json!(no_op);
-        e["calls"] = json!(calls); e["failures"] = json!(failures); e["limitations"] = json!(limitations); e["trigger"] = json!(job.trigger);
+        for (k, v) in done.as_object().into_iter().flatten() { e[k] = v.clone() }
+        e["finished_at"] = json!(now()); e["trigger"] = json!(job.trigger);
     });
 }
 

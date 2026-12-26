@@ -153,7 +153,11 @@ where
         }
     } else { ext };
 
-    if language(&ext).is_none() && docling::InputFormat::from_extension(&ext).is_some() {
+    // Docling takes the formats that have no dedicated reader here. Office packages keep the native
+    // package reader below: it delivers every part, sheet and cell with its own identity, and some
+    // valid packages Docling refuses.
+    let office = matches!(ext.as_str(), "docx" | "pptx" | "xlsx" | "odt" | "ods" | "odp");
+    if language(&ext).is_none() && !office && docling::InputFormat::from_extension(&ext).is_some() {
         let name = format!("source.{ext}");
         let source = docling::SourceDocument::from_named_bytes(&name, bytes.to_vec(), None)
             .map_err(|e| anyhow::anyhow!("{e}"))?;

@@ -275,6 +275,9 @@ fn model() -> Result<&'static Semantic, Fault> {
     M.get_or_init(load).as_ref().map_err(|e| Fault { code: "encoder_unavailable", message: format!("semantic_vector encoder unavailable: {e}"), outcome: "unsupported" })
 }
 
+/// The loaded model's vector space, or None without a model (loading validates it once).
+pub fn semantic_space() -> Option<&'static str> { model().ok().map(|m| m.space.as_str()) }
+
 /// Query embedding for semantic_vector: Some((space, l2-normalized vector)) or None if the
 /// encoder yields a zero vector (no known tokens). Normalized in f64 then stored as f32,
 /// as proximity_candidates._normalize does before float32 storage.

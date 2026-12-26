@@ -366,19 +366,23 @@ pub fn feedback(db: &Db, a: &J) -> Done {
 
 // ======================================================================== rescan
 
-/// Focus Scan admission: reuse the existing scanner -> emitter -> writer for fresh or
-/// previously admitted sources. This stage is not yet full Focus Scan completion:
-/// selected deterministic enrichment and maintenance must also be accounted for.
+/// Focus Scan, stage 1: admit the selected fresh or changed sources through the scanner -> emitter ->
+/// writer that scan uses. `focus_scan` completes the selection after the writer is released.
 /// Findings on superseded positions stay as history and are reported unresolved, never rebound
 /// by guess ("otherwise retain history and flag unresolved").
 pub fn rescan(db: &Db, a: &J) -> Done {
     let receipts: Vec<(String, String)> = db.q("MATCH (r:JReceipt) RETURN r.sourceKey, r.version", vec![]).map_err(native)?
         .into_iter().filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_str()?.to_string()))).collect();
-    let selections: Vec<String> = a["sources"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_else(|| vec![".".into()]);
+    writable(db, "rescan")?;
+    // mcp-operations.md "Scan and Rescan": an omitted selection must not silently become the whole domain.
+    let Some(selections) = a["sources"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect::<Vec<_>>()) else {
+        return Err(fault("invalid_input", "rescan (Focus Scan) needs an explicit selection in `sources`: the documents or code section to finish now. [\".\"] selects the whole domain and can take a substantial time; use scan for bulk admission"))
+    };
     // Fresh locators and existing selections share the native admission path.
     let root = db.config("scope").map_err(native)?.and_then(|s| s["root"].as_str().map(PathBuf::from));
     let mut selected: Vec<&String> = vec![];
     let mut local_sel: Vec<String> = vec![];
+    let mut absent: Vec<J> = vec![];
     let mut remote: Vec<String> = vec![];
     let mut by_mode: std::collections::BTreeMap<String, Vec<String>> = Default::default();
     for sel in &selections {
@@ -396,7 +400,7 @@ pub fn rescan(db: &Db, a: &J) -> Done {
             selected.extend(hit);
             continue;
         }
-        local_sel.push(sel.clone());
+        let sel = sel.strip_prefix("file://").unwrap_or(sel);
         let rel = match (&root, Path::new(sel).is_absolute()) {
             (Some(r), true) => Path::new(sel).strip_prefix(r).map(|p| p.to_string_lossy().replace('\\', "/")).map_err(|_| fault("invalid_scope", format!("Source escapes bound project: {sel} is outside this database's source root {}; rescan selects admitted sources under that root", r.display())))?,
             _ => sel.trim_end_matches('/').to_string(),
@@ -404,8 +408,11 @@ pub fn rescan(db: &Db, a: &J) -> Done {
         let hit: Vec<&String> = receipts.iter().map(|x| &x.0).filter(|k| rel == "." || rel.is_empty() || **k == rel || k.starts_with(&format!("{rel}/"))).collect();
         // An empty receipt match is a fresh local selection, not a reason to refuse it.
         selected.extend(hit);
+        // One absent target is its own failure; the others continue.
+        if root.as_ref().is_some_and(|r| !r.join(&rel).exists()) { absent.push(json!({"key": rel, "status": "failed", "error": "source_inaccessible: selected source is absent"})) }
+        else { local_sel.push(sel.to_string()) }
     }
-    writable(db, "rescan")?;
+    if absent.len() == selections.len() { return Err(fault("source_inaccessible", "Selected source is absent")) }
     let before: HashMap<String, String> = receipts.iter().cloned().collect();
     // Local selections: the local scanner. Remote: each admitted remote source re-acquired from its
     // registered locator in its registered mode (remote:<key> = {url, mode}) through the same
@@ -416,6 +423,11 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     remote.dedup();
     let (mut outcome, mut data) = if local_sel.is_empty() { ("no_op", json!({"receipt": {"emitted": 0, "admitted": 0, "sources_completed": 0, "failures": [], "sources": [], "changed": 0, "unchanged": 0, "removed": 0, "completion": true, "observed_links": 0}})) }
         else { let mut la = a.clone(); la["sources"] = json!(local_sel); crate::admit::scan(db, &la)? };
+    if !absent.is_empty() {
+        data["receipt"]["completion"] = json!(false);
+        data["receipt"]["failures"].as_array_mut().unwrap().extend(absent);
+        if matches!(outcome, "completed" | "no_op") { outcome = "partial" }
+    }
     for k in &remote {
         match db.config(&format!("remote:{k}")).map_err(native)? {
             Some(m) => by_mode.entry(m["mode"].as_str().unwrap_or("ingest").to_string()).or_default().push(m["url"].as_str().unwrap_or("").to_string()),
@@ -477,14 +489,55 @@ pub fn rescan(db: &Db, a: &J) -> Done {
     rc.insert("missing_sources".into(), json!(missing));
     rc.insert("unresolved_findings".into(), json!(unresolved));
     rc.insert("previously_admitted".into(), json!(before.len()));
-    // Admission is only the first boundary of Focus Scan. The owner can schedule Touch 1
-    // after this receipt, but selected maintenance/verification is not coordinated here yet.
-    // Do not claim completed Focus Scan, even when the admission itself was unchanged.
+    // Same outcome rule as scan (see admit::scan): unreconciled accepted findings make it partial.
+    let outcome = if !unresolved.is_empty() && matches!(outcome, "completed" | "no_op") { "partial" } else { outcome };
     rc.insert("admission_outcome".into(), json!(outcome));
-    rc.insert("completion".into(), json!(false));
-    rc.insert("focus_scan".into(), json!({"state": "incomplete", "reason": "selected Touch 1 and maintenance completion not established"}));
-    let outcome = if matches!(outcome, "completed" | "no_op") { "partial" } else { outcome };
     Ok((outcome, data))
+}
+
+/// Focus Scan, stages 2 to 4, for the sources stage 1 admitted or found current: await Touch 1, then
+/// backend maintenance, both over that selection only, then verify it (lifecycle.md, "Scan and Rescan").
+/// Each stage reports its own outcome; the whole is completed only when every stage and target is.
+/// The writer is taken per stage, so other intake can continue between them.
+pub fn focus_scan(db: &Db, admission: &'static str, mut data: J) -> (&'static str, J) {
+    let keys: Vec<String> = data["receipt"]["sources"].as_array().into_iter().flatten()
+        .filter(|r| r["status"] == "admitted" || r["status"] == "unchanged").filter_map(|r| r["key"].as_str().map(str::to_string)).collect();
+    let not_started = || json!({"state": "not_started", "reason": if keys.is_empty() { "no selected source is admitted" } else { "a stop was requested" }});
+    let go = || !keys.is_empty() && !crate::touch1::stopping();
+    let failed = |f: Fault| json!({"state": f.outcome, "code": f.code, "message": f.message});
+    let touch_1 = if go() { crate::touch1::complete(db, Some(&keys), |_, _, _| ()) } else { not_started() };
+    let maintenance = if go() {
+        let _w = crate::touch1::writer();
+        match crate::maintain::maintain_sources(db, &json!({"scope": {"project": db.authority}, "apply": true}), Some(&keys)) {
+            Ok((o, d)) => json!({"state": if d["findings"].as_array().is_some_and(|f| !f.is_empty()) { "partial" } else { o }, "repairs": d["repairs"], "remaining_findings": d["findings"], "health": d["health"]}),
+            Err(f) => failed(f),
+        }
+    } else { not_started() };
+    let verification = if go() {
+        let mut rows = vec![];
+        for key in &keys {
+            if crate::touch1::stopping() { rows.push(json!({"key": key, "valid": J::Null, "state": "not_started"})); continue }
+            let checked = db.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.active=true RETURN n.id ORDER BY n.id", vec![("k", s(key))]).map_err(native)
+                .and_then(|r| { let ids: Vec<String> = r.into_iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect(); crate::maintain::verify_ids(db, &ids).map(|(_, d)| (ids.len(), d)) });
+            rows.push(match checked {
+                Ok((n, d)) => json!({"key": key, "valid": d["valid"], "positions": n, "findings": d["findings"], "limitations": d["coverage"]["limitations"]}),
+                Err(f) => { let mut r = failed(f); r["key"] = json!(key); r["valid"] = J::Null; r }
+            });
+        }
+        json!({"state": if rows.iter().all(|r| r["valid"] == true) { "completed" } else { "partial" }, "sources": rows})
+    } else { not_started() };
+    let states = [touch_1["state"].as_str().unwrap_or(""), maintenance["state"].as_str().unwrap_or(""), verification["state"].as_str().unwrap_or("")];
+    let outcome = if admission == "unknown" || states.contains(&"unknown") { "unknown" }
+        else if keys.is_empty() { admission }
+        else if !matches!(admission, "completed" | "no_op") || states.iter().any(|x| !matches!(*x, "completed" | "no_op")) { "partial" }
+        else if admission == "no_op" && states[0] == "no_op" && states[1] == "no_op" { "no_op" } else { "completed" };
+    let done = matches!(outcome, "completed" | "no_op");
+    if let Some(rc) = data["receipt"].as_object_mut() {
+        rc.insert("completion".into(), json!(done));
+        rc.insert("focus_scan".into(), json!({"state": if done { "complete" } else if outcome == "unknown" { "unknown" } else { "incomplete" }, "cancelled": crate::touch1::stopping(), "selection": keys,
+            "admission": {"state": admission}, "touch_1": touch_1, "maintenance": maintenance, "verification": verification}));
+    }
+    (outcome, data)
 }
 
 // ======================================================================== enrich (intelligence)

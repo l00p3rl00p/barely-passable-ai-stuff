@@ -152,8 +152,9 @@ fn first_i64(rows: &[Vec<J>]) -> i64 { rows.first().and_then(|r| r[0].as_i64()).
 /// Accepted relations (from all positions, or only `ids`) that are no longer what was accepted: the
 /// edge rebuilt from its columns, details and the finding that carries it must hash to its stored
 /// key, and the position's record must list that key. Returns (position id, edge key).
-fn altered_accepted_edges(db: &Db, ids: Option<Value>) -> Result<Vec<(String, J)>, Fault> {
-    let (sel, params) = match ids { Some(i) => (" AND a.id IN $ids", vec![("ids", i)]), None => ("", vec![]) };
+/// `sel`: an extra condition on the position `a`, with its parameter.
+fn altered_accepted_edges(db: &Db, sel: Option<(&str, &'static str, Value)>) -> Result<Vec<(String, J)>, Fault> {
+    let (sel, params) = match sel { Some((c, name, v)) => (format!(" AND {c}"), vec![(name, v)]), None => (String::new(), vec![]) };
     let rows = db.q(&format!("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE a.active=true AND e.origin='accepted-discovery'{sel}
         RETURN a.id,b.id,e.edgeKey,e.predicate,e.origin,e.qualification,e.sourceVersion,e.data,a.record"), params).map_err(native)?;
     Ok(rows.into_iter().filter_map(|r| {
@@ -183,15 +184,28 @@ fn absent_columns(db: &Db) -> Result<Vec<&'static str>, Fault> {
     Ok(["deterministicAssessment", "ngramVec", "semanticVec", "candidateInput", "semanticSpace"].into_iter().filter(|c| !have.iter().any(|r| r[0] == *c)).collect())
 }
 
+fn source_list(keys: &[String]) -> Value { Value::List(LogicalType::String, keys.iter().map(|k| s(k)).collect()) }
+
+/// The same check over the selected sources only (Focus Scan): its first WHERE also selects the
+/// source. A relation belongs to the selection when either endpoint does.
+fn scoped(pattern: &str) -> String {
+    let sel = if pattern.starts_with("MATCH (a:") { "(a.sourceKey IN $sources OR b.sourceKey IN $sources)" } else { "n.sourceKey IN $sources" };
+    pattern.replacen(" WHERE ", &format!(" WHERE {sel} AND "), 1)
+}
+
 /// Run every native check; return findings plus per-check counts. No writes.
-fn run_checks(db: &Db) -> Result<(Vec<J>, Map<String, J>), Fault> {
+/// `sources`: only positions of these sources (None = the whole database).
+fn run_checks(db: &Db, sources: Option<&[String]>) -> Result<(Vec<J>, Map<String, J>), Fault> {
+    let only = |mut p: Vec<(&'static str, Value)>| { if let Some(k) = sources { p.push(("sources", source_list(k))) } p };
+    let sel = if sources.is_some() { " AND n.sourceKey IN $sources" } else { "" };
     let mut findings = vec![];
     let mut counts = Map::new();
     let absent = absent_columns(db)?;
-    for c in checks() {
+    for mut c in checks() {
+        if sources.is_some() { c.pattern = scoped(&c.pattern) }
         // A store created before a column existed holds nothing to check there.
         if absent.iter().any(|col| c.pattern.contains(col)) { counts.insert(c.name.into(), json!("unsupported: column absent in this store")); continue }
-        let p = || if c.identity_params { identity_params(db) } else { vec![] };
+        let p = || only(if c.identity_params { identity_params(db) } else { vec![] });
         let n = first_i64(&db.q(&format!("{} RETURN count(*)", c.pattern), p()).map_err(native)?);
         counts.insert(c.name.into(), json!(n));
         if n == 0 { continue }
@@ -202,7 +216,7 @@ fn run_checks(db: &Db) -> Result<(Vec<J>, Map<String, J>), Fault> {
             "discrepancy": format!("{n} active position(s)/relation(s) violate: {}", c.expected),
             "repairable": c.repair.is_some(), "repair": c.repair.map(|r| r.1)}));
     }
-    let altered = altered_accepted_edges(db, None)?;
+    let altered = altered_accepted_edges(db, sources.map(|k| ("a.sourceKey IN $sources", "sources", source_list(k))))?;
     counts.insert("accepted_edge_altered".into(), json!(altered.len()));
     if !altered.is_empty() {
         findings.push(json!({"check": "accepted_edge_altered", "classification": "conflict", "method": "rust sha256 recompute from edge, details and finding",
@@ -211,7 +225,7 @@ fn run_checks(db: &Db) -> Result<(Vec<J>, Map<String, J>), Fault> {
             "discrepancy": "an accepted relation or its evidence was altered after acceptance", "repairable": false, "repair": null}));
     }
     // Rust-side identity recompute for rows the engine cannot JSON-encode (rule 1 in module docs).
-    let rows = db.q(&format!("MATCH (n:JItem) WHERE n.active=true AND ({}) RETURN n.id,n.sourceKey,n.version,n.kind,n.unitKey", needs_rust_identity("n")), identity_params(db)).map_err(native)?;
+    let rows = db.q(&format!("MATCH (n:JItem) WHERE n.active=true{sel} AND ({}) RETURN n.id,n.sourceKey,n.version,n.kind,n.unitKey", needs_rust_identity("n")), only(identity_params(db))).map_err(native)?;
     let bad: Vec<J> = rows.iter().filter(|r| crate::text::identity(&db.authority, r[1].as_str().unwrap_or(""), r[2].as_str().unwrap_or(""), r[3].as_str().unwrap_or(""), r[4].as_str().unwrap_or("")) != r[0].as_str().unwrap_or("")).map(|r| r[0].clone()).collect();
     counts.insert("identity_rust_recomputed".into(), json!(rows.len()));
     if !bad.is_empty() {
@@ -223,7 +237,7 @@ fn run_checks(db: &Db) -> Result<(Vec<J>, Map<String, J>), Fault> {
     let (mut decoded, mut undecodable, mut unresolved) = (0i64, vec![], vec![]);
     let mut skip = 0i64;
     loop {
-        let rows = db.q("MATCH (n:JItem) WHERE n.active=true AND n.record IS NOT NULL RETURN n.id,n.record ORDER BY n.id SKIP $s LIMIT 2000", vec![("s", Value::Int64(skip))]).map_err(native)?;
+        let rows = db.q(&format!("MATCH (n:JItem) WHERE n.active=true AND n.record IS NOT NULL{sel} RETURN n.id,n.record ORDER BY n.id SKIP $s LIMIT 2000"), only(vec![("s", Value::Int64(skip))])).map_err(native)?;
         for r in &rows {
             decoded += 1;
             match crate::values::decode(&r[1], None) {
@@ -274,9 +288,11 @@ fn coverage(db: &Db) -> Result<J, Fault> {
 }
 
 /// Live health audit (status audit mode and maintain without apply). Performs no writes.
-pub fn audit(db: &Db, scope: &J) -> Result<J, Fault> {
+pub fn audit(db: &Db, scope: &J) -> Result<J, Fault> { audit_sources(db, scope, None) }
+
+fn audit_sources(db: &Db, scope: &J, sources: Option<&[String]>) -> Result<J, Fault> {
     let t = Instant::now();
-    let (findings, counts) = run_checks(db)?;
+    let (findings, counts) = run_checks(db, sources)?;
     let cov = coverage(db)?;
     let health = if findings.is_empty() { "healthy" } else { "defects_found" };
     Ok(json!({"health": {"status": health, "checked_at_unix": now_unix(), "elapsed_ms": t.elapsed().as_millis() as u64, "scope": scope,
@@ -289,20 +305,26 @@ pub fn audit(db: &Db, scope: &J) -> Result<J, Fault> {
 
 /// maintain_ladybug: audit; with apply:true, run set-based repairs of derived access in one native
 /// transaction, then re-audit and prove no touch advanced.
-pub fn maintain(db: &Db, a: &J) -> Done {
+pub fn maintain(db: &Db, a: &J) -> Done { maintain_sources(db, a, None) }
+
+/// `maintain`, over the selected sources only when `sources` is given (Focus Scan): nothing outside
+/// them is read as a defect or written, except relations that pointed at a version they replaced.
+pub(crate) fn maintain_sources(db: &Db, a: &J, sources: Option<&[String]>) -> Done {
     let scope = a["scope"].clone();
     let apply = a["apply"].as_bool().unwrap_or(false);
-    let before = audit(db, &scope)?;
+    let before = audit_sources(db, &scope, sources)?;
     let mut repairs = vec![];
     let mut verification = json!({"performed": false, "meaning": "audit only; pass apply:true to repair derived access"});
     if apply {
         let touch_before = touch_distribution(db)?;
-        let lifecycle = reconcile_versions(db).map_err(native)?;
+        let lifecycle = { let tx = db.begin().map_err(native)?; let r = reconcile_versions(&tx, sources).map_err(native)?;
+            if !r.is_empty() { tx.commit().map_err(|e| crate::ops::write_fault("maintain source lifecycle", e))?; } r };
         if !lifecycle.is_empty() { repairs.push(json!({"check":"source_lifecycle","sources":lifecycle})); }
         // Reuse existing link reconciler; do not duplicate it in maintenance.
         if let Ok(root) = crate::admit::bound_root(db) {
             let keys: Vec<String> = db.q("MATCH (r:JReceipt) RETURN r.sourceKey", vec![]).map_err(native)?.into_iter().filter_map(|r| r[0].as_str().filter(|k| !k.starts_with("remote/")).map(str::to_string)).collect();
-            crate::admit::link_admitted(db, &root, &keys).map_err(native)?;
+            let relinked = crate::admit::link_admitted(db, &root, sources.unwrap_or(&keys), sources.is_some()).map_err(|e| crate::ops::write_fault("maintain observed links", e))?;
+            if relinked > 0 { repairs.push(json!({"check": "observed_links", "applied": relinked, "meaning": "links the originals state between admitted sources, written or renewed"})); }
         }
         let planned: Vec<Check> = checks().into_iter().filter(|c| c.repair.is_some() && before["health"]["checks"][c.name].as_i64().unwrap_or(0) > 0).collect();
         if !planned.is_empty() {
@@ -310,8 +332,9 @@ pub fn maintain(db: &Db, a: &J) -> Done {
             conn.query("BEGIN TRANSACTION").map_err(|e| native(e.to_string()))?;
             for c in &planned {
                 let (set, meaning) = c.repair.unwrap();
-                let params = if c.identity_params { identity_params(db) } else { vec![] };
-                let q = format!("{} {set} RETURN count(*)", c.pattern);
+                let mut params = if c.identity_params { identity_params(db) } else { vec![] };
+                let pattern = match sources { Some(k) => { params.push(("sources", source_list(k))); scoped(&c.pattern) } None => c.pattern.clone() };
+                let q = format!("{pattern} {set} RETURN count(*)");
                 let res = if params.is_empty() { conn.query(&q).map(|r| r.collect::<Vec<_>>()) } else {
                     conn.prepare(&q).and_then(|mut p| conn.execute(&mut p, params).map(|r| r.collect::<Vec<_>>())) };
                 match res {
@@ -334,7 +357,8 @@ pub fn maintain(db: &Db, a: &J) -> Done {
         // A store created before search profiles has no such column: nothing to recompute there.
         let profiled = db.q("CALL table_info('JItem') RETURN name", vec![]).map_err(native)?.iter().any(|r| r[0] == "candidateInput");
         let lost: Vec<J> = if !profiled { vec![] } else {
-            db.q("MATCH (n:JItem) WHERE n.active=true AND n.candidateInput IS NULL AND (n.touch>0 OR n.deterministicAssessment IS NOT NULL) RETURN n.id", vec![])
+            let (sel, p) = match sources { Some(k) => (" AND n.sourceKey IN $sources", vec![("sources", source_list(k))]), None => ("", vec![]) };
+            db.q(&format!("MATCH (n:JItem) WHERE n.active=true AND n.candidateInput IS NULL AND (n.touch>0 OR n.deterministicAssessment IS NOT NULL){sel} RETURN n.id"), p)
                 .map_err(native)?.into_iter().map(|r| r[0].clone()).collect()
         };
         if !lost.is_empty() {
@@ -345,7 +369,7 @@ pub fn maintain(db: &Db, a: &J) -> Done {
             // Reported even when no other repair ran (e.g. resubmitting after a lost reply).
             if wanted > left { repairs.push(json!({"check": "profile_rebuild", "positions": wanted - left, "meaning": "recomputed search profiles an assessed position had lost"})); }
         }
-        let after = audit(db, &scope)?;
+        let after = audit_sources(db, &scope, sources)?;
         let touch_after = touch_distribution(db)?;
         let remaining_repairable = after["findings"].as_array().map_or(0, |f| f.iter().filter(|x| x["repairable"] == true).count());
         verification = json!({"performed": true, "reaudit": after["health"], "remaining_findings": after["findings"],
@@ -370,6 +394,12 @@ fn sha(b: &[u8]) -> String { crate::text::sha_hex(b) }
 pub fn verify(db: &Db, a: &J) -> Done {
     let ids: Vec<String> = a["ids"].as_array().map(|x| x.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
     if ids.is_empty() || ids.len() > MAX_VERIFY_IDS { return Err(fault("invalid_input", format!("verify takes 1..={MAX_VERIFY_IDS} ids"))) }
+    verify_ids(db, &ids)
+}
+
+/// `verify` without the public call's bound on ids: Focus Scan passes all positions of one source,
+/// so its original is read and parsed once.
+pub(crate) fn verify_ids(db: &Db, ids: &[String]) -> Done {
     let list = Value::List(LogicalType::String, ids.iter().map(|x| s(x)).collect());
     let mut params = identity_params(db);
     params.push(("ids", list.clone()));
@@ -420,7 +450,7 @@ pub fn verify(db: &Db, a: &J) -> Done {
         if r[2].as_bool() == Some(true) { add(id, "edge_endpoint_inactive", "missing", "native cypher", "relation endpoints are active", json!({"edge_key": r[1]})) }
         else { add(id, "edge_version_stale", "conflict", "native cypher", "relation evidence version equals an endpoint version", json!({"edge_key": r[1]})) }
     }
-    for (id, key) in altered_accepted_edges(db, Some(list))? { add(&id, "accepted_edge_altered", "conflict", "rust sha256 recompute", "an accepted relation hashes to its recorded key", json!({"edge_key": key})) }
+    for (id, key) in altered_accepted_edges(db, Some(("a.id IN $ids", "ids", list)))? { add(&id, "accepted_edge_altered", "conflict", "rust sha256 recompute", "an accepted relation hashes to its recorded key", json!({"edge_key": key})) }
     // Originals: explicit and bounded (rule 3). Inaccessible originals are unchecked coverage, not defects.
     let mut limitations: Vec<String> = vec![];
     let (mut checked, mut spans_checked) = (0usize, 0usize);
@@ -435,12 +465,21 @@ pub fn verify(db: &Db, a: &J) -> Done {
             continue;
         }
         // Name and author hash are parser outputs: span hashes cannot show that they changed.
+        // A source another parser recorded (the bundle's Xberg) cannot be re-derived with JITK's parser:
+        // its hashes are recomputed from the stored observation, whose own digest is checked.
+        if crate::admit::foreign(db, key, version).map_err(native)? {
+            match crate::enrich::author_mismatches(db, key, version, ids)? {
+                Ok(bad) => for id in bad { add(&id, "projection_mismatch", "conflict", "stored parser output vs recorded name and hashes", "name and author hash are what the recorded observation gives", json!({"source": key})) },
+                Err(code) => for (id, ..) in spans.iter().take(1) { add(id, "native_observation_invalid", "conflict", "stored parser output vs its recorded digest", "the recorded observation is intact", json!({"source": key, "code": code})) },
+            }
+        } else {
         let ids = Value::List(lbug::LogicalType::String, spans.iter().map(|s| Value::String(s.0.clone())).collect());
         let projected: Vec<_> = db.q("MATCH (n:JItem) WHERE n.id IN $ids RETURN n.id,n.name,n.nameFromSpan,n.authorHash", vec![("ids", ids)]).map_err(native)?
             .into_iter().map(|r| (r[0].as_str().unwrap_or("").to_string(), r[1].as_str().map(str::to_string), r[2].as_bool() == Some(true), r[3].as_str().map(str::to_string))).collect();
         match crate::admit::projection_mismatches(&db.authority, key, &crate::admit::parser_key(db, key).map_err(|e| crate::ops::fault("native_error", e))?, version, &raw, &projected) {
             Ok(Some(bad)) => for id in bad { add(&id, "projection_mismatch", "conflict", "parser output vs recorded name and authorHash", "name and author hash are what the parser derives from the original", json!({"source": key})) },
             Ok(None) | Err(_) => limitations.push(format!("{key}: name and author hash not re-derived (the parser could not read the original)")),
+        }
         }
         for (id, a0, b0, h) in spans {
             spans_checked += 1;
@@ -727,10 +766,13 @@ fn rebind_one(tx: &Tx, old_id: &str, new_id: &str, moved: &HashMap<String, Strin
 }
 
 
-/// Reconcile source versions independently of admission. Retain old endpoints for lifecycle triage.
-fn reconcile_versions(db:&Db) -> Result<Vec<J>,String> {
-    let tx=db.begin()?;
-    let sources=tx.q("MATCH (n:JItem),(r:JReceipt) WHERE n.sourceKey=r.sourceKey AND n.active=true AND n.version<>r.version RETURN DISTINCT r.sourceKey,r.version",vec![])?;
+/// Retire positions of versions a source no longer has, and move their findings where the unit is
+/// verifiably the same. Retain old endpoints for lifecycle triage. Runs in the caller's transaction:
+/// admission calls it with its own source, so an acknowledged version is the only current one
+/// (lifecycle.md, "New source version successfully admitted"); maintenance covers the rest.
+pub(crate) fn reconcile_versions(tx:&Tx, only:Option<&[String]>) -> Result<Vec<J>,String> {
+    let (sel,p)=match only { Some(k)=>(" AND r.sourceKey IN $sources",vec![("sources",source_list(k))]), None=>("",vec![]) };
+    let sources=tx.q(&format!("MATCH (n:JItem),(r:JReceipt) WHERE n.sourceKey=r.sourceKey AND n.active=true AND n.version<>r.version{sel} RETURN DISTINCT r.sourceKey,r.version"),p)?;
     let mut results=vec![];
     for row in sources {
         let key=row[0].as_str().unwrap_or(""); let version=row[1].as_str().unwrap_or("");
@@ -741,8 +783,12 @@ fn reconcile_versions(db:&Db) -> Result<Vec<J>,String> {
         let rows=tx.q("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.version=$v RETURN n.id,n.kind,n.unitKey,n.startByte,n.endByte,n.spanHash,n.name,n.nameFromSpan",p())?;
         let items:Vec<LifecycleItem>=rows.iter().map(|r|LifecycleItem{id:r[0].as_str().unwrap_or("").into(),kind:r[1].as_str().unwrap_or("").into(),unit:r[2].as_str().unwrap_or("").into(),span:r[3].as_u64().zip(r[4].as_u64()).map(|(a,b)|(a as usize,b as usize)),span_hash:r[5].as_str().map(str::to_string),name:r[6].as_str().map(str::to_string),name_ref:r[7].as_bool()==Some(true)}).collect();
         let edges:Vec<J>=tx.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE b.sourceKey=$k AND b.version=$v AND e.origin='native-parser' AND e.predicate='contains' RETURN a.id,b.id",p())?.into_iter().map(|r|json!({"subject":r[0],"target":r[1]})).collect();
-        let (unresolved,rebound)=rebind_findings(&tx,key,&items,&edges,superseded)?;
+        let (unresolved,rebound)=rebind_findings(tx,key,&items,&edges,superseded)?;
+        // GA1: derived and observed relations that now join a current position to a retired one are
+        // retired with it (lifecycle.md:124-130). Accepted discoveries are history and stay. A link
+        // from another source also stays: maintenance finds it by its retired target and renews it.
+        tx.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE (a.sourceKey=$k OR b.sourceKey=$k) AND a.active<>b.active AND e.origin IN ['native-parser','deterministic-enrichment'] AND NOT (e.predicate='links_to' AND a.active=true) DELETE e",vec![("k",s(key))])?;
         results.push(json!({"source":key,"retired":prior.len(),"unresolved":unresolved,"rebound":rebound}));
     }
-    tx.commit()?; Ok(results)
+    Ok(results)
 }

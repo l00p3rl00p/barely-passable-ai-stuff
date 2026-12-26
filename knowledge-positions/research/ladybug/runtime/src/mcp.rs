@@ -199,6 +199,11 @@ impl Server {
             "algorithms": algorithms,
             "operations": operations,
             "extensions": extensions,
+            // mcp-operations.md, Cancellation control: what stops a running call, and where nothing does.
+            "cancellation": {"method": "MCP notifications/cancelled for the running request, on a direct stdio connection",
+                "effect": "a running read is interrupted; a write finishes its current transaction and nothing further starts; committed work stays",
+                "outcome": "a mutation sent with a request_id records completed and unfinished scope; repeat it to read the record",
+                "unavailable": "the shared HTTP owner and its proxies, and maintenance jobs after their operation_id is returned: disconnecting does not stop them"},
             "methods": METHODS,
             // answer: every supported question kind, named (mcp-operations.md:55-63; spec §3.6).
             "answer_kinds": {"supported": ops::ANSWER_KINDS,
@@ -391,7 +396,8 @@ impl Server {
         // Dispatch releases its writer guard before returning; serialize the registry write
         // with native mutations and background enrichment. delete_finish already holds it.
         let _writer = crate::touch1::writer();
-        self.registry_record(op, &target, a, rq, env)
+        // What happened is recorded even when the caller has stopped the request.
+        crate::touch1::detached(|| self.registry_record(op, &target, a, rq, env))
     }
 
     fn note_pending(&self, op: &str, target: &Db, rq: &str) {
@@ -624,13 +630,15 @@ Choose \"export first\" to delete nothing now and save the source list first. Ch
             }
         })();
         drop(writer);
+        // Focus Scan awaits its remaining stages here; they take the writer themselves, per batch.
+        let result = match (result, &used) { (Ok((o, d)), Some(db)) if op == "rescan" => Ok(crate::tools::focus_scan(db, o, d)), (r, _) => r };
         let scope = if UNSCOPED.contains(&op) { J::Null } else { scope };
         match result {
             Ok((outcome, mut data)) => {
                 // Touch 1 after a committed intake (lifecycle.md:70), queued to the hosted owner's worker.
                 if let (Some(db), true) = (used.as_ref(), matches!(outcome, "completed" | "partial")) {
                     let t1 = match op {
-                        "scan" | "rescan" => Some(crate::touch1::schedule(db, op, crate::touch1::admitted_keys(&data))),
+                        "scan" => Some(crate::touch1::schedule(db, op, crate::touch1::admitted_keys(&data))),
                         "reset_knowledge" | "reset_enrichment" | "reset_all" => Some(json!({"state": "not_scheduled",
                             "reason": "an explicit reset is not permission to re-enrich the same IDs (LESSONS-LEARNED-AND-APPLIED.md, Automatic Touch 1); call enrich_deterministic_ladybug explicitly"})),
                         _ => None,
@@ -752,13 +760,26 @@ impl ServerHandler for Mcp {
             return self.delete_with_mrtr(name, args, r.input_responses, r.request_state, c).await;
         }
         let env = if name == "native_delete_database_ladybug" && self.stdio { self.delete_with_approval(name, args, c).await? } else {
-            tokio::task::spawn_blocking(move || {
+            let request = std::sync::Arc::new(crate::touch1::Request::default());
+            let work = request.clone();
+            let mut task = tokio::task::spawn_blocking(move || work.run(|| {
                 let start = std::time::Instant::now();
                 tracing::debug!(tool=%name, phase="dispatch");
                 let result = server.call(&name, &args);
                 tracing::debug!(tool=%name, phase="complete", outcome=%result["outcome"], elapsed_ms=start.elapsed().as_millis() as u64);
                 result
-            }).await
+            }));
+            // The client's own notifications/cancelled reaches the work (public-operations.md, Operation
+            // control). Direct stdio only: on the stateless HTTP owner this token also fires when a client
+            // merely disconnects, which is not a cancellation. Asked again until the work has stopped,
+            // because a read that starts just after the first request would miss it.
+            loop {
+                tokio::select! {
+                    done = &mut task => break done,
+                    _ = c.ct.cancelled(), if self.stdio && !request.cancelled() => request.cancel(),
+                    _ = tokio::time::sleep(std::time::Duration::from_millis(50)), if request.cancelled() => request.cancel(),
+                }
+            }
                 .map_err(|e| ErrorData::internal_error(format!("tool task failed: {e}"), None))?
         };
         Self::tool_result(env)

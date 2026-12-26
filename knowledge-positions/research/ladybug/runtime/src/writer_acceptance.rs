@@ -1200,20 +1200,41 @@ fn resonance_ranking_for_the_python_oracle() {
 fn focus_scan_fresh_admission_and_list_selection() {
     let t = store("focus-fresh");
     t.put("focus.rs", b"fn focus_marker() {}\n");
-    let (dir, db) = (t.dir.clone(), std::sync::Arc::new(t.db));
+    let (dir, root, db) = (t.dir.clone(), t.root.clone(), std::sync::Arc::new(t.db));
+    let put = |root: &std::path::Path, name: &str, body: &[u8]| std::fs::write(root.join(name), body).unwrap();
     let server = crate::mcp::Server { ws: crate::workspace::Workspace::new(db.clone()), workspace: true };
     let scope = json!({"project": db.authority});
     let call = |name: &str, mut a: J| { a["scope"] = scope.clone(); server.call(name, &a) };
     let first = call("rescan_ladybug", json!({"sources": ["focus.rs"], "request_id": "focus-fresh-1"}));
-    assert_eq!(first["outcome"], "partial", "{first}");
+    assert_eq!(first["outcome"], "completed", "{first}");
     assert_eq!(first["data"]["receipt"]["admission_outcome"], "completed", "{first}");
-    assert_eq!(first["data"]["receipt"]["completion"], false, "{first}");
+    assert_eq!(first["data"]["receipt"]["completion"], true, "{first}");
+    let stages = &first["data"]["receipt"]["focus_scan"];
+    assert_eq!((&stages["touch_1"]["state"], &stages["verification"]["sources"][0]["valid"]), (&json!("completed"), &json!(true)), "{first}");
     let count = || db.q("MATCH (n:JItem) WHERE n.active=true RETURN count(n)", vec![]).unwrap()[0][0].as_i64().unwrap();
     let before = count();
     assert!(before > 0);
     let second = call("rescan_ladybug", json!({"sources": ["focus.rs"], "request_id": "focus-fresh-2"}));
-    assert_eq!(second["data"]["receipt"]["admission_outcome"], "no_op", "{second}");
+    assert_eq!(second["outcome"], "no_op", "an unchanged, finished selection needs no work: {second}");
     assert_eq!(count(), before);
+    // A changed source, a fresh one, an absent one and a source outside the selection.
+    put(&root, "other.rs", b"fn outside_marker() {}\n");
+    assert_eq!(call("scan_ladybug", json!({"sources": ["other.rs"]}))["outcome"], "completed");
+    let outside = || db.q("MATCH (n:JItem) WHERE n.sourceKey='other.rs' RETURN n.id,n.active,n.touch,n.version,n.candidateInput ORDER BY n.id", vec![]).unwrap();
+    let untouched = outside();
+    put(&root, "focus.rs", b"fn focus_marker_changed() {}\n");
+    put(&root, "fresh.rs", b"fn fresh_marker() {}\n");
+    let mixed = call("rescan_ladybug", json!({"sources": ["focus.rs", "fresh.rs", "absent.rs"]}));
+    let rc = &mixed["data"]["receipt"];
+    assert_eq!(mixed["outcome"], "partial", "{mixed}");
+    assert_eq!(rc["failures"].as_array().unwrap().len(), 1, "{mixed}");
+    assert_eq!(rc["focus_scan"]["selection"], json!(["focus.rs", "fresh.rs"]), "{mixed}");
+    assert!(rc["focus_scan"]["verification"]["sources"].as_array().unwrap().iter().all(|r| r["valid"] == true), "{mixed}");
+    assert_eq!(outside(), untouched, "a source outside the selection is not touched");
+    let old = db.q("MATCH (n:JItem) WHERE n.sourceKey='focus.rs' AND n.active=true RETURN count(DISTINCT n.version)", vec![]).unwrap()[0][0].clone();
+    assert_eq!(old, json!(1), "the replaced version is no longer current");
+    // An omitted selection never becomes the whole domain.
+    assert_eq!(call("rescan_ladybug", json!({}))["errors"][0]["code"], "invalid_input");
     let list = call("answer_ladybug", json!({"question": {"kind": "list", "method": "structural", "query": "focus.rs", "options": {"kind": "function_item"}}}));
     let evidence = list["data"]["evidence"].as_array().unwrap();
     assert!(!evidence.is_empty(), "{list}");
@@ -1237,7 +1258,7 @@ fn a_deleted_source_is_kept_and_reported() {
     let server = crate::mcp::Server { ws: crate::workspace::Workspace::new(db.clone()), workspace: true };
     let scope = json!({"project": db.authority});
     let call = |name: &str, mut a: J| { a["scope"] = scope.clone(); server.call(name, &a) };
-    let rescan = call("rescan_ladybug", json!({"request_id": "gone-1"}));
+    let rescan = call("rescan_ladybug", json!({"sources": ["."], "request_id": "gone-1"}));
     assert_eq!(rescan["outcome"], "partial", "{rescan}");
     assert_eq!(rescan["data"]["receipt"]["missing_sources"], json!(["gone.rs"]));
     let got = call("get_ladybug", json!({"id": id}));

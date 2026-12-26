@@ -72,13 +72,15 @@ impl Db {
         let conn = Connection::new(&self.db).map_err(|e| e.to_string())?;
         let timeout = query_timeout_ms();
         conn.set_query_timeout(timeout);
-        let rows = if params.is_empty() {
-            conn.query(query).map_err(|e| e.to_string())?
-        } else {
-            let mut p = conn.prepare(query).map_err(|e| e.to_string())?;
-            conn.execute(&mut p, params).map_err(|e| e.to_string())?
-        };
-        rows.map(|r| r.map(|r| r.iter().map(to_json).collect::<Vec<J>>()).map_err(|e| e.to_string())).collect()
+        crate::touch1::read(&conn, query, || {
+            let rows = if params.is_empty() {
+                conn.query(query).map_err(|e| e.to_string())?
+            } else {
+                let mut p = conn.prepare(query).map_err(|e| e.to_string())?;
+                conn.execute(&mut p, params).map_err(|e| e.to_string())?
+            };
+            rows.map(|r| r.map(|r| r.iter().map(to_json).collect::<Vec<J>>()).map_err(|e| e.to_string())).collect()
+        })
     }
 
     /// One native connection, for a multi-statement write transaction (admission).

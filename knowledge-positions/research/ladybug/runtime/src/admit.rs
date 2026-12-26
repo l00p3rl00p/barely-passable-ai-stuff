@@ -945,6 +945,14 @@ pub(crate) fn admit_one(db: &Db, key: &str, raw: &[u8], reference: Option<&str>)
     admit_with(db, key, raw, reference, &mut Proofs::default())
 }
 
+/// The recorded extractor is not one of JITK's own pins.
+fn another_parser(meta: &J) -> bool { meta["extractor"].as_str().is_some_and(|e| !e.starts_with("jitk-extractor-")) }
+/// Whether this version of a source was recorded with a parser JITK's scan does not use.
+pub(crate) fn foreign(db: &Db, key: &str, version: &str) -> Result<bool, String> {
+    let held = db.q("MATCH (n:JNative {id:$id}) RETURN n.payload", vec![("id", s(&identity(&db.authority, key, version, "native", "source")))])?;
+    Ok(match held.first() { Some(r) => another_parser(&crate::values::decode(&r[0], None).map_err(str::to_string)?), None => false })
+}
+
 /// admit_one with the proof inputs a scan loads in batches.
 fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, _proofs: &mut Proofs) -> Result<J, String> {
     let version = format!("sha256:{}", sha_hex(raw));
@@ -957,12 +965,15 @@ fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, _proofs: 
     let current = match held.first() {
         Some(r) => {
             let meta = crate::values::decode(&r[0], None).map_err(str::to_string)?;
-            meta["extractor"] == PARSER && meta["writer"] == WRITER && meta["parser_key"] == parser_key.as_str() && meta["url"].as_str() == reference
+            // Another writer's complete record of these bytes (the universal bundle, with its own parser)
+            // is a complete existing admission too: lifecycle.md, "Same source version".
+            (another_parser(&meta) && meta["completion"] == "complete" || meta["extractor"] == PARSER && meta["writer"] == WRITER)
+                && meta["parser_key"] == parser_key.as_str() && meta["url"].as_str() == reference
         }
         None => false,
     };
+    let receipt = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count", vec![("k", s(key))])?;
     if current {
-        let receipt = db.q("MATCH (r:JReceipt {sourceKey:$k}) RETURN r.version,r.count", vec![("k", s(key))])?;
         if let Some(r) = receipt.first().filter(|r| r[0].as_str() == Some(version.as_str())) {
             return Ok(unchanged_row(key, r[1].as_i64().unwrap_or(0), 0));
         }
@@ -975,9 +986,30 @@ fn admit_with(db: &Db, key: &str, raw: &[u8], reference: Option<&str>, _proofs: 
       if held.is_empty() { create_observation(&tx,&native_id,key,&version,raw,&obs,reference)?; }
       // `current` without a matching receipt: the source returned to bytes already observed.
       else if !current { store_observation(&tx,&native_id,key,&version,raw,&obs,reference)?; } }
+    let live = live_accepted(&tx, key)?;
     let n=admit_items(&tx,&db.authority,key,&version,raw,&obs,reference,&native_id)?;
+    // A changed source: its earlier version stops being current in this same transaction.
+    let retired = if receipt.first().is_some_and(|r| r[0].as_str() != Some(version.as_str())) {
+        crate::maintain::reconcile_versions(&tx, Some(std::slice::from_ref(&key.to_string())))?.pop()
+    } else { None };
+    let still = live_accepted(&tx, key)?;
+    // source_key is the finding position's own source (as in rescan's unresolved_findings); the
+    // re-admitted source that retired the endpoint is named in the reason.
+    let moved = |id: &J| retired.as_ref().is_some_and(|r| r["rebound"].as_array().into_iter().flatten().any(|m| m["from"] == *id));
+    let notes: Vec<J> = live.into_iter().filter(|e| !still.contains(e) && !moved(&e[0])).map(|e| json!({"id": e[0], "source_key": e[3],
+        "relation": {"predicate": e[2], "target": e[1]}, "status": "endpoint_inactive",
+        "reason": format!("accepted relation endpoint retired by re-admission of changed source {key}; the finding and its relation stay recorded (history), not reattached"),
+        "action": "Re-submit the finding against the new position through enrich_ladybug after verifying it still holds."})).collect();
     { let _span=tracing::info_span!("kp_commit",source=key).entered(); tx.commit()?; }
-    Ok(json!({"key":key,"status":"admitted","count":n.n,"removed":0}))
+    let mut row = json!({"key":key,"status":"admitted","count":n,"removed":0});
+    if !notes.is_empty() { row["unresolved_findings"] = json!(notes) }
+    if let Some(r) = retired {
+        row["removed"] = r["retired"].clone();
+        for (to, from) in [("superseded_findings", "unresolved"), ("rebound_findings", "rebound")] {
+            if r[from].as_array().is_some_and(|x| !x.is_empty()) { row[to] = r[from].clone() }
+        }
+    }
+    Ok(row)
 }
 
 /// A source row for an admission error: an unacknowledged commit is "unknown" (the write may
@@ -1002,17 +1034,11 @@ pub(crate) fn retired_notes(rows: &[J]) -> Vec<J> {
     rows.iter().flat_map(|r| r["unresolved_findings"].as_array().cloned().unwrap_or_default()).collect()
 }
 
-/// The touch-0 KP writes of one parsed source, inside the caller's transaction.
+/// The touch-0 KP writes of one parsed source, inside the caller's transaction. Returns the positions written.
 #[allow(clippy::too_many_arguments)]
-/// What one admission changed, from its own transaction's pre-write read: written positions,
-/// previously active positions it deactivated (`removed`), and those of them that carried
-/// intelligence findings (touch >= 2, `superseded`). Nothing is read back after the commit
-/// (native-ingestion.md:48); scan and rescan report these numbers instead of re-counting.
-pub(crate) struct Admitted { pub n: usize, pub removed: usize, pub superseded: Vec<J>, pub rebound: Vec<J> }
-
 // Publish Touch 0 items and their relationships using the existing native schema.
 // The caller owns transaction completion; later enrichment remains independent.
-fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>, native_id: &str) -> Result<Admitted, String> {
+fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], obs: &Observation, reference: Option<&str>, native_id: &str) -> Result<usize, String> {
     let (items, edges) = { let _span = tracing::info_span!("kp_construct", source=key).entered(); records(authority, key, version, raw, obs, reference.is_some()) };
     let _span = tracing::info_span!("kp_native_write", source=key).entered();
     // Native identity upsert. Existing accepted discoveries are not overwritten.
@@ -1035,7 +1061,7 @@ fn admit_items(tx: &Tx, authority: &str, key: &str, version: &str, raw: &[u8], o
     write_edges(tx, &edges)?;
     // Current source inventory metadata, consumed by independent maintenance.
     tx.q("MERGE (r:JReceipt {sourceKey:$k}) SET r.version=$v,r.count=$n", vec![("k", s(key)), ("v", s(version)), ("n", Value::Int64(items.len() as i64))])?;
-    Ok(Admitted { n: items.len(), removed: 0, superseded: vec![], rebound: vec![] })
+    Ok(items.len())
 }
 
 // ---------------------------------------------------------------- observed cross-source links
@@ -1056,22 +1082,46 @@ fn normalize(p: &Path) -> PathBuf {
 
 /// Kit.link_sources restricted to the sources admitted by this request; targets are resolved
 /// against recorded receipts (no re-reading or hashing of unrelated originals, spec §3.5).
-pub(crate) fn link_admitted(db: &Db, root: &Path, keys: &[String]) -> Result<usize, String> {
+/// `scoped`: only links from `keys`, plus links other sources had to a version of `keys` that was
+/// replaced; the whole-database state record is neither used nor written. Returns the links written.
+pub(crate) fn link_admitted(db: &Db, root: &Path, keys: &[String], scoped: bool) -> Result<usize, String> {
     crate::ops::injected("observed_links")?;
     if keys.is_empty() { return Ok(0) }
+    const STALE: &str = "MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE e.origin='native-parser' AND e.predicate='links_to' AND a.active<>b.active";
+    let live = |tx: &Tx| tx.q("MATCH (a:JItem)-[e:JEdge]->(b:JItem) WHERE e.origin='native-parser' AND e.predicate='links_to' AND e.qualification='observed' AND a.active=true AND b.active=true RETURN e.edgeKey", vec![])
+        .map(|rows| rows.into_iter().filter_map(|r| r[0].as_str().map(str::to_string)).collect::<HashSet<_>>());
+    if scoped {
+        let list = |k: &[String]| Value::List(T::String, k.iter().map(|x| s(x)).collect());
+        let tx = db.begin()?;
+        let mut from = keys.to_vec();
+        from.extend(tx.q(&format!("{STALE} AND a.active=true AND b.sourceKey IN $k AND NOT a.sourceKey IN $k RETURN DISTINCT a.sourceKey"), vec![("k", list(keys))])?
+            .into_iter().filter_map(|r| r[0].as_str().map(str::to_string)));
+        let stale = tx.q(&format!("{STALE} AND (a.sourceKey IN $k OR b.sourceKey IN $k) RETURN count(e)"), vec![("k", list(keys))])?[0][0].as_i64().unwrap_or(0);
+        if stale > 0 { tx.q(&format!("{STALE} AND (a.sourceKey IN $k OR b.sourceKey IN $k) DELETE e"), vec![("k", list(keys))])?; }
+        let had = live(&tx)?;
+        let (updates, mut edges) = link_plan(&tx, &db.authority, root, &from, true)?;
+        edges.retain(|e| !had.contains(&sha(&dump(e))));
+        // Nothing to write: a repeat over an unchanged selection leaves the store as it is.
+        if edges.is_empty() && stale == 0 { return Ok(0) }
+        link_write(&tx, &updates, &edges)?;
+        tx.commit()?;
+        return Ok(edges.len())
+    }
     // Planning decodes every linking source's observation. When everything it reads and writes is as
     // the last completed pass left it, that pass's result still holds.
     let before = link_state(db, root)?;
     let stored = db.rq("MATCH (n:JConfig {id:'links'}) RETURN n.value", vec![])?.first().and_then(|r| crate::values::decode(&r[0], None).ok());
-    if let Some(s) = stored.filter(|s| s["state"] == json!(before)) { return Ok(s["edges"].as_u64().unwrap_or(0) as usize) }
-    let (updates, edges) = link_plan(db, &db.authority, root, keys)?;
+    if stored.is_some_and(|s| s["state"] == json!(before)) { return Ok(0) }
     let tx = db.begin()?;
+    let had = live(&tx)?;
+    tx.q(&format!("{STALE} DELETE e"), vec![])?;
+    let (updates, edges) = link_plan(&tx, &db.authority, root, keys, false)?;
     link_write(&tx, &updates, &edges)?;
     // Read inside the transaction, so the state recorded is the one this pass commits.
     let state = link_state(&tx, root)?;
     tx.q("MERGE (n:JConfig {id:'links'}) SET n.value=$v", vec![("v", value_list(encode(&json!({"state": state, "edges": edges.len()}), None)))])?;
     tx.commit()?;
-    Ok(edges.len())
+    Ok(edges.iter().filter(|e| !had.contains(&sha(&dump(e)))).count())
 }
 
 /// Fingerprint of what link planning reads (parser pin, root, admitted versions, linking positions)
@@ -1092,7 +1142,8 @@ fn link_state(db: &impl Reader, root: &Path) -> Result<String, String> {
 type LinkPlan = (Vec<(String, J)>, Vec<J>);
 
 /// Observed links of the given sources, read through `r` (the database or an open transaction).
-fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String]) -> Result<LinkPlan, String> {
+/// `only`: links from `keys` alone; otherwise links from every admitted source.
+fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String], only: bool) -> Result<LinkPlan, String> {
     if keys.is_empty() { return Ok((vec![], vec![])) }
     let db = r;
     let roots: HashMap<String, String> = db.rq("MATCH (r:JReceipt) RETURN r.sourceKey,r.version", vec![])?.into_iter()
@@ -1103,6 +1154,7 @@ fn link_plan(r: &impl Reader, authority: &str, root: &Path, keys: &[String]) -> 
     // every row carried its whole source text, which filled the native buffer pool on a
     // 146-file Markdown corpus at 256 MB (LESSONS:51-52: bound transient allocation).
     let rows = db.rq("MATCH (n:JItem) WHERE n.active=true AND n.hasLink=true RETURN n.id,n.sourceKey,n.version,n.unitKey,n.nativeId,n.record ORDER BY n.sourceKey,n.version", vec![])?;
+    let rows: Vec<Vec<J>> = if only { rows.into_iter().filter(|r| r[1].as_str().is_some_and(|k| keys.iter().any(|x| x == k))).collect() } else { rows };
     // Keys that still have an edge. A re-admitted link target retires the old edge; its key must
     // not stay on the record (the previous writer removed obsolete link relations).
     let linked: Vec<Value> = rows.iter().filter_map(|r| r[0].as_str()).map(s).collect();
@@ -1201,13 +1253,13 @@ pub(crate) fn rebuild(db: &Db, root: Option<&Path>, originals: &[crate::reset::O
         if let Err(e) = &obs.complete { return Err(format!("{key}: universal extraction incomplete: {e}")) }
         let native_id = identity(&db.authority, key, &version, "native", "source");
         store_observation(&tx, &native_id, key, &version, raw, &obs, reference)?;
-        let n = admit_items(&tx, &db.authority, key, &version, raw, &obs, reference, &native_id)?.n;
+        let n = admit_items(&tx, &db.authority, key, &version, raw, &obs, reference, &native_id)?;
         admitted += n;
         sources.push(json!({"key": key, "status": "admitted", "count": n}));
     }
     // Observed links are materialized for local sources (remote cross-document links are not, as in scan).
     let local: Vec<String> = originals.iter().map(|o| o.0.clone()).filter(|k| !k.starts_with("remote/")).collect();
-    let (updates, edges) = match root { Some(r) => link_plan(&tx, &db.authority, r, &local)?, None => (vec![], vec![]) };
+    let (updates, edges) = match root { Some(r) => link_plan(&tx, &db.authority, r, &local, false)?, None => (vec![], vec![]) };
     link_write(&tx, &updates, &edges)?;
     let after = post(&q)?;
     tx.commit()?;
@@ -1284,6 +1336,8 @@ pub fn scan(db: &Db, a: &J) -> Done {
         for p in files(&root, &sel).into_iter().filter(|p| !is_own(p)) {
             let k = p.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
             let r = match std::fs::read(&p) {
+                // Stopped by the caller or by shutdown: sources already admitted stay, the rest is named.
+                _ if crate::touch1::stopping() => json!({"key": k, "status": "failed", "error": "cancelled: a stop was requested before this source was admitted"}),
                 // A local file whose key is a registered remote source would replace that source.
                 _ if k.starts_with("remote/") && db.config(&format!("remote:{k}")).map_err(|e| fault("native_error", e))?.is_some() =>
                     json!({"key": k, "status": "failed", "error": "version_conflict: this key is a registered remote source; a local file never replaces it"}),

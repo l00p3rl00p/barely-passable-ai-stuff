@@ -76,6 +76,14 @@
       ],
       "tool": "native_skill_ladybug",
       "reason": "Requested by the user: the MCP is an application and announces its use and its skills. The instructions now open with ask, then requery with specificity, then originals, and name the skills for this destination."
+    },
+    {
+      "date": "2026-12-26",
+      "lists": [
+        "workspace_tools"
+      ],
+      "tool": "rescan_ladybug",
+      "reason": "SDF Focus Scan (core/lifecycle.md Scan and Rescan; contracts/mcp-operations.md): rescan completes Touch 1, maintenance and verification of its selection, refuses an omitted selection instead of taking the whole domain, and its description advertises the duration of a large selection. The scan description names the difference. No schema change."
     }
   ],
   "instructions": "This is a just-in-time knowledge application, not a list of operations. Ask it your question: answer_ladybug for counts, lists and exact values, search_ladybug for everything else. It returns what the recorded knowledge supports, deterministically: exact values, matching passages and the Knowledge Positions (KPs) around them. You form the answer from those. When you need more, first requery with specificity: reuse the names, terms, kinds, source keys and IDs those KPs gave you, narrow the scope or change the method, or follow neighbors_ladybug from an ID. Open the original with resolve_ladybug when you need its exact text; that is always allowed. Stop when the evidence is sufficient. Skills it offers through native_skill_ladybug: jitk (how to work with just-in-time knowledge), jitk-ladybug (how to use this application), and ladybug-skill (the official skill of its storage engine). For ambiguous human operational intents (reset, replace, find or connect), call native_guide_ladybug and present its numbered choices and consequences before asking for explicit selection. Never infer consent from an ambiguous intent. Discover capabilities and the bound project first. When workspace access is enabled, list managed databases, create only upon explicit request and select each named project explicitly in scope; never search across projects implicitly. Reuse known context; resolve known IDs directly. The native_skill_ladybug tool and jitk://skills resources provide the optional jitk prerequisite and jitk-ladybug usage guide. Reuse skill content already loaded; fetch only a relevant missing or changed skill when guidance is needed. Short guidance is conditional, not a full skill. If available, report actual retrieval receipt use through native_retrieval_feedback_ladybug; never infer external verification or fallback. The upstream ladybug-skill reference is for authorized engine development, never a substitute for JITK operations. Choose any supported retrieval method or hybrid combination as the investigation evolves; there is no prescribed sequence. Preserve uncertain original human wording as a query candidate. Consider semantic_vector for paraphrases and ngram_vector for fragments or spelling when available; explicitly select these methods in hybrid options.methods. Inspect profiles, coverage and native vector_metric guidance; similarity is a lead, not fact. Default search 50 KPs, maximum 200. Ranked search, and hybrid search that includes ranked, may be running; poll or page using pagination.next_cursor as options.cursor with the same query, scope and options. options.verification:candidate returns recorded leads without reading originals (not with ranked). Treat retrieval as expansive working knowledge: pursue clusters or outliers when useful, reuse previously returned KPs in later inquiries, and practice exaptation through structural isomorphism by testing transferred governing relationships. Use accumulated canonical IDs and deterministic computation for the next inquiry; commit only qualified enrichment, never inferred links from retrieval alone. Compare distinct source evidence and distinguish signal convergence from factual agreement. Literal lexical search is explicit fallback only. Resolve source evidence; do not use every method unnecessarily.",
@@ -3387,7 +3395,7 @@
         "open_world_hint": false,
         "read_only_hint": false
       },
-      "description": "Ladybug canonical rescan",
+      "description": "Focus Scan: finish the knowledge of a selected scope now. Admits fresh or changed sources, then awaits Touch 1 deterministic enrichment, backend maintenance and verification for the selection only, and reports each stage and target. `sources` is required: name the documents or code section in use; [\".\"] selects the whole domain. A large selection, such as a whole repository, can take a substantial time: tell the human before starting it, and use scan_ladybug for bulk admission.",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
@@ -4113,7 +4121,7 @@
         "open_world_hint": false,
         "read_only_hint": false
       },
-      "description": "Ladybug canonical scan",
+      "description": "Admit sources: the knowledge is usable at Touch 0 as soon as this returns; Touch 1 enrichment and maintenance follow separately. Recommended for bulk admission. To have a small selection fully refined before you continue, use rescan_ladybug (Focus Scan).",
       "input_schema": {
         "additionalProperties": false,
         "properties": {
