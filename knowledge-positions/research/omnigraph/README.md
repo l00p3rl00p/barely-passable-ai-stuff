@@ -18,7 +18,7 @@ This is a portable representation of the research, not a fork of OmniGraph or a 
 - Proximity: compatible supplied Model2Vec, existing lexical-hash-512 and native Nomic spaces; optional computation is separate from admission.
 - Resonance: experienced importance determined by use; research only, no invented implementation.
 
-OKF documents are human-readable Markdown with YAML frontmatter. The schema projects knowledge into OmniGraph; the source document remains authoritative. Domain is optional and explicit, not an access rule. Meaning is contributed by intelligence during work, not calculated at ingestion. This directory includes native deployment examples; the historical standalone adapter is not the current Rust ingestion runtime.
+OKF documents are human-readable Markdown with YAML frontmatter. The schema projects knowledge into OmniGraph; the source document remains authoritative. Domain is optional and explicit, not an access rule. Meaning is contributed by intelligence during work, not calculated at ingestion. This directory includes native deployment examples; the historical standalone adapter is not the current Rust ingestion runtime, which is the [OmniGraph writer](writer/README.md).
 
 Start with [RUNBOOK.md](RUNBOOK.md) only to install or repair. The [independently installable skill](skills/knowledge-positions-omnigraph/SKILL.md) uses progressive disclosure: reuse, direct access, immediate relations, then discovery; never load the whole cookbook or graph by default. Keep original source documents, reviewed findings and evidence; the graph is a reconstructable projection only to the extent those materials survive. No bulk migration or destructive upgrade is included.
 

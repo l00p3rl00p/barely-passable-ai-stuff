@@ -30,6 +30,8 @@ For local database management, discover `native_list_databases_ladybug`, `native
 
 ## 2. Choose the smallest useful route
 
+Ask (`answer_ladybug` or `search_ladybug`), then requery with specificity from the KPs returned, then `resolve_ladybug` for exact original text. A `ranked` hit already carries the matching passage in `evidence.text` and the KPs around it in `positions`.
+
 Examples below show arguments in addition to the actual project scope. Use the live schemas as authority, and substitute real queries/IDs returned by the MCP.
 
 | Need | MCP tool and relevant arguments |

@@ -34,7 +34,8 @@ What has to be put back, and why. Checked with OmniGraph 0.17.1 on Linux, 2026-1
 5. **`load` with `merge` replaces the whole row.** Fields left out are emptied, enrichment included. Never reload a record that is already there; change it with `mutate`.
 6. **`overwrite` replaces all records of that type on the branch**, not only the files being loaded. The writer does not use it.
 7. **Types without a key duplicate when loaded twice.** Give every row a fixed `id`.
-8. **Empty vector columns still count** toward the 32 MiB: 5,120 bytes for each `KnowledgeItem`.
+8. **Empty vector columns still count** toward the 32 MiB: 6,144 bytes for each `KnowledgeItem` with its
+   three vector columns.
 9. **Write the record that says "finished" last.** An interrupted file is then simply done again.
 10. **An unanswered write may have landed.** Report it as unknown, look, do not resend blindly.
 11. **"Ready" does not mean the graph works** (see 4 above). Check with a real query.

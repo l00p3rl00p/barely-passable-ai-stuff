@@ -6,6 +6,17 @@ Normative for all MCP implementations claiming SDF 1.3.0 or later. SDF 1.2.0 has
 
 Server name is `just-in-time-knowledge-<destination>`; tool names are `<operation>_<destination>` with a stable ASCII lower-case destination slug (hyphens normalized to underscores for tools). Declare actual identity per the public operations contract. `capabilities` MUST enumerate every canonical operation below with availability (supported, unsupported, blocked), reason when unavailable, and separately named native extensions. Expose supported operations under their exact canonical names; unavailable optional operations may be absent or return typed `unsupported_operation`. Required operations absent or unsupported are explicit conformance gaps, not a certification. A native external tool may remain available, but the framework MCP retains the canonical call boundary (delegation is sufficient). No mandatory duplicate native engine.
 
+## Announcing the application
+
+A JITK MCP is an application, not a listing of operations. Through the protocol's own means (server instructions, skill resources, tool descriptions) it SHOULD tell a connecting agent, before the first call:
+
+- **What it does:** a question returns the best supported answer available, deterministically, together with the Knowledge Positions around it.
+- **How to work with it:** when more is needed, first requery with specificity, using the names, terms, kinds, sources and IDs of the positions returned, or follow their relationships. Reading the original stays open at any time. This is guidance, not a prescribed sequence ([retrieval](../methods/retrieval.md#evolving-knowledge-and-result-continuation)).
+- **Which skills it offers:** the [JITK skill](../skills/jitk/SKILL.md), the skill for its own destination, and the current official skill of that destination's storage engine. Where storage is switchable, the skills follow the switch: never offer another engine's. Link to an engine's official skill instead of keeping a changed copy.
+- **What is available now:** the live methods, scopes and limits.
+
+Keep it short: load a full skill only when it is needed. Announcing a skill grants no authorization.
+
 ## Common wire conventions
 
 MCP tools declare JSON object input schemas and structured JSON object results. The table lists **required** fields and optional fields marked `?`; omission is distinct from null. Unless specified, IDs, names, versions, cues, URIs and operation IDs are nonempty strings; IDs are canonical KP IDs where referring to knowledge. Lists are JSON arrays; objects are JSON objects; limits are positive integers. Scope is an object with required `project` (stable inventory identifier) and optional `partition` (native working scope identifier). Scope is required for every call except capabilities and list_projects. Scope resolves only within the server's destination; never infer another target. A source selection is an array of authoritative source locator strings; omission means the complete explicitly selected scope where allowed, never the whole server. Empty selections are not implicit wildcards.

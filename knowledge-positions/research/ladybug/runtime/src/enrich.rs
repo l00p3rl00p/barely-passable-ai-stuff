@@ -178,8 +178,8 @@ struct Item { id: String, kind: String, unit: String, key: String, version: Stri
     prior_keys: Vec<String>,
     /// The profile binding already matches the record (current or previous cohort).
     bound: bool,
-    /// Written by the knowledge writer (languages/rust/knowledge-writer), which leaves the evolution
-    /// hashes to touch 1: none of the three is recorded yet. Touch 1 records them (`Delta::seal`).
+    /// None of the three evolution hashes is recorded: the knowledge writer leaves them to touch 1
+    /// (`Delta::seal`), except on positions it gives a vector.
     unsealed: bool,
     /// The space of a Model2Vec vector that is bound to this record. Supplied at touch 0, or made earlier.
     semantic: Option<String>,
@@ -232,7 +232,7 @@ pub(crate) fn recorded_machine_hash(v: &J) -> String {
     }
 }
 
-/// Whether a vector is there says nothing: admission writes a first one at touch 0.
+/// A vector does not count: touch 0 may already hold one.
 /// A touch-0 record is fresh when it is absent, or holds exactly what admission records for an
 /// observed relation: {proximity:{status:unknown}, findings:[], relation_keys:[...]}. Anything
 /// else (known proximity, findings) means enrichment state already exists: not fresh.
@@ -442,6 +442,8 @@ fn accepted_findings_contribute_to_profile_input() {
 fn derive(authority: &str, c: &Ctx, items: &[&Item], model_space: &Option<String>, statuses: &mut Vec<(String, &'static str, &'static str)>) -> Result<Vec<Delta>, &'static str> {
     let mut out = vec![];
     for it in items {
+        // A writer-made record without hashes is accepted on its spanHash where it has a span.
+        // Damage to a span-less one before touch 1 cannot be noticed.
         let sealing = it.unsealed && it.touch == 0;
         if !(it.intact || sealing) || (it.touch == 0 && !it.fresh) { return Err("corrupt_record") }
         // A position that is no unit of the parser output has no native value, only its own recorded text.

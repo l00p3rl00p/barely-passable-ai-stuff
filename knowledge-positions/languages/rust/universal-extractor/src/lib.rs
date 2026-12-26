@@ -28,7 +28,7 @@ pub struct Extracted {
 
 pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     let mut config = ExtractionConfig::from_file(setting("JITK_PARSER_CONFIG")?)?;
-    // Builds with static vectors only do not attach them while extracting (experiment 11): call them below.
+    // Builds with static vectors only do not attach them while extracting: call them below.
     let embedding = config.chunking.as_mut().and_then(|c| c.embedding.take());
     // Neutral type: the parser detects it, by the policy in its configuration.
     let input = ExtractInput::from_bytes(raw, "application/octet-stream", Some(address.into()));
@@ -36,7 +36,7 @@ pub async fn parse(address: &str, raw: &[u8]) -> Result<Extracted> {
     ensure!(result.errors.is_empty() && result.results.len() == 1, "extraction failed: {:?}", result.errors);
     let mut document = result.results.remove(0);
     let mut groups = document.chunks.take().unwrap_or_default();
-    // Experiment 11: a source with content but no groups must not be recorded as complete.
+    // A source with content but no groups must not be recorded as complete.
     ensure!(!groups.is_empty() || raw.trim_ascii().is_empty(), "native chunks absent");
     let vectors = match embedding {
         Some(embedding) if !groups.is_empty() => {

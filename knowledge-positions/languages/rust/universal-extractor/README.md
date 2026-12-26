@@ -1,90 +1,136 @@
 # Universal JITK bundle
 
-Access it. Parse it. Emit it. Write KP. Done.
+Access it. Parse it (Xberg). Emit it (okf-core). Write KPs. Done.
 
-```
+One command takes one file or web address and writes its Knowledge Positions (KPs): one for the source, one for each text group, and one for each heading, paragraph, list and table of a document, or each module, type and function of code. The parser's whole result is kept with the source.
+
+A KP has a position in the original only when the original proves it: the parser's span holds the text, or the text occurs exactly once in the file.
+
+## Quick start
+
+Build here, then run here (`bundle.env` names `xberg.toml` relative to this folder):
+
+```sh
+cargo build --release --locked
 set -a; . ./bundle.env; set +a
-jitk-universal-extractor PATH_OR_URL
+target/release/jitk-universal-extractor PATH_OR_URL
 ```
 
-- `xberg.toml`: every parser setting, with its reason and the experiment it comes from. Read by Xberg itself.
-- `bundle.env`: identity and the storage switch. One block is active, the others are commented out.
+The output starts with `admitted` or `unchanged`. `vectors=` counts the vectors the parser made, `on_kps=` those that go onto KPs. An `unchanged` run writes nothing, but still shows these counts.
 
-**A fix is a setting first.** Change code only when no setting can do it, and write next to every setting why it has its value.
+**With OmniGraph** (the active block in `bundle.env`):
 
-## What it writes
+- Set `JITK_AUTHORITY`, and `OMNIGRAPH_TOKEN` in your shell. The token is a secret.
+- The MCP server must be running, with the schema the [OmniGraph writer](../../../research/omnigraph/writer/README.md) needs.
+- `OMNIGRAPH_MCP_REQUEST_BYTES` is set for a patched server. For a stock server, lower it to 65536.
 
-One KP for the source, one for each text group, and one for each native structure item: headings, paragraphs, lists and tables of a document, or modules, types and functions of code. The parser's whole result is kept with the source; its content is an OKF document. Each text group has a vector when `xberg.toml` asks for one.
+**With Ladybug** (switch the block in `bundle.env`):
 
-A KP has a position only when the original proves it: the parser's span holds the text, or the text occurs exactly once in the file. Xberg reports offsets into the Markdown it rewrote, so those are never used unchecked.
+- **The bundle does not create the database. The JITK Ladybug MCP server does** ([runtime](../../../research/ladybug/runtime/README.md)). Start it with `JITK_MCP_WORKSPACE=1` and call `native_create_database_ladybug` with `{"name": "my-authority", "confirm": true}`.
+- The database name is its authority, so it must equal `JITK_AUTHORITY`.
+- Point `JITK_LADYBUG_DATABASE` at the file, by default `~/jitk/jit-ladybug/databases/my-authority/my-authority.lbdb`.
+- Close the server while writing: Ladybug allows one writer at a time.
 
-## Storage
+## Settings
 
-| `JITK_STORAGE` | How it writes | A changed source |
-|---|---|---|
-| `omnigraph` | `research/omnigraph/writer`, as a library | Older version is marked `deprecated` |
-| `ladybug` | `research/ladybug/writer`, as a library: the JITK schema (`JItem`, `JEdge`, `JNative`, ...) | Older version is removed, or retired when it carries accepted discoveries |
+| File | What is in it |
+|---|---|
+| `bundle.env` | Who the knowledge belongs to, the parser's name, and the storage switch |
+| `xberg.toml` | Every parser setting. Xberg reads it itself; a change needs no rebuild |
 
-No storage is mapped here and no table is created. A source already stored in the same version, by the same `JITK_PARSER`, is not written again: rename `JITK_PARSER` after changing parser settings.
+**A fix is a setting first.** Change code only when no setting can do it, and say next to each setting why it has its value.
 
-Search words (`terms`) are written with each KP.
+A source already stored in the same version under the same `JITK_PARSER` is not written again. To apply changed parser settings, give `JITK_PARSER` a new name, and read [Limits](#limits) first.
+
+## Storage switch
+
+`JITK_STORAGE` picks the destination. The two writers are separate by design.
+
+| `JITK_STORAGE` | Writer | One source is written | A changed source |
+|---|---|---|---|
+| `omnigraph` | [research/omnigraph/writer](../../../research/omnigraph/writer/README.md) | in several commits; it becomes current last, and a rerun completes an interrupted one | the old version is marked `deprecated` |
+| `ladybug` | [research/ladybug/writer](../../../research/ladybug/writer/lib.rs) | in one transaction | the old KPs are removed; those with an accepted discovery are kept, marked inactive |
+
+The skills an agent needs follow the switch too. Each MCP offers its own, never the other's:
+
+| `JITK_STORAGE` | Skills, next to the general [JITK skill](../../../skills/jitk/SKILL.md) |
+|---|---|
+| `omnigraph` | [Knowledge Positions on OmniGraph](../../../research/omnigraph/skills/knowledge-positions-omnigraph/SKILL.md), and the engine's official [omnigraph](https://github.com/ModernRelay/omnigraph/tree/main/skills/omnigraph) skill |
+| `ladybug` | [jitk-ladybug](../../../research/ladybug/skills/jitk-ladybug/SKILL.md), and the engine's official [ladybug-skill](https://github.com/LadybugDB/ladybug-skill). The JITK MCP serves these itself |
+
+Neither writer creates tables. To add a storage area: a file with a `write` function in `src/`, one line in `src/main.rs`, one block in `bundle.env`.
 
 ## Vectors
 
-As in the KP Writer Cookbook, section 7: values the parser supplies are kept at touch 0, touch 1 makes only what is missing, and nothing valid is made twice.
+Writing is touch 0: vectors the parser supplies are kept. Touch 1 is a separate, later step in the JITK reader (`enrich_deterministic_ladybug`) that fills in only what is missing: fingerprints and vectors. See the [KP Writer Cookbook](../../../docs/kp-writer-cookbook.md), sections 6 and 7.
 
 | | Ladybug | OmniGraph |
 |---|---|---|
-| Touch 0 | One Model2Vec vector on the KP of each text group, when `JITK_VECTOR_SPACE` is set | None: its schema has no column for 256 numbers |
-| Touch 1 | Word vectors for all KPs, Model2Vec vectors for the KPs without one | Not tested |
+| Touch 0 | The parser's vector goes on a text group's KP only when that KP holds exactly the text the vector was made from, and `JITK_VECTOR_SPACE` is set | No vectors on KPs. The schema has `vector_model2vec_256`, but the writer does not fill it yet |
+| Touch 1 | Makes the missing word, n-gram and Model2Vec vectors | Not in this repository |
+| Also search words (`terms`) | no | written at touch 0 |
 
-Vectors may be compared only when the same model made them. Check once that Xberg's model is the installed one, then switch on `JITK_VECTOR_SPACE` in `bundle.env`:
+An installed OmniGraph graph needs the `vector_model2vec_256` change from [schema.pg](../../../research/omnigraph/schema.pg) applied before anything can fill it.
+
+**`JITK_VECTOR_SPACE` is off by default, on purpose.** Vectors from different models must never be compared ([proximity](../../../methods/proximity.md)). While it is off, the parser's vectors stay only in the stored parser output, which is less than cookbook section 6 asks.
+
+Before switching it on:
+
+1. Check that the model JITK has installed is the one Xberg uses. Three times `OK` means the same files (these are the checksums Xberg 1.1.0 requires):
 
 ```sh
 cd ~/jitk/jit-ladybug/models/potion-base-8M/bf8b056651a2c21b8d2565580b8569da283cab23
-shasum -a 256 -c <<'EOF'
+shasum -a 256 -c <<'SUMS'
 f65d0f325faadc1e121c319e2faa41170d3fa07d8c89abd48ca5358d9a223de2  model.safetensors
 e67e803f624fb4d67dea1c730d06e1067e1b14d830e2c2202569e3ef0f70bb50  tokenizer.json
 2a6ac0e9aaa356a68a5688070db78fc3a464fefe85d2f06a1905ce3718687553  config.json
-EOF
+SUMS
 ```
 
-These are the checksums Xberg 1.1.0 itself requires of its copy. Three times `OK` means the same model.
+2. Know what is not proven. The label is only valid for the embedding preset and encoding settings now in `xberg.toml`; if those or the model files change, turn it off. The libraries differ (Xberg 1.1.0 uses model2vec-rs 0.2.1, the JITK reader 0.6.0), and equal output for a real vector has not been shown yet.
 
-Another storage area is one file with a `write` function in `src/`, one line in `src/main.rs`, and one block in `bundle.env`.
-
-## Limits
-
-- Pictures are refused by the parser without OCR. Nothing is written for them.
-- OmniGraph's schema has no column for these 256-number vectors. They are kept in the source's stored parser output, not searchable there.
-- One file or address per call.
-
-## Reader check, 2026-12-26
-
-JITK's Rust reader (`research/ladybug/runtime`) on a Ladybug database written by this bundle, 5 sources, 277 KPs. Capabilities as named in `JITK-Python-Rust-Composable-Retrieval-Parity-Spec.md`; this is not its full acceptance test.
-
-| Capability | Result |
-|---|---|
-| `lexical`, `fuzzy`, `ranked`, `exact` by ID | Finds KPs; `ranked` and `exact` verify them against the original |
-| `resolve`, `neighbors` with bfs, dfs, ancestors, descendants, connected components, spanning forest, cycle | Completes |
-| `answer`: count | Reports partial, with the matches found; no complete count when a source is not text (Excel, PDF) |
-| `structural`, `token_overlap` | No hits for the queries tried; not investigated |
-| `vector`, `ngram_vector`, `hybrid` | Find KPs after touch 1, see below |
-| `semantic_vector` | Finds supplied vectors right after touch 0, and touch 1 keeps them. Tested with a small stand-in model: the installed Model2Vec files were not on the test machine. It needs the two settings below |
-| `resonance` | Empty until there is recorded use |
-| `semble` | Not in the Rust reader |
-
-Touch 1 (`enrich_deterministic_ladybug`, run after writing) makes the vectors for these KPs. It checks them against the count the writer recorded for the source, and records the hashes the writer leaves to it. Result here: 277 of 277 without a failure (257 changed, 20 with nothing to add); a second run changes nothing.
-
-Settings for `semantic_vector`, given to the JITK reader. They reuse the Model2Vec copy JITK already installs; nothing is downloaded:
+The JITK reader needs these two settings to search and make Model2Vec vectors. Nothing is downloaded:
 
 ```sh
-# Folder of the installed model (potion-base-8M, 256 numbers per vector).
 JITK_LADYBUG_MODEL_PATH="$HOME/jitk/jit-ladybug/models/potion-base-8M/bf8b056651a2c21b8d2565580b8569da283cab23"
-# Its checksum, from research/ladybug/model_artifact.py. Another model or version is refused, because its vectors would not compare.
+# Checksum of that folder (research/ladybug/model_artifact.py). Another model is refused.
 JITK_LADYBUG_MODEL_DIGEST=e894d7bca4ea79148bc7294370eae5b1fee1e0deff4dad689c3e9729b41802b4
 ```
 
+## Reading and searching
+
+The bundle only writes. Ladybug is read through the [JITK runtime](../../../research/ladybug/runtime/README.md), OmniGraph through its own [MCP server and queries](../../../research/omnigraph/README.md). Run touch 1 after writing to Ladybug. What each search method returned is in [What has been checked](#what-has-been-checked).
+
+## Limits
+
+- One file or address per call.
+- JITK's `verify` reports `projection_mismatch` on the source KP: it reads the file with JITK's own parser, not with Xberg. The data is not damaged.
+- Do not run JITK's `scan` or `rescan` on a source written here: it reads the file with the other parser and adds KPs.
+- Pictures are refused by the parser without OCR. Nothing is written for them.
+- A text group over 8192 bytes gets no word or n-gram vector at touch 1. `max_characters` counts characters, so this affects text that is not English.
+- Turning `JITK_VECTOR_SPACE` on does not change sources already stored until `JITK_PARSER` gets a new name.
+- A new `JITK_PARSER` name does not rewrite KPs that OmniGraph already holds for the same file content.
+- Ladybug: a source that is written again loses what touch 1 computed for it. Run touch 1 again.
+- Ladybug: when a KP carries an accepted discovery, writing that same file content again (a file changed back, or a new `JITK_PARSER` name) is refused and nothing changes.
+
+## What has been checked
+
+2026-12-26: the JITK reader on a Ladybug database written by this bundle, 5 sources, 277 KPs. A small stand-in model was used; the real potion-base-8M has not been run here. The full list of outcomes, with what is accomplished and why not, is the [outcome checklist](../../../research/ladybug/runtime/OUTCOME-CHECKLIST.md). OmniGraph was not part of this check.
+
+Touch 1: 277 of 277 without a failure (257 changed, 20 with nothing to add); a second run changed nothing.
+
+| Search or operation | Result |
+|---|---|
+| `lexical`, `ranked`, `exact` | Find KPs; `ranked` returns the matching passage and the KPs around it |
+| `resolve`, `neighbors` (bfs, dfs, ancestors, descendants, connected components, spanning forest, cycle) | Completes |
+| `answer`: count | Partial, with the matches found; no complete count when a source is not text (Excel, PDF) |
+| `vector`, `ngram_vector`, `hybrid` | Find KPs after touch 1 |
+| `semantic_vector` | Finds supplied vectors right after touch 0; touch 1 keeps them |
+| `structural` | Finds KPs when `kind` is given |
+| `token_overlap`, `fuzzy` | Find the document, not always its paragraph |
+| `resonance` | Empty until there is recorded use |
+| `semble` | Not in the Rust reader |
+
 ## Build
 
-libheif 1.19 or newer. Build with `--locked`: Xberg 1.1.0 needs ZIP 8.6.0 and the older extractor ZIP 9.x, and `Cargo.lock` holds that pairing. Letting Cargo resolve again breaks it. Keep the workflow's four cache paths as they are: another list is another cache.
+Needs libheif 1.19 or newer. Build with `--locked`: Xberg 1.1.0 needs ZIP 8.6.0 and the older extractor ZIP 9.x, and `Cargo.lock` holds that pairing. In the workflow, keep the four cache paths as they are: another list is another cache.

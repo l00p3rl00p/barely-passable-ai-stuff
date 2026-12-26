@@ -32,6 +32,8 @@ trigger: >-
 3. **Explore.** If a related position is known, follow its existing, evidence-backed relationships only as far as useful.
 4. **Discover and compose.** Available methods return different outcomes (original passages, identities, positions, literal or approximate matches, similarity, recorded relationships, combined signals and learned-use experience). Choose or combine outcomes according to the evolving use case, then inspect original evidence.
 
+**Need more? Requery first, with specificity.** The first reply gives an answer and the positions around it. Use the names, terms, kinds, sources and IDs in those positions to ask a narrower question, change the method or follow a relationship. Read the original whenever its exact text matters.
+
 **Stop when the evidence is sufficient.** These are decision gates, not four required tool calls. **Return the answer or best-supported likely answer to the query, with uncertainty labeled, and enough source-backed positions or leads to expand or verify it.** If no provisional answer is defensible, report that and provide grounded leads; never fabricate an answer.
 
 ## Choose the method that exists

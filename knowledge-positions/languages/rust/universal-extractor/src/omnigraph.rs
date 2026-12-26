@@ -1,5 +1,5 @@
 //! OmniGraph: the existing writer's destination, with its own version handling. Nothing is mapped here.
-//! Vectors stay in the source's stored parser output: the graph has no column for this model's space.
+//! Vectors stay in the source's stored parser output: the writer does not fill `vector_model2vec_256` yet.
 use jitk_knowledge_writer::Source;
 use jitk_omnigraph_writer::OmniGraph;
 use jitk_universal_extractor::setting;

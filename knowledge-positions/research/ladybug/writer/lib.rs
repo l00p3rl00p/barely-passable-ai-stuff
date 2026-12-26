@@ -4,7 +4,7 @@
 //! `native_create_database_ladybug`. That database already says whose it is and where its originals
 //! are, and has a table for everything written here (`../runtime/src/schema.rs`); none is added.
 //! Rows are handed to Ladybug's own bulk loader (`COPY`) as Parquet, in one transaction per group.
-//! Vectors the parser supplied are stored on their positions, bound to the text they were made from.
+//! Vectors the parser supplied are stored on their positions, with the hashes that bind them to their text.
 //! All other vectors and ownership hashes stay empty: they belong to touch 1. `spanHash` is written, because
 //! `resolve` proves a passage against the original with it.
 use std::collections::HashMap;
@@ -78,6 +78,7 @@ impl<'a> Ladybug<'a> {
             let span = original.filter(|_| starts.is_valid(i) && ends.is_valid(i)).and_then(|t| t.get(starts.value(i) as usize..ends.value(i) as usize));
             let text = span.or(lexical.is_valid(i).then(|| lexical.value(i)));
             // Keys in sorted order: the hash is over the canonical JSON.
+            // Must equal the runtime's (../runtime/src/enrich.rs), or touch 1 refuses the whole source (corrupt_record).
             let author = sha(&format!(r#"{{"kind":{},"native":null,"values":{{"lexical":{},"name":{}}}}}"#,
                 json!(kinds.value(i)), json!(text), json!(names.is_valid(i).then(|| names.value(i)))));
             let logical = sha(&format!(r#"["{author}","{machine}"]"#));
@@ -97,10 +98,11 @@ impl<'a> Ladybug<'a> {
             if self.held.contains_key(&s.key) {
                 self.run("MATCH (n:JNative),(c:JNativeChunk) WHERE n.sourceKey=$k AND c.observationId=n.id DELETE c", vec![("k", Value::String(s.key.clone()))])?;
                 self.run("MATCH (n:JNative) WHERE n.sourceKey=$k DELETE n", vec![("k", Value::String(s.key.clone()))])?;
-                // Accepted discoveries are not in the source, so what carries one is retired, never deleted.
+                // Accepted discoveries are durable, so what carries one (touch 2 and up) is retired. All else is
+                // disposable (core/lifecycle.md) and written again.
                 let key = || vec![("k", Value::String(s.key.clone()))];
                 self.run("MATCH (n:JItem) WHERE n.sourceKey=$k SET n.active=false", key())?;
-                self.run("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.touch=0 AND NOT EXISTS { MATCH (n)-[e:JEdge]-() WHERE e.origin='accepted-discovery' } DETACH DELETE n", key())?;
+                self.run("MATCH (n:JItem) WHERE n.sourceKey=$k AND n.touch<2 AND NOT EXISTS { MATCH (n)-[e:JEdge]-() WHERE e.origin='accepted-discovery' } DETACH DELETE n", key())?;
                 self.run("MATCH (r:JReceipt {sourceKey:$k}) DELETE r", key())?;
             }
         }

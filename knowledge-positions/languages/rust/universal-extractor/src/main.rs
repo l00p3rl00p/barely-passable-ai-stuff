@@ -36,7 +36,9 @@ async fn main() -> Result<()> {
         other => bail!("no storage named {other}"),
     };
     let written = start.elapsed();
-    println!("{outcome} positions={} vectors={} access_us={} parse_us={} build_us={} write_us={} elapsed_us={}", source.position.num_rows(), extracted.vectors.len(),
+    // `vectors`: made by the parser. `on_kps`: of those, stored on their KPs, where search finds them (Ladybug only).
+    let on_kps = if source.vector_space.is_some() && setting("JITK_STORAGE")? == "ladybug" { source.vectors.len() } else { 0 };
+    println!("{outcome} positions={} vectors={} on_kps={on_kps} access_us={} parse_us={} build_us={} write_us={} elapsed_us={}", source.position.num_rows(), extracted.vectors.len(),
         accessed.as_micros(), (parsed - accessed).as_micros(), (built - parsed).as_micros(), (written - built).as_micros(), written.as_micros());
     Ok(())
 }

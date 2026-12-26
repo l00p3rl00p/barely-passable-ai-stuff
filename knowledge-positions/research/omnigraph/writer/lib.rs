@@ -13,10 +13,10 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 /// OmniGraph's keyed load takes 8,192 rows and 32 MiB of Arrow per type and commit. Every KnowledgeItem
-/// counts the full width of its two vector columns, 1,280 floats, also when they are null.
+/// counts the full width of its three vector columns, 1,536 floats, also when they are null.
 const LOAD_ROWS: usize = 8_000;
 const LOAD_BYTES: usize = 30 << 20;
-const VECTOR_BYTES: usize = 1_280 * 4;
+const VECTOR_BYTES: usize = 1_536 * 4;
 /// What one piece of a long parser output may take, escaped as an MCP answer carries it. An answer is at
 /// most 96 KiB and holds its data twice, so a larger value could be stored but never read back.
 const PIECE_BYTES: usize = 40_000;
@@ -157,7 +157,7 @@ fn pieces(text: &str) -> Vec<&str> {
 fn source_position(s: &Source) -> &str { s.position.column(0).as_string::<i32>().value(0) }
 
 /// The words of one position's own text, for the graph's full-text search (`terms`). Lower case, each once.
-/// This is a literal reading, so it belongs to touch 0; vectors do not.
+/// This is a literal reading, so it belongs to touch 0; computing vectors does not.
 fn terms(text: &str) -> Option<String> {
     let words: BTreeSet<String> = text.split(|c: char| !c.is_alphanumeric() && c != '_').filter(|w| !w.is_empty()).map(str::to_lowercase).collect();
     (!words.is_empty()).then(|| words.into_iter().collect::<Vec<_>>().join(" "))

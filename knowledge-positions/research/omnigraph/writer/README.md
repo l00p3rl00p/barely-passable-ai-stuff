@@ -43,10 +43,12 @@ Install the result in place of `omnigraph-server`, restart it, and run the write
 
 ## Limits
 
-An experiment, for OmniGraph 0.17.1 and the installed `KnowledgeItem` schema, not the older
-`schema.pg` in the parent folder.
+An experiment, for OmniGraph 0.17.1 and the installed schema. The `schema.pg` in the parent folder is
+not that schema: it has no `NativeOutput` or `values_json`.
 
 - An unanswered write is reported as unknown and never replayed. Running again is safe.
 - One writer per branch at a time.
 - An interrupted run can leave positions of an unfinished file; running again completes it.
-- Removed files are not noticed. No vectors are written.
+- Removed files are not noticed.
+- No vectors are written. `../schema.pg` has an optional `vector_model2vec_256` column, but the writer
+  does not fill it yet. An installed graph needs that schema change applied first.
