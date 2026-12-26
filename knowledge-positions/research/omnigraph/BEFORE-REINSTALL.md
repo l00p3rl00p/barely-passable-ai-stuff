@@ -10,7 +10,7 @@ What has to be put back, and why. Checked with OmniGraph 0.17.1 on Linux, 2026-1
 | 2 | Total room for MCP requests 64 MiB -> 1 GiB | `omnigraph-server.env` | The server reserves the largest allowed size for each request before reading it | Goes with 1: only two MCP requests fit at once, lookups included |
 | 3 | Thread stack 8 MiB | `omnigraph-server.env` | 0.15.0 crashed on MCP calls on macOS | Not needed by 0.17.1 on Linux; not checked on macOS |
 | 4 | Embedding key placeholder | `omnigraph-server.env` | `cluster.yaml` reads it | Server says ready, the graph answers 503 |
-| 5 | Schema with `KnowledgeItem`, `Relationship`, `NativeOutput` | the installation's `schema.pg`, not the older one in this folder | The writer uses these types | Loads are refused |
+| 5 | Schema with `KnowledgeItem`, `Relationship`, `NativeOutput` | `schema.pg` in this folder | The writer uses these types | Loads are refused |
 | 6 | Policies | the installation's policy files | Without a policy, reads and writes are denied. The writer's identity needs `read` and `change` on an unprotected branch | 401/403 |
 
 1 to 4 are ours to put back after every reinstall. 5 and 6 live in the cluster folder and survive replacing the program.

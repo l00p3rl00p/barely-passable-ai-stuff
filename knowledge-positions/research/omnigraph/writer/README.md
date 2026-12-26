@@ -43,8 +43,7 @@ Install the result in place of `omnigraph-server`, restart it, and run the write
 
 ## Limits
 
-An experiment, for OmniGraph 0.17.1 and the installed schema. The `schema.pg` in the parent folder is
-not that schema: it has no `NativeOutput` or `values_json`.
+An experiment, for the `schema.pg` and `queries/kp.gq` in the parent folder. Exercised with OmniGraph 0.17.1.
 
 - An unanswered write is reported as unknown and never replayed. Running again is safe.
 - One writer per branch at a time.
