@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -20,6 +20,19 @@ jobs:
             /tmp/xberg-probe/Cargo.lock
           key: xberg-probe-v1-${{ runner.os }}-${{ github.sha }}
           restore-keys: xberg-probe-v1-${{ runner.os }}-
+      # Attempt 1: libheif-sys requires libheif >= 1.19, absent on the runner.
+      - name: Install native HEIF dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libheif-dev
+          if ! pkg-config --atleast-version=1.19 libheif; then
+            git clone --depth 1 --branch v1.19.8 https://github.com/strukturag/libheif.git /tmp/libheif
+            cmake -S /tmp/libheif -B /tmp/libheif/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local -DWITH_EXAMPLES=OFF -DBUILD_TESTING=OFF
+            cmake --build /tmp/libheif/build -j "$(nproc)"
+            sudo cmake --install /tmp/libheif/build
+            sudo ldconfig
+          fi
+          pkg-config --atleast-version=1.19 libheif
       - name: Native extraction and OKF control
         run: |
           set -euo pipefail
@@ -73,6 +86,16 @@ jobs:
           time cargo build --release
           cargo tree > evidence/dependencies.txt
           ./target/release/xberg-probe
+      - name: Preserve compilation cache even on failure
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            /tmp/xberg-probe/target
+            /tmp/xberg-probe/Cargo.lock
+          key: xberg-probe-v1-${{ runner.os }}-${{ github.sha }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
