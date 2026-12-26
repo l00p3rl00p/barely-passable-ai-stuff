@@ -59,7 +59,9 @@ jobs:
           time /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/research/paper-2.md
           # The same source again, a code file and a web address.
           /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/research/paper-2.md
-          /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/languages/rust/extractor/extract.rs
+          # With a vector label, the parser's vectors must land on KPs (on_kps above 0). A label for this test database only.
+          JITK_VECTOR_SPACE=workflow-test /tmp/xberg-probe/target/release/jitk-universal-extractor knowledge-positions/languages/rust/extractor/extract.rs | tee /tmp/labelled.txt
+          grep -E 'on_kps=[1-9]' /tmp/labelled.txt
           /tmp/xberg-probe/target/release/jitk-universal-extractor https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/knowledge-positions/research/paper-2.md
       - uses: actions/cache/save@v4
         if: always() && !cancelled() && steps.bundle-cache.outputs.cache-hit != 'true'
