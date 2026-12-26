@@ -56,7 +56,7 @@ fn lock(path: &str) -> Result<File> {
 
 fn key(root: &Path, address: &str) -> Result<String> {
     if address.contains("://") && !address.starts_with("file://") {
-        return remote_key(address).with_context(|| format!("{address} cannot be read back later: give an https address without query, fragment or backslash"));
+        return remote_key(address).filter(|_| address.starts_with("https://")).with_context(|| format!("{address} cannot be read back later: give an https address without query, fragment or backslash"));
     }
     let root = root.canonicalize().with_context(|| format!("the database's source root {}", root.display()))?;
     let path = Path::new(local(address)).canonicalize().with_context(|| address.to_string())?;

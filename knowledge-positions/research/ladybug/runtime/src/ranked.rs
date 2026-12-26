@@ -203,7 +203,7 @@ pub fn ranked(db: &Db, query: &str, options: &J, collect: Option<(usize, usize)>
                 let mut job = None;
                 if let Some(m) = &meta {
                     let url = m["url"].as_str().unwrap_or("");
-                    if url.starts_with("https://") && remote_budget.is_none_or(|b| remote_attempts + jobs.len() < b) {
+                    if !url.is_empty() && remote_budget.is_none_or(|b| remote_attempts + jobs.len() < b) {
                         job = Some(jobs.len()); jobs.push((plan.len(), url.to_string()));
                     }
                 }

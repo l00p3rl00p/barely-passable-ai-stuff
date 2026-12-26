@@ -1,7 +1,8 @@
-//! Remote source admission for scan_ladybug (explicit HTTPS sources, ingest or reference mode).
+//! Remote source admission for scan_ladybug (explicit remote sources, ingest or reference mode).
 //!
-//! The original is acquired once through `crate::resolve::fetch` (https only, public addresses
-//! unless owner-approved, no redirects, exact framing, JITK_LADYBUG_REMOTE_MAX_BYTES cap), the
+//! The original is acquired once through `crate::resolve::fetch` (https with public addresses unless
+//! owner-approved, no redirects, exact framing; or a route the host configured; both within the
+//! JITK_LADYBUG_REMOTE_MAX_BYTES cap), the
 //! source is registered as JConfig `remote:<key>` = {url, mode} (the registration resolve,
 //! ranked, verify, enrich and list_sources already read), and admitted by the same writer as
 //! local sources (`admit::admit_one`): both modes store the complete native observation once
@@ -16,14 +17,30 @@ use crate::ops::{fault, unsupported, Done};
 
 pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
     if selections.iter().any(|x| !crate::resolve::is_remote(x)) {
-        return Err(if selections.iter().all(|x| x.contains("://") && !x.starts_with("file:")) { unsupported("only HTTPS remote locators are admitted") }
+        return Err(if selections.iter().all(|x| x.contains("://") && !x.starts_with("file:")) { unsupported("remote locators need https, or a route in the host's access configuration") }
             else { fault("invalid_input", "mixed local and remote selections; scan remote sources in their own call") });
     }
     let mode = a["source_mode"].as_str().unwrap_or("ingest");
     let mut rows = vec![];
-    for url in selections {
-        // A provider that needs a login: hand it to the human and continue with the other sources.
-        if !url.starts_with("https://") { rows.push(json!({"key": null, "url": url, "status": "login_required", "login": crate::resolve::login(url)})); continue }
+    // A folder or repository on a configured route names the files under it; anything else names itself.
+    let (mut urls, mut discovered): (Vec<String>, Vec<J>) = (vec![], vec![]);
+    for sel in selections {
+        match crate::resolve::discover(sel) {
+            Ok(found) => {
+                if found.as_slice() != std::slice::from_ref(sel) { discovered.push(json!({"url": sel, "files": found.len()})) }
+                urls.extend(found);
+            }
+            Err(d) => rows.push(unread(None, sel, &d)),
+        }
+    }
+    let mut seen = std::collections::HashSet::new();
+    urls.retain(|u| seen.insert(u.clone()));
+    for url in &urls {
+        // Stopped by the caller or by shutdown: sources already admitted stay, the rest is named.
+        if crate::touch1::stopping() {
+            rows.push(json!({"key": null, "url": url, "status": "failed", "error": "cancelled: a stop was requested before this source was admitted"}));
+            continue
+        }
         let Some(key) = crate::text::remote_key(url) else {
             // One locator that cannot be recorded fails alone; the other sources continue.
             rows.push(json!({"key": null, "url": url, "status": "failed", "error": "source_locator_invalid: no query, fragment or backslash"}));
@@ -38,13 +55,8 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
         }
         let (raw, media) = match crate::resolve::fetch_typed(url) {
             Ok(r) => r,
-            Err(d) => {
-                rows.push(match crate::resolve::needs_login(url, &d) {
-                    Some(login) => json!({"key": key, "url": url, "status": "login_required", "login": login}),
-                    None => json!({"key": key, "url": url, "status": "failed", "error": format!("source_inaccessible: {}", d["reason"].as_str().unwrap_or("unknown"))}),
-                });
-                continue
-            }
+            // A source that needs a login is handed to the human; the other sources continue.
+            Err(d) => { rows.push(unread(Some(&key), url, &d)); continue }
         };
         if let Err(e) = guard(db, &key, url, &raw) {
             rows.push(json!({"key": key, "url": url, "status": "failed", "error": e}));
@@ -83,6 +95,7 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
         ("unchanged", json!(rows.iter().filter(|r| r["status"] == "unchanged").count())), ("removed", json!(0)),
         ("completion", json!(failures.is_empty())), ("observed_links", json!(0)),
         ("limitations", json!(["remote cross-document URL links are not materialized"]))] { receipt.insert(k.into(), v); }
+    if !discovered.is_empty() { receipt.insert("discovered".into(), json!(discovered)); }
     // Same outcome rule as local scan (admit::scan): unresolved findings make the run partial.
     let retired = crate::admit::retired_notes(&rows);
     if !retired.is_empty() { receipt.insert("unresolved_findings".into(), json!(retired)); }
@@ -92,6 +105,14 @@ pub fn scan(db: &Db, a: &J, selections: &[String]) -> Done {
         else if failures.iter().all(|f| f["error"].as_str().is_some_and(|e| e.starts_with("source_locator_invalid"))) { "invalid_input" } else { "source_inaccessible" };
     if outcome == "failed" { return Err(fault(code, failures.iter().filter_map(|f| f["error"].as_str()).collect::<Vec<_>>().join("; "))) }
     Ok((outcome, json!({"receipt": receipt})))
+}
+
+/// The row of a source that could not be read: a login hand-off when that is what it needs, else a failure.
+fn unread(key: Option<&str>, url: &str, d: &J) -> J {
+    match crate::resolve::needs_login(url, d) {
+        Some(login) => json!({"key": key, "url": url, "status": "login_required", "login": login}),
+        None => json!({"key": key, "url": url, "status": "failed", "error": format!("source_inaccessible: {}", d["reason"].as_str().unwrap_or("unknown"))}),
+    }
 }
 
 /// A commit-addressed raw GitHub URL names fixed bytes (remote_sources.immutable_locator).
@@ -137,6 +158,51 @@ mod tests {
         assert_eq!(receipt["sources_completed"], 0);
         assert_eq!(receipt["completion"], false);
         assert_eq!(scan(&db, &json!({}), &[bad]).unwrap_err().code, "invalid_input");
+        drop(db);
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    /// A folder on a configured route: its files are admitted, read back and recognized again, each
+    /// under its own locator. The test's route is a local folder; no provider is reached.
+    #[test]
+    fn a_configured_route_is_scanned_and_read_back() {
+        let path = crate::testdb::fresh("routed", false);
+        let db = Db::open(&path, false, false).unwrap();
+        let docs = path.parent().unwrap().join("docs");
+        std::fs::create_dir_all(docs.join("a")).unwrap();
+        std::fs::write(docs.join("one.md"), "# One\n").unwrap();
+        std::fs::write(docs.join("a/two #2.md"), "# Two\n").unwrap();
+        let cfg = path.parent().unwrap().join("access.json");
+        // Other tests may run beside this one: these prefixes match nothing they use.
+        std::fs::write(&cfg, json!({"sources": [
+            {"prefix": "teststore://docs", "service": "fs", "options": {"root": docs.to_str().unwrap()}},
+            {"prefix": "https://plain.invalid/docs", "service": "http", "options": {"endpoint": "https://plain.invalid"}},
+            {"prefix": "https://login.invalid/docs", "service": "http", "options": {"endpoint": "https://login.invalid"}, "credentials": {"token": "PATH"}}]}).to_string()).unwrap();
+        std::env::set_var("JITK_ACCESS_CONFIG", &cfg);
+        // Plain HTTPS stays with the hardened read; only a route with a login leaves it.
+        assert!(!crate::resolve::routed("https://plain.invalid/docs/a.md").unwrap());
+        assert!(crate::resolve::routed("https://login.invalid/docs/a.md").unwrap());
+        assert!(!crate::resolve::routed("https://elsewhere.invalid/a.md").unwrap());
+
+        let folder = ["teststore://docs".to_string()];
+        let (outcome, data) = scan(&db, &json!({}), &folder).map_err(|f| f.message).unwrap();
+        let receipt = &data["receipt"];
+        assert_eq!((outcome, receipt["emitted"].as_i64()), ("completed", Some(2)), "{receipt}");
+        assert_eq!(receipt["discovered"][0]["files"], 2);
+        for row in receipt["sources"].as_array().unwrap() {
+            let (raw, url) = crate::resolve::read_original(&db, row["key"].as_str().unwrap()).unwrap();
+            assert_eq!(url, row["url"].as_str().unwrap());
+            assert!(raw.starts_with(b"# "));
+        }
+        assert_eq!(scan(&db, &json!({}), &folder).map_err(|f| f.message).unwrap().0, "no_op");
+        // One missing file beside a good one is its own failure.
+        let (outcome, data) = scan(&db, &json!({}), &["teststore://docs/none.md".into(), "teststore://docs/one.md".into()]).map_err(|f| f.message).unwrap();
+        assert_eq!(outcome, "partial", "{data}");
+        // Without the route the scheme is refused again, for its own sources only: the login hand-off.
+        std::env::remove_var("JITK_ACCESS_CONFIG");
+        let key = crate::text::remote_key("teststore://docs/one.md").unwrap();
+        assert_eq!(crate::resolve::read_original(&db, &key).unwrap_err()["login"]["code"], "login_required");
+        assert!(crate::resolve::read_original(&db, "guide.md").is_ok());
         drop(db);
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }

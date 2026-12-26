@@ -6,8 +6,10 @@
 //! Remote access keeps the established safety rules (remote_sources.direct_https): https only,
 //! no query/fragment/userinfo, no redirects, public addresses only unless the owner approved
 //! the host (JITK_LADYBUG_REMOTE_HOSTS), a byte cap (JITK_LADYBUG_REMOTE_MAX_BYTES, default
-//! 8 MiB), a 20 s bound, and exact framing. Any other locator scheme, and any HTTPS original
-//! answering 401/403, gets the generic login hand-off (`login`): no provider-specific code.
+//! 8 MiB), a 20 s bound, and exact framing. Any other source is read only when the host configured a
+//! route for it (languages/rust/access; `routed` says which reads take it and so skip these rules).
+//! A locator without a route, and any original that refuses access, gets the generic login hand-off
+//! (`login`): no provider-specific code.
 use base64::Engine;
 use hmac::{Hmac, KeyInit, Mac};
 use serde_json::{json, Value as J};
@@ -88,13 +90,32 @@ fn max_bytes() -> usize { std::env::var("JITK_LADYBUG_REMOTE_MAX_BYTES").ok().an
 
 pub fn fetch(url: &str) -> Result<Vec<u8>, J> { fetch_typed(url).map(|r| r.0) }
 
+/// Whether the host's configured access (JITK_ACCESS_CONFIG) reads this locator. Off without that file.
+/// A public address on a plain HTTP route keeps the hardened read below: it serves the same bytes with
+/// the address and redirect rules. Any other route reads through its service, without those rules.
+pub(crate) fn routed(url: &str) -> Result<bool, J> {
+    let route = jitk_access::route(url).map_err(|reason| json!({"reason": reason}))?;
+    Ok(route.is_some_and(|r| r.credentials || r.service != "http" || https_url(url).is_err()))
+}
+
+/// The sources a remote selection names: every file under it on a configured route, else the selection.
+pub(crate) fn discover(selection: &str) -> Result<Vec<String>, J> {
+    if !routed(selection)? { return Ok(vec![selection.to_string()]) }
+    jitk_access::discover_blocking(selection).map_err(|reason| json!({"reason": reason}))
+}
+
 /// `fetch`, with the media type the response declares (without parameters).
 pub(crate) fn fetch_typed(url: &str) -> Result<(Vec<u8>, Option<String>), J> {
     let fail = |reason: &str, status: Option<u16>| { let mut d = json!({"reason": reason}); if let Some(s) = status { d["http_status"] = json!(s) } d };
-    let (host, port, _) = https_url(url).map_err(|r| fail(r, None))?;
-    let netloc = url.strip_prefix("https://").and_then(|r| r.split('/').next()).unwrap_or("").to_lowercase();
     let cap = max_bytes();
     if !(1..=64 * 1024 * 1024).contains(&cap) { return Err(fail("invalid remote byte limit", None)) }
+    if routed(url)? {
+        let (raw, media) = jitk_access::read_typed_blocking(url, cap).map_err(|reason| fail(&reason, None))?;
+        return Ok((raw, media.map(|v| v.split(';').next().unwrap_or("").trim().to_ascii_lowercase())))
+    }
+    if !url.starts_with("https://") { return Err(fail("login_required", None)) }
+    let (host, port, _) = https_url(url).map_err(|r| fail(r, None))?;
+    let netloc = url.strip_prefix("https://").and_then(|r| r.split('/').next()).unwrap_or("").to_lowercase();
     // ureq 3: no redirects followed (a 3xx is returned, then refused below); status codes are
     // returned, not raised, so every status maps to the same reasons as before.
     let config = ureq::Agent::config_builder().max_redirects(0).timeout_global(Some(TIMEOUT)).user_agent("JITK-Ladybug/0.5")
@@ -205,8 +226,8 @@ pub fn scheme(locator: &str) -> Option<&str> {
 /// A remote locator: any scheme except `file`.
 pub fn is_remote(locator: &str) -> bool { scheme(locator).is_some_and(|s| !s.eq_ignore_ascii_case("file")) }
 
-/// A source that needs a login: any locator scheme this runtime cannot fetch (only public HTTPS
-/// is fetched), or an HTTPS original answering 401/403. The typed hand-off for the human; no
+/// A source that needs a login: a locator other than public HTTPS that the host configured no route
+/// for, or an original that refuses access. The typed hand-off for the human; no
 /// provider adapter and no provider special case. The provider is the locator's HTTPS host, else
 /// its scheme. No credentials anywhere (locators, arguments, results, git): the human signs in
 /// with the provider and repeats the call. The runtime does not wait for it and never retries.
@@ -222,7 +243,8 @@ pub fn login(locator: &str) -> J {
 
 /// Whether a read failure means "needs a login" (then carries the hand-off), else None.
 pub fn needs_login(locator: &str, d: &J) -> Option<J> {
-    (!locator.starts_with("https://") || d["reason"] == "http_access_denied" || d["reason"] == "login_required").then(|| login(locator))
+    let reason = d["reason"].as_str().unwrap_or("");
+    (reason == "http_access_denied" || jitk_access::login_required(reason)).then(|| login(locator))
 }
 
 /// The original bytes of one admitted source and its locator: remote originals over hardened
@@ -232,7 +254,6 @@ pub fn read_original(db: &Db, key: &str) -> Result<(Vec<u8>, String), J> {
     match db.config(&format!("remote:{key}")).map_err(|e| json!({"reason": e}))? {
         Some(meta) => {
             let url = meta["url"].as_str().unwrap_or("").to_string();
-            if !url.starts_with("https://") { return Err(json!({"reason": "login_required", "login": login(&url)})) }
             // The key is derived from the locator at admission; a registration that no longer
             // derives it would serve another source's bytes under this key.
             if crate::text::remote_key(&url).as_deref() != Some(key) { return Err(json!({"reason": "corrupt_record: the registered locator does not derive this source key"})) }
