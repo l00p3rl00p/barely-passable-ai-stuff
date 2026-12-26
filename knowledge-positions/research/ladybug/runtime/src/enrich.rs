@@ -187,31 +187,31 @@ fn select(db: &Db, sel: &str, extra: Vec<(&'static str, Value)>) -> Result<Vec<I
         RETURN n.id, n.kind, n.unitKey, n.sourceKey, n.version, n.nativeId, n.touch, n.endByte-n.startByte,
                n.name, CASE WHEN spanned THEN NULL ELSE n.lexical END,
                n.logicalHash=sha256(concat('[\"',n.authorHash,'\",\"',n.machineHash,'\"]')),
-               n.vec IS NULL, n.logicalHash, n.startByte, n.endByte, n.spanHash, n.authorHash, n.record, n.machineHash, n.startChar, n.endChar, spanned, n.name IS NULL AND n.nameFromSpan=true AND spanned,
+               n.logicalHash, n.startByte, n.endByte, n.spanHash, n.authorHash, n.record, n.machineHash, n.startChar, n.endChar, spanned, n.name IS NULL AND n.nameFromSpan=true AND spanned,
                coalesce(n.candidateInput=concat($bm,n.logicalHash) OR n.candidateInput=n.logicalHash, false)
         ORDER BY n.sourceKey, n.id LIMIT $batch");
     let mut p = extra; p.push(("batch", Value::Int64(BATCH))); p.push(("bm", s(text::PROFILE_MARKER)));
     let mut rows = db.q(&q, p).map_err(|e| native(format!("select: {e}")))?;
     // Recorded spans (marked above) are cut by code point in Rust: Ladybug's substring counts
     // grapheme clusters, admission offsets are code points (crate::text::cp_slice).
-    let spanned = |r: &Vec<J>| r[21].as_bool() == Some(true);
+    let spanned = |r: &Vec<J>| r[20].as_bool() == Some(true);
     let natives: Vec<String> = rows.iter().filter(|r| spanned(r)).filter_map(|r| r[5].as_str().map(str::to_string)).collect();
     let texts = text::native_texts(db, &natives).map_err(|e| native(format!("select text: {e}")))?;
     for r in rows.iter_mut() {
         if !spanned(r) { continue }
-        let cut = r[5].as_str().and_then(|n| texts.get(n)).map(|t| J::String(text::cp_slice(t, r[19].as_i64().unwrap_or(0), r[20].as_i64().unwrap_or(0)))).unwrap_or(J::Null);
-        if r[22].as_bool() == Some(true) { r[8] = cut.clone() }
+        let cut = r[5].as_str().and_then(|n| texts.get(n)).map(|t| J::String(text::cp_slice(t, r[18].as_i64().unwrap_or(0), r[19].as_i64().unwrap_or(0)))).unwrap_or(J::Null);
+        if r[21].as_bool() == Some(true) { r[8] = cut.clone() }
         r[9] = cut;
     }
     let st = |v: &J| v.as_str().unwrap_or("").to_string();
-    Ok(rows.into_iter().map(|r| { let (fresh_record, prior_keys) = admitted_record(&r[17]); Item {
+    Ok(rows.into_iter().map(|r| { let (fresh_record, prior_keys) = admitted_record(&r[16]); Item {
         id: st(&r[0]), kind: st(&r[1]), unit: st(&r[2]), key: st(&r[3]), version: st(&r[4]), native_id: st(&r[5]),
         touch: r[6].as_i64().unwrap_or(-1), span: r[7].as_i64(), name: r[8].as_str().map(str::to_string), lexical: r[9].as_str().map(str::to_string),
         // Integrity: Cypher checks logicalHash = sha256([authorHash, machineHash]); Rust checks
         // machineHash against the findings actually recorded (none at touch 0, so sha256('[]');
         // enrich-accepted findings at touch 2/3). A tampered hash on either side fails closed.
-        intact: r[10].as_bool() == Some(true) && r[18].as_str() == Some(recorded_machine_hash(&r[17]).as_str()), fresh: r[11].as_bool() == Some(true) && fresh_record, digest: st(&r[12]),
-        start: r[13].as_u64(), end: r[14].as_u64(), span_hash: r[15].as_str().map(str::to_string), author_hash: st(&r[16]), prior_keys, bound: r[23].as_bool() == Some(true), findings: if r[17].is_null() { vec![] } else { crate::values::decode(&r[17], None).ok().and_then(|d| d["findings"].as_array().cloned()).unwrap_or_default() } } }).collect())
+        intact: r[10].as_bool() == Some(true) && r[17].as_str() == Some(recorded_machine_hash(&r[16]).as_str()), fresh: fresh_record, digest: st(&r[11]),
+        start: r[12].as_u64(), end: r[13].as_u64(), span_hash: r[14].as_str().map(str::to_string), author_hash: st(&r[15]), prior_keys, bound: r[22].as_bool() == Some(true), findings: if r[16].is_null() { vec![] } else { crate::values::decode(&r[16], None).ok().and_then(|d| d["findings"].as_array().cloned()).unwrap_or_default() } } }).collect())
 }
 
 /// Machine hash the recorded findings imply: absent record or no findings is sha256('[]').
