@@ -40,3 +40,12 @@ What has to be put back, and why. Checked with OmniGraph 0.17.1 on Linux, 2026-1
 11. **"Ready" does not mean the graph works** (see 4 above). Check with a real query.
 12. **Times hold milliseconds**, no finer.
 13. **`load csv` in `mutate` lets the server fetch data itself**, but only from `s3://`, CSV only, and into allowed locations.
+14. **Generated JSON swamps the graph.** Every JSON value becomes a record. In this repository three test
+    reports alone gave 624,000 of the first 660,000 records. Leave test output out of what is loaded.
+
+## Checked with both changes in place
+
+This repository's `main` (`0e4890da`) through the MCP only, on a 4-core Linux machine, without eight
+JSON files over 1 MB: 538 of 542 entries, 1,525,441 records, 1,157 MCP calls, 376 s. The four others: a
+linked folder, a scanned PDF, and two broken Office test files. A second run wrote nothing, in 9 s with 11 calls.
+Without change 2, some of 12 lookups sent at once were refused with `too_many_requests`; with it none.
