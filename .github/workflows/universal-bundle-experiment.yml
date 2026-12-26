@@ -16,10 +16,9 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            /tmp/xberg-probe/target
-            /tmp/xberg-probe/Cargo.lock
-          key: xberg-probe-v1-${{ runner.os }}-${{ github.sha }}
-          restore-keys: xberg-probe-v1-${{ runner.os }}-
+            knowledge-positions/languages/rust/universal-extractor/target
+          key: universal-bundle-v1-${{ runner.os }}-${{ github.sha }}
+          restore-keys: universal-bundle-v1-${{ runner.os }}-
       # Attempt 1: libheif-sys requires libheif >= 1.19, absent on the runner.
       - name: Install native HEIF dependency
         run: |
@@ -37,7 +36,6 @@ jobs:
         run: |
           cd knowledge-positions/languages/rust/universal-extractor
           cargo metadata --format-version 1 > /dev/null
-          if grep -q 'version = "9.10.1"' Cargo.lock; then cargo update -p zip@9.10.1 --precise 8.6.0; fi
           cargo update -p html-to-markdown-rs --precise 3.12.0
           time cargo build --release --locked
       - name: Install official Ladybug MCP server

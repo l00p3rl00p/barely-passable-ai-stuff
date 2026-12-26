@@ -1,15 +1,9 @@
 //! Single-file experiment: access, native OKF emission, existing KP writer, native MCP write.
 use jitk_knowledge_writer::*;
-use std::{time::Instant,io};
+use std::time::Instant;
 use arrow_array::{Array, StringArray, LargeStringArray, Int64Array};
 use base64::Engine;
 use serde_json::{json,Value};
-#[derive(Default)]
-struct Capture(Vec<Source>);
-impl Store for Capture {
-    fn held(&mut self,_:&str,_:&str)->anyhow::Result<Option<Held>> { Ok(None) }
-    fn publish(&mut self,s:&[Source])->Result<(),PublishError> { self.0.extend_from_slice(s); Ok(()) }
-}
 fn ipc(batch:&arrow_array::RecordBatch)->anyhow::Result<String>{
     let mut bytes=Vec::new();
     { let mut w=arrow_ipc::writer::StreamWriter::try_new(&mut bytes,&batch.schema())?; w.write(batch)?; w.finish()?; }
@@ -41,12 +35,10 @@ async fn main()->anyhow::Result<()>{
     let t=Instant::now();
     let docs=jitk_universal_extractor::emit(&path).await?;
     anyhow::ensure!(docs.len()==1,"expected one document");
-    let okf=docs[0].content.as_bytes();
-    let mut store=Capture::default();
-    let cfg=Config{authority:"experiment16".into(),parser:"xberg-okf".into(),retain_text:true,structure:true,workers:1,flush_bytes:1<<20};
-    let receipts=ingest(&mut store,&cfg,&[Original{key:path.clone(),parse_as:"input.md".into()}],&|_|Ok::<_,io::Error>(okf.to_vec()))?;
-    anyhow::ensure!(receipts.iter().all(|r|r.outcome==Outcome::Admitted),"KP construction failed");
-    for s in &store.0 {
+    let raw=std::fs::read(&path)?;
+    let native=serde_json::to_value(&docs[0])?;
+    let source=from_extracted("experiment16",&path,&raw,"xberg-1.1.0",&native)?;
+    for s in [&source] {
         let query=ladybug(s)?;
         let observation=ipc(&s.observation)?;
         let metadata=json!({"authority":s.authority,"key":s.key,"version":s.version,"source_id":s.source_id,"parser":s.parser,"extractor":s.extractor,"completion":s.completion.as_str(),"diagnostic":s.diagnostic,"observed_unix_ns":s.observed_unix_ns});
