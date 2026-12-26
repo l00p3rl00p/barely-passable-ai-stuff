@@ -466,30 +466,40 @@ For anything beyond the basics, load the relevant reference file. Each is self-c
 | [`references/migrations.md`](references/migrations.md) | Upgrading from 0.13: the 0.14 HTTP API, operator configuration and v14/v15 graphs; converting a v8, v9 or v13 graph offline |
 
 <!-- knowledge-positions-jitk:start -->
-## Optional integration: Just-in-time knowledge (Knowledge Positions)
+## Appendix — JITK with available knowledge tools
 
-This section governs **how an agent retrieves and reuses knowledge**. It does not select a storage engine, install a service, alter a schema or override this skill's native instructions.
+This is a **working-method reference**, not a requirement to install a particular database, call another skill, or read the SDK. Follow the human's task: reuse what is known, retrieve only what is needed, and evolve knowledge from evidence.
 
-**Knowledge Positions:** one source-backed knowledge identity; Location (where the original evidence is), Relation (observed or evidence-qualified links), and Proximity (literal, lexical, fuzzy, or compatible-vector candidates). Resonance is a future extension, not a required lookup step.
+JITK's value is expansive intelligence, not merely search precision: immediate answers, expanded understanding, generative new questions, transferable principles through exaptation and structural isomorphism, and ephemeral working understanding that brings order to complexity. Explore known knowns, unknown knowns, known unknowns, unknown unknowns and concept blindness. Combine, expand, focus and revisit KPs according to the use case; no fixed method or sequence, no guaranteed completeness or extra persistent knowledge representation.
 
-### Use this decision sequence, stopping at the first sufficient answer
+**Select any available route.** JITK can use direct files, source positions, AST/Tree-sitter structures, graphs, lexical search, vectors, filters or other tools without Knowledge Positions. **Where Knowledge Positions is implemented, these are methods operating on the same source-backed knowledge identity, not rival knowledge stores or stages.** Starting from a lexical hit, the agent can pivot to its native AST, recorded edges, typed fields, proximity, or original evidence; it can expand, narrow, rank, branch or stop using what is already recorded. Do not build separate identities for each entry method, require a conversion chain, or invent missing values. For other tools, cross-method identity reuse depends on actual shared identifiers or a verified mapping; it is not automatic.
 
-1. **Reuse:** Is enough verified, relevant knowledge already in the current context or an existing host-provided JIT packet? If yes, use it. Do not repeat discovery just because a new tool or session begins.
-2. **Direct access:** Is the source locator, item identity, or exact section already known? Use an authorized direct read, AST/tree position, or source resolver; confirm the source version when citing exact evidence.
-3. **Explore:** Is a relevant identity already known and are observed or qualified relationships available? Navigate only the necessary parent/child, neighbor, dependency, or other supported links.
-4. **Discover:** If no known position or immediate association suffices, use an actually available exact, lexical/fuzzy, structural, graph or compatible-vector search. Treat ranked hits as candidates; inspect the source before asserting a fact.
+**Return an answer and a way forward.** Address the current question with the best evidence-supported answer or likely answer, labeling uncertainty. Alongside it, return enough known identities, source positions, relationships or other useful leads for the agent to verify or continue if needed. If no defensible answer is available, say so and provide the strongest grounded leads. Do not replace an answer with raw navigation results or invent certainty.
 
-### Choose a real method, not a promised one
+### Economics of work and the JITK critical path
 
-Inspect the **capabilities actually exposed** by this skill's implementation or the host: its callable tools, native readers, search functions, graph traversal, and source-resolution operations. Position is suitable when a location or native structure is known; Relation when recorded edges exist; Proximity when the name or subject is uncertain. Any method or combination may be selected in any order. A tool's availability does not imply permission to use it. If none is available, report the gap; do not fabricate a retrieval, index, relationship, or result.
+The starting point is the human's intended outcome and its minimum accepted quality, not a list of operations. The **economics of work** is the relationship between value accomplished and total resources expended (elapsed time, computation, intelligence, tokens, money, human effort, opportunity cost). JITK contributes by recovering applicable knowledge, experience, proven mechanisms and completed work so that intelligence can change what work needs to exist, not merely perform it faster.
 
-**Execution boundary:** This skill's own documented APIs, commands, credentials, authorization rules, and failure handling remain authoritative. For another implementation, use *its* installed API documentation or skill. The [Knowledge Positions UKC SDK](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/README.md) is an optional, language-neutral reference for identity, data mapping, schema design and interoperability; ordinary retrieval must not require reading or ingesting the whole SDK. If source-backed SDK guidance is already indexed, retrieve only the relevant passage.
+When work needs planning or realignment, establish its **one JITK critical path per intended outcome**:
 
-**Evidence and bounds:** Prefer the smallest useful packet (normally up to five identities and three relationship hops, unless the user or host sets another scope). Return identity, source/version, exact location where available, relation provenance, and compatible-space labels. Similarity is a lead, not an asserted edge. Do not confuse a locator with read authorization. Preserve unknowns and report source-changed or access-denied outcomes.
+1. Anchor the outcome, acceptance conditions, authority and constraints. Reuse verified knowledge and completed work; identify the remaining delta.
+2. Identify necessary work and dependencies, including necessary concurrent work. For each candidate activity, ask: would the accepted outcome be achievable without it, by reuse or an available native capability? Remove unnecessary operations; keep required quality, evidence and safeguards.
+3. Choose the most effective and economical feasible combination of capabilities, considering total expenditure, failure/rework and downstream effects. Prefer the simplest adequate execution; use native compound operations, deterministic work and parallelism when useful. Do not optimize a task before establishing its necessity.
+4. Execute and validate against the outcome. Recalculate affected remaining work when evidence, constraints or authorized outcomes change; preserve valid work. Stop when the accepted outcome is achieved. A beneficial opportunity outside the critical path is not a new requirement.
 
-**Contribution:** After a meaningful new, reusable and evidenced finding, use the selected implementation's *authorized* admission/update operation, if available. Retain the original source and reviewed finding durably; never silently rewrite source facts, make speculative graph edges, initiate a global rescan, or retry an uncertain write without reconciling it first.
+Necessity determines membership; economics determines how to execute. Conventional longest-duration dependency scheduling can calculate elapsed critical duration for an established dependency network, but it does not decide what work should exist. No mandatory numeric score, extra retrieval, planning ritual, or new orchestration layer is implied. Straightforward work can proceed directly. Use existing JITK knowledge and native capabilities where they improve the outcome; a lookup is not an end in itself. Measure actual resource use and accepted results proportionately, including avoided work and subsequent improvements, rather than tool calls or token count alone.
 
-**Optional host prefetch:** If a host already supplies JIT knowledge before the agent starts, keep the human prompt unchanged and supply the knowledge packet separately. A bypassed or empty packet is not proof that knowledge is absent. This appendix does not install a prompt hook or imply one ran.
+Authoritative basis: [Paper III — Economics of work](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/research/paper-3.md#63-the-economics-of-work) and [SDF — The JITK critical path](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/SDF/TOKEN-NOMICS-OF-AGENTIC-ORCHESTRATION.md#the-jitk-critical-path).
+
+### Known integrations in this environment (examples, not dependencies)
+
+- **OmniGraph and its skill:** When OmniGraph is available, use its exposed graph reads/search, source locators and relationship traversal to find and navigate knowledge. Use the installed **OmniGraph skill or native CLI/MCP help** for actual command names, supported slash commands (if any), permissions and writes. Do not assume a slash command exists merely because a skill exists.
+- **Codebase MCP (codebase graph / Codebase Memory):** When the codebase MCP is available, use its exposed code navigation, source positions, AST/structural lookups, dependency and relation traversal, and supported search to find knowledge in the codebase. Inspect its actual tools and arguments; do not invent MCP method names or assume its graph is the same as OmniGraph's.
+- **Other tools:** Direct source readers, search services, parsers, or other knowledge stores are equally valid whenever they are actually available and authorized.
+
+**Keep provenance.** Retain the source identity, version and positions; verify evidence before declaring a fact. A candidate match is not proof. For reusable findings, write back through the authorized mechanism only if one exists and the evidence supports it. If a tool is missing, use another available route rather than treating the entire workflow as unavailable.
+
+**More detail, only if needed:** [Knowledge Positions SDK](https://github.com/l00p3rl00p/barely-passable-ai-stuff/blob/main/knowledge-positions/README.md). Normal JITK use needs no SDK lookup.
 <!-- knowledge-positions-jitk:end -->
 
 <!-- quatrus-ingestion:start -->
