@@ -78,6 +78,12 @@ node KnowledgeItem
     vector_lexical_hash_512_status: enum(known, unknown)? @description("Membership/status in space lexical-hash-512 (fallback space).")
     vector_lexical_hash_512: Vector(512)? @index @description("Space lexical-hash-512 as produced by the JITK Rust scanner: sha256-hashed, stop-word-filtered lexical vector, unit-normalised. Not a semantic embedding; similarity is a discovery lead, never a fact.")
 
+    // Model2Vec: Xberg lightweight / minishlab/potion-base-8M, 256-dimensional normalized vectors.
+    // Supplied by the writer; no OmniGraph embedding provider or automatic computation.
+    // Record the exact compatible encoder/model profile and input digest in the common record.
+    vector_model2vec_256_status: enum(known, unknown)? @description("Membership/status in the normalized potion-base-8M Model2Vec space.")
+    vector_model2vec_256: Vector(256)? @index @description("Supplied Model2Vec potion-base-8M vector for this item's own input. Compare only compatible normalized model/profile vectors.")
+
     // ---- lifecycle ---------------------------------------------------------
     status: enum(current, stale, deprecated) @index @description("current | stale (source or a dependency changed: review required, not disproved) | deprecated (historical; never silently revived).")
     status_history: [String]? @description("Append-only JSON entries {status, reason}.")
