@@ -23,6 +23,10 @@ use crate::text::{identity, sha_hex};
 /// Parser identity recorded in every observation (unchanged extractor source pin).
 pub const PARSER: &str = "jitk-extractor-0.1.0@cf670206e1a99cd830a27d649f2d9fcd03f92c47";
 const TEXT_OUTPUT_KINDS: &[&str] = &["tree_sitter", "markdown", "text", "rendered_dom"];
+pub(crate) fn docling_text(key: &str) -> bool { matches!(Path::new(key).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref(), Some("md" | "markdown" | "txt")) }
+pub(crate) fn is_text_output(kind: &str, docling_text: bool) -> bool {
+    TEXT_OUTPUT_KINDS.contains(&kind) || (kind == "docling" && docling_text)
+}
 const CHUNK_ROWS: usize = 2048;
 const BATCH: usize = 2048;
 
@@ -198,7 +202,7 @@ fn parse(key: &str, raw: &[u8]) -> Result<Observation, String> {
     let max_bytes = max_positioned_bytes();
     let mut rows = vec![];
     let mut temporal = vec![];
-    let docling_text_source = matches!(Path::new(key).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref(), Some("md" | "markdown" | "txt"));
+    let docling_text_source = docling_text(key);
     let res = jitk_extractor::extract(Path::new(key), raw, |out| {
         // Bound the native Tree-sitter tree itself (its own node byte ranges, walked with its own
         // cursor) before it is serialized and materialized: stops at the first byte over the bound.
@@ -262,7 +266,7 @@ impl Observation {
         json!({"parser": self.parser, "payload": self.rows.iter().enumerate().map(|(i, (k, p))| json!({"kind": k, "ordinal": i, "payload": p})).collect::<Vec<_>>(),
             "completion": if self.complete.is_ok() { "complete" } else { "partial_or_failed" }, "diagnostic": self.complete.as_ref().err()})
     }
-    fn has_text(&self) -> bool { self.rows.iter().any(|(k, _)| TEXT_OUTPUT_KINDS.contains(&k.as_str()) || (k == "docling" && self.docling_text_source)) }
+    fn has_text(&self) -> bool { self.rows.iter().any(|(k, _)| is_text_output(k, self.docling_text_source)) }
     /// The extractor's transcoded text output, when the original was not UTF-8 (`text` row).
     fn transcoded(&self) -> Option<&str> { self.rows.iter().find(|(k, _)| k == "text").and_then(|(_, v)| v.as_str()) }
     /// Stored/lexical text of the whole source (see `source_text`).
