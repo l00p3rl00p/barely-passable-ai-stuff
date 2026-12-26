@@ -1,4 +1,4 @@
-name: Docling Tree-sitter experiment
+name: Experiment 9 native calls
 on:
   workflow_dispatch:
   push:
@@ -49,81 +49,23 @@ jobs:
           EOF
           sed -i "s|REPO_PATH|$REPO|g" Cargo.toml
           cat > src/main.rs <<'EOF'
-          use std::{fs,time::Instant,path::Path};
           use okf_core::{Document,Frontmatter};
-          fn emit(label:&str,body:&str)->anyhow::Result<()> {
-              let t=Instant::now();
-              let doc=Document::new(Frontmatter::parse("type: Document\n")?,body);
-              let output=doc.serialize();
-              let back=Document::parse(&output)?;
-              anyhow::ensure!(back.serialize()==output,"OKF roundtrip differs");
-              println!("{label} okf_us={} okf_bytes={}",t.elapsed().as_micros(),output.len());
-              fs::write(format!("{label}.okf.md"),output)?;
-              Ok(())
-          }
-          fn run(file:&str,tag:&str)->anyhow::Result<()> {
-              let t=Instant::now();
-              let raw=fs::read(file)?;
-              println!("{tag} access_us={} bytes={}",t.elapsed().as_micros(),raw.len());
-              let mut control=None;
-              if tag=="py" || tag=="rs" {
-                  let grammar:tree_sitter::Language=if tag=="py" {tree_sitter_python::LANGUAGE.into()} else {tree_sitter_rust::LANGUAGE.into()};
-                  let mut parser=tree_sitter::Parser::new();
-                  parser.set_language(&grammar)?;
-                  let t=Instant::now();
-                  let tree=parser.parse(&raw,None).unwrap();
-                  let us=t.elapsed().as_micros();
-                  let root=tree.root_node();
-                  let syntax=root.to_sexp();
-                  println!("{tag} RAW nodes={} syntax_bytes={} parse_us={} error={}",root.descendant_count(),syntax.len(),us,root.has_error());
-                  emit(&format!("{tag}-raw-tree"),&syntax)?;
-                  control=Some(syntax);
-              }
-              let t=Instant::now();
-              let source=docling::SourceDocument::from_named_bytes(Path::new(file).file_name().unwrap().to_str().unwrap(),raw.clone(),None).map_err(|e|anyhow::anyhow!("{e}"))?;
+          fn main() -> anyhow::Result<()> {
+              let repo=std::env::var("REPO")?;
+              let file=format!("{repo}/knowledge-positions/SDF/examples/construct-okf.py");
+              let source=docling::SourceDocument::from_named_bytes("construct-okf.py",std::fs::read(file)?,None).map_err(|e|anyhow::anyhow!("{e}"))?;
               let result=docling::DocumentConverter::new().text_layer_only(true).convert(source).map_err(|e|anyhow::anyhow!("{e}"))?;
-              println!("{tag} docling_us={} status={:?}",t.elapsed().as_micros(),result.status);
-              anyhow::ensure!(result.status==docling::ConversionStatus::Success,"Docling conversion failed");
-              let xml=result.document.export_to_doclang();
-              emit(&format!("{tag}-direct"),&xml)?;
-              let native=result.document.export_to_json_value();
-              let mut trees=Vec::new();
-              for item in native["texts"].as_array().into_iter().flatten() {
-                  if item["label"]!="code" {continue;}
-                  let code=item["text"].as_str().unwrap_or("");
-                  let lang=item["code_language"].as_str().or_else(||item["language"].as_str()).unwrap_or(if tag=="py" {"python"} else if tag=="rs" {"rust"} else {"unknown"});
-                  let grammar:tree_sitter::Language=match lang.to_lowercase().as_str() {
-                      "python"|"py"=>tree_sitter_python::LANGUAGE.into(),
-                      "rust"|"rs"=>tree_sitter_rust::LANGUAGE.into(),
-                      "json"=>tree_sitter_json::LANGUAGE.into(),
-                      "bash"|"sh"|"shell"=>tree_sitter_bash::LANGUAGE.into(),
-                      _=>{trees.push(serde_json::json!({"item":item["self_ref"],"language":lang,"status":"unsupported"}));continue;}
-                  };
-                  let mut parser=tree_sitter::Parser::new();
-                  parser.set_language(&grammar)?;
-                  let t=Instant::now();
-                  let tree=parser.parse(code,None).ok_or_else(||anyhow::anyhow!("no tree"))?;
-                  let us=t.elapsed().as_micros();
-                  let root=tree.root_node();
-                  let syntax=root.to_sexp();
-                  println!("{tag} B nodes={} syntax_bytes={} parse_us={} code_bytes={} raw_equal={} tree_equal={:?} error={}",root.descendant_count(),syntax.len(),us,code.len(),code.as_bytes()==raw.as_slice(),control.as_ref().map(|c|c==&syntax),root.has_error());
-                  trees.push(serde_json::json!({"item":item["self_ref"],"language":lang,"has_error":root.has_error(),"syntax":root.to_sexp(),"start_byte":root.start_byte(),"end_byte":root.end_byte(),"code":code}));
-              }
-              println!("{tag} code_items={}",trees.len());
-              let attached=serde_json::to_string_pretty(&trees)?;
-              emit(&format!("{tag}-embedded"),&attached)?;
-              fs::write(format!("{tag}-docling.xml"),xml)?;
-              fs::write(format!("{tag}-embedded.json"),attached)?;
+              let output=result.document.export_to_doclang();
+              let mut parser=tree_sitter::Parser::new();
+              parser.set_language(&tree_sitter_python::LANGUAGE.into())?;
+              let tree=parser.parse(&output,None).unwrap();
+              let root=tree.root_node();
+              let syntax=root.to_sexp();
+              let okf=Document::new(Frontmatter::parse("type: Document\n")?,&syntax).serialize();
+              std::fs::write("native-pipeline.okf.md",&okf)?;
+              println!("nodes={} syntax_bytes={} okf_bytes={} syntax_error={}",root.descendant_count(),syntax.len(),okf.len(),root.has_error());
+              anyhow::ensure!(!root.has_error(),"Tree-sitter rejected direct DocLang input");
               Ok(())
-          }
-          fn main() {
-              let repo=std::env::var("REPO").unwrap();
-              let py=std::env::var("PY_SOURCE").unwrap();
-              let mut failures=0;
-              for (file,tag) in [("knowledge-positions/research/paper-2.md","md"),(py.as_str(),"py"),("knowledge-positions/languages/rust/extractor/extract.rs","rs")] {
-                  if let Err(e)=run(&format!("{repo}/{file}"),tag){eprintln!("{tag} FAILED: {e:#}");failures+=1;}
-              }
-              if failures>0{std::process::exit(1);}
           }
           EOF
           time cargo build --release
@@ -131,7 +73,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: docling-tree-evidence
+          name: experiment-9-native-evidence
           path: |
             /tmp/docling-probe/*-docling.xml
             /tmp/docling-probe/*-embedded.json
