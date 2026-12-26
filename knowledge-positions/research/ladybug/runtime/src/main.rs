@@ -79,8 +79,7 @@ fn run() -> Result<(), String> {
             let path = database()?;
             let db = std::sync::Arc::new(db::Db::open(&path, true, false)?);
             let t = service::token(&path, true)?;
-            // A second, separately installed key for a remote gateway: it has read access.
-            // Local proxies keep using the database's own token, which has write access.
+            // A second, separately installed key for a remote gateway, with the same actions.
             let gateway = match std::env::var_os("JITK_READ_MCP_TOKEN_BASE") {
                 Some(base) => Some(service::token(std::path::Path::new(&base), false)?),
                 None => None,

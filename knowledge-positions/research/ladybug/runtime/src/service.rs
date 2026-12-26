@@ -63,10 +63,7 @@ struct Gate { token: String, gateway: Option<String>, binding: String, draining:
 struct Inflight(Arc<Gate>);
 impl Drop for Inflight { fn drop(&mut self) { self.0.inflight.fetch_sub(1, Ordering::SeqCst); } }
 
-/// Set only by the gate, on requests made with the read-access key.
-pub const READ_ACCESS: &str = "x-jitk-read-access";
-
-async fn gate(State(g): State<Arc<Gate>>, mut req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+async fn gate(State(g): State<Arc<Gate>>, req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
     let reply = |code: u16, body: J| (axum::http::StatusCode::from_u16(code).unwrap(), axum::Json(body)).into_response();
     // Stopped accepting work: refuse at once (503), which the stdio proxy reports as
     // "temporarily unavailable"; a request never waits for the owner's exit.
@@ -84,10 +81,6 @@ async fn gate(State(g): State<Arc<Gate>>, mut req: axum::extract::Request, next:
         else { None }
     };
     if let Some((code, why)) = refused { return reply(code, json!({"error": why})) }
-    // A caller cannot set the access marker itself: drop it, then add it for the read-access key.
-    req.headers_mut().remove(READ_ACCESS);
-    let read = g.gateway.as_ref().is_some_and(|t| req.headers().get("authorization").and_then(|v| v.to_str().ok()) == Some(format!("Bearer {t}").as_str()));
-    if read { req.headers_mut().insert(READ_ACCESS, axum::http::HeaderValue::from_static("1")); }
     g.inflight.fetch_add(1, Ordering::SeqCst);
     let _guard = Inflight(g.clone());
     next.run(req).await
