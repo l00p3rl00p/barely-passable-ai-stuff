@@ -1,12 +1,6 @@
 name: Experiment 16 universal bundle
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/writer-efficiency-advice]
-    paths:
-      - .github/workflows/universal-bundle-experiment.yml
-      - knowledge-positions/languages/rust/universal-extractor/**
-      - knowledge-positions/languages/rust/knowledge-writer/**
 jobs:
   experiment:
     runs-on: ubuntu-latest
