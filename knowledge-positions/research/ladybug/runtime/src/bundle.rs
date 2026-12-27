@@ -49,6 +49,10 @@ fn unparsed(e: &str) -> String {
 
 /// One source, parsed and constructed. `parse_as`: its name for the parser, when that differs from its key.
 /// `reference`: no copy of the original is kept beside the parser's output; its positions hold their own text.
+/// Architectural decision (2026-12-27): Native supplies the JITK-designated stored retrieval
+/// location for ingestion; reference uses the original or referenced location. KP construction
+/// and identity must be identical; only retrieval location differs. This is the intended contract,
+/// not a claim that the current implementation has been verified against it.
 pub fn source(authority: &str, key: &str, parse_as: &str, raw: &[u8], reference: bool) -> Result<Source, String> {
     let _span = tracing::info_span!("parse", source = key).entered();
     static ASYNC: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
