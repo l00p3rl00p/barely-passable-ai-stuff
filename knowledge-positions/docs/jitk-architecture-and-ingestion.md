@@ -4,6 +4,10 @@ title: "Understanding Just-in-Time Knowledge — architecture, ingestion and ind
 ---
 # Understanding Just-in-Time Knowledge — architecture, ingestion and independent retrieval
 
+## Architectural decision: Native custody and retrieval
+
+**Architectural decision — 2026-12-27: Native custody and retrieval.** Native exists to provide the JITK-designated stored retrieval location for ingested information. Reference retrieves from the original or referenced location; ingestion retrieves from the JITK-designated stored location. The same KPs point to the same relevant parts of the original source, with unchanged identity, provenance and coordinates. Only the retrieval location differs. Native is a logical custody role, not a mandated table, format, second write or physical medium: memory, disk, graph, database or other supported storage are valid. Use existing native capabilities and avoid duplicating information. Both modes are human-selectable features without a framework preference or volume restriction. For example, reference an operational PostgreSQL, Ladybug or wiki graph; ingest stable documentation for repeated fast access or offline local LLM computation. These are examples, not defaults. This decision confirms the historical intent of Native by explicit human authority; see the [older OmniGraph writer](https://github.com/l00p3rl00p/quatrus-scratchpad/blob/303f74cc43849dd194f1c8ebf30429339386732a/jitk/rust-scanner/omnigraph-writer/src/kp.rs) and [schema](https://github.com/l00p3rl00p/quatrus-scratchpad/blob/303f74cc43849dd194f1c8ebf30429339386732a/experiments/omnigraph-installation/schema.pg) for supporting historical evidence.
+
 ## Purpose
 
 Just-in-Time Knowledge (JITK) makes accumulated information available for discovery, retrieval, reuse and intelligent work. Original sources remain authoritative. Storage and knowledge representations are reconstructable projections. The goal is to make reconstruction fast, inexpensive and ordinary, rather than make a database indispensable.
