@@ -42,7 +42,7 @@ Teams work at different times and cannot always talk. This section is the one ha
 
 **After this release:** OmniGraph beside Ladybug, best passage first (OmniGraph needs an embedding service for that), code-structure search, private sources. See [ROADMAP.md](../../../ROADMAP.md) and the [corrected outcome register](JITK-CORRECTED-OUTCOME-REGISTER.md).
 
-**Unfinished work, saved but not for merging:** branch `claude/gracious-einstein-qqkz32` holds a half-made tree query on the removed extractor (its tool contract and test cases are useful, its code is not) and the tester's upgrade scripts for step 1.
+**Unfinished work, saved but not for merging:** branch `claude/gracious-einstein-qqkz32` holds a half-made tree query on the removed extractor (its tool contract and test cases are useful, its code is not), the tester's upgrade scripts for step 1 (`tests/upgrade-recheck`), and in its history `51e1384`, never compiled, which gives OmniGraph the bundle's vectors.
 
 **Owner decision, 2026-12-27: the Universal Bundle is the only way into JITK.** No switch and no fallback. Parser and storage are configuration. The last commit with the old extractor in the runtime is `ad0d671`.
 
