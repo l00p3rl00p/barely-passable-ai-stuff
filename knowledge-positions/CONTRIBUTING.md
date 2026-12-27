@@ -4,6 +4,8 @@ title: "Contributing"
 ---
 # Contributing
 
+Read the [repository contribution guide](../CONTRIBUTING.md) first. These additional notes concern the framework and its historical reference library.
+
 This is an experimental framework with a historical reference library, not a finalized universal standard. Start with the [SDF guide](SDF/README.md). Contributions should serve the [mission](MISSION.md) and preserve the [architecture](ARCHITECTURE.md).
 
 1. Start with a concrete question, failure or reproducible experiment.
