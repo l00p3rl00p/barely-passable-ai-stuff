@@ -39,6 +39,8 @@ Teams work at different times and cannot always talk. This section is the one ha
 | Knowledge upkeep | Keeping the knowledge domain current; the running list of what does not work in the MCP it uses | Which candidate fixes which line |
 | MCP update | Installing the MCP and correcting update errors | An accepted commit. Until this table says "accepted", keep the installed version |
 
+**Asking JITK through OmniGraph works without the JITK server.** The bundle writes with `JITK_STORAGE=omnigraph`; an agent calls OmniGraph's own `query` with the stored query `ask` and gets readable passages with their source. Tried on one document and three questions on a disposable 0.18.1 server: each answer was within the first three passages, in about 60 ms. Needs `schema.pg` and `queries/kp.gq` from this branch. A source already in a graph has no readable text until it is written into a fresh graph.
+
 **See each other's work in OmniGraph.** This section is the fallback; the live channel should be the graph.
 - Owner rule, 2026-12-27: by default, expose all MCP tools of the native profile. The SDF says the same (SDF-NATIVE-01): no arbitrary restriction of a native component.
 - OmniGraph 0.18.1 already does this. Listed on a disposable server with a working agent's identity: 24 tools, among them `query`, `load`, `mutate`, `branches_*`, `commits_*`, `diff` and `changes_poll`. Register that MCP beside JITK's; do not wrap or filter it.
