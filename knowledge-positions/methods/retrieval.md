@@ -14,7 +14,7 @@ title: "9. Retrieval and investigative loop"
 
 ### Retrieval acceptance — normative
 
-Usable knowledge MUST be returned.
+Usable knowledge MUST be returned. When the question requires an answer, resolve and return the actual available answer/evidence rather than merely its storage address. The answer requirement is independent of custody: resolve the KP's original coordinates through the original/referenced location or the JITK-designated stored location as applicable. A native fuzzy (or other) search algorithm is a retrieval capability, not a new JITK-specific matching algorithm. Reuse it with the actual available searchable evidence; absence of an optional label alone does not establish absence of matching evidence. Inspect the supported record fields and resolve relevant source spans when required; do not invent text, substitute raw parser serialization for source text or silently equate an incomplete search with no match.
 
 The ranking of the returned knowledge does not matter if the knowledge required by the query is returned.
 
