@@ -27,7 +27,7 @@ You do not have to implement every component from scratch.
 
 ### Select the implementation path
 
-The universal scanner is reusable across targets. For a new destination, assess its native capabilities before developing a target-specific emitter, KP writer, KP enricher, KP maintainer and, where applicable, MCP integration. Standalone KP implementations need not implement native ingestion. Do not rebuild native operations or introduce wrappers solely to satisfy an implementation naming convention.
+The universal bundle shares Access, Parse, Emit and KP construction. For a new destination, assess its native capabilities and configure its persistence boundary, enrichment, maintenance and, where applicable, MCP integration; add implementation-specific code only for an established gap. See [Other destinations](../research/other/README.md). Standalone KP implementations need not implement native ingestion. Do not rebuild native operations or introduce wrappers solely to satisfy an implementation naming convention.
 
 Record a coverage matrix for the target: requirement ID, actual native capability (with evidence), gap/custom work if needed, verification command, expected and observed result. A native capability satisfies a requirement only when verified; unsupported capabilities are reported honestly. Apply [SDF-NATIVE-01](../conformance/requirements.md#native-capability-preservation-sdf-native-01) at every applicable boundary: use native discovery/detection, identify any added restrictions and record their justification and boundary-test evidence. Do not turn format extensions, defaults or historical convenience limits into unsupported capability restrictions. See existing [adapters](../adapters/README.md), [language implementations](../languages/) and [source examples](../examples/source-mappings.md) for useful native approaches, not mandated dependencies.
 
@@ -40,8 +40,8 @@ SIPOC stands for suppliers, inputs, process, outputs and customers.
 | Component | Supplier | Input | Process | Output | Customer |
 |---|---|---|---|---|---|
 | Universal scanner | Original source | Source bytes/metadata | Native parse | Complete supplied parser observations | Emitter |
-| Target emitter | Scanner | Native observations | Lossless emission | Complete emitted observations | KP Writer |
-| Target KP writer | All applicable emitters | Complete emitted observations | Deterministic OKF-compatible construction and native admission | Acknowledged Touch-0 logical records | Enricher and retrieval consumers |
+| Shared emitter | Scanner | Native observations | Lossless emission | Complete emitted observations | KP Writer |
+| Shared KP construction / selected native write | All applicable emitters | Complete emitted observations | Deterministic OKF-compatible construction and native admission | Acknowledged Touch-0 logical records | Enricher and retrieval consumers |
 | Target KP enricher | Destination and evidence | KP records, preserved observations | Native deterministic access enrichment; touch 1 only on initial accepted delta | Evidence-backed location, relation and proximity values | Knowledge consumers |
 | Target KP maintainer | Destination, sources and retained discoveries | Native records, derived access and evidence | Native audit, reconcile, reset/rebuild | Health and explicit maintenance results | Operators and knowledge consumers |
 | Optional target MCP | Consumer and native target | Request plus authorized capabilities | Invoke supported native operations | Honest native results/errors | Agents and applications |
@@ -55,8 +55,10 @@ Emission is a logical information boundary; KP construction may occur in memory 
 
 **Check your work:** compare a real parser invocation with scanner output field-by-field; include malformed input, Unicode and large input. Assert no missing native values and no target dependency. See UKC-19 and the [native ingestion contract](../contracts/native-ingestion.md).
 
-### Recipe B — Target emitter
-1. Inspect actual native destination write/batch facilities, constraints and supported types.
+<a id="recipe-b--target-emitter"></a>
+
+### Recipe B — Shared emitter
+1. Reuse the bundle's lossless observation interface. Native destination write/batch facilities, constraints and supported types govern the persistence boundary, not what is emitted.
 2. Serialize every supplied property without filtering; retain unrepresentable native fields losslessly rather than substituting inferred values.
 3. Hand all emitted observations to the KP Writer without a compulsory intermediate write. The KP Writer acknowledges only native success; follow native retry semantics and report unresolved failure.
 
@@ -64,8 +66,10 @@ Emission is a logical information boundary; KP construction may occur in memory 
 
 **Operational handoff:** the emitter supplies complete observations. The KP Writer consumes all emitted results, constructs in memory or lossless streams, writes one logical representation and makes each acknowledged Touch-0 record available to retrieval consumers immediately. Recipe D (enrichment) is independent and is not required to complete Recipe C or begin retrieval.
 
-### Recipe C — Target KP writer
-1. Inspect all emitted native observations and declare the reader crosswalk; no intermediate storage required.
+<a id="recipe-c--target-kp-writer"></a>
+
+### Recipe C — Shared KP construction and native write
+1. Reuse the shared construction from all emitted native observations and the reader crosswalk; no intermediate storage required. Select the native write through the destination configuration.
 2. Follow the [capture reference](../contracts/common-record.md) and [identity algorithm](../core/identity.md). Write a touch-0 representative record using native target operations; use native upsert/constraints if sufficient.
 3. Preserve known observed relationships and honest missing values. For a kit implementing the optional resonance profile, initialize its state empty without overwriting existing counts. No reinforcement at admission. Inspect native service limits, use deterministic pagination/field retrieval or lossless native payload references and transactions/batches as applicable. Reconcile every input and output; a limit is not a filter. Do not claim a skipped or partial write is complete.
 
