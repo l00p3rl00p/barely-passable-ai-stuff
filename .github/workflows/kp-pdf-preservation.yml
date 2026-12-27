@@ -9,8 +9,11 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
+      CARGO_TARGET_DIR: /tmp/xberg-probe/target
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
       JITK_AUTHORITY: experiment16
       JITK_PARSER: xberg-1.1.0
       JITK_OKF_FRONTMATTER: 'type: Document'
@@ -19,6 +22,9 @@ jobs:
       JITK_STORAGE: ladybug
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: d551a17b095c21818eae1f97742e9e8a068f98ee
+      - uses: dtolnay/rust-toolchain@stable
       - uses: actions/cache/restore@v4
         with:
           path: |
@@ -28,34 +34,51 @@ jobs:
             /tmp/xberg-probe/Cargo.lock
           key: universal-bundle-v2-Linux-d551a17b095c21818eae1f97742e9e8a068f98ee
           fail-on-cache-miss: true
-      - name: One PDF, existing bundle, two clean writes
+      - name: Isolate the native-output write in the existing writer (runner only)
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pdf-kp"
+          w=knowledge-positions/research/ladybug/writer/lib.rs
+          p=knowledge-positions/languages/rust/universal-extractor/examples/experiment17.rs
+          test "$(git hash-object "$w")" = c46b14739c283afdcbec8f6217d63998bc4ae34e
+          # Same writer blob as Candidate 6. Only bypass native conversion and three native loads.
+          sed -i -e '151d' -e '155i\        if std::env::var_os("JITK_EXPERIMENT_KP_ONLY").is_none() {\n            let observed = sources.iter().map(observation).collect::<Result<Vec<_>>>()?;' -e '159a\        }' "$w"
+          # Existing probe: do not save the native emitter JSON. Pull the actual KP columns and edges by Cypher.
+          sed -i '/write(evidence.join("emitter-output.json")/d; /    drop(store);/i\    std::fs::write(evidence.join("all-kp-rows.txt"), format!("{:#?}", store.run("MATCH (n:JItem) RETURN n.id,n.kind,n.unitKey,n.sourceKey,n.version,n.active,n.startByte,n.endByte,n.startChar,n.endChar,n.locationUnit,n.name,n.nameFromSpan,n.lexical,n.nativeId,n.spanHash,n.touch,n.hasLink,n.semanticVec,n.semanticSpace,n.candidateInput,n.authorHash,n.machineHash,n.logicalHash ORDER BY n.id", vec![])?))?;\n    std::fs::write(evidence.join("all-kp-edges.txt"), format!("{:#?}", store.run("MATCH (a:JItem)-[e:JEdge]->(b:JItem) RETURN a.id,b.id,e.edgeKey,e.predicate,e.origin,e.qualification,e.ordinal,e.childKey,e.sourceVersion ORDER BY e.edgeKey", vec![])?))?;\n    println!("native_rows={:?} native_chunks={:?}", store.run("MATCH (n:JNative) RETURN count(n)", vec![])?, store.run("MATCH (n:JNativeChunk) RETURN count(n)", vec![])?);' "$p"
+          git diff -- "$w" "$p" | tee "$RUNNER_TEMP/pdf-kp/test-only.diff"
+          cd knowledge-positions/languages/rust/universal-extractor
+          time cargo build --release --locked --example experiment17
+      - name: Same PDF, native write enabled versus disabled
+        run: |
+          set -euo pipefail
           export JITK_PARSER_CONFIG="$GITHUB_WORKSPACE/knowledge-positions/languages/rust/universal-extractor/xberg.toml"
-          unset OMNIGRAPH_TOKEN
+          unset OMNIGRAPH_TOKEN JITK_EXPERIMENT_KP_ONLY
           out="$RUNNER_TEMP/pdf-kp"
           exe=/tmp/xberg-probe/target/release/examples/experiment17
           fixture="$GITHUB_WORKSPACE/knowledge-positions/languages/rust/universal-extractor/tests/experiment16.lbdb.xz"
-          mkdir -p /tmp/experiment16 "$out/first" "$out/second"
-          echo '72e26cb435e0cbbf57c02314d9aa2d2f3e56a9d8af5d282395527baff7b26be9  /tmp/xberg-probe/target/release/examples/experiment17' | sha256sum -c -
+          mkdir -p /tmp/experiment16 "$out/control" "$out/kp-only"
           curl -fsSL https://www.w3.org/WAI/WCAG22/working-examples/pdf-page-numbers/page-numbers.pdf -o /tmp/experiment16/source.pdf
           echo 'a680a8e52b4a9a3df0ed9b45eefb0d116d8b9384d468b662e71a902e7a29f51a  /tmp/experiment16/source.pdf' | sha256sum -c -
           cp /tmp/experiment16/source.pdf "$out/source.pdf"
           cd /tmp/experiment16
-          for pass in first second; do
+          for pass in control kp-only; do
             xz -dc "$fixture" > "$JITK_LADYBUG_DATABASE"
             export EXPERIMENT17_EVIDENCE="$out/$pass"
+            if [ "$pass" = kp-only ]; then export JITK_EXPERIMENT_KP_ONLY=1; fi
             "$exe" source.pdf | tee "$out/$pass/measurements.txt"
             cp "$JITK_LADYBUG_DATABASE" "$out/$pass/raw.lbdb"
             rm -f "$JITK_LADYBUG_DATABASE" "$JITK_LADYBUG_DATABASE.wal"
           done
-          cmp "$out/first/constructed-kps.txt" "$out/second/constructed-kps.txt"
-          cmp "$out/first/constructed-ids.json" "$out/second/constructed-ids.json"
-          cmp "$out/first/ladybug-readback.txt" "$out/second/ladybug-readback.txt"
-          echo 'Repeat KP file and raw readback: byte-identical' | tee "$out/comparison.txt"
+          grep -F 'native_rows=[[Int64(1)]]' "$out/control/measurements.txt"
+          grep -F 'native_rows=[[Int64(0)]] native_chunks=[[Int64(0)]]' "$out/kp-only/measurements.txt"
+          for f in constructed-kps.txt constructed-ids.json all-kp-rows.txt all-kp-edges.txt; do
+            cmp "$out/control/$f" "$out/kp-only/$f"
+            echo "$f: identical" | tee -a "$out/comparison.txt"
+          done
+          du -b "$out/"{control,kp-only}/raw.lbdb | tee "$out/database-sizes.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pdf-kp-preservation
+          name: pdf-kp-native-write-isolation
           path: ${{ runner.temp }}/pdf-kp
